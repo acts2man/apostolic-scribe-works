@@ -110,14 +110,21 @@ export default function SermonBuilder() {
           <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
           {/* Voice profile toggle */}
-          <div className="flex items-center gap-3">
-            <Switch
-              checked={useVoiceProfile}
-              onCheckedChange={setUseVoiceProfile}
-            />
-            <span className="text-sm font-medium text-foreground">
-              Using My Voice Profile
-            </span>
+          <div className="glass-card p-3.5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={useVoiceProfile}
+                onCheckedChange={setUseVoiceProfile}
+              />
+              <span className="text-sm font-medium text-foreground">
+                {useVoiceProfile ? "Using My Voice" : "Generic Mode"}
+              </span>
+            </div>
+            {useVoiceProfile && (
+              <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
+                <Mic className="h-3 w-3" /> Using your preaching style · 78% confidence
+              </span>
+            )}
           </div>
 
           {/* Step content */}

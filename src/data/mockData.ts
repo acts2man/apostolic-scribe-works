@@ -206,6 +206,130 @@ export const sampleIllustrations = [
   },
 ];
 
+// Knowledge Base - Sermon Uploads
+export interface SermonUpload {
+  id: string;
+  title: string;
+  date: string;
+  scripture: string[];
+  topics: string[];
+  tone: string;
+  audience: string;
+  series?: string;
+  type: "Transcript" | "Notes" | "Outline" | "Manuscript";
+  wordCount: number;
+  doctrine?: string[];
+}
+
+export const sermonUploads: SermonUpload[] = [
+  {
+    id: "su-1",
+    title: "Faith in the Fire",
+    date: "2026-03-22",
+    scripture: ["Daniel 3:16-18", "Hebrews 11:1"],
+    topics: ["Faith", "Perseverance", "Trust"],
+    tone: "Revival",
+    audience: "General",
+    series: "Furnace Series",
+    type: "Transcript",
+    wordCount: 4200,
+    doctrine: ["Faith", "Holiness"],
+  },
+  {
+    id: "su-2",
+    title: "The Cost of Discipleship",
+    date: "2026-03-08",
+    scripture: ["Luke 14:27-33", "Matthew 16:24"],
+    topics: ["Discipleship", "Commitment", "Sacrifice"],
+    tone: "Teaching",
+    audience: "Leaders",
+    series: "Following Jesus",
+    type: "Manuscript",
+    wordCount: 5800,
+    doctrine: ["Discipleship"],
+  },
+  {
+    id: "su-3",
+    title: "When God Is Silent",
+    date: "2026-02-14",
+    scripture: ["Psalm 13:1-6", "Habakkuk 2:3"],
+    topics: ["Waiting", "Faith", "Patience"],
+    tone: "Pastoral",
+    audience: "General",
+    type: "Transcript",
+    wordCount: 3600,
+    doctrine: ["Faith"],
+  },
+  {
+    id: "su-4",
+    title: "The Power of Pentecost",
+    date: "2026-01-28",
+    scripture: ["Acts 2:1-4", "Acts 2:38-39"],
+    topics: ["Holy Spirit", "Power", "Revival"],
+    tone: "Revival",
+    audience: "General",
+    series: "Foundations",
+    type: "Notes",
+    wordCount: 2900,
+    doctrine: ["Pentecost", "Acts 2:38"],
+  },
+  {
+    id: "su-5",
+    title: "Identity in Christ",
+    date: "2026-01-12",
+    scripture: ["2 Corinthians 5:17", "Ephesians 2:10"],
+    topics: ["Identity", "New Creation", "Purpose"],
+    tone: "Teaching",
+    audience: "Youth",
+    series: "Youth Revival",
+    type: "Transcript",
+    wordCount: 3100,
+    doctrine: ["Identity in Christ"],
+  },
+  {
+    id: "su-6",
+    title: "Holiness in a Hostile World",
+    date: "2025-12-20",
+    scripture: ["1 Peter 1:15-16", "Romans 12:1-2"],
+    topics: ["Holiness", "Separation", "Consecration"],
+    tone: "Prophetic",
+    audience: "General",
+    type: "Outline",
+    wordCount: 1800,
+    doctrine: ["Holiness", "Separation"],
+  },
+  {
+    id: "su-7",
+    title: "The Name Above Every Name",
+    date: "2025-11-30",
+    scripture: ["Philippians 2:9-11", "Acts 4:12", "Colossians 3:17"],
+    topics: ["Jesus Name", "Authority", "Salvation"],
+    tone: "Revival",
+    audience: "Evangelistic",
+    series: "The Name",
+    type: "Transcript",
+    wordCount: 4500,
+    doctrine: ["Oneness", "Acts 2:38"],
+  },
+];
+
+export const voiceProfile = {
+  confidence: 78,
+  level: "Medium-High" as const,
+  totalUploads: 7,
+  totalWords: 25900,
+  tones: [
+    { name: "Revival", percentage: 35 },
+    { name: "Teaching", percentage: 30 },
+    { name: "Pastoral", percentage: 20 },
+    { name: "Prophetic", percentage: 15 },
+  ],
+  styleTraits: ["Structured", "Scripture-heavy", "Narrative-driven", "Builds to climax", "Altar-focused"],
+  commonThemes: ["Faith", "Holiness", "Identity in Christ", "Holy Spirit Power", "Consecration"],
+  favoriteScriptures: ["Acts 2:38", "Daniel 3:16-18", "Hebrews 11:1", "Romans 12:1-2", "Philippians 2:9-11"],
+  summary: "Expository with prophetic edge. You favor structured outlines that build through narrative tension toward a climactic altar moment. Heavy scripture anchoring with modern application.",
+};
+
 export const commentaryData = {
   "John 3:5": {
     title: "Born of Water and the Spirit",
