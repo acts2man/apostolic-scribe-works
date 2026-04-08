@@ -94,6 +94,44 @@ export type Database = {
           },
         ]
       }
+      sermon_versions: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          notes: string | null
+          sermon_id: string
+          user_id: string
+          version_label: string
+        }
+        Insert: {
+          content?: Json
+          created_at?: string
+          id?: string
+          notes?: string | null
+          sermon_id: string
+          user_id: string
+          version_label?: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          notes?: string | null
+          sermon_id?: string
+          user_id?: string
+          version_label?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sermon_versions_sermon_id_fkey"
+            columns: ["sermon_id"]
+            isOneToOne: false
+            referencedRelation: "sermons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sermons: {
         Row: {
           audience: string | null
@@ -101,6 +139,7 @@ export type Database = {
           created_at: string
           goal: string | null
           id: string
+          prep_stage: string
           scripture: string | null
           status: string
           title: string
@@ -116,6 +155,7 @@ export type Database = {
           created_at?: string
           goal?: string | null
           id?: string
+          prep_stage?: string
           scripture?: string | null
           status?: string
           title?: string
@@ -131,6 +171,7 @@ export type Database = {
           created_at?: string
           goal?: string | null
           id?: string
+          prep_stage?: string
           scripture?: string | null
           status?: string
           title?: string
