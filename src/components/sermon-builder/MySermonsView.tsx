@@ -4,7 +4,6 @@ import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import SermonStatusBadge from "./SermonStatusBadge";
-import { useNavigate } from "react-router-dom";
 
 interface MySermonsViewProps {
   onLoadSermon: (sermon: SermonRow) => void;
