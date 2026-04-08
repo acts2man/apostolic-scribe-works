@@ -103,6 +103,28 @@ export default function SermonBuilder() {
     setTopicDialogOpen(false);
   };
 
+  const handleLoadSermon = (row: SermonRow) => {
+    setSermon(row.content);
+    setTopic(row.topic || "");
+    setScripture(row.scripture || "");
+    setAudience(row.audience || "");
+    setTone(row.tone || "");
+    setGoal(row.goal || "");
+    setSearchParams({});
+  };
+
+  if (view === "drafts") {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">My Sermons</h1>
+          <p className="text-muted-foreground mt-1">Your saved sermon drafts and completed messages.</p>
+        </div>
+        <MySermonsView onLoadSermon={handleLoadSermon} />
+      </div>
+    );
+  }
+
   if (sermon) {
     return (
       <div className="p-6 lg:p-8 max-w-5xl mx-auto">
