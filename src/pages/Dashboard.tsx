@@ -1,73 +1,100 @@
 import { Link } from "react-router-dom";
-import { BookOpen, PenTool, Library, Lightbulb, Flame, BookMarked, ArrowRight } from "lucide-react";
+import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { sermonDrafts } from "@/data/mockData";
 
 const quickActions = [
-  { title: "Read Bible", desc: "Continue where you left off", icon: BookOpen, to: "/bible", color: "bg-accent/10 text-accent" },
-  { title: "New Sermon", desc: "Start a new message", icon: PenTool, to: "/sermons", color: "bg-primary/10 text-primary" },
-  { title: "Browse Library", desc: "Apostolic resources", icon: Library, to: "/library", color: "bg-accent/10 text-accent" },
-  { title: "Get Ideas", desc: "Topic exploration", icon: Lightbulb, to: "/topics", color: "bg-primary/10 text-primary" },
-];
-
-const savedVerses = [
-  { ref: "John 3:5", text: "Except a man be born of water and of the Spirit, he cannot enter into the kingdom of God." },
-  { ref: "Acts 2:38", text: "Repent, and be baptized every one of you in the name of Jesus Christ..." },
-  { ref: "Romans 8:1", text: "There is therefore now no condemnation to them which are in Christ Jesus..." },
+  { title: "Quick Build", icon: Plus, to: "/sermons?mode=quick" },
+  { title: "Read Bible", icon: BookOpen, to: "/bible" },
+  { title: "Knowledge Base", icon: Brain, to: "/knowledge" },
+  { title: "Notes", icon: FileText, to: "/notes" },
 ];
 
 export default function Dashboard() {
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-8">
+    <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
       {/* Welcome */}
       <div>
-        <h1 className="font-display text-3xl font-bold text-foreground">Good morning, Minister</h1>
-        <p className="text-muted-foreground mt-1">What would you like to work on today?</p>
+        <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+          Welcome back, Minister
+        </h1>
+        <p className="text-muted-foreground mt-1.5 text-base">
+          Prepare your heart. Prepare your message. Let the Spirit lead.
+        </p>
       </div>
+
+      {/* Hero CTA — Start a New Sermon */}
+      <Link
+        to="/sermons"
+        className="block group relative overflow-hidden rounded-2xl bg-primary text-primary-foreground p-7 md:p-8 transition-all hover:shadow-xl"
+      >
+        <div className="flex items-start justify-between">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <Mic className="h-5 w-5 text-primary-foreground/70" />
+              <span className="text-xs font-semibold uppercase tracking-wider bg-primary-foreground/15 text-primary-foreground/90 px-2.5 py-1 rounded-full">
+                Guided Experience
+              </span>
+            </div>
+            <h2 className="font-display text-2xl md:text-3xl font-bold">
+              Start a New Sermon
+            </h2>
+            <p className="text-primary-foreground/70 text-sm md:text-base max-w-lg">
+              From idea to fully structured message — step by step with AI assistance.
+            </p>
+          </div>
+          <ArrowRight className="h-6 w-6 text-primary-foreground/50 group-hover:text-primary-foreground group-hover:translate-x-1 transition-all mt-2 shrink-0" />
+        </div>
+      </Link>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {quickActions.map((a) => (
-          <Link key={a.title} to={a.to} className="glass-card p-5 hover:shadow-md transition-all group">
-            <div className={`h-10 w-10 rounded-lg ${a.color} flex items-center justify-center mb-3`}>
-              <a.icon className="h-5 w-5" />
+          <Link
+            key={a.title}
+            to={a.to}
+            className="glass-card p-5 hover:shadow-md transition-all group flex flex-col items-center text-center gap-3"
+          >
+            <div className="h-11 w-11 rounded-xl bg-muted flex items-center justify-center">
+              <a.icon className="h-5 w-5 text-accent" />
             </div>
-            <h3 className="font-semibold text-foreground text-sm">{a.title}</h3>
-            <p className="text-muted-foreground text-xs mt-0.5">{a.desc}</p>
+            <span className="font-medium text-foreground text-sm">{a.title}</span>
           </Link>
         ))}
       </div>
 
+      {/* Two-column: Recent Drafts + Knowledge Base */}
       <div className="grid lg:grid-cols-3 gap-6">
-        {/* Reading streak */}
-        <div className="glass-card p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Flame className="h-5 w-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Reading Streak</h2>
-          </div>
-          <p className="text-4xl font-bold text-foreground">7 <span className="text-base font-normal text-muted-foreground">days</span></p>
-          <p className="text-sm text-muted-foreground mt-2">Last read: John 3 · KJV</p>
-          <Link to="/bible">
-            <Button variant="ghost" size="sm" className="mt-3 text-accent">
-              Continue Reading <ArrowRight className="ml-1 h-3 w-3" />
-            </Button>
-          </Link>
-        </div>
-
-        {/* Recent Sermons */}
-        <div className="glass-card p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <PenTool className="h-5 w-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Recent Sermons</h2>
+        {/* Recent Sermon Drafts */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-xl font-semibold text-foreground">
+              Recent Sermon Drafts
+            </h2>
+            <Link to="/sermons?view=drafts" className="text-accent text-sm font-medium hover:underline">
+              View all
+            </Link>
           </div>
           <div className="space-y-3">
             {sermonDrafts.map((s) => (
-              <div key={s.id} className="flex items-center justify-between">
+              <div
+                key={s.id}
+                className="glass-card p-4 flex items-center justify-between hover:shadow-sm transition-shadow"
+              >
                 <div>
-                  <p className="text-sm font-medium text-foreground">{s.title}</p>
-                  <p className="text-xs text-muted-foreground">{s.scripture}</p>
+                  <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {s.scripture} · {s.audience}
+                  </p>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${s.status === 'complete' ? 'bg-green-100 text-green-700' : 'bg-accent/10 text-accent'}`}>
+                <span
+                  className={`text-xs font-medium px-3 py-1 rounded-full ${
+                    s.status === "complete"
+                      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
                   {s.status}
                 </span>
               </div>
@@ -75,19 +102,31 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Saved Verses */}
-        <div className="glass-card p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <BookMarked className="h-5 w-5 text-accent" />
-            <h2 className="font-display text-lg font-semibold">Saved Verses</h2>
-          </div>
-          <div className="space-y-3">
-            {savedVerses.map((v) => (
-              <div key={v.ref} className="border-l-2 border-accent/30 pl-3">
-                <p className="text-xs font-semibold text-accent">{v.ref}</p>
-                <p className="text-xs text-muted-foreground line-clamp-2">{v.text}</p>
+        {/* Knowledge Base Summary */}
+        <div className="space-y-4">
+          <h2 className="font-display text-xl font-semibold text-foreground">
+            Knowledge Base
+          </h2>
+          <div className="glass-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Uploads</span>
+              <span className="font-semibold text-foreground">5 files</span>
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-sm text-muted-foreground">Voice Confidence</span>
+                <span className="font-semibold text-foreground">78%</span>
               </div>
-            ))}
+              <Progress value={78} className="h-2" />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Style: Expository with prophetic edge
+            </p>
+            <Link to="/knowledge">
+              <Button variant="outline" size="sm" className="w-full mt-2">
+                Manage Uploads
+              </Button>
+            </Link>
           </div>
         </div>
       </div>

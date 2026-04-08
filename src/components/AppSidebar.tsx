@@ -1,6 +1,6 @@
 import {
   BookOpen, Home, PenTool, Library, Lightbulb, BookMarked,
-  FileText, Settings, Brain, Image, LayoutDashboard
+  FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation } from "react-router-dom";
@@ -10,25 +10,43 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-const mainNav = [
+interface NavItem {
+  title: string;
+  url: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string;
+}
+
+const homeNav: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: Home },
+];
+
+const bibleNav: NavItem[] = [
   { title: "Bible Reader", url: "/bible", icon: BookOpen },
+];
+
+const studyNav: NavItem[] = [
   { title: "Study Tools", url: "/study", icon: BookMarked },
 ];
 
-const ministryNav = [
-  { title: "Sermon Builder", url: "/sermons", icon: PenTool },
-  { title: "Knowledge Base", url: "/knowledge", icon: Brain },
-  { title: "Topics & Ideas", url: "/topics", icon: Lightbulb },
-  { title: "Illustrations", url: "/illustrations", icon: Image },
+const sermonsNav: NavItem[] = [
+  { title: "Guided Builder", url: "/sermons", icon: Mic, badge: "NEW" },
+  { title: "Quick Build", url: "/sermons?mode=quick", icon: Plus },
+  { title: "My Sermons", url: "/sermons?view=drafts", icon: ScrollText },
 ];
 
-const libraryNav = [
-  { title: "Apostolic Library", url: "/library", icon: Library },
+const knowledgeNav: NavItem[] = [
+  { title: "My Uploads", url: "/knowledge", icon: Brain },
+];
+
+const libraryNav: NavItem[] = [
+  { title: "Apostolic Resources", url: "/library", icon: Library },
+  { title: "Topics & Ideas", url: "/topics", icon: Lightbulb },
+  { title: "Illustrations", url: "/illustrations", icon: Image },
   { title: "Notes & Workspace", url: "/notes", icon: FileText },
 ];
 
-const settingsNav = [
+const systemNav: NavItem[] = [
   { title: "Settings", url: "/settings", icon: Settings },
   { title: "Admin", url: "/admin", icon: LayoutDashboard },
 ];
@@ -39,17 +57,33 @@ export function AppSidebar() {
   const location = useLocation();
   const isActive = (path: string) => location.pathname === path;
 
-  const renderGroup = (label: string, items: typeof mainNav) => (
+  const renderGroup = (label: string, items: NavItem[]) => (
     <SidebarGroup key={label}>
-      {!collapsed && <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">{label}</SidebarGroupLabel>}
+      {!collapsed && (
+        <SidebarGroupLabel className="text-sidebar-foreground/40 text-[10px] uppercase tracking-[0.15em] font-semibold mb-1">
+          {label}
+        </SidebarGroupLabel>
+      )}
       <SidebarGroupContent>
         <SidebarMenu>
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                <NavLink to={item.url} end className="hover:bg-sidebar-accent/50" activeClassName="bg-sidebar-accent text-sidebar-primary font-medium">
-                  <item.icon className="mr-2 h-4 w-4" />
-                  {!collapsed && <span>{item.title}</span>}
+                <NavLink
+                  to={item.url}
+                  end
+                  className="hover:bg-sidebar-accent/50 rounded-lg transition-colors"
+                  activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
+                >
+                  <item.icon className="mr-2.5 h-4 w-4 shrink-0" />
+                  {!collapsed && (
+                    <span className="flex-1 text-sm">{item.title}</span>
+                  )}
+                  {!collapsed && item.badge && (
+                    <span className="ml-auto text-[10px] font-bold bg-accent text-accent-foreground px-1.5 py-0.5 rounded-full leading-none">
+                      {item.badge}
+                    </span>
+                  )}
                 </NavLink>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -61,16 +95,43 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <div className="p-4 flex items-center gap-2 border-b border-sidebar-border">
-        <BookOpen className="h-6 w-6 text-sidebar-primary shrink-0" />
-        {!collapsed && <span className="font-display text-lg font-bold text-sidebar-foreground">Apostolic</span>}
+      {/* Branding */}
+      <div className="p-5 pb-4 border-b border-sidebar-border">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-sidebar-primary/20 flex items-center justify-center shrink-0">
+            <BookOpen className="h-4.5 w-4.5 text-sidebar-primary" />
+          </div>
+          {!collapsed && (
+            <div className="flex flex-col">
+              <span className="font-display text-base font-bold text-sidebar-foreground leading-tight">
+                Apostolic Bible
+              </span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-sidebar-primary font-semibold leading-tight">
+                Ministry Suite
+              </span>
+            </div>
+          )}
+        </div>
       </div>
-      <SidebarContent>
-        {renderGroup("Main", mainNav)}
-        {renderGroup("Ministry", ministryNav)}
-        {renderGroup("Resources", libraryNav)}
-        {renderGroup("System", settingsNav)}
+
+      <SidebarContent className="pt-2">
+        {renderGroup("Home", homeNav)}
+        {renderGroup("Bible", bibleNav)}
+        {renderGroup("Study", studyNav)}
+        {renderGroup("Sermons", sermonsNav)}
+        {renderGroup("Knowledge Base", knowledgeNav)}
+        {renderGroup("Library", libraryNav)}
+        {renderGroup("System", systemNav)}
       </SidebarContent>
+
+      {/* Footer */}
+      {!collapsed && (
+        <div className="p-4 border-t border-sidebar-border">
+          <p className="text-[10px] text-sidebar-foreground/30 text-center">
+            © 2024 Apostolic Bible App
+          </p>
+        </div>
+      )}
     </Sidebar>
   );
 }
