@@ -1,14 +1,16 @@
 import {
   BookOpen, Home, PenTool, Library, Lightbulb, BookMarked,
-  FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText
+  FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
 
 interface NavItem {
   title: string;
@@ -55,6 +57,8 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, signOut } = useAuth();
   const isActive = (path: string) => location.pathname === path;
 
   const renderGroup = (label: string, items: NavItem[]) => (
@@ -126,7 +130,26 @@ export function AppSidebar() {
 
       {/* Footer */}
       {!collapsed && (
-        <div className="p-4 border-t border-sidebar-border">
+        <div className="p-4 border-t border-sidebar-border space-y-2">
+          {user ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start text-sidebar-foreground/60 hover:text-sidebar-foreground text-xs"
+              onClick={async () => { await signOut(); navigate("/"); }}
+            >
+              <LogOut className="h-3.5 w-3.5 mr-2" /> Sign Out
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full justify-start text-sidebar-foreground/60 hover:text-sidebar-foreground text-xs"
+              onClick={() => navigate("/auth")}
+            >
+              <LogIn className="h-3.5 w-3.5 mr-2" /> Sign In
+            </Button>
+          )}
           <p className="text-[10px] text-sidebar-foreground/30 text-center">
             © 2024 Apostolic Bible App
           </p>
