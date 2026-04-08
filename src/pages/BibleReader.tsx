@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { BookOpen, Search, Bookmark, Highlighter, StickyNote, Columns, ChevronLeft, ChevronRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { BookOpen, Search, Bookmark, Highlighter, StickyNote, Columns, ChevronLeft, ChevronRight, Mic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -9,6 +10,7 @@ import ScriptureLinkingPanel from "@/components/apostolic/ScriptureLinkingPanel"
 const highlightColors = ["bg-yellow-200/60", "bg-blue-200/60", "bg-green-200/60", "bg-pink-200/60", "bg-purple-200/60"];
 
 export default function BibleReader() {
+  const navigate = useNavigate();
   const [selectedBook, setSelectedBook] = useState("John");
   const [selectedChapter, setSelectedChapter] = useState(3);
   const [translation, setTranslation] = useState("KJV");
@@ -88,6 +90,14 @@ export default function BibleReader() {
 
         <div className="flex-1" />
 
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 mr-1"
+          onClick={() => navigate(`/sermons?start=scripture&scripture=${encodeURIComponent(`${selectedBook} ${selectedChapter}`)}`)}
+        >
+          <Mic className="h-3.5 w-3.5" /> Build Sermon From This
+        </Button>
         <Button variant="ghost" size="icon" onClick={() => setShowSearch(!showSearch)}>
           <Search className="h-4 w-4" />
         </Button>

@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
-import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain, Loader2, LogIn } from "lucide-react";
+import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain, Loader2, LogIn, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
+import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
+import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 
 const quickActions = [
   { title: "Quick Build", icon: Plus, to: "/sermons?mode=quick" },
@@ -19,6 +21,7 @@ export default function Dashboard() {
   const { entries, isLoading: kbLoading } = useKnowledgeBase();
 
   const displayName = user?.user_metadata?.display_name || "Minister";
+  const lastDraft = sermons.find(s => s.status !== "ready" && s.status !== "archived");
 
   return (
     <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
@@ -40,6 +43,9 @@ export default function Dashboard() {
           </Link>
         )}
       </div>
+
+      {/* Continue Message */}
+      {lastDraft && <ContinueMessage sermon={lastDraft} />}
 
       {/* Hero CTA */}
       <Link
@@ -104,26 +110,23 @@ export default function Dashboard() {
           ) : (
             <div className="space-y-3">
               {sermons.slice(0, 5).map((s) => (
-                <div
+                <Link
                   key={s.id}
-                  className="glass-card p-4 flex items-center justify-between hover:shadow-sm transition-shadow"
+                  to="/sermons?view=drafts"
+                  className="glass-card p-4 flex items-center justify-between hover:shadow-sm hover:border-accent/20 transition-all block"
                 >
                   <div>
                     <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-2">
                       {s.scripture || "No scripture"} · {s.audience || "General"}
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {new Date(s.updated_at).toLocaleDateString()}
+                      </span>
                     </p>
                   </div>
-                  <span
-                    className={`text-xs font-medium px-3 py-1 rounded-full ${
-                      s.status === "complete"
-                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {s.status}
-                  </span>
-                </div>
+                  <SermonStatusBadge status={s.status} />
+                </Link>
               ))}
             </div>
           )}
@@ -152,7 +155,7 @@ export default function Dashboard() {
             </div>
             <p className="text-xs text-muted-foreground">
               {entries.length < 5
-                ? "Upload more sermons to train your voice profile"
+                ? "Upload more sermons to strengthen your voice profile"
                 : "Good foundation for voice matching"}
             </p>
             <Link to="/knowledge">
