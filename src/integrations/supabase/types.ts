@@ -94,6 +94,45 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          experience_level: string | null
+          id: string
+          intent: string
+          onboarding_completed: boolean
+          preaching_style: string | null
+          role: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          experience_level?: string | null
+          id?: string
+          intent?: string
+          onboarding_completed?: boolean
+          preaching_style?: string | null
+          role?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          experience_level?: string | null
+          id?: string
+          intent?: string
+          onboarding_completed?: boolean
+          preaching_style?: string | null
+          role?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       sermon_versions: {
         Row: {
           content: Json
