@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { PenTool, Sparkles, Zap, Footprints, ArrowRight, ArrowLeft } from "lucide-react";
+import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import SermonStepInput from "@/components/sermon-builder/SermonStepInput";
 import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
@@ -31,10 +32,13 @@ const goalOptions = [
   { value: "holiness", label: "Holiness Living", icon: "✨", description: "Separation, consecration, and holy lifestyle." },
 ];
 
+const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
+
 export default function SermonBuilder() {
   const [mode, setMode] = useState<"guided" | "quick">("guided");
   const [step, setStep] = useState(0);
   const [generated, setGenerated] = useState(false);
+  const [useVoiceProfile, setUseVoiceProfile] = useState(true);
 
   // Guided mode state
   const [topic, setTopic] = useState("");
@@ -61,33 +65,37 @@ export default function SermonBuilder() {
 
   if (generated) {
     return (
-      <div className="p-6 max-w-5xl mx-auto">
+      <div className="p-6 lg:p-8 max-w-5xl mx-auto">
         <SermonOutput onBack={handleBack} />
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
-            <PenTool className="h-7 w-7 text-accent" /> Sermon Builder
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+            {mode === "guided" ? "Guided Sermon Builder" : "Quick Build"}
           </h1>
-          <p className="text-muted-foreground mt-1">Create powerful messages from a topic, scripture, or concept.</p>
+          {mode === "guided" && (
+            <p className="text-muted-foreground mt-1">
+              Step {step + 1} of {STEP_LABELS.length}: {STEP_LABELS[step]}
+            </p>
+          )}
         </div>
         {/* Mode toggle */}
-        <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5 self-start">
+        <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5 self-start sm:self-auto">
           <button
             onClick={() => { setMode("guided"); setStep(0); }}
-            className={`px-3 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
           >
-            <Footprints className="h-3.5 w-3.5" /> Guided
+            <Mic className="h-3.5 w-3.5" /> Guided
           </button>
           <button
             onClick={() => setMode("quick")}
-            className={`px-3 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
           >
             <Zap className="h-3.5 w-3.5" /> Quick Build
           </button>
@@ -98,9 +106,22 @@ export default function SermonBuilder() {
         <QuickBuildMode onGenerate={handleGenerate} />
       ) : (
         <>
-          <SermonProgress currentStep={step} />
+          {/* Progress bar */}
+          <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
-          <div className="glass-card p-6 md:p-8 min-h-[320px]">
+          {/* Voice profile toggle */}
+          <div className="flex items-center gap-3">
+            <Switch
+              checked={useVoiceProfile}
+              onCheckedChange={setUseVoiceProfile}
+            />
+            <span className="text-sm font-medium text-foreground">
+              Using My Voice Profile
+            </span>
+          </div>
+
+          {/* Step content */}
+          <div className="glass-card p-6 md:p-8 min-h-[340px]">
             {step === 0 && (
               <SermonStepInput
                 topic={topic} setTopic={setTopic}
@@ -143,24 +164,25 @@ export default function SermonBuilder() {
               variant="outline"
               onClick={() => setStep(s => s - 1)}
               disabled={step === 0}
+              className="gap-1.5"
             >
-              <ArrowLeft className="h-4 w-4 mr-1" /> Back
+              <ArrowLeft className="h-4 w-4" /> Back
             </Button>
             {step < 3 ? (
               <Button
-                className="bg-accent text-accent-foreground hover:bg-accent/90"
+                className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 px-6"
                 onClick={() => setStep(s => s + 1)}
                 disabled={!canProceed()}
               >
-                Next <ArrowRight className="h-4 w-4 ml-1" />
+                Next <ArrowRight className="h-4 w-4" />
               </Button>
             ) : (
               <Button
-                className="bg-accent text-accent-foreground hover:bg-accent/90"
+                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6"
                 onClick={handleGenerate}
                 disabled={!canProceed()}
               >
-                <Sparkles className="h-4 w-4 mr-2" /> Generate Sermon
+                <Sparkles className="h-4 w-4" /> Generate Sermon
               </Button>
             )}
           </div>
