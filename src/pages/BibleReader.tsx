@@ -153,6 +153,23 @@ export default function BibleReader() {
             ))}
           </div>
 
+          {/* Smart Scripture Linking */}
+          <div className="mt-6">
+            <ScriptureLinkingPanel scripture={`${selectedBook} ${selectedChapter}:${(selectedVerseForInsight ?? 0) + 1}`} />
+            {/* Show known scripture insights for the chapter */}
+            {selectedBook === "John" && selectedChapter === 3 && (
+              <div className="mt-3">
+                <ScriptureLinkingPanel scripture="John 3:5" />
+              </div>
+            )}
+            {selectedBook === "Acts" && selectedChapter === 2 && (
+              <div className="space-y-3 mt-3">
+                <ScriptureLinkingPanel scripture="Acts 2:38" />
+                <ScriptureLinkingPanel scripture="Acts 2:1-4" />
+              </div>
+            )}
+          </div>
+
           {/* Chapter nav */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
             <Button
