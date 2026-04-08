@@ -37,7 +37,12 @@ You must return valid JSON with this exact structure:
   ],
   "illustrations": ["illustration 1", "illustration 2"],
   "application": "application paragraph",
-  "closing": "closing and altar call direction"
+  "closing": "closing and altar call direction",
+  "apostolicInsight": {
+    "doctrinalConnections": ["connection to Apostolic doctrine 1", "connection 2"],
+    "emphasisPoints": ["key emphasis 1", "key emphasis 2"],
+    "preachingDirection": "suggested Apostolic direction for this message"
+  }
 }`;
 
       const voiceInstruction = useVoice && voiceProfile
