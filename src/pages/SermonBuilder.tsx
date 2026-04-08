@@ -205,13 +205,13 @@ export default function SermonBuilder() {
 
           <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5">
             <button
-              onClick={() => { setMode("guided"); setStep(0); }}
+              onClick={() => { setMode("guided"); setStep(0); setSearchParams({}); }}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Mic className="h-3.5 w-3.5" /> Guided
             </button>
             <button
-              onClick={() => setMode("quick")}
+              onClick={() => { setMode("quick"); setSearchParams({ mode: "quick" }); }}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Zap className="h-3.5 w-3.5" /> Quick Build
