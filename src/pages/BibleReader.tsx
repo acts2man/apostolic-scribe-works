@@ -20,16 +20,6 @@ export default function BibleReader() {
   const [noteText, setNoteText] = useState("");
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [selectedVerseForInsight, setSelectedVerseForInsight] = useState<number | null>(null);
-  const [selectedBook, setSelectedBook] = useState("John");
-  const [selectedChapter, setSelectedChapter] = useState(3);
-  const [translation, setTranslation] = useState("KJV");
-  const [highlights, setHighlights] = useState<Record<number, number>>({});
-  const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
-  const [showSearch, setShowSearch] = useState(false);
-  const [showCompare, setShowCompare] = useState(false);
-  const [noteVerse, setNoteVerse] = useState<number | null>(null);
-  const [noteText, setNoteText] = useState("");
-  const [notes, setNotes] = useState<Record<number, string>>({});
 
   const currentBook = bibleBooks.find((b) => b.name === selectedBook);
   const verseKey = `${selectedBook} ${selectedChapter}`;
