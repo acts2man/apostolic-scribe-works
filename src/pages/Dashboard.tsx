@@ -41,7 +41,7 @@ export default function Dashboard() {
               Start a New Sermon
             </h2>
             <p className="text-primary-foreground/70 text-sm md:text-base max-w-lg">
-              From idea to fully structured message — step by step with AI assistance.
+              From idea to fully structured message — step by step with guided assistance.
             </p>
           </div>
           <ArrowRight className="h-6 w-6 text-primary-foreground/50 group-hover:text-primary-foreground group-hover:translate-x-1 transition-all mt-2 shrink-0" />

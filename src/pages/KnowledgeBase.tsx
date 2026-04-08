@@ -184,7 +184,7 @@ export default function KnowledgeBase() {
               Improve Voice Accuracy
             </h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-              The more sermons you upload, the better your AI-generated messages will match your unique preaching voice and cadence.
+              The more sermons you upload, the better this system can help you create messages that match your unique preaching voice and cadence.
             </p>
             <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
               <Upload className="h-4 w-4" /> Upload More Sermons
@@ -304,7 +304,7 @@ export default function KnowledgeBase() {
               Upload Past Sermons to Train Your Voice
             </h2>
             <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
-              Drag & drop transcripts, manuscripts, outlines, or notes. The more you upload, the more accurately the AI will match your unique preaching style.
+              Drag & drop transcripts, manuscripts, outlines, or notes. The more you upload, the more accurately the system can match your unique preaching style.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6">
@@ -317,9 +317,9 @@ export default function KnowledgeBase() {
           {/* What happens after upload */}
           <div className="grid md:grid-cols-3 gap-4">
             {[
-              { icon: FileText, title: "Content Analysis", desc: "We parse your sermon structure, vocabulary, and flow patterns." },
-              { icon: Brain, title: "Style Learning", desc: "AI identifies your tone, cadence, scripture usage, and rhetorical style." },
-              { icon: Mic2, title: "Voice Matching", desc: "Future sermon generations mirror your unique preaching voice." },
+              { icon: FileText, title: "Content Analysis", desc: "Your sermon structure, vocabulary, and flow patterns are studied for consistency." },
+              { icon: Brain, title: "Style Learning", desc: "The system identifies your tone, cadence, scripture usage, and rhetorical style." },
+              { icon: Mic2, title: "Voice Matching", desc: "Future sermon drafts are crafted to mirror your unique preaching voice." },
             ].map(item => (
               <div key={item.title} className="glass-card p-5 text-center">
                 <item.icon className="h-6 w-6 text-accent mx-auto mb-2.5" />
