@@ -1,0 +1,217 @@
+import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import { BookOpen, Mic2, Library, Brain, ChevronRight, Sparkles, Shield, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { delay: i * 0.1, duration: 0.6, ease: "easeOut" },
+  }),
+};
+
+const features = [
+  {
+    icon: BookOpen,
+    title: "Deep Bible Study",
+    desc: "Commentary, Greek/Hebrew tools, cross-references, and verse-linked notes in one seamless reader.",
+  },
+  {
+    icon: Mic2,
+    title: "Sermon Builder",
+    desc: "Generate outlines, illustrations, and altar-call closings from a topic or scripture—in your voice.",
+  },
+  {
+    icon: Brain,
+    title: "AI That Knows You",
+    desc: "Upload your sermons. The AI learns your cadence, theology, and style for personalized assistance.",
+  },
+  {
+    icon: Library,
+    title: "Apostolic Library",
+    desc: "Curated doctrinal resources, sermon archives, and author collections rooted in Apostolic truth.",
+  },
+  {
+    icon: Sparkles,
+    title: "Topics & Illustrations",
+    desc: "Explore ideas by theme, audience, and moment. Find the perfect story for your next message.",
+  },
+  {
+    icon: Shield,
+    title: "Ministry Workspace",
+    desc: "Notes, outlines, folders, and a knowledge base—everything a minister needs, organized.",
+  },
+];
+
+const Landing = () => {
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Nav */}
+      <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
+        <div className="container mx-auto flex items-center justify-between h-16 px-4">
+          <Link to="/" className="flex items-center gap-2">
+            <BookOpen className="h-6 w-6 text-accent" />
+            <span className="font-display text-xl font-bold text-foreground">Apostolic Bible</span>
+          </Link>
+          <div className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
+            <a href="#features" className="hover:text-foreground transition-colors">Features</a>
+            <a href="#ministers" className="hover:text-foreground transition-colors">For Ministers</a>
+            <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link to="/dashboard">
+              <Button variant="ghost" size="sm">Sign In</Button>
+            </Link>
+            <Link to="/dashboard">
+              <Button size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90">
+                Get Started
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero */}
+      <section className="pt-32 pb-20 px-4">
+        <div className="container mx-auto text-center max-w-4xl">
+          <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={0}>
+            <span className="inline-block px-4 py-1.5 rounded-full bg-accent/10 text-accent text-sm font-medium mb-6">
+              Study · Preach · Prepare
+            </span>
+          </motion.div>
+          <motion.h1
+            className="font-display text-4xl md:text-6xl lg:text-7xl font-bold text-foreground leading-tight mb-6"
+            initial="hidden" animate="visible" variants={fadeUp} custom={1}
+          >
+            Your Ministry{" "}
+            <span className="text-gradient-gold">Operating System</span>
+          </motion.h1>
+          <motion.p
+            className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10"
+            initial="hidden" animate="visible" variants={fadeUp} custom={2}
+          >
+            Deep Bible study, AI-powered sermon building, and an Apostolic resource library—built for everyday readers and ministers alike.
+          </motion.p>
+          <motion.div
+            className="flex flex-col sm:flex-row items-center justify-center gap-4"
+            initial="hidden" animate="visible" variants={fadeUp} custom={3}
+          >
+            <Link to="/dashboard">
+              <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 px-8 text-base">
+                Start Free <ChevronRight className="ml-1 h-4 w-4" />
+              </Button>
+            </Link>
+            <a href="#features">
+              <Button size="lg" variant="outline" className="px-8 text-base">
+                See Features
+              </Button>
+            </a>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section id="features" className="py-20 px-4 bg-secondary/30">
+        <div className="container mx-auto max-w-6xl">
+          <div className="text-center mb-16">
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">
+              Everything You Need
+            </h2>
+            <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+              From daily devotion to Sunday morning—one platform for your entire ministry workflow.
+            </p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {features.map((f, i) => (
+              <motion.div
+                key={f.title}
+                className="glass-card p-6 hover:shadow-lg transition-shadow"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                custom={i}
+              >
+                <div className="h-10 w-10 rounded-lg bg-accent/10 flex items-center justify-center mb-4">
+                  <f.icon className="h-5 w-5 text-accent" />
+                </div>
+                <h3 className="font-display text-lg font-semibold text-foreground mb-2">{f.title}</h3>
+                <p className="text-muted-foreground text-sm leading-relaxed">{f.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Minister CTA */}
+      <section id="ministers" className="py-20 px-4">
+        <div className="container mx-auto max-w-5xl">
+          <div className="rounded-2xl bg-primary p-10 md:p-16 text-center">
+            <Users className="h-10 w-10 text-accent mx-auto mb-6" />
+            <h2 className="font-display text-3xl md:text-4xl font-bold text-primary-foreground mb-4">
+              Built for Ministers
+            </h2>
+            <p className="text-primary-foreground/70 text-lg max-w-xl mx-auto mb-8">
+              Upload your past sermons and let the AI learn your voice. Generate outlines, illustrations, and closings that sound like you.
+            </p>
+            <Link to="/dashboard">
+              <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 px-8">
+                Start Building Sermons
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing placeholder */}
+      <section id="pricing" className="py-20 px-4 bg-secondary/30">
+        <div className="container mx-auto max-w-4xl text-center">
+          <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">Simple Pricing</h2>
+          <p className="text-muted-foreground text-lg mb-12">Start free. Upgrade when you're ready.</p>
+          <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+            <div className="glass-card p-8">
+              <h3 className="font-display text-xl font-semibold mb-2">Reader</h3>
+              <p className="text-3xl font-bold text-foreground mb-1">Free</p>
+              <p className="text-muted-foreground text-sm mb-6">Bible reading, notes, bookmarks</p>
+              <ul className="text-sm text-muted-foreground space-y-2 mb-6 text-left">
+                <li>✓ Full Bible reader</li>
+                <li>✓ Notes & highlights</li>
+                <li>✓ Bookmarks & search</li>
+                <li>✓ Commentary access</li>
+              </ul>
+              <Link to="/dashboard"><Button variant="outline" className="w-full">Get Started</Button></Link>
+            </div>
+            <div className="glass-card p-8 ring-2 ring-accent">
+              <h3 className="font-display text-xl font-semibold mb-2">Minister</h3>
+              <p className="text-3xl font-bold text-foreground mb-1">$12<span className="text-base font-normal text-muted-foreground">/mo</span></p>
+              <p className="text-muted-foreground text-sm mb-6">Everything + sermon tools & AI</p>
+              <ul className="text-sm text-muted-foreground space-y-2 mb-6 text-left">
+                <li>✓ Everything in Reader</li>
+                <li>✓ AI Sermon Builder</li>
+                <li>✓ Voice Profile</li>
+                <li>✓ Apostolic Library</li>
+                <li>✓ Illustrations Bank</li>
+              </ul>
+              <Link to="/dashboard"><Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">Start Free Trial</Button></Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-10 px-4 border-t border-border">
+        <div className="container mx-auto flex flex-col md:flex-row items-center justify-between text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 mb-4 md:mb-0">
+            <BookOpen className="h-4 w-4 text-accent" />
+            <span className="font-display font-semibold text-foreground">Apostolic Bible App</span>
+          </div>
+          <p>© 2026 Apostolic Bible App. All rights reserved.</p>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default Landing;
