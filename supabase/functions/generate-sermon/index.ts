@@ -95,6 +95,25 @@ Return ONLY valid JSON, no markdown.`;
 
       userPrompt = `${enhanceMap[section] || "Enhance this content."}\n\nOriginal content:\n${currentContent}`;
 
+    } else if (action === "apostolic-insight") {
+      systemPrompt = `You are a doctrinal assistant for Apostolic/Pentecostal ministers. You provide Apostolic interpretation, doctrinal themes, supporting scriptures, and preaching angles. Never refer to yourself as AI. You are a ministry study system.
+
+Return valid JSON with this structure:
+{
+  "topic": "...",
+  "apostolicInterpretation": "...",
+  "doctrinalThemes": ["Oneness", "Salvation (Acts 2:38)", ...],
+  "supportingScriptures": [{"reference": "...", "connection": "..."}],
+  "preachingAngles": ["..."],
+  "relatedResources": ["..."]
+}
+
+Use Apostolic/Oneness Pentecostal theological perspective. Focus on Acts 2:38 salvation, Oneness of God, holiness, and Spirit-filled living.`;
+
+      userPrompt = `Provide Apostolic doctrinal insight for: "${prompt}"
+
+Return ONLY valid JSON, no markdown.`;
+
     } else if (action === "generate-topics") {
       systemPrompt = `You are a sermon topic generator for Apostolic/Pentecostal ministers. Generate sermon ideas as valid JSON array. Never refer to yourself as AI.
 
