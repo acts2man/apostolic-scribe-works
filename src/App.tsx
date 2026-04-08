@@ -8,6 +8,7 @@ import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
+import Onboarding from "./pages/Onboarding";
 import BibleReader from "./pages/BibleReader";
 import SermonBuilder from "./pages/SermonBuilder";
 import StudyTools from "./pages/StudyTools";
