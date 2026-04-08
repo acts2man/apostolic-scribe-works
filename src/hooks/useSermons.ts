@@ -1,0 +1,104 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import type { GeneratedSermon } from "./useSermonGeneration";
+
+export interface SermonRow {
+  id: string;
+  user_id: string;
+  title: string;
+  topic: string | null;
+  scripture: string | null;
+  audience: string | null;
+  tone: string | null;
+  goal: string | null;
+  content: GeneratedSermon;
+  status: string;
+  use_voice: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useSermons() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["sermons", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("sermons")
+        .select("*")
+        .order("updated_at", { ascending: false });
+      if (error) throw error;
+      return data as unknown as SermonRow[];
+    },
+    enabled: !!user,
+  });
+
+  const saveSermon = useMutation({
+    mutationFn: async (params: {
+      title: string;
+      topic?: string;
+      scripture?: string;
+      audience?: string;
+      tone?: string;
+      goal?: string;
+      content: GeneratedSermon;
+      useVoice?: boolean;
+    }) => {
+      const { data, error } = await supabase
+        .from("sermons")
+        .insert({
+          user_id: user!.id,
+          title: params.title,
+          topic: params.topic || null,
+          scripture: params.scripture || null,
+          audience: params.audience || null,
+          tone: params.tone || null,
+          goal: params.goal || null,
+          content: params.content as any,
+          use_voice: params.useVoice ?? false,
+        })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sermons"] });
+      toast.success("Sermon saved successfully");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to save sermon"),
+  });
+
+  const updateSermon = useMutation({
+    mutationFn: async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
+      const { error } = await supabase
+        .from("sermons")
+        .update(updates as any)
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sermons"] });
+      toast.success("Sermon updated");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to update sermon"),
+  });
+
+  const deleteSermon = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("sermons").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sermons"] });
+      toast.success("Sermon deleted");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to delete sermon"),
+  });
+
+  return { sermons: query.data ?? [], isLoading: query.isLoading, saveSermon, updateSermon, deleteSermon };
+}
