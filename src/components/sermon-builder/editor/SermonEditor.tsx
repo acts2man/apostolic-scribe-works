@@ -95,7 +95,6 @@ export default function SermonEditor({ content, onChange, onEnhanceSelection, pl
       {editor && (
         <BubbleMenu
           editor={editor}
-          tippyOptions={{ duration: 150, placement: "top" }}
           shouldShow={({ editor }) => {
             const { from, to } = editor.state.selection;
             return to - from > 3;
