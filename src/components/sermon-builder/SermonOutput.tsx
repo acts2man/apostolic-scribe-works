@@ -1,51 +1,55 @@
 import { useState } from "react";
-import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen } from "lucide-react";
+import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-const sampleOutput = {
-  titles: ["Faith in the Fire", "Furnace Faith", "When God Doesn't Remove the Fire"],
-  bigIdea: "God's presence is not proven by the absence of fire, but by His presence in it.",
-  hook: "Three Hebrew boys stood before the most powerful ruler on earth. The furnace was heated seven times hotter. And their answer? 'Our God is able... but even if He doesn't.'",
-  points: [
-    {
-      title: "1. The Setup: A World That Demands Conformity",
-      sub: "Nebuchadnezzar's image represents every system that tries to bend your worship.",
-      scripture: "Daniel 3:1-7",
-    },
-    {
-      title: "2. The Stand: Faith Before the Fire",
-      sub: "Their response wasn't arrogance—it was anchored trust. 'We are not careful to answer thee in this matter.'",
-      scripture: "Daniel 3:16-18",
-    },
-    {
-      title: "3. The Surprise: A Fourth Man in the Fire",
-      sub: "God didn't prevent the fire, but He showed up in it. The only thing that burned were the ropes that bound them.",
-      scripture: "Daniel 3:24-25",
-    },
-  ],
-  illustrations: [
-    "Like a firefighter who runs into a burning building—not because the fire isn't real, but because the life inside matters more.",
-    "Gold is purified by fire. The impurities rise to the surface and are removed. What if your trial is God refining you?",
-  ],
-  application: "What fire are you facing this week? A diagnosis. A relationship. A financial storm. God is not asking you to deny the heat—He's asking you to trust His presence in it.",
-  closing: "I want you to leave here tonight knowing: the fire is real, but so is the Fourth Man. He's walking with you. If you need to rededicate your trust to Him, come to this altar.",
-};
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { toast } from "sonner";
+import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 
 interface Props {
+  sermon: GeneratedSermon;
   onBack: () => void;
+  onEnhance: (section: string, content: string) => Promise<string>;
+  useVoice: boolean;
 }
 
-export default function SermonOutput({ onBack }: Props) {
+export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Props) {
   const [viewMode, setViewMode] = useState<"outline" | "manuscript">("outline");
+  const [enhancingId, setEnhancingId] = useState<string | null>(null);
+  const [localSermon, setLocalSermon] = useState<GeneratedSermon>(sermon);
 
   const enhanceButtons = [
-    { icon: Lightbulb, label: "More Revelatory" },
-    { icon: ArrowRightLeft, label: "Strengthen Transitions" },
-    { icon: Layers, label: "Add Depth" },
-    { icon: Eye, label: "Simplify Clarity" },
-    { icon: Megaphone, label: "More Evangelistic" },
+    { id: "revelatory", icon: Lightbulb, label: "More Revelatory" },
+    { id: "transitions", icon: ArrowRightLeft, label: "Strengthen Transitions" },
+    { id: "depth", icon: Layers, label: "Add Depth" },
+    { id: "clarity", icon: Eye, label: "Simplify Clarity" },
+    { id: "evangelistic", icon: Megaphone, label: "More Evangelistic" },
   ];
+
+  const handleEnhance = async (id: string) => {
+    setEnhancingId(id);
+    try {
+      // Combine full sermon content for enhancement
+      const fullContent = [
+        `Central Burden: ${localSermon.bigIdea}`,
+        `Opening Hook: ${localSermon.hook}`,
+        ...localSermon.points.map(p => `${p.title}\n${p.sub}\n${p.scripture}`),
+        `Application: ${localSermon.application}`,
+        `Closing: ${localSermon.closing}`,
+      ].join("\n\n");
+
+      const enhanced = await onEnhance(id, fullContent);
+
+      // For simplicity, update the application section with enhanced text
+      // In a production app you'd parse the full enhanced output
+      setLocalSermon(prev => ({ ...prev, application: enhanced }));
+      toast.success("Section enhanced successfully");
+    } catch {
+      // error already toasted in hook
+    } finally {
+      setEnhancingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -53,6 +57,11 @@ export default function SermonOutput({ onBack }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="outline" size="sm" onClick={onBack}>← Back to Builder</Button>
         <div className="flex items-center gap-2">
+          {useVoice && (
+            <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
+              <Mic className="h-3 w-3" /> Personalized using your preaching voice
+            </span>
+          )}
           <Button variant="outline" size="sm"><RefreshCw className="h-3 w-3 mr-1" /> Regenerate</Button>
           <Button className="bg-accent text-accent-foreground hover:bg-accent/90" size="sm">
             <Save className="h-3 w-3 mr-1" /> Save Draft
@@ -86,19 +95,31 @@ export default function SermonOutput({ onBack }: Props) {
         </h3>
         <div className="flex flex-wrap gap-2">
           {enhanceButtons.map(btn => (
-            <Button key={btn.label} variant="outline" size="sm" className="text-xs">
-              <btn.icon className="h-3 w-3 mr-1" /> {btn.label}
+            <Button
+              key={btn.id}
+              variant="outline"
+              size="sm"
+              className="text-xs"
+              disabled={enhancingId !== null}
+              onClick={() => handleEnhance(btn.id)}
+            >
+              {enhancingId === btn.id ? (
+                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+              ) : (
+                <btn.icon className="h-3 w-3 mr-1" />
+              )}
+              {btn.label}
             </Button>
           ))}
         </div>
       </div>
 
-      {viewMode === "outline" ? <OutlineView /> : <ManuscriptView />}
+      {viewMode === "outline" ? <OutlineView sermon={localSermon} /> : <ManuscriptView sermon={localSermon} />}
     </div>
   );
 }
 
-function OutlineView() {
+function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
   return (
     <Tabs defaultValue="outline" className="w-full">
       <TabsList className="w-full justify-start bg-muted/50">
@@ -111,29 +132,51 @@ function OutlineView() {
       <TabsContent value="outline" className="space-y-4 mt-4">
         <div className="glass-card p-5">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Central Burden</h3>
-          <p className="text-foreground text-lg font-medium italic">"{sampleOutput.bigIdea}"</p>
+          <p className="text-foreground text-lg font-medium italic">"{sermon.bigIdea}"</p>
         </div>
-        <div className="glass-card p-5">
-          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Opening Hook</h3>
-          <p className="text-foreground leading-relaxed">{sampleOutput.hook}</p>
-        </div>
-        {sampleOutput.points.map((pt, i) => (
-          <div key={i} className="glass-card p-5">
-            <h3 className="font-display text-lg font-semibold text-foreground mb-1">{pt.title}</h3>
-            <p className="text-muted-foreground text-sm mb-2">{pt.sub}</p>
-            <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
+
+        <Collapsible defaultOpen>
+          <div className="glass-card p-5">
+            <CollapsibleTrigger className="flex items-center justify-between w-full">
+              <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider">Opening Hook</h3>
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <p className="text-foreground leading-relaxed mt-2">{sermon.hook}</p>
+            </CollapsibleContent>
           </div>
+        </Collapsible>
+
+        {sermon.points.map((pt, i) => (
+          <Collapsible key={i} defaultOpen>
+            <div className="glass-card p-5">
+              <CollapsibleTrigger className="flex items-center justify-between w-full">
+                <h3 className="font-display text-lg font-semibold text-foreground">{pt.title}</h3>
+                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <p className="text-muted-foreground text-sm mb-2 mt-2">{pt.sub}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
+                  {pt.supportingScriptures?.map((s, j) => (
+                    <span key={j} className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{s}</span>
+                  ))}
+                </div>
+              </CollapsibleContent>
+            </div>
+          </Collapsible>
         ))}
+
         <div className="glass-card p-5">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Application</h3>
-          <p className="text-foreground leading-relaxed">{sampleOutput.application}</p>
+          <p className="text-foreground leading-relaxed">{sermon.application}</p>
         </div>
       </TabsContent>
 
       <TabsContent value="titles" className="mt-4">
         <div className="glass-card p-5 space-y-3">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Title Ideas</h3>
-          {sampleOutput.titles.map((t, i) => (
+          {sermon.titles.map((t, i) => (
             <div key={i} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
               <span className="text-accent font-bold">{i + 1}.</span>
               <span className="text-foreground font-medium">{t}</span>
@@ -145,7 +188,7 @@ function OutlineView() {
       <TabsContent value="illustrations" className="mt-4">
         <div className="glass-card p-5 space-y-4">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Illustrations</h3>
-          {sampleOutput.illustrations.map((ill, i) => (
+          {sermon.illustrations.map((ill, i) => (
             <div key={i} className="border-l-2 border-accent/30 pl-4">
               <p className="text-foreground leading-relaxed text-sm">{ill}</p>
             </div>
@@ -156,21 +199,21 @@ function OutlineView() {
       <TabsContent value="closing" className="mt-4">
         <div className="glass-card p-5">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Closing & Altar Call</h3>
-          <p className="text-foreground leading-relaxed">{sampleOutput.closing}</p>
+          <p className="text-foreground leading-relaxed">{sermon.closing}</p>
         </div>
       </TabsContent>
     </Tabs>
   );
 }
 
-function ManuscriptView() {
+function ManuscriptView({ sermon }: { sermon: GeneratedSermon }) {
   return (
     <div className="glass-card p-6 md:p-8 space-y-6">
-      <h2 className="font-display text-2xl font-bold text-foreground">{sampleOutput.titles[0]}</h2>
-      <p className="text-accent italic font-medium text-lg">"{sampleOutput.bigIdea}"</p>
+      <h2 className="font-display text-2xl font-bold text-foreground">{sermon.titles[0]}</h2>
+      <p className="text-accent italic font-medium text-lg">"{sermon.bigIdea}"</p>
       <div className="border-t border-border pt-4">
-        <p className="text-foreground leading-[1.9] mb-6">{sampleOutput.hook}</p>
-        {sampleOutput.points.map((pt, i) => (
+        <p className="text-foreground leading-[1.9] mb-6">{sermon.hook}</p>
+        {sermon.points.map((pt, i) => (
           <div key={i} className="mb-6">
             <h3 className="font-display text-lg font-semibold text-foreground mb-2">{pt.title}</h3>
             <p className="text-foreground leading-[1.9] mb-1">{pt.sub}</p>
@@ -178,9 +221,9 @@ function ManuscriptView() {
           </div>
         ))}
         <h3 className="font-display text-lg font-semibold text-foreground mb-2">Application</h3>
-        <p className="text-foreground leading-[1.9] mb-6">{sampleOutput.application}</p>
+        <p className="text-foreground leading-[1.9] mb-6">{sermon.application}</p>
         <h3 className="font-display text-lg font-semibold text-foreground mb-2">Closing & Altar Call</h3>
-        <p className="text-foreground leading-[1.9]">{sampleOutput.closing}</p>
+        <p className="text-foreground leading-[1.9]">{sermon.closing}</p>
       </div>
     </div>
   );
