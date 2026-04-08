@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2, Cross } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -9,7 +10,9 @@ import SermonStepInput from "@/components/sermon-builder/SermonStepInput";
 import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
+import MySermonsView from "@/components/sermon-builder/MySermonsView";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
+import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
 
 const audienceOptions = [
