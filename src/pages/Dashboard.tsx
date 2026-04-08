@@ -85,7 +85,7 @@ export default function Dashboard() {
                 <div>
                   <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {s.scripture} · {s.audience} · v{s.version}
+                    {s.scripture} · {s.audience}
                   </p>
                 </div>
                 <span
