@@ -42,7 +42,11 @@ const goalOptions = [
 const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
 
 export default function SermonBuilder() {
-  const [mode, setMode] = useState<"guided" | "quick">("guided");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get("view");
+  const queryMode = searchParams.get("mode");
+
+  const [mode, setMode] = useState<"guided" | "quick">(queryMode === "quick" ? "quick" : "guided");
   const [showDoctrinePanel, setShowDoctrinePanel] = useState(false);
   const [step, setStep] = useState(0);
   const [useVoiceProfile, setUseVoiceProfile] = useState(true);
@@ -57,6 +61,10 @@ export default function SermonBuilder() {
   const [goal, setGoal] = useState("");
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+
+  useEffect(() => {
+    if (queryMode === "quick") setMode("quick");
+  }, [queryMode]);
 
   const canProceed = () => {
     if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
