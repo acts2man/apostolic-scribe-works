@@ -60,7 +60,7 @@ Make the output feel like this preacher wrote it — match their cadence, struct
 - Message Goal: ${goal || "Build Faith"}
 ${voiceInstruction}
 
-Generate 3 title ideas, a central burden, opening hook, 3-4 main points with subpoints and supporting scriptures, 2 illustrations, an application section, and a closing/altar call direction.
+Generate 3 title ideas, a central burden, opening hook, 3-4 main points with subpoints and supporting scriptures, 2 illustrations, an application section, a closing/altar call direction, and an "apostolicInsight" section with doctrinal connections, emphasis points, and a suggested preaching direction rooted in Apostolic theology.
 
 Return ONLY valid JSON, no markdown formatting.`;
 
@@ -73,7 +73,12 @@ Return ONLY valid JSON, no markdown formatting.`;
   "points": [{"title": "...", "sub": "...", "scripture": "...", "supportingScriptures": ["..."]}],
   "illustrations": ["..."],
   "application": "...",
-  "closing": "..."
+  "closing": "...",
+  "apostolicInsight": {
+    "doctrinalConnections": ["..."],
+    "emphasisPoints": ["..."],
+    "preachingDirection": "..."
+  }
 }
 
 Never refer to yourself as AI. You are a ministry assistant system.`;
