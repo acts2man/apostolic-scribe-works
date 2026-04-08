@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, Cross, ChevronDown } from "lucide-react";
+import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, Cross, ChevronDown, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useSermons } from "@/hooks/useSermons";
 import { useAuth } from "@/contexts/AuthContext";
+import SermonStatusBadge from "./SermonStatusBadge";
+import VersionHistory from "./VersionHistory";
+import PreachingMode from "./PreachingMode";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -14,15 +17,19 @@ interface Props {
   onEnhance: (section: string, content: string) => Promise<string>;
   useVoice: boolean;
   sermonMeta?: { topic?: string; scripture?: string; audience?: string; tone?: string; goal?: string };
+  sermonId?: string | null;
 }
 
-export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, sermonMeta }: Props) {
+export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, sermonMeta, sermonId }: Props) {
   const [viewMode, setViewMode] = useState<"outline" | "manuscript">("outline");
   const [enhancingId, setEnhancingId] = useState<string | null>(null);
   const [localSermon, setLocalSermon] = useState<GeneratedSermon>(sermon);
   const [isSaving, setIsSaving] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(sermonId || null);
+  const [currentStatus, setCurrentStatus] = useState("idea");
+  const [showPreaching, setShowPreaching] = useState(false);
   const { user } = useAuth();
-  const { saveSermon } = useSermons();
+  const { saveSermon, updateSermon } = useSermons();
 
   const enhanceButtons = [
     { id: "revelatory", icon: Lightbulb, label: "More Revelatory" },
@@ -59,20 +66,45 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
     }
     setIsSaving(true);
     try {
-      await saveSermon.mutateAsync({
-        title: localSermon.titles?.[0] || "Untitled Sermon",
-        topic: sermonMeta?.topic,
-        scripture: sermonMeta?.scripture,
-        audience: sermonMeta?.audience,
-        tone: sermonMeta?.tone,
-        goal: sermonMeta?.goal,
-        content: localSermon,
-        useVoice: useVoice,
-      });
+      if (savedId) {
+        await updateSermon.mutateAsync({
+          id: savedId,
+          content: localSermon,
+          status: currentStatus,
+        });
+      } else {
+        const result = await saveSermon.mutateAsync({
+          title: localSermon.titles?.[0] || "Untitled Sermon",
+          topic: sermonMeta?.topic,
+          scripture: sermonMeta?.scripture,
+          audience: sermonMeta?.audience,
+          tone: sermonMeta?.tone,
+          goal: sermonMeta?.goal,
+          content: localSermon,
+          useVoice: useVoice,
+        });
+        setSavedId((result as any)?.id || null);
+      }
     } finally {
       setIsSaving(false);
     }
   };
+
+  const handleStatusChange = async (newStatus: string) => {
+    setCurrentStatus(newStatus);
+    if (savedId) {
+      await updateSermon.mutateAsync({ id: savedId, status: newStatus });
+    }
+  };
+
+  const handleRestoreVersion = (content: GeneratedSermon) => {
+    setLocalSermon(content);
+    toast.success("Version restored");
+  };
+
+  if (showPreaching) {
+    return <PreachingMode sermon={localSermon} onClose={() => setShowPreaching(false)} />;
+  }
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -80,11 +112,19 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="outline" size="sm" onClick={onBack}>← Back to Builder</Button>
         <div className="flex items-center gap-2">
+          <SermonStatusBadge
+            status={currentStatus}
+            onStatusChange={handleStatusChange}
+            editable
+          />
           {useVoice && (
             <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
-              <Mic className="h-3 w-3" /> Personalized using your preaching voice
+              <Mic className="h-3 w-3" /> Personalized
             </span>
           )}
+          <Button variant="outline" size="sm" onClick={() => setShowPreaching(true)} className="gap-1.5">
+            <Monitor className="h-3.5 w-3.5" /> Preach
+          </Button>
           <Button variant="outline" size="sm"><RefreshCw className="h-3 w-3 mr-1" /> Regenerate</Button>
           <Button
             className="bg-accent text-accent-foreground hover:bg-accent/90"
@@ -93,7 +133,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
             disabled={isSaving}
           >
             {isSaving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />}
-            Save Draft
+            {savedId ? "Update" : "Save Draft"}
           </Button>
         </div>
       </div>
@@ -144,6 +184,13 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       </div>
 
       {viewMode === "outline" ? <OutlineView sermon={localSermon} /> : <ManuscriptView sermon={localSermon} />}
+
+      {/* Version History */}
+      <VersionHistory
+        sermonId={savedId || undefined}
+        currentContent={localSermon}
+        onRestore={handleRestoreVersion}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2, Cross } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -11,6 +11,9 @@ import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
 import MySermonsView from "@/components/sermon-builder/MySermonsView";
+import PrepFlowTracker from "@/components/sermon-builder/PrepFlowTracker";
+import QuickStartCards from "@/components/sermon-builder/QuickStartCards";
+import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
@@ -43,15 +46,20 @@ const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
 
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const view = searchParams.get("view");
   const queryMode = searchParams.get("mode");
+  const startFrom = searchParams.get("start");
+  const initialScripture = searchParams.get("scripture");
 
   const [mode, setMode] = useState<"guided" | "quick">(queryMode === "quick" ? "quick" : "guided");
   const [showDoctrinePanel, setShowDoctrinePanel] = useState(false);
   const [step, setStep] = useState(0);
+  const [showQuickStart, setShowQuickStart] = useState(true);
   const [useVoiceProfile, setUseVoiceProfile] = useState(true);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
+  const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
 
   const [topic, setTopic] = useState("");
   const [scripture, setScripture] = useState("");
@@ -61,10 +69,31 @@ export default function SermonBuilder() {
   const [goal, setGoal] = useState("");
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+  const { sermons } = useSermons();
+  const lastSermon = sermons.length > 0 ? sermons[0] : null;
 
   useEffect(() => {
     if (queryMode === "quick") setMode("quick");
   }, [queryMode]);
+
+  // Handle deep-link starts
+  useEffect(() => {
+    if (startFrom || initialScripture) {
+      setShowQuickStart(false);
+      if (initialScripture) setScripture(initialScripture);
+      if (startFrom === "scripture") {
+        // Focus on scripture input
+      }
+    }
+  }, [startFrom, initialScripture]);
+
+  const currentPrepStage = () => {
+    if (!sermon && step === 0 && !topic && !scripture) return "idea";
+    if (!sermon && step === 0) return "study";
+    if (!sermon && step <= 3) return "outline";
+    if (sermon) return "develop";
+    return "idea";
+  };
 
   const canProceed = () => {
     if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
@@ -105,6 +134,7 @@ export default function SermonBuilder() {
 
   const handleLoadSermon = (row: SermonRow) => {
     setSermon(row.content);
+    setActiveSermonId(row.id);
     setTopic(row.topic || "");
     setScripture(row.scripture || "");
     setAudience(row.audience || "");
@@ -113,9 +143,20 @@ export default function SermonBuilder() {
     setSearchParams({});
   };
 
+  const handleQuickStart = (startMode: "burden" | "scripture" | "topic" | "previous") => {
+    setShowQuickStart(false);
+    setMode("guided");
+    setStep(0);
+    if (startMode === "previous") {
+      setSearchParams({ view: "drafts" });
+    }
+  };
+
+  // My Sermons view
   if (view === "drafts") {
     return (
       <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+        <PrepFlowTracker currentStage="develop" />
         <div>
           <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">My Sermons</h1>
           <p className="text-muted-foreground mt-1">Your saved sermon drafts and completed messages.</p>
@@ -125,15 +166,18 @@ export default function SermonBuilder() {
     );
   }
 
+  // Sermon output view
   if (sermon) {
     return (
-      <div className="p-6 lg:p-8 max-w-5xl mx-auto">
+      <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+        <PrepFlowTracker currentStage="develop" />
         <SermonOutput
           sermon={sermon}
           onBack={handleBack}
           onEnhance={enhanceSection}
           useVoice={useVoiceProfile}
           sermonMeta={{ topic, scripture, audience, tone, goal }}
+          sermonId={activeSermonId}
         />
       </div>
     );
@@ -141,6 +185,9 @@ export default function SermonBuilder() {
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+      {/* Prep Flow Tracker */}
+      <PrepFlowTracker currentStage={currentPrepStage()} />
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
@@ -219,6 +266,16 @@ export default function SermonBuilder() {
           </div>
         </div>
       </div>
+
+      {/* Continue message card */}
+      {showQuickStart && lastSermon && lastSermon.status !== "ready" && lastSermon.status !== "archived" && (
+        <ContinueMessage sermon={lastSermon} />
+      )}
+
+      {/* Quick Start Cards */}
+      {showQuickStart && mode === "guided" && step === 0 && !topic && !scripture && (
+        <QuickStartCards onStartMode={handleQuickStart} />
+      )}
 
       {mode === "quick" ? (
         <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
