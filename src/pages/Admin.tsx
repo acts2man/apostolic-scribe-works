@@ -1,0 +1,92 @@
+import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const stats = [
+  { label: "Total Resources", value: "142", icon: BookOpen },
+  { label: "Authors", value: "23", icon: Users },
+  { label: "Doctrine Tags", value: "18", icon: Tag },
+  { label: "Featured Items", value: "8", icon: Star },
+];
+
+const resources = [
+  { title: "The Oneness of God", author: "David K. Bernard", type: "Doctrine", status: "Published" },
+  { title: "In Search of Holiness", author: "David K. Bernard", type: "Book", status: "Published" },
+  { title: "Spiritual Gifts", author: "Kenneth Haney", type: "Sermon", status: "Draft" },
+];
+
+export default function Admin() {
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-6">
+      <div>
+        <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
+          <LayoutDashboard className="h-7 w-7 text-accent" /> Admin Panel
+        </h1>
+        <p className="text-muted-foreground mt-1">Manage resources, authors, and content.</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {stats.map((s) => (
+          <div key={s.label} className="glass-card p-4">
+            <s.icon className="h-5 w-5 text-accent mb-2" />
+            <p className="text-2xl font-bold text-foreground">{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <Tabs defaultValue="resources">
+        <TabsList className="bg-muted/50">
+          <TabsTrigger value="resources">Resources</TabsTrigger>
+          <TabsTrigger value="authors">Authors</TabsTrigger>
+          <TabsTrigger value="moderation">Moderation</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="resources" className="mt-4">
+          <div className="flex justify-end mb-4">
+            <Button className="bg-accent text-accent-foreground hover:bg-accent/90">Add Resource</Button>
+          </div>
+          <div className="glass-card overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border">
+                  <th className="text-left p-3 text-muted-foreground font-medium">Title</th>
+                  <th className="text-left p-3 text-muted-foreground font-medium">Author</th>
+                  <th className="text-left p-3 text-muted-foreground font-medium">Type</th>
+                  <th className="text-left p-3 text-muted-foreground font-medium">Status</th>
+                  <th className="p-3"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {resources.map((r, i) => (
+                  <tr key={i} className="border-b border-border/50 last:border-0">
+                    <td className="p-3 font-medium text-foreground">{r.title}</td>
+                    <td className="p-3 text-muted-foreground">{r.author}</td>
+                    <td className="p-3"><span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{r.type}</span></td>
+                    <td className="p-3"><span className={`text-xs px-2 py-0.5 rounded-full ${r.status === 'Published' ? 'bg-green-100 text-green-700' : 'bg-muted text-muted-foreground'}`}>{r.status}</span></td>
+                    <td className="p-3"><Button variant="ghost" size="sm">Edit</Button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="authors" className="mt-4">
+          <div className="glass-card p-6 text-center text-muted-foreground">
+            <Users className="h-8 w-8 mx-auto mb-2 text-accent" />
+            <p>Author management coming soon</p>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="moderation" className="mt-4">
+          <div className="glass-card p-6 text-center text-muted-foreground">
+            <FileText className="h-8 w-8 mx-auto mb-2 text-accent" />
+            <p>Content moderation queue placeholder</p>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
