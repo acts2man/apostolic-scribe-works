@@ -90,6 +90,14 @@ export default function BibleReader() {
 
         <div className="flex-1" />
 
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5 mr-1"
+          onClick={() => navigate(`/sermons?start=scripture&scripture=${encodeURIComponent(`${selectedBook} ${selectedChapter}`)}`)}
+        >
+          <Mic className="h-3.5 w-3.5" /> Build Sermon From This
+        </Button>
         <Button variant="ghost" size="icon" onClick={() => setShowSearch(!showSearch)}>
           <Search className="h-4 w-4" />
         </Button>
