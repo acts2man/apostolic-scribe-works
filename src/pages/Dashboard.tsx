@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
-import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain } from "lucide-react";
+import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain, Loader2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { sermonDrafts } from "@/data/mockData";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSermons } from "@/hooks/useSermons";
+import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 
 const quickActions = [
   { title: "Quick Build", icon: Plus, to: "/sermons?mode=quick" },
@@ -12,19 +14,34 @@ const quickActions = [
 ];
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const { sermons, isLoading: sermonsLoading } = useSermons();
+  const { entries, isLoading: kbLoading } = useKnowledgeBase();
+
+  const displayName = user?.user_metadata?.display_name || "Minister";
+
   return (
     <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
       {/* Welcome */}
-      <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
-          Welcome back, Minister
-        </h1>
-        <p className="text-muted-foreground mt-1.5 text-base">
-          Prepare your heart. Prepare your message. Let the Spirit lead.
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+            Welcome back, {displayName}
+          </h1>
+          <p className="text-muted-foreground mt-1.5 text-base">
+            Prepare your heart. Prepare your message. Let the Spirit lead.
+          </p>
+        </div>
+        {!user && (
+          <Link to="/auth">
+            <Button className="bg-accent text-accent-foreground gap-2">
+              <LogIn className="h-4 w-4" /> Sign In
+            </Button>
+          </Link>
+        )}
       </div>
 
-      {/* Hero CTA — Start a New Sermon */}
+      {/* Hero CTA */}
       <Link
         to="/sermons"
         className="block group relative overflow-hidden rounded-2xl bg-primary text-primary-foreground p-7 md:p-8 transition-all hover:shadow-xl"
@@ -76,30 +93,40 @@ export default function Dashboard() {
               View all
             </Link>
           </div>
-          <div className="space-y-3">
-            {sermonDrafts.map((s) => (
-              <div
-                key={s.id}
-                className="glass-card p-4 flex items-center justify-between hover:shadow-sm transition-shadow"
-              >
-                <div>
-                  <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {s.scripture} · {s.audience}
-                  </p>
-                </div>
-                <span
-                  className={`text-xs font-medium px-3 py-1 rounded-full ${
-                    s.status === "complete"
-                      ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                      : "bg-muted text-muted-foreground"
-                  }`}
+          {sermonsLoading ? (
+            <div className="flex items-center justify-center py-10">
+              <Loader2 className="h-5 w-5 animate-spin text-accent" />
+            </div>
+          ) : sermons.length === 0 ? (
+            <div className="glass-card p-6 text-center">
+              <p className="text-muted-foreground text-sm">No sermons yet. Start building your first message!</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {sermons.slice(0, 5).map((s) => (
+                <div
+                  key={s.id}
+                  className="glass-card p-4 flex items-center justify-between hover:shadow-sm transition-shadow"
                 >
-                  {s.status}
-                </span>
-              </div>
-            ))}
-          </div>
+                  <div>
+                    <p className="font-display text-base font-semibold text-foreground">{s.title}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {s.scripture || "No scripture"} · {s.audience || "General"}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-xs font-medium px-3 py-1 rounded-full ${
+                      s.status === "complete"
+                        ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {s.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Knowledge Base Summary */}
@@ -110,17 +137,23 @@ export default function Dashboard() {
           <div className="glass-card p-5 space-y-4">
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">Uploads</span>
-              <span className="font-semibold text-foreground">5 files</span>
+              <span className="font-semibold text-foreground">
+                {kbLoading ? "..." : `${entries.length} entries`}
+              </span>
             </div>
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-sm text-muted-foreground">Voice Confidence</span>
-                <span className="font-semibold text-foreground">78%</span>
+                <span className="font-semibold text-foreground">
+                  {entries.length >= 10 ? "85%" : entries.length >= 5 ? "65%" : `${Math.min(entries.length * 12, 40)}%`}
+                </span>
               </div>
-              <Progress value={78} className="h-2" />
+              <Progress value={entries.length >= 10 ? 85 : entries.length >= 5 ? 65 : Math.min(entries.length * 12, 40)} className="h-2" />
             </div>
             <p className="text-xs text-muted-foreground">
-              Style: Expository with prophetic edge
+              {entries.length < 5
+                ? "Upload more sermons to train your voice profile"
+                : "Good foundation for voice matching"}
             </p>
             <Link to="/knowledge">
               <Button variant="outline" size="sm" className="w-full mt-2">

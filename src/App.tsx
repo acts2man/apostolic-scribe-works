@@ -3,7 +3,9 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/contexts/AuthContext";
 import Landing from "./pages/Landing";
+import Auth from "./pages/Auth";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import BibleReader from "./pages/BibleReader";
@@ -22,29 +24,32 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Landing />} />
-          <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/bible" element={<BibleReader />} />
-            <Route path="/sermons" element={<SermonBuilder />} />
-            <Route path="/study" element={<StudyTools />} />
-            <Route path="/knowledge" element={<KnowledgeBase />} />
-            <Route path="/library" element={<ApostolicLibrary />} />
-            <Route path="/topics" element={<TopicsIdeas />} />
-            <Route path="/illustrations" element={<Illustrations />} />
-            <Route path="/notes" element={<NotesWorkspace />} />
-            <Route path="/admin" element={<Admin />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Route>
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Landing />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/bible" element={<BibleReader />} />
+              <Route path="/sermons" element={<SermonBuilder />} />
+              <Route path="/study" element={<StudyTools />} />
+              <Route path="/knowledge" element={<KnowledgeBase />} />
+              <Route path="/library" element={<ApostolicLibrary />} />
+              <Route path="/topics" element={<TopicsIdeas />} />
+              <Route path="/illustrations" element={<Illustrations />} />
+              <Route path="/notes" element={<NotesWorkspace />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Route>
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 
