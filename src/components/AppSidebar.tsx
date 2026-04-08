@@ -59,7 +59,13 @@ export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (url: string) => {
+    const [path, search] = url.split("?");
+    if (search) {
+      return location.pathname === path && location.search === `?${search}`;
+    }
+    return location.pathname === path && !location.search;
+  };
 
   const renderGroup = (label: string, items: NavItem[]) => (
     <SidebarGroup key={label}>
