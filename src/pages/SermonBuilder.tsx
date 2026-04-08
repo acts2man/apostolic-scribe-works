@@ -121,6 +121,15 @@ export default function SermonBuilder() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          {/* Doctrine Assistant Toggle */}
+          <Button
+            variant={showDoctrinePanel ? "default" : "outline"}
+            size="sm"
+            className={`gap-1.5 ${showDoctrinePanel ? "bg-accent text-accent-foreground" : ""}`}
+            onClick={() => setShowDoctrinePanel(!showDoctrinePanel)}
+          >
+            <Cross className="h-3.5 w-3.5" /> Doctrine
+          </Button>
           {/* Topic Generator */}
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
             <DialogTrigger asChild>
