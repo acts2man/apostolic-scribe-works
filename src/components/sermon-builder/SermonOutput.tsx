@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, Cross, ChevronDown, Monitor } from "lucide-react";
+import { useState, useRef, useCallback, useEffect } from "react";
+import { RefreshCw, Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import SermonStatusBadge from "./SermonStatusBadge";
 import VersionHistory from "./VersionHistory";
 import PreachingMode from "./PreachingMode";
+import SermonEditor from "./editor/SermonEditor";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -20,58 +21,78 @@ interface Props {
   sermonId?: string | null;
 }
 
+function sermonToHTML(sermon: GeneratedSermon): string {
+  const parts: string[] = [];
+  parts.push(`<h1>${sermon.titles?.[0] || "Untitled Sermon"}</h1>`);
+  parts.push(`<p><em>"${sermon.bigIdea}"</em></p>`);
+  parts.push(`<h2>Opening</h2>`);
+  parts.push(`<p>${sermon.hook}</p>`);
+  sermon.points.forEach((pt, i) => {
+    parts.push(`<h2>${pt.title}</h2>`);
+    parts.push(`<p>${pt.sub}</p>`);
+    parts.push(`<p><em>— ${pt.scripture}${pt.supportingScriptures?.length ? "; " + pt.supportingScriptures.join("; ") : ""}</em></p>`);
+  });
+  if (sermon.illustrations?.length) {
+    parts.push(`<h2>Illustrations</h2>`);
+    sermon.illustrations.forEach(ill => parts.push(`<p>${ill}</p>`));
+  }
+  parts.push(`<h2>Application</h2>`);
+  parts.push(`<p>${sermon.application}</p>`);
+  if (sermon.apostolicInsight) {
+    parts.push(`<h2>Apostolic Insight</h2>`);
+    sermon.apostolicInsight.doctrinalConnections.forEach(c => parts.push(`<p>• ${c}</p>`));
+    parts.push(`<p><em>${sermon.apostolicInsight.preachingDirection}</em></p>`);
+  }
+  parts.push(`<h2>Closing & Altar Call</h2>`);
+  parts.push(`<p>${sermon.closing}</p>`);
+  return parts.join("\n");
+}
+
 export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, sermonMeta, sermonId }: Props) {
   const [viewMode, setViewMode] = useState<"outline" | "manuscript">("outline");
-  const [enhancingId, setEnhancingId] = useState<string | null>(null);
   const [localSermon, setLocalSermon] = useState<GeneratedSermon>(sermon);
+  const [manuscriptHTML, setManuscriptHTML] = useState(() => sermonToHTML(sermon));
   const [isSaving, setIsSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(sermonId || null);
   const [currentStatus, setCurrentStatus] = useState("idea");
   const [showPreaching, setShowPreaching] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const autosaveRef = useRef<ReturnType<typeof setTimeout>>();
   const { user } = useAuth();
   const { saveSermon, updateSermon } = useSermons();
 
-  const enhanceButtons = [
-    { id: "revelatory", icon: Lightbulb, label: "More Revelatory" },
-    { id: "transitions", icon: ArrowRightLeft, label: "Strengthen Transitions" },
-    { id: "depth", icon: Layers, label: "Add Depth" },
-    { id: "clarity", icon: Eye, label: "Simplify Clarity" },
-    { id: "evangelistic", icon: Megaphone, label: "More Evangelistic" },
-  ];
+  // Autosave when manuscript changes
+  const handleManuscriptChange = useCallback((html: string) => {
+    setManuscriptHTML(html);
+    if (autosaveRef.current) clearTimeout(autosaveRef.current);
+    autosaveRef.current = setTimeout(() => {
+      if (savedId && user) {
+        updateSermon.mutateAsync({
+          id: savedId,
+          content: { ...localSermon, _manuscriptHTML: html } as any,
+        }).then(() => setLastSaved(new Date())).catch(() => {});
+      }
+    }, 3000);
+  }, [savedId, user, localSermon, updateSermon]);
 
-  const handleEnhance = async (id: string) => {
-    setEnhancingId(id);
+  const handleEnhanceSelection = useCallback(async (action: string, text: string): Promise<string> => {
     try {
-      const fullContent = [
-        `Central Burden: ${localSermon.bigIdea}`,
-        `Opening Hook: ${localSermon.hook}`,
-        ...localSermon.points.map(p => `${p.title}\n${p.sub}\n${p.scripture}`),
-        `Application: ${localSermon.application}`,
-        `Closing: ${localSermon.closing}`,
-      ].join("\n\n");
-
-      const enhanced = await onEnhance(id, fullContent);
-      setLocalSermon(prev => ({ ...prev, application: enhanced }));
-      toast.success("Section enhanced successfully");
+      const enhanced = await onEnhance(action, text);
+      toast.success("Content enhanced");
+      return enhanced;
     } catch {
-    } finally {
-      setEnhancingId(null);
+      toast.error("Enhancement failed");
+      return text;
     }
-  };
+  }, [onEnhance]);
 
   const handleSave = async () => {
-    if (!user) {
-      toast.error("Please sign in to save sermons");
-      return;
-    }
+    if (!user) { toast.error("Please sign in to save sermons"); return; }
     setIsSaving(true);
     try {
+      const contentToSave = { ...localSermon, _manuscriptHTML: manuscriptHTML } as any;
       if (savedId) {
-        await updateSermon.mutateAsync({
-          id: savedId,
-          content: localSermon,
-          status: currentStatus,
-        });
+        await updateSermon.mutateAsync({ id: savedId, content: contentToSave, status: currentStatus });
       } else {
         const result = await saveSermon.mutateAsync({
           title: localSermon.titles?.[0] || "Untitled Sermon",
@@ -80,11 +101,12 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
           audience: sermonMeta?.audience,
           tone: sermonMeta?.tone,
           goal: sermonMeta?.goal,
-          content: localSermon,
-          useVoice: useVoice,
+          content: contentToSave,
+          useVoice,
         });
         setSavedId((result as any)?.id || null);
       }
+      setLastSaved(new Date());
     } finally {
       setIsSaving(false);
     }
@@ -92,13 +114,12 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 
   const handleStatusChange = async (newStatus: string) => {
     setCurrentStatus(newStatus);
-    if (savedId) {
-      await updateSermon.mutateAsync({ id: savedId, status: newStatus });
-    }
+    if (savedId) await updateSermon.mutateAsync({ id: savedId, status: newStatus });
   };
 
   const handleRestoreVersion = (content: GeneratedSermon) => {
     setLocalSermon(content);
+    setManuscriptHTML(sermonToHTML(content));
     toast.success("Version restored");
   };
 
@@ -112,20 +133,20 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="outline" size="sm" onClick={onBack}>← Back to Builder</Button>
         <div className="flex items-center gap-2">
-          <SermonStatusBadge
-            status={currentStatus}
-            onStatusChange={handleStatusChange}
-            editable
-          />
+          <SermonStatusBadge status={currentStatus} onStatusChange={handleStatusChange} editable />
           {useVoice && (
             <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
               <Mic className="h-3 w-3" /> Personalized
             </span>
           )}
+          {lastSaved && (
+            <span className="text-xs text-muted-foreground">
+              Saved {lastSaved.toLocaleTimeString()}
+            </span>
+          )}
           <Button variant="outline" size="sm" onClick={() => setShowPreaching(true)} className="gap-1.5">
             <Monitor className="h-3.5 w-3.5" /> Preach
           </Button>
-          <Button variant="outline" size="sm"><RefreshCw className="h-3 w-3 mr-1" /> Regenerate</Button>
           <Button
             className="bg-accent text-accent-foreground hover:bg-accent/90"
             size="sm"
@@ -152,40 +173,22 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
             onClick={() => setViewMode("manuscript")}
             className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === "manuscript" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            <BookOpen className="h-3 w-3 inline mr-1" />Manuscript
+            <Eye className="h-3 w-3 inline mr-1" />Manuscript Editor
           </button>
         </div>
       </div>
 
-      {/* Enhancement buttons */}
-      <div className="glass-card p-4">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-accent" /> Enhancements
-        </h3>
-        <div className="flex flex-wrap gap-2">
-          {enhanceButtons.map(btn => (
-            <Button
-              key={btn.id}
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              disabled={enhancingId !== null}
-              onClick={() => handleEnhance(btn.id)}
-            >
-              {enhancingId === btn.id ? (
-                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-              ) : (
-                <btn.icon className="h-3 w-3 mr-1" />
-              )}
-              {btn.label}
-            </Button>
-          ))}
-        </div>
-      </div>
+      {viewMode === "outline" ? (
+        <OutlineView sermon={localSermon} />
+      ) : (
+        <SermonEditor
+          content={manuscriptHTML}
+          onChange={handleManuscriptChange}
+          onEnhanceSelection={handleEnhanceSelection}
+          placeholder="Start writing your sermon..."
+        />
+      )}
 
-      {viewMode === "outline" ? <OutlineView sermon={localSermon} /> : <ManuscriptView sermon={localSermon} />}
-
-      {/* Version History */}
       <VersionHistory
         sermonId={savedId || undefined}
         currentContent={localSermon}
@@ -197,7 +200,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 
 function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["apostolicInsight"] }) {
   if (!insight) return null;
-
   return (
     <Collapsible defaultOpen>
       <div className="glass-card p-5 border-l-4 border-accent">
@@ -257,7 +259,6 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Central Burden</h3>
           <p className="text-foreground text-lg font-medium italic">"{sermon.bigIdea}"</p>
         </div>
-
         <Collapsible defaultOpen>
           <div className="glass-card p-5">
             <CollapsibleTrigger className="flex items-center justify-between w-full">
@@ -269,7 +270,6 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
             </CollapsibleContent>
           </div>
         </Collapsible>
-
         {sermon.points.map((pt, i) => (
           <Collapsible key={i} defaultOpen>
             <div className="glass-card p-5">
@@ -289,12 +289,10 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
             </div>
           </Collapsible>
         ))}
-
         <div className="glass-card p-5">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Application</h3>
           <p className="text-foreground leading-relaxed">{sermon.application}</p>
         </div>
-
         <ApostolicInsightSection insight={sermon.apostolicInsight} />
       </TabsContent>
 
@@ -337,43 +335,5 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
         </div>
       </TabsContent>
     </Tabs>
-  );
-}
-
-function ManuscriptView({ sermon }: { sermon: GeneratedSermon }) {
-  return (
-    <div className="glass-card p-6 md:p-8 space-y-6">
-      <h2 className="font-display text-2xl font-bold text-foreground">{sermon.titles[0]}</h2>
-      <p className="text-accent italic font-medium text-lg">"{sermon.bigIdea}"</p>
-      <div className="border-t border-border pt-4">
-        <p className="text-foreground leading-[1.9] mb-6">{sermon.hook}</p>
-        {sermon.points.map((pt, i) => (
-          <div key={i} className="mb-6">
-            <h3 className="font-display text-lg font-semibold text-foreground mb-2">{pt.title}</h3>
-            <p className="text-foreground leading-[1.9] mb-1">{pt.sub}</p>
-            <p className="text-muted-foreground text-sm italic mb-3">— {pt.scripture}</p>
-          </div>
-        ))}
-        <h3 className="font-display text-lg font-semibold text-foreground mb-2">Application</h3>
-        <p className="text-foreground leading-[1.9] mb-6">{sermon.application}</p>
-
-        {sermon.apostolicInsight && (
-          <div className="mb-6 border-l-4 border-accent bg-accent/5 rounded-r-lg p-5">
-            <h3 className="font-display text-lg font-semibold text-accent mb-3 flex items-center gap-2">
-              <Cross className="h-5 w-5" /> Apostolic Insight
-            </h3>
-            <div className="space-y-3">
-              {sermon.apostolicInsight.doctrinalConnections.map((c, i) => (
-                <p key={i} className="text-foreground leading-[1.9] text-sm">• {c}</p>
-              ))}
-              <p className="text-foreground leading-[1.9] italic mt-2">{sermon.apostolicInsight.preachingDirection}</p>
-            </div>
-          </div>
-        )}
-
-        <h3 className="font-display text-lg font-semibold text-foreground mb-2">Closing & Altar Call</h3>
-        <p className="text-foreground leading-[1.9]">{sermon.closing}</p>
-      </div>
-    </div>
   );
 }

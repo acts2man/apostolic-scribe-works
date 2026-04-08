@@ -140,53 +140,18 @@ Never refer to yourself as AI. You are a ministry tool.
 
 When enhancing, maintain the preacher's voice and intent. Don't rewrite from scratch — strengthen what's already there. Keep the Apostolic doctrinal foundation intact.
 
-Return ONLY the enhanced text. No JSON wrapping, no markdown code blocks, no explanations.`;
+Return ONLY the enhanced text. No JSON wrapping, no markdown code blocks, no explanations. Return plain text only — no HTML tags.`;
 
       const enhanceMap: Record<string, string> = {
-        "revelatory": `Make this more revelatory and spiritually penetrating.
-
-- Add deeper insight that goes beyond surface-level teaching
-- Include moments of prophetic declaration — bold, Spirit-driven statements
-- Illuminate hidden connections in the scripture that reveal God's nature and purpose
-- Add "fresh manna" moments — insights that make the congregation say "I never saw that before"
-- Strengthen the spiritual weight without becoming abstract or mystical
-- Keep it grounded in scripture but let the revelation breathe`,
-
-        "transitions": `Strengthen the transitions and flow of this sermon content.
-
-- Replace abrupt jumps with natural bridging phrases a preacher would actually say
-- Use conversational connectors: "But here's the thing..." / "Now watch this..." / "Stay with me church..." / "I need you to see something here..."
-- Create momentum — each section should pull the listener into the next
-- Add build phrases that increase intensity: "It gets better..." / "But God wasn't finished..."
-- Make it feel like one continuous message, not disconnected sections
-- Preserve the original content and points — just make the flow seamless`,
-
-        "depth": `Add theological and scriptural depth to this content.
-
-- Layer in additional scripture cross-references that reinforce the point
-- Add Old Testament shadows and New Testament fulfillments where relevant
-- Include word studies or original language insights where they add power (briefly, not academically)
-- Connect ideas to broader Apostolic theological themes: Oneness, salvation, holiness, the church
-- Deepen illustrations with additional detail and meaning
-- Don't just add length — add substance that enriches understanding`,
-
-        "evangelistic": `Make this more evangelistic — increase the urgency and the invitation.
-
-- Strengthen the gospel presentation — make Acts 2:38 salvation clear and compelling
-- Add urgency without being manipulative: "Today is the day. Don't leave this place the same way you came."
-- Include direct invitation language: speak to the sinner, the backslider, the seeker
-- Use conviction language that comes from love, not condemnation
-- Paint a picture of what life looks like when someone responds to the gospel
-- Make the altar call impossible to ignore — tender, urgent, and Spirit-filled`,
-
-        "clarity": `Simplify this for maximum clarity and directness.
-
-- Cut unnecessary words and complex phrasing — say it plain
-- Replace academic or abstract language with concrete, everyday words
-- Make the application crystal clear: what should someone DO with this word?
-- Shorten sentences where they're too long and winding
-- Keep the spiritual power — simpler doesn't mean weaker
-- Make sure a first-time visitor and a seasoned saint can both understand and be moved`,
+        "revelatory": `Make this more revelatory and spiritually penetrating. Add deeper insight, prophetic declaration, and fresh manna moments. Keep it grounded in scripture.`,
+        "transitions": `Strengthen the transitions and flow. Use natural bridging phrases a preacher would say. Create momentum between ideas.`,
+        "depth": `Add theological and scriptural depth. Layer in cross-references, word studies, and broader Apostolic theological themes.`,
+        "clarity": `Simplify for maximum clarity. Cut unnecessary words, replace academic language with everyday words. Keep the spiritual power.`,
+        "evangelistic": `Make this more evangelistic. Strengthen the gospel presentation, add urgency and invitation language. Make Acts 2:38 salvation clear.`,
+        "expand": `Expand on this idea with additional explanation, examples, and spiritual insight. Add 2-3 more sentences that develop the thought further.`,
+        "illustration": `Write a vivid, relatable illustration that connects to this content. Tell a brief story the congregation can see and feel. 2-3 sentences.`,
+        "scripture": `Add 1-2 supporting scripture references with brief explanation that reinforce this content. Format: "Scripture reference — brief connection."`,
+        "transition": `Write a natural spoken transition that bridges from this content to the next idea. Use a preacher's voice: "But here's what I need you to see..." style.`,
       };
 
       userPrompt = `${enhanceMap[section] || "Enhance this content to be more powerful and ministry-ready."}\n\nOriginal content:\n${currentContent}`;
