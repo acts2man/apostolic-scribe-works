@@ -194,6 +194,13 @@ export default function SermonBuilder() {
         <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
       ) : (
         <>
+          {/* Doctrine Assistant Panel */}
+          {showDoctrinePanel && (
+            <div className="glass-card p-5 animate-fade-in">
+              <DoctrineInsightPanel initialQuery={topic || scripture} compact />
+            </div>
+          )}
+
           {/* Progress bar */}
           <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
