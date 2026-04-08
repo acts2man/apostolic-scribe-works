@@ -10,6 +10,12 @@ export interface SermonPoint {
   supportingScriptures?: string[];
 }
 
+export interface ApostolicInsight {
+  doctrinalConnections: string[];
+  emphasisPoints: string[];
+  preachingDirection: string;
+}
+
 export interface GeneratedSermon {
   titles: string[];
   bigIdea: string;
@@ -18,6 +24,7 @@ export interface GeneratedSermon {
   illustrations: string[];
   application: string;
   closing: string;
+  apostolicInsight?: ApostolicInsight;
 }
 
 export interface TopicIdea {

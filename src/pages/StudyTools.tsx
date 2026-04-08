@@ -1,6 +1,9 @@
-import { BookMarked, Languages, Link2, Map } from "lucide-react";
+import { useState } from "react";
+import { BookMarked, Languages, Link2, Map, Cross } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { commentaryData } from "@/data/mockData";
+import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
+import ScriptureLinkingPanel from "@/components/apostolic/ScriptureLinkingPanel";
 
 const commentary = commentaryData["John 3:5"];
 
@@ -11,7 +14,7 @@ export default function StudyTools() {
         <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
           <BookMarked className="h-7 w-7 text-accent" /> Study Tools
         </h1>
-        <p className="text-muted-foreground mt-1">Commentary, word studies, cross-references, and topical chains.</p>
+        <p className="text-muted-foreground mt-1">Commentary, word studies, cross-references, doctrinal insights, and topical chains.</p>
       </div>
 
       <Tabs defaultValue="commentary" className="w-full">
@@ -19,15 +22,18 @@ export default function StudyTools() {
           <TabsTrigger value="commentary">Commentary</TabsTrigger>
           <TabsTrigger value="greek">Greek / Hebrew</TabsTrigger>
           <TabsTrigger value="crossref">Cross References</TabsTrigger>
+          <TabsTrigger value="doctrine">Doctrine Assistant</TabsTrigger>
           <TabsTrigger value="topical">Topical Chains</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="commentary" className="mt-4">
+        <TabsContent value="commentary" className="mt-4 space-y-4">
           <div className="glass-card p-6">
             <h3 className="font-display text-xl font-semibold text-foreground mb-1">{commentary.title}</h3>
             <p className="text-xs text-accent mb-4">John 3:5 · Apostolic Study Commentary</p>
             <p className="text-foreground leading-relaxed">{commentary.content}</p>
           </div>
+          {/* Smart Scripture Linking */}
+          <ScriptureLinkingPanel scripture="John 3:5" />
         </TabsContent>
 
         <TabsContent value="greek" className="mt-4">
@@ -55,7 +61,7 @@ export default function StudyTools() {
           </div>
         </TabsContent>
 
-        <TabsContent value="crossref" className="mt-4">
+        <TabsContent value="crossref" className="mt-4 space-y-4">
           <div className="glass-card p-6">
             <div className="flex items-center gap-2 mb-4">
               <Link2 className="h-5 w-5 text-accent" />
@@ -70,6 +76,11 @@ export default function StudyTools() {
               ))}
             </div>
           </div>
+          <ScriptureLinkingPanel scripture="Acts 2:38" />
+        </TabsContent>
+
+        <TabsContent value="doctrine" className="mt-4">
+          <DoctrineInsightPanel />
         </TabsContent>
 
         <TabsContent value="topical" className="mt-4">

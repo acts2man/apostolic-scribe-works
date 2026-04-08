@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, ChevronDown, ChevronUp } from "lucide-react";
+import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, Cross, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -29,7 +29,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Pr
   const handleEnhance = async (id: string) => {
     setEnhancingId(id);
     try {
-      // Combine full sermon content for enhancement
       const fullContent = [
         `Central Burden: ${localSermon.bigIdea}`,
         `Opening Hook: ${localSermon.hook}`,
@@ -39,9 +38,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Pr
       ].join("\n\n");
 
       const enhanced = await onEnhance(id, fullContent);
-
-      // For simplicity, update the application section with enhanced text
-      // In a production app you'd parse the full enhanced output
       setLocalSermon(prev => ({ ...prev, application: enhanced }));
       toast.success("Section enhanced successfully");
     } catch {
@@ -119,12 +115,64 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Pr
   );
 }
 
+function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["apostolicInsight"] }) {
+  if (!insight) return null;
+
+  return (
+    <Collapsible defaultOpen>
+      <div className="glass-card p-5 border-l-4 border-accent">
+        <CollapsibleTrigger className="flex items-center justify-between w-full">
+          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider flex items-center gap-2">
+            <Cross className="h-4 w-4" /> Apostolic Insight
+          </h3>
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="mt-3 space-y-4">
+            {/* Doctrinal Connections */}
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Doctrinal Connections</h4>
+              <div className="space-y-1.5">
+                {insight.doctrinalConnections.map((c, i) => (
+                  <div key={i} className="flex items-start gap-2">
+                    <span className="text-accent font-bold text-sm mt-0.5">•</span>
+                    <span className="text-sm text-foreground">{c}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Emphasis Points */}
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Emphasis Points</h4>
+              <div className="flex flex-wrap gap-2">
+                {insight.emphasisPoints.map((p, i) => (
+                  <span key={i} className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full font-medium">{p}</span>
+                ))}
+              </div>
+            </div>
+
+            {/* Preaching Direction */}
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Suggested Direction</h4>
+              <p className="text-sm text-foreground leading-relaxed italic border-l-2 border-accent/30 pl-3">
+                {insight.preachingDirection}
+              </p>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </div>
+    </Collapsible>
+  );
+}
+
 function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
   return (
     <Tabs defaultValue="outline" className="w-full">
       <TabsList className="w-full justify-start bg-muted/50">
         <TabsTrigger value="outline">Full Outline</TabsTrigger>
         <TabsTrigger value="titles">Titles</TabsTrigger>
+        <TabsTrigger value="apostolic">Apostolic Insight</TabsTrigger>
         <TabsTrigger value="illustrations">Illustrations</TabsTrigger>
         <TabsTrigger value="closing">Closing & Altar</TabsTrigger>
       </TabsList>
@@ -171,6 +219,9 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Application</h3>
           <p className="text-foreground leading-relaxed">{sermon.application}</p>
         </div>
+
+        {/* Apostolic Insight in outline */}
+        <ApostolicInsightSection insight={sermon.apostolicInsight} />
       </TabsContent>
 
       <TabsContent value="titles" className="mt-4">
@@ -183,6 +234,15 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
             </div>
           ))}
         </div>
+      </TabsContent>
+
+      <TabsContent value="apostolic" className="mt-4">
+        <ApostolicInsightSection insight={sermon.apostolicInsight} />
+        {!sermon.apostolicInsight && (
+          <div className="glass-card p-5 text-center text-muted-foreground text-sm">
+            Apostolic insight will appear here once a sermon is generated.
+          </div>
+        )}
       </TabsContent>
 
       <TabsContent value="illustrations" className="mt-4">
@@ -222,6 +282,22 @@ function ManuscriptView({ sermon }: { sermon: GeneratedSermon }) {
         ))}
         <h3 className="font-display text-lg font-semibold text-foreground mb-2">Application</h3>
         <p className="text-foreground leading-[1.9] mb-6">{sermon.application}</p>
+
+        {/* Apostolic Insight in manuscript */}
+        {sermon.apostolicInsight && (
+          <div className="mb-6 border-l-4 border-accent bg-accent/5 rounded-r-lg p-5">
+            <h3 className="font-display text-lg font-semibold text-accent mb-3 flex items-center gap-2">
+              <Cross className="h-5 w-5" /> Apostolic Insight
+            </h3>
+            <div className="space-y-3">
+              {sermon.apostolicInsight.doctrinalConnections.map((c, i) => (
+                <p key={i} className="text-foreground leading-[1.9] text-sm">• {c}</p>
+              ))}
+              <p className="text-foreground leading-[1.9] italic mt-2">{sermon.apostolicInsight.preachingDirection}</p>
+            </div>
+          </div>
+        )}
+
         <h3 className="font-display text-lg font-semibold text-foreground mb-2">Closing & Altar Call</h3>
         <p className="text-foreground leading-[1.9]">{sermon.closing}</p>
       </div>
