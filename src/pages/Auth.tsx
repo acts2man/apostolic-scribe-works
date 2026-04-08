@@ -52,7 +52,7 @@ export default function Auth() {
         <form onSubmit={handleSubmit} className="glass-card p-6 space-y-4">
           {isSignUp && (
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Display Name</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
               <Input
                 placeholder="Minister's name"
                 value={displayName}
