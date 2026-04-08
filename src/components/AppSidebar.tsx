@@ -17,6 +17,7 @@ interface NavItem {
   url: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
+  forceNavigate?: boolean;
 }
 
 const homeNav: NavItem[] = [
@@ -32,9 +33,9 @@ const studyNav: NavItem[] = [
 ];
 
 const sermonsNav: NavItem[] = [
-  { title: "Guided Builder", url: "/sermons", icon: Mic, badge: "NEW" },
-  { title: "Quick Build", url: "/sermons?mode=quick", icon: Plus },
-  { title: "My Sermons", url: "/sermons?view=drafts", icon: ScrollText },
+  { title: "Guided Builder", url: "/sermons", icon: Mic, badge: "NEW", forceNavigate: true },
+  { title: "Quick Build", url: "/sermons?mode=quick", icon: Plus, forceNavigate: true },
+  { title: "My Sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true },
 ];
 
 const knowledgeNav: NavItem[] = [
@@ -78,12 +79,11 @@ export function AppSidebar() {
         <SidebarMenu>
           {items.map((item) => (
             <SidebarMenuItem key={item.title}>
-              <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                <NavLink
-                  to={item.url}
-                  end
-                  className="hover:bg-sidebar-accent/50 rounded-lg transition-colors"
-                  activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
+              {item.forceNavigate ? (
+                <SidebarMenuButton
+                  isActive={isActive(item.url)}
+                  onClick={() => navigate(item.url)}
+                  className="cursor-pointer"
                 >
                   <item.icon className="mr-2.5 h-4 w-4 shrink-0" />
                   {!collapsed && (
@@ -94,8 +94,27 @@ export function AppSidebar() {
                       {item.badge}
                     </span>
                   )}
-                </NavLink>
-              </SidebarMenuButton>
+                </SidebarMenuButton>
+              ) : (
+                <SidebarMenuButton asChild isActive={isActive(item.url)}>
+                  <NavLink
+                    to={item.url}
+                    end
+                    className="hover:bg-sidebar-accent/50 rounded-lg transition-colors"
+                    activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
+                  >
+                    <item.icon className="mr-2.5 h-4 w-4 shrink-0" />
+                    {!collapsed && (
+                      <span className="flex-1 text-sm">{item.title}</span>
+                    )}
+                    {!collapsed && item.badge && (
+                      <span className="ml-auto text-[10px] font-bold bg-accent text-accent-foreground px-1.5 py-0.5 rounded-full leading-none">
+                        {item.badge}
+                      </span>
+                    )}
+                  </NavLink>
+                </SidebarMenuButton>
+              )}
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
