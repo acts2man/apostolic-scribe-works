@@ -25,8 +25,8 @@ const features = [
   },
   {
     icon: Brain,
-    title: "AI That Knows You",
-    desc: "Upload your sermons. The AI learns your cadence, theology, and style for personalized assistance.",
+    title: "A System That Knows You",
+    desc: "Upload your sermons. The system learns your cadence, theology, and style for personalized assistance.",
   },
   {
     icon: Library,
@@ -92,7 +92,7 @@ const Landing = () => {
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10"
             initial="hidden" animate="visible" variants={fadeUp} custom={2}
           >
-            Deep Bible study, AI-powered sermon building, and an Apostolic resource library—built for everyday readers and ministers alike.
+            Deep Bible study, smart sermon-building tools, and an Apostolic resource library — built for everyday readers and ministers alike.
           </motion.p>
           <motion.div
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
@@ -154,7 +154,7 @@ const Landing = () => {
               Built for Ministers
             </h2>
             <p className="text-primary-foreground/70 text-lg max-w-xl mx-auto mb-8">
-              Upload your past sermons and let the AI learn your voice. Generate outlines, illustrations, and closings that sound like you.
+              Upload your past sermons and let the system learn your voice. Build outlines, illustrations, and closings that sound like you.
             </p>
             <Link to="/dashboard">
               <Button size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90 px-8">
@@ -186,10 +186,10 @@ const Landing = () => {
             <div className="glass-card p-8 ring-2 ring-accent">
               <h3 className="font-display text-xl font-semibold mb-2">Minister</h3>
               <p className="text-3xl font-bold text-foreground mb-1">$12<span className="text-base font-normal text-muted-foreground">/mo</span></p>
-              <p className="text-muted-foreground text-sm mb-6">Everything + sermon tools & AI</p>
+              <p className="text-muted-foreground text-sm mb-6">Everything + sermon tools & smart assist</p>
               <ul className="text-sm text-muted-foreground space-y-2 mb-6 text-left">
                 <li>✓ Everything in Reader</li>
-                <li>✓ AI Sermon Builder</li>
+                <li>✓ Guided Sermon Builder</li>
                 <li>✓ Voice Profile</li>
                 <li>✓ Apostolic Library</li>
                 <li>✓ Illustrations Bank</li>
