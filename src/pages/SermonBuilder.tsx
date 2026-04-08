@@ -72,9 +72,14 @@ export default function SermonBuilder() {
   const { sermons } = useSermons();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
 
+  // Sync mode from URL params
   useEffect(() => {
-    if (queryMode === "quick") setMode("quick");
-  }, [queryMode]);
+    if (queryMode === "quick") {
+      setMode("quick");
+    } else if (!view) {
+      setMode("guided");
+    }
+  }, [queryMode, view]);
 
   // Handle deep-link starts
   useEffect(() => {
