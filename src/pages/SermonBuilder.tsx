@@ -1,202 +1,170 @@
 import { useState } from "react";
-import { PenTool, Sparkles, RefreshCw, ArrowDown, ArrowUp, BookOpen, Heart, Megaphone, GraduationCap, Save } from "lucide-react";
+import { PenTool, Sparkles, Zap, Footprints, ArrowRight, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import SermonProgress from "@/components/sermon-builder/SermonProgress";
+import SermonStepInput from "@/components/sermon-builder/SermonStepInput";
+import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
+import SermonOutput from "@/components/sermon-builder/SermonOutput";
+import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
 
-const sampleOutput = {
-  titles: ["Faith in the Fire", "Furnace Faith", "When God Doesn't Remove the Fire"],
-  bigIdea: "God's presence is not proven by the absence of fire, but by His presence in it.",
-  hook: "Three Hebrew boys stood before the most powerful ruler on earth. The furnace was heated seven times hotter. And their answer? 'Our God is able... but even if He doesn't.'",
-  points: [
-    {
-      title: "1. The Setup: A World That Demands Conformity",
-      sub: "Nebuchadnezzar's image represents every system that tries to bend your worship.",
-      scripture: "Daniel 3:1-7",
-    },
-    {
-      title: "2. The Stand: Faith Before the Fire",
-      sub: "Their response wasn't arrogance—it was anchored trust. 'We are not careful to answer thee in this matter.'",
-      scripture: "Daniel 3:16-18",
-    },
-    {
-      title: "3. The Surprise: A Fourth Man in the Fire",
-      sub: "God didn't prevent the fire, but He showed up in it. The only thing that burned were the ropes that bound them.",
-      scripture: "Daniel 3:24-25",
-    },
-  ],
-  illustrations: [
-    "Like a firefighter who runs into a burning building—not because the fire isn't real, but because the life inside matters more.",
-    "Gold is purified by fire. The impurities rise to the surface and are removed. What if your trial is God refining you?",
-  ],
-  application: "What fire are you facing this week? A diagnosis. A relationship. A financial storm. God is not asking you to deny the heat—He's asking you to trust His presence in it.",
-  closing: "I want you to leave here tonight knowing: the fire is real, but so is the Fourth Man. He's walking with you. If you need to rededicate your trust to Him, come to this altar.",
-};
+const audienceOptions = [
+  { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
+  { value: "youth", label: "Youth", icon: "🔥", description: "Younger audience — energetic, direct, and culturally relevant." },
+  { value: "new-converts", label: "New Converts", icon: "🌱", description: "New believers — foundational, encouraging, and clear." },
+  { value: "leaders", label: "Leaders", icon: "👑", description: "Pastors, elders, and ministry workers — deeper and strategic." },
+  { value: "evangelistic", label: "Evangelistic", icon: "📢", description: "Outreach event — compelling call to salvation." },
+];
+
+const toneOptions = [
+  { value: "teaching", label: "Teaching", icon: "📖", description: "Expository, structured, informative — let the Word speak." },
+  { value: "revival", label: "Revival", icon: "🔥", description: "Passionate, urgent, Spirit-filled — ignite hunger." },
+  { value: "evangelistic", label: "Evangelistic", icon: "📢", description: "Compelling, salvation-focused — reach the lost." },
+  { value: "pastoral", label: "Pastoral", icon: "🤲", description: "Warm, caring, encouraging — shepherd the flock." },
+  { value: "prophetic", label: "Prophetic", icon: "⚡", description: "Bold, declarative, Spirit-led — proclaim truth." },
+];
+
+const goalOptions = [
+  { value: "faith", label: "Build Faith", icon: "🛡️", description: "Strengthen trust in God through trials and promises." },
+  { value: "repentance", label: "Call to Repentance", icon: "💧", description: "Conviction, turning, and fresh commitment." },
+  { value: "doctrine", label: "Teach Doctrine", icon: "📜", description: "Ground the church in sound Apostolic doctrine." },
+  { value: "strengthening", label: "Strengthen Saints", icon: "💪", description: "Encourage endurance, perseverance, and joy." },
+  { value: "holiness", label: "Holiness Living", icon: "✨", description: "Separation, consecration, and holy lifestyle." },
+];
 
 export default function SermonBuilder() {
-  const [topic, setTopic] = useState("Faith in the Fire");
-  const [scripture, setScripture] = useState("Daniel 3:16-18");
-  const [audience, setAudience] = useState("general");
-  const [tone, setTone] = useState("passionate");
+  const [mode, setMode] = useState<"guided" | "quick">("guided");
+  const [step, setStep] = useState(0);
   const [generated, setGenerated] = useState(false);
 
+  // Guided mode state
+  const [topic, setTopic] = useState("");
+  const [scripture, setScripture] = useState("");
+  const [context, setContext] = useState("");
+  const [audience, setAudience] = useState("");
+  const [tone, setTone] = useState("");
+  const [goal, setGoal] = useState("");
+
+  const canProceed = () => {
+    if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
+    if (step === 1) return audience !== "";
+    if (step === 2) return tone !== "";
+    if (step === 3) return goal !== "";
+    return true;
+  };
+
+  const handleGenerate = () => setGenerated(true);
+
+  const handleBack = () => {
+    setGenerated(false);
+    if (mode === "guided") setStep(3);
+  };
+
+  if (generated) {
+    return (
+      <div className="p-6 max-w-5xl mx-auto">
+        <SermonOutput onBack={handleBack} />
+      </div>
+    );
+  }
+
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
-          <PenTool className="h-7 w-7 text-accent" /> Sermon Builder
-        </h1>
-        <p className="text-muted-foreground mt-1">Create powerful messages from a topic, scripture, or concept.</p>
-      </div>
-
-      {/* Input Form */}
-      <div className="glass-card p-6 space-y-4">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1 block">Topic or Title</label>
-            <Input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="e.g., Faith in the Fire" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1 block">Anchor Scripture</label>
-            <Input value={scripture} onChange={(e) => setScripture(e.target.value)} placeholder="e.g., Daniel 3:16-18" />
-          </div>
-        </div>
-        <div className="grid md:grid-cols-3 gap-4">
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1 block">Audience</label>
-            <Select value={audience} onValueChange={setAudience}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="general">General</SelectItem>
-                <SelectItem value="youth">Youth</SelectItem>
-                <SelectItem value="believers">Believers</SelectItem>
-                <SelectItem value="seekers">Seekers</SelectItem>
-                <SelectItem value="ministers">Ministers</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1 block">Tone</label>
-            <Select value={tone} onValueChange={setTone}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="passionate">Passionate</SelectItem>
-                <SelectItem value="teaching">Teaching</SelectItem>
-                <SelectItem value="prophetic">Prophetic</SelectItem>
-                <SelectItem value="conversational">Conversational</SelectItem>
-                <SelectItem value="evangelistic">Evangelistic</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground mb-1 block">Voice Mode</label>
-            <Select defaultValue="generic">
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="generic">Generic Mode</SelectItem>
-                <SelectItem value="my-voice">My Voice Mode</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <label className="text-sm font-medium text-foreground mb-1 block">Additional Context (optional)</label>
-          <Textarea placeholder="Any specific angle, story, or goal for this message..." rows={2} />
+          <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
+            <PenTool className="h-7 w-7 text-accent" /> Sermon Builder
+          </h1>
+          <p className="text-muted-foreground mt-1">Create powerful messages from a topic, scripture, or concept.</p>
         </div>
-        <Button
-          className="bg-accent text-accent-foreground hover:bg-accent/90"
-          onClick={() => setGenerated(true)}
-        >
-          <Sparkles className="h-4 w-4 mr-2" /> Generate Sermon
-        </Button>
+        {/* Mode toggle */}
+        <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5 self-start">
+          <button
+            onClick={() => { setMode("guided"); setStep(0); }}
+            className={`px-3 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Footprints className="h-3.5 w-3.5" /> Guided
+          </button>
+          <button
+            onClick={() => setMode("quick")}
+            className={`px-3 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Zap className="h-3.5 w-3.5" /> Quick Build
+          </button>
+        </div>
       </div>
 
-      {/* Generated Output */}
-      {generated && (
-        <div className="space-y-6 animate-fade-in">
-          {/* Action bar */}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm"><RefreshCw className="h-3 w-3 mr-1" /> Regenerate</Button>
-            <Button variant="outline" size="sm"><ArrowDown className="h-3 w-3 mr-1" /> Simplify</Button>
-            <Button variant="outline" size="sm"><ArrowUp className="h-3 w-3 mr-1" /> Intensify</Button>
-            <Button variant="outline" size="sm"><BookOpen className="h-3 w-3 mr-1" /> More Revelatory</Button>
-            <Button variant="outline" size="sm"><Megaphone className="h-3 w-3 mr-1" /> More Evangelistic</Button>
-            <Button variant="outline" size="sm"><GraduationCap className="h-3 w-3 mr-1" /> More Teaching</Button>
-            <Button className="ml-auto bg-accent text-accent-foreground hover:bg-accent/90" size="sm">
-              <Save className="h-3 w-3 mr-1" /> Save Draft
-            </Button>
+      {mode === "quick" ? (
+        <QuickBuildMode onGenerate={handleGenerate} />
+      ) : (
+        <>
+          <SermonProgress currentStep={step} />
+
+          <div className="glass-card p-6 md:p-8 min-h-[320px]">
+            {step === 0 && (
+              <SermonStepInput
+                topic={topic} setTopic={setTopic}
+                scripture={scripture} setScripture={setScripture}
+                context={context} setContext={setContext}
+              />
+            )}
+            {step === 1 && (
+              <SermonStepSelect
+                title="Who are you preaching to?"
+                subtitle="Select the primary audience for this message."
+                options={audienceOptions}
+                selected={audience}
+                onSelect={setAudience}
+              />
+            )}
+            {step === 2 && (
+              <SermonStepSelect
+                title="What tone should this carry?"
+                subtitle="Set the spiritual temperature of your message."
+                options={toneOptions}
+                selected={tone}
+                onSelect={setTone}
+              />
+            )}
+            {step === 3 && (
+              <SermonStepSelect
+                title="What's the message goal?"
+                subtitle="What do you want people to walk away with?"
+                options={goalOptions}
+                selected={goal}
+                onSelect={setGoal}
+              />
+            )}
           </div>
 
-          <Tabs defaultValue="outline" className="w-full">
-            <TabsList className="w-full justify-start bg-muted/50">
-              <TabsTrigger value="outline">Full Outline</TabsTrigger>
-              <TabsTrigger value="titles">Titles</TabsTrigger>
-              <TabsTrigger value="illustrations">Illustrations</TabsTrigger>
-              <TabsTrigger value="closing">Closing & Altar</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="outline" className="space-y-4 mt-4">
-              {/* Big Idea */}
-              <div className="glass-card p-5">
-                <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Big Idea</h3>
-                <p className="text-foreground text-lg font-medium italic">"{sampleOutput.bigIdea}"</p>
-              </div>
-
-              {/* Hook */}
-              <div className="glass-card p-5">
-                <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Opening Hook</h3>
-                <p className="text-foreground leading-relaxed">{sampleOutput.hook}</p>
-              </div>
-
-              {/* Points */}
-              {sampleOutput.points.map((pt, i) => (
-                <div key={i} className="glass-card p-5">
-                  <h3 className="font-display text-lg font-semibold text-foreground mb-1">{pt.title}</h3>
-                  <p className="text-muted-foreground text-sm mb-2">{pt.sub}</p>
-                  <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
-                </div>
-              ))}
-
-              {/* Application */}
-              <div className="glass-card p-5">
-                <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Application</h3>
-                <p className="text-foreground leading-relaxed">{sampleOutput.application}</p>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="titles" className="mt-4">
-              <div className="glass-card p-5 space-y-3">
-                <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Title Ideas</h3>
-                {sampleOutput.titles.map((t, i) => (
-                  <div key={i} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                    <span className="text-accent font-bold">{i + 1}.</span>
-                    <span className="text-foreground font-medium">{t}</span>
-                  </div>
-                ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="illustrations" className="mt-4">
-              <div className="glass-card p-5 space-y-4">
-                <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Illustrations</h3>
-                {sampleOutput.illustrations.map((ill, i) => (
-                  <div key={i} className="border-l-2 border-accent/30 pl-4">
-                    <p className="text-foreground leading-relaxed text-sm">{ill}</p>
-                  </div>
-                ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="closing" className="mt-4">
-              <div className="glass-card p-5">
-                <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Closing & Altar Call</h3>
-                <p className="text-foreground leading-relaxed">{sampleOutput.closing}</p>
-              </div>
-            </TabsContent>
-          </Tabs>
-        </div>
+          {/* Navigation */}
+          <div className="flex justify-between">
+            <Button
+              variant="outline"
+              onClick={() => setStep(s => s - 1)}
+              disabled={step === 0}
+            >
+              <ArrowLeft className="h-4 w-4 mr-1" /> Back
+            </Button>
+            {step < 3 ? (
+              <Button
+                className="bg-accent text-accent-foreground hover:bg-accent/90"
+                onClick={() => setStep(s => s + 1)}
+                disabled={!canProceed()}
+              >
+                Next <ArrowRight className="h-4 w-4 ml-1" />
+              </Button>
+            ) : (
+              <Button
+                className="bg-accent text-accent-foreground hover:bg-accent/90"
+                onClick={handleGenerate}
+                disabled={!canProceed()}
+              >
+                <Sparkles className="h-4 w-4 mr-2" /> Generate Sermon
+              </Button>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
