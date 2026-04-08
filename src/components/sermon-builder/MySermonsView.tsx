@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import SermonStatusBadge from "./SermonStatusBadge";
+import { useNavigate } from "react-router-dom";
 
 interface MySermonsViewProps {
   onLoadSermon: (sermon: SermonRow) => void;
@@ -75,7 +77,7 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
                 <Clock className="h-3 w-3" />
                 {new Date(sermon.updated_at).toLocaleDateString()}
               </span>
-              <span className="capitalize bg-muted/50 px-2 py-0.5 rounded-full">{sermon.status}</span>
+              <SermonStatusBadge status={sermon.status} />
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
