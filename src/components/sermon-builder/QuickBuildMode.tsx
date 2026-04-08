@@ -1,17 +1,37 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Props {
-  onGenerate: () => void;
+  onGenerate: (prompt: string) => Promise<void>;
+  isGenerating: boolean;
 }
 
-export default function QuickBuildMode({ onGenerate }: Props) {
-  const [topic, setTopic] = useState("Faith in the Fire");
-  const [scripture, setScripture] = useState("Daniel 3:16-18");
+export default function QuickBuildMode({ onGenerate, isGenerating }: Props) {
+  const [topic, setTopic] = useState("");
+  const [scripture, setScripture] = useState("");
+  const [audience, setAudience] = useState("general");
+  const [tone, setTone] = useState("teaching");
+  const [goal, setGoal] = useState("faith");
+  const [voice, setVoice] = useState("generic");
+  const [context, setContext] = useState("");
+
+  const handleGenerate = () => {
+    const prompt = [
+      topic && `Topic: ${topic}`,
+      scripture && `Scripture: ${scripture}`,
+      `Audience: ${audience}`,
+      `Tone: ${tone}`,
+      `Goal: ${goal}`,
+      voice === "my-voice" && "Use my preaching voice and style",
+      context && `Additional context: ${context}`,
+    ].filter(Boolean).join(". ");
+
+    onGenerate(prompt);
+  };
 
   return (
     <div className="glass-card p-6 space-y-4">
@@ -32,7 +52,7 @@ export default function QuickBuildMode({ onGenerate }: Props) {
       <div className="grid md:grid-cols-4 gap-4">
         <div>
           <label className="text-sm font-medium text-foreground mb-1 block">Audience</label>
-          <Select defaultValue="general">
+          <Select value={audience} onValueChange={setAudience}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="general">General</SelectItem>
@@ -45,7 +65,7 @@ export default function QuickBuildMode({ onGenerate }: Props) {
         </div>
         <div>
           <label className="text-sm font-medium text-foreground mb-1 block">Tone</label>
-          <Select defaultValue="teaching">
+          <Select value={tone} onValueChange={setTone}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="teaching">Teaching</SelectItem>
@@ -58,7 +78,7 @@ export default function QuickBuildMode({ onGenerate }: Props) {
         </div>
         <div>
           <label className="text-sm font-medium text-foreground mb-1 block">Goal</label>
-          <Select defaultValue="faith">
+          <Select value={goal} onValueChange={setGoal}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="faith">Faith</SelectItem>
@@ -71,7 +91,7 @@ export default function QuickBuildMode({ onGenerate }: Props) {
         </div>
         <div>
           <label className="text-sm font-medium text-foreground mb-1 block">Voice</label>
-          <Select defaultValue="generic">
+          <Select value={voice} onValueChange={setVoice}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="generic">Generic</SelectItem>
@@ -82,10 +102,18 @@ export default function QuickBuildMode({ onGenerate }: Props) {
       </div>
       <div>
         <label className="text-sm font-medium text-foreground mb-1 block">Additional Context</label>
-        <Textarea placeholder="Any specific angle, story, or goal..." rows={2} />
+        <Textarea placeholder="Any specific angle, story, or goal..." rows={2} value={context} onChange={e => setContext(e.target.value)} />
       </div>
-      <Button className="bg-accent text-accent-foreground hover:bg-accent/90" onClick={onGenerate}>
-        <Sparkles className="h-4 w-4 mr-2" /> Generate Sermon
+      <Button
+        className="bg-accent text-accent-foreground hover:bg-accent/90"
+        onClick={handleGenerate}
+        disabled={isGenerating || !topic.trim()}
+      >
+        {isGenerating ? (
+          <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Generating...</>
+        ) : (
+          <><Sparkles className="h-4 w-4 mr-2" /> Generate Sermon</>
+        )}
       </Button>
     </div>
   );

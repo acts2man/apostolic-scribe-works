@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft } from "lucide-react";
+import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import SermonStepInput from "@/components/sermon-builder/SermonStepInput";
 import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
+import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
 
 const audienceOptions = [
   { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
@@ -37,8 +40,9 @@ const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
 export default function SermonBuilder() {
   const [mode, setMode] = useState<"guided" | "quick">("guided");
   const [step, setStep] = useState(0);
-  const [generated, setGenerated] = useState(false);
   const [useVoiceProfile, setUseVoiceProfile] = useState(true);
+  const [topicKeyword, setTopicKeyword] = useState("");
+  const [topicDialogOpen, setTopicDialogOpen] = useState(false);
 
   // Guided mode state
   const [topic, setTopic] = useState("");
@@ -48,6 +52,8 @@ export default function SermonBuilder() {
   const [tone, setTone] = useState("");
   const [goal, setGoal] = useState("");
 
+  const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+
   const canProceed = () => {
     if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
     if (step === 1) return audience !== "";
@@ -56,17 +62,44 @@ export default function SermonBuilder() {
     return true;
   };
 
-  const handleGenerate = () => setGenerated(true);
+  const handleGenerate = async () => {
+    try {
+      await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfile });
+    } catch {}
+  };
+
+  const handleQuickGenerate = async (prompt: string) => {
+    try {
+      await quickGenerate(prompt);
+    } catch {}
+  };
 
   const handleBack = () => {
-    setGenerated(false);
+    setSermon(null);
     if (mode === "guided") setStep(3);
   };
 
-  if (generated) {
+  const handleTopicGenerate = async () => {
+    if (!topicKeyword.trim()) return;
+    await generateTopics(topicKeyword);
+  };
+
+  const handleTopicSelect = (idea: TopicIdea) => {
+    setTopic(idea.title);
+    setScripture(idea.scripture);
+    setContext(idea.direction);
+    setTopicDialogOpen(false);
+  };
+
+  if (sermon) {
     return (
       <div className="p-6 lg:p-8 max-w-5xl mx-auto">
-        <SermonOutput onBack={handleBack} />
+        <SermonOutput
+          sermon={sermon}
+          onBack={handleBack}
+          onEnhance={enhanceSection}
+          useVoice={useVoiceProfile}
+        />
       </div>
     );
   }
@@ -85,25 +118,69 @@ export default function SermonBuilder() {
             </p>
           )}
         </div>
-        {/* Mode toggle */}
-        <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5 self-start sm:self-auto">
-          <button
-            onClick={() => { setMode("guided"); setStep(0); }}
-            className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            <Mic className="h-3.5 w-3.5" /> Guided
-          </button>
-          <button
-            onClick={() => setMode("quick")}
-            className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            <Zap className="h-3.5 w-3.5" /> Quick Build
-          </button>
+        <div className="flex items-center gap-2">
+          {/* Topic Generator */}
+          <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Lightbulb className="h-3.5 w-3.5" /> Message Ideas
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="font-display">Generate Message Ideas</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <Input
+                    placeholder="Enter a theme or keyword (e.g., faith, prayer, identity)..."
+                    value={topicKeyword}
+                    onChange={e => setTopicKeyword(e.target.value)}
+                    onKeyDown={e => e.key === "Enter" && handleTopicGenerate()}
+                  />
+                  <Button onClick={handleTopicGenerate} disabled={isGenerating} className="bg-accent text-accent-foreground shrink-0">
+                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  </Button>
+                </div>
+                {topicIdeas.length > 0 && (
+                  <div className="space-y-2 max-h-80 overflow-y-auto">
+                    {topicIdeas.map((idea, i) => (
+                      <button
+                        key={i}
+                        onClick={() => handleTopicSelect(idea)}
+                        className="w-full text-left p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors space-y-1"
+                      >
+                        <div className="font-medium text-foreground text-sm">{idea.title}</div>
+                        <div className="text-xs text-muted-foreground">{idea.direction}</div>
+                        <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{idea.scripture}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          {/* Mode toggle */}
+          <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5">
+            <button
+              onClick={() => { setMode("guided"); setStep(0); }}
+              className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Mic className="h-3.5 w-3.5" /> Guided
+            </button>
+            <button
+              onClick={() => setMode("quick")}
+              className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Zap className="h-3.5 w-3.5" /> Quick Build
+            </button>
+          </div>
         </div>
       </div>
 
       {mode === "quick" ? (
-        <QuickBuildMode onGenerate={handleGenerate} />
+        <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
       ) : (
         <>
           {/* Progress bar */}
@@ -187,9 +264,13 @@ export default function SermonBuilder() {
               <Button
                 className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6"
                 onClick={handleGenerate}
-                disabled={!canProceed()}
+                disabled={!canProceed() || isGenerating}
               >
-                <Sparkles className="h-4 w-4" /> Generate Sermon
+                {isGenerating ? (
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</>
+                ) : (
+                  <><Sparkles className="h-4 w-4" /> Generate Sermon</>
+                )}
               </Button>
             )}
           </div>
