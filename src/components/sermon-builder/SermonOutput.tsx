@@ -79,10 +79,10 @@ export default function SermonOutput({ onBack }: Props) {
         </div>
       </div>
 
-      {/* AI Enhancement buttons */}
+      {/* Enhancement buttons */}
       <div className="glass-card p-4">
         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-accent" /> AI Enhancements
+          <Sparkles className="h-3.5 w-3.5 text-accent" /> Enhancements
         </h3>
         <div className="flex flex-wrap gap-2">
           {enhanceButtons.map(btn => (
