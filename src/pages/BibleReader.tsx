@@ -4,10 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { bibleBooks, sampleVerses, translations } from "@/data/mockData";
+import ScriptureLinkingPanel from "@/components/apostolic/ScriptureLinkingPanel";
 
 const highlightColors = ["bg-yellow-200/60", "bg-blue-200/60", "bg-green-200/60", "bg-pink-200/60", "bg-purple-200/60"];
 
 export default function BibleReader() {
+  const [selectedBook, setSelectedBook] = useState("John");
+  const [selectedChapter, setSelectedChapter] = useState(3);
+  const [translation, setTranslation] = useState("KJV");
+  const [highlights, setHighlights] = useState<Record<number, number>>({});
+  const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
+  const [showSearch, setShowSearch] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
+  const [noteVerse, setNoteVerse] = useState<number | null>(null);
+  const [noteText, setNoteText] = useState("");
+  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [selectedVerseForInsight, setSelectedVerseForInsight] = useState<number | null>(null);
   const [selectedBook, setSelectedBook] = useState("John");
   const [selectedChapter, setSelectedChapter] = useState(3);
   const [translation, setTranslation] = useState("KJV");
