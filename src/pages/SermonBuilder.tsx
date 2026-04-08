@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2, Cross } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -9,7 +10,9 @@ import SermonStepInput from "@/components/sermon-builder/SermonStepInput";
 import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
+import MySermonsView from "@/components/sermon-builder/MySermonsView";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
+import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
 
 const audienceOptions = [
@@ -39,7 +42,11 @@ const goalOptions = [
 const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
 
 export default function SermonBuilder() {
-  const [mode, setMode] = useState<"guided" | "quick">("guided");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = searchParams.get("view");
+  const queryMode = searchParams.get("mode");
+
+  const [mode, setMode] = useState<"guided" | "quick">(queryMode === "quick" ? "quick" : "guided");
   const [showDoctrinePanel, setShowDoctrinePanel] = useState(false);
   const [step, setStep] = useState(0);
   const [useVoiceProfile, setUseVoiceProfile] = useState(true);
@@ -54,6 +61,10 @@ export default function SermonBuilder() {
   const [goal, setGoal] = useState("");
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+
+  useEffect(() => {
+    if (queryMode === "quick") setMode("quick");
+  }, [queryMode]);
 
   const canProceed = () => {
     if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
@@ -91,6 +102,28 @@ export default function SermonBuilder() {
     setContext(idea.direction);
     setTopicDialogOpen(false);
   };
+
+  const handleLoadSermon = (row: SermonRow) => {
+    setSermon(row.content);
+    setTopic(row.topic || "");
+    setScripture(row.scripture || "");
+    setAudience(row.audience || "");
+    setTone(row.tone || "");
+    setGoal(row.goal || "");
+    setSearchParams({});
+  };
+
+  if (view === "drafts") {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">My Sermons</h1>
+          <p className="text-muted-foreground mt-1">Your saved sermon drafts and completed messages.</p>
+        </div>
+        <MySermonsView onLoadSermon={handleLoadSermon} />
+      </div>
+    );
+  }
 
   if (sermon) {
     return (
@@ -172,13 +205,13 @@ export default function SermonBuilder() {
 
           <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5">
             <button
-              onClick={() => { setMode("guided"); setStep(0); }}
+              onClick={() => { setMode("guided"); setStep(0); setSearchParams({}); }}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Mic className="h-3.5 w-3.5" /> Guided
             </button>
             <button
-              onClick={() => setMode("quick")}
+              onClick={() => { setMode("quick"); setSearchParams({ mode: "quick" }); }}
               className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
               <Zap className="h-3.5 w-3.5" /> Quick Build
