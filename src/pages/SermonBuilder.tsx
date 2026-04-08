@@ -46,7 +46,6 @@ export default function SermonBuilder() {
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
 
-  // Guided mode state
   const [topic, setTopic] = useState("");
   const [scripture, setScripture] = useState("");
   const [context, setContext] = useState("");
@@ -101,6 +100,7 @@ export default function SermonBuilder() {
           onBack={handleBack}
           onEnhance={enhanceSection}
           useVoice={useVoiceProfile}
+          sermonMeta={{ topic, scripture, audience, tone, goal }}
         />
       </div>
     );
@@ -121,7 +121,6 @@ export default function SermonBuilder() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {/* Doctrine Assistant Toggle */}
           <Button
             variant={showDoctrinePanel ? "default" : "outline"}
             size="sm"
@@ -130,7 +129,6 @@ export default function SermonBuilder() {
           >
             <Cross className="h-3.5 w-3.5" /> Doctrine
           </Button>
-          {/* Topic Generator */}
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
@@ -172,7 +170,6 @@ export default function SermonBuilder() {
             </DialogContent>
           </Dialog>
 
-          {/* Mode toggle */}
           <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5">
             <button
               onClick={() => { setMode("guided"); setStep(0); }}
@@ -194,23 +191,17 @@ export default function SermonBuilder() {
         <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
       ) : (
         <>
-          {/* Doctrine Assistant Panel */}
           {showDoctrinePanel && (
             <div className="glass-card p-5 animate-fade-in">
               <DoctrineInsightPanel initialQuery={topic || scripture} compact />
             </div>
           )}
 
-          {/* Progress bar */}
           <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
-          {/* Voice profile toggle */}
           <div className="glass-card p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Switch
-                checked={useVoiceProfile}
-                onCheckedChange={setUseVoiceProfile}
-              />
+              <Switch checked={useVoiceProfile} onCheckedChange={setUseVoiceProfile} />
               <span className="text-sm font-medium text-foreground">
                 {useVoiceProfile ? "Using My Voice" : "Generic Mode"}
               </span>
@@ -222,7 +213,6 @@ export default function SermonBuilder() {
             )}
           </div>
 
-          {/* Step content */}
           <div className="glass-card p-6 md:p-8 min-h-[340px]">
             {step === 0 && (
               <SermonStepInput
@@ -260,7 +250,6 @@ export default function SermonBuilder() {
             )}
           </div>
 
-          {/* Navigation */}
           <div className="flex justify-between">
             <Button
               variant="outline"

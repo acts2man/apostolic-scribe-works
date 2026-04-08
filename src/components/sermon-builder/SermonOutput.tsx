@@ -1,22 +1,28 @@
 import { useState } from "react";
-import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, Cross, ChevronDown, ChevronUp } from "lucide-react";
+import { RefreshCw, Save, Sparkles, Eye, List, Lightbulb, ArrowRightLeft, Layers, Megaphone, BookOpen, Loader2, Mic, Cross, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import { useSermons } from "@/hooks/useSermons";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Props {
   sermon: GeneratedSermon;
   onBack: () => void;
   onEnhance: (section: string, content: string) => Promise<string>;
   useVoice: boolean;
+  sermonMeta?: { topic?: string; scripture?: string; audience?: string; tone?: string; goal?: string };
 }
 
-export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Props) {
+export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, sermonMeta }: Props) {
   const [viewMode, setViewMode] = useState<"outline" | "manuscript">("outline");
   const [enhancingId, setEnhancingId] = useState<string | null>(null);
   const [localSermon, setLocalSermon] = useState<GeneratedSermon>(sermon);
+  const [isSaving, setIsSaving] = useState(false);
+  const { user } = useAuth();
+  const { saveSermon } = useSermons();
 
   const enhanceButtons = [
     { id: "revelatory", icon: Lightbulb, label: "More Revelatory" },
@@ -41,9 +47,30 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Pr
       setLocalSermon(prev => ({ ...prev, application: enhanced }));
       toast.success("Section enhanced successfully");
     } catch {
-      // error already toasted in hook
     } finally {
       setEnhancingId(null);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!user) {
+      toast.error("Please sign in to save sermons");
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await saveSermon.mutateAsync({
+        title: localSermon.titles?.[0] || "Untitled Sermon",
+        topic: sermonMeta?.topic,
+        scripture: sermonMeta?.scripture,
+        audience: sermonMeta?.audience,
+        tone: sermonMeta?.tone,
+        goal: sermonMeta?.goal,
+        content: localSermon,
+        useVoice: useVoice,
+      });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -59,8 +86,14 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice }: Pr
             </span>
           )}
           <Button variant="outline" size="sm"><RefreshCw className="h-3 w-3 mr-1" /> Regenerate</Button>
-          <Button className="bg-accent text-accent-foreground hover:bg-accent/90" size="sm">
-            <Save className="h-3 w-3 mr-1" /> Save Draft
+          <Button
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
+            size="sm"
+            onClick={handleSave}
+            disabled={isSaving}
+          >
+            {isSaving ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Save className="h-3 w-3 mr-1" />}
+            Save Draft
           </Button>
         </div>
       </div>
@@ -129,7 +162,6 @@ function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["aposto
         </CollapsibleTrigger>
         <CollapsibleContent>
           <div className="mt-3 space-y-4">
-            {/* Doctrinal Connections */}
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Doctrinal Connections</h4>
               <div className="space-y-1.5">
@@ -141,8 +173,6 @@ function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["aposto
                 ))}
               </div>
             </div>
-
-            {/* Emphasis Points */}
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Key Emphasis Points</h4>
               <div className="flex flex-wrap gap-2">
@@ -151,8 +181,6 @@ function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["aposto
                 ))}
               </div>
             </div>
-
-            {/* Preaching Direction */}
             <div>
               <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Suggested Direction</h4>
               <p className="text-sm text-foreground leading-relaxed italic border-l-2 border-accent/30 pl-3">
@@ -220,7 +248,6 @@ function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
           <p className="text-foreground leading-relaxed">{sermon.application}</p>
         </div>
 
-        {/* Apostolic Insight in outline */}
         <ApostolicInsightSection insight={sermon.apostolicInsight} />
       </TabsContent>
 
@@ -283,7 +310,6 @@ function ManuscriptView({ sermon }: { sermon: GeneratedSermon }) {
         <h3 className="font-display text-lg font-semibold text-foreground mb-2">Application</h3>
         <p className="text-foreground leading-[1.9] mb-6">{sermon.application}</p>
 
-        {/* Apostolic Insight in manuscript */}
         {sermon.apostolicInsight && (
           <div className="mb-6 border-l-4 border-accent bg-accent/5 rounded-r-lg p-5">
             <h3 className="font-display text-lg font-semibold text-accent mb-3 flex items-center gap-2">

@@ -14,7 +14,134 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      knowledge_base_entries: {
+        Row: {
+          content: string | null
+          created_at: string
+          date_preached: string | null
+          id: string
+          scripture_refs: string[] | null
+          tags: string[] | null
+          title: string
+          tone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          date_preached?: string | null
+          id?: string
+          scripture_refs?: string[] | null
+          tags?: string[] | null
+          title: string
+          tone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          date_preached?: string | null
+          id?: string
+          scripture_refs?: string[] | null
+          tags?: string[] | null
+          title?: string
+          tone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notes: {
+        Row: {
+          content: string | null
+          created_at: string
+          id: string
+          scripture_ref: string | null
+          sermon_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          scripture_ref?: string | null
+          sermon_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          scripture_ref?: string | null
+          sermon_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notes_sermon_id_fkey"
+            columns: ["sermon_id"]
+            isOneToOne: false
+            referencedRelation: "sermons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sermons: {
+        Row: {
+          audience: string | null
+          content: Json
+          created_at: string
+          goal: string | null
+          id: string
+          scripture: string | null
+          status: string
+          title: string
+          tone: string | null
+          topic: string | null
+          updated_at: string
+          use_voice: boolean
+          user_id: string
+        }
+        Insert: {
+          audience?: string | null
+          content?: Json
+          created_at?: string
+          goal?: string | null
+          id?: string
+          scripture?: string | null
+          status?: string
+          title?: string
+          tone?: string | null
+          topic?: string | null
+          updated_at?: string
+          use_voice?: boolean
+          user_id: string
+        }
+        Update: {
+          audience?: string | null
+          content?: Json
+          created_at?: string
+          goal?: string | null
+          id?: string
+          scripture?: string | null
+          status?: string
+          title?: string
+          tone?: string | null
+          topic?: string | null
+          updated_at?: string
+          use_voice?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
