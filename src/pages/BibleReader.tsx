@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { bibleBooks, sampleVerses, translations } from "@/data/mockData";
+import ScriptureLinkingPanel from "@/components/apostolic/ScriptureLinkingPanel";
 
 const highlightColors = ["bg-yellow-200/60", "bg-blue-200/60", "bg-green-200/60", "bg-pink-200/60", "bg-purple-200/60"];
 
@@ -18,6 +19,7 @@ export default function BibleReader() {
   const [noteVerse, setNoteVerse] = useState<number | null>(null);
   const [noteText, setNoteText] = useState("");
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [selectedVerseForInsight, setSelectedVerseForInsight] = useState<number | null>(null);
 
   const currentBook = bibleBooks.find((b) => b.name === selectedBook);
   const verseKey = `${selectedBook} ${selectedChapter}`;
@@ -149,6 +151,23 @@ export default function BibleReader() {
                 )}
               </div>
             ))}
+          </div>
+
+          {/* Smart Scripture Linking */}
+          <div className="mt-6">
+            <ScriptureLinkingPanel scripture={`${selectedBook} ${selectedChapter}:${(selectedVerseForInsight ?? 0) + 1}`} />
+            {/* Show known scripture insights for the chapter */}
+            {selectedBook === "John" && selectedChapter === 3 && (
+              <div className="mt-3">
+                <ScriptureLinkingPanel scripture="John 3:5" />
+              </div>
+            )}
+            {selectedBook === "Acts" && selectedChapter === 2 && (
+              <div className="space-y-3 mt-3">
+                <ScriptureLinkingPanel scripture="Acts 2:38" />
+                <ScriptureLinkingPanel scripture="Acts 2:1-4" />
+              </div>
+            )}
           </div>
 
           {/* Chapter nav */}

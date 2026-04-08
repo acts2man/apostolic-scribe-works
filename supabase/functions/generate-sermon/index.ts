@@ -37,7 +37,12 @@ You must return valid JSON with this exact structure:
   ],
   "illustrations": ["illustration 1", "illustration 2"],
   "application": "application paragraph",
-  "closing": "closing and altar call direction"
+  "closing": "closing and altar call direction",
+  "apostolicInsight": {
+    "doctrinalConnections": ["connection to Apostolic doctrine 1", "connection 2"],
+    "emphasisPoints": ["key emphasis 1", "key emphasis 2"],
+    "preachingDirection": "suggested Apostolic direction for this message"
+  }
 }`;
 
       const voiceInstruction = useVoice && voiceProfile
@@ -60,7 +65,7 @@ Make the output feel like this preacher wrote it — match their cadence, struct
 - Message Goal: ${goal || "Build Faith"}
 ${voiceInstruction}
 
-Generate 3 title ideas, a central burden, opening hook, 3-4 main points with subpoints and supporting scriptures, 2 illustrations, an application section, and a closing/altar call direction.
+Generate 3 title ideas, a central burden, opening hook, 3-4 main points with subpoints and supporting scriptures, 2 illustrations, an application section, a closing/altar call direction, and an "apostolicInsight" section with doctrinal connections, emphasis points, and a suggested preaching direction rooted in Apostolic theology.
 
 Return ONLY valid JSON, no markdown formatting.`;
 
@@ -73,7 +78,12 @@ Return ONLY valid JSON, no markdown formatting.`;
   "points": [{"title": "...", "sub": "...", "scripture": "...", "supportingScriptures": ["..."]}],
   "illustrations": ["..."],
   "application": "...",
-  "closing": "..."
+  "closing": "...",
+  "apostolicInsight": {
+    "doctrinalConnections": ["..."],
+    "emphasisPoints": ["..."],
+    "preachingDirection": "..."
+  }
 }
 
 Never refer to yourself as AI. You are a ministry assistant system.`;
@@ -94,6 +104,25 @@ Return ONLY valid JSON, no markdown.`;
       };
 
       userPrompt = `${enhanceMap[section] || "Enhance this content."}\n\nOriginal content:\n${currentContent}`;
+
+    } else if (action === "apostolic-insight") {
+      systemPrompt = `You are a doctrinal assistant for Apostolic/Pentecostal ministers. You provide Apostolic interpretation, doctrinal themes, supporting scriptures, and preaching angles. Never refer to yourself as AI. You are a ministry study system.
+
+Return valid JSON with this structure:
+{
+  "topic": "...",
+  "apostolicInterpretation": "...",
+  "doctrinalThemes": ["Oneness", "Salvation (Acts 2:38)", ...],
+  "supportingScriptures": [{"reference": "...", "connection": "..."}],
+  "preachingAngles": ["..."],
+  "relatedResources": ["..."]
+}
+
+Use Apostolic/Oneness Pentecostal theological perspective. Focus on Acts 2:38 salvation, Oneness of God, holiness, and Spirit-filled living.`;
+
+      userPrompt = `Provide Apostolic doctrinal insight for: "${prompt}"
+
+Return ONLY valid JSON, no markdown.`;
 
     } else if (action === "generate-topics") {
       systemPrompt = `You are a sermon topic generator for Apostolic/Pentecostal ministers. Generate sermon ideas as valid JSON array. Never refer to yourself as AI.

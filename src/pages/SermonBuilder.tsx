@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2 } from "lucide-react";
+import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2, Cross } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
+import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
 
 const audienceOptions = [
   { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
@@ -39,6 +40,7 @@ const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
 
 export default function SermonBuilder() {
   const [mode, setMode] = useState<"guided" | "quick">("guided");
+  const [showDoctrinePanel, setShowDoctrinePanel] = useState(false);
   const [step, setStep] = useState(0);
   const [useVoiceProfile, setUseVoiceProfile] = useState(true);
   const [topicKeyword, setTopicKeyword] = useState("");
@@ -119,6 +121,15 @@ export default function SermonBuilder() {
           )}
         </div>
         <div className="flex items-center gap-2">
+          {/* Doctrine Assistant Toggle */}
+          <Button
+            variant={showDoctrinePanel ? "default" : "outline"}
+            size="sm"
+            className={`gap-1.5 ${showDoctrinePanel ? "bg-accent text-accent-foreground" : ""}`}
+            onClick={() => setShowDoctrinePanel(!showDoctrinePanel)}
+          >
+            <Cross className="h-3.5 w-3.5" /> Doctrine
+          </Button>
           {/* Topic Generator */}
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
             <DialogTrigger asChild>
@@ -183,6 +194,13 @@ export default function SermonBuilder() {
         <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
       ) : (
         <>
+          {/* Doctrine Assistant Panel */}
+          {showDoctrinePanel && (
+            <div className="glass-card p-5 animate-fade-in">
+              <DoctrineInsightPanel initialQuery={topic || scripture} compact />
+            </div>
+          )}
+
           {/* Progress bar */}
           <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
