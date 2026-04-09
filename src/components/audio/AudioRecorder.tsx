@@ -330,7 +330,7 @@ export default function AudioRecorder({
       )}
 
       {/* Transcript area */}
-      {(isRecording || hasTranscript) && (
+      {(isRecording || audioUrl || hasTranscript) && (
         <div className="space-y-2">
           <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             {isRecording ? "Live Transcription" : "Your Transcribed Message Idea"}
@@ -338,19 +338,19 @@ export default function AudioRecorder({
           <Textarea
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            placeholder={isRecording ? "Speak your message idea… words appear here as you talk" : "Edit your transcript before turning it into a sermon…"}
+            placeholder={isRecording ? "Speak your message idea… words appear here as you talk" : "Type or edit your message idea here…"}
             className="min-h-[120px] bg-muted/30 border-border text-sm leading-relaxed"
           />
-          {!isRecording && hasTranscript && (
+          {!isRecording && (
             <p className="text-xs text-muted-foreground">
-              ✏️ You can edit the transcript above before using it.
+              ✏️ {hasTranscript ? "You can edit the transcript above before using it." : "No speech was detected — type your idea above instead."}
             </p>
           )}
         </div>
       )}
 
-      {/* Clear next-step actions */}
-      {!isRecording && hasTranscript && (
+      {/* Clear next-step actions — always show after recording */}
+      {!isRecording && (audioUrl || hasTranscript) && (
         <div className="space-y-3">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             What would you like to do?
@@ -359,6 +359,7 @@ export default function AudioRecorder({
             {showTurnIntoSermon && onTurnIntoSermon && (
               <Button
                 onClick={() => onTurnIntoSermon(transcript)}
+                disabled={!hasTranscript}
                 className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 h-auto py-3 flex-col items-start"
               >
                 <div className="flex items-center gap-2">
@@ -374,6 +375,7 @@ export default function AudioRecorder({
               <Button
                 variant="outline"
                 onClick={() => onTranscriptReady(transcript)}
+                disabled={!hasTranscript}
                 className="gap-2 h-auto py-3 flex-col items-start"
               >
                 <div className="flex items-center gap-2">
