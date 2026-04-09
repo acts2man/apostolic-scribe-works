@@ -10,11 +10,18 @@ import { useProfile } from "@/hooks/useProfile";
 import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 
-const quickActions = [
+const ministerActions = [
   { title: "Quick Build", icon: Plus, to: "/sermons?mode=quick" },
   { title: "Read Bible", icon: BookOpen, to: "/bible" },
   { title: "Knowledge Base", icon: Brain, to: "/knowledge" },
   { title: "Notes", icon: FileText, to: "/notes" },
+];
+
+const studyActions = [
+  { title: "Read Bible", icon: BookOpen, to: "/bible" },
+  { title: "Study Tools", icon: Brain, to: "/study" },
+  { title: "Notes", icon: FileText, to: "/notes" },
+  { title: "Library", icon: Library, to: "/library" },
 ];
 
 export default function Dashboard() {
