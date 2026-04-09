@@ -2,8 +2,9 @@ import { useState, useRef } from "react";
 import {
   Brain, Upload, FileText, Mic2, Search, Calendar,
   BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
-  Sparkles, Eye, Mic
+  Sparkles, Eye, Mic, RefreshCw, Send, BarChart3
 } from "lucide-react";
+import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import AudioRecorder from "@/components/audio/AudioRecorder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
