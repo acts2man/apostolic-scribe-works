@@ -173,7 +173,7 @@ export default function Pricing() {
                 ) : isUpgrade ? (
                   <Button
                     onClick={() => handleUpgrade(p.id as "pro" | "minister_plus")}
-                    disabled={!!loadingPlan || !user}
+                    disabled={!!loadingPlan}
                     className={cn(
                       "w-full gap-2",
                       p.highlight
@@ -185,13 +185,17 @@ export default function Pricing() {
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <>
-                        {p.cta} <ArrowRight className="h-4 w-4" />
+                        {user ? p.cta : "Sign Up & Subscribe"} <ArrowRight className="h-4 w-4" />
                       </>
                     )}
                   </Button>
                 ) : (
-                  <Button variant="outline" disabled className="w-full">
-                    {user ? "Free Tier" : "Get Started"}
+                  <Button variant="outline" asChild={!user} disabled={!!user} className="w-full">
+                    {user ? (
+                      "Free Tier"
+                    ) : (
+                      <Link to="/auth">Get Started Free</Link>
+                    )}
                   </Button>
                 )}
               </div>
