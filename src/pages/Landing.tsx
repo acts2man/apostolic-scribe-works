@@ -165,36 +165,53 @@ const Landing = () => {
         </div>
       </section>
 
-      {/* Pricing placeholder */}
+      {/* Pricing */}
       <section id="pricing" className="py-20 px-4 bg-secondary/30">
-        <div className="container mx-auto max-w-4xl text-center">
+        <div className="container mx-auto max-w-5xl text-center">
           <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-4">Simple Pricing</h2>
           <p className="text-muted-foreground text-lg mb-12">Start free. Upgrade when you're ready.</p>
-          <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+          <div className="grid md:grid-cols-3 gap-6 max-w-4xl mx-auto">
+            {/* Free */}
             <div className="glass-card p-8">
-              <h3 className="font-display text-xl font-semibold mb-2">Reader</h3>
-              <p className="text-3xl font-bold text-foreground mb-1">Free</p>
-              <p className="text-muted-foreground text-sm mb-6">Bible reading, notes, bookmarks</p>
+              <h3 className="font-display text-xl font-semibold mb-2">Free</h3>
+              <p className="text-3xl font-bold text-foreground mb-1">$0</p>
+              <p className="text-muted-foreground text-sm mb-6">Get started with the essentials</p>
               <ul className="text-sm text-muted-foreground space-y-2 mb-6 text-left">
-                <li>✓ Full Bible reader</li>
-                <li>✓ Notes & highlights</li>
-                <li>✓ Bookmarks & search</li>
-                <li>✓ Commentary access</li>
+                <li>✓ Basic sermon builder</li>
+                <li>✓ Bible reader access</li>
+                <li>✓ Notes workspace</li>
               </ul>
               <Link to="/dashboard"><Button variant="outline" className="w-full">Get Started</Button></Link>
             </div>
+            {/* Pro */}
             <div className="glass-card p-8 ring-2 ring-accent">
-              <h3 className="font-display text-xl font-semibold mb-2">Minister</h3>
-              <p className="text-3xl font-bold text-foreground mb-1">$12<span className="text-base font-normal text-muted-foreground">/mo</span></p>
-              <p className="text-muted-foreground text-sm mb-6">Everything + sermon tools & smart assist</p>
+              <div className="text-xs font-bold text-accent mb-2">Most Popular</div>
+              <h3 className="font-display text-xl font-semibold mb-2">Pro</h3>
+              <p className="text-3xl font-bold text-foreground mb-1">$14.99<span className="text-base font-normal text-muted-foreground">/mo</span></p>
+              <p className="text-muted-foreground text-sm mb-6">Everything you need to prepare powerful messages</p>
               <ul className="text-sm text-muted-foreground space-y-2 mb-6 text-left">
-                <li>✓ Everything in Reader</li>
-                <li>✓ Guided Sermon Builder</li>
-                <li>✓ Voice Profile</li>
-                <li>✓ Apostolic Library</li>
-                <li>✓ Illustrations Bank</li>
+                <li>✓ Unlimited sermon generations</li>
+                <li>✓ Full rich-text editor</li>
+                <li>✓ All enhancement tools</li>
+                <li>✓ Topic & illustration generator</li>
+                <li>✓ Version history</li>
+                <li>✓ Preaching mode</li>
               </ul>
-              <Link to="/dashboard"><Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">Start Free Trial</Button></Link>
+              <Link to="/pricing"><Button className="w-full bg-accent text-accent-foreground hover:bg-accent/90">Upgrade to Pro</Button></Link>
+            </div>
+            {/* Minister+ */}
+            <div className="glass-card p-8">
+              <h3 className="font-display text-xl font-semibold mb-2">Minister+</h3>
+              <p className="text-3xl font-bold text-foreground mb-1">$29.99<span className="text-base font-normal text-muted-foreground">/mo</span></p>
+              <p className="text-muted-foreground text-sm mb-6">The complete ministry preparation system</p>
+              <ul className="text-sm text-muted-foreground space-y-2 mb-6 text-left">
+                <li>✓ Everything in Pro</li>
+                <li>✓ Knowledge Base & Voice Profile</li>
+                <li>✓ Voice-matched sermon generation</li>
+                <li>✓ Apostolic doctrine insights</li>
+                <li>✓ Priority support</li>
+              </ul>
+              <Link to="/pricing"><Button variant="outline" className="w-full">Upgrade to Minister+</Button></Link>
             </div>
           </div>
         </div>
