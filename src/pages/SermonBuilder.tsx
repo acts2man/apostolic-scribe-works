@@ -30,23 +30,37 @@ const audienceOptions = [
   { value: "evangelistic", label: "Evangelistic", icon: "📢", description: "Outreach event — compelling call to salvation." },
 ];
 
-const toneOptions = [
-  { value: "teaching", label: "Teaching", icon: "📖", description: "Expository, structured, informative — let the Word speak." },
-  { value: "revival", label: "Revival", icon: "🔥", description: "Passionate, urgent, Spirit-filled — ignite hunger." },
-  { value: "evangelistic", label: "Evangelistic", icon: "📢", description: "Compelling, salvation-focused — reach the lost." },
-  { value: "pastoral", label: "Pastoral", icon: "🤲", description: "Warm, caring, encouraging — shepherd the flock." },
-  { value: "prophetic", label: "Prophetic", icon: "⚡", description: "Bold, declarative, Spirit-led — proclaim truth." },
+const messageTypeOptions = [
+  { value: "sunday-morning", label: "Sunday Morning", icon: "☀️", description: "Full-length message with depth and pastoral warmth." },
+  { value: "sunday-night", label: "Sunday Night", icon: "🌙", description: "Deeper, more intimate — teaching or revival-focused." },
+  { value: "revival", label: "Revival", icon: "🔥", description: "Fire, urgency, altar-call driven." },
+  { value: "youth", label: "Youth Service", icon: "⚡", description: "Direct, energetic, culturally connected." },
+  { value: "conference", label: "Conference", icon: "🎤", description: "Broader audience, polished, impactful." },
+  { value: "chapel", label: "Chapel", icon: "📖", description: "Shorter, focused, devotional in nature." },
 ];
 
-const goalOptions = [
-  { value: "faith", label: "Build Faith", icon: "🛡️", description: "Strengthen trust in God through trials and promises." },
-  { value: "repentance", label: "Call to Repentance", icon: "💧", description: "Conviction, turning, and fresh commitment." },
-  { value: "doctrine", label: "Teach Doctrine", icon: "📜", description: "Ground the church in sound Apostolic doctrine." },
-  { value: "strengthening", label: "Strengthen Saints", icon: "💪", description: "Encourage endurance, perseverance, and joy." },
-  { value: "holiness", label: "Holiness Living", icon: "✨", description: "Separation, consecration, and holy lifestyle." },
+const burdenOptions = [
+  { value: "identity", label: "Identity", icon: "🪞", description: "Who we are in Christ — purpose and calling." },
+  { value: "pursuit", label: "Pursuit of God", icon: "🏃", description: "Seeking, hunger, pressing toward Him." },
+  { value: "victory", label: "Victory", icon: "🏆", description: "Overcoming, triumph through faith." },
+  { value: "perspective", label: "Perspective", icon: "👁️", description: "Seeing clearly from the sanctuary." },
+  { value: "faith", label: "Faith", icon: "🛡️", description: "Trust in God through trials and promises." },
+  { value: "holiness", label: "Holiness", icon: "✨", description: "Consecration, separation, holy living." },
+  { value: "renewal", label: "Spiritual Renewal", icon: "🌊", description: "Rekindling fire, returning to first love." },
+  { value: "evangelism", label: "Evangelism", icon: "📢", description: "Reaching the lost, Acts 2:38 salvation." },
 ];
 
-const STEP_LABELS = ["Start", "Audience", "Tone", "Goal", "Generate", "Edit"];
+const emotionalToneOptions = [
+  { value: "encouragement", label: "Encouragement", icon: "💛", description: "Lifting spirits, building hope." },
+  { value: "urgency", label: "Urgency", icon: "⏰", description: "Time-sensitive, compelling action." },
+  { value: "healing", label: "Healing", icon: "💚", description: "Addressing wounds, grief, brokenness." },
+  { value: "awakening", label: "Awakening", icon: "🌅", description: "Stirring from spiritual sleep." },
+  { value: "challenge", label: "Challenge", icon: "⚔️", description: "Pushing forward, higher standard." },
+  { value: "comfort", label: "Comfort", icon: "🤗", description: "Wrapping arms around the hurting." },
+  { value: "conviction", label: "Conviction", icon: "🔨", description: "Holy Ghost conviction, not condemnation." },
+];
+
+const STEP_LABELS = ["Start", "Audience", "Message Type", "Burden", "Emotional Tone", "Generate", "Edit"];
 
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
