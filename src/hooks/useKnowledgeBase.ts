@@ -17,7 +17,7 @@ export interface KBEntry {
 }
 
 export function useKnowledgeBase() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
 
   const query = useQuery({
@@ -104,5 +104,11 @@ export function useKnowledgeBase() {
     onError: (err: any) => toast.error(err.message || "Failed to delete entry"),
   });
 
-  return { entries: query.data ?? [], isLoading: query.isLoading, addEntry, updateEntry, deleteEntry };
+  return {
+    entries: query.data ?? [],
+    isLoading: authLoading || query.isLoading,
+    addEntry,
+    updateEntry,
+    deleteEntry,
+  };
 }
