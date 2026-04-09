@@ -19,7 +19,9 @@ import { toast } from "sonner";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
+  const { profile, isAnalyzing, analyzeVoice, previewText, isPreviewing, previewVoice, clearCache } = useVoiceProfile();
   const [activeTab, setActiveTab] = useState("library");
+  const [previewTopic, setPreviewTopic] = useState("");
 
   // Upload form state
   const [title, setTitle] = useState("");
