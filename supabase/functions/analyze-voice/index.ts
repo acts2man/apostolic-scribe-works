@@ -27,7 +27,7 @@ serve(async (req) => {
       global: { headers: { authorization: authHeader } },
     });
 
-    const { action, topic } = await req.json();
+    const { action, topic, voiceProfile } = await req.json();
 
     // Fetch all KB entries for this user
     const { data: entries, error: dbError } = await supabase
@@ -113,8 +113,6 @@ Base your analysis on the actual content provided. Be specific and honest — do
 
     } else if (action === "preview") {
       if (!topic) throw new Error("Topic is required for preview");
-
-      const { voiceProfile } = await req.json().catch(() => ({}));
 
       let profileContext = "";
       if (voiceProfile) {
