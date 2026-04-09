@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Mic, Square, Play, Pause, Loader2, Sparkles, RotateCcw } from "lucide-react";
+import { Mic, Square, Play, Pause, Loader2, Sparkles, RotateCcw, FileText, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,79 @@ interface AudioRecorderProps {
   onTurnIntoSermon?: (transcript: string) => void;
   showTurnIntoSermon?: boolean;
   compact?: boolean;
+}
+
+function WaveformVisualizer({ analyser }: { analyser: AnalyserNode | null }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!analyser || !canvasRef.current) return;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    const draw = () => {
+      animRef.current = requestAnimationFrame(draw);
+      analyser.getByteTimeDomainData(dataArray);
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Draw waveform
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "hsl(38, 65%, 48%)"; // gold accent
+      ctx.beginPath();
+
+      const sliceWidth = w / bufferLength;
+      let x = 0;
+
+      for (let i = 0; i < bufferLength; i++) {
+        const v = dataArray[i] / 128.0;
+        const y = (v * h) / 2;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+        x += sliceWidth;
+      }
+
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      // Draw bar visualization underneath
+      analyser.getByteFrequencyData(dataArray);
+      const barCount = 40;
+      const barWidth = w / barCount;
+      const step = Math.floor(bufferLength / barCount);
+
+      for (let i = 0; i < barCount; i++) {
+        const value = dataArray[i * step] / 255;
+        const barHeight = value * h * 0.6;
+        const barX = i * barWidth + barWidth * 0.15;
+        const barW = barWidth * 0.7;
+
+        ctx.fillStyle = `hsla(38, 65%, 48%, ${0.3 + value * 0.5})`;
+        ctx.fillRect(barX, h - barHeight, barW, barHeight);
+        ctx.fillRect(barX, 0, barW, barHeight * 0.3);
+      }
+    };
+
+    draw();
+    return () => cancelAnimationFrame(animRef.current);
+  }, [analyser]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={400}
+      height={60}
+      className="w-full h-[60px] rounded-lg bg-muted/30"
+    />
+  );
 }
 
 export default function AudioRecorder({
@@ -25,19 +98,24 @@ export default function AudioRecorder({
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
+  const [analyserNode, setAnalyserNode] = useState<AnalyserNode | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const recognitionRef = useRef<any>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (audioUrl) URL.revokeObjectURL(audioUrl);
       stopRecognition();
+      if (audioContextRef.current) {
+        audioContextRef.current.close();
+        audioContextRef.current = null;
+      }
     };
   }, [audioUrl]);
 
@@ -51,6 +129,16 @@ export default function AudioRecorder({
   const startRecording = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+      // Set up audio analyser for waveform
+      const audioContext = new AudioContext();
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      audioContextRef.current = audioContext;
+      setAnalyserNode(analyser);
+
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
@@ -65,6 +153,11 @@ export default function AudioRecorder({
         setAudioBlob(blob);
         setAudioUrl(url);
         stream.getTracks().forEach(t => t.stop());
+        if (audioContextRef.current) {
+          audioContextRef.current.close();
+          audioContextRef.current = null;
+        }
+        setAnalyserNode(null);
       };
 
       mediaRecorder.start(1000);
@@ -75,12 +168,10 @@ export default function AudioRecorder({
       setAudioUrl(null);
       setAudioBlob(null);
 
-      // Start timer
       timerRef.current = setInterval(() => {
         setDuration(d => d + 1);
       }, 1000);
 
-      // Start speech recognition if available
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (SpeechRecognition) {
         const recognition = new SpeechRecognition();
@@ -105,7 +196,6 @@ export default function AudioRecorder({
 
         recognition.onerror = () => {};
         recognition.onend = () => {
-          // Restart if still recording
           if (mediaRecorderRef.current?.state === "recording") {
             try { recognition.start(); } catch {}
           }
@@ -168,91 +258,134 @@ export default function AudioRecorder({
 
   return (
     <div className={cn("space-y-4", compact && "space-y-3")}>
-      {/* Recording controls */}
-      <div className="flex items-center gap-3">
-        {!isRecording && !audioUrl && (
+      {/* Not recording, no audio — show start button */}
+      {!isRecording && !audioUrl && !hasTranscript && (
+        <div className="text-center py-6 space-y-4">
+          <div className="mx-auto w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center">
+            <Mic className="h-7 w-7 text-destructive" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground">Speak your message idea</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Record your burden, and we'll transcribe it so you can develop it into a full sermon.
+            </p>
+          </div>
           <Button
             onClick={startRecording}
             className="gap-2 bg-destructive/90 hover:bg-destructive text-destructive-foreground"
             size={compact ? "sm" : "default"}
           >
             <Mic className="h-4 w-4" />
-            Record Message Idea
+            Start Recording
           </Button>
-        )}
+        </div>
+      )}
 
-        {isRecording && (
-          <>
+      {/* Active recording with waveform */}
+      {isRecording && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="relative flex h-3 w-3">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive opacity-75" />
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-destructive" />
               </span>
-              <span className="text-sm font-medium text-foreground">{formatTime(duration)}</span>
+              <span className="text-sm font-semibold text-destructive">Recording</span>
+              <span className="text-sm font-mono text-muted-foreground">{formatTime(duration)}</span>
             </div>
-            <Button onClick={stopRecording} variant="outline" size="sm" className="gap-1.5">
-              <Square className="h-3.5 w-3.5" /> Stop
-            </Button>
-            {isTranscribing && (
-              <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                <Loader2 className="h-3 w-3 animate-spin" /> Transcribing…
-              </span>
-            )}
-          </>
-        )}
-
-        {audioUrl && !isRecording && (
-          <div className="flex items-center gap-2">
-            <Button onClick={togglePlayback} variant="outline" size="sm" className="gap-1.5">
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              {isPlaying ? "Pause" : "Play"}
-            </Button>
-            <span className="text-xs text-muted-foreground">{formatTime(duration)}</span>
-            <Button onClick={resetRecording} variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
-              <RotateCcw className="h-3.5 w-3.5" /> New Recording
+            <Button onClick={stopRecording} variant="destructive" size="sm" className="gap-1.5">
+              <Square className="h-3.5 w-3.5" /> Stop Recording
             </Button>
           </div>
-        )}
-      </div>
 
-      {/* Transcript */}
-      {(isRecording || hasTranscript) && (
-        <div className="space-y-2">
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-            Transcribed Message Idea
-          </label>
-          <Textarea
-            value={transcript}
-            onChange={(e) => setTranscript(e.target.value)}
-            placeholder={isRecording ? "Speak your message idea… transcription appears here" : "Edit your transcript…"}
-            className="min-h-[120px] bg-muted/30 border-border text-sm leading-relaxed"
-          />
-          {!isRecording && hasTranscript && (
-            <p className="text-xs text-muted-foreground">You can edit the transcript before using it.</p>
+          {/* Live waveform */}
+          <WaveformVisualizer analyser={analyserNode} />
+
+          {isTranscribing && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              <span>Live transcription active…</span>
+            </div>
           )}
         </div>
       )}
 
-      {/* Actions */}
+      {/* Post-recording: playback + clear next steps */}
+      {audioUrl && !isRecording && (
+        <div className="rounded-lg border border-border bg-muted/20 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-foreground">Recording Complete</p>
+            <span className="text-xs text-muted-foreground font-mono">{formatTime(duration)}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={togglePlayback} variant="outline" size="sm" className="gap-1.5">
+              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+              {isPlaying ? "Pause" : "Play Back"}
+            </Button>
+            <Button onClick={resetRecording} variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
+              <RotateCcw className="h-3.5 w-3.5" /> Record Again
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Transcript area */}
+      {(isRecording || hasTranscript) && (
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            {isRecording ? "Live Transcription" : "Your Transcribed Message Idea"}
+          </label>
+          <Textarea
+            value={transcript}
+            onChange={(e) => setTranscript(e.target.value)}
+            placeholder={isRecording ? "Speak your message idea… words appear here as you talk" : "Edit your transcript before turning it into a sermon…"}
+            className="min-h-[120px] bg-muted/30 border-border text-sm leading-relaxed"
+          />
+          {!isRecording && hasTranscript && (
+            <p className="text-xs text-muted-foreground">
+              ✏️ You can edit the transcript above before using it.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Clear next-step actions */}
       {!isRecording && hasTranscript && (
-        <div className="flex flex-wrap gap-2">
-          {showTurnIntoSermon && onTurnIntoSermon && (
-            <Button
-              onClick={() => onTurnIntoSermon(transcript)}
-              className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90"
-            >
-              <Sparkles className="h-4 w-4" /> Turn Into Sermon
-            </Button>
-          )}
-          {onTranscriptReady && (
-            <Button
-              variant="outline"
-              onClick={() => onTranscriptReady(transcript)}
-              className="gap-1.5"
-            >
-              Use Transcript
-            </Button>
-          )}
+        <div className="space-y-3">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
+            What would you like to do?
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {showTurnIntoSermon && onTurnIntoSermon && (
+              <Button
+                onClick={() => onTurnIntoSermon(transcript)}
+                className="gap-2 bg-primary text-primary-foreground hover:bg-primary/90 h-auto py-3 flex-col items-start"
+              >
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4" />
+                  <span className="font-semibold">Turn Into Sermon</span>
+                </div>
+                <span className="text-xs opacity-80 font-normal">
+                  Generate a structured sermon from your spoken idea
+                </span>
+              </Button>
+            )}
+            {onTranscriptReady && (
+              <Button
+                variant="outline"
+                onClick={() => onTranscriptReady(transcript)}
+                className="gap-2 h-auto py-3 flex-col items-start"
+              >
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  <span className="font-semibold">Save to Knowledge Base</span>
+                </div>
+                <span className="text-xs text-muted-foreground font-normal">
+                  Store this transcript for future reference
+                </span>
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
