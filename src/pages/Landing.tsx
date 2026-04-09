@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { Mic2, Library, Brain, ChevronRight, Sparkles, Shield, Users } from "lucide-react";
+import { Mic2, Library, Brain, ChevronRight, Sparkles, Shield, Users, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import flameLogo from "@/assets/flame-logo.webp";
 
