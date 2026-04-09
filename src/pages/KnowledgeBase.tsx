@@ -27,6 +27,7 @@ export default function KnowledgeBase() {
   const [tags, setTags] = useState("");
   const [tone, setTone] = useState("");
   const [datePreached, setDatePreached] = useState("");
+  const [uploadType, setUploadType] = useState<"sermon" | "content">("sermon");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -57,7 +58,7 @@ export default function KnowledgeBase() {
   });
 
   const resetForm = () => {
-    setTitle(""); setContent(""); setScriptureRefs(""); setTags(""); setTone(""); setDatePreached("");
+    setTitle(""); setContent(""); setScriptureRefs(""); setTags(""); setTone(""); setDatePreached(""); setUploadType("sermon");
   };
 
   const extractTextFromDocx = async (file: File): Promise<string> => {
@@ -379,47 +380,95 @@ export default function KnowledgeBase() {
 
           {/* Form */}
           <div className="glass-card p-6 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-foreground">Entry Details</h3>
-
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
-                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire, My Sermon Structure, etc." className="h-11" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Date Preached</label>
-                <Input type="date" value={datePreached} onChange={e => setDatePreached(e.target.value)} className="h-11" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Scripture References</label>
-                <Input value={scriptureRefs} onChange={e => setScriptureRefs(e.target.value)} placeholder="e.g., Daniel 3:16-18, Acts 2:38" className="h-11" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Tone</label>
-                <Select value={tone} onValueChange={setTone}>
-                  <SelectTrigger className="h-11"><SelectValue placeholder="Select tone" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="teaching">Teaching</SelectItem>
-                    <SelectItem value="revival">Revival</SelectItem>
-                    <SelectItem value="pastoral">Pastoral</SelectItem>
-                    <SelectItem value="prophetic">Prophetic</SelectItem>
-                    <SelectItem value="evangelistic">Evangelistic</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            {/* Toggle: Sermon vs General Content */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant={uploadType === "sermon" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setUploadType("sermon")}
+                className={cn(
+                  "gap-1.5",
+                  uploadType === "sermon" && "bg-accent text-accent-foreground hover:bg-accent/90"
+                )}
+              >
+                <BookOpen className="h-3.5 w-3.5" /> Sermon / Message
+              </Button>
+              <Button
+                variant={uploadType === "content" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setUploadType("content")}
+                className={cn(
+                  "gap-1.5",
+                  uploadType === "content" && "bg-accent text-accent-foreground hover:bg-accent/90"
+                )}
+              >
+                <Brain className="h-3.5 w-3.5" /> General Content
+              </Button>
             </div>
 
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Topic Tags</label>
-              <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
-            </div>
+            <h3 className="font-display text-lg font-semibold text-foreground">
+              {uploadType === "sermon" ? "Sermon Details" : "Content Details"}
+            </h3>
+
+            {uploadType === "sermon" ? (
+              /* Sermon fields */
+              <>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
+                    <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire" className="h-11" />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Date Preached</label>
+                    <Input type="date" value={datePreached} onChange={e => setDatePreached(e.target.value)} className="h-11" />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Scripture References</label>
+                    <Input value={scriptureRefs} onChange={e => setScriptureRefs(e.target.value)} placeholder="e.g., Daniel 3:16-18, Acts 2:38" className="h-11" />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Tone</label>
+                    <Select value={tone} onValueChange={setTone}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Select tone" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="teaching">Teaching</SelectItem>
+                        <SelectItem value="revival">Revival</SelectItem>
+                        <SelectItem value="pastoral">Pastoral</SelectItem>
+                        <SelectItem value="prophetic">Prophetic</SelectItem>
+                        <SelectItem value="evangelistic">Evangelistic</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">Topic Tags</label>
+                  <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
+                </div>
+              </>
+            ) : (
+              /* General content — just title and optional tags */
+              <>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
+                  <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., My Preaching Style, Sermon Structure Guide, Transition Phrases" className="h-11" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">Tags (optional)</label>
+                  <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Style, Structure, Flow (comma-separated)" className="h-11" />
+                </div>
+              </>
+            )}
 
             <div>
               <label className="text-sm font-medium text-foreground mb-1.5 block">Content *</label>
               <Textarea
                 value={content}
                 onChange={e => setContent(e.target.value)}
-                placeholder="Paste a sermon manuscript, outline, style notes, structure guide, or any preaching-related content..."
+                placeholder={uploadType === "sermon"
+                  ? "Paste your sermon manuscript, outline, or notes here..."
+                  : "Paste your content — style notes, structure guides, flow descriptions, examples, anything that helps capture how you preach..."
+                }
                 className="min-h-[200px] resize-y"
               />
               {content && (
