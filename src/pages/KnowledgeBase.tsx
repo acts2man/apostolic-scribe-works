@@ -509,6 +509,7 @@ export default function KnowledgeBase() {
 
         {/* ====== VOICE TAB ====== */}
         <TabsContent value="voice" className="mt-6 space-y-6">
+          {/* Header + Analyze button */}
           <div className="glass-card p-6 md:p-8 border-l-4 border-l-accent">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
               <div>
@@ -517,21 +518,151 @@ export default function KnowledgeBase() {
                   Based on {entries.length} uploaded entr{entries.length !== 1 ? "ies" : "y"}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Confidence</p>
-                <p className="text-2xl font-bold text-foreground">{confidence}%</p>
+              <div className="flex items-center gap-3">
+                <div className="text-right">
+                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Confidence</p>
+                  <p className="text-2xl font-bold text-foreground">{confidence}%</p>
+                </div>
               </div>
             </div>
-            <Progress value={confidence} className="h-2.5 mb-2" />
-            <p className="text-xs text-muted-foreground">
-              {entries.length < 3
-                ? "Upload at least 3 entries to start building your voice profile."
-                : entries.length < 10
-                ? `Good start! Upload ${10 - entries.length} more entr${10 - entries.length !== 1 ? "ies" : "y"} for high-confidence voice matching.`
-                : "Excellent! Your voice profile is well-trained."}
-            </p>
+            <Progress value={confidence} className="h-2.5 mb-3" />
+            <div className="flex items-center justify-between">
+              <p className="text-xs text-muted-foreground">
+                {entries.length < 3
+                  ? "Upload at least 3 entries to start building your voice profile."
+                  : !profile
+                  ? "Click \"Analyze My Voice\" to see what the system has learned from your content."
+                  : entries.length < 10
+                  ? `Upload ${10 - entries.length} more for higher confidence.`
+                  : "Excellent! Your voice profile is well-trained."}
+              </p>
+              <Button
+                onClick={handleAnalyze}
+                disabled={isAnalyzing || entries.length < 1}
+                size="sm"
+                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-1.5 shrink-0"
+              >
+                {isAnalyzing ? (
+                  <><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Analyzing...</>
+                ) : (
+                  <><BarChart3 className="h-3.5 w-3.5" /> {profile ? "Re-Analyze" : "Analyze My Voice"}</>
+                )}
+              </Button>
+            </div>
           </div>
 
+          {/* Profile Results */}
+          {profile && (
+            <div className="space-y-4">
+              {/* Summary */}
+              <div className="glass-card p-6">
+                <h3 className="font-display text-base font-semibold text-foreground mb-2 flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-accent" /> Voice Summary
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{profile.summary}</p>
+              </div>
+
+              {/* Tones + Style + Themes grid */}
+              <div className="grid md:grid-cols-3 gap-4">
+                {/* Tones */}
+                <div className="glass-card p-5">
+                  <h4 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-3">Dominant Tones</h4>
+                  <div className="space-y-2">
+                    {profile.tones.map(t => (
+                      <div key={t.name} className="flex items-center justify-between">
+                        <span className="text-sm text-foreground">{t.name}</span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-20 h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div className="h-full bg-accent rounded-full" style={{ width: `${t.percentage}%` }} />
+                          </div>
+                          <span className="text-xs text-muted-foreground w-8 text-right">{t.percentage}%</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Style Traits */}
+                <div className="glass-card p-5">
+                  <h4 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-3">Style Traits</h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.styleTraits.map(t => (
+                      <span key={t} className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{t}</span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Common Themes */}
+                <div className="glass-card p-5">
+                  <h4 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-3">Common Themes</h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.commonThemes.map(t => (
+                      <span key={t} className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full">{t}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Scriptures + Structure */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="glass-card p-5">
+                  <h4 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-3">Frequent Scriptures</h4>
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.favoriteScriptures.map(s => (
+                      <span key={s} className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full">{s}</span>
+                    ))}
+                  </div>
+                </div>
+                <div className="glass-card p-5">
+                  <h4 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-3">Structure Pattern</h4>
+                  <p className="text-sm text-muted-foreground leading-relaxed">{profile.structurePattern}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Preview My Voice */}
+          <div className="glass-card p-6">
+            <h3 className="font-display text-lg font-semibold text-foreground mb-1 flex items-center gap-2">
+              <Mic2 className="h-5 w-5 text-accent" /> Preview My Voice
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Enter a topic and see a sample paragraph written in your voice — based on what the system learned from your uploads.
+            </p>
+            <div className="flex gap-2 mb-4">
+              <Input
+                value={previewTopic}
+                onChange={e => setPreviewTopic(e.target.value)}
+                placeholder="e.g., The power of prayer, Walking by faith, Holiness..."
+                className="h-11 flex-1"
+                onKeyDown={e => e.key === "Enter" && handlePreview()}
+              />
+              <Button
+                onClick={handlePreview}
+                disabled={isPreviewing || !previewTopic.trim() || entries.length < 1}
+                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-1.5 h-11"
+              >
+                {isPreviewing ? (
+                  <><RefreshCw className="h-4 w-4 animate-spin" /> Generating...</>
+                ) : (
+                  <><Send className="h-4 w-4" /> Preview</>
+                )}
+              </Button>
+            </div>
+            {previewText && (
+              <div className="bg-muted/30 rounded-xl p-5 border border-border/50">
+                <p className="text-sm text-foreground leading-relaxed italic">"{previewText}"</p>
+                <p className="text-xs text-muted-foreground mt-3">
+                  — Generated in your voice from {entries.length} Knowledge Base entries
+                </p>
+              </div>
+            )}
+            {!previewText && entries.length < 1 && (
+              <p className="text-xs text-muted-foreground">Upload content to your Knowledge Base first to enable voice preview.</p>
+            )}
+          </div>
+
+          {/* Upload More */}
           <div className="glass-card p-6 bg-primary/5 border-primary/10 text-center">
             <Sparkles className="h-6 w-6 text-accent mx-auto mb-2" />
             <h3 className="font-display text-lg font-semibold text-foreground mb-1">
