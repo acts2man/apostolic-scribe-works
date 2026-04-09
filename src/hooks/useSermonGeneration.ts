@@ -1,6 +1,5 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { voiceProfile } from "@/data/mockData";
 import { toast } from "sonner";
 
 export interface SermonPoint {
@@ -100,6 +99,7 @@ export function useSermonGeneration() {
     tone: string;
     goal: string;
     useVoice: boolean;
+    voiceProfile?: any;
   }) => {
     setIsGenerating(true);
     try {
@@ -113,7 +113,6 @@ export function useSermonGeneration() {
         body: JSON.stringify({
           action: "generate",
           ...params,
-          voiceProfile: params.useVoice ? voiceProfile : undefined,
         }),
       });
 

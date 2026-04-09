@@ -18,6 +18,7 @@ import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hoo
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
+import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 import AudioRecorder from "@/components/audio/AudioRecorder";
 
@@ -59,8 +60,9 @@ export default function SermonBuilder() {
   const [showDoctrinePanel, setShowDoctrinePanel] = useState(false);
   const [step, setStep] = useState(0);
   const [showQuickStart, setShowQuickStart] = useState(true);
-  const [useVoiceProfile, setUseVoiceProfile] = useState(true);
+  const [useVoiceProfileToggle, setUseVoiceProfileToggle] = useState(true);
   const [topicKeyword, setTopicKeyword] = useState("");
+  const { profile: voiceProfileData } = useVoiceProfile();
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
 
@@ -115,7 +117,7 @@ export default function SermonBuilder() {
   const handleGenerate = async () => {
     if (!canGenerate()) return;
     try {
-      await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfile });
+      await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined });
       // Usage tracked via Stripe subscription
     } catch {}
   };
@@ -188,7 +190,7 @@ export default function SermonBuilder() {
           sermon={sermon}
           onBack={handleBack}
           onEnhance={enhanceSection}
-          useVoice={useVoiceProfile}
+          useVoice={useVoiceProfileToggle}
           sermonMeta={{ topic, scripture, audience, tone, goal }}
           sermonId={activeSermonId}
         />
@@ -323,14 +325,14 @@ export default function SermonBuilder() {
 
           <div className="glass-card p-3.5 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Switch checked={useVoiceProfile} onCheckedChange={setUseVoiceProfile} />
+              <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
               <span className="text-sm font-medium text-foreground">
-                {useVoiceProfile ? "Using My Voice" : "Generic Mode"}
+                {useVoiceProfileToggle ? "Using My Voice" : "Generic Mode"}
               </span>
             </div>
-            {useVoiceProfile && (
+            {useVoiceProfileToggle && (
               <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
-                <Mic className="h-3 w-3" /> Using your preaching style · 78% confidence
+                <Mic className="h-3 w-3" /> Using your preaching style{voiceProfileData ? ` · ${voiceProfileData.confidence}% confidence` : ""}
               </span>
             )}
           </div>
