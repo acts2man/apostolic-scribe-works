@@ -19,6 +19,7 @@ import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
+import AudioRecorder from "@/components/audio/AudioRecorder";
 
 const audienceOptions = [
   { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
@@ -287,6 +288,25 @@ export default function SermonBuilder() {
       {/* Quick Start Cards */}
       {showQuickStart && mode === "guided" && step === 0 && !topic && !scripture && (
         <QuickStartCards onStartMode={handleQuickStart} />
+      )}
+
+      {/* Audio Recorder */}
+      {mode === "guided" && step === 0 && (
+        <div className="glass-card p-5">
+          <AudioRecorder
+            onTurnIntoSermon={async (transcript) => {
+              if (!canGenerate()) return;
+              try {
+                await quickGenerate(`Turn this spoken message idea into a structured sermon:\n\n${transcript}`);
+              } catch {}
+            }}
+            onTranscriptReady={(transcript) => {
+              setTopic(transcript.slice(0, 100));
+              setContext(transcript);
+              setShowQuickStart(false);
+            }}
+          />
+        </div>
       )}
 
       {mode === "quick" ? (
