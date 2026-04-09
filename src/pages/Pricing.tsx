@@ -118,7 +118,10 @@ export default function Pricing() {
         <div className="grid md:grid-cols-3 gap-6">
           {plans.map((p) => {
             const isCurrent = p.id === currentPlan;
-            const isUpgrade = !isCurrent && p.id !== "free";
+            const planRank = { free: 0, pro: 1, minister_plus: 2 };
+            const isUpgrade = !isCurrent && planRank[p.id] > planRank[currentPlan];
+            const isDowngrade = !isCurrent && p.id !== "free" && planRank[p.id] < planRank[currentPlan];
+            const isMaster = user?.email === "revtjohnson83@gmail.com";
 
             return (
               <div
@@ -169,6 +172,18 @@ export default function Pricing() {
                 {isCurrent ? (
                   <Button variant="outline" disabled className="w-full">
                     Current Plan
+                  </Button>
+                ) : isMaster && isDowngrade ? (
+                  <Button variant="outline" disabled className="w-full text-muted-foreground">
+                    Included in your plan
+                  </Button>
+                ) : isDowngrade ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => openPortal()}
+                    className="w-full gap-2"
+                  >
+                    Downgrade to {p.name} <ExternalLink className="h-3 w-3" />
                   </Button>
                 ) : isUpgrade ? (
                   <Button
