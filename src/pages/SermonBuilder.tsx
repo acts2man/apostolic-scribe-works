@@ -16,7 +16,9 @@ import QuickStartCards from "@/components/sermon-builder/QuickStartCards";
 import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
+import { useSubscription } from "@/hooks/useSubscription";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
+import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 
 const audienceOptions = [
   { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
@@ -70,6 +72,7 @@ export default function SermonBuilder() {
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
+  const { canGenerate, generationsRemaining, incrementUsage, plan, isProOrAbove, isMinisterPlus } = useSubscription();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
 
   // Sync mode from URL params
@@ -109,14 +112,18 @@ export default function SermonBuilder() {
   };
 
   const handleGenerate = async () => {
+    if (!canGenerate()) return;
     try {
       await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfile });
+      incrementUsage.mutate();
     } catch {}
   };
 
   const handleQuickGenerate = async (prompt: string) => {
+    if (!canGenerate()) return;
     try {
       await quickGenerate(prompt);
+      incrementUsage.mutate();
     } catch {}
   };
 
