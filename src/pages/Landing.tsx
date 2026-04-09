@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { BookOpen, Mic2, Library, Brain, ChevronRight, Sparkles, Shield, Users } from "lucide-react";
+import { Mic2, Library, Brain, ChevronRight, Sparkles, Shield, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import flameLogo from "@/assets/flame-logo.webp";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -49,20 +50,20 @@ const Landing = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Nav */}
-      <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
+      <nav className="fixed top-0 w-full z-50 bg-black border-b border-white/10">
         <div className="container mx-auto flex items-center justify-between h-16 px-4">
           <Link to="/" className="flex items-center gap-2">
-            <BookOpen className="h-6 w-6 text-accent" />
-            <span className="font-display text-xl font-bold text-foreground">Apostolic Bible</span>
+            <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-8 w-8 object-contain" />
+            <span className="font-display text-xl font-bold text-white">Apostolic Ministry Hub</span>
           </Link>
-          <div className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
-            <a href="#features" className="hover:text-foreground transition-colors">Features</a>
-            <a href="#ministers" className="hover:text-foreground transition-colors">For Ministers</a>
-            <a href="#pricing" className="hover:text-foreground transition-colors">Pricing</a>
+          <div className="hidden md:flex items-center gap-6 text-sm text-white/70">
+            <a href="#features" className="hover:text-white transition-colors">Features</a>
+            <a href="#ministers" className="hover:text-white transition-colors">For Ministers</a>
+            <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
           </div>
           <div className="flex items-center gap-3">
             <Link to="/auth">
-              <Button variant="ghost" size="sm">Sign In</Button>
+              <Button variant="ghost" size="sm" className="text-white hover:text-white hover:bg-white/10">Sign In</Button>
             </Link>
             <Link to="/auth">
               <Button size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90">
@@ -221,10 +222,10 @@ const Landing = () => {
       <footer className="py-10 px-4 border-t border-border">
         <div className="container mx-auto flex flex-col md:flex-row items-center justify-between text-sm text-muted-foreground">
           <div className="flex items-center gap-2 mb-4 md:mb-0">
-            <BookOpen className="h-4 w-4 text-accent" />
-            <span className="font-display font-semibold text-foreground">Apostolic Bible App</span>
+            <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-5 w-5 object-contain" />
+            <span className="font-display font-semibold text-foreground">Apostolic Ministry Hub</span>
           </div>
-          <p>© 2026 Apostolic Bible App. All rights reserved.</p>
+          <p>© 2026 Apostolic Ministry Hub. All rights reserved.</p>
         </div>
       </footer>
     </div>
