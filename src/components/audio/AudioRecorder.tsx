@@ -119,6 +119,7 @@ export default function AudioRecorder({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const recordingRequestedRef = useRef(false);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -166,6 +167,7 @@ export default function AudioRecorder({
 
   useEffect(() => {
     return () => {
+      recordingRequestedRef.current = false;
       clearTimer();
       stopRecognition();
       cleanupMediaStream();
@@ -185,6 +187,7 @@ export default function AudioRecorder({
     setDuration(0);
     clearTimer();
     resetPlayback();
+    recordingRequestedRef.current = true;
     setAudioUrl((previousUrl) => {
       if (previousUrl) URL.revokeObjectURL(previousUrl);
       return null;
@@ -244,9 +247,10 @@ export default function AudioRecorder({
       };
 
       recognition.onend = () => {
-        if (shouldRestartRecognitionRef.current && mediaRecorderRef.current?.state === "recording") {
+        if (shouldRestartRecognitionRef.current && recordingRequestedRef.current) {
           try {
             recognition?.start();
+            setIsTranscribing(true);
           } catch (error: any) {
             shouldRestartRecognitionRef.current = false;
             setIsTranscribing(false);
@@ -265,7 +269,25 @@ export default function AudioRecorder({
     }
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const streamPromise = navigator.mediaDevices.getUserMedia({ audio: true });
+
+      if (recognition) {
+        try {
+          recognition.start();
+          setIsTranscribing(true);
+        } catch (error: any) {
+          shouldRestartRecognitionRef.current = false;
+          setTranscriptionError(
+            error?.name === "NotAllowedError"
+              ? "Transcription could not start because the browser blocked speech recognition."
+              : "Live transcription is not available in this browser right now. Keep recording, then tap Stop to review the audio and type your message below.",
+          );
+        }
+      } else {
+        setTranscriptionError("Live transcription is not supported in this browser. You can still record audio and type your message below.");
+      }
+
+      const stream = await streamPromise;
       streamRef.current = stream;
 
       const audioContext = new AudioContext();
@@ -286,6 +308,7 @@ export default function AudioRecorder({
       };
 
       mediaRecorder.onstop = () => {
+        recordingRequestedRef.current = false;
         const blob = new Blob(chunksRef.current, { type: mediaRecorder.mimeType || "audio/webm" });
         const url = URL.createObjectURL(blob);
         setAudioUrl(url);
@@ -299,23 +322,8 @@ export default function AudioRecorder({
       timerRef.current = setInterval(() => {
         setDuration((previous) => previous + 1);
       }, 1000);
-
-      if (recognition) {
-        try {
-          recognition.start();
-          setIsTranscribing(true);
-        } catch (error: any) {
-          shouldRestartRecognitionRef.current = false;
-          setTranscriptionError(
-            error?.name === "NotAllowedError"
-              ? "Transcription could not start because the browser blocked speech recognition."
-              : "Live transcription is not available in this browser right now. Keep recording, then tap Stop to review the audio and type your message below.",
-          );
-        }
-      } else {
-        setTranscriptionError("Live transcription is not supported in this browser. You can still record audio and type your message below.");
-      }
     } catch (error: any) {
+      recordingRequestedRef.current = false;
       clearTimer();
       stopRecognition();
       cleanupMediaStream();
@@ -335,6 +343,7 @@ export default function AudioRecorder({
 
   const stopRecording = useCallback(() => {
     shouldRestartRecognitionRef.current = false;
+    recordingRequestedRef.current = false;
 
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
       mediaRecorderRef.current.stop();
