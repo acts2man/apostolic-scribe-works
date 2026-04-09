@@ -315,7 +315,21 @@ export default function SermonBuilder() {
             )}
           </div>
 
-          <div className="glass-card p-6 md:p-8 min-h-[340px]">
+          <div className="glass-card p-6 md:p-8 min-h-[340px] relative overflow-hidden">
+            {isGenerating && (
+              <div className="absolute inset-0 bg-card/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center gap-4 animate-fade-in">
+                <div className="relative w-16 h-16">
+                  <div className="absolute inset-0 rounded-full bg-accent/20 pulse-soft" />
+                  <div className="absolute inset-2 rounded-full bg-accent/10 flex items-center justify-center">
+                    <Sparkles className="h-6 w-6 text-accent animate-pulse" />
+                  </div>
+                </div>
+                <div className="text-center">
+                  <p className="font-display text-lg font-semibold text-foreground">Preparing your message…</p>
+                  <p className="text-sm text-muted-foreground mt-1">Studying scripture, structuring points, crafting language</p>
+                </div>
+              </div>
+            )}
             {step === 0 && (
               <SermonStepInput
                 topic={topic} setTopic={setTopic}
