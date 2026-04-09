@@ -60,6 +60,52 @@ export default function KnowledgeBase() {
     setTitle(""); setContent(""); setScriptureRefs(""); setTags(""); setTone(""); setDatePreached("");
   };
 
+  const extractTextFromDocx = async (file: File): Promise<string> => {
+    const JSZip = (await import("jszip")).default;
+    const arrayBuffer = await file.arrayBuffer();
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const documentXml = await zip.file("word/document.xml")?.async("string");
+    if (!documentXml) throw new Error("Invalid DOCX file");
+    // Extract text from XML, preserving paragraph breaks
+    const paragraphs: string[] = [];
+    const pMatches = documentXml.match(/<w:p[\s>][\s\S]*?<\/w:p>/g) || [];
+    for (const p of pMatches) {
+      const texts = (p.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) || [])
+        .map(t => t.replace(/<[^>]+>/g, ""))
+        .join("");
+      if (texts.trim()) paragraphs.push(texts.trim());
+    }
+    return paragraphs.join("\n\n");
+  };
+
+  const extractTextFromPdf = async (file: File): Promise<string> => {
+    // Basic PDF text extraction — looks for text streams
+    const arrayBuffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    const rawText = new TextDecoder("latin1").decode(bytes);
+    // Extract text between BT (begin text) and ET (end text) operators
+    const textBlocks: string[] = [];
+    const btEtRegex = /BT\s([\s\S]*?)ET/g;
+    let match;
+    while ((match = btEtRegex.exec(rawText)) !== null) {
+      const block = match[1];
+      const tjMatches = block.match(/\(([^)]*)\)\s*Tj/g) || [];
+      const tdMatches = block.match(/\[([^\]]*)\]\s*TJ/g) || [];
+      for (const tj of tjMatches) {
+        const text = tj.match(/\(([^)]*)\)/)?.[1] || "";
+        if (text.trim()) textBlocks.push(text);
+      }
+      for (const td of tdMatches) {
+        const parts = (td.match(/\(([^)]*)\)/g) || []).map(p => p.slice(1, -1)).join("");
+        if (parts.trim()) textBlocks.push(parts);
+      }
+    }
+    if (textBlocks.length === 0) {
+      throw new Error("Could not extract text from this PDF. It may be scanned or image-based.");
+    }
+    return textBlocks.join(" ").replace(/\s{2,}/g, " ").trim();
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -67,14 +113,38 @@ export default function KnowledgeBase() {
       toast.error("File too large. Maximum 5MB.");
       return;
     }
+    const ext = file.name.split(".").pop()?.toLowerCase();
     try {
-      const text = await file.text();
+      let text = "";
+      if (ext === "txt" || ext === "md") {
+        text = await file.text();
+      } else if (ext === "docx") {
+        toast.info("Extracting text from document…");
+        text = await extractTextFromDocx(file);
+      } else if (ext === "pdf") {
+        toast.info("Extracting text from PDF…");
+        text = await extractTextFromPdf(file);
+      } else {
+        // Try as plain text fallback
+        const raw = await file.text();
+        // Check if it looks like binary
+        const binaryChars = (raw.match(/[\x00-\x08\x0E-\x1F]/g) || []).length;
+        if (binaryChars > raw.length * 0.05) {
+          toast.error("This file type is not supported. Please paste your content instead.");
+          return;
+        }
+        text = raw;
+      }
+      if (!text.trim()) {
+        toast.error("No readable text found in this file. Please paste content instead.");
+        return;
+      }
       setContent(text);
       if (!title) setTitle(file.name.replace(/\.[^.]+$/, ""));
       toast.success("File content loaded — review and save below.");
       setActiveTab("upload-new");
-    } catch {
-      toast.error("Could not read file. Try pasting content instead.");
+    } catch (err: any) {
+      toast.error(err.message || "Could not read file. Try pasting content instead.");
     }
   };
 
