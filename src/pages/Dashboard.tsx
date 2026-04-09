@@ -19,10 +19,20 @@ const quickActions = [
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { sermons, isLoading: sermonsLoading } = useSermons();
   const { entries, isLoading: kbLoading } = useKnowledgeBase();
+  const { profile, isLoading: profileLoading } = useProfile();
 
-  const displayName = user?.user_metadata?.display_name || "Minister";
+  // Redirect to onboarding if not completed
+  useEffect(() => {
+    if (user && !profileLoading && profile && !profile.onboarding_completed) {
+      navigate("/onboarding");
+    }
+  }, [user, profile, profileLoading, navigate]);
+
+  const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
+  const isMinister = profile?.role === "minister";
   const lastDraft = sermons.find(s => s.status !== "ready" && s.status !== "archived");
 
   return (
