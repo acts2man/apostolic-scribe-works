@@ -2,11 +2,9 @@ import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-export interface SermonPoint {
-  title: string;
-  sub: string;
-  scripture: string;
-  supportingScriptures?: string[];
+export interface RevelationMovement {
+  heading: string;
+  content: string;
 }
 
 export interface ApostolicInsight {
@@ -16,14 +14,30 @@ export interface ApostolicInsight {
 }
 
 export interface GeneratedSermon {
-  titles: string[];
-  bigIdea: string;
-  hook: string;
-  points: SermonPoint[];
-  illustrations: string[];
+  // New Troy Johnson architecture
+  scriptureText: string;
+  supportingScripture?: string | null;
+  title: string;
+  titleAlternatives?: string[];
+  openingConnection: string;
+  context: string;
+  tension: string;
+  revelation1: RevelationMovement;
+  revelation2: RevelationMovement;
+  revelation3: RevelationMovement;
+  anchorStatement: string;
+  anchorSupports?: string[];
   application: string;
-  closing: string;
+  propheticBuild: string;
+  altarCall: string;
   apostolicInsight?: ApostolicInsight;
+  // Legacy compat (for loading old sermons)
+  titles?: string[];
+  bigIdea?: string;
+  hook?: string;
+  points?: { title: string; sub: string; scripture: string; supportingScriptures?: string[] }[];
+  illustrations?: string[];
+  closing?: string;
 }
 
 export interface TopicIdea {

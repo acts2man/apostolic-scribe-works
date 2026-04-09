@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback, useEffect } from "react";
-import { RefreshCw, Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor } from "lucide-react";
+import { useState, useRef, useCallback } from "react";
+import { Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -21,30 +21,55 @@ interface Props {
   sermonId?: string | null;
 }
 
+function getTitle(sermon: GeneratedSermon): string {
+  return sermon.title || sermon.titles?.[0] || "Untitled Sermon";
+}
+
 function sermonToHTML(sermon: GeneratedSermon): string {
   const parts: string[] = [];
-  parts.push(`<h1>${sermon.titles?.[0] || "Untitled Sermon"}</h1>`);
-  parts.push(`<p><em>"${sermon.bigIdea}"</em></p>`);
-  parts.push(`<h2>Opening</h2>`);
-  parts.push(`<p>${sermon.hook}</p>`);
-  sermon.points.forEach((pt, i) => {
-    parts.push(`<h2>${pt.title}</h2>`);
-    parts.push(`<p>${pt.sub}</p>`);
-    parts.push(`<p><em>— ${pt.scripture}${pt.supportingScriptures?.length ? "; " + pt.supportingScriptures.join("; ") : ""}</em></p>`);
-  });
-  if (sermon.illustrations?.length) {
-    parts.push(`<h2>Illustrations</h2>`);
-    sermon.illustrations.forEach(ill => parts.push(`<p>${ill}</p>`));
+  // New structure
+  if (sermon.scriptureText) {
+    parts.push(`<h1>${getTitle(sermon)}</h1>`);
+    parts.push(`<h2>Scripture</h2>`);
+    parts.push(`<p><em>${sermon.scriptureText}</em></p>`);
+    if (sermon.supportingScripture) parts.push(`<p><em>${sermon.supportingScripture}</em></p>`);
+    parts.push(`<p><strong>"${sermon.anchorStatement}"</strong></p>`);
+    parts.push(`<h2>Opening Connection</h2>`);
+    parts.push(`<p>${sermon.openingConnection}</p>`);
+    parts.push(`<h2>Context / Story World</h2>`);
+    parts.push(`<p>${sermon.context}</p>`);
+    parts.push(`<h2>Tension</h2>`);
+    parts.push(`<p>${sermon.tension}</p>`);
+    if (sermon.revelation1) {
+      parts.push(`<h2>${sermon.revelation1.heading}</h2>`);
+      parts.push(`<p>${sermon.revelation1.content}</p>`);
+    }
+    if (sermon.revelation2) {
+      parts.push(`<h2>${sermon.revelation2.heading}</h2>`);
+      parts.push(`<p>${sermon.revelation2.content}</p>`);
+    }
+    if (sermon.revelation3) {
+      parts.push(`<h2>${sermon.revelation3.heading}</h2>`);
+      parts.push(`<p>${sermon.revelation3.content}</p>`);
+    }
+    parts.push(`<h2>Application</h2>`);
+    parts.push(`<p>${sermon.application}</p>`);
+    parts.push(`<h2>Prophetic Build</h2>`);
+    parts.push(`<p>${sermon.propheticBuild}</p>`);
+    parts.push(`<h2>Altar Call</h2>`);
+    parts.push(`<p>${sermon.altarCall}</p>`);
+  } else {
+    // Legacy fallback
+    parts.push(`<h1>${sermon.titles?.[0] || "Untitled"}</h1>`);
+    if (sermon.bigIdea) parts.push(`<p><em>"${sermon.bigIdea}"</em></p>`);
+    if (sermon.hook) { parts.push(`<h2>Opening</h2>`); parts.push(`<p>${sermon.hook}</p>`); }
+    sermon.points?.forEach(pt => {
+      parts.push(`<h2>${pt.title}</h2>`);
+      parts.push(`<p>${pt.sub}</p>`);
+    });
+    if (sermon.application) { parts.push(`<h2>Application</h2>`); parts.push(`<p>${sermon.application}</p>`); }
+    if (sermon.closing) { parts.push(`<h2>Closing</h2>`); parts.push(`<p>${sermon.closing}</p>`); }
   }
-  parts.push(`<h2>Application</h2>`);
-  parts.push(`<p>${sermon.application}</p>`);
-  if (sermon.apostolicInsight) {
-    parts.push(`<h2>Apostolic Insight</h2>`);
-    sermon.apostolicInsight.doctrinalConnections.forEach(c => parts.push(`<p>• ${c}</p>`));
-    parts.push(`<p><em>${sermon.apostolicInsight.preachingDirection}</em></p>`);
-  }
-  parts.push(`<h2>Closing & Altar Call</h2>`);
-  parts.push(`<p>${sermon.closing}</p>`);
   return parts.join("\n");
 }
 
@@ -61,7 +86,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const { user } = useAuth();
   const { saveSermon, updateSermon } = useSermons();
 
-  // Autosave when manuscript changes
   const handleManuscriptChange = useCallback((html: string) => {
     setManuscriptHTML(html);
     if (autosaveRef.current) clearTimeout(autosaveRef.current);
@@ -95,7 +119,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         await updateSermon.mutateAsync({ id: savedId, content: contentToSave, status: currentStatus });
       } else {
         const result = await saveSermon.mutateAsync({
-          title: localSermon.titles?.[0] || "Untitled Sermon",
+          title: getTitle(localSermon),
           topic: sermonMeta?.topic,
           scripture: sermonMeta?.scripture,
           audience: sermonMeta?.audience,
@@ -107,6 +131,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         setSavedId((result as any)?.id || null);
       }
       setLastSaved(new Date());
+      toast.success(savedId ? "Sermon updated" : "Sermon saved");
     } finally {
       setIsSaving(false);
     }
@@ -126,6 +151,8 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   if (showPreaching) {
     return <PreachingMode sermon={localSermon} onClose={() => setShowPreaching(false)} />;
   }
+
+  const isNewStructure = !!localSermon.scriptureText;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -179,7 +206,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       </div>
 
       {viewMode === "outline" ? (
-        <OutlineView sermon={localSermon} />
+        isNewStructure ? <NewOutlineView sermon={localSermon} /> : <LegacyOutlineView sermon={localSermon} />
       ) : (
         <SermonEditor
           content={manuscriptHTML}
@@ -195,6 +222,178 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         onRestore={handleRestoreVersion}
       />
     </div>
+  );
+}
+
+/* ═══════ SECTION LABELS for UI ═══════ */
+const SECTION_LABELS = [
+  { key: "text", label: "Text", icon: "📖" },
+  { key: "title", label: "Title", icon: "✦" },
+  { key: "connection", label: "Connection", icon: "🤝" },
+  { key: "context", label: "Setting", icon: "🌍" },
+  { key: "tension", label: "Tension", icon: "⚡" },
+  { key: "revelation", label: "Revelation", icon: "💡" },
+  { key: "anchor", label: "Big Line", icon: "🎯" },
+  { key: "application", label: "Response", icon: "💬" },
+  { key: "build", label: "Build", icon: "🔥" },
+  { key: "altar", label: "Altar", icon: "🙏" },
+];
+
+function SectionCard({ label, icon, children, defaultOpen = true }: { label: string; icon: string; children: React.ReactNode; defaultOpen?: boolean }) {
+  return (
+    <Collapsible defaultOpen={defaultOpen}>
+      <div className="glass-card p-5">
+        <CollapsibleTrigger className="flex items-center justify-between w-full">
+          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider flex items-center gap-2">
+            <span>{icon}</span> {label}
+          </h3>
+          <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform" />
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="mt-3">{children}</div>
+        </CollapsibleContent>
+      </div>
+    </Collapsible>
+  );
+}
+
+function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
+  return (
+    <Tabs defaultValue="full" className="w-full">
+      <TabsList className="w-full justify-start bg-muted/50 flex-wrap h-auto gap-0.5 p-1">
+        <TabsTrigger value="full">Full Outline</TabsTrigger>
+        <TabsTrigger value="titles">Titles</TabsTrigger>
+        <TabsTrigger value="revelation">Revelation</TabsTrigger>
+        <TabsTrigger value="apostolic">Apostolic Insight</TabsTrigger>
+        <TabsTrigger value="altar">Altar Call</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="full" className="space-y-4 mt-4">
+        {/* Scripture Text */}
+        <SectionCard label="Scripture Text" icon="📖">
+          <p className="text-foreground leading-relaxed italic">{sermon.scriptureText}</p>
+          {sermon.supportingScripture && (
+            <p className="text-muted-foreground leading-relaxed italic mt-2">{sermon.supportingScripture}</p>
+          )}
+        </SectionCard>
+
+        {/* Anchor Statement */}
+        <div className="glass-card p-5 border-l-4 border-accent">
+          <h3 className="font-display text-xs font-semibold text-accent uppercase tracking-wider mb-2">🎯 Anchor Statement</h3>
+          <p className="text-foreground text-lg font-medium italic">"{sermon.anchorStatement}"</p>
+          {sermon.anchorSupports?.length ? (
+            <div className="mt-3 space-y-1">
+              {sermon.anchorSupports.map((s, i) => (
+                <p key={i} className="text-sm text-muted-foreground">• {s}</p>
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Opening Connection */}
+        <SectionCard label="Opening Connection" icon="🤝">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.openingConnection}</p>
+        </SectionCard>
+
+        {/* Context / Story World */}
+        <SectionCard label="Context / Story World" icon="🌍">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.context}</p>
+        </SectionCard>
+
+        {/* Tension */}
+        <SectionCard label="Tension" icon="⚡">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.tension}</p>
+        </SectionCard>
+
+        {/* Revelation Movements */}
+        {sermon.revelation1 && (
+          <SectionCard label={`Revelation 1 — ${sermon.revelation1.heading}`} icon="💡">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation1.content}</p>
+          </SectionCard>
+        )}
+        {sermon.revelation2 && (
+          <SectionCard label={`Revelation 2 — ${sermon.revelation2.heading}`} icon="💡">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation2.content}</p>
+          </SectionCard>
+        )}
+        {sermon.revelation3 && (
+          <SectionCard label={`Revelation 3 — ${sermon.revelation3.heading}`} icon="💡">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation3.content}</p>
+          </SectionCard>
+        )}
+
+        {/* Application */}
+        <SectionCard label="Deep Application" icon="💬">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.application}</p>
+        </SectionCard>
+
+        {/* Prophetic Build */}
+        <SectionCard label="Prophetic Build" icon="🔥">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.propheticBuild}</p>
+        </SectionCard>
+
+        {/* Altar Call */}
+        <SectionCard label="Altar Call" icon="🙏">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.altarCall}</p>
+        </SectionCard>
+
+        {/* Apostolic Insight */}
+        {sermon.apostolicInsight && <ApostolicInsightSection insight={sermon.apostolicInsight} />}
+      </TabsContent>
+
+      <TabsContent value="titles" className="mt-4">
+        <div className="glass-card p-5 space-y-3">
+          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Title</h3>
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/5">
+            <span className="text-accent font-bold">★</span>
+            <span className="text-foreground font-semibold text-lg">{sermon.title}</span>
+          </div>
+          {sermon.titleAlternatives?.map((t, i) => (
+            <div key={i} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
+              <span className="text-muted-foreground font-bold">{i + 1}.</span>
+              <span className="text-foreground font-medium">{t}</span>
+            </div>
+          ))}
+        </div>
+      </TabsContent>
+
+      <TabsContent value="revelation" className="mt-4 space-y-4">
+        {sermon.revelation1 && (
+          <SectionCard label={`Movement 1 — ${sermon.revelation1.heading}`} icon="💡">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation1.content}</p>
+          </SectionCard>
+        )}
+        {sermon.revelation2 && (
+          <SectionCard label={`Movement 2 — ${sermon.revelation2.heading}`} icon="💡">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation2.content}</p>
+          </SectionCard>
+        )}
+        {sermon.revelation3 && (
+          <SectionCard label={`Movement 3 — ${sermon.revelation3.heading}`} icon="💡">
+            <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation3.content}</p>
+          </SectionCard>
+        )}
+      </TabsContent>
+
+      <TabsContent value="apostolic" className="mt-4">
+        {sermon.apostolicInsight ? (
+          <ApostolicInsightSection insight={sermon.apostolicInsight} />
+        ) : (
+          <div className="glass-card p-5 text-center text-muted-foreground text-sm">
+            Apostolic insight will appear here once a sermon is generated.
+          </div>
+        )}
+      </TabsContent>
+
+      <TabsContent value="altar" className="mt-4 space-y-4">
+        <SectionCard label="Prophetic Build" icon="🔥">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.propheticBuild}</p>
+        </SectionCard>
+        <SectionCard label="Altar Call" icon="🙏">
+          <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.altarCall}</p>
+        </SectionCard>
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -243,97 +442,39 @@ function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["aposto
   );
 }
 
-function OutlineView({ sermon }: { sermon: GeneratedSermon }) {
+/* Legacy outline for old sermons */
+function LegacyOutlineView({ sermon }: { sermon: GeneratedSermon }) {
   return (
-    <Tabs defaultValue="outline" className="w-full">
-      <TabsList className="w-full justify-start bg-muted/50">
-        <TabsTrigger value="outline">Full Outline</TabsTrigger>
-        <TabsTrigger value="titles">Titles</TabsTrigger>
-        <TabsTrigger value="apostolic">Apostolic Insight</TabsTrigger>
-        <TabsTrigger value="illustrations">Illustrations</TabsTrigger>
-        <TabsTrigger value="closing">Closing & Altar</TabsTrigger>
-      </TabsList>
-
-      <TabsContent value="outline" className="space-y-4 mt-4">
+    <div className="space-y-4">
+      {sermon.bigIdea && (
         <div className="glass-card p-5">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Central Burden</h3>
           <p className="text-foreground text-lg font-medium italic">"{sermon.bigIdea}"</p>
         </div>
-        <Collapsible defaultOpen>
-          <div className="glass-card p-5">
-            <CollapsibleTrigger className="flex items-center justify-between w-full">
-              <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider">Opening Hook</h3>
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <p className="text-foreground leading-relaxed mt-2">{sermon.hook}</p>
-            </CollapsibleContent>
+      )}
+      {sermon.hook && (
+        <SectionCard label="Opening" icon="📖">
+          <p className="text-foreground leading-relaxed">{sermon.hook}</p>
+        </SectionCard>
+      )}
+      {sermon.points?.map((pt, i) => (
+        <SectionCard key={i} label={pt.title} icon={`${i + 1}`}>
+          <p className="text-muted-foreground text-sm mb-2">{pt.sub}</p>
+          <div className="flex flex-wrap gap-1.5">
+            <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
           </div>
-        </Collapsible>
-        {sermon.points.map((pt, i) => (
-          <Collapsible key={i} defaultOpen>
-            <div className="glass-card p-5">
-              <CollapsibleTrigger className="flex items-center justify-between w-full">
-                <h3 className="font-display text-lg font-semibold text-foreground">{pt.title}</h3>
-                <ChevronDown className="h-4 w-4 text-muted-foreground" />
-              </CollapsibleTrigger>
-              <CollapsibleContent>
-                <p className="text-muted-foreground text-sm mb-2 mt-2">{pt.sub}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
-                  {pt.supportingScriptures?.map((s, j) => (
-                    <span key={j} className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">{s}</span>
-                  ))}
-                </div>
-              </CollapsibleContent>
-            </div>
-          </Collapsible>
-        ))}
-        <div className="glass-card p-5">
-          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-2">Application</h3>
+        </SectionCard>
+      ))}
+      {sermon.application && (
+        <SectionCard label="Application" icon="💬">
           <p className="text-foreground leading-relaxed">{sermon.application}</p>
-        </div>
-        <ApostolicInsightSection insight={sermon.apostolicInsight} />
-      </TabsContent>
-
-      <TabsContent value="titles" className="mt-4">
-        <div className="glass-card p-5 space-y-3">
-          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Title Ideas</h3>
-          {sermon.titles.map((t, i) => (
-            <div key={i} className="flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-              <span className="text-accent font-bold">{i + 1}.</span>
-              <span className="text-foreground font-medium">{t}</span>
-            </div>
-          ))}
-        </div>
-      </TabsContent>
-
-      <TabsContent value="apostolic" className="mt-4">
-        <ApostolicInsightSection insight={sermon.apostolicInsight} />
-        {!sermon.apostolicInsight && (
-          <div className="glass-card p-5 text-center text-muted-foreground text-sm">
-            Apostolic insight will appear here once a sermon is generated.
-          </div>
-        )}
-      </TabsContent>
-
-      <TabsContent value="illustrations" className="mt-4">
-        <div className="glass-card p-5 space-y-4">
-          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Illustrations</h3>
-          {sermon.illustrations.map((ill, i) => (
-            <div key={i} className="border-l-2 border-accent/30 pl-4">
-              <p className="text-foreground leading-relaxed text-sm">{ill}</p>
-            </div>
-          ))}
-        </div>
-      </TabsContent>
-
-      <TabsContent value="closing" className="mt-4">
-        <div className="glass-card p-5">
-          <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">Closing & Altar Call</h3>
+        </SectionCard>
+      )}
+      {sermon.closing && (
+        <SectionCard label="Closing & Altar Call" icon="🙏">
           <p className="text-foreground leading-relaxed">{sermon.closing}</p>
-        </div>
-      </TabsContent>
-    </Tabs>
+        </SectionCard>
+      )}
+    </div>
   );
 }
