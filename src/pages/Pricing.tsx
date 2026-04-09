@@ -77,6 +77,10 @@ export default function Pricing() {
   }, [searchParams, refreshSubscription]);
 
   const handleUpgrade = async (planId: "pro" | "minister_plus") => {
+    if (!user) {
+      navigate("/auth", { state: { returnTo: "/pricing", plan: planId } });
+      return;
+    }
     setLoadingPlan(planId);
     await startCheckout(planId);
     setLoadingPlan(null);
