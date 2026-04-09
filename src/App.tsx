@@ -9,6 +9,7 @@ import Auth from "./pages/Auth";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Onboarding from "./pages/Onboarding";
+import Pricing from "./pages/Pricing";
 import BibleReader from "./pages/BibleReader";
 import SermonBuilder from "./pages/SermonBuilder";
 import StudyTools from "./pages/StudyTools";
@@ -34,6 +35,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/bible" element={<BibleReader />} />

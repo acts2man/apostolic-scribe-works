@@ -16,7 +16,9 @@ import QuickStartCards from "@/components/sermon-builder/QuickStartCards";
 import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
+import { useSubscription } from "@/hooks/useSubscription";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
+import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 
 const audienceOptions = [
   { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
@@ -70,6 +72,7 @@ export default function SermonBuilder() {
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
+  const { canGenerate, generationsRemaining, incrementUsage, plan, isProOrAbove, isMinisterPlus } = useSubscription();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
 
   // Sync mode from URL params
@@ -109,14 +112,18 @@ export default function SermonBuilder() {
   };
 
   const handleGenerate = async () => {
+    if (!canGenerate()) return;
     try {
       await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfile });
+      incrementUsage.mutate();
     } catch {}
   };
 
   const handleQuickGenerate = async (prompt: string) => {
+    if (!canGenerate()) return;
     try {
       await quickGenerate(prompt);
+      incrementUsage.mutate();
     } catch {}
   };
 
@@ -362,6 +369,8 @@ export default function SermonBuilder() {
               >
                 Next <ArrowRight className="h-4 w-4" />
               </Button>
+            ) : !canGenerate() ? (
+              <GenerationLimitPrompt remaining={generationsRemaining()} />
             ) : (
               <Button
                 className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6"
@@ -371,7 +380,7 @@ export default function SermonBuilder() {
                 {isGenerating ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</>
                 ) : (
-                  <><Sparkles className="h-4 w-4" /> Generate Sermon</>
+                  <><Sparkles className="h-4 w-4" /> Generate Sermon {plan === "free" && `(${generationsRemaining()} left)`}</>
                 )}
               </Button>
             )}
