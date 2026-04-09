@@ -369,6 +369,8 @@ export default function SermonBuilder() {
               >
                 Next <ArrowRight className="h-4 w-4" />
               </Button>
+            ) : !canGenerate() ? (
+              <GenerationLimitPrompt remaining={generationsRemaining()} />
             ) : (
               <Button
                 className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6"
@@ -378,7 +380,7 @@ export default function SermonBuilder() {
                 {isGenerating ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</>
                 ) : (
-                  <><Sparkles className="h-4 w-4" /> Generate Sermon</>
+                  <><Sparkles className="h-4 w-4" /> Generate Sermon {plan === "free" && `(${generationsRemaining()} left)`}</>
                 )}
               </Button>
             )}
