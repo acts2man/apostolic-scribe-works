@@ -167,11 +167,11 @@ export default function SermonBuilder() {
   // My Sermons view
   if (view === "drafts") {
     return (
-      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-fade-in">
         <PrepFlowTracker currentStage="develop" />
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">My Sermons</h1>
-          <p className="text-muted-foreground mt-1">Your saved sermon drafts and completed messages.</p>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
+          <p className="text-muted-foreground mt-1 leading-relaxed">Your saved sermon drafts and completed messages.</p>
         </div>
         <MySermonsView onLoadSermon={handleLoadSermon} />
       </div>
@@ -373,12 +373,13 @@ export default function SermonBuilder() {
               <GenerationLimitPrompt remaining={0} />
             ) : (
               <Button
-                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6"
+                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6 shadow-md shadow-accent/20 hover:shadow-lg transition-all"
                 onClick={handleGenerate}
                 disabled={!canProceed() || isGenerating}
+                size="lg"
               >
                 {isGenerating ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Building your message…</>
                 ) : (
                   <><Sparkles className="h-4 w-4" /> Generate Sermon</>
                 )}
