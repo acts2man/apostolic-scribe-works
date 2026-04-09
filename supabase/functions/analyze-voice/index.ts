@@ -27,7 +27,7 @@ serve(async (req) => {
       global: { headers: { authorization: authHeader } },
     });
 
-    const { action, topic } = await req.json();
+    const { action, topic, voiceProfile } = await req.json();
 
     // Fetch all KB entries for this user
     const { data: entries, error: dbError } = await supabase
@@ -114,7 +114,18 @@ Base your analysis on the actual content provided. Be specific and honest — do
     } else if (action === "preview") {
       if (!topic) throw new Error("Topic is required for preview");
 
-      const systemPrompt = `You are writing a short sermon sample paragraph in this preacher's exact voice and style, based on their uploaded content. Match their cadence, word choices, sentence structure, spiritual emphasis, and flow precisely. Write as if this preacher is speaking from their own pulpit.
+      let profileContext = "";
+      if (voiceProfile) {
+        profileContext = `\n\nVOICE PROFILE (from prior analysis of this preacher's content):
+- Tones: ${voiceProfile.tones?.map((t: any) => `${t.name} (${t.percentage}%)`).join(", ") || "N/A"}
+- Style traits: ${voiceProfile.styleTraits?.join(", ") || "N/A"}
+- Common themes: ${voiceProfile.commonThemes?.join(", ") || "N/A"}
+- Favorite scriptures: ${voiceProfile.favoriteScriptures?.join(", ") || "N/A"}
+- Structure pattern: ${voiceProfile.structurePattern || "N/A"}
+- Summary: ${voiceProfile.summary || "N/A"}`;
+      }
+
+      const systemPrompt = `You are writing a short sermon sample paragraph in this preacher's exact voice and style. You have both their raw content AND a structured voice profile extracted from that content. Match their cadence, word choices, sentence structure, spiritual emphasis, and flow precisely. Write as if this preacher is speaking from their own pulpit.${profileContext}
 
 Write exactly ONE paragraph (4-6 sentences) on the given topic. Do NOT explain what you're doing — just write the paragraph as if the preacher wrote it.`;
 

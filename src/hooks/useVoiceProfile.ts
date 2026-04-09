@@ -72,7 +72,7 @@ export function useVoiceProfile() {
     setPreviewText("");
     try {
       const { data, error } = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "preview", topic },
+        body: { action: "preview", topic, voiceProfile: profile },
       });
 
       if (error) throw error;
@@ -86,7 +86,7 @@ export function useVoiceProfile() {
     } finally {
       setIsPreviewing(false);
     }
-  }, [user]);
+  }, [user, profile]);
 
   const clearCache = useCallback(() => {
     localStorage.removeItem(CACHE_KEY);
