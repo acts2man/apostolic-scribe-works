@@ -207,7 +207,19 @@ export default function KnowledgeBase() {
     deleteEntry.mutate(id);
   };
 
-  const confidence = Math.min(100, Math.round((entries.length / 10) * 100));
+  const confidence = profile?.confidence ?? Math.min(100, Math.round((entries.length / 10) * 100));
+
+  const handleAnalyze = async () => {
+    await analyzeVoice(true);
+  };
+
+  const handlePreview = async () => {
+    if (!previewTopic.trim()) {
+      toast.error("Enter a topic to preview your voice.");
+      return;
+    }
+    await previewVoice(previewTopic.trim());
+  };
 
   return (
     <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
