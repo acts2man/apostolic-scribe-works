@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Mic, Square, Play, Pause, Loader2, Sparkles, RotateCcw, FileText } from "lucide-react";
+import { Mic, Square, Loader2, Sparkles, RotateCcw, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,18 @@ interface AudioRecorderProps {
   onTurnIntoSermon?: (transcript: string) => void;
   showTurnIntoSermon?: boolean;
   compact?: boolean;
+}
+
+function getPreferredAudioMimeType() {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") {
+    return undefined;
+  }
+
+  if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) return "audio/webm;codecs=opus";
+  if (MediaRecorder.isTypeSupported("audio/mp4")) return "audio/mp4";
+  if (MediaRecorder.isTypeSupported("audio/webm")) return "audio/webm";
+
+  return undefined;
 }
 
 function WaveformVisualizer({ analyser }: { analyser: AnalyserNode | null }) {
@@ -94,7 +106,6 @@ export default function AudioRecorder({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [transcript, setTranscript] = useState("");
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [analyserNode, setAnalyserNode] = useState<AnalyserNode | null>(null);
   const [transcriptionError, setTranscriptionError] = useState<string | null>(null);
@@ -120,9 +131,7 @@ export default function AudioRecorder({
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
-      audioRef.current = null;
     }
-    setIsPlaying(false);
   }, []);
 
   const cleanupAudioContext = useCallback(() => {
@@ -206,7 +215,9 @@ export default function AudioRecorder({
 
       recognition.onerror = (event: any) => {
         if (event?.error === "no-speech") {
-          setTranscriptionError("The recording was saved, but live transcription did not capture speech. Try Chrome or Edge, or type your idea below.");
+            setTranscriptionError(
+              "Your audio is still being recorded, but live transcription did not capture speech. Finish recording, then type your message below.",
+            );
           return;
         }
 
@@ -214,16 +225,22 @@ export default function AudioRecorder({
         setIsTranscribing(false);
 
         if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
-          setTranscriptionError("Transcription was blocked by the browser. Allow microphone access and try again.");
+            setTranscriptionError(
+              "This browser blocked live transcription. You can still finish recording, then review the audio and type your message below.",
+            );
           return;
         }
 
         if (event?.error === "audio-capture") {
-          setTranscriptionError("The microphone audio could not be routed into transcription. Your recording can still be played back.");
+            setTranscriptionError(
+              "Your microphone is recording, but live transcription could not listen to it. Finish recording, then use the audio controls and type your message below.",
+            );
           return;
         }
 
-        setTranscriptionError("Live transcription could not start in this browser session. Your recording is still available below.");
+          setTranscriptionError(
+            "Live transcription is not available in this browser right now. Keep recording, then tap Stop to review the audio and type your message below.",
+          );
       };
 
       recognition.onend = () => {
@@ -235,8 +252,8 @@ export default function AudioRecorder({
             setIsTranscribing(false);
             setTranscriptionError(
               error?.name === "NotAllowedError"
-                ? "Transcription was blocked by the browser after recording started."
-                : "Live transcription stopped unexpectedly. Your recording is still available below.",
+                ? "This browser blocked live transcription after recording started. Finish recording, then type your message below."
+                : "Live transcription stopped unexpectedly. Finish recording, then review the audio and type your message below.",
             );
           }
         } else {
@@ -259,7 +276,8 @@ export default function AudioRecorder({
       audioContextRef.current = audioContext;
       setAnalyserNode(analyser);
 
-      const mediaRecorder = new MediaRecorder(stream);
+      const preferredMimeType = getPreferredAudioMimeType();
+      const mediaRecorder = new MediaRecorder(stream, preferredMimeType ? { mimeType: preferredMimeType } : undefined);
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
 
@@ -291,11 +309,11 @@ export default function AudioRecorder({
           setTranscriptionError(
             error?.name === "NotAllowedError"
               ? "Transcription could not start because the browser blocked speech recognition."
-              : "Live transcription could not start, but the recording itself will still be saved.",
+              : "Live transcription is not available in this browser right now. Keep recording, then tap Stop to review the audio and type your message below.",
           );
         }
       } else {
-        setTranscriptionError("Live transcription is not supported in this browser. You can still record and type your message below.");
+        setTranscriptionError("Live transcription is not supported in this browser. You can still record audio and type your message below.");
       }
     } catch (error: any) {
       clearTimer();
@@ -340,25 +358,6 @@ export default function AudioRecorder({
     resetPlayback();
   }, [resetPlayback]);
 
-  const togglePlayback = useCallback(() => {
-    if (!audioUrl) return;
-
-    if (!audioRef.current || audioRef.current.src !== audioUrl) {
-      resetPlayback();
-      audioRef.current = new Audio(audioUrl);
-      audioRef.current.onended = () => setIsPlaying(false);
-    }
-
-    if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-      return;
-    }
-
-    void audioRef.current.play();
-    setIsPlaying(true);
-  }, [audioUrl, isPlaying, resetPlayback]);
-
   const formatTime = (seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = seconds % 60;
@@ -366,7 +365,16 @@ export default function AudioRecorder({
   };
 
   const hasTranscript = transcript.trim().length > 0;
-  const emptyTranscriptMessage = transcriptionError || "No speech was detected — type your idea above instead.";
+  const transcriptLabel = isRecording
+    ? "Live Transcription"
+    : hasTranscript
+      ? "Your Transcribed Message Idea"
+      : "Your Message Idea";
+  const transcriptHelperText = hasTranscript
+    ? "You can edit the message above before using it."
+    : transcriptionError
+      ? "Live transcription was not available in this browser. Use the audio controls above, then type your message idea here."
+      : "No speech was detected — type your message above instead.";
 
   return (
     <div className={cn("space-y-4", compact && "space-y-3")}>
@@ -429,11 +437,10 @@ export default function AudioRecorder({
             <p className="text-sm font-medium text-foreground">Recording Complete</p>
             <span className="font-mono text-xs text-muted-foreground">{formatTime(duration)}</span>
           </div>
+          <div className="overflow-hidden rounded-md border border-border bg-background">
+            <audio ref={audioRef} controls preload="metadata" src={audioUrl} className="block w-full" />
+          </div>
           <div className="flex items-center gap-2">
-            <Button onClick={togglePlayback} variant="outline" size="sm" className="gap-1.5">
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              {isPlaying ? "Pause" : "Play Back"}
-            </Button>
             <Button onClick={resetRecording} variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
               <RotateCcw className="h-3.5 w-3.5" /> Record Again
             </Button>
@@ -444,7 +451,7 @@ export default function AudioRecorder({
       {(isRecording || audioUrl || hasTranscript) && (
         <div className="space-y-2">
           <label className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            {isRecording ? "Live Transcription" : "Your Transcribed Message Idea"}
+            {transcriptLabel}
           </label>
           <Textarea
             value={transcript}
@@ -453,8 +460,8 @@ export default function AudioRecorder({
             className="min-h-[120px] border-border bg-muted/30 text-sm leading-relaxed"
           />
           {!isRecording && (
-            <p className={cn("text-xs", hasTranscript ? "text-muted-foreground" : "text-destructive")}>
-              ✏️ {hasTranscript ? "You can edit the transcript above before using it." : emptyTranscriptMessage}
+            <p className={cn("text-xs", hasTranscript || transcriptionError ? "text-muted-foreground" : "text-destructive")}>
+              ✏️ {transcriptHelperText}
             </p>
           )}
         </div>
