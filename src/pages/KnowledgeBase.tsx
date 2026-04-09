@@ -149,8 +149,8 @@ export default function KnowledgeBase() {
   };
 
   const handleSubmit = async () => {
-    if (!title.trim()) { toast.error("Please enter a sermon title."); return; }
-    if (!content.trim()) { toast.error("Please enter or upload sermon content."); return; }
+    if (!title.trim()) { toast.error("Please enter a title."); return; }
+    if (!content.trim()) { toast.error("Please enter or upload content."); return; }
     setIsSubmitting(true);
     try {
       await addEntry.mutateAsync({
@@ -212,14 +212,14 @@ export default function KnowledgeBase() {
           Knowledge Base
         </h1>
         <p className="text-muted-foreground mt-1.5 text-base">
-          Upload your sermons. Build your library. Power your message generation.
+          Upload sermons, outlines, style notes, or any content that reflects how you preach.
         </p>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-muted/50 h-11">
           <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
-            <FileText className="h-4 w-4" /> Sermon Library
+            <FileText className="h-4 w-4" /> My Library
           </TabsTrigger>
           <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
             <Upload className="h-4 w-4" /> Upload
@@ -263,12 +263,12 @@ export default function KnowledgeBase() {
               />
             </div>
             <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-11">
-              <Plus className="h-4 w-4" /> Upload Sermon
+              <Plus className="h-4 w-4" /> Add Entry
             </Button>
           </div>
 
           <p className="text-sm text-muted-foreground">
-            {filtered.length} sermon{filtered.length !== 1 ? "s" : ""} in your library
+            {filtered.length} entr{filtered.length !== 1 ? "ies" : "y"} in your library
           </p>
 
           {isLoading ? (
@@ -285,16 +285,16 @@ export default function KnowledgeBase() {
             <div className="glass-card p-10 text-center">
               <FileText className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
               <h3 className="font-display text-lg font-semibold text-foreground mb-2">
-                {entries.length === 0 ? "No sermons yet" : "No results found"}
+                {entries.length === 0 ? "Nothing here yet" : "No results found"}
               </h3>
               <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
                 {entries.length === 0
-                  ? "Upload your first sermon to build your library and train your preaching voice."
+                  ? "Upload a sermon, outline, style guide, or anything that captures how you preach."
                   : "Try adjusting your search terms."}
               </p>
               {entries.length === 0 && (
                 <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-                  <Upload className="h-4 w-4" /> Upload Your First Sermon
+                  <Upload className="h-4 w-4" /> Add Your First Entry
                 </Button>
               )}
             </div>
@@ -369,22 +369,22 @@ export default function KnowledgeBase() {
             />
             <Upload className="h-10 w-10 text-accent mx-auto mb-3" />
             <h2 className="font-display text-lg font-bold text-foreground mb-1">
-              Upload a Sermon File
+              Upload a File
             </h2>
             <p className="text-sm text-muted-foreground mb-3">
-              Click to browse or drag a .txt file. Content will load below for review.
+              Upload a sermon, outline, style notes, or any document that reflects your preaching.
             </p>
-            <p className="text-xs text-muted-foreground">Or paste your sermon text directly below.</p>
+            <p className="text-xs text-muted-foreground">Or paste your content directly below.</p>
           </div>
 
           {/* Form */}
           <div className="glass-card p-6 space-y-4">
-            <h3 className="font-display text-lg font-semibold text-foreground">Sermon Details</h3>
+            <h3 className="font-display text-lg font-semibold text-foreground">Entry Details</h3>
 
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Sermon Title *</label>
-                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire" className="h-11" />
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire, My Sermon Structure, etc." className="h-11" />
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">Date Preached</label>
@@ -415,11 +415,11 @@ export default function KnowledgeBase() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Sermon Content *</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Content *</label>
               <Textarea
                 value={content}
                 onChange={e => setContent(e.target.value)}
-                placeholder="Paste your full sermon manuscript, outline, or notes here..."
+                placeholder="Paste a sermon manuscript, outline, style notes, structure guide, or any preaching-related content..."
                 className="min-h-[200px] resize-y"
               />
               {content && (
@@ -450,7 +450,7 @@ export default function KnowledgeBase() {
               <div>
                 <h2 className="font-display text-2xl font-bold text-foreground">Your Preaching Voice</h2>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Based on {entries.length} uploaded sermon{entries.length !== 1 ? "s" : ""}
+                  Based on {entries.length} uploaded entr{entries.length !== 1 ? "ies" : "y"}
                 </p>
               </div>
               <div className="text-right">
@@ -461,9 +461,9 @@ export default function KnowledgeBase() {
             <Progress value={confidence} className="h-2.5 mb-2" />
             <p className="text-xs text-muted-foreground">
               {entries.length < 3
-                ? "Upload at least 3 sermons to start building your voice profile."
+                ? "Upload at least 3 entries to start building your voice profile."
                 : entries.length < 10
-                ? `Good start! Upload ${10 - entries.length} more sermon${10 - entries.length !== 1 ? "s" : ""} for high-confidence voice matching.`
+                ? `Good start! Upload ${10 - entries.length} more entr${10 - entries.length !== 1 ? "ies" : "y"} for high-confidence voice matching.`
                 : "Excellent! Your voice profile is well-trained."}
             </p>
           </div>
@@ -474,10 +474,10 @@ export default function KnowledgeBase() {
               Improve Voice Accuracy
             </h3>
             <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-              The more sermons you upload, the better the system can match your unique preaching voice and cadence.
+              The more you upload — sermons, outlines, style notes, structure guides — the better the system can match your unique preaching voice and cadence.
             </p>
             <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-              <Upload className="h-4 w-4" /> Upload More Sermons
+              <Upload className="h-4 w-4" /> Upload More Content
             </Button>
           </div>
         </TabsContent>
@@ -517,7 +517,7 @@ export default function KnowledgeBase() {
       <Dialog open={!!editingEntry} onOpenChange={() => setEditingEntry(null)}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-display">Edit Sermon Entry</DialogTitle>
+            <DialogTitle className="font-display">Edit Entry</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
