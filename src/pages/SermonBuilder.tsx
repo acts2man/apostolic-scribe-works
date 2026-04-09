@@ -72,7 +72,7 @@ export default function SermonBuilder() {
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
-  const { canGenerate, generationsRemaining, incrementUsage, plan, isProOrAbove, isMinisterPlus } = useSubscription();
+  const { canGenerate, plan, isProOrAbove, isMinisterPlus } = useSubscription();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
 
   // Sync mode from URL params
