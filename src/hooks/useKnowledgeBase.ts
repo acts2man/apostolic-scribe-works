@@ -65,6 +65,33 @@ export function useKnowledgeBase() {
     onError: (err: any) => toast.error(err.message || "Failed to save entry"),
   });
 
+  const updateEntry = useMutation({
+    mutationFn: async (params: {
+      id: string;
+      title?: string;
+      content?: string;
+      tags?: string[];
+      scripture_refs?: string[];
+      tone?: string | null;
+      date_preached?: string | null;
+    }) => {
+      const { id, ...updates } = params;
+      const { data, error } = await supabase
+        .from("knowledge_base_entries")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
+      toast.success("Entry updated");
+    },
+    onError: (err: any) => toast.error(err.message || "Failed to update entry"),
+  });
+
   const deleteEntry = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("knowledge_base_entries").delete().eq("id", id);
@@ -77,5 +104,5 @@ export function useKnowledgeBase() {
     onError: (err: any) => toast.error(err.message || "Failed to delete entry"),
   });
 
-  return { entries: query.data ?? [], isLoading: query.isLoading, addEntry, deleteEntry };
+  return { entries: query.data ?? [], isLoading: query.isLoading, addEntry, updateEntry, deleteEntry };
 }
