@@ -2,7 +2,7 @@ import { Check, ArrowRight, Sparkles, Crown, Loader2, ExternalLink } from "lucid
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
@@ -63,6 +63,7 @@ export default function Pricing() {
   const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading } = useSubscription();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   // Handle checkout success/cancel
   useEffect(() => {
@@ -76,6 +77,10 @@ export default function Pricing() {
   }, [searchParams, refreshSubscription]);
 
   const handleUpgrade = async (planId: "pro" | "minister_plus") => {
+    if (!user) {
+      navigate("/auth", { state: { returnTo: "/pricing", plan: planId } });
+      return;
+    }
     setLoadingPlan(planId);
     await startCheckout(planId);
     setLoadingPlan(null);
@@ -168,7 +173,7 @@ export default function Pricing() {
                 ) : isUpgrade ? (
                   <Button
                     onClick={() => handleUpgrade(p.id as "pro" | "minister_plus")}
-                    disabled={!!loadingPlan || !user}
+                    disabled={!!loadingPlan}
                     className={cn(
                       "w-full gap-2",
                       p.highlight
@@ -180,13 +185,17 @@ export default function Pricing() {
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <>
-                        {p.cta} <ArrowRight className="h-4 w-4" />
+                        {user ? p.cta : "Sign Up & Subscribe"} <ArrowRight className="h-4 w-4" />
                       </>
                     )}
                   </Button>
                 ) : (
-                  <Button variant="outline" disabled className="w-full">
-                    {user ? "Free Tier" : "Get Started"}
+                  <Button variant="outline" asChild={!user} disabled={!!user} className="w-full">
+                    {user ? (
+                      "Free Tier"
+                    ) : (
+                      <Link to="/auth">Get Started Free</Link>
+                    )}
                   </Button>
                 )}
               </div>
