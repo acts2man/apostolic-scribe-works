@@ -1,10 +1,12 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain, Loader2, LogIn, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
+import { useProfile } from "@/hooks/useProfile";
 import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 

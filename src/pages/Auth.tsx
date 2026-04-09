@@ -25,7 +25,17 @@ export default function Auth() {
       } else {
         await signIn(email, password);
         toast.success("Welcome back!");
-        navigate("/dashboard");
+        // Check if onboarding is completed
+        const { data: profile } = await (await import("@/integrations/supabase/client")).supabase
+          .from("profiles")
+          .select("onboarding_completed")
+          .eq("user_id", (await (await import("@/integrations/supabase/client")).supabase.auth.getUser()).data.user?.id!)
+          .maybeSingle();
+        if (profile && !profile.onboarding_completed) {
+          navigate("/onboarding");
+        } else {
+          navigate("/dashboard");
+        }
       }
     } catch (err: any) {
       toast.error(err.message || "Authentication failed");
