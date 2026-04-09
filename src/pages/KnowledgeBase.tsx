@@ -1,359 +1,310 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
-  Brain, Upload, FileText, Mic2, Search, Filter, Calendar,
-  BookOpen, Tag, ChevronDown, Plus, ArrowUpRight, Sparkles,
-  TrendingUp, Edit3, BarChart3
+  Brain, Upload, FileText, Mic2, Search, Calendar,
+  BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
+  Sparkles, Eye
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { sermonUploads, voiceProfile } from "@/data/mockData";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useKnowledgeBase, KBEntry } from "@/hooks/useKnowledgeBase";
 import { cn } from "@/lib/utils";
-
-const allTopics = [...new Set(sermonUploads.flatMap(s => s.topics))];
-const allSeries = [...new Set(sermonUploads.map(s => s.series).filter(Boolean))];
+import { toast } from "sonner";
 
 export default function KnowledgeBase() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterTopic, setFilterTopic] = useState("all");
-  const [filterSeries, setFilterSeries] = useState("all");
-  const [sortBy, setSortBy] = useState<"date" | "title">("date");
+  const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
+  const [activeTab, setActiveTab] = useState("library");
 
-  const filtered = sermonUploads
-    .filter(s => {
-      const matchSearch = searchQuery === "" ||
-        s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.scripture.some(sc => sc.toLowerCase().includes(searchQuery.toLowerCase()));
-      const matchTopic = filterTopic === "all" || s.topics.includes(filterTopic);
-      const matchSeries = filterSeries === "all" || s.series === filterSeries;
-      return matchSearch && matchTopic && matchSeries;
-    })
-    .sort((a, b) => sortBy === "date"
-      ? new Date(b.date).getTime() - new Date(a.date).getTime()
-      : a.title.localeCompare(b.title)
+  // Upload form state
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [scriptureRefs, setScriptureRefs] = useState("");
+  const [tags, setTags] = useState("");
+  const [tone, setTone] = useState("");
+  const [datePreached, setDatePreached] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Search / filter
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // Edit state
+  const [editingEntry, setEditingEntry] = useState<KBEntry | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editScripture, setEditScripture] = useState("");
+  const [editTags, setEditTags] = useState("");
+  const [editTone, setEditTone] = useState("");
+  const [editDate, setEditDate] = useState("");
+
+  // View state
+  const [viewingEntry, setViewingEntry] = useState<KBEntry | null>(null);
+
+  const filtered = entries.filter(e => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      e.title.toLowerCase().includes(q) ||
+      (e.content || "").toLowerCase().includes(q) ||
+      e.tags?.some(t => t.toLowerCase().includes(q)) ||
+      e.scripture_refs?.some(s => s.toLowerCase().includes(q))
     );
+  });
+
+  const resetForm = () => {
+    setTitle(""); setContent(""); setScriptureRefs(""); setTags(""); setTone(""); setDatePreached("");
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File too large. Maximum 5MB.");
+      return;
+    }
+    try {
+      const text = await file.text();
+      setContent(text);
+      if (!title) setTitle(file.name.replace(/\.[^.]+$/, ""));
+      toast.success("File content loaded — review and save below.");
+      setActiveTab("upload-new");
+    } catch {
+      toast.error("Could not read file. Try pasting content instead.");
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!title.trim()) { toast.error("Please enter a sermon title."); return; }
+    if (!content.trim()) { toast.error("Please enter or upload sermon content."); return; }
+    setIsSubmitting(true);
+    try {
+      await addEntry.mutateAsync({
+        title: title.trim(),
+        content: content.trim(),
+        scripture_refs: scriptureRefs ? scriptureRefs.split(",").map(s => s.trim()).filter(Boolean) : [],
+        tags: tags ? tags.split(",").map(t => t.trim()).filter(Boolean) : [],
+        tone: tone || undefined,
+        date_preached: datePreached || undefined,
+      });
+      resetForm();
+      setActiveTab("library");
+    } catch {
+      // error handled in hook
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openEdit = (entry: KBEntry) => {
+    setEditingEntry(entry);
+    setEditTitle(entry.title);
+    setEditContent(entry.content || "");
+    setEditScripture((entry.scripture_refs || []).join(", "));
+    setEditTags((entry.tags || []).join(", "));
+    setEditTone(entry.tone || "");
+    setEditDate(entry.date_preached || "");
+  };
+
+  const handleUpdate = async () => {
+    if (!editingEntry) return;
+    try {
+      await updateEntry.mutateAsync({
+        id: editingEntry.id,
+        title: editTitle.trim(),
+        content: editContent.trim(),
+        scripture_refs: editScripture ? editScripture.split(",").map(s => s.trim()).filter(Boolean) : [],
+        tags: editTags ? editTags.split(",").map(t => t.trim()).filter(Boolean) : [],
+        tone: editTone || null,
+        date_preached: editDate || null,
+      });
+      setEditingEntry(null);
+    } catch {
+      // handled in hook
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Remove this entry from your Knowledge Base?")) return;
+    deleteEntry.mutate(id);
+  };
+
+  const confidence = Math.min(100, Math.round((entries.length / 10) * 100));
 
   return (
     <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
-      {/* Header */}
       <div>
         <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
-          Preacher Voice System
+          Knowledge Base
         </h1>
         <p className="text-muted-foreground mt-1.5 text-base">
-          Upload your sermons. Train your voice. Generate messages that sound like you.
+          Upload your sermons. Build your library. Power your message generation.
         </p>
       </div>
 
-      <Tabs defaultValue="voice" className="w-full">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="bg-muted/50 h-11">
-          <TabsTrigger value="voice" className="gap-1.5 data-[state=active]:bg-background">
-            <Mic2 className="h-4 w-4" /> Your Voice
-          </TabsTrigger>
-          <TabsTrigger value="uploads" className="gap-1.5 data-[state=active]:bg-background">
+          <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
             <FileText className="h-4 w-4" /> Sermon Library
           </TabsTrigger>
           <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
             <Upload className="h-4 w-4" /> Upload
           </TabsTrigger>
+          <TabsTrigger value="voice" className="gap-1.5 data-[state=active]:bg-background">
+            <Mic2 className="h-4 w-4" /> Your Voice
+          </TabsTrigger>
         </TabsList>
 
-        {/* ====== VOICE PROFILE TAB ====== */}
-        <TabsContent value="voice" className="mt-6 space-y-6">
-          {/* Confidence Banner */}
-          <div className="glass-card p-6 md:p-8 border-l-4 border-l-accent">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-foreground">Your Preaching Voice</h2>
-                <p className="text-muted-foreground text-sm mt-1">
-                  Based on {voiceProfile.totalUploads} uploaded sermons · {voiceProfile.totalWords.toLocaleString()} words analyzed
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Confidence</p>
-                  <p className="text-2xl font-bold text-foreground">{voiceProfile.confidence}%</p>
-                </div>
-                <div className={cn(
-                  "h-12 w-12 rounded-full flex items-center justify-center text-sm font-bold",
-                  voiceProfile.confidence >= 75 ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" :
-                  voiceProfile.confidence >= 40 ? "bg-accent/15 text-accent" :
-                  "bg-muted text-muted-foreground"
-                )}>
-                  {voiceProfile.level.split("-")[0]}
-                </div>
-              </div>
-            </div>
-            <Progress value={voiceProfile.confidence} className="h-2.5 mb-2" />
-            <p className="text-xs text-muted-foreground">
-              {voiceProfile.confidence < 50
-                ? "Upload more sermons to improve accuracy. We recommend at least 10."
-                : voiceProfile.confidence < 85
-                ? "Good foundation! Upload 3-5 more sermons for high-confidence voice matching."
-                : "Excellent! Your voice profile is well-trained."
-              }
-            </p>
-          </div>
-
-          {/* Voice Summary */}
-          <div className="glass-card p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Brain className="h-5 w-5 text-accent" />
-              <h3 className="font-display text-lg font-semibold">Voice Summary</h3>
-            </div>
-            <p className="text-foreground leading-relaxed text-sm">
-              {voiceProfile.summary}
-            </p>
-          </div>
-
-          {/* Profile Details Grid */}
-          <div className="grid md:grid-cols-2 gap-4">
-            {/* Tone Distribution */}
-            <div className="glass-card p-5">
-              <h4 className="text-[10px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
-                Tone Distribution
-              </h4>
-              <div className="space-y-3">
-                {voiceProfile.tones.map(t => (
-                  <div key={t.name}>
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-sm font-medium text-foreground">{t.name}</span>
-                      <span className="text-xs text-muted-foreground">{t.percentage}%</span>
-                    </div>
-                    <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-accent rounded-full transition-all"
-                        style={{ width: `${t.percentage}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Style Traits */}
-            <div className="glass-card p-5">
-              <h4 className="text-[10px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
-                Style Traits
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {voiceProfile.styleTraits.map(trait => (
-                  <span key={trait} className="px-3 py-1.5 rounded-full text-sm border border-border text-foreground bg-muted/30">
-                    {trait}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Common Themes */}
-            <div className="glass-card p-5">
-              <h4 className="text-[10px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
-                Common Themes
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {voiceProfile.commonThemes.map(theme => (
-                  <span key={theme} className="px-3 py-1.5 rounded-full text-sm bg-accent/10 text-accent border border-accent/20">
-                    {theme}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Favorite Scriptures */}
-            <div className="glass-card p-5">
-              <h4 className="text-[10px] uppercase tracking-[0.15em] font-semibold text-muted-foreground mb-4">
-                Favorite Scripture Patterns
-              </h4>
-              <div className="space-y-2">
-                {voiceProfile.favoriteScriptures.map(ref => (
-                  <div key={ref} className="flex items-center gap-2.5">
-                    <BookOpen className="h-3.5 w-3.5 text-accent shrink-0" />
-                    <span className="text-sm text-foreground">{ref}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Improve Accuracy CTA */}
-          <div className="glass-card p-6 bg-primary/5 border-primary/10 text-center">
-            <Sparkles className="h-6 w-6 text-accent mx-auto mb-2" />
-            <h3 className="font-display text-lg font-semibold text-foreground mb-1">
-              Improve Voice Accuracy
-            </h3>
-            <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
-              The more sermons you upload, the better this system can help you create messages that match your unique preaching voice and cadence.
-            </p>
-            <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-              <Upload className="h-4 w-4" /> Upload More Sermons
-            </Button>
-          </div>
-        </TabsContent>
-
-        {/* ====== SERMON LIBRARY TAB ====== */}
-        <TabsContent value="uploads" className="mt-6 space-y-5">
-          {/* Filters */}
+        {/* ====== LIBRARY TAB ====== */}
+        <TabsContent value="library" className="mt-6 space-y-5">
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search sermons by title or scripture..."
+                placeholder="Search by title, content, tags, or scripture..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="pl-9 h-11"
               />
             </div>
-            <Select value={filterTopic} onValueChange={setFilterTopic}>
-              <SelectTrigger className="w-full sm:w-[160px] h-11">
-                <Tag className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                <SelectValue placeholder="Topic" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Topics</SelectItem>
-                {allTopics.map(t => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={filterSeries} onValueChange={setFilterSeries}>
-              <SelectTrigger className="w-full sm:w-[160px] h-11">
-                <Filter className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
-                <SelectValue placeholder="Series" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Series</SelectItem>
-                {allSeries.map(s => (
-                  <SelectItem key={s!} value={s!}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as "date" | "title")}>
-              <SelectTrigger className="w-full sm:w-[140px] h-11">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="date">Newest First</SelectItem>
-                <SelectItem value="title">A → Z</SelectItem>
-              </SelectContent>
-            </Select>
+            <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-11">
+              <Plus className="h-4 w-4" /> Upload Sermon
+            </Button>
           </div>
 
-          {/* Stats bar */}
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <span>{filtered.length} sermon{filtered.length !== 1 ? "s" : ""}</span>
-            <span className="text-border">·</span>
-            <span>{voiceProfile.totalWords.toLocaleString()} total words</span>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {filtered.length} sermon{filtered.length !== 1 ? "s" : ""} in your library
+          </p>
 
-          {/* Sermon entries */}
-          <div className="space-y-3">
-            {filtered.map(s => (
-              <div key={s.id} className="glass-card p-5 hover:shadow-sm transition-shadow group">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2.5 mb-1.5">
-                      <h3 className="font-display text-base font-semibold text-foreground truncate">
-                        {s.title}
+          {isLoading ? (
+            <div className="space-y-3">
+              {[1,2,3].map(i => (
+                <div key={i} className="glass-card p-5 animate-pulse">
+                  <div className="h-4 w-1/3 bg-muted rounded mb-3" />
+                  <div className="h-3 w-2/3 bg-muted rounded mb-2" />
+                  <div className="h-3 w-1/2 bg-muted rounded" />
+                </div>
+              ))}
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="glass-card p-10 text-center">
+              <FileText className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
+              <h3 className="font-display text-lg font-semibold text-foreground mb-2">
+                {entries.length === 0 ? "No sermons yet" : "No results found"}
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
+                {entries.length === 0
+                  ? "Upload your first sermon to build your library and train your preaching voice."
+                  : "Try adjusting your search terms."}
+              </p>
+              {entries.length === 0 && (
+                <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
+                  <Upload className="h-4 w-4" /> Upload Your First Sermon
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map(entry => (
+                <div key={entry.id} className="glass-card p-5 hover:shadow-sm transition-shadow group">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-display text-base font-semibold text-foreground truncate mb-1">
+                        {entry.title}
                       </h3>
-                      <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
-                        {s.type}
-                      </span>
+                      {entry.content && (
+                        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                          {entry.content.slice(0, 200)}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mb-2">
+                        {entry.date_preached && (
+                          <span className="flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {new Date(entry.date_preached).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          </span>
+                        )}
+                        {entry.tone && <span>Tone: {entry.tone}</span>}
+                        {entry.content && <span>{entry.content.split(/\s+/).length.toLocaleString()} words</span>}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {entry.scripture_refs?.map(sc => (
+                          <span key={sc} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full dark:bg-primary/20">
+                            {sc}
+                          </span>
+                        ))}
+                        {entry.tags?.map(t => (
+                          <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
+                            {t}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mb-3">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {new Date(s.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </span>
-                      <span>{s.wordCount.toLocaleString()} words</span>
-                      <span>Tone: {s.tone}</span>
-                      <span>Audience: {s.audience}</span>
-                      {s.series && <span>Series: {s.series}</span>}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {s.scripture.map(sc => (
-                        <span key={sc} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full dark:bg-primary/20">
-                          {sc}
-                        </span>
-                      ))}
-                      {s.topics.map(t => (
-                        <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
-                          {t}
-                        </span>
-                      ))}
+                    <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewingEntry(entry)}>
+                        <Eye className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(entry)}>
+                        <Edit3 className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(entry.id)}>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm" className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-                    <Edit3 className="h-3.5 w-3.5" />
-                  </Button>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         {/* ====== UPLOAD TAB ====== */}
         <TabsContent value="upload-new" className="mt-6 space-y-6">
-          {/* Upload area */}
-          <div className="glass-card p-10 border-2 border-dashed border-accent/30 text-center rounded-2xl">
-            <div className="h-16 w-16 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto mb-4">
-              <Upload className="h-8 w-8 text-accent" />
-            </div>
-            <h2 className="font-display text-xl font-bold text-foreground mb-2">
-              Upload Past Sermons to Train Your Voice
+          {/* File drop zone */}
+          <div
+            className="glass-card p-8 border-2 border-dashed border-accent/30 text-center rounded-2xl cursor-pointer hover:border-accent/50 transition-colors"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".txt,.doc,.docx,.pdf,.md"
+              className="hidden"
+              onChange={handleFileUpload}
+            />
+            <Upload className="h-10 w-10 text-accent mx-auto mb-3" />
+            <h2 className="font-display text-lg font-bold text-foreground mb-1">
+              Upload a Sermon File
             </h2>
-            <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
-              Drag & drop transcripts, manuscripts, outlines, or notes. The more you upload, the more accurately the system can match your unique preaching style.
+            <p className="text-sm text-muted-foreground mb-3">
+              Click to browse or drag a .txt file. Content will load below for review.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6">
-                <Plus className="h-4 w-4" /> Browse Files
-              </Button>
-              <p className="text-xs text-muted-foreground">.txt, .pdf, .doc, .docx accepted</p>
-            </div>
+            <p className="text-xs text-muted-foreground">Or paste your sermon text directly below.</p>
           </div>
 
-          {/* What happens after upload */}
-          <div className="grid md:grid-cols-3 gap-4">
-            {[
-              { icon: FileText, title: "Content Analysis", desc: "Your sermon structure, vocabulary, and flow patterns are studied for consistency." },
-              { icon: Brain, title: "Style Learning", desc: "The system identifies your tone, cadence, scripture usage, and rhetorical style." },
-              { icon: Mic2, title: "Voice Matching", desc: "Future sermon drafts are crafted to mirror your unique preaching voice." },
-            ].map(item => (
-              <div key={item.title} className="glass-card p-5 text-center">
-                <item.icon className="h-6 w-6 text-accent mx-auto mb-2.5" />
-                <h4 className="font-semibold text-foreground text-sm mb-1">{item.title}</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
+          {/* Form */}
+          <div className="glass-card p-6 space-y-4">
+            <h3 className="font-display text-lg font-semibold text-foreground">Sermon Details</h3>
 
-          {/* Metadata form placeholder */}
-          <div className="glass-card p-6">
-            <h3 className="font-display text-lg font-semibold text-foreground mb-4">
-              Add Sermon Details
-            </h3>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Sermon Title</label>
-                <Input placeholder="e.g., Faith in the Fire" className="h-11" />
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Sermon Title *</label>
+                <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire" className="h-11" />
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">Date Preached</label>
-                <Input type="date" className="h-11" />
+                <Input type="date" value={datePreached} onChange={e => setDatePreached(e.target.value)} className="h-11" />
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">Scripture References</label>
-                <Input placeholder="e.g., Daniel 3:16-18" className="h-11" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Series (optional)</label>
-                <Input placeholder="e.g., Furnace Series" className="h-11" />
+                <Input value={scriptureRefs} onChange={e => setScriptureRefs(e.target.value)} placeholder="e.g., Daniel 3:16-18, Acts 2:38" className="h-11" />
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground mb-1.5 block">Tone</label>
-                <Select>
+                <Select value={tone} onValueChange={setTone}>
                   <SelectTrigger className="h-11"><SelectValue placeholder="Select tone" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="teaching">Teaching</SelectItem>
@@ -364,30 +315,163 @@ export default function KnowledgeBase() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Topic Tags</label>
+              <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
+            </div>
+
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Sermon Content *</label>
+              <Textarea
+                value={content}
+                onChange={e => setContent(e.target.value)}
+                placeholder="Paste your full sermon manuscript, outline, or notes here..."
+                className="min-h-[200px] resize-y"
+              />
+              {content && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {content.split(/\s+/).filter(Boolean).length.toLocaleString()} words
+                </p>
+              )}
+            </div>
+
+            <Button
+              onClick={handleSubmit}
+              disabled={isSubmitting || !title.trim() || !content.trim()}
+              className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 w-full sm:w-auto"
+            >
+              {isSubmitting ? (
+                <>Saving...</>
+              ) : (
+                <><Plus className="h-4 w-4" /> Save to Knowledge Base</>
+              )}
+            </Button>
+          </div>
+        </TabsContent>
+
+        {/* ====== VOICE TAB ====== */}
+        <TabsContent value="voice" className="mt-6 space-y-6">
+          <div className="glass-card p-6 md:p-8 border-l-4 border-l-accent">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Audience</label>
-                <Select>
-                  <SelectTrigger className="h-11"><SelectValue placeholder="Select audience" /></SelectTrigger>
+                <h2 className="font-display text-2xl font-bold text-foreground">Your Preaching Voice</h2>
+                <p className="text-muted-foreground text-sm mt-1">
+                  Based on {entries.length} uploaded sermon{entries.length !== 1 ? "s" : ""}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Confidence</p>
+                <p className="text-2xl font-bold text-foreground">{confidence}%</p>
+              </div>
+            </div>
+            <Progress value={confidence} className="h-2.5 mb-2" />
+            <p className="text-xs text-muted-foreground">
+              {entries.length < 3
+                ? "Upload at least 3 sermons to start building your voice profile."
+                : entries.length < 10
+                ? `Good start! Upload ${10 - entries.length} more sermon${10 - entries.length !== 1 ? "s" : ""} for high-confidence voice matching.`
+                : "Excellent! Your voice profile is well-trained."}
+            </p>
+          </div>
+
+          <div className="glass-card p-6 bg-primary/5 border-primary/10 text-center">
+            <Sparkles className="h-6 w-6 text-accent mx-auto mb-2" />
+            <h3 className="font-display text-lg font-semibold text-foreground mb-1">
+              Improve Voice Accuracy
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
+              The more sermons you upload, the better the system can match your unique preaching voice and cadence.
+            </p>
+            <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
+              <Upload className="h-4 w-4" /> Upload More Sermons
+            </Button>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      {/* ====== VIEW DIALOG ====== */}
+      <Dialog open={!!viewingEntry} onOpenChange={() => setViewingEntry(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">{viewingEntry?.title}</DialogTitle>
+          </DialogHeader>
+          {viewingEntry && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                {viewingEntry.date_preached && (
+                  <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{viewingEntry.date_preached}</span>
+                )}
+                {viewingEntry.tone && <span>Tone: {viewingEntry.tone}</span>}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {viewingEntry.scripture_refs?.map(s => (
+                  <span key={s} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{s}</span>
+                ))}
+                {viewingEntry.tags?.map(t => (
+                  <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{t}</span>
+                ))}
+              </div>
+              <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-foreground">
+                {viewingEntry.content}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ====== EDIT DIALOG ====== */}
+      <Dialog open={!!editingEntry} onOpenChange={() => setEditingEntry(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-display">Edit Sermon Entry</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Title</label>
+              <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Date Preached</label>
+                <Input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Tone</label>
+                <Select value={editTone} onValueChange={setEditTone}>
+                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="general">General</SelectItem>
-                    <SelectItem value="youth">Youth</SelectItem>
-                    <SelectItem value="leaders">Leaders</SelectItem>
-                    <SelectItem value="new-converts">New Converts</SelectItem>
+                    <SelectItem value="teaching">Teaching</SelectItem>
+                    <SelectItem value="revival">Revival</SelectItem>
+                    <SelectItem value="pastoral">Pastoral</SelectItem>
+                    <SelectItem value="prophetic">Prophetic</SelectItem>
                     <SelectItem value="evangelistic">Evangelistic</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <div className="mt-4">
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Topic Tags</label>
-              <Input placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Scripture References</label>
+              <Input value={editScripture} onChange={e => setEditScripture(e.target.value)} placeholder="Comma-separated" />
             </div>
-            <Button className="mt-5 bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-              <Plus className="h-4 w-4" /> Save Sermon Entry
-            </Button>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Tags</label>
+              <Input value={editTags} onChange={e => setEditTags(e.target.value)} placeholder="Comma-separated" />
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-1.5 block">Content</label>
+              <Textarea value={editContent} onChange={e => setEditContent(e.target.value)} className="min-h-[200px]" />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button>
+              <Button onClick={handleUpdate} disabled={updateEntry.isPending} className="bg-accent text-accent-foreground hover:bg-accent/90">
+                {updateEntry.isPending ? "Saving..." : "Save Changes"}
+              </Button>
+            </div>
           </div>
-        </TabsContent>
-      </Tabs>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
