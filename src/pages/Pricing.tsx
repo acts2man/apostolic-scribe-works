@@ -63,6 +63,7 @@ export default function Pricing() {
   const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading } = useSubscription();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   // Handle checkout success/cancel
   useEffect(() => {
