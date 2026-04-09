@@ -2,8 +2,9 @@ import { useState, useRef } from "react";
 import {
   Brain, Upload, FileText, Mic2, Search, Calendar,
   BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
-  Sparkles, Eye
+  Sparkles, Eye, Mic
 } from "lucide-react";
+import AudioRecorder from "@/components/audio/AudioRecorder";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -153,10 +154,31 @@ export default function KnowledgeBase() {
           <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
             <Upload className="h-4 w-4" /> Upload
           </TabsTrigger>
+          <TabsTrigger value="record" className="gap-1.5 data-[state=active]:bg-background">
+            <Mic className="h-4 w-4" /> Record
+          </TabsTrigger>
           <TabsTrigger value="voice" className="gap-1.5 data-[state=active]:bg-background">
             <Mic2 className="h-4 w-4" /> Your Voice
           </TabsTrigger>
         </TabsList>
+
+        {/* ====== RECORD TAB ====== */}
+        <TabsContent value="record" className="mt-6 space-y-6">
+          <div className="glass-card p-6 md:p-8">
+            <h2 className="font-display text-xl font-bold text-foreground mb-2">Record a Message Idea</h2>
+            <p className="text-sm text-muted-foreground mb-5">
+              Speak your sermon idea naturally. The system will transcribe it and you can save it to your library.
+            </p>
+            <AudioRecorder
+              showTurnIntoSermon={false}
+              onTranscriptReady={(transcript) => {
+                setTitle("Recorded Message Idea — " + new Date().toLocaleDateString());
+                setContent(transcript);
+                setActiveTab("upload-new");
+              }}
+            />
+          </div>
+        </TabsContent>
 
         {/* ====== LIBRARY TAB ====== */}
         <TabsContent value="library" className="mt-6 space-y-5">
