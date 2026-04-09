@@ -1,4 +1,4 @@
-import { Lightbulb, BookOpen, List, PenTool, CheckCircle } from "lucide-react";
+import { Lightbulb, BookOpen, List, PenTool, CheckCircle, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const stages = [
@@ -21,7 +21,7 @@ export default function PrepFlowTracker({ currentStage, onStageClick }: PrepFlow
   const currentIdx = stageOrder.indexOf(currentStage);
 
   return (
-    <div className="glass-card p-4 md:p-5">
+    <div className="glass-card p-4 md:p-5 animate-fade-in">
       <h3 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.15em] mb-4">
         Preparation Flow
       </h3>
@@ -38,25 +38,29 @@ export default function PrepFlowTracker({ currentStage, onStageClick }: PrepFlow
                   if (onStageClick) onStageClick(stage.key);
                   else navigate(stage.route);
                 }}
-                className={`flex flex-col items-center gap-1.5 group transition-all ${
-                  isFuture ? "opacity-40" : ""
+                className={`flex flex-col items-center gap-1.5 group transition-all duration-200 ${
+                  isFuture ? "opacity-35" : ""
                 }`}
               >
                 <div
-                  className={`h-9 w-9 rounded-full flex items-center justify-center transition-all ${
+                  className={`h-9 w-9 rounded-full flex items-center justify-center transition-all duration-300 ${
                     isCurrent
-                      ? "bg-accent text-accent-foreground shadow-md shadow-accent/20"
+                      ? "bg-accent text-accent-foreground shadow-lg shadow-accent/25 scale-110"
                       : isComplete
                       ? "bg-accent/20 text-accent"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
-                  <stage.icon className="h-4 w-4" />
+                  {isComplete ? (
+                    <Check className="h-4 w-4" />
+                  ) : (
+                    <stage.icon className="h-4 w-4" />
+                  )}
                 </div>
                 <span
-                  className={`text-[10px] font-medium text-center leading-tight ${
+                  className={`text-[10px] font-medium text-center leading-tight transition-colors ${
                     isCurrent
-                      ? "text-accent"
+                      ? "text-accent font-semibold"
                       : isComplete
                       ? "text-foreground"
                       : "text-muted-foreground"
@@ -66,11 +70,13 @@ export default function PrepFlowTracker({ currentStage, onStageClick }: PrepFlow
                 </span>
               </button>
               {i < stages.length - 1 && (
-                <div
-                  className={`flex-1 h-0.5 mx-1 mt-[-18px] rounded-full transition-colors ${
-                    i < currentIdx ? "bg-accent/40" : "bg-border"
-                  }`}
-                />
+                <div className="flex-1 mx-1 mt-[-18px] relative h-0.5">
+                  <div className="absolute inset-0 bg-border rounded-full" />
+                  <div
+                    className="absolute inset-y-0 left-0 bg-accent/50 rounded-full transition-all duration-500"
+                    style={{ width: i < currentIdx ? "100%" : "0%" }}
+                  />
+                </div>
               )}
             </div>
           );
