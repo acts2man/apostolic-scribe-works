@@ -1,10 +1,11 @@
-import { Check, ArrowRight, Sparkles, Crown, Loader2 } from "lucide-react";
+import { Check, ArrowRight, Sparkles, Crown, Loader2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 const plans = [
   {
@@ -14,7 +15,6 @@ const plans = [
     period: "forever",
     description: "Get started with the essentials",
     features: [
-      "3 sermon generations per month",
       "Basic sermon builder",
       "Bible reader access",
       "Notes workspace",
@@ -60,8 +60,20 @@ const plans = [
 
 export default function Pricing() {
   const { user } = useAuth();
-  const { plan: currentPlan, startCheckout } = useSubscription();
+  const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading } = useSubscription();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [searchParams] = useSearchParams();
+
+  // Handle checkout success/cancel
+  useEffect(() => {
+    const checkout = searchParams.get("checkout");
+    if (checkout === "success") {
+      toast.success("Subscription activated! Refreshing...");
+      refreshSubscription();
+    } else if (checkout === "cancelled") {
+      toast.info("Checkout cancelled");
+    }
+  }, [searchParams, refreshSubscription]);
 
   const handleUpgrade = async (planId: "pro" | "minister_plus") => {
     setLoadingPlan(planId);
@@ -82,6 +94,21 @@ export default function Pricing() {
           </p>
         </div>
 
+        {/* Current subscription info */}
+        {subscription.subscribed && subscription.subscriptionEnd && (
+          <div className="glass-card p-4 mb-8 text-center max-w-md mx-auto">
+            <p className="text-sm text-muted-foreground">
+              Your <span className="font-semibold text-accent capitalize">{currentPlan === "minister_plus" ? "Minister+" : currentPlan}</span> subscription renews on{" "}
+              <span className="font-semibold text-foreground">
+                {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              </span>
+            </p>
+            <Button variant="outline" size="sm" className="mt-2 gap-2" onClick={openPortal}>
+              Manage Billing <ExternalLink className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
+
         {/* Plans */}
         <div className="grid md:grid-cols-3 gap-6">
           {plans.map((p) => {
@@ -93,13 +120,22 @@ export default function Pricing() {
                 key={p.id}
                 className={cn(
                   "glass-card p-6 rounded-2xl flex flex-col relative",
-                  p.highlight && "border-accent border-2 shadow-lg shadow-accent/10"
+                  p.highlight && "border-accent border-2 shadow-lg shadow-accent/10",
+                  isCurrent && "ring-2 ring-accent/40"
                 )}
               >
                 {p.highlight && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <span className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
                       <Sparkles className="h-3 w-3" /> Most Popular
+                    </span>
+                  </div>
+                )}
+
+                {isCurrent && (
+                  <div className="absolute -top-3 right-4">
+                    <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
+                      Your Plan
                     </span>
                   </div>
                 )}
@@ -132,7 +168,7 @@ export default function Pricing() {
                 ) : isUpgrade ? (
                   <Button
                     onClick={() => handleUpgrade(p.id as "pro" | "minister_plus")}
-                    disabled={!!loadingPlan}
+                    disabled={!!loadingPlan || !user}
                     className={cn(
                       "w-full gap-2",
                       p.highlight
@@ -150,13 +186,22 @@ export default function Pricing() {
                   </Button>
                 ) : (
                   <Button variant="outline" disabled className="w-full">
-                    {user ? "Current Plan" : "Get Started"}
+                    {user ? "Free Tier" : "Get Started"}
                   </Button>
                 )}
               </div>
             );
           })}
         </div>
+
+        {/* Manage subscription for paid users */}
+        {subscription.subscribed && (
+          <div className="text-center mt-8">
+            <Button variant="ghost" className="gap-2 text-muted-foreground" onClick={openPortal}>
+              Cancel or change subscription <ExternalLink className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
 
         {/* Back link */}
         <div className="text-center mt-10">

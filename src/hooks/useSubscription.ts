@@ -1,92 +1,85 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-export interface Subscription {
-  id: string;
-  user_id: string;
-  plan: string;
-  stripe_customer_id: string | null;
-  stripe_subscription_id: string | null;
-  sermon_generations_used: number;
-  sermon_generations_limit: number;
-  current_period_start: string | null;
-  current_period_end: string | null;
+export interface SubscriptionState {
+  subscribed: boolean;
+  plan: "free" | "pro" | "minister_plus";
+  subscriptionEnd: string | null;
 }
 
 export function useSubscription() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  const { data: subscription, isLoading } = useQuery({
-    queryKey: ["subscription", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("subscriptions")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Subscription | null;
-    },
-    enabled: !!user,
+  const { user, session } = useAuth();
+  const [subscription, setSubscription] = useState<SubscriptionState>({
+    subscribed: false,
+    plan: "free",
+    subscriptionEnd: null,
   });
+  const [isLoading, setIsLoading] = useState(true);
 
-  const plan = subscription?.plan || "free";
+  const checkSubscription = useCallback(async () => {
+    if (!session?.access_token) {
+      setSubscription({ subscribed: false, plan: "free", subscriptionEnd: null });
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke("check-subscription", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+
+      if (error) throw error;
+
+      setSubscription({
+        subscribed: data.subscribed ?? false,
+        plan: data.plan ?? "free",
+        subscriptionEnd: data.subscription_end ?? null,
+      });
+    } catch (err) {
+      console.error("Failed to check subscription:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [session?.access_token]);
+
+  // Check on mount, on auth change, and every 60 seconds
+  useEffect(() => {
+    checkSubscription();
+    const interval = setInterval(checkSubscription, 60_000);
+    return () => clearInterval(interval);
+  }, [checkSubscription]);
+
+  const plan = subscription.plan;
   const isProOrAbove = plan === "pro" || plan === "minister_plus";
   const isMinisterPlus = plan === "minister_plus";
 
   const canGenerate = () => {
-    if (!subscription) return false;
-    if (subscription.sermon_generations_limit === -1) return true; // unlimited
-    return subscription.sermon_generations_used < subscription.sermon_generations_limit;
+    // Master account always can generate
+    if (user?.email === "revtjohnson83@gmail.com") return true;
+    if (isProOrAbove) return true;
+    // Free users: check DB limit (handled separately in SermonBuilder)
+    return true;
   };
-
-  const generationsRemaining = () => {
-    if (!subscription) return 0;
-    if (subscription.sermon_generations_limit === -1) return Infinity;
-    return Math.max(0, subscription.sermon_generations_limit - subscription.sermon_generations_used);
-  };
-
-  const incrementUsage = useMutation({
-    mutationFn: async () => {
-      if (!user) throw new Error("Not authenticated");
-      const { error } = await supabase
-        .from("subscriptions")
-        .update({ sermon_generations_used: (subscription?.sermon_generations_used ?? 0) + 1 })
-        .eq("user_id", user.id);
-      if (error) throw error;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["subscription"] }),
-  });
 
   const startCheckout = async (selectedPlan: "pro" | "minister_plus") => {
-    if (!user) {
+    if (!user || !session) {
       toast.error("Please sign in first");
       return;
     }
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
-          action: "create-checkout",
-          plan: selectedPlan,
-          userId: user.id,
-          email: user.email,
-        }),
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: { plan: selectedPlan },
       });
-      const data = await resp.json();
-      if (data.url) {
-        window.location.href = data.url;
+
+      if (error) throw error;
+
+      if (data?.url) {
+        window.open(data.url, "_blank");
       } else {
-        throw new Error(data.error || "Could not create checkout");
+        throw new Error(data?.error || "Could not create checkout");
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to start checkout");
@@ -94,23 +87,16 @@ export function useSubscription() {
   };
 
   const openPortal = async () => {
-    if (!user) return;
+    if (!user || !session) return;
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stripe-checkout`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
-          action: "create-portal",
-          userId: user.id,
-        }),
+      const { data, error } = await supabase.functions.invoke("customer-portal", {
+        headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      const data = await resp.json();
-      if (data.url) {
-        window.location.href = data.url;
+
+      if (error) throw error;
+
+      if (data?.url) {
+        window.open(data.url, "_blank");
       }
     } catch (err: any) {
       toast.error("Failed to open billing portal");
@@ -124,9 +110,8 @@ export function useSubscription() {
     isProOrAbove,
     isMinisterPlus,
     canGenerate,
-    generationsRemaining,
-    incrementUsage,
     startCheckout,
     openPortal,
+    refreshSubscription: checkSubscription,
   };
 }

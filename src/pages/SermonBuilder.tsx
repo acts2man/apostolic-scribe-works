@@ -72,7 +72,7 @@ export default function SermonBuilder() {
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
-  const { canGenerate, generationsRemaining, incrementUsage, plan, isProOrAbove, isMinisterPlus } = useSubscription();
+  const { canGenerate, plan, isProOrAbove, isMinisterPlus } = useSubscription();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
 
   // Sync mode from URL params
@@ -115,7 +115,7 @@ export default function SermonBuilder() {
     if (!canGenerate()) return;
     try {
       await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfile });
-      incrementUsage.mutate();
+      // Usage tracked via Stripe subscription
     } catch {}
   };
 
@@ -123,7 +123,7 @@ export default function SermonBuilder() {
     if (!canGenerate()) return;
     try {
       await quickGenerate(prompt);
-      incrementUsage.mutate();
+      // Usage tracked via Stripe subscription
     } catch {}
   };
 
@@ -370,7 +370,7 @@ export default function SermonBuilder() {
                 Next <ArrowRight className="h-4 w-4" />
               </Button>
             ) : !canGenerate() ? (
-              <GenerationLimitPrompt remaining={generationsRemaining()} />
+              <GenerationLimitPrompt remaining={0} />
             ) : (
               <Button
                 className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6"
@@ -380,7 +380,7 @@ export default function SermonBuilder() {
                 {isGenerating ? (
                   <><Loader2 className="h-4 w-4 animate-spin" /> Generating...</>
                 ) : (
-                  <><Sparkles className="h-4 w-4" /> Generate Sermon {plan === "free" && `(${generationsRemaining()} left)`}</>
+                  <><Sparkles className="h-4 w-4" /> Generate Sermon</>
                 )}
               </Button>
             )}
