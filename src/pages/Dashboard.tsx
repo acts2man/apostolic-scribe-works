@@ -1,26 +1,45 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { BookOpen, PenTool, Library, FileText, ArrowRight, Mic, Plus, Brain, Loader2, LogIn, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
+import { useProfile } from "@/hooks/useProfile";
 import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 
-const quickActions = [
+const ministerActions = [
   { title: "Quick Build", icon: Plus, to: "/sermons?mode=quick" },
   { title: "Read Bible", icon: BookOpen, to: "/bible" },
   { title: "Knowledge Base", icon: Brain, to: "/knowledge" },
   { title: "Notes", icon: FileText, to: "/notes" },
 ];
 
+const studyActions = [
+  { title: "Read Bible", icon: BookOpen, to: "/bible" },
+  { title: "Study Tools", icon: Brain, to: "/study" },
+  { title: "Notes", icon: FileText, to: "/notes" },
+  { title: "Library", icon: Library, to: "/library" },
+];
+
 export default function Dashboard() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { sermons, isLoading: sermonsLoading } = useSermons();
   const { entries, isLoading: kbLoading } = useKnowledgeBase();
+  const { profile, isLoading: profileLoading } = useProfile();
 
-  const displayName = user?.user_metadata?.display_name || "Minister";
+  // Redirect to onboarding if not completed
+  useEffect(() => {
+    if (user && !profileLoading && profile && !profile.onboarding_completed) {
+      navigate("/onboarding");
+    }
+  }, [user, profile, profileLoading, navigate]);
+
+  const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
+  const isMinister = profile?.role === "minister";
   const lastDraft = sermons.find(s => s.status !== "ready" && s.status !== "archived");
 
   return (
@@ -73,7 +92,7 @@ export default function Dashboard() {
 
       {/* Quick Actions */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {quickActions.map((a) => (
+        {(isMinister ? ministerActions : studyActions).map((a) => (
           <Link
             key={a.title}
             to={a.to}
