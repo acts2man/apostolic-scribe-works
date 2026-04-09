@@ -86,6 +86,9 @@ export default function SermonBuilder() {
   const [audience, setAudience] = useState("");
   const [tone, setTone] = useState("");
   const [goal, setGoal] = useState("");
+  const [messageType, setMessageType] = useState("");
+  const [primaryBurden, setPrimaryBurden] = useState("");
+  const [emotionalTone, setEmotionalTone] = useState("");
 
   const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
@@ -123,15 +126,16 @@ export default function SermonBuilder() {
   const canProceed = () => {
     if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
     if (step === 1) return audience !== "";
-    if (step === 2) return tone !== "";
-    if (step === 3) return goal !== "";
+    if (step === 2) return messageType !== "";
+    if (step === 3) return primaryBurden !== "";
+    if (step === 4) return emotionalTone !== "";
     return true;
   };
 
   const handleGenerate = async () => {
     if (!canGenerate()) return;
     try {
-      await generateSermon({ topic, scripture, context, audience, tone, goal, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined });
+      await generateSermon({ topic, scripture, context, audience, tone: messageType, goal: primaryBurden, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined, messageType, primaryBurden, emotionalTone } as any);
       // Usage tracked via Stripe subscription
     } catch {}
   };
@@ -384,20 +388,29 @@ export default function SermonBuilder() {
             )}
             {step === 2 && (
               <SermonStepSelect
-                title="What tone should this carry?"
-                subtitle="Set the spiritual temperature of your message."
-                options={toneOptions}
-                selected={tone}
-                onSelect={setTone}
+                title="What type of message is this?"
+                subtitle="The setting shapes the tone and length."
+                options={messageTypeOptions}
+                selected={messageType}
+                onSelect={setMessageType}
               />
             )}
             {step === 3 && (
               <SermonStepSelect
-                title="What's the message goal?"
-                subtitle="What do you want people to walk away with?"
-                options={goalOptions}
-                selected={goal}
-                onSelect={setGoal}
+                title="What's the primary burden?"
+                subtitle="The central theme driving this message."
+                options={burdenOptions}
+                selected={primaryBurden}
+                onSelect={setPrimaryBurden}
+              />
+            )}
+            {step === 4 && (
+              <SermonStepSelect
+                title="What emotional tone should it carry?"
+                subtitle="Set the spiritual temperature."
+                options={emotionalToneOptions}
+                selected={emotionalTone}
+                onSelect={setEmotionalTone}
               />
             )}
           </div>
@@ -411,7 +424,7 @@ export default function SermonBuilder() {
             >
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
-            {step < 3 ? (
+            {step < 4 ? (
               <Button
                 className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 px-6"
                 onClick={() => setStep(s => s + 1)}
