@@ -213,7 +213,7 @@ PREACHER'S OWN SERMONS (reference for voice, rhythm, theology)
   return block;
 }
 
-async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
+async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, OPENAI_API_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { authorization: authHeader } },
   });
@@ -911,7 +911,7 @@ serve(async (req) => {
       let voiceData: VoiceData | null = null;
 
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY, body.topic || body.prompt, body.scripture);
       }
 
       const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
@@ -919,7 +919,7 @@ serve(async (req) => {
       if (hasVoiceProfile) {
         // ═══════ MULTI-PASS VOICE-TRUE GENERATION ═══════
         console.log("Starting multi-pass voice-true generation...");
-        const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
+        const { sermon, voiceMatch } = await multiPassGenerate(OPENAI_API_KEY, body, voiceData!);
 
         return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -928,7 +928,7 @@ serve(async (req) => {
         // ═══════ SINGLE-PASS STREAMING (generic mode) ═══════
         console.log("Single-pass streaming generation (no voice profile)...");
         const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "");
-        const response = await callAIStream(LOVABLE_API_KEY, system, user);
+        const response = await callAIStream(OPENAI_API_KEY, system, user);
 
         if (!response.ok) {
           if (response.status === 429) return new Response(JSON.stringify({ error: "Please wait a moment and try again." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -943,7 +943,7 @@ serve(async (req) => {
     } else if (action === "enhance") {
       let voiceBlock = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY);
         voiceBlock = voiceData?.voiceBlock || "";
       }
 
@@ -966,7 +966,7 @@ Maintain the preacher's voice. Don't rewrite from scratch — strengthen what's 
 ${voiceBlock ? `\n${voiceBlock}\nMatch this preacher's voice patterns when enhancing.` : ""}
 Return ONLY the enhanced text. No JSON, no markdown, no explanation. Plain text only.`;
 
-      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+      const response = await callAIStream(OPENAI_API_KEY, systemPrompt,
         `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`);
 
       if (!response.ok) throw new Error("Enhancement failed");
@@ -976,7 +976,7 @@ Return ONLY the enhanced text. No JSON, no markdown, no explanation. Plain text 
     } else if (action === "apostolic-insight") {
       let kbContext = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.prompt);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY, body.prompt);
         kbContext = voiceData?.kbContext || "";
       }
 
@@ -985,7 +985,7 @@ Ground in Oneness Pentecostal theology: One God (Deut 6:4), Jesus as full manife
 ${kbContext ? "\nReference the preacher's theological emphasis." : ""}
 Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
 
-      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+      const response = await callAIStream(OPENAI_API_KEY, systemPrompt,
         `Apostolic insight for: "${body.prompt}"\nReturn ONLY valid JSON.`);
       if (!response.ok) throw new Error("Insight generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -994,7 +994,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
     } else if (action === "generate-topics") {
       let voiceBlock = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY);
         voiceBlock = voiceData?.voiceBlock ? "\nMatch this preacher's theological burdens." : "";
       }
 
@@ -1002,7 +1002,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
 Titles: short, direct, weighty, identity/pursuit/revelation-driven.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
-      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+      const response = await callAIStream(OPENAI_API_KEY, systemPrompt,
         `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`);
       if (!response.ok) throw new Error("Topic generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
