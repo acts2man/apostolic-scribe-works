@@ -94,7 +94,7 @@ function ReframeSection() {
     <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
-          <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[4/5]" loading="lazy" width={640} height={800} />
+          <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[3/4]" loading="lazy" width={640} height={800} />
           <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
             Welcome to <span className="text-accent">KingdomOS</span>
           </h2>
@@ -114,7 +114,7 @@ function ReframeSection() {
           <div className="mt-8">
             <Link to="/about">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="group inline-flex items-center gap-3 px-6 py-3 border-2 border-accent text-accent text-sm tracking-widest font-medium transition-all duration-300 hover:bg-accent hover:text-charcoal-black">
+                className="group inline-flex items-center gap-3 px-6 py-3 border-2 border-accent bg-accent text-charcoal-black text-sm tracking-widest font-medium transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)]">
                 LEARN MORE ABOUT US <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </motion.button>
             </Link>
