@@ -47,7 +47,7 @@ const studyWorkspace: NavItem[] = [
 ];
 
 const libraryNav: NavItem[] = [
-  { title: "Apostolic Resources", url: "/library", icon: Library },
+  { title: "Resource Library", url: "/library", icon: Library },
   { title: "Topics & Ideas", url: "/topics", icon: Lightbulb },
   { title: "Illustrations", url: "/illustrations", icon: Image },
 ];

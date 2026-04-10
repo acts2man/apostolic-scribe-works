@@ -10,11 +10,11 @@ export default function SiteFooter() {
             <div className="flex items-center gap-3">
               <img src={flameLogo} alt="" className="h-10 w-10 object-contain" />
               <div className="flex flex-col">
-                <span className="text-warm-white font-bold text-lg tracking-wider">APOSTOLIC</span>
-                <span className="text-accent text-xs tracking-widest">MINISTRY HUB</span>
+                <span className="text-warm-white font-bold text-lg tracking-wider">KINGDOM</span>
+                <span className="text-accent text-xs tracking-widest">OS</span>
               </div>
             </div>
-            <p className="text-warm-white/40 text-sm leading-relaxed">A complete ministry operating system for Apostolic ministers and believers.</p>
+            <p className="text-warm-white/40 text-sm leading-relaxed">A complete ministry operating system for ministers and believers.</p>
           </div>
           <div>
             <h3 className="text-accent font-bold text-sm tracking-widest mb-4">PAGES</h3>
