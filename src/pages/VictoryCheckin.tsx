@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Heart, ArrowLeft, Send, Loader2 } from "lucide-react";
+import { ArrowLeft, Send, Loader2, Sun } from "lucide-react";
 import { useVictoryCheckins, useVictoryAI, BATTLE_CATEGORIES, EMOTION_OPTIONS } from "@/hooks/useVictoryAssistant";
+import { cn } from "@/lib/utils";
 
 const TRIGGER_OPTIONS = [
   "Stress", "Rejection", "Conflict", "Loneliness", "Social media", "Financial pressure",
@@ -51,15 +51,12 @@ export default function VictoryCheckin() {
         victory_note: victoryNote || undefined,
         feeling: feeling || undefined,
       });
-
-      // Get AI response
       const res = await getResponse.mutateAsync({
         input: freeformText,
         battleCategory: battleCategory || undefined,
       });
       setResponse(res);
     } catch {
-      // error toast already handled
     } finally {
       setSubmitting(false);
     }
@@ -67,14 +64,12 @@ export default function VictoryCheckin() {
 
   if (response) {
     return (
-      <div className="space-y-8 max-w-[1200px] mx-auto">
-        <Button variant="ghost" size="sm" onClick={() => { setResponse(null); setFreeformText(""); }} className="mb-2">
+      <div className="max-w-[900px] mx-auto space-y-10 animate-fade-in">
+        <Button variant="ghost" size="sm" onClick={() => { setResponse(null); setFreeformText(""); }}>
           <ArrowLeft className="h-4 w-4 mr-1" /> New Check-In
         </Button>
-
         <VictoryResponseView response={response} />
-
-        <div className="flex gap-3">
+        <div className="flex gap-3 justify-center">
           <Button variant="outline" onClick={() => navigate("/victory")}>Back to Dashboard</Button>
           <Button variant="outline" onClick={() => { setResponse(null); setFreeformText(""); }}>Another Check-In</Button>
         </div>
@@ -83,227 +78,218 @@ export default function VictoryCheckin() {
   }
 
   return (
-    <div className="space-y-8 max-w-[1000px] mx-auto">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/victory")}>
-          <ArrowLeft className="h-4 w-4" />
+    <div className="max-w-[800px] mx-auto space-y-10">
+      {/* Header */}
+      <div className="text-center space-y-2 pt-4 animate-fade-in">
+        <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-4">
+          <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
-        <div>
-          <h1 className="font-display text-xl font-bold flex items-center gap-2">
-            <Heart className="h-5 w-5 text-accent" /> Victory Check-In
-          </h1>
-          <p className="text-sm text-muted-foreground">Share what you're facing. Scripture will meet you here.</p>
+        <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/50">
+          <Sun className="h-3.5 w-3.5" /> Check-In
+        </div>
+        <h1 className="font-display text-2xl md:text-3xl font-medium text-foreground tracking-tight">
+          How are you doing?
+        </h1>
+        <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+          Share what's on your heart. Scripture will meet you here.
+        </p>
+      </div>
+
+      {/* Main textarea — centered, immersive */}
+      <div className="space-y-3 animate-fade-in-up">
+        <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60 block text-center">
+          What are you dealing with right now?
+        </label>
+        <Textarea
+          placeholder="Be as open as you'd like…"
+          value={freeformText}
+          onChange={(e) => setFreeformText(e.target.value)}
+          rows={5}
+          className="resize-none text-center placeholder:text-center"
+        />
+      </div>
+
+      {/* Battle Category */}
+      <div className="space-y-3">
+        <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60 block text-center">
+          What area describes this?
+        </label>
+        <div className="flex flex-wrap justify-center gap-2">
+          {BATTLE_CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setBattleCategory(battleCategory === cat ? "" : cat)}
+              className={cn(
+                "px-3.5 py-1.5 rounded-full text-xs border transition-all duration-200",
+                battleCategory === cat
+                  ? "bg-accent/10 border-accent/40 text-accent"
+                  : "border-border/40 text-muted-foreground hover:border-accent/25"
+              )}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* What are you facing */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">What are you dealing with right now?</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Textarea
-            placeholder="Describe what you're going through — be as open as you'd like…"
-            value={freeformText}
-            onChange={(e) => setFreeformText(e.target.value)}
-            rows={4}
-            className="resize-none"
-          />
-        </CardContent>
-      </Card>
-
-      {/* Battle Category */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">What area best describes this battle?</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-1.5">
-            {BATTLE_CATEGORIES.map((cat) => (
-              <Badge
-                key={cat}
-                variant={battleCategory === cat ? "default" : "outline"}
-                className="cursor-pointer text-xs"
-                onClick={() => setBattleCategory(battleCategory === cat ? "" : cat)}
-              >
-                {cat}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Emotions */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">How are you feeling?</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Input placeholder="Describe in your own words (optional)" value={feeling} onChange={(e) => setFeeling(e.target.value)} />
-          <div className="flex flex-wrap gap-1.5">
-            {EMOTION_OPTIONS.map((em) => (
-              <Badge
-                key={em}
-                variant={emotions.includes(em) ? "default" : "outline"}
-                className="cursor-pointer text-xs"
-                onClick={() => toggleTag(emotions, setEmotions, em)}
-              >
-                {em}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-3">
+        <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60 block text-center">
+          How are you feeling?
+        </label>
+        <Input placeholder="In your own words (optional)" value={feeling} onChange={(e) => setFeeling(e.target.value)} className="text-center placeholder:text-center" />
+        <div className="flex flex-wrap justify-center gap-2">
+          {EMOTION_OPTIONS.map((em) => (
+            <button
+              key={em}
+              onClick={() => toggleTag(emotions, setEmotions, em)}
+              className={cn(
+                "px-3 py-1.5 rounded-full text-xs border transition-all duration-200",
+                emotions.includes(em)
+                  ? "bg-accent/10 border-accent/40 text-accent"
+                  : "border-border/40 text-muted-foreground hover:border-accent/25"
+              )}
+            >
+              {em}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Triggers */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">What triggered this? (optional)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-1.5">
-            {TRIGGER_OPTIONS.map((tr) => (
-              <Badge
-                key={tr}
-                variant={triggers.includes(tr) ? "default" : "outline"}
-                className="cursor-pointer text-xs"
-                onClick={() => toggleTag(triggers, setTriggers, tr)}
-              >
-                {tr}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-3">
+        <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60 block text-center">
+          What triggered this? <span className="normal-case">(optional)</span>
+        </label>
+        <div className="flex flex-wrap justify-center gap-2">
+          {TRIGGER_OPTIONS.map((tr) => (
+            <button
+              key={tr}
+              onClick={() => toggleTag(triggers, setTriggers, tr)}
+              className={cn(
+                "px-3 py-1.5 rounded-full text-xs border transition-all duration-200",
+                triggers.includes(tr)
+                  ? "bg-accent/10 border-accent/40 text-accent"
+                  : "border-border/40 text-muted-foreground hover:border-accent/25"
+              )}
+            >
+              {tr}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Scripture & Prayer */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Scripture you're standing on (optional)</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <Input placeholder="e.g. Philippians 4:6-7" value={scriptureRef} onChange={(e) => setScriptureRef(e.target.value)} />
-          <div>
-            <Label className="text-sm text-muted-foreground">What do you need prayer for?</Label>
-            <Textarea
-              placeholder="Share your prayer need…"
-              value={prayerNeed}
-              onChange={(e) => setPrayerNeed(e.target.value)}
-              rows={2}
-              className="resize-none mt-1"
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-4 max-w-md mx-auto">
+        <Input placeholder="Scripture you're standing on (optional)" value={scriptureRef} onChange={(e) => setScriptureRef(e.target.value)} className="text-center placeholder:text-center" />
+        <Textarea
+          placeholder="What do you need prayer for?"
+          value={prayerNeed}
+          onChange={(e) => setPrayerNeed(e.target.value)}
+          rows={2}
+          className="resize-none text-center placeholder:text-center"
+        />
+      </div>
 
-      {/* Victory */}
-      <Card>
-        <CardContent className="pt-5 space-y-3">
-          <div className="flex items-center gap-3">
-            <Switch checked={isVictory} onCheckedChange={setIsVictory} />
-            <Label className="text-sm">I experienced victory today</Label>
-          </div>
-          {isVictory && (
-            <Textarea
-              placeholder="Describe the victory…"
-              value={victoryNote}
-              onChange={(e) => setVictoryNote(e.target.value)}
-              rows={2}
-              className="resize-none"
-            />
-          )}
-        </CardContent>
-      </Card>
+      {/* Victory toggle */}
+      <div className="flex items-center justify-center gap-3">
+        <Switch checked={isVictory} onCheckedChange={setIsVictory} />
+        <Label className="text-sm text-foreground/70">I experienced victory today</Label>
+      </div>
+      {isVictory && (
+        <div className="max-w-md mx-auto animate-fade-in">
+          <Textarea
+            placeholder="Describe the victory…"
+            value={victoryNote}
+            onChange={(e) => setVictoryNote(e.target.value)}
+            rows={2}
+            className="resize-none text-center placeholder:text-center"
+          />
+        </div>
+      )}
 
-      <Button onClick={handleSubmit} disabled={!freeformText.trim() || submitting} className="w-full">
-        {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
-        {submitting ? "Seeking Scripture…" : "Submit Check-In"}
-      </Button>
+      {/* Submit */}
+      <div className="text-center pb-8">
+        <Button
+          onClick={handleSubmit}
+          disabled={!freeformText.trim() || submitting}
+          variant="accent"
+          size="lg"
+          className="px-10 shadow-md shadow-accent/15"
+        >
+          {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
+          {submitting ? "Seeking Scripture…" : "Submit Check-In"}
+        </Button>
+      </div>
     </div>
   );
 }
 
 export function VictoryResponseView({ response }: { response: any }) {
+  const sections = [
+    { key: "facing", label: "What You're Facing", color: "text-accent" },
+    { key: "beneathSurface", label: "Beneath the Surface", color: "text-muted-foreground" },
+    { key: "victoryLooksLike", label: "What Victory Looks Like", color: "text-accent" },
+    { key: "identityReminder", label: "Identity Reminder", color: "text-accent" },
+  ];
+
   return (
-    <div className="space-y-5">
-      {/* What You're Facing */}
-      {response.facing && (
-        <Card className="border-l-4 border-l-accent">
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-accent font-semibold mb-2">What You're Facing</h3>
-            <p className="text-sm text-foreground/90 leading-relaxed">{response.facing}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* What Scripture Reveals */}
+    <div className="space-y-10 max-w-2xl mx-auto">
+      {/* Scripture Reveals — prominent */}
       {response.scriptureReveals && (
-        <Card className="border-l-4 border-l-primary">
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-primary font-semibold mb-2">What Scripture Reveals</h3>
-            {response.scriptureReveals.verses?.map((v: any, i: number) => (
-              <blockquote key={i} className="border-l-2 border-muted pl-3 mb-2">
-                <p className="text-sm italic text-foreground/80">"{v.text}"</p>
-                <p className="text-xs text-muted-foreground font-medium mt-0.5">— {v.reference}</p>
+        <div className="text-center space-y-6 py-4">
+          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-accent/70">What Scripture Reveals</p>
+          {response.scriptureReveals.verses?.map((v: any, i: number) => (
+            <div key={i} className="space-y-1">
+              <blockquote className="font-display text-lg md:text-xl text-foreground italic leading-relaxed">
+                "{v.text}"
               </blockquote>
-            ))}
-            <p className="text-sm text-foreground/80 mt-3 leading-relaxed">{response.scriptureReveals.explanation}</p>
-          </CardContent>
-        </Card>
+              <p className="text-sm text-muted-foreground">— {v.reference}</p>
+            </div>
+          ))}
+          {response.scriptureReveals.explanation && (
+            <p className="text-sm text-foreground/70 leading-relaxed max-w-lg mx-auto">{response.scriptureReveals.explanation}</p>
+          )}
+        </div>
       )}
 
-      {/* Beneath the Surface */}
-      {response.beneathSurface && (
-        <Card>
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2">What May Be Happening Beneath the Surface</h3>
-            <p className="text-sm text-foreground/80 leading-relaxed">{response.beneathSurface}</p>
-          </CardContent>
-        </Card>
-      )}
+      <div className="w-12 h-px bg-border mx-auto" />
 
-      {/* Victory Looks Like */}
-      {response.victoryLooksLike && (
-        <Card>
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-green-600 font-semibold mb-2">What Victory Looks Like Here</h3>
-            <p className="text-sm text-foreground/80 leading-relaxed">{response.victoryLooksLike}</p>
-          </CardContent>
-        </Card>
-      )}
+      {/* Content sections */}
+      {sections.map(({ key, label, color }) => {
+        const content = response[key];
+        if (!content) return null;
+        return (
+          <div key={key} className="space-y-2">
+            <p className={`text-[10px] font-medium uppercase tracking-[0.15em] ${color}/70`}>{label}</p>
+            <p className="text-sm text-foreground/80 leading-[1.8]">{content}</p>
+          </div>
+        );
+      })}
 
       {/* Next Steps */}
       {response.nextSteps?.length > 0 && (
-        <Card>
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-accent font-semibold mb-2">Your Next Steps</h3>
-            <ol className="list-decimal list-inside space-y-1.5">
-              {response.nextSteps.map((step: string, i: number) => (
-                <li key={i} className="text-sm text-foreground/80">{step}</li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
+        <div className="space-y-3">
+          <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-accent/70">Your Next Steps</p>
+          <ol className="space-y-2">
+            {response.nextSteps.map((step: string, i: number) => (
+              <li key={i} className="flex items-start gap-3 text-sm text-foreground/80 leading-relaxed">
+                <span className="text-[10px] font-medium text-accent/50 mt-1">{i + 1}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
 
       {/* Prayer Focus */}
       {response.prayerFocus && (
-        <Card className="border-l-4 border-l-accent/50">
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-accent font-semibold mb-2">Prayer Focus</h3>
-            <p className="text-sm text-foreground/80 leading-relaxed italic">{response.prayerFocus}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Identity Reminder */}
-      {response.identityReminder && (
-        <Card className="bg-accent/5 border-accent/20">
-          <CardContent className="pt-5">
-            <h3 className="text-xs uppercase tracking-widest text-accent font-semibold mb-2">Identity Reminder</h3>
-            <p className="text-sm text-foreground/90 leading-relaxed font-medium">{response.identityReminder}</p>
-          </CardContent>
-        </Card>
+        <div className="text-center py-6 space-y-3 border-t border-border/30">
+          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-accent/70">Prayer Focus</p>
+          <p className="font-display text-base text-foreground/80 italic leading-relaxed max-w-lg mx-auto">
+            {response.prayerFocus}
+          </p>
+        </div>
       )}
     </div>
   );
