@@ -197,7 +197,7 @@ export default function SermonBuilder() {
   // Improvement view
   if (view === "improvement") {
     return (
-      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-fade-in">
+      <div className="max-w-[1200px] mx-auto space-y-8 animate-fade-in">
         <PrepFlowTracker currentStage="develop" />
         <div>
           <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">Improvement</h1>
@@ -211,7 +211,7 @@ export default function SermonBuilder() {
   // My Sermons view
   if (view === "drafts") {
     return (
-      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-fade-in">
+      <div className="max-w-[1200px] mx-auto space-y-8 animate-fade-in">
         <PrepFlowTracker currentStage="develop" />
         <div>
           <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
@@ -225,7 +225,7 @@ export default function SermonBuilder() {
   // Sermon output view
   if (sermon) {
     return (
-      <div className="p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
+      <div className="max-w-[1400px] mx-auto space-y-8">
         <PrepFlowTracker currentStage="develop" />
         <SermonOutput
           sermon={sermon}
@@ -240,7 +240,7 @@ export default function SermonBuilder() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
+    <div className="max-w-[1200px] mx-auto space-y-8">
       {/* Prep Flow Tracker */}
       <PrepFlowTracker currentStage={currentPrepStage()} />
 

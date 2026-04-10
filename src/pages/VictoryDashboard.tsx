@@ -27,7 +27,7 @@ export default function VictoryDashboard() {
   const recentVictories = checkins.filter((c: any) => c.self_reported_victory).slice(0, 3);
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-[1400px] mx-auto space-y-8">
       {/* Header */}
       <div>
         <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-2">
