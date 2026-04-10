@@ -212,9 +212,6 @@ export default function KnowledgeBase() {
     deleteEntry.mutate(id);
   };
 
-  const confidence = profile?.overall_confidence ?? 0;
-  const confidenceStage = profile?.confidence_stage ?? "insufficient_evidence";
-  const confidenceLabel = getConfidenceLabel(confidenceStage);
 
   const handleAnalyze = async () => {
     await analyzeVoice();
