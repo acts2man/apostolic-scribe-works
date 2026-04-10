@@ -9,40 +9,47 @@ interface HeroPromptSceneProps {
 
 export default function HeroPromptScene({ headline, subtitle, children, className }: HeroPromptSceneProps) {
   return (
-    <div className={cn("relative w-full min-h-[480px] flex flex-col items-center justify-center overflow-hidden", className)}>
-      {/* Deep black base */}
-      <div className="absolute inset-0 bg-[#080808]" />
+    <div className={cn("relative isolate flex min-h-[520px] w-full flex-col items-center justify-center overflow-hidden bg-charcoal-black", className)}>
+      <div className="absolute inset-0 bg-charcoal-black" />
 
-      {/* Large gold radial glow — half-moon from center-bottom */}
       <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[200%] h-[100%] pointer-events-none"
+        className="pointer-events-none absolute inset-0"
         style={{
-          background: "radial-gradient(ellipse 60% 50% at 50% 100%, hsl(43 56% 52% / 0.22) 0%, hsl(43 56% 52% / 0.12) 25%, hsl(43 56% 52% / 0.05) 45%, transparent 65%)",
+          background:
+            "linear-gradient(180deg, hsl(var(--charcoal-black)) 0%, hsl(var(--charcoal-black)) 46%, hsl(var(--charcoal-black) / 0.985) 58%, hsl(var(--charcoal-black) / 0.94) 72%, hsl(var(--charcoal-black)) 100%)",
         }}
       />
 
-      {/* Inner warm core glow */}
       <div
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[140%] h-[70%] pointer-events-none"
+        className="pointer-events-none absolute inset-x-[-18%] bottom-[-18%] h-[84%]"
         style={{
-          background: "radial-gradient(ellipse 45% 40% at 50% 100%, hsl(43 56% 52% / 0.15) 0%, hsl(43 56% 52% / 0.06) 40%, transparent 65%)",
+          background: [
+            "radial-gradient(ellipse 74% 62% at 50% 100%, hsl(var(--gold) / 0.3) 0%, hsl(var(--gold) / 0.18) 24%, hsl(var(--gold) / 0.08) 41%, hsl(var(--gold) / 0.03) 56%, transparent 72%)",
+            "radial-gradient(ellipse 44% 30% at 50% 100%, hsl(var(--warm-white) / 0.08) 0%, transparent 74%)",
+          ].join(","),
         }}
       />
 
-      {/* Arc sweep — bright white-gold arc line */}
-      <div className="absolute bottom-0 left-0 right-0 h-[300px] overflow-hidden pointer-events-none">
-        <div
-          className="absolute bottom-[-200px] left-1/2 -translate-x-1/2 w-[1800px] h-[500px] rounded-[50%]"
-          style={{
-            border: "2px solid hsl(43 56% 52% / 0.35)",
-            boxShadow:
-              "0 -4px 20px hsl(43 56% 70% / 0.4), 0 -12px 60px hsl(43 56% 52% / 0.2), 0 -30px 120px hsl(43 56% 52% / 0.1), inset 0 -4px 20px hsl(43 56% 70% / 0.15)",
-          }}
-        />
-      </div>
+      <div
+        className="pointer-events-none absolute inset-x-[-34%] bottom-[-36%] h-[112%]"
+        style={{
+          background:
+            "radial-gradient(ellipse 64% 37% at 50% 100%, transparent 56%, hsl(var(--warm-white) / 0.94) 57.3%, hsl(var(--gold) / 0.82) 58.2%, hsl(var(--gold) / 0.42) 60.1%, hsl(var(--gold) / 0.12) 63.8%, transparent 69%)",
+          filter:
+            "drop-shadow(0 -10px 24px hsl(var(--warm-white) / 0.18)) drop-shadow(0 -28px 90px hsl(var(--gold) / 0.24))",
+        }}
+      />
+
+      <div
+        className="pointer-events-none absolute inset-x-[-10%] bottom-[-8%] h-[58%]"
+        style={{
+          background:
+            "radial-gradient(ellipse 68% 70% at 50% 100%, hsl(var(--gold) / 0.12) 0%, hsl(var(--gold) / 0.05) 28%, transparent 68%)",
+        }}
+      />
 
       {/* Content */}
-      <div className="relative z-10 w-full max-w-2xl mx-auto px-6 flex flex-col items-center text-center space-y-6 py-16">
+      <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-center space-y-6 px-6 py-16 text-center">
         <h1 className="text-3xl md:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-tight">
           {headline}
         </h1>
