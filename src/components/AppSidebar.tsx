@@ -1,10 +1,11 @@
 import {
-  BookOpen, Home, PenTool, Library, Lightbulb, BookMarked,
+  Home, PenTool, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn,
-  TrendingUp, Zap
+  TrendingUp, Zap, BookOpen
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
+import flameLogo from "@/assets/flame-logo.webp";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
@@ -127,16 +128,14 @@ export function AppSidebar() {
       {/* Branding */}
       <div className="p-5 pb-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-sidebar-primary/20 flex items-center justify-center shrink-0">
-            <BookOpen className="h-4.5 w-4.5 text-sidebar-primary" />
-          </div>
+          <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <div className="flex flex-col">
               <span className="font-display text-base font-bold text-sidebar-foreground leading-tight">
-                Apostolic Bible
+                Apostolic Ministry Hub
               </span>
               <span className="text-[10px] uppercase tracking-[0.2em] text-sidebar-primary font-semibold leading-tight">
-                Preaching Lab
+                Ministry Suite
               </span>
             </div>
           )}
