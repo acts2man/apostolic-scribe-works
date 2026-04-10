@@ -28,9 +28,7 @@ export default function SiteNav() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 luxury-gradient rounded flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-              <img src={flameLogo} alt="" className="h-6 w-6 object-contain" />
-            </div>
+            <img src={flameLogo} alt="" className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110" />
             <div className="flex flex-col">
               <span className="text-warm-white font-bold text-lg tracking-wider">APOSTOLIC</span>
               <span className="text-accent text-xs tracking-widest">MINISTRY HUB</span>
