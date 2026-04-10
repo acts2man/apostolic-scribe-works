@@ -40,6 +40,65 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string):
   return text;
 }
 
+// ═══════════════════════════════════════════
+// PERSONAL KNOWLEDGE BASE LOADER
+// ═══════════════════════════════════════════
+
+function buildPersonalKBContext(entries: any[]): string {
+  if (!entries || entries.length === 0) return "\nNo personal context entries yet — responses will be general.\n";
+
+  const grouped: Record<string, any[]> = {};
+  for (const e of entries) {
+    const cat = e.category || "life_context";
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(e);
+  }
+
+  let block = `\n═══════════════════════════════════════════
+PERSONAL LIFE CONTEXT (${entries.length} entries — use this to deeply personalize responses)
+═══════════════════════════════════════════\n`;
+
+  for (const [cat, items] of Object.entries(grouped)) {
+    const label = cat.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+    block += `\n--- ${label} ---\n`;
+    for (const item of items) {
+      block += `• ${item.title}: ${item.content}\n`;
+    }
+  }
+
+  return block;
+}
+
+// ═══════════════════════════════════════════
+// VOICE PROFILE LOADER (for tone matching)
+// ═══════════════════════════════════════════
+
+function buildVoiceToneContext(vp: any): string {
+  if (!vp || vp.overall_confidence < 10) return "";
+
+  const ci = vp.core_identity || {};
+  const tp = vp.tone_profile || {};
+  const pb = vp.phrasebook || {};
+  const tm = vp.theme_map || {};
+
+  const verifiedPhrases = pb.verified_signatures?.slice(0, 5) || [];
+  const avoidPhrases = pb.likely_not_authentic || [];
+
+  return `\n═══════════════════════════════════════════
+USER'S VOICE & TONE (match this when writing responses)
+═══════════════════════════════════════════
+- Preaching mode: ${ci.primary_preaching_mode || "unknown"}
+- Vocabulary: ${ci.vocabulary_level || "mixed"}
+- Warmth: ${tp.warmth || "?"}/10, Directness: ${tp.directness || "?"}/10
+- Style: ${tp.invitational_vs_accusatory || "balanced"}, ${tp.conversational_vs_declarative || "mixed"}
+- Theological burdens: ${tm.primary_burdens?.filter((b: any) => b.centrality === "primary").map((b: any) => b.theme).join(", ") || "N/A"}
+${verifiedPhrases.length > 0 ? `- Phrases they use: ${verifiedPhrases.map((p: any) => `"${p.phrase}"`).join(", ")}` : ""}
+${avoidPhrases.length > 0 ? `- AVOID these phrases: ${avoidPhrases.join(", ")}` : ""}
+
+Match this person's tone and theological emphasis. Use their vocabulary level. Frame scriptural truth the way THEY would frame it.
+`;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -63,16 +122,20 @@ serve(async (req) => {
     const body = await req.json();
     const { action } = body;
 
-    // Fetch spiritual profile & recent check-ins for context
-    const [profileRes, checkinsRes, battlesRes] = await Promise.all([
+    // ═══════ LOAD ALL CONTEXT IN PARALLEL ═══════
+    const [profileRes, checkinsRes, battlesRes, personalKBRes, voiceRes] = await Promise.all([
       supabase.from("spiritual_profiles").select("*").eq("user_id", user.id).maybeSingle(),
       supabase.from("victory_checkins").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10),
       supabase.from("victory_battles").select("*").eq("user_id", user.id).eq("status", "active").limit(20),
+      supabase.from("victory_knowledge_base").select("*").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(50),
+      supabase.from("voice_profiles").select("*").eq("user_id", user.id).maybeSingle(),
     ]);
 
     const profile = profileRes.data;
     const recentCheckins = checkinsRes.data || [];
     const activeBattles = battlesRes.data || [];
+    const personalKBEntries = personalKBRes.data || [];
+    const voiceProfile = voiceRes.data;
 
     const profileContext = profile ? `
 USER SPIRITUAL PROFILE:
@@ -95,6 +158,13 @@ ACTIVE BATTLES:
 ${activeBattles.map((b: any) => `- ${b.category} (intensity: ${b.intensity}/10, since ${b.started_at})`).join("\n")}
 ` : "No active battles tracked.";
 
+    // ═══════ NEW: Personal KB + Voice context ═══════
+    const personalKBContext = buildPersonalKBContext(personalKBEntries);
+    const voiceToneContext = buildVoiceToneContext(voiceProfile);
+
+    // Combined context block for all actions
+    const fullContext = `${profileContext}\n${checkinContext}\n${battleContext}\n${personalKBContext}\n${voiceToneContext}`;
+
     if (action === "victory-response") {
       const { input, battleCategory } = body;
       if (!input || typeof input !== "string" || input.length > 5000) {
@@ -112,9 +182,13 @@ CORE RULES:
 6. Never reduce victory to positive thinking. True victory comes through the Word, prayer, obedience, and the power of the Holy Spirit.
 7. Phrase pattern insights humbly: "It appears…", "A recurring pattern may be…", "Based on what you've shared…"
 
-${profileContext}
-${checkinContext}
-${battleContext}
+PERSONALIZATION RULES:
+8. USE the personal life context below to make responses deeply specific to THIS person — their background, family, ministry, testimony, struggles, and goals.
+9. Reference specific details from their life context when relevant — e.g., "Given what you've shared about your family dynamics…" or "Knowing your ministry context…"
+10. Match the user's voice and tone if a voice profile is available. Frame truth the way THEY would frame it.
+11. If personal context is available, NEVER give generic responses. Every response should feel like it was written for THIS specific person.
+
+${fullContext}
 
 RESPONSE FORMAT — You MUST return valid JSON with these exact fields:
 {
@@ -134,7 +208,7 @@ RESPONSE FORMAT — You MUST return valid JSON with these exact fields:
 
 "${input}"
 
-Provide a deeply scriptural, personalized victory response. Use their spiritual profile and history to make it personal. Return ONLY valid JSON.`;
+Provide a deeply scriptural, personalized victory response. Use their personal context, spiritual profile, and history to make it deeply personal — not generic. Return ONLY valid JSON.`;
 
       const raw = await callAI(apiKey, systemPrompt, userPrompt);
       let parsed;
@@ -170,8 +244,9 @@ RULES:
 4. Prayer types: surrender (yielding to God), faith (standing on promises), warfare (spiritual battle), repentance (turning from sin), thanksgiving (gratitude), healing (physical/emotional), identity (declaring who you are in Christ), endurance (strength to continue).
 5. Keep it under 250 words.
 6. Use KJV or NKJV language style.
+7. USE the personal life context to make this prayer SPECIFIC to this person's actual situation, not generic.
 
-${profileContext}
+${fullContext}
 
 Return valid JSON:
 {
@@ -180,7 +255,7 @@ Return valid JSON:
   "scriptureBasis": ["Reference 1", "Reference 2"]
 }`;
 
-      const userPrompt = `Generate a ${prayerType} prayer${battleCategory ? ` for someone battling ${battleCategory}` : ""}${context ? `. Context: ${context}` : ""}. Return ONLY valid JSON.`;
+      const userPrompt = `Generate a ${prayerType} prayer${battleCategory ? ` for someone battling ${battleCategory}` : ""}${context ? `. Context: ${context}` : ""}. Make it deeply personal using their life context. Return ONLY valid JSON.`;
 
       const raw = await callAI(apiKey, systemPrompt, userPrompt);
       let parsed;
@@ -206,6 +281,9 @@ RULES:
 2. For each scripture, provide the reference, the text, and a brief explanation of how it applies.
 3. Group them by theme if applicable.
 4. Do not give opinion — let scripture speak.
+5. Use the personal context to select scriptures that are most relevant to THIS person's specific situation and history.
+
+${fullContext}
 
 Return valid JSON:
 {
@@ -219,7 +297,7 @@ Return valid JSON:
   "summary": "A brief scriptural summary of God's perspective on this (2-3 sentences)"
 }`;
 
-      const userPrompt = `Find scriptures for: "${query}"${battleCategory ? ` (battle category: ${battleCategory})` : ""}. Return ONLY valid JSON.`;
+      const userPrompt = `Find scriptures for: "${query}"${battleCategory ? ` (battle category: ${battleCategory})` : ""}. Use personal context to make applications specific. Return ONLY valid JSON.`;
 
       const raw = await callAI(apiKey, systemPrompt, userPrompt);
       let parsed;
@@ -235,7 +313,7 @@ Return valid JSON:
     }
 
     if (action === "detect-patterns") {
-      const systemPrompt = `You are a pattern detection engine for spiritual growth. Analyze the user's check-in history and battle data to identify recurring patterns.
+      const systemPrompt = `You are a pattern detection engine for spiritual growth. Analyze the user's check-in history, battle data, AND personal life context to identify recurring patterns.
 
 RULES:
 1. Be humble and careful — never be accusatory.
@@ -243,10 +321,10 @@ RULES:
 3. Ground all insights in scriptural principle.
 4. Identify: recurring struggles, recurring triggers, emotional patterns, growth indicators, areas needing attention.
 5. Suggest scriptures that address each pattern.
+6. USE the personal life context to connect patterns to their actual life circumstances — family dynamics, ministry pressures, known triggers, past struggles.
+7. Reference specific things they've shared when naming patterns.
 
-${profileContext}
-${checkinContext}
-${battleContext}
+${fullContext}
 
 Return valid JSON:
 {
@@ -264,7 +342,7 @@ Return valid JSON:
   "areasNeedingAttention": ["area 1"]
 }`;
 
-      const raw = await callAI(apiKey, systemPrompt, "Analyze all available data and detect patterns. Return ONLY valid JSON.");
+      const raw = await callAI(apiKey, systemPrompt, "Analyze all available data — spiritual profile, check-ins, battles, AND personal life context — to detect patterns. Return ONLY valid JSON.");
       let parsed;
       try {
         parsed = JSON.parse(raw);
@@ -288,9 +366,10 @@ RULES:
 3. Frame lies as common deceptions the enemy uses — not personal failures.
 4. Declarations should be bold, scriptural, and personal ("I am…", "God says I am…").
 5. Memory verses should be directly tied to the identity truth.
+6. USE the personal life context to identify SPECIFIC lies this person may be believing based on their background, family, struggles, and testimony.
+7. Make declarations and truths reference their actual life situation.
 
-${profileContext}
-${checkinContext}
+${fullContext}
 
 Return valid JSON:
 {
@@ -306,7 +385,7 @@ Return valid JSON:
   "prayerOfIdentity": "A short prayer declaring identity in Christ"
 }`;
 
-      const userPrompt = `The user is struggling with: "${struggle || "identity and knowing who they are in Christ"}"${ctx ? `. Additional context: ${ctx}` : ""}. Return ONLY valid JSON.`;
+      const userPrompt = `The user is struggling with: "${struggle || "identity and knowing who they are in Christ"}"${ctx ? `. Additional context: ${ctx}` : ""}. Use their personal life context to make this deeply specific. Return ONLY valid JSON.`;
 
       const raw = await callAI(apiKey, systemPrompt, userPrompt);
       let parsed;
@@ -330,8 +409,10 @@ RULES:
 4. Common lies should be specific to this struggle.
 5. Replacement truths should be direct scripture or scriptural principle.
 6. Include 5-7 milestones that mark real progress.
+7. USE the personal life context to customize this pathway — reference their specific triggers, family dynamics, ministry pressures, and past victories.
+8. Make obedience steps and reflection prompts relevant to THEIR actual life, not generic.
 
-${profileContext}
+${fullContext}
 
 Return valid JSON:
 {
@@ -351,7 +432,7 @@ Return valid JSON:
   ]
 }`;
 
-      const userPrompt = `Create a Victory Pathway for overcoming: "${category}". Return ONLY valid JSON.`;
+      const userPrompt = `Create a Victory Pathway for overcoming: "${category}". Customize it using the user's personal context. Return ONLY valid JSON.`;
 
       const raw = await callAI(apiKey, systemPrompt, userPrompt);
       let parsed;
