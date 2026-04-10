@@ -213,7 +213,7 @@ PREACHER'S OWN SERMONS (reference for voice, rhythm, theology)
   return block;
 }
 
-async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
+async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { authorization: authHeader } },
   });
@@ -230,13 +230,73 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
   const vp = vpResult.data;
   const prefs = prefsResult.data || [];
 
+  // ═══ SEMANTIC CONTEXT via Context Interpreter ═══
+  let contextSummary: ContextSummary | null = null;
+  if (topic || scripture) {
+    try {
+      console.log("Calling Context Interpreter for sermon...");
+      const ciResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
+        method: "POST",
+        headers: {
+          Authorization: authHeader,
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          action: "interpret-for-sermon",
+          topic,
+          scripture,
+        }),
+      });
+      if (ciResponse.ok) {
+        const ciData = await ciResponse.json();
+        contextSummary = ciData.context_summary || null;
+        if (contextSummary) {
+          console.log("Context Interpreter returned summary with", contextSummary.influence_items?.length || 0, "influence items");
+        }
+      } else {
+        console.error("Context interpreter call failed:", ciResponse.status);
+      }
+    } catch (e) {
+      console.error("Context interpreter error:", e);
+    }
+  }
+
+  // Build interpreted context block (replaces raw KB content injection)
+  let interpretedBlock = "";
+  if (contextSummary) {
+    const strongItems = contextSummary.influence_items?.filter(i => i.weight === "strong" || i.weight === "moderate") || [];
+    interpretedBlock = `
+═══════════════════════════════════════════
+CONTEXT INTELLIGENCE (interpreted from preacher's library — NOT raw content)
+═══════════════════════════════════════════
+
+THEME: ${contextSummary.theme_summary}
+TONE DIRECTION: ${contextSummary.tone_summary}
+STRUCTURAL PATTERN: ${contextSummary.pattern_summary}
+
+KEY EMPHASIS POINTS:
+${contextSummary.emphasis_points?.map(p => `• ${p}`).join("\n") || "None identified"}
+
+SCRIPTURE THEMES TO CONSIDER:
+${contextSummary.scripture_themes?.map(s => `• ${s}`).join("\n") || "None identified"}
+
+INFLUENCE INSIGHTS (use to guide direction — NOT to copy):
+${strongItems.map(i => `• [${i.category}/${i.weight}] ${i.insight}`).join("\n") || "None"}
+
+${contextSummary.conflict_resolution !== "No conflicts" ? `CONFLICT RESOLUTION: ${contextSummary.conflict_resolution}` : ""}
+
+CRITICAL RULE: These insights guide DIRECTION and TONE only. Never inject raw phrases or content. The preacher must sound like they are ARRIVING at ideas naturally.`;
+  }
+
+  // Fallback to keyword-based KB context if no semantic results
+  const kbContext = interpretedBlock || buildKBContext(kbEntries, topic, scripture);
+
   if (!vp || vp.overall_confidence < 10) {
-    const kbContext = buildKBContext(kbEntries, topic, scripture);
-    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {} };
+    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary };
   }
 
   const { block, traitsUsed } = buildVoiceBlock(vp);
-  const kbContext = buildKBContext(kbEntries, topic, scripture);
 
   // Build feedback-learned preferences block
   let prefsBlock = "";
@@ -278,7 +338,7 @@ LEARNED FROM FEEDBACK (${prefs.length} patterns)
 
   const fullVoiceBlock = block + prefsBlock + adjustBlock;
 
-  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed };
+  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary };
 }
 
 // ═══════════════════════════════════════════
