@@ -640,9 +640,14 @@ Return ONLY valid JSON:
 ${messageType ? `- Setting: ${messageType}` : ""}
 ${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
 ${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
+
+CONTEXT LOCK: Classify this message type (teaching/evangelistic/pastoral/revival/youth) and lock tone accordingly.
+Follow ALL sequencing intelligence rules — no phrase stacking, one thought per paragraph, build before burst, breathing room between intensity.
 Return ONLY valid JSON.`;
   } else {
-    user = `Generate a sermon from: "${prompt}"\nReturn ONLY valid JSON.`;
+    user = `Generate a sermon from: "${prompt}"
+CONTEXT LOCK: Classify message type and lock tone. Follow ALL sequencing intelligence rules.
+Return ONLY valid JSON.`;
   }
 
   return { system, user };
