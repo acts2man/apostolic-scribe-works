@@ -468,16 +468,29 @@ export default function KnowledgeBase() {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1.5 block">Tone</label>
-                    <Select value={tone} onValueChange={setTone}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Select tone" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="teaching">Teaching</SelectItem>
-                        <SelectItem value="revival">Revival</SelectItem>
-                        <SelectItem value="pastoral">Pastoral</SelectItem>
-                        <SelectItem value="prophetic">Prophetic</SelectItem>
-                        <SelectItem value="evangelistic">Evangelistic</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex gap-2">
+                      <Select value={tone} onValueChange={setTone}>
+                        <SelectTrigger className="h-11 flex-1"><SelectValue placeholder="Select tone" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="teaching">Teaching</SelectItem>
+                          <SelectItem value="revival">Revival</SelectItem>
+                          <SelectItem value="pastoral">Pastoral</SelectItem>
+                          <SelectItem value="prophetic">Prophetic</SelectItem>
+                          <SelectItem value="evangelistic">Evangelistic</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-11 gap-1.5 shrink-0"
+                        disabled={isAnalyzingTone || !content || content.trim().length < 50}
+                        onClick={handleAnalyzeTone}
+                      >
+                        <Sparkles className={cn("h-3.5 w-3.5", isAnalyzingTone && "animate-spin")} />
+                        {isAnalyzingTone ? "Analyzing…" : "Detect Tone"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
 
