@@ -56,32 +56,8 @@ export default function About() {
         </div>
       </section>
 
-      {/* §1 — MISSION — image on right */}
-      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgMinisterDeskStudy} imageAlt="Young minister studying Bible at desk">
-        <SectionHeading>Built to Strengthen the Work of <span className="text-accent">the Kingdom</span></SectionHeading>
-        <p className="text-base text-charcoal-black/80 mb-6">Apostolic Ministry Hub exists to help ministers and believers:</p>
-        <BulletList items={["Study the Word more deeply", "Prepare messages with clarity and structure", "Grow stronger in their walk with God"]} />
-        <div className="mt-8 space-y-4 text-charcoal-black/70 leading-relaxed">
-          <p>This platform was not created to replace the calling, the burden, or the leading of the Spirit.</p>
-          <p>
-            We believe that every minister carries a God-given responsibility to study, prepare, and deliver the Word with excellence. 
-            The challenge has never been the lack of calling — it's the lack of tools that truly understand the weight of ministry. 
-            That's why we built this.
-          </p>
-          <p>
-            Whether you're a seasoned pastor preparing your weekly message or a young minister stepping into your first pulpit assignment, 
-            this platform meets you where you are. It helps you organize your study, structure your thoughts, and refine your delivery — 
-            so that when you stand before the people, you're not scrambling for notes. You're prepared, confident, and ready to deliver 
-            what God has placed on your heart.
-          </p>
-          <p>
-            For believers, it's just as powerful. Not everyone is called to preach, but everyone is called to grow. 
-            This platform gives you the tools to study scripture intentionally, apply it to your daily life, 
-            and build the kind of consistency that transforms your walk with God from routine into relationship.
-          </p>
-          <p className="text-accent font-bold text-lg">It was created to support the work — your work, your growth, your calling.</p>
-        </div>
-      </SectionWithImage>
+      {/* §1 — MISSION — image floated right, text wraps */}
+      <MissionSection />
 
       {/* §2 — WHY */}
       <WhyBuildSection />
@@ -154,6 +130,51 @@ export default function About() {
 
       <SiteFooter />
     </div>
+  );
+}
+
+/* ═══ MISSION SECTION ═══ */
+function MissionSection() {
+  const { ref, isInView } = useSection();
+  return (
+    <section ref={ref} className="py-20 md:py-24 bg-warm-white">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-charcoal-black">
+          <img
+            src={imgMinisterDeskStudy}
+            alt="Young minister studying Bible at desk"
+            className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[4/5]"
+            loading="lazy"
+            width={640}
+            height={800}
+          />
+          <SectionHeading>Built to Strengthen the Work of <span className="text-accent">the Kingdom</span></SectionHeading>
+          <p className="text-base text-charcoal-black/80 mb-6">Apostolic Ministry Hub exists to help ministers and believers:</p>
+          <BulletList items={["Study the Word more deeply", "Prepare messages with clarity and structure", "Grow stronger in their walk with God"]} />
+          <div className="mt-8 space-y-4 text-charcoal-black/70 leading-relaxed">
+            <p>This platform was not created to replace the calling, the burden, or the leading of the Spirit.</p>
+            <p>
+              We believe that every minister carries a God-given responsibility to study, prepare, and deliver the Word with excellence. 
+              The challenge has never been the lack of calling — it's the lack of tools that truly understand the weight of ministry. 
+              That's why we built this.
+            </p>
+            <p>
+              Whether you're a seasoned pastor preparing your weekly message or a young minister stepping into your first pulpit assignment, 
+              this platform meets you where you are. It helps you organize your study, structure your thoughts, and refine your delivery — 
+              so that when you stand before the people, you're not scrambling for notes. You're prepared, confident, and ready to deliver 
+              what God has placed on your heart.
+            </p>
+            <p>
+              For believers, it's just as powerful. Not everyone is called to preach, but everyone is called to grow. 
+              This platform gives you the tools to study scripture intentionally, apply it to your daily life, 
+              and build the kind of consistency that transforms your walk with God from routine into relationship.
+            </p>
+            <p className="text-accent font-bold text-lg">It was created to support the work — your work, your growth, your calling.</p>
+          </div>
+          <div className="clear-both" />
+        </motion.div>
+      </div>
+    </section>
   );
 }
 
