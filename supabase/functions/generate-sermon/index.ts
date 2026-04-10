@@ -15,7 +15,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<string> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -48,7 +48,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
   return text;
 }
 
-function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<Response> {
+function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<Response> {
   return fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -724,7 +724,7 @@ Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure
 SERMON DRAFT:
 ${JSON.stringify(structureDraft, null, 2)}`;
 
-  const pass2Raw = await callAI(apiKey, pass2System, pass2User, "gpt-4o");
+  const pass2Raw = await callAI(apiKey, pass2System, pass2User, MODEL_SERMON);
   let voiceAligned;
   try { voiceAligned = JSON.parse(pass2Raw); }
   catch {
@@ -779,7 +779,7 @@ Return ONLY valid JSON:
   const pass3User = `Audit this sermon for voice authenticity:
 ${JSON.stringify(voiceAligned, null, 2)}`;
 
-  const pass3Raw = await callAI(apiKey, pass3System, pass3User, "gpt-4o-mini");
+  const pass3Raw = await callAI(apiKey, pass3System, pass3User, MODEL_LIGHT);
   let authenticityResult;
   try { authenticityResult = JSON.parse(pass3Raw); }
   catch { authenticityResult = { overall_voice_match: 50, needs_rewrite: false, strengths: [], weaknesses: [], traits_successfully_applied: [], traits_missing: [] }; }
@@ -811,7 +811,7 @@ SEQUENCING RULES TO ENFORCE:
 Return the FULL rewritten sermon as valid JSON with the same structure.`;
 
     const rewriteUser = `Fix this sermon:\n${JSON.stringify(voiceAligned, null, 2)}`;
-    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, "gpt-4o");
+    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, MODEL_SERMON);
     try { finalSermon = JSON.parse(rewriteRaw); } catch { /* keep voiceAligned */ }
     console.log("PASS 3b complete.");
   }
