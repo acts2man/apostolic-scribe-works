@@ -174,7 +174,7 @@ export function AppSidebar() {
             </Button>
           )}
           <p className="text-[10px] text-sidebar-foreground/30 text-center">
-            © 2026 Apostolic Bible App
+            © 2026 Apostolic Ministry Hub
           </p>
         </div>
       )}
