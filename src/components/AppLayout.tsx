@@ -37,7 +37,7 @@ export default function AppLayout() {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           {/* Premium header bar */}
-          <header className="h-16 flex items-center justify-between border-b border-border/30 px-6 lg:px-10 bg-card/90 backdrop-blur-md sticky top-0 z-30">
+          <header className="h-16 flex items-center justify-between border-b border-black/10 px-6 lg:px-10 bg-[#0d0d0d] backdrop-blur-md sticky top-0 z-30">
             <div className="flex items-center gap-4">
               <SidebarTrigger />
               <div className="hidden md:flex items-center gap-3">
