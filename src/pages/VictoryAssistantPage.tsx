@@ -1,9 +1,11 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, X as XIcon, Shield, BarChart3 } from "lucide-react";
+import { ArrowRight, CheckCircle, X as XIcon } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import imgVictoryWorship from "@/assets/img-victory-worship.jpg";
+import imgPrayer from "@/assets/img-prayer.jpg";
 
 function useSection() {
   const ref = useRef(null);
@@ -14,7 +16,7 @@ function useSection() {
 function Section({ bg, textColor, children }: { bg: string; textColor: string; children: React.ReactNode }) {
   const { ref, isInView } = useSection();
   return (
-    <section ref={ref} className={`py-24 md:py-32 bg-${bg}`}>
+    <section ref={ref} className={`py-20 md:py-24 bg-${bg}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className={`text-${textColor}`}>
           {children}
@@ -29,16 +31,18 @@ export default function VictoryAssistantPage() {
     <div className="min-h-screen bg-charcoal-black">
       <SiteNav />
 
-      {/* Hero */}
-      <section className="pt-32 pb-20 bg-gradient-to-b from-deep-graphite to-charcoal-black relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-accent/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
+      {/* Hero with image */}
+      <section className="relative pt-32 pb-20 overflow-hidden">
+        <div className="absolute inset-0">
+          <img src={imgVictoryWorship} alt="" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-charcoal-black/75" />
+        </div>
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <motion.div initial={{ width: 0 }} animate={{ width: 100 }} transition={{ duration: 0.8, delay: 0.3 }} className="h-0.5 luxury-gradient mx-auto mb-10" />
-            <h1 className="text-5xl md:text-7xl font-bold text-warm-white mb-6">
-              Walk in <span className="text-accent gold-glow">Victory</span>
+            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-4">
+              Walk in <span className="text-accent">Victory</span>
             </h1>
-            <p className="text-xl text-warm-white/50 max-w-3xl mx-auto leading-relaxed">
+            <p className="text-lg text-warm-white/50 max-w-3xl mx-auto">
               A scripture-first system designed to help you overcome real battles and grow in your walk with God.
             </p>
           </motion.div>
@@ -47,62 +51,59 @@ export default function VictoryAssistantPage() {
 
       {/* Core Message */}
       <Section bg="warm-white" textColor="charcoal-black">
-        <div className="space-y-3 text-2xl text-charcoal-black/80">
+        <div className="space-y-3 text-xl text-charcoal-black/80">
           <p>The Word isn't just something you study.</p>
-          <p className="text-accent font-bold text-3xl">It's something you live.</p>
+          <p className="text-accent font-bold text-2xl">It's something you live.</p>
         </div>
       </Section>
 
-      {/* What It Does */}
-      <Section bg="charcoal-black" textColor="warm-white">
-        <h2 className="text-4xl md:text-5xl font-bold mb-8">What It <span className="text-accent">Does</span></h2>
-        <ul className="space-y-3">
-          {[
-            "Identify spiritual patterns",
-            "Track struggles and growth",
-            "Provide scripture-based direction",
-            "Build consistency in your walk",
-          ].map((item, i) => (
-            <li key={i} className="flex items-start gap-3 text-lg text-warm-white/80">
-              <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-      </Section>
+      {/* What It Does with image */}
+      <section className="py-20 bg-charcoal-black">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="text-warm-white">
+              <h2 className="text-3xl md:text-4xl font-bold mb-8">What It <span className="text-accent">Does</span></h2>
+              <ul className="space-y-3">
+                {["Identify spiritual patterns", "Track struggles and growth", "Provide scripture-based direction", "Build consistency in your walk"].map((item, i) => (
+                  <li key={i} className="flex items-start gap-3 text-base text-warm-white/80"><CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" /><span>{item}</span></li>
+                ))}
+              </ul>
+            </motion.div>
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
+              <div className="rounded-lg overflow-hidden shadow-2xl">
+                <img src={imgPrayer} alt="Prayer" className="w-full h-72 object-cover" loading="lazy" width={640} height={640} />
+              </div>
+            </motion.div>
+          </div>
+        </div>
+      </section>
 
       {/* What Makes It Different */}
       <Section bg="warm-white" textColor="charcoal-black">
-        <h2 className="text-4xl md:text-5xl font-bold mb-10">What Makes It <span className="text-accent">Different</span></h2>
+        <h2 className="text-3xl md:text-4xl font-bold mb-10">What Makes It <span className="text-accent">Different</span></h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           <div>
-            <h3 className="text-2xl font-bold text-red-500/80 mb-6">Not:</h3>
+            <h3 className="text-xl font-bold text-red-500/80 mb-6">Not:</h3>
             <ul className="space-y-3">
               {["Generic advice", "Motivational content", "Opinion-based responses"].map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-lg">
-                  <XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-1" />
-                  <span>{item}</span>
-                </li>
+                <li key={i} className="flex items-start gap-3 text-base"><XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" /><span>{item}</span></li>
               ))}
             </ul>
           </div>
           <div>
-            <h3 className="text-2xl font-bold text-accent mb-6">But:</h3>
+            <h3 className="text-xl font-bold text-accent mb-6">But:</h3>
             <ul className="space-y-3">
               {["Scripture", "Principle", "Truth"].map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-lg">
-                  <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
-                  <span>{item}</span>
-                </li>
+                <li key={i} className="flex items-start gap-3 text-base"><CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" /><span>{item}</span></li>
               ))}
             </ul>
           </div>
         </div>
       </Section>
 
-      {/* Experience Flow */}
+      {/* How It Works */}
       <Section bg="dark-grey" textColor="warm-white">
-        <h2 className="text-4xl md:text-5xl font-bold mb-10">How It <span className="text-accent">Works</span></h2>
+        <h2 className="text-3xl md:text-4xl font-bold mb-10">How It <span className="text-accent">Works</span></h2>
         <div className="space-y-8">
           {[
             { step: "01", title: "Check in with what you're facing" },
@@ -115,23 +116,23 @@ export default function VictoryAssistantPage() {
               <div className="w-12 h-12 luxury-gradient rounded-full flex items-center justify-center flex-shrink-0">
                 <span className="text-charcoal-black font-bold text-sm">{s.step}</span>
               </div>
-              <p className="text-lg text-warm-white/80">{s.title}</p>
+              <p className="text-base text-warm-white/80">{s.title}</p>
             </motion.div>
           ))}
         </div>
       </Section>
 
       {/* CTA */}
-      <section className="py-32 bg-charcoal-black">
+      <section className="py-24 bg-charcoal-black">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="space-y-10">
-            <h2 className="text-5xl md:text-6xl font-bold text-warm-white">
-              Ready to Walk in <span className="text-accent gold-glow">Victory?</span>
+          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="space-y-8">
+            <h2 className="text-3xl md:text-4xl font-bold text-warm-white">
+              Ready to Walk in <span className="text-accent">Victory?</span>
             </h2>
             <Link to="/auth">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="group inline-flex items-center gap-3 px-10 py-5 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
-                GET STARTED FREE <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-2" />
+                className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
+                GET STARTED FREE <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-2" />
               </motion.button>
             </Link>
           </motion.div>

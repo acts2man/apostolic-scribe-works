@@ -6,100 +6,84 @@ import {
   Menu, X, Search, Languages, StickyNote, Layers, Lightbulb,
   Wand2, AudioLines, Swords, BarChart3, BookHeart, PenLine, Heart
 } from "lucide-react";
-import flameLogo from "@/assets/flame-logo.webp";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import heroPulpit from "@/assets/hero-pulpit.jpg";
+import heroBibleStudy from "@/assets/hero-biblestudy.jpg";
+import imgBibleStudy from "@/assets/img-bible-study.jpg";
+import imgPreaching from "@/assets/img-preaching.jpg";
+import imgVictoryWorship from "@/assets/img-victory-worship.jpg";
+import imgPrayer from "@/assets/img-prayer.jpg";
 
-/* ── Reusable hook ── */
 function useSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-80px" });
   return { ref, isInView };
 }
 
-/* ════════════════════════════════════════════════════════ */
-
 const Landing = () => {
   return (
     <div className="min-h-screen bg-charcoal-black">
       <SiteNav />
-
-      {/* ══ §1 — HERO ══ */}
       <HeroSection />
-
-      {/* ══ §2 — REFRAME ══ */}
       <ReframeSection />
-
-      {/* ══ §3 — FEATURES ══ */}
       <FeaturesSection />
-
-      {/* ══ §4 — HOW IT WORKS ══ */}
       <HowItWorksSection />
-
-      {/* ══ §5 — VICTORY SPOTLIGHT ══ */}
       <VictorySpotlight />
-
-      {/* ══ §6 — WHO IT'S FOR ══ */}
       <WhoSection />
-
-      {/* ══ §7 — TESTIMONIALS ══ */}
       <TestimonialsSection />
-
-      {/* ══ §8 — PRICING ══ */}
       <PricingSection />
-
-      {/* ══ §9 — FINAL CTA ══ */}
       <FinalCTASection />
-
-      {/* ══ FOOTER ══ */}
       <SiteFooter />
     </div>
   );
 };
 
-/* ══════════════════════════════════════════════════════════
-   §1 — HERO
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §1 — HERO (Split-screen diagonal) ═══ */
 function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-b from-deep-graphite to-charcoal-black" />
+      {/* Split-screen background with diagonal clip */}
       <div className="absolute inset-0">
-        {[...Array(18)].map((_, i) => (
-          <motion.div key={i} className="absolute w-1 h-1 bg-accent rounded-full"
-            style={{ left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%` }}
-            animate={{ y: [0, -30, 0], opacity: [0.15, 0.45, 0.15] }}
-            transition={{ duration: 3 + Math.random() * 2, repeat: Infinity, delay: Math.random() * 2 }} />
-        ))}
+        {/* Left — Pulpit */}
+        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(0 0, 55% 0, 45% 100%, 0 100%)" }}>
+          <img src={heroPulpit} alt="" className="w-full h-full object-cover" />
+        </div>
+        {/* Right — Bible Study */}
+        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(55% 0, 100% 0, 100% 100%, 45% 100%)" }}>
+          <img src={heroBibleStudy} alt="" className="w-full h-full object-cover" />
+        </div>
+        {/* Dark overlay for text readability */}
+        <div className="absolute inset-0 bg-charcoal-black/70" />
+        {/* Gradient overlay for depth */}
+        <div className="absolute inset-0 bg-gradient-to-b from-charcoal-black/40 via-transparent to-charcoal-black/80" />
       </div>
 
       <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="space-y-8">
-          <motion.div initial={{ width: 0 }} animate={{ width: 100 }} transition={{ duration: 0.8, delay: 0.3 }} className="h-0.5 luxury-gradient mx-auto" />
-
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-warm-white leading-tight">
-            <span className="text-accent gold-glow">Study.</span> Preach.{" "}
-            <span className="text-accent gold-glow">Build the Kingdom.</span>
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="space-y-6 max-w-3xl mx-auto">
+          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-warm-white leading-tight">
+            <span className="text-accent">Study.</span> Preach.{" "}
+            <span className="text-accent">Build the Kingdom.</span>
           </h1>
 
-          <p className="text-xl md:text-2xl text-warm-white/70 max-w-4xl mx-auto leading-relaxed">
+          <p className="text-base md:text-lg text-warm-white/70 max-w-2xl mx-auto leading-relaxed">
             A complete ministry operating system for deep Bible study, sermon development, and spiritual growth — built for Apostolic ministers and believers.
           </p>
 
-          <p className="text-lg md:text-xl text-accent font-semibold">
+          <p className="text-sm md:text-base text-accent font-semibold">
             Technology that assists your preparation. You preach. God moves.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
-            <a href="#features">
+            <Link to="/features">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="group px-8 py-4 border-2 border-accent text-accent text-sm tracking-widest font-medium transition-all duration-300 hover:bg-accent hover:text-charcoal-black hover:shadow-[0_0_30px_rgba(199,167,74,0.5)] flex items-center gap-2">
+                className="group px-6 py-3 border-2 border-accent text-accent text-sm tracking-widest font-medium transition-all duration-300 hover:bg-accent hover:text-charcoal-black hover:shadow-[0_0_30px_rgba(199,167,74,0.5)] flex items-center gap-2">
                 EXPLORE FEATURES <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </motion.button>
-            </a>
+            </Link>
             <Link to="/auth">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="group px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-medium transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)] flex items-center gap-2">
+                className="group px-6 py-3 luxury-gradient text-charcoal-black text-sm tracking-widest font-medium transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)] flex items-center gap-2">
                 START FREE <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
               </motion.button>
             </Link>
@@ -116,82 +100,46 @@ function HeroSection() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §2 — REFRAME ("Not a Replacement. A Tool.")
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §2 — REFRAME ═══ */
 function ReframeSection() {
   const { ref, isInView } = useSection();
-  const traditions = [
-    "Concordances and lexicons",
-    "Commentaries and study books",
-    "Digital Bible software and search engines",
-  ];
-  const helps = [
-    "Study deeper",
-    "Organize truth faster",
-    "Prepare with clarity",
-  ];
 
   return (
-    <section id="about" ref={ref} className="py-32 bg-warm-white relative overflow-hidden">
-      <div className="absolute top-20 left-20 w-96 h-96 bg-accent/5 rounded-full blur-3xl" />
-      <div className="absolute bottom-20 right-20 w-96 h-96 bg-accent/5 rounded-full blur-3xl" />
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
-          <h2 className="text-5xl md:text-6xl font-bold text-charcoal-black mb-6">
-            Not a Replacement. <span className="text-accent">A Tool.</span>
-          </h2>
-        </motion.div>
+    <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="space-y-8">
+            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black">
+              Welcome to <span className="text-accent">Apostolic Ministry Hub</span>
+            </h2>
+            <div className="space-y-6 text-charcoal-black/80 leading-relaxed">
+              <p>For generations, ministers have used tools to study and prepare — concordances, lexicons, commentaries, and digital Bible software.</p>
+              <p className="font-semibold text-charcoal-black">This platform is simply the next step.</p>
+              <p>It does not replace prayer. It does not replace revelation. It does not replace the calling.</p>
+              <p>It helps you study deeper, organize truth faster, and prepare with clarity.</p>
+              <p className="text-accent font-bold text-lg">This system simply helps you do it better.</p>
+            </div>
+          </motion.div>
 
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.15 }} className="space-y-10 text-lg text-charcoal-black/80 leading-relaxed">
-          <p>For generations, ministers have used tools to study and prepare:</p>
-          <ul className="space-y-3">
-            {traditions.map((t, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
-
-          <p className="font-semibold text-charcoal-black">This platform is simply the next step.</p>
-
-          <div className="space-y-2 text-charcoal-black/70">
-            <p>It does not replace prayer.</p>
-            <p>It does not replace revelation.</p>
-            <p>It does not replace the calling.</p>
-          </div>
-
-          <p>It helps you:</p>
-          <ul className="space-y-3">
-            {helps.map((h, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
-                <span>{h}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="pt-4 space-y-2 text-charcoal-black font-medium">
-            <p>You still hear from God.</p>
-            <p>You still preach the Word.</p>
-            <p className="text-accent text-xl font-bold pt-2">This system simply helps you do it better.</p>
-          </div>
-        </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
+            <div className="relative rounded-lg overflow-hidden shadow-2xl">
+              <img src={imgBibleStudy} alt="Bible study" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
+              <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
+            </div>
+          </motion.div>
+        </div>
       </div>
     </section>
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §3 — FEATURES ("Your Ministry Operating System")
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §3 — FEATURES ═══ */
 function FeaturesSection() {
   const { ref, isInView } = useSection();
 
   const pillars = [
     {
-      emoji: "🧠",
+      icon: BookOpen,
       title: "Study Deep",
       intro: "Explore the Word with powerful tools designed for clarity and depth.",
       items: [
@@ -202,7 +150,7 @@ function FeaturesSection() {
       ],
     },
     {
-      emoji: "🎙️",
+      icon: Mic2,
       title: "Preach With Clarity",
       intro: "Build structured, impactful messages with intelligent assistance.",
       items: [
@@ -213,7 +161,7 @@ function FeaturesSection() {
       ],
     },
     {
-      emoji: "🛡️",
+      icon: Shield,
       title: "Walk In Victory",
       intro: "Apply the Word to your life with intentional spiritual growth tools.",
       items: [
@@ -226,23 +174,25 @@ function FeaturesSection() {
   ];
 
   return (
-    <section id="features" ref={ref} className="py-32 bg-charcoal-black">
+    <section id="features" ref={ref} className="py-24 bg-charcoal-black">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-6">
-          <h2 className="text-5xl md:text-6xl font-bold text-warm-white mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4">
             Your Ministry <span className="text-accent">Operating System</span>
           </h2>
-          <p className="text-xl text-warm-white/50 max-w-3xl mx-auto">
+          <p className="text-base text-warm-white/50 max-w-3xl mx-auto">
             Everything you need to study, prepare, and grow — all in one place.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-16">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-12">
           {pillars.map((p, pi) => (
             <motion.div key={pi} initial={{ opacity: 0, y: 50 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: pi * 0.15 }}
               className="group bg-medium-grey border border-accent/20 p-8 transition-all duration-300 hover:border-accent hover:gold-border-glow hover:-translate-y-2">
-              <span className="text-4xl mb-4 block">{p.emoji}</span>
-              <h3 className="text-2xl font-bold text-warm-white mb-3">{p.title}</h3>
+              <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center mb-4">
+                <p.icon className="w-6 h-6 text-accent" />
+              </div>
+              <h3 className="text-xl font-bold text-warm-white mb-3">{p.title}</h3>
               <p className="text-warm-white/50 text-sm mb-6 leading-relaxed">{p.intro}</p>
               <ul className="space-y-3">
                 {p.items.map((item, ii) => (
@@ -260,9 +210,7 @@ function FeaturesSection() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §4 — HOW IT WORKS ("From Burden to Pulpit")
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §4 — HOW IT WORKS ═══ */
 function HowItWorksSection() {
   const { ref, isInView } = useSection();
   const steps = [
@@ -273,10 +221,10 @@ function HowItWorksSection() {
   ];
 
   return (
-    <section ref={ref} className="py-32 bg-dark-grey">
+    <section ref={ref} className="py-24 bg-dark-grey">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-20">
-          <h2 className="text-5xl md:text-6xl font-bold text-warm-white mb-4">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4">
             From Burden <span className="text-accent">to Pulpit</span>
           </h2>
         </motion.div>
@@ -287,12 +235,10 @@ function HowItWorksSection() {
                 <div className="absolute -top-6 left-8 w-12 h-12 luxury-gradient rounded-full flex items-center justify-center">
                   <span className="text-charcoal-black font-bold text-sm">{step.number}</span>
                 </div>
-                <div className="absolute top-4 right-4 text-7xl font-bold text-accent/10 group-hover:text-accent/20 transition-colors duration-300">{step.number}</div>
                 <div className="relative pt-8 space-y-4">
-                  <h3 className="text-xl font-bold text-warm-white">{step.title}</h3>
-                  <p className="text-warm-white/50">{step.desc}</p>
+                  <h3 className="text-lg font-bold text-warm-white">{step.title}</h3>
+                  <p className="text-warm-white/50 text-sm">{step.desc}</p>
                 </div>
-                {index < steps.length - 1 && <div className="hidden lg:block absolute top-1/2 -right-4 w-8 h-0.5 luxury-gradient" />}
               </div>
             </motion.div>
           ))}
@@ -302,9 +248,7 @@ function HowItWorksSection() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §5 — VICTORY SPOTLIGHT
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §5 — VICTORY SPOTLIGHT ═══ */
 function VictorySpotlight() {
   const { ref, isInView } = useSection();
   const points = [
@@ -315,15 +259,14 @@ function VictorySpotlight() {
   ];
 
   return (
-    <section ref={ref} className="py-32 bg-warm-white relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-accent/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
+    <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-5xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, x: -40 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.7 }} className="space-y-8">
-            <h2 className="text-4xl md:text-5xl font-bold text-charcoal-black leading-tight">
+          <motion.div initial={{ opacity: 0, x: -40 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.7 }} className="space-y-6">
+            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black leading-tight">
               More Than Study — <span className="text-accent">Walk In Victory</span>
             </h2>
-            <div className="space-y-2 text-lg text-charcoal-black/80 leading-relaxed">
+            <div className="space-y-2 text-charcoal-black/80 leading-relaxed">
               <p>The Word isn't just something you preach.</p>
               <p className="font-semibold text-charcoal-black">It's something you live.</p>
             </div>
@@ -337,20 +280,13 @@ function VictorySpotlight() {
                 </motion.li>
               ))}
             </ul>
-            <div className="pt-4 space-y-1 text-charcoal-black/60">
-              <p>No generic advice.</p>
-              <p>No opinions.</p>
-              <p className="text-accent font-bold text-lg pt-1">Just truth applied to your life.</p>
-            </div>
+            <p className="text-accent font-bold">Just truth applied to your life.</p>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}
-            className="relative mx-auto w-full max-w-sm">
-            <div className="aspect-square rounded-[2rem] luxury-gradient flex items-center justify-center gold-border-glow">
-              <Shield className="w-24 h-24 text-charcoal-black/60" />
-            </div>
-            <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-charcoal-black rounded-2xl flex items-center justify-center border border-accent/30">
-              <BarChart3 className="w-10 h-10 text-accent" />
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
+            <div className="relative rounded-lg overflow-hidden shadow-2xl">
+              <img src={imgVictoryWorship} alt="Worship service" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
+              <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
             </div>
           </motion.div>
         </div>
@@ -359,58 +295,40 @@ function VictorySpotlight() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §6 — WHO IT'S FOR
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §6 — WHO IT'S FOR ═══ */
 function WhoSection() {
   const { ref, isInView } = useSection();
-  const ministerBenefits = [
-    "Structured sermon development",
-    "Voice-aware message refinement",
-    "Apostolic doctrine alignment",
-    "Faster, clearer preparation",
-  ];
-  const believerBenefits = [
-    "Deep Bible study tools",
-    "Personal spiritual growth tracking",
-    "Victory-focused guidance",
-    "Notes and learning workspace",
-  ];
+  const ministerBenefits = ["Structured sermon development", "Voice-aware message refinement", "Apostolic doctrine alignment", "Faster, clearer preparation"];
+  const believerBenefits = ["Deep Bible study tools", "Personal spiritual growth tracking", "Victory-focused guidance", "Notes and learning workspace"];
 
   return (
-    <section id="who" ref={ref} className="py-32 bg-medium-grey">
+    <section ref={ref} className="py-24 bg-medium-grey">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-20">
-          <h2 className="text-5xl md:text-6xl font-bold text-warm-white">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white">
             Built for Ministers. <span className="text-accent">Powerful for Believers.</span>
           </h2>
         </motion.div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          <motion.div initial={{ opacity: 0, x: -50 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.8 }} className="space-y-8">
-            <h3 className="text-3xl font-bold text-warm-white flex items-center gap-3">
-              <Mic2 className="w-7 h-7 text-accent" /> For Ministers
-            </h3>
+          <motion.div initial={{ opacity: 0, x: -50 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.8 }} className="space-y-6">
+            <h3 className="text-2xl font-bold text-warm-white flex items-center gap-3"><Mic2 className="w-6 h-6 text-accent" /> For Ministers</h3>
             <div className="space-y-4">
               {ministerBenefits.map((b, i) => (
-                <motion.div key={i} initial={{ opacity: 0, x: -20 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 + i * 0.1 }}
-                  className="flex items-start gap-4">
-                  <CheckCircle className="w-6 h-6 text-accent flex-shrink-0 mt-1" />
-                  <span className="text-lg text-warm-white">{b}</span>
-                </motion.div>
+                <div key={i} className="flex items-start gap-4">
+                  <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
+                  <span className="text-warm-white/80">{b}</span>
+                </div>
               ))}
             </div>
           </motion.div>
-          <motion.div initial={{ opacity: 0, x: 50 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.8, delay: 0.2 }} className="space-y-8">
-            <h3 className="text-3xl font-bold text-warm-white flex items-center gap-3">
-              <Heart className="w-7 h-7 text-accent" /> For Believers
-            </h3>
+          <motion.div initial={{ opacity: 0, x: 50 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.8, delay: 0.2 }} className="space-y-6">
+            <h3 className="text-2xl font-bold text-warm-white flex items-center gap-3"><Heart className="w-6 h-6 text-accent" /> For Believers</h3>
             <div className="space-y-4">
               {believerBenefits.map((b, i) => (
-                <motion.div key={i} initial={{ opacity: 0, x: 20 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6, delay: 0.4 + i * 0.1 }}
-                  className="flex items-start gap-4">
-                  <CheckCircle className="w-6 h-6 text-accent flex-shrink-0 mt-1" />
-                  <span className="text-lg text-warm-white">{b}</span>
-                </motion.div>
+                <div key={i} className="flex items-start gap-4">
+                  <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
+                  <span className="text-warm-white/80">{b}</span>
+                </div>
               ))}
             </div>
           </motion.div>
@@ -420,9 +338,7 @@ function WhoSection() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §7 — TESTIMONIALS
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §7 — TESTIMONIALS ═══ */
 function TestimonialsSection() {
   const { ref, isInView } = useSection();
   const testimonials = [
@@ -431,19 +347,17 @@ function TestimonialsSection() {
   ];
 
   return (
-    <section ref={ref} className="py-32 bg-deep-graphite relative overflow-hidden">
-      <div className="absolute top-20 right-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-20 left-20 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
+    <section ref={ref} className="py-24 bg-deep-graphite relative overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {testimonials.map((t, index) => (
             <motion.div key={index} initial={{ opacity: 0, y: 50 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: index * 0.2 }}
               className="relative bg-charcoal-black border border-accent/20 p-10 transition-all duration-300 hover:border-accent hover:gold-border-glow">
-              <div className="absolute top-6 right-6 w-12 h-12 bg-accent/10 rounded-full flex items-center justify-center">
-                <Quote className="w-6 h-6 text-accent" />
+              <div className="absolute top-6 right-6 w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center">
+                <Quote className="w-5 h-5 text-accent" />
               </div>
               <div className="inline-block px-4 py-1.5 bg-accent/10 text-accent text-xs font-bold tracking-widest mb-6">{t.type}</div>
-              <blockquote className="text-xl text-warm-white/80 italic leading-relaxed mb-6">"{t.quote}"</blockquote>
+              <blockquote className="text-lg text-warm-white/80 italic leading-relaxed mb-6">"{t.quote}"</blockquote>
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-accent/30" />
                 <span className="text-sm text-warm-white/40">{t.name}</span>
@@ -456,25 +370,22 @@ function TestimonialsSection() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §8 — PRICING
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §8 — PRICING ═══ */
 function PricingSection() {
   const { ref, isInView } = useSection();
   return (
-    <section id="pricing" ref={ref} className="py-32 bg-warm-white">
+    <section id="pricing" ref={ref} className="py-24 bg-warm-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-20">
-          <h2 className="text-5xl md:text-6xl font-bold text-charcoal-black mb-4">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
+          <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black mb-4">
             Simple Pricing. <span className="text-accent">Real Value.</span>
           </h2>
         </motion.div>
         <div className="grid md:grid-cols-3 gap-6">
-          {/* Free */}
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.1 }}
             className="bg-white border border-accent/20 p-8 text-left transition-all duration-300 hover:border-accent hover:gold-border-glow hover:-translate-y-2">
-            <h3 className="text-xl font-bold text-charcoal-black mb-2">Free</h3>
-            <p className="text-4xl font-bold text-charcoal-black mb-1">$0</p>
+            <h3 className="text-lg font-bold text-charcoal-black mb-2">Free</h3>
+            <p className="text-3xl font-bold text-charcoal-black mb-1">$0</p>
             <p className="text-charcoal-black/50 text-sm mb-8">Get started with the essentials</p>
             <ul className="text-sm text-charcoal-black/60 space-y-3 mb-8">
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Basic sermon builder</li>
@@ -483,12 +394,11 @@ function PricingSection() {
             </ul>
             <Link to="/auth"><button className="w-full py-3 border-2 border-accent text-accent font-bold text-sm tracking-widest transition-all duration-300 hover:bg-accent hover:text-charcoal-black">GET STARTED</button></Link>
           </motion.div>
-          {/* Pro */}
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.2 }}
             className="relative bg-charcoal-black border-2 border-accent p-8 text-left gold-border-glow hover:-translate-y-2 transition-all duration-300">
             <span className="absolute -top-3 left-6 text-[10px] font-bold uppercase tracking-widest luxury-gradient text-charcoal-black px-4 py-1">Most Popular</span>
-            <h3 className="text-xl font-bold text-warm-white mb-2 mt-2">Pro</h3>
-            <p className="text-4xl font-bold text-warm-white mb-1">$14.99<span className="text-sm font-normal text-warm-white/50">/mo</span></p>
+            <h3 className="text-lg font-bold text-warm-white mb-2 mt-2">Pro</h3>
+            <p className="text-3xl font-bold text-warm-white mb-1">$14.99<span className="text-sm font-normal text-warm-white/50">/mo</span></p>
             <p className="text-warm-white/40 text-sm mb-8">Everything for powerful messages</p>
             <ul className="text-sm text-warm-white/60 space-y-3 mb-8">
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Unlimited sermon assistance</li>
@@ -496,13 +406,12 @@ function PricingSection() {
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Topic and illustration builder</li>
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Message refinement features</li>
             </ul>
-            <Link to="/pricing"><button className="w-full py-3 luxury-gradient text-charcoal-black font-bold text-sm tracking-widest transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)]">UPGRADE TO PRO</button></Link>
+            <Link to="/auth"><button className="w-full py-3 luxury-gradient text-charcoal-black font-bold text-sm tracking-widest transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)]">UPGRADE TO PRO</button></Link>
           </motion.div>
-          {/* Minister+ */}
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.3 }}
             className="bg-white border border-accent/20 p-8 text-left transition-all duration-300 hover:border-accent hover:gold-border-glow hover:-translate-y-2">
-            <h3 className="text-xl font-bold text-charcoal-black mb-2">Minister+</h3>
-            <p className="text-4xl font-bold text-charcoal-black mb-1">$29.99<span className="text-sm font-normal text-charcoal-black/50">/mo</span></p>
+            <h3 className="text-lg font-bold text-charcoal-black mb-2">Minister+</h3>
+            <p className="text-3xl font-bold text-charcoal-black mb-1">$29.99<span className="text-sm font-normal text-charcoal-black/50">/mo</span></p>
             <p className="text-charcoal-black/50 text-sm mb-8">The complete ministry system</p>
             <ul className="text-sm text-charcoal-black/60 space-y-3 mb-8">
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Voice-aware building tools</li>
@@ -510,7 +419,7 @@ function PricingSection() {
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Apostolic doctrine insights</li>
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Priority support</li>
             </ul>
-            <Link to="/pricing"><button className="w-full py-3 border-2 border-accent text-accent font-bold text-sm tracking-widest transition-all duration-300 hover:bg-accent hover:text-charcoal-black">UPGRADE TO MINISTER+</button></Link>
+            <Link to="/auth"><button className="w-full py-3 border-2 border-accent text-accent font-bold text-sm tracking-widest transition-all duration-300 hover:bg-accent hover:text-charcoal-black">UPGRADE TO MINISTER+</button></Link>
           </motion.div>
         </div>
       </div>
@@ -518,31 +427,30 @@ function PricingSection() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   §9 — FINAL CTA
-   ══════════════════════════════════════════════════════════ */
+/* ═══ §9 — FINAL CTA ═══ */
 function FinalCTASection() {
   const { ref, isInView } = useSection();
   return (
-    <section ref={ref} className="relative py-40 bg-deep-graphite overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-b from-charcoal-black/90 via-charcoal-black/85 to-charcoal-black/90" />
+    <section ref={ref} className="relative py-24 overflow-hidden">
+      <div className="absolute inset-0">
+        <img src={imgPrayer} alt="" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-charcoal-black/80" />
+      </div>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="text-center space-y-12">
-          <motion.div initial={{ scaleX: 0 }} animate={isInView ? { scaleX: 1 } : {}} transition={{ duration: 1, delay: 0.3 }} className="h-0.5 luxury-gradient mx-auto max-w-xs" />
-          <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-warm-white leading-tight max-w-5xl mx-auto">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="text-center space-y-8 max-w-3xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white leading-tight">
             Ready to Strengthen{" "}
-            <span className="text-accent gold-glow">Your Ministry?</span>
+            <span className="text-accent">Your Ministry?</span>
           </h2>
-          <p className="text-xl text-warm-white/70 max-w-2xl mx-auto">
+          <p className="text-base text-warm-white/70 max-w-2xl mx-auto">
             Join ministers and believers who are studying deeper, preaching with clarity, and growing intentionally.
           </p>
           <Link to="/auth">
             <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-              className="group inline-flex items-center gap-3 px-10 py-5 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
-              GET STARTED FREE <ArrowRight className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-2" />
+              className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
+              GET STARTED FREE <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-2" />
             </motion.button>
           </Link>
-          <motion.div initial={{ scaleX: 0 }} animate={isInView ? { scaleX: 1 } : {}} transition={{ duration: 1, delay: 0.5 }} className="h-0.5 luxury-gradient mx-auto max-w-xs" />
         </motion.div>
       </div>
     </section>

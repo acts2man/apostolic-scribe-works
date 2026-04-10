@@ -23,12 +23,12 @@ export default function SiteFooter() {
             <ul className="space-y-2">
               {[
                 { n: "Home", p: "/" },
+                { n: "About", p: "/about" },
                 { n: "Features", p: "/features" },
                 { n: "For Ministers", p: "/for-ministers" },
                 { n: "For Believers", p: "/for-believers" },
                 { n: "Victory Assistant", p: "/victory-assistant" },
-                { n: "About", p: "/about" },
-                { n: "Pricing", p: "/pricing" },
+                { n: "Contact", p: "/contact" },
               ].map(l => (
                 <li key={l.p}><Link to={l.p} className="text-warm-white/40 hover:text-accent transition-colors duration-300 text-sm">{l.n}</Link></li>
               ))}

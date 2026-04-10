@@ -9,7 +9,6 @@ import Auth from "./pages/Auth";
 import AppLayout from "./components/AppLayout";
 import Dashboard from "./pages/Dashboard";
 import Onboarding from "./pages/Onboarding";
-import Pricing from "./pages/Pricing";
 import BibleReader from "./pages/BibleReader";
 import SermonBuilder from "./pages/SermonBuilder";
 import StudyTools from "./pages/StudyTools";
@@ -37,6 +36,7 @@ import FeaturesPage from "./pages/FeaturesPage";
 import ForMinisters from "./pages/ForMinisters";
 import ForBelievers from "./pages/ForBelievers";
 import VictoryAssistantPage from "./pages/VictoryAssistantPage";
+import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -55,9 +55,9 @@ const App = () => (
             <Route path="/for-ministers" element={<ForMinisters />} />
             <Route path="/for-believers" element={<ForBelievers />} />
             <Route path="/victory-assistant" element={<VictoryAssistantPage />} />
+            <Route path="/contact" element={<Contact />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/pricing" element={<Pricing />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/bible" element={<BibleReader />} />
