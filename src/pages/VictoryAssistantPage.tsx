@@ -51,7 +51,7 @@ export default function VictoryAssistantPage() {
               </p>
             </motion.div>
             <div className="hidden lg:flex items-center justify-center">
-              <WarriorVisual state={heroState} height="h-[460px]" opacity={0.75} />
+              <WarriorVisual state={heroState} height="h-[480px]" opacity={0.95} brightness={1.15} scale={1.05} />
             </div>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default function VictoryAssistantPage() {
               </ul>
             </motion.div>
             <div className="hidden lg:flex items-center justify-center">
-              <WarriorVisual state="engaged" height="h-[380px]" opacity={0.7} />
+              <WarriorVisual state="engaged" height="h-[420px]" opacity={0.9} brightness={1.1} />
             </div>
           </div>
         </div>

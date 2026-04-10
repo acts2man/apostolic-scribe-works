@@ -47,9 +47,9 @@ export default function BreakthroughTimeline() {
 
   return (
     <div className="relative space-y-6 max-w-3xl">
-      {/* Warrior — victory state, slightly larger and brighter */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-16 w-[360px] h-[540px] pointer-events-none hidden lg:block">
-        <WarriorVisual state="victory" height="h-full" opacity={0.8} brightness={1.15} scale={1.05} />
+      {/* Warrior — victory state, larger and brighter */}
+      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-16 w-[400px] h-[580px] pointer-events-none hidden lg:block">
+        <WarriorVisual state="victory" height="h-full" opacity={0.95} brightness={1.25} scale={1.1} />
       </div>
 
       <div className="flex items-center gap-3">

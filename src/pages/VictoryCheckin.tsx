@@ -85,8 +85,8 @@ export default function VictoryCheckin() {
   return (
     <div className="relative max-w-[700px] mx-auto">
       {/* Warrior — right side, mid-height, clearly visible */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[320px] h-[500px] pointer-events-none hidden lg:block">
-        <WarriorVisual state={warriorState} height="h-full" opacity={0.65} scale={0.95} />
+      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[360px] h-[540px] pointer-events-none hidden lg:block">
+        <WarriorVisual state={warriorState} height="h-full" opacity={0.9} brightness={1.1} scale={1} />
       </div>
 
       <div className="space-y-12 pb-12">

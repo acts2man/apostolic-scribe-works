@@ -68,7 +68,7 @@ export default function VictoryDashboard() {
 
         {/* Right: Warrior — full body, vertically centered, clearly visible */}
         <div className="hidden lg:flex items-center justify-center">
-          <WarriorVisual state={warriorState} height="h-[420px]" opacity={0.7} />
+          <WarriorVisual state={warriorState} height="h-[460px]" opacity={0.95} brightness={1.15} scale={1.05} />
         </div>
       </div>
 
