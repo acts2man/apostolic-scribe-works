@@ -90,7 +90,7 @@ export default function SermonBuilder() {
   const [primaryBurden, setPrimaryBurden] = useState("");
   const [emotionalTone, setEmotionalTone] = useState("");
 
-  const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+  const { isGenerating, generationPhase, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
   const { canGenerate, plan, isProOrAbove, isMinisterPlus } = useSubscription();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
@@ -366,7 +366,7 @@ export default function SermonBuilder() {
                 </div>
                 <div className="text-center">
                   <p className="font-display text-lg font-semibold text-foreground">Preparing your message…</p>
-                  <p className="text-sm text-muted-foreground mt-1">Studying scripture, structuring points, crafting language</p>
+                  <p className="text-sm text-muted-foreground mt-1">{generationPhase || "Studying scripture, structuring points, crafting language"}</p>
                 </div>
               </div>
             )}

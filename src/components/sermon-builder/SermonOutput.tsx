@@ -1,10 +1,10 @@
 import { useState, useRef, useCallback } from "react";
-import { Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor, RefreshCw } from "lucide-react";
+import { Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor, RefreshCw, BarChart3, Check, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
-import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import type { GeneratedSermon, VoiceMatchData } from "@/hooks/useSermonGeneration";
 import { useSermons } from "@/hooks/useSermons";
 import { useAuth } from "@/contexts/AuthContext";
 import SermonStatusBadge from "./SermonStatusBadge";
@@ -204,6 +204,9 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
           </button>
         </div>
       </div>
+
+      {/* Voice Match Panel */}
+      {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
       {viewMode === "outline" ? (
         isNewStructure ? <NewOutlineView sermon={localSermon} /> : <LegacyOutlineView sermon={localSermon} />
@@ -439,6 +442,139 @@ function ApostolicInsightSection({ insight }: { insight: GeneratedSermon["aposto
         </CollapsibleContent>
       </div>
     </Collapsible>
+  );
+}
+
+/* Voice Match Panel */
+function VoiceMatchPanel({ match }: { match: VoiceMatchData }) {
+  const [expanded, setExpanded] = useState(false);
+  const score = match.overall_score;
+  const scoreColor = score >= 70 ? "text-green-500" : score >= 50 ? "text-amber-500" : "text-red-400";
+  const scoreLabel = score >= 80 ? "Strong Match" : score >= 60 ? "Good Match" : score >= 40 ? "Moderate Match" : "Weak Match";
+
+  return (
+    <div className="glass-card border-l-4 border-l-accent overflow-hidden">
+      <button
+        onClick={() => setExpanded(prev => !prev)}
+        className="w-full flex items-center justify-between px-5 py-4 hover:bg-muted/30 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <BarChart3 className="h-5 w-5 text-accent" />
+          <div className="text-left">
+            <p className="text-sm font-semibold text-foreground">Voice Match Analysis</p>
+            <p className="text-xs text-muted-foreground">{match.passes_run} refinement passes · Profile: {match.profile_stage?.replace(/_/g, " ")} ({match.profile_confidence}%)</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className={`text-2xl font-bold ${scoreColor}`}>{score}%</p>
+            <p className={`text-[10px] ${scoreColor}`}>{scoreLabel}</p>
+          </div>
+          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${expanded ? "rotate-180" : ""}`} />
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="px-5 pb-5 space-y-4 border-t border-border/30 pt-4">
+          {/* Score Breakdown */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {[
+              { label: "Voice Match", value: match.voice_match },
+              { label: "Spoken Quality", value: match.spoken_quality },
+              { label: "Pacing & Waves", value: match.pacing },
+              { label: "Authenticity", value: match.authenticity },
+            ].map(({ label, value }) => (
+              <div key={label} className="text-center bg-muted/20 rounded-lg p-3">
+                <p className="text-xs text-muted-foreground mb-1">{label}</p>
+                <p className={`text-xl font-bold ${(value || 0) >= 70 ? "text-green-500" : (value || 0) >= 50 ? "text-amber-500" : "text-red-400"}`}>{value || "?"}%</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Traits Applied */}
+          {match.traits_applied?.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Traits Successfully Applied</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {match.traits_applied.map((t, i) => (
+                  <span key={i} className="text-xs bg-green-500/10 text-green-500 px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <Check className="h-3 w-3" /> {t}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Theological Burdens */}
+          {match.theological_burdens_used?.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Theological Emphasis Used</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {match.theological_burdens_used.map((b, i) => (
+                  <span key={i} className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{b}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Strengths */}
+          {match.strengths?.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-green-500 uppercase tracking-wider mb-2">Strengths</h4>
+              <ul className="space-y-1">
+                {match.strengths.map((s, i) => (
+                  <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                    <Check className="h-3 w-3 text-green-500 mt-0.5 shrink-0" /> {s}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Weaknesses */}
+          {match.weaknesses?.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-2">Areas for Improvement</h4>
+              <ul className="space-y-1">
+                {match.weaknesses.map((w, i) => (
+                  <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                    <AlertTriangle className="h-3 w-3 text-amber-500 mt-0.5 shrink-0" /> {w}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Non-native phrases found */}
+          {match.non_native_found?.length > 0 && (
+            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+              <h4 className="text-xs font-semibold text-destructive uppercase tracking-wider mb-2">Phrases Flagged as Non-Native</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {match.non_native_found.map((p, i) => (
+                  <span key={i} className="text-xs bg-destructive/10 text-destructive px-2.5 py-1 rounded-full line-through">"{p}"</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Traits Missing */}
+          {match.traits_missing?.length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Traits Not Yet Applied (need more data)</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {match.traits_missing.map((t, i) => (
+                  <span key={i} className="text-xs bg-muted/30 text-muted-foreground px-2.5 py-1 rounded-full">{t}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className="text-[10px] text-muted-foreground text-center pt-2 border-t border-border/30">
+            {match.verified_phrases_available} verified phrases available · {match.passes_run} generation passes · Profile: {match.profile_confidence}% confidence
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 

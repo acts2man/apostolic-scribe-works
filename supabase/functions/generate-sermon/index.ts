@@ -7,8 +7,71 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-function buildVoiceBlock(vp: any): string {
-  if (!vp) return "";
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-3-flash-preview"): Promise<string> {
+  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("AI error:", response.status, t);
+    if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings → Workspace → Usage");
+    throw new Error("Failed to get AI response");
+  }
+
+  const result = await response.json();
+  let text = result.choices?.[0]?.message?.content || "";
+  text = text.trim();
+  if (text.startsWith("```")) {
+    text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  }
+  return text;
+}
+
+function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-3-flash-preview"): Promise<Response> {
+  return fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      stream: true,
+    }),
+  });
+}
+
+// ═══════════════════════════════════════════
+// VOICE PROFILE HELPERS
+// ═══════════════════════════════════════════
+
+interface VoiceData {
+  profile: any;
+  kbEntries: any[];
+  kbContext: string;
+  voiceBlock: string;
+  traitsUsed: any;
+}
+
+function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
+  if (!vp) return { block: "", traitsUsed: {} };
 
   const ci = vp.core_identity || {};
   const tp = vp.tone_profile || {};
@@ -24,55 +87,73 @@ function buildVoiceBlock(vp: any): string {
   const audiencePatterns = pb.audience_address_patterns || [];
   const avoidPhrases = pb.likely_not_authentic || [];
 
-  return `
+  const traitsUsed = {
+    confidence: vp.overall_confidence,
+    confidence_stage: vp.confidence_stage,
+    preaching_mode: ci.primary_preaching_mode || "unknown",
+    architecture: ci.dominant_architecture || "unknown",
+    audience_relationship: ci.audience_relationship || "unknown",
+    vocabulary: ci.vocabulary_level || "unknown",
+    tone: {
+      warmth: tp.warmth, urgency: tp.urgency, tenderness: tp.tenderness,
+      directness: tp.directness, confrontation: tp.confrontation,
+      style: tp.invitational_vs_accusatory, delivery: tp.conversational_vs_declarative,
+    },
+    cadence: {
+      sentence_length: cp.sentence_length, wave_pattern: cp.wave_pattern,
+      buildup_pacing: cp.buildup_pacing,
+    },
+    verified_phrases: verifiedPhrases.map((p: any) => p.phrase),
+    emerging_phrases: emergingPhrases.map((p: any) => p.phrase),
+    theological_burdens: tm.primary_burdens?.filter((b: any) => b.centrality === "primary").map((b: any) => b.theme) || [],
+    altar_call_style: ac.invitational_vs_confrontational || "balanced",
+    application_style: ap.style || "unknown",
+    phrases_avoided: avoidPhrases,
+  };
+
+  const block = `
 ═══════════════════════════════════════════
-THIS PREACHER'S VOICE PROFILE (${vp.total_uploads_analyzed} sermons analyzed, ${vp.total_words_analyzed} words, confidence: ${vp.confidence_stage?.replace(/_/g, " ")})
+THIS PREACHER'S VOICE DNA (${vp.total_uploads_analyzed} sermons, ${vp.total_words_analyzed} words, confidence: ${vp.confidence_stage?.replace(/_/g, " ")})
 ═══════════════════════════════════════════
 
-CORE IDENTITY: ${ci.primary_preaching_mode || "unknown"} preacher. Architecture: ${ci.dominant_architecture || "unknown"}. Speaks ${ci.audience_relationship || "among"} the audience. Vocabulary: ${ci.vocabulary_level || "mixed"}.
+CORE: ${ci.primary_preaching_mode || "unknown"} preacher. Architecture: ${ci.dominant_architecture || "unknown"}. Speaks ${ci.audience_relationship || "among"} the audience. Vocabulary: ${ci.vocabulary_level || "mixed"}.
 
 STRUCTURE: Opens with ${sp.opening_patterns?.[0]?.pattern || "scripture"}. Develops ${sp.development_style || "progressively"}. Closes with ${sp.closing_patterns?.[0]?.pattern || "invitation"}.
-${sp.climax_behavior ? `Climax style: ${sp.climax_behavior}` : ""}
+${sp.climax_behavior ? `Climax: ${sp.climax_behavior}` : ""}
 ${sp.scripture_placement ? `Scripture placement: ${sp.scripture_placement}` : ""}
 
 TONE: Warmth ${tp.warmth || "?"}/10, Urgency ${tp.urgency || "?"}/10, Tenderness ${tp.tenderness || "?"}/10, Directness ${tp.directness || "?"}/10, Confrontation ${tp.confrontation || "?"}/10.
 Style: ${tp.invitational_vs_accusatory || "balanced"}, ${tp.conversational_vs_declarative || "mixed"}, ${tp.relational_vs_distant || "relational"}.
-Posture: Speaks ${tp.above_audience_or_among || "among"} the congregation.
+Posture: ${tp.above_audience_or_among || "among"} the congregation.
 
-CADENCE: Sentence style: ${cp.sentence_length || "mixed"}. Wave pattern: ${cp.wave_pattern || "unknown"}. Buildup: ${cp.buildup_pacing || "unknown"}.
-${cp.declarative_moments?.length ? `Punchy moments like: ${cp.declarative_moments.slice(0, 3).map((d: string) => `"${d}"`).join(", ")}` : ""}
-${cp.reflective_moments?.length ? `Reflective moments like: ${cp.reflective_moments.slice(0, 2).map((d: string) => `"${d}"`).join(", ")}` : ""}
+CADENCE: Sentences: ${cp.sentence_length || "mixed"}. Waves: ${cp.wave_pattern || "unknown"}. Buildup: ${cp.buildup_pacing || "unknown"}.
+${cp.declarative_moments?.length ? `Punchy: ${cp.declarative_moments.slice(0, 3).map((d: string) => `"${d}"`).join(", ")}` : ""}
+${cp.reflective_moments?.length ? `Reflective: ${cp.reflective_moments.slice(0, 2).map((d: string) => `"${d}"`).join(", ")}` : ""}
 
-VERIFIED SIGNATURE PHRASES (weave these naturally):
+VERIFIED PHRASES (weave naturally):
 ${verifiedPhrases.map((p: any) => `- "${p.phrase}" (${p.occurrences}x)`).join("\n") || "None verified yet"}
 
-EMERGING PHRASES (may use if fitting):
-${emergingPhrases.map((p: any) => `- "${p.phrase}"`).join("\n") || "None yet"}
+EMERGING PHRASES (may use):
+${emergingPhrases.map((p: any) => `- "${p.phrase}"`).join("\n") || "None"}
 
-AUDIENCE ADDRESS PATTERNS: ${audiencePatterns.join("; ") || "N/A"}
+AUDIENCE ADDRESS: ${audiencePatterns.join("; ") || "N/A"}
 
-THEOLOGICAL BURDENS:
-${tm.primary_burdens?.slice(0, 5).map((b: any) => `- ${b.theme} (${b.centrality}, ${b.evidence_count} evidence${b.evidence_count !== 1 ? "s" : ""})`).join("\n") || "Not enough data"}
-${tm.doctrinal_anchors?.length ? `Doctrinal anchors: ${tm.doctrinal_anchors.join(", ")}` : ""}
+THEOLOGY:
+${tm.primary_burdens?.slice(0, 5).map((b: any) => `- ${b.theme} (${b.centrality})`).join("\n") || "Not enough data"}
+${tm.doctrinal_anchors?.length ? `Anchors: ${tm.doctrinal_anchors.join(", ")}` : ""}
 
-APPLICATION STYLE: ${ap.style || "unknown"} via ${ap.delivery_method || "mixed"}. Pronoun: ${ap.pronoun_tendency || "mixed"}. Listener feels: ${ap.listener_experience || "mixed"}.
+APPLICATION: ${ap.style || "unknown"} via ${ap.delivery_method || "mixed"}. Pronoun: ${ap.pronoun_tendency || "mixed"}.
 
-ALTAR CALL: ${ac.has_altar_content ? `Style: ${ac.invitational_vs_confrontational || "balanced"}. Draw method: ${ac.draw_method || "mixed"}. ${ac.burden_revisited ? "Revisits burden." : ""} ${ac.categories_identified ? "Identifies listener groups." : ""}` : "No altar call data — use default invitational approach."}
+ALTAR CALL: ${ac.has_altar_content ? `${ac.invitational_vs_confrontational || "balanced"}. Draw: ${ac.draw_method || "mixed"}. ${ac.burden_revisited ? "Revisits burden." : ""} ${ac.categories_identified ? "Identifies listener groups." : ""}` : "No altar data — use invitational approach."}
 
-PHRASES TO AVOID (not authentic to this voice): ${avoidPhrases.join(", ") || "generic AI language, seminary-speak"}
+DO NOT USE: ${avoidPhrases.join(", ") || "generic AI language, seminary-speak, In conclusion, Let us consider, Furthermore, Indeed, Beloved, It is imperative"}`;
 
-CRITICAL VOICE RULES:
-- Sound like a TRANSCRIPTION of this preacher, not like AI writing about preaching
-- Use THEIR sentence structures, THEIR rhythm, THEIR way of addressing people
-- Match their emotional escalation pattern exactly
-- If they repeat for emphasis, repeat. If they use fragments, use fragments.
-- NEVER use: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "Beloved" (unless they say it)`;
+  return { block, traitsUsed };
 }
 
 function buildKBContext(entries: any[], topic?: string, scripture?: string): string {
   if (!entries || entries.length === 0) return "";
 
-  // Score relevance of each entry
   const scored = entries.map(e => {
     let score = 0;
     const content = (e.content || "").toLowerCase();
@@ -97,319 +178,465 @@ function buildKBContext(entries: any[], topic?: string, scripture?: string): str
     return { ...e, relevance: score };
   });
 
-  // Sort by relevance, take top matches
   scored.sort((a, b) => b.relevance - a.relevance);
   const relevant = scored.filter(e => e.relevance > 0).slice(0, 5);
-  
-  // If no direct matches, take most recent entries as general context
   const general = relevant.length < 2 ? scored.slice(0, 3) : [];
   const selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 5);
 
   if (selected.length === 0) return "";
 
   let block = `\n═══════════════════════════════════════════
-REFERENCE MATERIAL FROM PREACHER'S KNOWLEDGE BASE
-═══════════════════════════════════════════
-The following are excerpts from this preacher's own sermons and content. Use them as reference for voice, structure, theology, and approach — but do NOT copy them verbatim. Draw from the patterns, not the words.\n\n`;
+PREACHER'S OWN SERMONS (reference for voice, rhythm, theology)
+═══════════════════════════════════════════\n\n`;
 
   for (const entry of selected) {
     const snippet = entry.content?.slice(0, 3000) || "";
-    block += `--- "${entry.title}" ${entry.tone ? `(tone: ${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""} ${entry.relevance > 0 ? `[relevance: ${entry.relevance}]` : ""}\n${snippet}\n\n`;
+    block += `--- "${entry.title}" ${entry.tone ? `(${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}\n\n`;
   }
-
-  block += `Total reference entries available: ${entries.length}. Showing ${selected.length} most relevant.\n`;
   return block;
 }
+
+async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { headers: { authorization: authHeader } },
+  });
+
+  const [kbResult, vpResult] = await Promise.all([
+    supabase.from("knowledge_base_entries")
+      .select("id, title, content, tags, scripture_refs, tone, date_preached")
+      .order("created_at", { ascending: false }).limit(50),
+    supabase.from("voice_profiles").select("*").maybeSingle(),
+  ]);
+
+  const kbEntries = kbResult.data || [];
+  const vp = vpResult.data;
+
+  if (!vp || vp.overall_confidence < 10) {
+    const kbContext = buildKBContext(kbEntries, topic, scripture);
+    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {} };
+  }
+
+  const { block, traitsUsed } = buildVoiceBlock(vp);
+  const kbContext = buildKBContext(kbEntries, topic, scripture);
+
+  return { profile: vp, kbEntries, kbContext, voiceBlock: block, traitsUsed };
+}
+
+// ═══════════════════════════════════════════
+// MULTI-PASS GENERATION ENGINE
+// ═══════════════════════════════════════════
+
+const ARCHITECTURE_PROMPT = `You generate sermon outlines following this exact 12-section architecture:
+
+1. SCRIPTURE TEXT — Main text, read with weight. Scripture sets the atmosphere.
+2. TITLE — Short, direct, weighty, memorable. Identity/pursuit/revelation-driven.
+3. OPENING CONNECTION — Emotional/human connection before revelation. Pastoral, warm, invitational. Never accusatory.
+4. CONTEXT / STORY WORLD — Enter the world of the text. Setting, people, emotions, conflict, spiritual meaning. Patient, immersive, story-first.
+5. TENSION — The inner problem. What they know vs what they feel. What God said vs what life looks like.
+6. REVELATION 1 — First major insight. Unfold progressively, not dumped.
+7. REVELATION 2 — Deepen meaning. Connect to God's nature/eternal purpose.
+8. REVELATION 3 — Bring into listener's life NOW.
+9. ANCHOR STATEMENT — One unforgettable crystallizing line.
+10. APPLICATION — Translate revelation into present life. Relational, perceptive, not generic.
+11. PROPHETIC BUILD — Increase urgency with repeated key truth. Build intensity in waves. Keep tenderness.
+12. ALTAR CALL — Invitational, not condemnation. Revisit burden, speak to heart, invite response.
+
+MOVEMENT AWARENESS — Critical Rules:
+- Do NOT start too strong. Begin calm, earn intensity.
+- Build CONTEXT before REVELATION. People need to understand the world before they see the meaning.
+- Build TENSION before SOLVING. Don't reveal too early.
+- REVELATION must feel DISCOVERED, not announced or explained.
+- Each revelation should go DEEPER, not just wider.
+- Application must feel LIVED-IN, not academic.
+- Build in WAVES: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar.
+- No early climax. No premature conclusions. No rushing.
+
+DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
+
+async function multiPassGenerate(
+  apiKey: string,
+  params: any,
+  voiceData: VoiceData,
+): Promise<{ sermon: any; voiceMatch: any }> {
+  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
+  const { voiceBlock, kbContext, traitsUsed, profile } = voiceData;
+
+  console.log("PASS 1: Structure Draft...");
+
+  // ═══════ PASS 1: Structure Draft ═══════
+  const pass1System = `You are a sermon structure architect. ${ARCHITECTURE_PROMPT}
+${kbContext}
+
+Return ONLY valid JSON (no markdown, no explanation):
+{
+  "scriptureText": "Full main scripture text in KJV with reference",
+  "supportingScripture": "Optional supporting text or null",
+  "title": "Short, weighty title",
+  "titleAlternatives": ["alt 1", "alt 2"],
+  "openingConnection": "2-3 paragraphs",
+  "context": "2-4 paragraphs",
+  "tension": "1-2 paragraphs",
+  "revelation1": {"heading": "...", "content": "2-3 paragraphs"},
+  "revelation2": {"heading": "...", "content": "2-3 paragraphs"},
+  "revelation3": {"heading": "...", "content": "2-3 paragraphs"},
+  "anchorStatement": "One line",
+  "anchorSupports": ["support 1", "support 2", "support 3"],
+  "application": "2-3 paragraphs",
+  "propheticBuild": "2-3 paragraphs",
+  "altarCall": "2-3 paragraphs",
+  "apostolicInsight": {
+    "doctrinalConnections": ["..."],
+    "emphasisPoints": ["..."],
+    "preachingDirection": "..."
+  }
+}`;
+
+  let pass1User = "";
+  if (action === "generate") {
+    pass1User = `Generate a sermon structure:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+- Context: ${context || "None"}
+- Audience: ${audience || "General"}
+- Tone: ${tone || messageType || "Teaching"}
+- Goal: ${goal || primaryBurden || "Build Faith"}
+${messageType ? `- Setting: ${messageType}` : ""}
+${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
+${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
+
+Follow the 12-section architecture. Build gradually. Do not rush revelation.
+Return ONLY valid JSON.`;
+  } else {
+    pass1User = `Generate a sermon from this idea: "${prompt}"
+Follow the 12-section architecture. Return ONLY valid JSON.`;
+  }
+
+  const pass1Raw = await callAI(apiKey, pass1System, pass1User);
+  let structureDraft;
+  try { structureDraft = JSON.parse(pass1Raw); }
+  catch { throw new Error("Structure generation failed — please try again"); }
+
+  console.log("PASS 1 complete. Title:", structureDraft.title);
+
+  // ═══════ PASS 2: Voice Alignment + Spoken Language Rewrite ═══════
+  console.log("PASS 2: Voice alignment + spoken rewrite...");
+
+  const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher.
+
+${voiceBlock}
+
+YOUR JOB: Take the sermon draft below and rewrite EVERY section to:
+
+VOICE ALIGNMENT:
+- Match this preacher's tone settings exactly (warmth, urgency, tenderness levels)
+- Use their verified phrases naturally woven in
+- Match their theological emphasis and doctrinal anchors
+- Match their application style (${traitsUsed.application_style || "mixed"})
+- Match their altar call approach (${traitsUsed.altar_call_style || "balanced"})
+- Use their audience address patterns
+
+SPOKEN LANGUAGE (CRITICAL):
+- This must sound like a TRANSCRIPTION of live preaching, NOT a written essay
+- Use sentence fragments when natural
+- Use spoken repetition for emphasis
+- Include thinking-out-loud moments: "Let me say it this way..." or however THEY say it
+- Include redirects: "But wait — before I go there..."
+- Use their ACTUAL sentence length pattern (${traitsUsed.cadence?.sentence_length || "mixed"})
+- Sound UNPOLISHED like real preaching — incomplete thoughts, verbal emphasis, natural rhythm
+- Would this sound natural out loud? If too formal, simplify. If too polished, rough it up.
+- Would I actually hear someone SAY this from a pulpit? If not, rewrite it.
+
+NON-NATIVE PHRASE FILTER:
+- Remove ANY phrase that sounds like AI, seminary, or generic sermon writing
+- Remove: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "As we navigate," "It's important to note," "Beloved" (unless verified)
+- Remove overly balanced/symmetrical sentences — real preaching is asymmetric
+- Remove literary transitions — use SPOKEN transitions instead
+- If a phrase isn't in their vocabulary level (${traitsUsed.vocabulary || "mixed"}), simplify or replace
+
+CADENCE & WAVE CALIBRATION:
+- Follow this wave pattern: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar
+- Does the opening start calm enough? It should EARN intensity, not start with it.
+- Is context patient enough before revelation? Add space if needed.
+- Does tension build BEFORE the answer comes? Don't solve too fast.
+- Does revelation feel DISCOVERED or just ANNOUNCED? Make it feel discovered.
+- Does the build ESCALATE in waves, not just get louder?
+- Are there reflective pauses between intensity moments?
+- Is the altar call a natural culmination, not a jarring shift?
+
+Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON, no explanation.`;
+
+  const pass2User = `Rewrite this sermon draft to match the preacher's voice exactly. Make it sound spoken, not written. Make it move in waves. Remove anything that doesn't sound like them.
+
+SERMON DRAFT:
+${JSON.stringify(structureDraft, null, 2)}`;
+
+  const pass2Raw = await callAI(apiKey, pass2System, pass2User, "openai/gpt-5");
+  let voiceAligned;
+  try { voiceAligned = JSON.parse(pass2Raw); }
+  catch {
+    console.error("Pass 2 parse failed, using structure draft");
+    voiceAligned = structureDraft;
+  }
+
+  console.log("PASS 2 complete.");
+
+  // ═══════ PASS 3: Authenticity Check + Final Polish ═══════
+  console.log("PASS 3: Authenticity check...");
+
+  const pass3System = `You are a preaching voice authenticity auditor. Your job is to evaluate a sermon and score how well it matches a specific preacher's voice.
+
+${voiceBlock}
+
+Evaluate the sermon against these criteria:
+1. VOICE MATCH: Does it sound like this specific preacher, or like a generic sermon?
+2. SPOKEN QUALITY: Does it sound like someone SPEAKING, or like someone WRITING?
+3. PACING: Does it move in waves? Does it earn intensity? Does revelation feel discovered?
+4. NON-NATIVE PHRASES: Are there any phrases this preacher would NEVER say?
+5. EMOTIONAL MOVEMENT: Does it connect before it presses? Does it invite, not accuse?
+6. CADENCE: Does sentence length/rhythm match their pattern?
+
+Return ONLY valid JSON:
+{
+  "voice_match_score": <0-100>,
+  "spoken_quality_score": <0-100>,
+  "pacing_score": <0-100>,
+  "authenticity_score": <0-100>,
+  "overall_voice_match": <0-100>,
+  "strengths": ["what was done well"],
+  "weaknesses": ["what doesn't match"],
+  "non_native_phrases_found": ["any phrases that don't match this voice"],
+  "traits_successfully_applied": ["verified traits that were used"],
+  "traits_missing": ["traits that should have been used but weren't"],
+  "needs_rewrite": <true|false>,
+  "rewrite_notes": "what specifically needs fixing, or empty if good"
+}`;
+
+  const pass3User = `Audit this sermon for voice authenticity:
+${JSON.stringify(voiceAligned, null, 2)}`;
+
+  const pass3Raw = await callAI(apiKey, pass3System, pass3User, "google/gemini-2.5-flash");
+  let authenticityResult;
+  try { authenticityResult = JSON.parse(pass3Raw); }
+  catch { authenticityResult = { overall_voice_match: 50, needs_rewrite: false, strengths: [], weaknesses: [], traits_successfully_applied: [], traits_missing: [] }; }
+
+  console.log("PASS 3 complete. Voice match:", authenticityResult.overall_voice_match);
+
+  // If authenticity is very low, do one more rewrite pass
+  let finalSermon = voiceAligned;
+  if (authenticityResult.needs_rewrite && authenticityResult.overall_voice_match < 40) {
+    console.log("PASS 3b: Rewrite triggered (score too low)...");
+    const rewriteSystem = `You are rewriting a sermon because the authenticity check found it doesn't match the preacher's voice well enough.
+
+${voiceBlock}
+
+SPECIFIC ISSUES TO FIX:
+${authenticityResult.rewrite_notes || "Make it sound more natural and spoken"}
+${authenticityResult.non_native_phrases_found?.length ? `\nREMOVE THESE PHRASES:\n${authenticityResult.non_native_phrases_found.map((p: string) => `- "${p}"`).join("\n")}` : ""}
+
+Return the FULL rewritten sermon as valid JSON with the same structure.`;
+
+    const rewriteUser = `Fix this sermon:\n${JSON.stringify(voiceAligned, null, 2)}`;
+    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, "openai/gpt-5");
+    try { finalSermon = JSON.parse(rewriteRaw); } catch { /* keep voiceAligned */ }
+    console.log("PASS 3b complete.");
+  }
+
+  // Build voice match metadata
+  const voiceMatch = {
+    overall_score: authenticityResult.overall_voice_match || 0,
+    voice_match: authenticityResult.voice_match_score || 0,
+    spoken_quality: authenticityResult.spoken_quality_score || 0,
+    pacing: authenticityResult.pacing_score || 0,
+    authenticity: authenticityResult.authenticity_score || 0,
+    strengths: authenticityResult.strengths || [],
+    weaknesses: authenticityResult.weaknesses || [],
+    non_native_found: authenticityResult.non_native_phrases_found || [],
+    traits_applied: authenticityResult.traits_successfully_applied || [],
+    traits_missing: authenticityResult.traits_missing || [],
+    passes_run: authenticityResult.needs_rewrite && authenticityResult.overall_voice_match < 40 ? 4 : 3,
+    profile_confidence: profile?.overall_confidence || 0,
+    profile_stage: profile?.confidence_stage || "unknown",
+    verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
+    theological_burdens_used: traitsUsed.theological_burdens || [],
+  };
+
+  return { sermon: finalSermon, voiceMatch };
+}
+
+// ═══════════════════════════════════════════
+// SINGLE-PASS (GENERIC / NON-VOICE) GENERATION
+// ═══════════════════════════════════════════
+
+function buildGenericPrompt(params: any, kbContext: string): { system: string; user: string } {
+  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
+
+  const system = `You are a sermon development assistant. You are a ministry tool — never refer to yourself as "AI."
+
+${ARCHITECTURE_PROMPT}
+${kbContext}
+
+Return ONLY valid JSON:
+{
+  "scriptureText": "Full KJV text with reference",
+  "supportingScripture": "Optional or null",
+  "title": "Short, weighty title",
+  "titleAlternatives": ["alt 1", "alt 2"],
+  "openingConnection": "2-3 paragraphs",
+  "context": "2-4 paragraphs",
+  "tension": "1-2 paragraphs",
+  "revelation1": {"heading": "...", "content": "2-3 paragraphs"},
+  "revelation2": {"heading": "...", "content": "2-3 paragraphs"},
+  "revelation3": {"heading": "...", "content": "2-3 paragraphs"},
+  "anchorStatement": "One line",
+  "anchorSupports": ["...", "...", "..."],
+  "application": "2-3 paragraphs",
+  "propheticBuild": "2-3 paragraphs",
+  "altarCall": "2-3 paragraphs",
+  "apostolicInsight": {"doctrinalConnections": ["..."], "emphasisPoints": ["..."], "preachingDirection": "..."}
+}`;
+
+  let user = "";
+  if (action === "generate") {
+    user = `Generate a sermon:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+- Context: ${context || "None"}
+- Audience: ${audience || "General"}
+- Tone: ${tone || messageType || "Teaching"}
+- Goal: ${goal || primaryBurden || "Build Faith"}
+${messageType ? `- Setting: ${messageType}` : ""}
+${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
+${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
+Return ONLY valid JSON.`;
+  } else {
+    user = `Generate a sermon from: "${prompt}"\nReturn ONLY valid JSON.`;
+  }
+
+  return { system, user };
+}
+
+// ═══════════════════════════════════════════
+// MAIN HANDLER
+// ═══════════════════════════════════════════
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { action, topic, scripture, context, audience, tone, goal, useVoice, voiceProfile, prompt, section, currentContent, messageType, primaryBurden, emotionalTone, biblicalMovement } = await req.json();
+    const body = await req.json();
+    const { action } = body;
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    // Get auth token to fetch user's KB entries and voice profile
     const authHeader = req.headers.get("authorization") || "";
-    let kbContext = "";
-    let voiceBlock = "";
 
-    if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-      const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        global: { headers: { authorization: authHeader } },
-      });
-
-      // Fetch KB entries and voice profile in parallel
-      const [kbResult, vpResult] = await Promise.all([
-        supabase
-          .from("knowledge_base_entries")
-          .select("id, title, content, tags, scripture_refs, tone, date_preached")
-          .order("created_at", { ascending: false })
-          .limit(50),
-        supabase
-          .from("voice_profiles")
-          .select("*")
-          .maybeSingle(),
-      ]);
-
-      if (kbResult.data && kbResult.data.length > 0) {
-        kbContext = buildKBContext(kbResult.data, topic || prompt, scripture);
-        console.log(`KB: ${kbResult.data.length} entries, context built from top matches`);
-      }
-
-      if (vpResult.data && vpResult.data.overall_confidence > 10) {
-        voiceBlock = buildVoiceBlock(vpResult.data);
-        console.log(`Voice profile loaded: ${vpResult.data.confidence_stage}, ${vpResult.data.overall_confidence}%`);
-      }
-    }
-
-    let systemPrompt = "";
-    let userPrompt = "";
-
+    // ═══════ GENERATE / QUICK-GENERATE ═══════
     if (action === "generate" || action === "quick-generate") {
-      systemPrompt = `You are a sermon development assistant built around Troy Johnson's preaching framework. You generate sermon outlines that follow his exact architecture, rhythm, and spiritual flow.
+      let voiceData: VoiceData | null = null;
 
-CRITICAL: You are a ministry tool — a system that assists preachers. Never refer to yourself as "AI." Frame everything as helping the minister develop their message.
-
-═══════════════════════════════════════════
-TROY JOHNSON PREACHING ARCHITECTURE
-═══════════════════════════════════════════
-
-Every sermon follows this exact 12-section sequence:
-
-1. SCRIPTURE TEXT — Establish authority first. Always begin with the main text read with weight and gravity. Scripture sets the atmosphere. No jokes, stories, or commentary before the text.
-
-2. TITLE — Short, direct, weighty, memorable. Usually identity-driven, pursuit-driven, or revelation-centered. Examples: "To Win Christ", "You Were Born for This", "From Weeping to Winning", "The Necessity of Faith in God"
-
-3. OPENING CONNECTION — Create emotional and human connection before heavy revelation. Pastoral, warm, invitational. Never accusatory or performative. Connect to present life, a burden in the room, or a shared human experience.
-
-4. CONTEXT / STORY WORLD — Help people enter the world of the text emotionally and visually. Build the setting, the people, the emotions, the conflict, the spiritual meaning underneath. Do not rush into points. Be patient, immersive, visual, story-first.
-
-5. TENSION — Identify the inner problem, not just the external story. Go into fear, confusion, discouragement, distraction, false perspective, spiritual forgetting.
-
-6. REVELATION MOVEMENT 1 — First major insight from the text. Unfold revelation progressively — explain what happened, explain what it means. Do not dump points.
-
-7. REVELATION MOVEMENT 2 — Deepen the meaning. Connect to God's nature or eternal purpose.
-
-8. REVELATION MOVEMENT 3 — Bring it into the listener's life now. Connect the revelation to present-day reality.
-
-9. ANCHOR STATEMENT — One unforgettable line that crystallizes the entire burden. Simple, repeatable, spiritually heavy, emotionally clear.
-
-10. DEEP APPLICATION — Translate revelation into present life without sounding generic. Relational, direct but not harsh, emotionally perceptive.
-
-11. PROPHETIC BUILD — Increase urgency with stronger declarations and repeated key truth. Build emotional intensity in waves. Do NOT lose tenderness.
-
-12. ALTAR CALL — Invitational, not condemnation. Revisit the burden, speak to the heart, identify who this is for, reveal what God is doing now, invite response.
-
-═══════════════════════════════════════════
-EMOTIONAL RHYTHM ENGINE (WAVE PATTERN)
-═══════════════════════════════════════════
-
-Sermons move in waves, not flat paragraphs:
-Wave 1: Calm explanation (scripture, setting, context)
-Wave 2: Emotional connection (what they felt, what we feel)
-Wave 3: Revelation (what God is showing, what the text really means)
-Wave 4: Weight (repetition, slower lines, more gravity)
-Wave 5: Lift (stronger phrases, rising urgency, spiritual momentum)
-Wave 6: Invitation (altar, response, pursuit, surrender)
-
-═══════════════════════════════════════════
-TONE FILTER
-═══════════════════════════════════════════
-
-Must sound: pastoral, revelation-driven, spiritually sensitive, emotionally aware, connected, earnest, weighty, invitational.
-Must NOT sound: accusatory, harsh, generic preacher voice, cliché-heavy, point-dump oriented, detached, robotic, overhyped too early.
-
-═══════════════════════════════════════════
-DOCTRINAL FOUNDATION
-═══════════════════════════════════════════
-
-Apostolic/Oneness Pentecostal:
-- One God (Deuteronomy 6:4), Jesus as full manifestation (Colossians 2:9)
-- Salvation through Acts 2:38 (repentance, baptism in Jesus' name, Holy Ghost with tongues)
-- Holiness and transformation are non-negotiable
-${voiceBlock}
-${kbContext}
-═══════════════════════════════════════════
-QUALITY CHECK — Before finalizing, verify:
-═══════════════════════════════════════════
-- Starts with scripture?
-- Sounds like a person, not a preacher template?
-- Builds context before revelation?
-- Avoids accusatory language?
-- Contains one clear anchor statement?
-- Moves in waves?
-- Feels pastoral?
-- Feels like it is reaching for people?
-- Ends with invitation rather than scolding?
-${voiceBlock ? "- Matches the preacher's verified voice patterns?" : ""}
-${kbContext ? "- Draws from the preacher's own theological emphasis and approach?" : ""}
-
-Return ONLY valid JSON with this exact structure:
-{
-  "scriptureText": "Full main scripture text in KJV with reference",
-  "supportingScripture": "Optional supporting text with reference or null",
-  "title": "Short, weighty, memorable title",
-  "titleAlternatives": ["alt title 1", "alt title 2"],
-  "openingConnection": "2-3 paragraphs — pastoral, warm, invitational opening",
-  "context": "2-4 paragraphs — vivid story world building",
-  "tension": "1-2 paragraphs — the deep internal spiritual struggle",
-  "revelation1": {
-    "heading": "Short heading for first revelation movement",
-    "content": "2-3 paragraphs — first major insight"
-  },
-  "revelation2": {
-    "heading": "Short heading for deeper meaning",
-    "content": "2-3 paragraphs — deeper meaning"
-  },
-  "revelation3": {
-    "heading": "Short heading for present-day connection",
-    "content": "2-3 paragraphs — bring it into today"
-  },
-  "anchorStatement": "One unforgettable line — the central burden",
-  "anchorSupports": ["Supporting statement 1", "Supporting statement 2", "Supporting statement 3"],
-  "application": "2-3 paragraphs — emotional, spiritual, practical application",
-  "propheticBuild": "2-3 paragraphs — increase urgency, stronger declarations",
-  "altarCall": "2-3 paragraphs — invitational, spiritually weighty, emotionally honest",
-  "apostolicInsight": {
-    "doctrinalConnections": ["Specific Apostolic/Oneness connections"],
-    "emphasisPoints": ["Key Apostolic emphasis for this message"],
-    "preachingDirection": "Suggested direction"
-  }
-}`;
-
-      if (action === "generate") {
-        userPrompt = `Generate a structured sermon using the Troy Johnson Preaching Architecture with these parameters:
-- Topic: ${topic || "Not specified"}
-- Scripture: ${scripture || "Not specified"}
-- Additional context: ${context || "None"}
-- Audience: ${audience || "General"}
-- Tone: ${tone || "Teaching"}
-- Message Goal: ${goal || "Build Faith"}
-${messageType ? `- Message Type: ${messageType}` : ""}
-${primaryBurden ? `- Primary Burden: ${primaryBurden}` : ""}
-${emotionalTone ? `- Emotional Tone: ${emotionalTone}` : ""}
-${biblicalMovement ? `- Biblical Movement: ${biblicalMovement}` : ""}
-
-Follow the 12-section architecture exactly. Write in waves, not flat paragraphs. Build gradually. Make it sound pastoral, revelation-driven, and alive — not like a template.
-${voiceBlock ? "\nCRITICAL: Match this preacher's voice profile exactly. Sound like THEM, not like a generic sermon generator." : ""}
-${kbContext ? "\nDraw from the reference material provided — match their theological emphasis, their approach, their way of handling scripture." : ""}
-
-Return ONLY valid JSON, no markdown formatting.`;
-      } else {
-        userPrompt = `Generate a full structured sermon from this idea: "${prompt}"
-
-Follow the Troy Johnson Preaching Architecture (12 sections). Make it feel like a real Apostolic preacher would deliver it. Natural cadence, spiritual fire, doctrinal clarity.
-${voiceBlock ? "\nCRITICAL: Match this preacher's voice profile exactly. Sound like THEM." : ""}
-${kbContext ? "\nDraw from their reference material for theological emphasis and approach." : ""}
-
-Return ONLY valid JSON, no markdown.`;
+      if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, body.topic || body.prompt, body.scripture);
       }
 
+      const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
+
+      if (hasVoiceProfile) {
+        // ═══════ MULTI-PASS VOICE-TRUE GENERATION ═══════
+        console.log("Starting multi-pass voice-true generation...");
+        const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
+
+        return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } else {
+        // ═══════ SINGLE-PASS STREAMING (generic mode) ═══════
+        console.log("Single-pass streaming generation (no voice profile)...");
+        const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "");
+        const response = await callAIStream(LOVABLE_API_KEY, system, user);
+
+        if (!response.ok) {
+          if (response.status === 429) return new Response(JSON.stringify({ error: "Please wait a moment and try again." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          if (response.status === 402) return new Response(JSON.stringify({ error: "Usage limit reached." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+          throw new Error("Generation failed");
+        }
+
+        return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+      }
+
+    // ═══════ ENHANCE ═══════
     } else if (action === "enhance") {
-      systemPrompt = `You are a sermon refinement assistant for Apostolic/Pentecostal ministers. You take existing sermon content and make it more powerful, more natural, and more ministry-ready.
-
-Never refer to yourself as AI. You are a ministry tool.
-
-When enhancing, maintain the preacher's voice and intent. Don't rewrite from scratch — strengthen what's already there. Keep the Apostolic doctrinal foundation intact.
-
-Follow Troy Johnson's tone filter: pastoral, revelation-driven, spiritually sensitive, emotionally aware. Never accusatory, harsh, or generic.
-${voiceBlock ? `\n${voiceBlock}\n\nCRITICAL: When enhancing, match this preacher's verified voice patterns. Use their phrases, their rhythm, their way of building intensity.` : ""}
-
-Return ONLY the enhanced text. No JSON wrapping, no markdown code blocks, no explanations. Return plain text only — no HTML tags.`;
+      let voiceBlock = "";
+      if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY);
+        voiceBlock = voiceData?.voiceBlock || "";
+      }
 
       const enhanceMap: Record<string, string> = {
-        "revelatory": `Make this more revelatory and spiritually penetrating. Add deeper insight, prophetic declaration, and fresh manna moments. Keep it grounded in scripture.`,
-        "transitions": `Strengthen the transitions and flow. Use natural bridging phrases a preacher would say. Create momentum between ideas.`,
-        "depth": `Add theological and scriptural depth. Layer in cross-references, word studies, and broader Apostolic theological themes.`,
-        "clarity": `Simplify for maximum clarity. Cut unnecessary words, replace academic language with everyday words. Keep the spiritual power.`,
-        "evangelistic": `Make this more evangelistic. Strengthen the gospel presentation, add urgency and invitation language. Make Acts 2:38 salvation clear.`,
-        "expand": `Expand on this idea with additional explanation, examples, and spiritual insight. Add 2-3 more sentences that develop the thought further.`,
-        "illustration": `Write a vivid, relatable illustration that connects to this content. Tell a brief story the congregation can see and feel. 2-3 sentences.`,
-        "scripture": `Add 1-2 supporting scripture references with brief explanation that reinforce this content. Format: "Scripture reference — brief connection."`,
-        "transition": `Write a natural spoken transition that bridges from this content to the next idea. Use a preacher's voice style.`,
-        "waves": `Rewrite this section following the wave pattern: calm explanation → emotional connection → revelation → weight → lift. Build intensity gradually.`,
-        "anchor": `Strengthen the anchor statement. Make it shorter, more memorable, more repeatable. It should crystallize the entire burden in one unforgettable line.`,
+        "revelatory": "Make this more revelatory and penetrating. Add deeper insight, prophetic declaration.",
+        "transitions": "Strengthen transitions. Use natural SPOKEN bridging phrases.",
+        "depth": "Add theological depth. Cross-references, word studies, Apostolic themes.",
+        "clarity": "Simplify for clarity. Cut unnecessary words. Keep spiritual power.",
+        "evangelistic": "Make more evangelistic. Strengthen gospel, add urgency. Acts 2:38 clear.",
+        "expand": "Expand with additional explanation and spiritual insight. 2-3 more sentences.",
+        "illustration": "Write a vivid, relatable illustration. Brief story they can see and feel.",
+        "scripture": "Add 1-2 supporting scriptures with brief explanation.",
+        "transition": "Write a natural SPOKEN transition to bridge ideas.",
+        "waves": "Rewrite following wave pattern: calm→connection→revelation→weight→lift.",
+        "anchor": "Strengthen anchor statement. Shorter, more memorable, more repeatable.",
       };
 
-      userPrompt = `${enhanceMap[section] || "Enhance this content to be more powerful and ministry-ready."}\n\nOriginal content:\n${currentContent}`;
+      const systemPrompt = `You are a sermon refinement assistant. Never refer to yourself as AI.
+Maintain the preacher's voice. Don't rewrite from scratch — strengthen what's there.
+${voiceBlock ? `\n${voiceBlock}\nMatch this preacher's voice patterns when enhancing.` : ""}
+Return ONLY the enhanced text. No JSON, no markdown, no explanation. Plain text only.`;
 
+      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+        `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`);
+
+      if (!response.ok) throw new Error("Enhancement failed");
+      return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+
+    // ═══════ APOSTOLIC INSIGHT ═══════
     } else if (action === "apostolic-insight") {
-      systemPrompt = `You are a doctrinal study assistant for Apostolic/Pentecostal ministers. You provide Apostolic interpretation, doctrinal themes, supporting scriptures, and preaching angles. Never refer to yourself as AI. You are a ministry study system.
+      let kbContext = "";
+      if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, body.prompt);
+        kbContext = voiceData?.kbContext || "";
+      }
 
-Ground everything in Oneness Pentecostal theology: one God (Deuteronomy 6:4), Jesus as the full manifestation of God (Colossians 2:9), salvation through Acts 2:38, holiness, and Spirit-filled living.
-${kbContext ? `\nReference the preacher's own theological emphasis when providing insight.` : ""}
+      const systemPrompt = `You are a doctrinal study assistant for Apostolic ministers. Never refer to yourself as AI.
+Ground in Oneness Pentecostal theology: One God (Deut 6:4), Jesus as full manifestation (Col 2:9), Acts 2:38 salvation.
+${kbContext ? "\nReference the preacher's theological emphasis." : ""}
+Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
 
-Return valid JSON with this structure:
-{
-  "topic": "...",
-  "apostolicInterpretation": "...",
-  "doctrinalThemes": ["Oneness", "Salvation (Acts 2:38)", ...],
-  "supportingScriptures": [{"reference": "...", "connection": "..."}],
-  "preachingAngles": ["..."],
-  "relatedResources": ["..."]
-}`;
+      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+        `Apostolic insight for: "${body.prompt}"\nReturn ONLY valid JSON.`);
+      if (!response.ok) throw new Error("Insight generation failed");
+      return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
 
-      userPrompt = `Provide Apostolic doctrinal insight for: "${prompt}"
-
-Return ONLY valid JSON, no markdown.`;
-
+    // ═══════ GENERATE TOPICS ═══════
     } else if (action === "generate-topics") {
-      systemPrompt = `You are a sermon topic generator for Apostolic/Pentecostal ministers. Generate sermon ideas that are fresh, compelling, and preachable — not generic or recycled. Never refer to yourself as AI.
+      let voiceBlock = "";
+      if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY);
+        voiceBlock = voiceData?.voiceBlock ? "\nMatch this preacher's theological burdens." : "";
+      }
 
-Titles should follow the Troy Johnson style: short, direct, weighty, identity-driven, pursuit-driven, or revelation-centered.
-${voiceBlock ? `\nMatch this preacher's theological burdens and emphasis when generating topics.` : ""}
+      const systemPrompt = `You are a sermon topic generator for Apostolic ministers. Never refer to yourself as AI.
+Titles: short, direct, weighty, identity/pursuit/revelation-driven.${voiceBlock}
+Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
-Return this format:
-[
-  {"title": "...", "direction": "...", "scripture": "..."},
-  ...
-]`;
+      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+        `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`);
+      if (!response.ok) throw new Error("Topic generation failed");
+      return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
 
-      userPrompt = `Generate 7 sermon topic ideas related to: "${prompt}"
-
-Each should have a compelling, memorable title (Troy Johnson style — short, weighty, spiritually directional), a brief direction/angle that captures the fire of the message, and a suggested anchor scripture. Return ONLY valid JSON array.`;
+    } else {
+      return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        stream: true,
-      }),
-    });
-
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "The system is processing many requests. Please wait a moment and try again." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Usage limit reached. Please add credits in Settings → Workspace → Usage." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      const t = await response.text();
-      console.error("Gateway error:", response.status, t);
-      return new Response(JSON.stringify({ error: "Failed to generate sermon content." }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    return new Response(response.body, {
-      headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
-    });
   } catch (e) {
     console.error("Error:", e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
