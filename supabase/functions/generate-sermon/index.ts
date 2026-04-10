@@ -392,11 +392,16 @@ ${messageType ? `- Setting: ${messageType}` : ""}
 ${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
 ${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
 
-Follow the 12-section architecture. Build gradually. Do not rush revelation.
+CONTEXT LOCK (RULE 5): First classify this message as ONE of: teaching, evangelistic, pastoral, revival, or youth.
+Lock the tone and structure to that type. Do NOT blend doctrinal teaching tone with evangelistic altar tone or narrative preaching style within the same opening section unless explicitly intended.
+
+Follow the 12-section architecture. Build gradually. Do not rush revelation. Follow ALL sequencing intelligence rules — no phrase stacking, one thought at a time, build before burst.
 Return ONLY valid JSON.`;
   } else {
     pass1User = `Generate a sermon from this idea: "${prompt}"
-Follow the 12-section architecture. Return ONLY valid JSON.`;
+
+CONTEXT LOCK: Classify this message type (teaching/evangelistic/pastoral/revival/youth) and lock tone accordingly.
+Follow the 12-section architecture. Follow ALL sequencing intelligence rules. Return ONLY valid JSON.`;
   }
 
   const pass1Raw = await callAI(apiKey, pass1System, pass1User);
