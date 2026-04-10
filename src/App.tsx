@@ -31,6 +31,7 @@ import PatternInsights from "./pages/PatternInsights";
 import VictoryPathways from "./pages/VictoryPathways";
 import IdentityBuilder from "./pages/IdentityBuilder";
 import BreakthroughTimeline from "./pages/BreakthroughTimeline";
+import VictoryKnowledgeBase from "./pages/VictoryKnowledgeBase";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -70,6 +71,7 @@ const App = () => (
               <Route path="/victory/pathways" element={<VictoryPathways />} />
               <Route path="/victory/identity" element={<IdentityBuilder />} />
               <Route path="/victory/timeline" element={<BreakthroughTimeline />} />
+              <Route path="/victory/knowledge" element={<VictoryKnowledgeBase />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

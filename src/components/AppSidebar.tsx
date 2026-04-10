@@ -54,6 +54,7 @@ const victoryNav: NavItem[] = [
   { title: "Victory Dashboard", url: "/victory", icon: Shield },
   { title: "Check-In", url: "/victory/checkin", icon: Heart },
   { title: "Current Battles", url: "/victory/battles", icon: Swords },
+  { title: "My Life Context", url: "/victory/knowledge", icon: Brain },
   { title: "Pathways", url: "/victory/pathways", icon: Compass },
   { title: "Scripture Search", url: "/victory/scripture", icon: BookOpen },
   { title: "Prayer Builder", url: "/victory/prayer", icon: Flame },
