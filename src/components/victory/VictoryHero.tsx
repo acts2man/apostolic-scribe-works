@@ -90,6 +90,8 @@ export default function VictoryHero({
           scale={scale}
         />
       </div>
+      </div>
+      </div>
     </div>
   );
 }
