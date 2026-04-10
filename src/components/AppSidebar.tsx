@@ -1,7 +1,7 @@
 import {
   Home, PenTool, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn,
-  TrendingUp, Zap, BookOpen, Shield, Heart, Swords, Flame
+  TrendingUp, Zap, BookOpen, Shield, Heart, Swords, Flame, User, Eye, Compass, Fingerprint
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
