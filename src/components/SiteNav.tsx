@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import flameLogo from "@/assets/flame-logo.webp";
+import flameLogo from "@/assets/flame-logo.png";
 
 const navLinks = [
   { name: "Home", path: "/" },
