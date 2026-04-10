@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ArrowUpIcon, Loader2, Mic, Square } from "lucide-react";
@@ -47,7 +46,7 @@ export default function PremiumPromptInput({
   quickActions,
   className,
 }: PremiumPromptInputProps) {
-  const { textareaRef, adjustHeight } = useAutoResizeTextarea({ minHeight: 52, maxHeight: 160 });
+  const { textareaRef, adjustHeight } = useAutoResizeTextarea({ minHeight: 56, maxHeight: 180 });
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -105,90 +104,89 @@ export default function PremiumPromptInput({
   };
 
   return (
-    <div className={cn("w-full max-w-2xl mx-auto space-y-5", className)}>
-      {/* Immersive container */}
-      <div className="relative rounded-2xl overflow-hidden">
-        {/* Background gradient layer */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[hsl(var(--card))] to-[hsl(var(--background))] opacity-90" />
-        <div className="absolute inset-0 bg-gradient-to-tr from-accent/[0.04] via-transparent to-accent/[0.02]" />
-        <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[400px] h-[200px] bg-accent/[0.06] rounded-full blur-[80px] pointer-events-none" />
+    <div className={cn("w-full max-w-2xl mx-auto space-y-4", className)}>
+      {/* Main input container — dark card with subtle glow border */}
+      <div className="relative group">
+        {/* Outer glow */}
+        <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-b from-white/[0.08] via-white/[0.04] to-transparent pointer-events-none" />
 
-        {/* Input card */}
-        <div className="relative z-10 m-[1px] rounded-2xl border border-border/30 bg-card/70 backdrop-blur-xl shadow-[0_8px_40px_-12px_hsl(var(--accent)/0.08)]">
-          <Textarea
+        {/* Card body */}
+        <div className="relative rounded-2xl bg-[#1e1e1e] border border-white/[0.06] shadow-[0_4px_32px_rgba(0,0,0,0.5)]">
+          {/* Textarea */}
+          <textarea
             ref={textareaRef}
             value={value}
             onChange={(e) => { onChange(e.target.value); adjustHeight(); }}
             onKeyDown={handleKeyDown}
             placeholder={placeholder}
             className={cn(
-              "w-full px-5 py-4 resize-none border-none min-h-[52px]",
-              "bg-transparent text-foreground text-sm leading-relaxed",
-              "focus-visible:ring-0 focus-visible:ring-offset-0",
-              "placeholder:text-muted-foreground/40"
+              "w-full px-5 pt-5 pb-3 resize-none border-none min-h-[56px] bg-transparent",
+              "text-white/90 text-[15px] leading-relaxed",
+              "focus:outline-none focus:ring-0",
+              "placeholder:text-white/25"
             )}
             style={{ overflow: "hidden" }}
           />
 
-          {/* Footer row */}
-          <div className="flex items-center justify-between px-4 pb-3">
-            {/* Left: Mic */}
-            <div>
+          {/* Bottom toolbar */}
+          <div className="flex items-center justify-between px-4 pb-3.5">
+            {/* Left side actions */}
+            <div className="flex items-center gap-1">
               {showMic && (
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  size="icon"
                   onClick={isRecording ? stopRecording : startRecording}
                   disabled={isTranscribing}
                   className={cn(
-                    "h-9 w-9 rounded-xl transition-all duration-200",
+                    "h-8 w-8 flex items-center justify-center rounded-lg transition-all duration-200",
                     isRecording
-                      ? "text-destructive bg-destructive/10 hover:bg-destructive/15"
-                      : "text-muted-foreground/60 hover:text-foreground hover:bg-muted/40"
+                      ? "text-red-400 bg-red-500/10 hover:bg-red-500/20"
+                      : "text-white/30 hover:text-white/60 hover:bg-white/[0.06]"
                   )}
                 >
                   {isTranscribing ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : isRecording ? (
-                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <Square className="w-3 h-3 fill-current" />
                   ) : (
                     <Mic className="w-4 h-4" />
                   )}
-                </Button>
+                </button>
               )}
             </div>
 
-            {/* Right: Send */}
-            <Button
+            {/* Right: Send button */}
+            <button
               onClick={onSubmit}
               disabled={!canSend}
-              size="icon"
               className={cn(
-                "h-9 w-9 rounded-xl transition-all duration-200",
+                "h-9 px-4 flex items-center gap-2 rounded-xl text-sm font-medium transition-all duration-200",
                 canSend
-                  ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-[0_2px_8px_hsl(var(--accent)/0.25)]"
-                  : "bg-muted/30 text-muted-foreground/40 cursor-not-allowed"
+                  ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-[0_2px_12px_hsl(var(--accent)/0.3)]"
+                  : "bg-white/[0.06] text-white/20 cursor-not-allowed"
               )}
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <ArrowUpIcon className="w-4 h-4" />
+                <>
+                  <span className={cn(canSend ? "opacity-100" : "opacity-0", "transition-opacity")}>Send</span>
+                  <ArrowUpIcon className="w-3.5 h-3.5" />
+                </>
               )}
-            </Button>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Quick actions */}
+      {/* Quick action chips */}
       {quickActions && quickActions.length > 0 && (
         <div className="flex items-center justify-center flex-wrap gap-2">
           {quickActions.map((action, i) => (
             <button
               key={i}
               onClick={action.onClick}
-              className="flex items-center gap-2 px-4 py-2 rounded-full border border-border/25 bg-card/40 text-muted-foreground/70 text-xs hover:text-foreground hover:border-border/50 hover:bg-card/70 transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2 rounded-full border border-white/[0.06] bg-white/[0.03] text-white/40 text-xs hover:text-white/70 hover:border-white/[0.12] hover:bg-white/[0.06] transition-all duration-200"
             >
               {action.icon}
               <span>{action.label}</span>
