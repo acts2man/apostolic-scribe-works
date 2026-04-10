@@ -5,8 +5,8 @@ import {
   BookOpen, Plus, Edit3, Trash2, Eye, Mic, Sparkles,
 } from "lucide-react";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
-import AudioRecorder from "@/components/audio/AudioRecorder";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -275,20 +275,25 @@ export default function KnowledgeBase() {
 
         {/* ====== RECORD TAB ====== */}
         <TabsContent value="record" className="mt-6 space-y-6">
-          <div className="glass-card p-6 md:p-8">
-            <h2 className="font-display text-xl font-bold text-foreground mb-2">Record a Message Idea</h2>
-            <p className="text-sm text-muted-foreground mb-5">
-              Speak your sermon idea naturally. The system will transcribe it and you can save it to your library.
+          <div className="max-w-2xl mx-auto text-center space-y-3 pt-4">
+            <h2 className="text-xl font-bold text-foreground">Record a Message Idea</h2>
+            <p className="text-sm text-muted-foreground/60">
+              Speak or type your sermon idea. The system will transcribe and save it to your library.
             </p>
-            <AudioRecorder
-              showTurnIntoSermon={false}
-              onTranscriptReady={(transcript) => {
-                setTitle("Recorded Message Idea — " + new Date().toLocaleDateString());
-                setContent(transcript);
-                setActiveTab("upload-new");
-              }}
-            />
           </div>
+          <PremiumPromptInput
+            value={recordIdea}
+            onChange={setRecordIdea}
+            onSubmit={() => {
+              if (recordIdea.trim()) {
+                setTitle("Message Idea — " + new Date().toLocaleDateString());
+                setContent(recordIdea);
+                setRecordIdea("");
+                setActiveTab("upload-new");
+              }
+            }}
+            placeholder="Speak or type your message idea..."
+          />
         </TabsContent>
 
         {/* ====== LIBRARY TAB ====== */}
