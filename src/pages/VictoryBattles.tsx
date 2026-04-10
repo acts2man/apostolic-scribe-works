@@ -34,7 +34,11 @@ export default function VictoryBattles() {
   };
 
   return (
-    <div className="max-w-[1000px] mx-auto space-y-10">
+    <div className="relative max-w-[1000px] mx-auto space-y-10">
+      {/* Warrior ambient */}
+      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
+        <WarriorVisual state={activeBattles.length > 0 ? "engaged" : "idle"} height="h-full" opacity={0.06} />
+      </div>
       {/* Header */}
       <div className="text-center space-y-2 pt-4 animate-fade-in">
         <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-4">
