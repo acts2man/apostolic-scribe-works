@@ -7,6 +7,126 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const CONFIDENCE_STAGES = [
+  "insufficient_evidence",
+  "early_pattern",
+  "emerging",
+  "moderate",
+  "strong",
+  "deeply_verified",
+] as const;
+
+function computeConfidenceStage(score: number): string {
+  if (score < 15) return "insufficient_evidence";
+  if (score < 30) return "early_pattern";
+  if (score < 50) return "emerging";
+  if (score < 70) return "moderate";
+  if (score < 85) return "strong";
+  return "deeply_verified";
+}
+
+function computeOverallConfidence(
+  uploadCount: number,
+  totalWords: number,
+  categoryResults: Record<string, any>
+): { score: number; stage: string; categoryConfidence: Record<string, string> } {
+  // Confidence penalties
+  const uploadPenalty = uploadCount < 3 ? 0.4 : uploadCount < 5 ? 0.6 : uploadCount < 8 ? 0.8 : uploadCount < 12 ? 0.9 : 1.0;
+  const wordPenalty = totalWords < 5000 ? 0.3 : totalWords < 15000 ? 0.5 : totalWords < 30000 ? 0.7 : totalWords < 60000 ? 0.85 : 1.0;
+  const volumeMultiplier = Math.min(uploadPenalty, wordPenalty);
+
+  const categoryConfidence: Record<string, string> = {};
+  let totalCategoryScore = 0;
+  let categoryCount = 0;
+
+  for (const [key, val] of Object.entries(categoryResults)) {
+    const rawScore = val?.confidence_score ?? 0;
+    const adjusted = Math.round(rawScore * volumeMultiplier);
+    categoryConfidence[key] = computeConfidenceStage(adjusted);
+    totalCategoryScore += adjusted;
+    categoryCount++;
+  }
+
+  const overallScore = categoryCount > 0 ? Math.round(totalCategoryScore / categoryCount) : 0;
+  // Cap overall at moderate if fewer than 5 uploads
+  const cappedScore = uploadCount < 5 ? Math.min(overallScore, 49) : uploadCount < 8 ? Math.min(overallScore, 69) : overallScore;
+
+  return {
+    score: cappedScore,
+    stage: computeConfidenceStage(cappedScore),
+    categoryConfidence,
+  };
+}
+
+function generateUploadGuidance(
+  uploadCount: number,
+  totalWords: number,
+  entries: any[],
+  categoryConfidence: Record<string, string>
+): string[] {
+  const guidance: string[] = [];
+  
+  if (uploadCount < 5) guidance.push("Upload more sermon manuscripts or transcripts (aim for at least 8-10 total)");
+  if (uploadCount < 10) guidance.push("Upload sermons from different seasons of ministry for better pattern detection");
+  if (totalWords < 20000) guidance.push("Upload longer, full-length sermon manuscripts — outlines alone don't capture enough voice data");
+
+  const tones = entries.map(e => e.tone).filter(Boolean);
+  const uniqueTones = new Set(tones);
+  if (uniqueTones.size < 3) guidance.push("Upload messages with different tones (pastoral, evangelistic, teaching, prophetic) for better tone profiling");
+
+  // Check for altar call content
+  const hasAltarContent = entries.some(e => 
+    e.content?.toLowerCase().includes("altar") || 
+    e.content?.toLowerCase().includes("come forward") ||
+    e.content?.toLowerCase().includes("respond")
+  );
+  if (!hasAltarContent) guidance.push("Upload sermons that include your altar call/invitation sections");
+
+  // Check for live vs manuscript
+  const hasLive = entries.some(e => e.content?.includes("…") || e.content?.includes("somebody") || e.content?.includes("amen"));
+  const hasManuscript = entries.some(e => !e.content?.includes("…") && !e.content?.includes("somebody"));
+  if (!hasLive) guidance.push("Upload live preaching transcripts (not just manuscripts) so the system can study your spoken cadence");
+  if (!hasManuscript) guidance.push("Upload written sermon manuscripts for comparison with your live delivery");
+
+  if (categoryConfidence.altar_call === "insufficient_evidence") guidance.push("Upload content that includes your altar call patterns and closing invitations");
+  if (categoryConfidence.context_coverage === "insufficient_evidence") guidance.push("Upload messages from different settings — youth services, revivals, conferences, teaching sessions");
+
+  return guidance;
+}
+
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-2.5-pro"): Promise<string> {
+  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("AI error:", response.status, t);
+    if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
+    if (response.status === 402) throw new Error("AI credits exhausted — please add funds in Settings > Workspace > Usage");
+    throw new Error("Failed to get AI response");
+  }
+
+  const result = await response.json();
+  let text = result.choices?.[0]?.message?.content || "";
+  text = text.trim();
+  if (text.startsWith("```")) {
+    text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  }
+  return text;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -16,7 +136,6 @@ serve(async (req) => {
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    // Validate auth via RLS — user client will only see their own rows
     const authHeader = req.headers.get("authorization") || "";
     if (!authHeader.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -27,12 +146,12 @@ serve(async (req) => {
       global: { headers: { authorization: authHeader } },
     });
 
-    const { action, topic, voiceProfile } = await req.json();
+    const { action, topic } = await req.json();
 
-    // Fetch all KB entries for this user
+    // Fetch all KB entries
     const { data: entries, error: dbError } = await supabase
       .from("knowledge_base_entries")
-      .select("title, content, tags, scripture_refs, tone")
+      .select("id, title, content, tags, scripture_refs, tone, date_preached, created_at")
       .order("created_at", { ascending: false });
 
     if (dbError) throw dbError;
@@ -43,149 +162,334 @@ serve(async (req) => {
       }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Build a content digest (limit to ~8000 words to stay within context)
+    // Build full content digest — use more content per entry for deeper analysis
     let wordCount = 0;
     const digest: string[] = [];
     for (const entry of entries) {
-      const snippet = entry.content?.slice(0, 3000) || "";
+      const snippet = entry.content?.slice(0, 6000) || "";
       const words = snippet.split(/\s+/).length;
-      if (wordCount + words > 8000) break;
+      if (wordCount + words > 15000) break;
       wordCount += words;
-      digest.push(`--- "${entry.title}" ${entry.tone ? `(tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`);
+      digest.push(`--- SERMON: "${entry.title}" ${entry.tone ? `(marked tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`);
     }
-
     const contentDigest = digest.join("\n\n");
+    const totalWords = entries.reduce((sum: number, e: any) => sum + (e.content?.split(/\s+/).length || 0), 0);
 
     if (action === "analyze") {
-      const systemPrompt = `You are an expert preaching voice analyst for an Apostolic ministry tool. Your job is to deeply study this preacher's uploaded sermons and extract a comprehensive voice profile that could be used to ghostwrite in their exact voice.
+      console.log(`Starting deep voice analysis: ${entries.length} uploads, ~${totalWords} total words`);
 
-Study their content carefully and extract:
-1. Their EXACT speech patterns — how they open sentences, transition between points, build intensity
-2. Signature phrases and recurring expressions they use (quote them exactly)
-3. How they address the congregation (e.g. "somebody", "if you're in this place", "can I tell you something")
-4. Their rhythm — do they use short punchy sentences? Long flowing ones? Repetition for emphasis?
-5. How they handle Scripture — do they read it first then explain? Weave it in conversationally?
-6. Their emotional arc — how do they build from opening to climax to altar call?
-7. Vocabulary patterns — do they use formal theological language or conversational street-level talk?
+      // ============ PASS 1: Structural + Cadence + Emotional Arc ============
+      const pass1System = `You are a forensic preaching analyst. Analyze these sermon transcripts/manuscripts for STRUCTURAL patterns, CADENCE patterns, and EMOTIONAL movement.
 
-Return ONLY valid JSON with this structure:
+Be skeptical and evidence-based. Only claim patterns you see repeated. Mark anything seen only once as "observed_once" not as a pattern.
+
+Return ONLY valid JSON:
 {
-  "confidence": <number 0-100>,
-  "tones": [{"name": "<tone>", "percentage": <number>}],
-  "styleTraits": ["<specific observable trait>", ...],
-  "commonThemes": ["<theme>", ...],
-  "favoriteScriptures": ["<ref>", ...],
-  "structurePattern": "<detailed description of how they build a sermon from open to close>",
-  "signaturePhrases": ["<exact phrases they repeat across sermons>", ...],
-  "audienceAddress": "<how they talk TO the congregation — direct quotes of their style>",
-  "sentenceRhythm": "<short/long/mixed, repetition patterns, how they build intensity>",
-  "scriptureStyle": "<how they introduce and use scripture in their flow>",
-  "emotionalArc": "<how they move from calm to intense, where the crescendo hits>",
-  "vocabularyLevel": "<formal/conversational/mixed — with examples>",
-  "summary": "<3-4 sentence summary capturing what makes this preacher's voice DISTINCT from a generic sermon>"
+  "structural": {
+    "confidence_score": <0-100 based on how much evidence you have>,
+    "opening_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "development_style": "<narrative|points|progressive_revelation|mixed — with evidence>",
+    "transition_patterns": [{"pattern": "<how they move between sections>", "evidence_count": <number>}],
+    "climax_behavior": "<how they build to the peak moment>",
+    "closing_patterns": [{"pattern": "<how they close>", "evidence_count": <number>}],
+    "dominant_architecture": "<text->tension->revelation->response or other pattern>",
+    "scripture_placement": "<first|woven|anchoring — how scripture enters the flow>"
+  },
+  "cadence": {
+    "confidence_score": <0-100>,
+    "sentence_length": "<short|long|mixed — with specific examples>",
+    "repetition_habits": [{"phrase_pattern": "<e.g. 'I need you to understand...' repeated>", "frequency": "<often|sometimes|once>"}],
+    "buildup_pacing": "<how they accelerate toward intensity>",
+    "pause_indicators": "<where they likely pause — ellipsis use, short fragments>",
+    "wave_pattern": "<do they move in waves of calm-to-intense, or linear build?>",
+    "declarative_moments": ["<examples of punchy declarative lines>"],
+    "reflective_moments": ["<examples of slower, reflective passages>"]
+  },
+  "emotional_arc": {
+    "confidence_score": <0-100>,
+    "typical_movement": "<connection -> burden -> empathy -> urgency -> turn -> invitation -> peak -> resolution>",
+    "connection_style": "<how they establish rapport at the start>",
+    "burden_introduction": "<how/when the weight of the message appears>",
+    "intensity_peak": "<where and how the message reaches maximum intensity>",
+    "resolution_style": "<how they bring it home — hope, surrender, action, encounter>"
+  }
 }
 
-Be EXTREMELY specific. Quote actual phrases from their content. Don't generalize — if they say "somebody" a lot, note that. If they use "→" thinking or build with "You don't just... you..." patterns, capture that. The goal is that someone reading this profile could immediately recognize this preacher.`;
+CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40). Patterns need repetition to be trusted.`;
 
-      const userPrompt = `Analyze the following ${entries.length} sermon entries and extract this preacher's unique voice DNA:\n\n${contentDigest}`;
+      const pass1User = `Analyze these ${entries.length} sermons for structural DNA, cadence DNA, and emotional movement:\n\n${contentDigest}`;
 
-      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-pro",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        }),
-      });
+      // ============ PASS 2: Voice/Tone + Language + Phrases ============
+      const pass2System = `You are a forensic preaching voice analyst. Analyze these sermons for TONE profile, LANGUAGE signature, and PHRASE patterns.
 
-      if (!response.ok) {
-        const t = await response.text();
-        console.error("AI error:", response.status, t);
-        throw new Error("Failed to analyze voice profile");
+You must quote EXACT phrases from the content. Do not paraphrase. Do not invent phrases.
+
+Return ONLY valid JSON:
+{
+  "tone": {
+    "confidence_score": <0-100>,
+    "warmth": <1-10>,
+    "urgency": <1-10>,
+    "tenderness": <1-10>,
+    "directness": <1-10>,
+    "confrontation": <1-10>,
+    "invitational_vs_accusatory": "<invitational|accusatory|balanced — with evidence>",
+    "relational_vs_distant": "<relational|distant|balanced>",
+    "conversational_vs_declarative": "<conversational|declarative|mixed>",
+    "above_audience_or_among": "<above|among|shifts — does the preacher speak DOWN to people or WITH them?>"
+  },
+  "phrasebook": {
+    "confidence_score": <0-100>,
+    "verified_signatures": [{"phrase": "<exact quote>", "occurrences": <number>, "contexts": ["<which sermons>"]}],
+    "emerging_phrases": [{"phrase": "<exact quote>", "occurrences": 1, "note": "<why it might be signature>"}],
+    "audience_address_patterns": ["<exact ways they address the congregation>"],
+    "transition_phrases": ["<exact phrases used to move between points>"],
+    "emphasis_language": ["<exact phrases used for emphasis>"],
+    "identity_language": ["<how they speak about who people ARE in God>"],
+    "pursuit_language": ["<how they speak about seeking/pursuing God>"],
+    "surrender_language": ["<how they speak about yielding/submitting>"],
+    "likely_not_authentic": ["<any phrases that sound generic/AI-generated/not native to this voice>"]
+  },
+  "vocabulary": {
+    "level": "<formal_theological|conversational|street_level|mixed>",
+    "examples_formal": ["<if any>"],
+    "examples_conversational": ["<if any>"],
+    "recurring_verbs": ["<verbs they use often>"],
+    "recurring_theological_words": ["<theological terms they favor>"]
+  }
+}
+
+CRITICAL: Only mark phrases as "verified_signatures" if they appear in MULTIPLE sermons. Phrases seen once are "emerging" at best.`;
+
+      const pass2User = `Extract the voice DNA, phrase patterns, and language signature from these ${entries.length} sermons:\n\n${contentDigest}`;
+
+      // ============ PASS 3: Theology + Application + Altar Call ============
+      const pass3System = `You are a forensic theological analyst for Apostolic preaching. Analyze these sermons for THEOLOGICAL emphasis, APPLICATION style, and ALTAR CALL patterns.
+
+Return ONLY valid JSON:
+{
+  "theology": {
+    "confidence_score": <0-100>,
+    "primary_burdens": [{"theme": "<theological emphasis>", "evidence_count": <number>, "centrality": "primary|secondary|emerging"}],
+    "recurring_tensions": ["<contrasts or tensions the preacher returns to>"],
+    "revelation_patterns": ["<how they unveil truth — progressively, dramatically, through story>"],
+    "doctrinal_anchors": ["<specific doctrines emphasized — Oneness, Holy Ghost, baptism, etc.>"]
+  },
+  "application": {
+    "confidence_score": <0-100>,
+    "style": "<gentle|piercing|reflective|corrective|invitational|mixed>",
+    "delivery_method": "<through_story|contrast|direct_appeal|revelation|mixed>",
+    "pronoun_tendency": "<we|you|I|mixed — do they include themselves or speak AT the audience?>",
+    "listener_experience": "<seen|challenged|comforted|confronted|mixed>",
+    "practical_vs_spiritual": "<practical|spiritual|emotional|doctrinal|mixed>"
+  },
+  "altar_call": {
+    "confidence_score": <0-100>,
+    "has_altar_content": <true|false>,
+    "opening_style": "<how they begin the invitation — if visible>",
+    "burden_revisited": "<do they circle back to the core burden?>",
+    "categories_identified": <true|false>,
+    "draw_method": "<hope|hunger|remembrance|surrender|urgency|brokenness|mixed>",
+    "invitational_vs_confrontational": "<invitational|confrontational|balanced>",
+    "notes": "<any other observations about their altar approach>"
+  },
+  "context_coverage": {
+    "confidence_score": <0-100>,
+    "detected_contexts": ["<sunday_morning|sunday_night|revival|youth|conference|teaching|manuscript|live_transcript|outline>"],
+    "missing_contexts": ["<contexts NOT represented in the uploads>"],
+    "diversity_score": <0-100>
+  }
+}
+
+CRITICAL: If there is NO altar call content visible, set altar_call.confidence_score to 0 and altar_call.has_altar_content to false. Do not invent altar call patterns.`;
+
+      const pass3User = `Analyze the theological center, application style, altar call patterns, and context diversity of these ${entries.length} sermons:\n\n${contentDigest}`;
+
+      // Run all 3 passes in parallel
+      console.log("Running 3-pass deep analysis...");
+      const [pass1Raw, pass2Raw, pass3Raw] = await Promise.all([
+        callAI(LOVABLE_API_KEY, pass1System, pass1User),
+        callAI(LOVABLE_API_KEY, pass2System, pass2User),
+        callAI(LOVABLE_API_KEY, pass3System, pass3User),
+      ]);
+
+      let pass1, pass2, pass3;
+      try { pass1 = JSON.parse(pass1Raw); } catch { console.error("Pass 1 parse failed:", pass1Raw.slice(0, 200)); throw new Error("Analysis pass 1 failed to parse"); }
+      try { pass2 = JSON.parse(pass2Raw); } catch { console.error("Pass 2 parse failed:", pass2Raw.slice(0, 200)); throw new Error("Analysis pass 2 failed to parse"); }
+      try { pass3 = JSON.parse(pass3Raw); } catch { console.error("Pass 3 parse failed:", pass3Raw.slice(0, 200)); throw new Error("Analysis pass 3 failed to parse"); }
+
+      // Compute confidence
+      const categoryResults = {
+        structural: pass1.structural,
+        cadence: pass1.cadence,
+        tone: pass2.tone,
+        phrase: pass2.phrasebook,
+        theological: pass3.theology,
+        application: pass3.application,
+        altar_call: pass3.altar_call,
+        context_coverage: pass3.context_coverage,
+      };
+
+      const { score, stage, categoryConfidence } = computeOverallConfidence(
+        entries.length, totalWords, categoryResults
+      );
+
+      const uploadGuidance = generateUploadGuidance(entries.length, totalWords, entries, categoryConfidence);
+
+      // Build core identity summary
+      const coreIdentity = {
+        primary_preaching_mode: pass2.tone?.conversational_vs_declarative || "unknown",
+        dominant_architecture: pass1.structural?.dominant_architecture || "unknown",
+        strongest_burdens: pass3.theology?.primary_burdens?.filter((b: any) => b.centrality === "primary").map((b: any) => b.theme) || [],
+        strongest_voice_markers: pass2.phrasebook?.verified_signatures?.slice(0, 5).map((p: any) => p.phrase) || [],
+        audience_relationship: pass2.tone?.above_audience_or_among || "unknown",
+        vocabulary_level: pass2.vocabulary?.level || "unknown",
+      };
+
+      // Build analysis log entry
+      const logEntry = {
+        timestamp: new Date().toISOString(),
+        uploads_analyzed: entries.length,
+        words_analyzed: totalWords,
+        entries_analyzed: entries.map((e: any) => ({ id: e.id, title: e.title })),
+        result_stage: stage,
+        result_score: score,
+      };
+
+      // Upsert to voice_profiles
+      const profileData = {
+        core_identity: coreIdentity,
+        structural_profile: pass1.structural || {},
+        tone_profile: pass2.tone || {},
+        cadence_profile: pass1.cadence || {},
+        phrasebook: pass2.phrasebook || {},
+        theme_map: pass3.theology || {},
+        emotional_arc: pass1.emotional_arc || {},
+        application_style: pass3.application || {},
+        altar_call_profile: pass3.altar_call || {},
+        delivery_variation: { vocabulary: pass2.vocabulary || {} },
+        context_coverage: pass3.context_coverage || {},
+        category_confidence: categoryConfidence,
+        overall_confidence: score,
+        confidence_stage: stage,
+        total_uploads_analyzed: entries.length,
+        total_words_analyzed: totalWords,
+        upload_guidance: uploadGuidance,
+      };
+
+      // Check if profile exists
+      const { data: existing } = await supabase
+        .from("voice_profiles")
+        .select("id, analysis_log")
+        .maybeSingle();
+
+      if (existing) {
+        const existingLog = Array.isArray(existing.analysis_log) ? existing.analysis_log : [];
+        await supabase
+          .from("voice_profiles")
+          .update({
+            ...profileData,
+            analysis_log: [...existingLog, logEntry],
+          })
+          .eq("id", existing.id);
+      } else {
+        // Get user ID from auth
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) throw new Error("Unable to determine user");
+        await supabase
+          .from("voice_profiles")
+          .insert({
+            user_id: user.id,
+            ...profileData,
+            analysis_log: [logEntry],
+          });
       }
 
-      const result = await response.json();
-      let profileText = result.choices?.[0]?.message?.content || "";
-      // Strip markdown fences
-      profileText = profileText.trim();
-      if (profileText.startsWith("```")) {
-        profileText = profileText.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-      }
+      console.log(`Analysis complete. Stage: ${stage}, Score: ${score}, Categories:`, categoryConfidence);
 
-      const profile = JSON.parse(profileText);
-      profile.totalEntries = entries.length;
-      profile.totalWords = entries.reduce((sum: number, e: any) => sum + (e.content?.split(/\s+/).length || 0), 0);
-
-      return new Response(JSON.stringify(profile), {
+      return new Response(JSON.stringify({
+        ...profileData,
+        analysis_log: existing ? [...(existing.analysis_log || []), logEntry] : [logEntry],
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
     } else if (action === "preview") {
       if (!topic) throw new Error("Topic is required for preview");
 
+      // Load the stored voice profile
+      const { data: storedProfile } = await supabase
+        .from("voice_profiles")
+        .select("*")
+        .maybeSingle();
+
       let profileContext = "";
-      if (voiceProfile) {
+      if (storedProfile && storedProfile.overall_confidence > 15) {
+        const pb = storedProfile.phrasebook as any;
+        const tp = storedProfile.tone_profile as any;
+        const cp = storedProfile.cadence_profile as any;
+        const sp = storedProfile.structural_profile as any;
+        const ci = storedProfile.core_identity as any;
+
         profileContext = `
 
-VOICE PROFILE (extracted from this preacher's actual sermons):
-- Signature phrases they use: ${voiceProfile.signaturePhrases?.join("; ") || voiceProfile.styleTraits?.join("; ") || "N/A"}
-- How they address the congregation: ${voiceProfile.audienceAddress || "N/A"}
-- Sentence rhythm: ${voiceProfile.sentenceRhythm || "N/A"}
-- How they use Scripture: ${voiceProfile.scriptureStyle || "N/A"}
-- Emotional arc: ${voiceProfile.emotionalArc || "N/A"}
-- Vocabulary level: ${voiceProfile.vocabularyLevel || "N/A"}
-- Structure pattern: ${voiceProfile.structurePattern || "N/A"}
-- Tones: ${voiceProfile.tones?.map((t: any) => `${t.name} (${t.percentage}%)`).join(", ") || "N/A"}
-- Summary: ${voiceProfile.summary || "N/A"}`;
+DEEP VOICE PROFILE (forensically extracted from ${storedProfile.total_uploads_analyzed} sermons, ${storedProfile.total_words_analyzed} words):
+
+CORE IDENTITY: ${ci?.primary_preaching_mode || "unknown"} preacher. Architecture: ${ci?.dominant_architecture || "unknown"}. Speaks ${ci?.audience_relationship || "among"} the audience. Vocabulary: ${ci?.vocabulary_level || "mixed"}.
+
+VERIFIED SIGNATURE PHRASES (use these naturally):
+${pb?.verified_signatures?.map((p: any) => `- "${p.phrase}"`).join("\n") || "None verified yet"}
+
+AUDIENCE ADDRESS PATTERNS: ${pb?.audience_address_patterns?.join("; ") || "N/A"}
+
+TONE: Warmth ${tp?.warmth || "?"}/10, Urgency ${tp?.urgency || "?"}/10, Tenderness ${tp?.tenderness || "?"}/10, Directness ${tp?.directness || "?"}/10. Style: ${tp?.invitational_vs_accusatory || "balanced"}, ${tp?.conversational_vs_declarative || "mixed"}.
+
+CADENCE: Sentence style: ${cp?.sentence_length || "mixed"}. Wave pattern: ${cp?.wave_pattern || "unknown"}. Buildup: ${cp?.buildup_pacing || "unknown"}.
+${cp?.declarative_moments?.length ? `Punchy moments like: ${cp.declarative_moments.slice(0, 3).map((d: string) => `"${d}"`).join(", ")}` : ""}
+
+STRUCTURE: Opens with ${sp?.opening_patterns?.[0]?.pattern || "scripture"}. Develops ${sp?.development_style || "progressively"}. Closes with ${sp?.closing_patterns?.[0]?.pattern || "invitation"}.
+
+PHRASES TO AVOID (not authentic to this voice): ${pb?.likely_not_authentic?.join(", ") || "generic AI language"}`;
       }
 
-      const systemPrompt = `You are ghostwriting a sermon excerpt that must sound EXACTLY like this specific preacher — not like a generic AI sermon. You have their actual sermon transcripts below AND a voice profile.
+      const systemPrompt = `You are ghostwriting a sermon excerpt that MUST sound EXACTLY like this specific preacher — not like a generic AI sermon. You have their actual sermon transcripts AND a deep forensic voice profile.
 
-CRITICAL RULES:
-- Use their EXACT speech patterns, sentence structures, and vocabulary from the samples
-- If they say "somebody" or "can I tell you" or "I'm not just speaking words" — use those kinds of phrases
-- Match their rhythm: if they use short punchy lines for emphasis, do that. If they repeat phrases for intensity, do that
-- Match their Scripture style: if they read the verse then riff on it conversationally, do that
-- This should sound like a TRANSCRIPT of them speaking from the pulpit, not like a written essay
-- NO AI-sounding language. No "in conclusion," no "let us consider," no "it is imperative that we"
-- Write it as spoken word — the way a real preacher talks, with their specific mannerisms
+ABSOLUTE RULES:
+- You are writing a SPOKEN WORD transcript — this is how they talk from the pulpit, not a written essay
+- Use their EXACT signature phrases naturally woven in
+- Match their sentence rhythm precisely — if they use short punchy declarations followed by longer explanations, do that
+- Match their audience address style — if they say "somebody" or "I need you to hear me," use those patterns
+- Match their Scripture handling — if they read then riff, do that
+- Match their emotional build — if they start warm and build to urgency, do that
+- FORBIDDEN: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "beloved" (unless they actually say beloved), any stiff formal theological language they don't use
+- FORBIDDEN: AI-sounding transitions, perfect grammar that sounds written not spoken, overly polished language
+- This should read like someone transcribed this preacher's actual words
 ${profileContext}
 
-Write ONE paragraph (4-6 sentences) on the given topic. Just write it as if this preacher is speaking. No intro, no explanation.`;
+Write ONE substantial paragraph (5-8 sentences) on the given topic. Just write it. No labels, no explanation, no "here is..."`;
 
-      const userPrompt = `Here are actual sermon transcripts from this preacher — study their exact voice, phrases, and rhythm:\n\n${contentDigest}\n\n---\n\nNow write a short sermon excerpt on this topic IN THEIR VOICE (not generic — sound like THEM): "${topic}"`;
+      const userPrompt = `Study these actual sermon transcripts — absorb the rhythm, the phrases, the way this preacher MOVES through a thought:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on this topic as if this preacher is speaking it live from their pulpit: "${topic}"`;
 
-      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "google/gemini-2.5-pro",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
-        }),
+      const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt);
+
+      return new Response(JSON.stringify({ preview: previewText.trim() }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
-      if (!response.ok) {
-        const t = await response.text();
-        console.error("AI error:", response.status, t);
-        throw new Error("Failed to generate voice preview");
+    } else if (action === "get_profile") {
+      // Just return the stored profile
+      const { data: storedProfile } = await supabase
+        .from("voice_profiles")
+        .select("*")
+        .maybeSingle();
+
+      if (!storedProfile) {
+        return new Response(JSON.stringify({ exists: false }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
-      const result = await response.json();
-      const preview = result.choices?.[0]?.message?.content || "";
-
-      return new Response(JSON.stringify({ preview: preview.trim() }), {
+      return new Response(JSON.stringify({ exists: true, ...storedProfile }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
