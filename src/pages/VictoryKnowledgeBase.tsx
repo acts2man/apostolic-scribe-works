@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { triggerEmbedding } from "@/hooks/useEmbeddings";
 import { Brain, Plus, Pencil, Trash2, Save, X, ChevronDown, ChevronUp, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,11 +68,14 @@ export default function VictoryKnowledgeBase() {
 
   const createEntry = useMutation({
     mutationFn: async (entry: { title: string; content: string; category: string; tags: string[] }) => {
-      const { error } = await supabase.from("victory_knowledge_base").insert({
+      const { data, error } = await supabase.from("victory_knowledge_base").insert({
         user_id: user!.id,
         ...entry,
-      });
+      }).select().single();
       if (error) throw error;
+      // Trigger embedding in background
+      triggerEmbedding("victory_knowledge_base", data.id, `${entry.title}\n\n${entry.content}`);
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["victory-kb"] });
@@ -86,6 +90,8 @@ export default function VictoryKnowledgeBase() {
       const { id, ...updates } = entry;
       const { error } = await supabase.from("victory_knowledge_base").update(updates).eq("id", id);
       if (error) throw error;
+      // Re-embed on update
+      triggerEmbedding("victory_knowledge_base", id, `${entry.title}\n\n${entry.content}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["victory-kb"] });
