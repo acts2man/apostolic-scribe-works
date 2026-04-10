@@ -56,6 +56,7 @@ export function useVoiceProfile() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [previewText, setPreviewText] = useState("");
+  const [previewProvenance, setPreviewProvenance] = useState<any>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
 
   // Load stored profile on mount
@@ -114,6 +115,7 @@ export function useVoiceProfile() {
     if (!user) return;
     setIsPreviewing(true);
     setPreviewText("");
+    setPreviewProvenance(null);
     try {
       const { data, error } = await supabase.functions.invoke("analyze-voice", {
         body: { action: "preview", topic },
@@ -123,6 +125,7 @@ export function useVoiceProfile() {
       if (data?.error) throw new Error(data.error);
 
       setPreviewText(data.preview);
+      setPreviewProvenance(data.provenance || null);
       return data.preview;
     } catch (e: any) {
       toast.error(e.message || "Failed to generate preview");
@@ -142,6 +145,7 @@ export function useVoiceProfile() {
     isAnalyzing,
     analyzeVoice,
     previewText,
+    previewProvenance,
     isPreviewing,
     previewVoice,
     resetProfile,
