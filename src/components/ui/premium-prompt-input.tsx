@@ -170,7 +170,7 @@ export default function PremiumPromptInput({
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <>
-                  <span className={cn(canSend ? "opacity-100" : "opacity-0", "transition-opacity")}>Send</span>
+                  <span>Send</span>
                   <ArrowUpIcon className="w-3.5 h-3.5" />
                 </>
               )}
