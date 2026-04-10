@@ -1,7 +1,8 @@
 import {
   Home, PenTool, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, ScrollText, LogOut, LogIn,
-  TrendingUp, Zap, BookOpen, Heart, Swords, Flame, User, Eye, Compass, Fingerprint, Sun
+  TrendingUp, Zap, BookOpen, Heart, Swords, Flame, User, Eye, Compass, Fingerprint, Sun,
+  Home as HomeIcon
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -12,6 +13,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
+import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/button";
 
 interface NavItem {
@@ -76,6 +78,10 @@ export function AppSidebar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const { profile } = useProfile();
+  const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
+  const userEmail = user?.email || "";
+
   const isActive = (url: string) => {
     const [path, search] = url.split("?");
     if (search) {
@@ -87,7 +93,7 @@ export function AppSidebar() {
   const renderGroup = (label: string, items: NavItem[]) => (
     <SidebarGroup key={label}>
       {!collapsed && (
-        <SidebarGroupLabel className="text-sidebar-foreground/30 text-[10px] uppercase tracking-[0.18em] font-medium mb-1.5 px-3">
+        <SidebarGroupLabel className="text-sidebar-foreground/30 text-[10px] uppercase tracking-[0.18em] font-medium mb-1 px-3">
           {label}
         </SidebarGroupLabel>
       )}
@@ -99,16 +105,11 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   isActive={isActive(item.url)}
                   onClick={() => navigate(item.url)}
-                  className="cursor-pointer rounded-xl transition-all duration-200"
+                  className="cursor-pointer rounded-xl transition-all duration-200 h-9"
                 >
                   <item.icon className="mr-2.5 h-4 w-4 shrink-0 opacity-60" />
                   {!collapsed && (
                     <span className="flex-1 text-[13px]">{item.title}</span>
-                  )}
-                  {!collapsed && item.badge && (
-                    <span className="ml-auto text-[10px] font-medium bg-accent text-accent-foreground px-1.5 py-0.5 rounded-full leading-none">
-                      {item.badge}
-                    </span>
                   )}
                 </SidebarMenuButton>
               ) : (
@@ -116,17 +117,12 @@ export function AppSidebar() {
                   <NavLink
                     to={item.url}
                     end
-                    className="rounded-xl transition-all duration-200"
+                    className="rounded-xl transition-all duration-200 h-9"
                     activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
                   >
                     <item.icon className="mr-2.5 h-4 w-4 shrink-0 opacity-60" />
                     {!collapsed && (
                       <span className="flex-1 text-[13px]">{item.title}</span>
-                    )}
-                    {!collapsed && item.badge && (
-                      <span className="ml-auto text-[10px] font-medium bg-accent text-accent-foreground px-1.5 py-0.5 rounded-full leading-none">
-                        {item.badge}
-                      </span>
                     )}
                   </NavLink>
                 </SidebarMenuButton>
@@ -140,24 +136,28 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      {/* Branding */}
-      <div className="p-5 pb-5 border-b border-sidebar-border">
-        <div className="flex items-center gap-2.5">
+      {/* Branding + User Info */}
+      <div className="p-5 pb-4 border-b border-sidebar-border">
+        <div className="flex items-center gap-2.5 mb-4">
           <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="font-display text-sm font-medium text-sidebar-foreground leading-tight">
+              <span className="text-sm font-semibold text-sidebar-foreground leading-tight">
                 Apostolic Ministry Hub
-              </span>
-              <span className="text-[9px] uppercase tracking-[0.2em] text-accent font-medium leading-tight mt-0.5">
-                Ministry Suite
               </span>
             </div>
           )}
         </div>
+        {/* User info block */}
+        {!collapsed && user && (
+          <div className="bg-sidebar-accent rounded-xl px-3 py-2.5">
+            <p className="text-[11px] font-medium text-sidebar-foreground truncate">{displayName}</p>
+            <p className="text-[10px] text-sidebar-foreground/40 truncate">{userEmail}</p>
+          </div>
+        )}
       </div>
 
-      <SidebarContent className="pt-3 px-2">
+      <SidebarContent className="pt-2 px-2">
         {renderGroup("Home", homeNav)}
         {renderGroup("Sermon Builder", sermonWorkspace)}
         {renderGroup("Voice & Training", voiceWorkspace)}
@@ -169,12 +169,20 @@ export function AppSidebar() {
 
       {/* Footer */}
       {!collapsed && (
-        <div className="p-4 border-t border-sidebar-border space-y-2">
+        <div className="p-4 border-t border-sidebar-border space-y-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground text-xs rounded-xl h-9"
+            onClick={() => navigate("/")}
+          >
+            <HomeIcon className="h-3.5 w-3.5 mr-2" /> Back to Home
+          </Button>
           {user ? (
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start text-sidebar-foreground/40 hover:text-sidebar-foreground text-xs rounded-xl"
+              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground text-xs rounded-xl h-9"
               onClick={async () => { await signOut(); navigate("/"); }}
             >
               <LogOut className="h-3.5 w-3.5 mr-2" /> Sign Out
@@ -183,15 +191,12 @@ export function AppSidebar() {
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start text-sidebar-foreground/40 hover:text-sidebar-foreground text-xs rounded-xl"
+              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground text-xs rounded-xl h-9"
               onClick={() => navigate("/auth")}
             >
               <LogIn className="h-3.5 w-3.5 mr-2" /> Sign In
             </Button>
           )}
-          <p className="text-[9px] text-sidebar-foreground/20 text-center tracking-wide">
-            © 2026 Apostolic Ministry Hub
-          </p>
         </div>
       )}
     </Sidebar>

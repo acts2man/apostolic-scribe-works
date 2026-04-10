@@ -2,10 +2,32 @@ import { Outlet } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useProfile } from "@/hooks/useProfile";
+import { useAuth } from "@/contexts/AuthContext";
+import { useState, useEffect } from "react";
+import { Calendar, Clock } from "lucide-react";
+import { format } from "date-fns";
+
+function LiveClock() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="flex items-center gap-1.5 text-accent text-xs font-medium">
+      <Clock className="h-3.5 w-3.5" />
+      {format(now, "h:mm:ss a")}
+    </span>
+  );
+}
 
 export default function AppLayout() {
   const { plan } = useSubscription();
+  const { user } = useAuth();
+  const { profile } = useProfile();
 
+  const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
   const planColor = plan === "free" ? "bg-muted text-muted-foreground" : "bg-accent/15 text-accent";
 
@@ -14,14 +36,44 @@ export default function AppLayout() {
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center border-b border-border/40 px-8 lg:px-12 bg-background/80 backdrop-blur-md sticky top-0 z-30">
-            <SidebarTrigger className="mr-4" />
-            <div className="flex-1" />
-            <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${planColor}`}>
-              {planLabel}
-            </span>
+          {/* Premium header bar */}
+          <header className="h-16 flex items-center justify-between border-b border-border/40 px-6 lg:px-10 bg-background/80 backdrop-blur-md sticky top-0 z-30">
+            <div className="flex items-center gap-4">
+              <SidebarTrigger />
+              <div className="hidden md:flex items-center gap-3">
+                {/* Avatar */}
+                <div className="h-9 w-9 rounded-full bg-accent/15 flex items-center justify-center text-accent font-semibold text-sm">
+                  {displayName.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground leading-tight">
+                    Welcome back, {displayName}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Your ministry workspace
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              {/* Date */}
+              <span className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground border border-border/50 rounded-full px-3 py-1.5">
+                <Calendar className="h-3.5 w-3.5 text-accent" />
+                {format(new Date(), "EEEE, MMMM d, yyyy")}
+              </span>
+              {/* Live clock */}
+              <div className="hidden lg:block">
+                <LiveClock />
+              </div>
+              {/* Plan badge */}
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${planColor}`}>
+                {planLabel}
+              </span>
+            </div>
           </header>
-          <main className="flex-1 overflow-auto px-6 py-8 lg:px-12 lg:py-10">
+
+          <main className="flex-1 overflow-auto px-6 py-8 lg:px-10 lg:py-10">
             <Outlet />
           </main>
         </div>
