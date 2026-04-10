@@ -39,6 +39,8 @@ export default function VictoryCheckin() {
     setList(list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]);
   };
 
+  const warriorState: WarriorState = isVictory ? "victory" : freeformText.length > 10 ? "engaged" : "idle";
+
   const handleSubmit = async () => {
     if (!freeformText.trim()) return;
     setSubmitting(true);
@@ -82,9 +84,9 @@ export default function VictoryCheckin() {
 
   return (
     <div className="relative max-w-[700px] mx-auto">
-      {/* Warrior ambient background */}
-      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
-        <WarriorVisual state={freeformText.length > 10 ? "engaged" : isVictory ? "victory" : "idle"} height="h-full" opacity={0.06} />
+      {/* Warrior — right side, mid-height, clearly visible */}
+      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[320px] h-[500px] pointer-events-none hidden lg:block">
+        <WarriorVisual state={warriorState} height="h-full" opacity={0.65} scale={0.95} />
       </div>
 
       <div className="space-y-12 pb-12">

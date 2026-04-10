@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, ArrowLeft, Shield, Heart, CheckCircle2, BookOpen } from "lucide-react";
+import { TrendingUp, ArrowLeft, Shield, Heart, CheckCircle2 } from "lucide-react";
 import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import { format } from "date-fns";
 import WarriorVisual from "@/components/victory/WarriorVisual";
@@ -12,11 +12,9 @@ export default function BreakthroughTimeline() {
   const { checkins } = useVictoryCheckins();
   const { resolvedBattles, activeBattles } = useVictoryBattles();
 
-  // Build timeline events
   type TimelineEvent = { date: string; type: string; title: string; detail?: string };
   const events: TimelineEvent[] = [];
 
-  // Victories from check-ins
   checkins.filter((c: any) => c.self_reported_victory).forEach((c: any) => {
     events.push({
       date: c.created_at,
@@ -26,7 +24,6 @@ export default function BreakthroughTimeline() {
     });
   });
 
-  // Resolved battles
   resolvedBattles.forEach((b: any) => {
     events.push({
       date: b.resolved_at || b.updated_at,
@@ -36,7 +33,6 @@ export default function BreakthroughTimeline() {
     });
   });
 
-  // Sort by date descending
   events.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const totalVictories = checkins.filter((c: any) => c.self_reported_victory).length;
@@ -51,10 +47,11 @@ export default function BreakthroughTimeline() {
 
   return (
     <div className="relative space-y-6 max-w-3xl">
-      {/* Warrior ambient */}
-      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
-        <WarriorVisual state="victory" height="h-full" opacity={0.06} />
+      {/* Warrior — victory state, slightly larger and brighter */}
+      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-16 w-[360px] h-[540px] pointer-events-none hidden lg:block">
+        <WarriorVisual state="victory" height="h-full" opacity={0.8} brightness={1.15} scale={1.05} />
       </div>
+
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/victory")}>
           <ArrowLeft className="h-4 w-4" />
@@ -89,7 +86,6 @@ export default function BreakthroughTimeline() {
         </Card>
       </div>
 
-      {/* Active battles still present */}
       {activeBattles.length > 0 && (
         <Card>
           <CardHeader className="pb-2">
@@ -105,7 +101,6 @@ export default function BreakthroughTimeline() {
         </Card>
       )}
 
-      {/* Timeline */}
       {events.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center space-y-3">
@@ -118,14 +113,12 @@ export default function BreakthroughTimeline() {
         <div className="space-y-0">
           {events.map((event, i) => (
             <div key={i} className="flex gap-4 pb-4">
-              {/* Timeline line */}
               <div className="flex flex-col items-center">
                 <div className="h-8 w-8 rounded-full bg-card border flex items-center justify-center shrink-0">
                   {iconForType(event.type)}
                 </div>
                 {i < events.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
               </div>
-              {/* Content */}
               <div className="pb-4 pt-1">
                 <p className="text-xs text-muted-foreground">{format(new Date(event.date), "MMMM d, yyyy · h:mm a")}</p>
                 <p className="text-sm font-medium mt-0.5">{event.title}</p>

@@ -34,11 +34,12 @@ export default function VictoryDashboard() {
   const recentCheckins = checkins.slice(0, 3);
   const recentVictories = checkins.filter((c: any) => c.self_reported_victory).slice(0, 3);
   const warriorState: WarriorState = recentVictories.length > 0 ? "victory" : activeBattles.length > 0 ? "engaged" : "idle";
+
   return (
     <div className="max-w-[1200px] mx-auto space-y-16">
 
       {/* ─── HERO: SPLIT LAYOUT ─── */}
-      <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[340px] pt-8">
+      <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[400px] pt-8">
         {/* Left: Text */}
         <motion.div
           initial={{ opacity: 0, x: -20 }}
@@ -65,8 +66,10 @@ export default function VictoryDashboard() {
           </div>
         </motion.div>
 
-        {/* Right: Warrior figure */}
-        <WarriorVisual state={warriorState} height="h-[340px]" opacity={0.12} />
+        {/* Right: Warrior — full body, vertically centered, clearly visible */}
+        <div className="hidden lg:flex items-center justify-center">
+          <WarriorVisual state={warriorState} height="h-[420px]" opacity={0.7} />
+        </div>
       </div>
 
       {/* ─── QUICK ACTIONS ─── */}

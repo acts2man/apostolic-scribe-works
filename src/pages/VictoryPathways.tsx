@@ -195,13 +195,13 @@ export default function VictoryPathways() {
   /* ─── SELECTION VIEW ─── */
   return (
     <div className="relative max-w-[1100px] mx-auto space-y-16">
-      {/* Warrior ambient */}
-      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
-        <WarriorVisual state={selectedCategory ? "engaged" : "idle"} height="h-full" opacity={0.06} />
+      {/* Warrior — far right, slightly smaller, clean spacing */}
+      <div className="fixed top-1/2 -translate-y-1/2 right-2 xl:right-8 w-[280px] h-[440px] pointer-events-none hidden lg:block">
+        <WarriorVisual state={selectedCategory ? "engaged" : "idle"} height="h-full" opacity={0.6} scale={0.9} />
       </div>
+
       {/* Hero */}
       <div className="relative text-center space-y-4 pt-8">
-
         <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-2 text-muted-foreground/50">
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>

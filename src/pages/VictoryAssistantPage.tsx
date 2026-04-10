@@ -50,8 +50,8 @@ export default function VictoryAssistantPage() {
                 A scripture-first system designed to help you overcome real battles and grow in your walk with God.
               </p>
             </motion.div>
-            <div className="hidden lg:block">
-              <WarriorVisual state={heroState} height="h-[420px]" opacity={0.18} />
+            <div className="hidden lg:flex items-center justify-center">
+              <WarriorVisual state={heroState} height="h-[460px]" opacity={0.75} />
             </div>
           </div>
         </div>
@@ -77,7 +77,9 @@ export default function VictoryAssistantPage() {
                 ))}
               </ul>
             </motion.div>
-            <WarriorVisual state="engaged" height="h-[360px]" opacity={0.14} />
+            <div className="hidden lg:flex items-center justify-center">
+              <WarriorVisual state="engaged" height="h-[380px]" opacity={0.7} />
+            </div>
           </div>
         </div>
       </section>
