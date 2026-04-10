@@ -1,6 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+// ═══════ MODEL ROUTING CONFIG ═══════
+const MODEL_GUIDANCE = "gpt-5-mini";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -63,7 +66,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string):
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: MODEL_GUIDANCE,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },

@@ -1,4 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+// ═══════ MODEL ROUTING CONFIG ═══════
+const MODEL_SERMON = "gpt-5.2";
+const MODEL_LIGHT = "gpt-5-nano";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -94,7 +98,7 @@ function generateUploadGuidance(
   return guidance;
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<string> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -177,7 +181,7 @@ serve(async (req) => {
         OPENAI_API_KEY,
         `You are a preaching tone classifier. Analyze the sermon/message content and determine which ONE tone best describes it. Choose EXACTLY one from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY a JSON object: {"tone": "<one of the five>", "reason": "<one sentence why>"}`,
         `Classify the tone of this sermon content:\n\n${textToAnalyze.slice(0, 4000)}`,
-        "gpt-4o-mini"
+        MODEL_LIGHT
       );
 
       let parsed;
@@ -574,7 +578,7 @@ Write ONE substantial paragraph (6-10 sentences) on the given topic. Sound like 
 
       const userPrompt = `STUDY THESE TRANSCRIPTS CAREFULLY — absorb the exact rhythm, exact phrases, exact way this preacher strings thoughts together:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on "${topic}" as if you are TRANSCRIBING this preacher speaking live. Match their voice exactly.`;
 
-      const previewText = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, "gpt-4o");
+      const previewText = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_SERMON);
 
       return new Response(JSON.stringify({ preview: previewText.trim(), provenance }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
