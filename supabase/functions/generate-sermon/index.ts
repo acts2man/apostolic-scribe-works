@@ -300,7 +300,7 @@ async function multiPassGenerate(
   params: any,
   voiceData: VoiceData,
 ): Promise<{ sermon: any; voiceMatch: any }> {
-  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
+  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action, strictVoiceMatch, draftMode, sectionTarget } = params;
   const { voiceBlock, kbContext, traitsUsed, profile } = voiceData;
 
   console.log("PASS 1: Structure Draft...");
