@@ -544,17 +544,27 @@ ${JSON.stringify(voiceAligned, null, 2)}`;
 
   console.log("PASS 3 complete. Voice match:", authenticityResult.overall_voice_match);
 
-  // If authenticity is very low, do one more rewrite pass
+  // If authenticity or flow is low, do one more rewrite pass
   let finalSermon = voiceAligned;
-  if (authenticityResult.needs_rewrite && authenticityResult.overall_voice_match < 40) {
-    console.log("PASS 3b: Rewrite triggered (score too low)...");
-    const rewriteSystem = `You are rewriting a sermon because the authenticity check found it doesn't match the preacher's voice well enough.
+  const flowScore = authenticityResult.flow_integrity_score || 100;
+  const shouldRewrite = authenticityResult.needs_rewrite && (authenticityResult.overall_voice_match < 40 || flowScore < 50);
+  if (shouldRewrite) {
+    console.log(`PASS 3b: Rewrite triggered (voice: ${authenticityResult.overall_voice_match}, flow: ${flowScore})...`);
+    const rewriteSystem = `You are rewriting a sermon because the authenticity check found problems.
 
 ${voiceBlock}
 
 SPECIFIC ISSUES TO FIX:
 ${authenticityResult.rewrite_notes || "Make it sound more natural and spoken"}
 ${authenticityResult.non_native_phrases_found?.length ? `\nREMOVE THESE PHRASES:\n${authenticityResult.non_native_phrases_found.map((p: string) => `- "${p}"`).join("\n")}` : ""}
+${authenticityResult.phrase_stacking_instances?.length ? `\nFIX PHRASE STACKING — these strong lines are stacked without development:\n${authenticityResult.phrase_stacking_instances.map((p: string) => `- "${p}"`).join("\n")}\nAdd reflection, explanation, or narrative between each.` : ""}
+
+SEQUENCING RULES TO ENFORCE:
+- No phrase stacking. Every strong line needs buildup and follow-through.
+- One thought per paragraph. Don't compress multiple ideas.
+- Build before burst. Context → tension → reveal.
+- Breathing room between intensity moments.
+- Natural thought discovery, not pre-written recitation.
 
 Return the FULL rewritten sermon as valid JSON with the same structure.`;
 
