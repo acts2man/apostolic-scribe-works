@@ -6,7 +6,7 @@ import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssista
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import warriorImg from "@/assets/victory-warrior.png";
+import WarriorVisual, { type WarriorState } from "@/components/victory/WarriorVisual";
 
 const DAILY_VERSES = [
   { ref: "Romans 8:37", text: "Nay, in all these things we are more than conquerors through him that loved us." },
@@ -33,7 +33,7 @@ export default function VictoryDashboard() {
   const todayVerse = DAILY_VERSES[new Date().getDay() % DAILY_VERSES.length];
   const recentCheckins = checkins.slice(0, 3);
   const recentVictories = checkins.filter((c: any) => c.self_reported_victory).slice(0, 3);
-
+  const warriorState: WarriorState = recentVictories.length > 0 ? "victory" : activeBattles.length > 0 ? "engaged" : "idle";
   return (
     <div className="max-w-[1200px] mx-auto space-y-16">
 
@@ -66,24 +66,7 @@ export default function VictoryDashboard() {
         </motion.div>
 
         {/* Right: Warrior figure */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.12 }}
-          transition={{ duration: 1.2, ease: "easeOut" }}
-          className="hidden lg:flex items-end justify-center relative"
-        >
-          <motion.img
-            src={warriorImg}
-            alt=""
-            width={380}
-            height={520}
-            className="select-none pointer-events-none mix-blend-luminosity"
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          />
-          {/* Atmospheric glow behind warrior */}
-          <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[300px] h-[120px] bg-accent/5 rounded-full blur-3xl" />
-        </motion.div>
+        <WarriorVisual state={warriorState} height="h-[340px]" opacity={0.12} />
       </div>
 
       {/* ─── QUICK ACTIONS ─── */}

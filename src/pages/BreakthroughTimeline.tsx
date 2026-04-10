@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { TrendingUp, ArrowLeft, Shield, Heart, CheckCircle2, BookOpen } from "lucide-react";
 import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import { format } from "date-fns";
+import WarriorVisual from "@/components/victory/WarriorVisual";
 
 export default function BreakthroughTimeline() {
   const navigate = useNavigate();
@@ -49,7 +50,11 @@ export default function BreakthroughTimeline() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="relative space-y-6 max-w-3xl">
+      {/* Warrior ambient */}
+      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
+        <WarriorVisual state="victory" height="h-full" opacity={0.06} />
+      </div>
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/victory")}>
           <ArrowLeft className="h-4 w-4" />

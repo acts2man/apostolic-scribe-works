@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2, ChevronRight, CheckCircle2, BookOpen } from "lucide
 import { useVictoryAI } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+import WarriorVisual from "@/components/victory/WarriorVisual";
 
 const PATHWAY_SUGGESTIONS = [
   "Overcoming Fear", "Battling Temptation", "Healing From Offense",
@@ -193,13 +194,13 @@ export default function VictoryPathways() {
 
   /* ─── SELECTION VIEW ─── */
   return (
-    <div className="max-w-[1100px] mx-auto space-y-16">
+    <div className="relative max-w-[1100px] mx-auto space-y-16">
+      {/* Warrior ambient */}
+      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
+        <WarriorVisual state={selectedCategory ? "engaged" : "idle"} height="h-full" opacity={0.06} />
+      </div>
       {/* Hero */}
       <div className="relative text-center space-y-4 pt-8">
-        {/* Background atmosphere */}
-        <div className="absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-accent/[0.03] rounded-full blur-[80px]" />
-        </div>
 
         <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-2 text-muted-foreground/50">
           <ArrowLeft className="h-4 w-4 mr-1" /> Back

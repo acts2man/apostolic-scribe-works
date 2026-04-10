@@ -10,6 +10,8 @@ import { ArrowLeft, Send, Loader2 } from "lucide-react";
 import { useVictoryCheckins, useVictoryAI, BATTLE_CATEGORIES, EMOTION_OPTIONS } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+import WarriorVisual from "@/components/victory/WarriorVisual";
+import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 const TRIGGER_OPTIONS = [
   "Stress", "Rejection", "Conflict", "Loneliness", "Social media", "Financial pressure",
@@ -80,9 +82,9 @@ export default function VictoryCheckin() {
 
   return (
     <div className="relative max-w-[700px] mx-auto">
-      {/* Subtle ambient glow */}
-      <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden">
-        <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-[500px] h-[400px] bg-accent/[0.02] rounded-full blur-[100px]" />
+      {/* Warrior ambient background */}
+      <div className="fixed top-0 right-0 w-[400px] h-[600px] -z-10 pointer-events-none hidden lg:block">
+        <WarriorVisual state={freeformText.length > 10 ? "engaged" : isVictory ? "victory" : "idle"} height="h-full" opacity={0.06} />
       </div>
 
       <div className="space-y-12 pb-12">

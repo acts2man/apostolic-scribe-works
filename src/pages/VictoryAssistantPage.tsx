@@ -1,11 +1,11 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import { ArrowRight, CheckCircle, X as XIcon } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import imgVictoryWorship from "@/assets/img-victory-worship.jpg";
-import imgPrayer from "@/assets/img-prayer.jpg";
+import WarriorVisual from "@/components/victory/WarriorVisual";
+import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 function useSection() {
   const ref = useRef(null);
@@ -27,25 +27,33 @@ function Section({ bg, textColor, children }: { bg: string; textColor: string; c
 }
 
 export default function VictoryAssistantPage() {
+  const [heroState, setHeroState] = useState<WarriorState>("idle");
+
   return (
     <div className="min-h-screen bg-charcoal-black">
       <SiteNav />
 
-      {/* Hero with image */}
-      <section className="relative pt-32 pb-20 overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={imgVictoryWorship} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-charcoal-black/75" />
-        </div>
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-4">
-              Walk in <span className="text-accent">Victory</span>
-            </h1>
-            <p className="text-lg text-warm-white/50 max-w-3xl mx-auto">
-              A scripture-first system designed to help you overcome real battles and grow in your walk with God.
-            </p>
-          </motion.div>
+      {/* Hero with warrior */}
+      <section
+        className="relative pt-32 pb-20 overflow-hidden"
+        onMouseEnter={() => setHeroState("engaged")}
+        onMouseLeave={() => setHeroState("idle")}
+      >
+        <div className="absolute inset-0 bg-charcoal-black" />
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
+              <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-4">
+                Walk in <span className="text-accent">Victory</span>
+              </h1>
+              <p className="text-lg text-warm-white/50 max-w-lg">
+                A scripture-first system designed to help you overcome real battles and grow in your walk with God.
+              </p>
+            </motion.div>
+            <div className="hidden lg:block">
+              <WarriorVisual state={heroState} height="h-[420px]" opacity={0.18} />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -57,7 +65,7 @@ export default function VictoryAssistantPage() {
         </div>
       </Section>
 
-      {/* What It Does with image */}
+      {/* What It Does with warrior */}
       <section className="py-20 bg-charcoal-black">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -69,11 +77,7 @@ export default function VictoryAssistantPage() {
                 ))}
               </ul>
             </motion.div>
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.7 }}>
-              <div className="rounded-lg overflow-hidden shadow-2xl">
-                <img src={imgPrayer} alt="Prayer" className="w-full h-72 object-cover" loading="lazy" width={640} height={640} />
-              </div>
-            </motion.div>
+            <WarriorVisual state="engaged" height="h-[360px]" opacity={0.14} />
           </div>
         </div>
       </section>
