@@ -13,32 +13,41 @@ export default function HeroPromptScene({ headline, subtitle, children, classNam
       {/* Deep black base */}
       <div className="absolute inset-0 bg-[#080808]" />
 
-      {/* Large gold radial glow — half-moon from center-bottom, dissipating into black */}
+      {/* Large gold radial glow — half-moon from center-bottom */}
       <div
-        className="absolute bottom-[-20%] left-1/2 -translate-x-1/2 w-[160%] h-[80%] pointer-events-none"
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[200%] h-[100%] pointer-events-none"
         style={{
-          background: "radial-gradient(ellipse 70% 55% at 50% 100%, hsl(43 56% 52% / 0.18) 0%, hsl(43 56% 52% / 0.08) 35%, hsl(43 56% 52% / 0.03) 55%, transparent 75%)",
+          background: "radial-gradient(ellipse 60% 50% at 50% 100%, hsl(43 56% 52% / 0.22) 0%, hsl(43 56% 52% / 0.12) 25%, hsl(43 56% 52% / 0.05) 45%, transparent 65%)",
         }}
       />
 
-      {/* Secondary inner glow for richness */}
+      {/* Inner warm core glow */}
       <div
-        className="absolute bottom-[-10%] left-1/2 -translate-x-1/2 w-[120%] h-[60%] pointer-events-none"
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[140%] h-[70%] pointer-events-none"
         style={{
-          background: "radial-gradient(ellipse 50% 45% at 50% 100%, hsl(43 56% 52% / 0.12) 0%, transparent 65%)",
+          background: "radial-gradient(ellipse 45% 40% at 50% 100%, hsl(43 56% 52% / 0.15) 0%, hsl(43 56% 52% / 0.06) 40%, transparent 65%)",
         }}
       />
 
-      {/* Arc sweep — gold arc line */}
-      <div className="absolute bottom-0 left-0 right-0 h-[250px] overflow-hidden pointer-events-none">
+      {/* Arc sweep — bright white-gold arc line like the reference image */}
+      <div className="absolute bottom-0 left-0 right-0 h-[300px] overflow-hidden pointer-events-none">
         <div
-          className="absolute bottom-[-180px] left-1/2 -translate-x-1/2 w-[1600px] h-[450px] rounded-[50%] border-t border-accent/20"
-          style={{ boxShadow: "0 -30px 100px hsl(43 56% 52% / 0.12), 0 -8px 40px hsl(43 56% 52% / 0.06)" }}
+          className="absolute bottom-[-200px] left-1/2 -translate-x-1/2 w-[1800px] h-[500px] rounded-[50%]"
+          style={{
+            border: "2px solid hsl(43 56% 52% / 0.35)",
+            boxShadow:
+              "0 -4px 20px hsl(43 56% 70% / 0.4), 0 -12px 60px hsl(43 56% 52% / 0.2), 0 -30px 120px hsl(43 56% 52% / 0.1), inset 0 -4px 20px hsl(43 56% 70% / 0.15)",
+          }}
         />
       </div>
 
-      {/* Top fade — seamless blend (no hard line) */}
-      <div className="absolute top-0 inset-x-0 h-40 bg-gradient-to-b from-[#080808] via-[#080808]/60 to-transparent pointer-events-none" />
+      {/* Subtle top vignette — very soft, NOT a hard line */}
+      <div
+        className="absolute top-0 inset-x-0 h-32 pointer-events-none"
+        style={{
+          background: "linear-gradient(to bottom, #080808 0%, transparent 100%)",
+        }}
+      />
 
       {/* Content */}
       <div className="relative z-10 w-full max-w-2xl mx-auto px-6 flex flex-col items-center text-center space-y-6 py-16">

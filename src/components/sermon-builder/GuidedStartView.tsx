@@ -78,7 +78,7 @@ export default function GuidedStartView({
   };
 
   return (
-    <div className="space-y-0 animate-fade-in -mx-4 md:-mx-6 lg:-mx-8">
+    <div className="space-y-0 animate-fade-in -mx-4 md:-mx-6 lg:-mx-8 -mt-6">
       {/* ─── HERO PROMPT SCENE — full width ─── */}
       <HeroPromptScene
         headline={
