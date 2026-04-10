@@ -282,7 +282,7 @@ export default function BibleReader() {
         {/* Reader area */}
         <div ref={scrollRef} className={`flex-1 overflow-auto ${showCompare ? "grid grid-cols-2 divide-x divide-border" : ""}`}>
           {/* Primary column */}
-          <div className="p-6 lg:p-8 max-w-3xl mx-auto">
+          <div className="max-w-[1200px] mx-auto">
             <div className="mb-6">
               <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground tracking-tight">
                 {book} {chapter}

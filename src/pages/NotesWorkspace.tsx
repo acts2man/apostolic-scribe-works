@@ -18,7 +18,7 @@ export default function NotesWorkspace() {
 
   if (!user) {
     return (
-      <div className="p-6 max-w-5xl mx-auto text-center space-y-4 mt-20">
+      <div className="max-w-[1200px] mx-auto text-center space-y-4 mt-20">
         <FileText className="h-12 w-12 text-muted-foreground mx-auto" />
         <h2 className="font-display text-2xl font-bold text-foreground">Sign in to access your notes</h2>
         <Link to="/auth">
@@ -42,7 +42,7 @@ export default function NotesWorkspace() {
   };
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
+    <div className="max-w-[1200px] mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
