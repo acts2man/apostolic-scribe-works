@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useKnowledgeBase, KBEntry } from "@/hooks/useKnowledgeBase";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
@@ -32,6 +33,7 @@ export default function KnowledgeBase() {
   const [datePreached, setDatePreached] = useState("");
   const [uploadType, setUploadType] = useState<"sermon" | "content">("sermon");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAnalyzingTone, setIsAnalyzingTone] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Search / filter
@@ -213,6 +215,27 @@ export default function KnowledgeBase() {
 
   const handleAnalyze = async () => {
     await analyzeVoice();
+  };
+
+  const handleAnalyzeTone = async () => {
+    if (!content || content.trim().length < 50) {
+      toast.error("Add more content first — need at least a paragraph to detect tone.");
+      return;
+    }
+    setIsAnalyzingTone(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+        body: { action: "analyze_tone", content: content.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setTone(data.tone);
+      toast.success(`Detected tone: ${data.tone} — ${data.reason}`);
+    } catch (e: any) {
+      toast.error(e.message || "Could not analyze tone");
+    } finally {
+      setIsAnalyzingTone(false);
+    }
   };
 
   const handlePreview = async () => {
@@ -445,16 +468,29 @@ export default function KnowledgeBase() {
                   </div>
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1.5 block">Tone</label>
-                    <Select value={tone} onValueChange={setTone}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Select tone" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="teaching">Teaching</SelectItem>
-                        <SelectItem value="revival">Revival</SelectItem>
-                        <SelectItem value="pastoral">Pastoral</SelectItem>
-                        <SelectItem value="prophetic">Prophetic</SelectItem>
-                        <SelectItem value="evangelistic">Evangelistic</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex gap-2">
+                      <Select value={tone} onValueChange={setTone}>
+                        <SelectTrigger className="h-11 flex-1"><SelectValue placeholder="Select tone" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="teaching">Teaching</SelectItem>
+                          <SelectItem value="revival">Revival</SelectItem>
+                          <SelectItem value="pastoral">Pastoral</SelectItem>
+                          <SelectItem value="prophetic">Prophetic</SelectItem>
+                          <SelectItem value="evangelistic">Evangelistic</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-11 gap-1.5 shrink-0"
+                        disabled={isAnalyzingTone || !content || content.trim().length < 50}
+                        onClick={handleAnalyzeTone}
+                      >
+                        <Sparkles className={cn("h-3.5 w-3.5", isAnalyzingTone && "animate-spin")} />
+                        {isAnalyzingTone ? "Analyzing…" : "Detect Tone"}
+                      </Button>
+                    </div>
                   </div>
                 </div>
 
