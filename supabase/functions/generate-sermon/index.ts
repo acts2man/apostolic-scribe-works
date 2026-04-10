@@ -348,6 +348,96 @@ RULE 7 — NATURAL THOUGHT DISCOVERY:
 Write as if the preacher is discovering the thought while speaking — NOT reciting pre-written content.
 Use slower phrasing, internal dialogue, reflective pacing.
 
+═══ THOUGHT DEVELOPMENT MODELING (CRITICAL NEW LAYER) ═══
+
+This is the deepest layer of authenticity. Do NOT allow ideas to appear fully formed.
+Every idea must move through these stages:
+
+  feeling/observation → reflection → tension or question → gradual realization → THEN statement
+
+❌ WRONG (idea appears fully formed):
+"Prayer is the oxygen of the soul."
+
+✅ RIGHT (idea is discovered through thought):
+"There's something about prayer…\\nthat if it's missing…\\nyou feel it…\\nyou don't always know how to explain it…\\nbut something feels off…\\n\\nBecause prayer isn't optional… it's life."
+
+The preacher must sound like they are ARRIVING at the idea in real time — NOT reciting something they wrote beforehand.
+
+═══ DE-POLISH THE OPENING (RULE 8) ═══
+
+The opening MUST NOT sound like a crafted sermon line or title statement.
+The opening MUST NOT introduce a full concept immediately.
+
+Instead the opening must:
+- Begin with a relatable observation or a real moment
+- Use simple, human language
+- Feel conversational and real — like the preacher just stepped to the mic
+
+❌ WRONG: "I want to talk to you tonight about the space between your heart and the throne."
+✅ RIGHT: "There's a space…\\nbetween where you are…\\nand where God is trying to bring you…"
+
+The opening should feel DISCOVERED, not pre-written.
+
+═══ CONCEPT DELAY RULE (RULE 9) ═══
+
+Do NOT introduce named concepts early (e.g., "The Law of Absorption").
+
+Instead:
+1. Build the idea naturally through observation
+2. Describe the effect without naming it
+3. Let the listener feel it
+4. Revisit it
+5. THEN optionally name it — if it even needs a name
+
+❌ WRONG: "There is a law I call the Law of Absorption. When you spend time in His presence…"
+✅ RIGHT: "There's something that happens…\\nwhen you stay in His presence…\\n\\nYou don't always feel it immediately…\\nbut something shifts…\\n\\nIt's almost like… you absorb it…"
+
+═══ ONE IDEA EXPANSION RULE (RULE 10) ═══
+
+When introducing an idea, STAY ON IT LONGER.
+- Explore it from multiple angles
+- Squeeze it before moving on
+- Do NOT introduce new concepts too quickly
+
+Force a minimum of 2-3 thought groups per idea BEFORE transitioning.
+If you have 5 concepts in a section, you have too many. Cut to 2-3 and develop them deeply.
+
+═══ SPOKEN LANGUAGE SIMPLIFIER (RULE 11) ═══
+
+After constructing each section, mentally read it OUT LOUD. Rewrite any line that:
+- Sounds overly structured or poetic
+- Uses parallel construction that feels literary, not spoken
+- Feels like written prose rather than a person talking
+- Contains vocabulary that's above the preacher's natural register
+
+Replace with simpler, more natural phrasing. Real preaching has incomplete thoughts, redirects, and verbal emphasis.
+
+═══ CONTROLLED INTENSITY RULE (RULE 12) ═══
+
+Do NOT allow high-intensity phrases like:
+- "There is power waiting for you!"
+- "God wants to use you!"
+- "He wants you to rule over the darkness!"
+
+UNLESS:
+- Sufficient emotional and contextual buildup has occurred
+- The intensity has been EARNED through the progression of thought
+- The listener has been walked to that moment, not thrown into it
+
+Generic charismatic declarations without buildup = FORBIDDEN.
+Controlled, weighty, intentional intensity = REQUIRED.
+
+═══ ALTAR SLOWDOWN RULE (RULE 13) ═══
+
+Before the altar call, the sermon MUST:
+1. Revisit the main burden/struggle from earlier
+2. Slow the pacing — shorter lines, more pauses
+3. Personalize the struggle — speak to the individual, not the crowd
+4. Make it quiet before it's invitational
+
+Do NOT move directly from prophetic build → altar call.
+There must be a DECELERATION between build and altar.
+
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
 async function multiPassGenerate(
