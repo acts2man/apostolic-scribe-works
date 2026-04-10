@@ -314,7 +314,14 @@ async function multiPassGenerate(
   }
 
   console.log(`PASS 1: Structure Draft (mode: ${draftMode || "outline"}, strict: ${!!strictVoiceMatch})...`);
+  const draftModeInstructions = draftMode === "manuscript"
+    ? "\nGenerate FULL manuscript-length content for each section (4-6 paragraphs each). Make it preachable as-is."
+    : draftMode === "section"
+    ? `\nFocus ONLY on generating the "${sectionTarget}" section. Make it excellent and complete. Other sections can be brief placeholders.`
+    : "";
+
   const pass1System = `You are a sermon structure architect. ${ARCHITECTURE_PROMPT}
+${draftModeInstructions}
 ${kbContext}
 
 Return ONLY valid JSON (no markdown, no explanation):
