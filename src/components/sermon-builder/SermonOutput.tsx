@@ -87,20 +87,39 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const autosaveRef = useRef<ReturnType<typeof setTimeout>>();
   const { user } = useAuth();
-  const { saveSermon, updateSermon } = useSermons();
+  const { saveSermon, updateSermon, silentUpdateSermon } = useSermons();
+
+  /** Extract title from editor H1 if present */
+  const extractTitleFromHTML = (html: string): string | null => {
+    const match = html.match(/<h1[^>]*>(.*?)<\/h1>/i);
+    if (match) {
+      const text = match[1].replace(/<[^>]+>/g, "").trim();
+      if (text.length > 0) return text;
+    }
+    return null;
+  };
 
   const handleManuscriptChange = useCallback((html: string) => {
     setManuscriptHTML(html);
+
+    // Update localSermon title from H1 changes
+    const extractedTitle = extractTitleFromHTML(html);
+    if (extractedTitle && extractedTitle !== localSermon.title) {
+      setLocalSermon(prev => ({ ...prev, title: extractedTitle }));
+    }
+
     if (autosaveRef.current) clearTimeout(autosaveRef.current);
     autosaveRef.current = setTimeout(() => {
       if (savedId && user) {
-        updateSermon.mutateAsync({
+        const newTitle = extractTitleFromHTML(html);
+        silentUpdateSermon.mutateAsync({
           id: savedId,
-          content: { ...localSermon, _manuscriptHTML: html } as any,
+          title: newTitle || undefined,
+          content: { ...localSermon, title: newTitle || localSermon.title, _manuscriptHTML: html } as any,
         }).then(() => setLastSaved(new Date())).catch(() => {});
       }
     }, 3000);
-  }, [savedId, user, localSermon, updateSermon]);
+  }, [savedId, user, localSermon, silentUpdateSermon]);
 
   const handleEnhanceSelection = useCallback(async (action: string, text: string): Promise<string> => {
     try {
@@ -119,7 +138,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
     try {
       const contentToSave = { ...localSermon, _manuscriptHTML: manuscriptHTML } as any;
       if (savedId) {
-        await updateSermon.mutateAsync({ id: savedId, content: contentToSave, status: currentStatus });
+        await updateSermon.mutateAsync({ id: savedId, title: getTitle(localSermon), content: contentToSave, status: currentStatus });
       } else {
         const result = await saveSermon.mutateAsync({
           title: getTitle(localSermon),
@@ -134,7 +153,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         setSavedId((result as any)?.id || null);
       }
       setLastSaved(new Date());
-      toast.success(savedId ? "Sermon updated" : "Sermon saved");
     } finally {
       setIsSaving(false);
     }
