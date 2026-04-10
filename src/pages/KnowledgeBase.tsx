@@ -1,16 +1,15 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Brain, Upload, FileText, Mic2, Search, Calendar,
-  BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
-  Sparkles, Eye, Mic, RefreshCw, Send, BarChart3
+  BookOpen, Plus, Edit3, Trash2, Eye, Mic, Sparkles,
 } from "lucide-react";
-import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
+import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import AudioRecorder from "@/components/audio/AudioRecorder";
+import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
