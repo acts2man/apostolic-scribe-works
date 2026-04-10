@@ -6,7 +6,7 @@ import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssista
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import warriorImg from "@/assets/victory-warrior.png";
+import WarriorVisual, { type WarriorState } from "@/components/victory/WarriorVisual";
 
 const DAILY_VERSES = [
   { ref: "Romans 8:37", text: "Nay, in all these things we are more than conquerors through him that loved us." },
