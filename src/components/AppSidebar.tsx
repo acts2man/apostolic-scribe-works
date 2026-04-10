@@ -1,6 +1,7 @@
 import {
   BookOpen, Home, PenTool, Library, Lightbulb, BookMarked,
-  FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn
+  FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn,
+  TrendingUp, Zap
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -24,29 +25,28 @@ const homeNav: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: Home },
 ];
 
-const bibleNav: NavItem[] = [
-  { title: "Bible Reader", url: "/bible", icon: BookOpen },
-];
-
-const studyNav: NavItem[] = [
-  { title: "Study Tools", url: "/study", icon: BookMarked },
-];
-
-const sermonsNav: NavItem[] = [
-  { title: "Guided Builder", url: "/sermons", icon: Mic, badge: "NEW", forceNavigate: true },
-  { title: "Quick Build", url: "/sermons?mode=quick", icon: Plus, forceNavigate: true },
+const sermonWorkspace: NavItem[] = [
+  { title: "Guided Builder", url: "/sermons", icon: Mic, forceNavigate: true },
+  { title: "Quick Build", url: "/sermons?mode=quick", icon: Zap, forceNavigate: true },
   { title: "My Sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true },
 ];
 
-const knowledgeNav: NavItem[] = [
-  { title: "My Uploads", url: "/knowledge", icon: Brain },
+const voiceWorkspace: NavItem[] = [
+  { title: "Knowledge Base", url: "/knowledge", icon: Brain },
+  { title: "Voice Profile", url: "/knowledge?tab=voice", icon: Mic, forceNavigate: true },
+  { title: "Improvement", url: "/sermons?view=drafts", icon: TrendingUp, forceNavigate: true },
+];
+
+const studyWorkspace: NavItem[] = [
+  { title: "Bible Reader", url: "/bible", icon: BookOpen },
+  { title: "Study Tools", url: "/study", icon: BookMarked },
+  { title: "Notes", url: "/notes", icon: FileText },
 ];
 
 const libraryNav: NavItem[] = [
   { title: "Apostolic Resources", url: "/library", icon: Library },
   { title: "Topics & Ideas", url: "/topics", icon: Lightbulb },
   { title: "Illustrations", url: "/illustrations", icon: Image },
-  { title: "Notes & Workspace", url: "/notes", icon: FileText },
 ];
 
 const systemNav: NavItem[] = [
@@ -136,7 +136,7 @@ export function AppSidebar() {
                 Apostolic Bible
               </span>
               <span className="text-[10px] uppercase tracking-[0.2em] text-sidebar-primary font-semibold leading-tight">
-                Ministry Suite
+                Preaching Lab
               </span>
             </div>
           )}
@@ -145,11 +145,10 @@ export function AppSidebar() {
 
       <SidebarContent className="pt-2">
         {renderGroup("Home", homeNav)}
-        {renderGroup("Bible", bibleNav)}
-        {renderGroup("Study", studyNav)}
-        {renderGroup("Sermons", sermonsNav)}
-        {renderGroup("Knowledge Base", knowledgeNav)}
-        {renderGroup("Library", libraryNav)}
+        {renderGroup("Sermon Builder", sermonWorkspace)}
+        {renderGroup("Voice & Training", voiceWorkspace)}
+        {renderGroup("Study", studyWorkspace)}
+        {renderGroup("Resources", libraryNav)}
         {renderGroup("System", systemNav)}
       </SidebarContent>
 
