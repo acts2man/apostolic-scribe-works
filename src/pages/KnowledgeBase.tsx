@@ -247,13 +247,13 @@ export default function KnowledgeBase() {
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-8">
+    <div className="max-w-[1200px] mx-auto space-y-8">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
           Knowledge Base
         </h1>
-        <p className="text-muted-foreground mt-1.5 text-base">
-          Upload sermons, outlines, style notes, or any content that reflects how you preach.
+        <p className="text-muted-foreground mt-1 text-sm">
+          Upload sermons, outlines, and style notes that reflect how you preach.
         </p>
       </div>
 
