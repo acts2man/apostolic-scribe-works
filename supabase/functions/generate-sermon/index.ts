@@ -62,12 +62,29 @@ function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, 
 // VOICE PROFILE HELPERS
 // ═══════════════════════════════════════════
 
+interface ContextSummary {
+  theme_summary: string;
+  tone_summary: string;
+  pattern_summary: string;
+  emphasis_points: string[];
+  scripture_themes: string[];
+  influence_items: {
+    id: string;
+    source_table: string;
+    category: string;
+    weight: string;
+    insight: string;
+  }[];
+  conflict_resolution: string;
+}
+
 interface VoiceData {
   profile: any;
   kbEntries: any[];
   kbContext: string;
   voiceBlock: string;
   traitsUsed: any;
+  contextSummary?: ContextSummary | null;
 }
 
 function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
