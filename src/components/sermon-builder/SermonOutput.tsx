@@ -138,7 +138,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
     try {
       const contentToSave = { ...localSermon, _manuscriptHTML: manuscriptHTML } as any;
       if (savedId) {
-        await updateSermon.mutateAsync({ id: savedId, content: contentToSave, status: currentStatus });
+        await updateSermon.mutateAsync({ id: savedId, title: getTitle(localSermon), content: contentToSave, status: currentStatus });
       } else {
         const result = await saveSermon.mutateAsync({
           title: getTitle(localSermon),
@@ -153,7 +153,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         setSavedId((result as any)?.id || null);
       }
       setLastSaved(new Date());
-      toast.success(savedId ? "Sermon updated" : "Sermon saved");
     } finally {
       setIsSaving(false);
     }
