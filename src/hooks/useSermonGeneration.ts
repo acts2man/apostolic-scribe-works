@@ -13,8 +13,25 @@ export interface ApostolicInsight {
   preachingDirection: string;
 }
 
+export interface VoiceMatchData {
+  overall_score: number;
+  voice_match: number;
+  spoken_quality: number;
+  pacing: number;
+  authenticity: number;
+  strengths: string[];
+  weaknesses: string[];
+  non_native_found: string[];
+  traits_applied: string[];
+  traits_missing: string[];
+  passes_run: number;
+  profile_confidence: number;
+  profile_stage: string;
+  verified_phrases_available: number;
+  theological_burdens_used: string[];
+}
+
 export interface GeneratedSermon {
-  // New Troy Johnson architecture
   scriptureText: string;
   supportingScripture?: string | null;
   title: string;
@@ -31,7 +48,8 @@ export interface GeneratedSermon {
   propheticBuild: string;
   altarCall: string;
   apostolicInsight?: ApostolicInsight;
-  // Legacy compat (for loading old sermons)
+  _voiceMatch?: VoiceMatchData;
+  // Legacy compat
   titles?: string[];
   bigIdea?: string;
   hook?: string;
@@ -76,7 +94,6 @@ async function streamToText(response: Response): Promise<string> {
     }
   }
 
-  // flush remaining
   for (const raw of buffer.split("\n")) {
     if (!raw.startsWith("data: ")) continue;
     const jsonStr = raw.slice(6).trim();
@@ -92,7 +109,6 @@ async function streamToText(response: Response): Promise<string> {
 }
 
 function parseJSON<T>(text: string): T {
-  // Strip markdown code fences if present
   let clean = text.trim();
   if (clean.startsWith("```")) {
     clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
@@ -102,6 +118,7 @@ function parseJSON<T>(text: string): T {
 
 export function useSermonGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationPhase, setGenerationPhase] = useState("");
   const [sermon, setSermon] = useState<GeneratedSermon | null>(null);
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
 
@@ -116,6 +133,7 @@ export function useSermonGeneration() {
     voiceProfile?: any;
   }) => {
     setIsGenerating(true);
+    setGenerationPhase("Studying scripture and building structure…");
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
       const resp = await fetch(url, {
@@ -135,8 +153,20 @@ export function useSermonGeneration() {
         throw new Error(err.error || "Generation failed");
       }
 
-      const text = await streamToText(resp);
-      const parsed = parseJSON<GeneratedSermon>(text);
+      // Check if response is JSON (multi-pass) or SSE stream (single-pass)
+      const contentType = resp.headers.get("content-type") || "";
+      let parsed: GeneratedSermon;
+
+      if (contentType.includes("application/json")) {
+        // Multi-pass voice-true generation — direct JSON response
+        setGenerationPhase("Aligning to your voice and refining…");
+        parsed = await resp.json();
+      } else {
+        // Single-pass streaming
+        const text = await streamToText(resp);
+        parsed = parseJSON<GeneratedSermon>(text);
+      }
+
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
@@ -144,11 +174,13 @@ export function useSermonGeneration() {
       throw e;
     } finally {
       setIsGenerating(false);
+      setGenerationPhase("");
     }
   }, []);
 
   const quickGenerate = useCallback(async (prompt: string) => {
     setIsGenerating(true);
+    setGenerationPhase("Generating your message…");
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
       const resp = await fetch(url, {
@@ -165,8 +197,17 @@ export function useSermonGeneration() {
         throw new Error(err.error || "Generation failed");
       }
 
-      const text = await streamToText(resp);
-      const parsed = parseJSON<GeneratedSermon>(text);
+      const contentType = resp.headers.get("content-type") || "";
+      let parsed: GeneratedSermon;
+
+      if (contentType.includes("application/json")) {
+        setGenerationPhase("Aligning to your voice…");
+        parsed = await resp.json();
+      } else {
+        const text = await streamToText(resp);
+        parsed = parseJSON<GeneratedSermon>(text);
+      }
+
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
@@ -174,6 +215,7 @@ export function useSermonGeneration() {
       throw e;
     } finally {
       setIsGenerating(false);
+      setGenerationPhase("");
     }
   }, []);
 
@@ -234,6 +276,7 @@ export function useSermonGeneration() {
 
   return {
     isGenerating,
+    generationPhase,
     sermon,
     setSermon,
     topicIdeas,
