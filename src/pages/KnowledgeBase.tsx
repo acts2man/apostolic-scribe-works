@@ -23,6 +23,7 @@ export default function KnowledgeBase() {
   const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, previewProvenance, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
   const [activeTab, setActiveTab] = useState("library");
   const [previewTopic, setPreviewTopic] = useState("");
+  const [showProvenance, setShowProvenance] = useState(false);
 
   // Upload form state
   const [title, setTitle] = useState("");
