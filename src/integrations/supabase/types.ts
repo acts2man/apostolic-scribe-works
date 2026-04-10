@@ -264,6 +264,59 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_evaluations: {
+        Row: {
+          confidence_warnings: string[] | null
+          created_at: string
+          evaluation_type: string
+          id: string
+          metadata: Json
+          non_native_phrases: string[] | null
+          overall_scores: Json
+          section_scores: Json
+          sermon_id: string | null
+          traits_missing: string[] | null
+          traits_used: string[] | null
+          user_id: string
+        }
+        Insert: {
+          confidence_warnings?: string[] | null
+          created_at?: string
+          evaluation_type?: string
+          id?: string
+          metadata?: Json
+          non_native_phrases?: string[] | null
+          overall_scores?: Json
+          section_scores?: Json
+          sermon_id?: string | null
+          traits_missing?: string[] | null
+          traits_used?: string[] | null
+          user_id: string
+        }
+        Update: {
+          confidence_warnings?: string[] | null
+          created_at?: string
+          evaluation_type?: string
+          id?: string
+          metadata?: Json
+          non_native_phrases?: string[] | null
+          overall_scores?: Json
+          section_scores?: Json
+          sermon_id?: string | null
+          traits_missing?: string[] | null
+          traits_used?: string[] | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_evaluations_sermon_id_fkey"
+            columns: ["sermon_id"]
+            isOneToOne: false
+            referencedRelation: "sermons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       voice_feedback: {
         Row: {
           altar_score: number | null
