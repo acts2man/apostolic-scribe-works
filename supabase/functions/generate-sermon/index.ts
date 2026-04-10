@@ -303,9 +303,17 @@ async function multiPassGenerate(
   const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action, strictVoiceMatch, draftMode, sectionTarget } = params;
   const { voiceBlock, kbContext, traitsUsed, profile } = voiceData;
 
-  console.log("PASS 1: Structure Draft...");
+  // Apply strict mode filtering
+  let effectiveVoiceBlock = voiceBlock;
+  if (strictVoiceMatch) {
+    effectiveVoiceBlock += `\n\nSTRICT MODE ACTIVE:
+- Use ONLY verified traits and phrases. Do NOT use emerging or uncertain patterns.
+- Maximum non-native phrase blocking — remove EVERYTHING that isn't confirmed as authentic.
+- Stay extremely close to known structural patterns. No creative departures.
+- If uncertain about any pattern, default to the preacher's most verified behavior.`;
+  }
 
-  // ═══════ PASS 1: Structure Draft ═══════
+  console.log(`PASS 1: Structure Draft (mode: ${draftMode || "outline"}, strict: ${!!strictVoiceMatch})...`);
   const pass1System = `You are a sermon structure architect. ${ARCHITECTURE_PROMPT}
 ${kbContext}
 
