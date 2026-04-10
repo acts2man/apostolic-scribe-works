@@ -145,8 +145,7 @@ export default function SermonBuilder() {
   const handleGenerate = async () => {
     if (!canGenerate()) return;
     try {
-      await generateSermon({ topic, scripture, context, audience, tone: messageType, goal: primaryBurden, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined, messageType, primaryBurden, emotionalTone } as any);
-      // Usage tracked via Stripe subscription
+      await generateSermon({ topic, scripture, context, audience, tone: messageType, goal: primaryBurden, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined, messageType, primaryBurden, emotionalTone, strictVoiceMatch, draftMode, sectionTarget } as any);
     } catch {}
   };
 
