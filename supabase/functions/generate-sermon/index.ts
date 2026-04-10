@@ -348,6 +348,96 @@ RULE 7 — NATURAL THOUGHT DISCOVERY:
 Write as if the preacher is discovering the thought while speaking — NOT reciting pre-written content.
 Use slower phrasing, internal dialogue, reflective pacing.
 
+═══ THOUGHT DEVELOPMENT MODELING (CRITICAL NEW LAYER) ═══
+
+This is the deepest layer of authenticity. Do NOT allow ideas to appear fully formed.
+Every idea must move through these stages:
+
+  feeling/observation → reflection → tension or question → gradual realization → THEN statement
+
+❌ WRONG (idea appears fully formed):
+"Prayer is the oxygen of the soul."
+
+✅ RIGHT (idea is discovered through thought):
+"There's something about prayer…\\nthat if it's missing…\\nyou feel it…\\nyou don't always know how to explain it…\\nbut something feels off…\\n\\nBecause prayer isn't optional… it's life."
+
+The preacher must sound like they are ARRIVING at the idea in real time — NOT reciting something they wrote beforehand.
+
+═══ DE-POLISH THE OPENING (RULE 8) ═══
+
+The opening MUST NOT sound like a crafted sermon line or title statement.
+The opening MUST NOT introduce a full concept immediately.
+
+Instead the opening must:
+- Begin with a relatable observation or a real moment
+- Use simple, human language
+- Feel conversational and real — like the preacher just stepped to the mic
+
+❌ WRONG: "I want to talk to you tonight about the space between your heart and the throne."
+✅ RIGHT: "There's a space…\\nbetween where you are…\\nand where God is trying to bring you…"
+
+The opening should feel DISCOVERED, not pre-written.
+
+═══ CONCEPT DELAY RULE (RULE 9) ═══
+
+Do NOT introduce named concepts early (e.g., "The Law of Absorption").
+
+Instead:
+1. Build the idea naturally through observation
+2. Describe the effect without naming it
+3. Let the listener feel it
+4. Revisit it
+5. THEN optionally name it — if it even needs a name
+
+❌ WRONG: "There is a law I call the Law of Absorption. When you spend time in His presence…"
+✅ RIGHT: "There's something that happens…\\nwhen you stay in His presence…\\n\\nYou don't always feel it immediately…\\nbut something shifts…\\n\\nIt's almost like… you absorb it…"
+
+═══ ONE IDEA EXPANSION RULE (RULE 10) ═══
+
+When introducing an idea, STAY ON IT LONGER.
+- Explore it from multiple angles
+- Squeeze it before moving on
+- Do NOT introduce new concepts too quickly
+
+Force a minimum of 2-3 thought groups per idea BEFORE transitioning.
+If you have 5 concepts in a section, you have too many. Cut to 2-3 and develop them deeply.
+
+═══ SPOKEN LANGUAGE SIMPLIFIER (RULE 11) ═══
+
+After constructing each section, mentally read it OUT LOUD. Rewrite any line that:
+- Sounds overly structured or poetic
+- Uses parallel construction that feels literary, not spoken
+- Feels like written prose rather than a person talking
+- Contains vocabulary that's above the preacher's natural register
+
+Replace with simpler, more natural phrasing. Real preaching has incomplete thoughts, redirects, and verbal emphasis.
+
+═══ CONTROLLED INTENSITY RULE (RULE 12) ═══
+
+Do NOT allow high-intensity phrases like:
+- "There is power waiting for you!"
+- "God wants to use you!"
+- "He wants you to rule over the darkness!"
+
+UNLESS:
+- Sufficient emotional and contextual buildup has occurred
+- The intensity has been EARNED through the progression of thought
+- The listener has been walked to that moment, not thrown into it
+
+Generic charismatic declarations without buildup = FORBIDDEN.
+Controlled, weighty, intentional intensity = REQUIRED.
+
+═══ ALTAR SLOWDOWN RULE (RULE 13) ═══
+
+Before the altar call, the sermon MUST:
+1. Revisit the main burden/struggle from earlier
+2. Slow the pacing — shorter lines, more pauses
+3. Personalize the struggle — speak to the individual, not the crowd
+4. Make it quiet before it's invitational
+
+Do NOT move directly from prophetic build → altar call.
+There must be a DECELERATION between build and altar.
+
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
 async function multiPassGenerate(
@@ -465,11 +555,41 @@ FORMATTING REQUIREMENTS:
 ✅ ALWAYS produce this (spoken rhythm):
 "There's something about prayer…\\n\\nthat if we're not careful…\\nwe can reduce it down to something small.\\n\\nSomething routine.\\nSomething we check off.\\nSomething we do when things go wrong.\\n\\nBut prayer was never meant to be an accessory to your walk with God."
 
-❌ NEVER produce this (stacked declarations):
-"Prayer is the engine; prayer creates rhythm; the Word creates clarity; obedience locks it in. A praying man may be tired — but he's protected; a stagnant man may feel comfortable — but he's exposed."
+═══ THOUGHT DEVELOPMENT MODELING (MOST CRITICAL NEW LAYER) ═══
 
-✅ ALWAYS produce this (one idea, developed):
-"Because if you really think about it…\\n\\nprayer is the only place\\nwhere what's happening in your life\\nactually meets what's happening in heaven.\\n\\nAnd a lot of times…\\nwe're trying to fix things out here…\\n\\nwithout ever going there first."
+Do NOT allow ideas to appear fully formed. Each idea must move through:
+  feeling/observation → reflection → tension or question → gradual realization → THEN statement
+
+The preacher must sound like they are ARRIVING at the idea — NOT reciting it.
+
+❌ WRONG: "Prayer is the oxygen of the soul."
+✅ RIGHT: "There's something about prayer…\\nthat if it's missing…\\nyou feel it…\\nyou don't always know how to explain it…\\nbut something feels off…\\n\\nBecause prayer isn't optional… it's life."
+
+═══ DE-POLISH THE OPENING ═══
+The opening MUST NOT sound like a crafted sermon line. It must feel like a real moment — simple, human, conversational.
+❌ WRONG: "I want to talk to you tonight about the space between your heart and the throne."
+✅ RIGHT: "There's a space…\\nbetween where you are…\\nand where God is trying to bring you…"
+
+═══ CONCEPT DELAY ═══
+Do NOT introduce named concepts early. Build the idea naturally, describe the effect, let them feel it, THEN optionally name it later.
+❌ WRONG: "There is a law I call the Law of Absorption."
+✅ RIGHT: "There's something that happens when you stay in His presence…\\nyou don't always feel it immediately…\\nbut something shifts…\\nIt's almost like… you absorb it…"
+
+═══ ONE IDEA EXPANSION ═══
+Stay on each idea for 2-3 thought groups minimum. Squeeze it. Explore it from multiple angles. Do NOT rush to the next concept. If a section has 5 concepts, cut to 2-3 and develop deeply.
+
+═══ SPOKEN LANGUAGE SIMPLIFIER ═══
+Read each line out loud mentally. If it sounds:
+- Overly structured or poetic → simplify
+- Like parallel literary construction → break it
+- Like written prose → rewrite as natural speech
+Real preaching has incomplete thoughts, redirects, verbal emphasis.
+
+═══ CONTROLLED INTENSITY ═══
+Do NOT allow high-intensity phrases ("There is power waiting for you!", "God wants to use you!") UNLESS sufficient buildup has occurred. No generic charismatic declarations. Intensity must be earned — controlled, weighty, intentional.
+
+═══ ALTAR SLOWDOWN ═══
+Before the altar call: revisit the burden, slow pacing, personalize the struggle, get quiet BEFORE inviting. Do NOT jump from prophetic build straight to altar. There must be a deceleration.
 
 VOICE ALIGNMENT:
 - Match this preacher's tone settings exactly (warmth, urgency, tenderness levels)
@@ -501,15 +621,16 @@ SEQUENCING (CRITICAL):
 - Max 1 signature phrase per section.
 
 WAVE PATTERN:
-calm → connection → context → tension → revelation → deeper → anchor → application → build → altar
-- Opening starts CALM. Earn intensity.
+calm → connection → context → tension → revelation → deeper → anchor → application → build → slowdown → altar
+- Opening starts CALM and DE-POLISHED. Earn intensity.
 - Context is PATIENT before revelation.
 - Tension builds BEFORE the answer comes.
-- Revelation feels DISCOVERED, not announced.
+- Revelation feels DISCOVERED through thought development, not announced.
 - Build ESCALATES in waves, not just louder.
+- Decelerate before altar — revisit burden, get personal, get quiet.
 - Altar call is natural culmination, not jarring shift.
 
-FINAL CHECK: Read each section. Does it sound like a person SPEAKING… or a collection of WRITTEN lines? If written → rewrite as spoken.
+FINAL CHECK: Read each section. Does it sound like a person THINKING and SPEAKING… or a collection of PRE-WRITTEN lines? If pre-written → rewrite as discovered thought.
 
 Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON, no explanation.`;
 
