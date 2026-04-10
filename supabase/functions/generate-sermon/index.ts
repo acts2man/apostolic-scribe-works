@@ -495,7 +495,7 @@ ${JSON.stringify(structureDraft, null, 2)}`;
   // ═══════ PASS 3: Authenticity Check + Final Polish ═══════
   console.log("PASS 3: Authenticity check...");
 
-  const pass3System = `You are a preaching voice authenticity auditor. Your job is to evaluate a sermon and score how well it matches a specific preacher's voice.
+  const pass3System = `You are a preaching voice authenticity auditor. Your job is to evaluate a sermon and score how well it matches a specific preacher's voice AND check for structural flow problems.
 
 ${voiceBlock}
 
@@ -507,22 +507,33 @@ Evaluate the sermon against these criteria:
 5. EMOTIONAL MOVEMENT: Does it connect before it presses? Does it invite, not accuse?
 6. CADENCE: Does sentence length/rhythm match their pattern?
 
+═══ FLOW INTEGRITY CHECK (CRITICAL) ═══
+7. PHRASE STACKING: Are strong/anchor/signature lines stacked back-to-back without development? Flag each instance.
+8. THOUGHT SEQUENCING: Does each paragraph develop ONE idea, or does it jump between concepts?
+9. REVELATION TIMING: Do strong declarations appear before context/tension has been established?
+10. INTENSITY GAPS: Are there breathing-room sentences between high-intensity moments?
+11. SECTION FLOW: Does each section lead naturally to the next? Any abrupt topic shifts or artificial intensity jumps?
+12. NATURAL SPEECH: Does it sound like a preacher discovering thoughts, or reciting pre-written lines?
+
+If ANY flow integrity issues are found, set needs_rewrite to true and describe them in rewrite_notes.
+
 Return ONLY valid JSON:
 {
   "voice_match_score": <0-100>,
   "spoken_quality_score": <0-100>,
   "pacing_score": <0-100>,
   "authenticity_score": <0-100>,
+  "flow_integrity_score": <0-100>,
   "overall_voice_match": <0-100>,
   "strengths": ["what was done well"],
   "weaknesses": ["what doesn't match"],
   "non_native_phrases_found": ["any phrases that don't match this voice"],
+  "phrase_stacking_instances": ["any back-to-back strong lines found"],
   "traits_successfully_applied": ["verified traits that were used"],
   "traits_missing": ["traits that should have been used but weren't"],
   "needs_rewrite": <true|false>,
   "rewrite_notes": "what specifically needs fixing, or empty if good"
 }`;
-
   const pass3User = `Audit this sermon for voice authenticity:
 ${JSON.stringify(voiceAligned, null, 2)}`;
 
