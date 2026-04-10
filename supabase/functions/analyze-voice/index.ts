@@ -98,7 +98,7 @@ function generateUploadGuidance(
   return guidance;
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<string> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -181,7 +181,7 @@ serve(async (req) => {
         OPENAI_API_KEY,
         `You are a preaching tone classifier. Analyze the sermon/message content and determine which ONE tone best describes it. Choose EXACTLY one from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY a JSON object: {"tone": "<one of the five>", "reason": "<one sentence why>"}`,
         `Classify the tone of this sermon content:\n\n${textToAnalyze.slice(0, 4000)}`,
-        "gpt-4o-mini"
+        MODEL_LIGHT
       );
 
       let parsed;

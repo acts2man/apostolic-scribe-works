@@ -66,7 +66,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string):
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
+      model: MODEL_GUIDANCE,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },

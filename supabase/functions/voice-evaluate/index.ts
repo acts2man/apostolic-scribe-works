@@ -18,7 +18,7 @@ function getSupabase(authHeader: string) {
   );
 }
 
-async function callAI(apiKey: string, system: string, user: string, model = "gpt-4o"): Promise<string> {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_SERMON): Promise<string> {
   const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
