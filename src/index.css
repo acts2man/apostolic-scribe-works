@@ -36,6 +36,15 @@
 
     --radius: 0.875rem;
 
+    /* Luxury palette tokens */
+    --charcoal-black: 0 0% 4%;
+    --deep-graphite: 0 0% 12%;
+    --dark-grey: 0 0% 10%;
+    --medium-grey: 0 0% 16%;
+    --metallic-gold: 42 59% 53%;
+    --warm-white: 0 0% 96%;
+    --gold-shadow: 42 59% 53%;
+
     --sidebar-background: 220 15% 10%;
     --sidebar-foreground: 40 6% 80%;
     --sidebar-primary: 43 56% 52%;
@@ -121,21 +130,21 @@
   h1 {
     font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 700;
-    letter-spacing: -0.025em;
+    letter-spacing: 0.03em;
     line-height: 1.15;
   }
 
   h2 {
     font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: 0.02em;
     line-height: 1.25;
   }
 
   h3, h4, h5, h6 {
     font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: 0.01em;
     line-height: 1.35;
   }
 
@@ -195,6 +204,32 @@
     @apply bg-clip-text text-transparent;
     background-image: linear-gradient(135deg, hsl(43 56% 52%), hsl(38 60% 62%), hsl(43 56% 52%));
   }
+
+  /* Luxury utility classes from mogul project */
+  .gold-glow {
+    text-shadow: 0 0 30px hsl(var(--gold-shadow) / 0.5),
+                 0 0 60px hsl(var(--gold-shadow) / 0.3);
+  }
+
+  .gold-border-glow {
+    box-shadow: 0 0 30px hsl(var(--gold-shadow) / 0.3),
+                inset 0 0 20px hsl(var(--gold-shadow) / 0.1);
+  }
+
+  .luxury-gradient {
+    background: linear-gradient(135deg, hsl(var(--metallic-gold)) 0%, hsl(42 59% 35%) 100%);
+  }
+
+  .bg-pattern-diagonal {
+    background-image: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 35px,
+      hsl(var(--metallic-gold) / 0.05) 35px,
+      hsl(var(--metallic-gold) / 0.05) 70px
+    );
+  }
+
   .glass-card {
     @apply bg-card/90 backdrop-blur-md border border-border/60 rounded-2xl transition-all duration-300;
     box-shadow: var(--shadow-card);
