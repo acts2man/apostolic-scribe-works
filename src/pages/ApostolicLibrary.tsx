@@ -14,7 +14,7 @@ const categoryToTag: Record<string, DoctrineTag> = {
   "Acts 2:38": "Salvation (Acts 2:38)",
   Holiness: "Holiness",
   Pentecost: "Revival",
-  Leadership: "Apostolic Identity",
+  Leadership: "Apostolic Identity" as const,
   Prayer: "Faith",
 };
 
