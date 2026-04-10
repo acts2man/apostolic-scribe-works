@@ -380,7 +380,7 @@ Follow the 12-section architecture. Return ONLY valid JSON.`;
 
   const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher.
 
-${voiceBlock}
+${effectiveVoiceBlock}
 
 YOUR JOB: Take the sermon draft below and rewrite EVERY section to:
 
