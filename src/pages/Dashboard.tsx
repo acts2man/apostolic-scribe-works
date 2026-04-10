@@ -202,13 +202,13 @@ function StatCard({ label, value, sub, icon, accentColor }: {
   accentColor: string;
 }) {
   return (
-    <div className="glass-card p-5 flex items-start justify-between">
+    <div className="bg-card border border-border/40 rounded-2xl p-5 flex items-start justify-between shadow-sm hover:shadow-md transition-shadow duration-200">
       <div>
-        <p className="text-[11px] text-muted-foreground/60 font-medium mb-1">{label}</p>
+        <p className="text-[11px] text-muted-foreground/60 font-medium mb-1.5">{label}</p>
         <p className="text-2xl font-bold text-foreground tracking-tight">{value}</p>
-        <p className="text-[11px] text-muted-foreground/40 mt-0.5">{sub}</p>
+        <p className="text-[11px] text-muted-foreground/40 mt-1">{sub}</p>
       </div>
-      <div className={cn("h-9 w-9 rounded-xl flex items-center justify-center", accentColor)}>
+      <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center", accentColor)}>
         {icon}
       </div>
     </div>

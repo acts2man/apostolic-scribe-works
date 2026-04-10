@@ -29,7 +29,7 @@ export default function AppLayout() {
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
-  const planColor = plan === "free" ? "bg-muted text-muted-foreground" : "bg-accent/15 text-accent";
+  
 
   return (
     <SidebarProvider>
@@ -37,29 +37,29 @@ export default function AppLayout() {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           {/* Premium header bar */}
-          <header className="h-16 flex items-center justify-between border-b border-border/40 px-6 lg:px-10 bg-background/80 backdrop-blur-md sticky top-0 z-30">
+          <header className="h-16 flex items-center justify-between border-b border-border/30 px-6 lg:px-10 bg-card/90 backdrop-blur-md sticky top-0 z-30">
             <div className="flex items-center gap-4">
               <SidebarTrigger />
               <div className="hidden md:flex items-center gap-3">
                 {/* Avatar */}
-                <div className="h-9 w-9 rounded-full bg-accent/15 flex items-center justify-center text-accent font-semibold text-sm">
+                <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center text-accent-foreground font-bold text-sm shadow-md">
                   {displayName.charAt(0).toUpperCase()}
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-foreground leading-tight">
-                    Welcome back, {displayName}
+                  <p className="text-sm font-semibold text-foreground leading-tight flex items-center gap-1.5">
+                    <span className="text-accent">✦</span> Welcome back, {displayName}
                   </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Your ministry workspace
+                    Overview of your ministry workspace
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3">
               {/* Date */}
-              <span className="hidden lg:flex items-center gap-1.5 text-xs text-muted-foreground border border-border/50 rounded-full px-3 py-1.5">
-                <Calendar className="h-3.5 w-3.5 text-accent" />
+              <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-accent border border-accent/20 rounded-full px-3.5 py-1.5 bg-accent/5">
+                <Calendar className="h-3.5 w-3.5" />
                 {format(new Date(), "EEEE, MMMM d, yyyy")}
               </span>
               {/* Live clock */}
@@ -67,7 +67,7 @@ export default function AppLayout() {
                 <LiveClock />
               </div>
               {/* Plan badge */}
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${planColor}`}>
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan === "free" ? "bg-muted/50 text-muted-foreground border-border/30" : "bg-accent/10 text-accent border-accent/20"}`}>
                 {planLabel}
               </span>
             </div>
