@@ -101,38 +101,55 @@ export default function GuidedStartView({
 
         {/* ─── ENTRY CARDS ─── */}
         <div className="text-center space-y-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A241]">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-charcoal-black/65">
             Or choose a starting point
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 max-w-[940px] mx-auto">
-            {entryCards.map((card, i) => (
-              <button
-                key={card.key}
-                onClick={() => handleCardClick(card.key)}
-                className={cn(
-                  "group relative flex flex-col items-center gap-4 p-7 rounded-2xl border-2 transition-all duration-300",
-                  activeEntry === card.key
-                    ? "bg-[#C9A241] border-[#1a1a1a] shadow-[0_0_30px_hsl(43_56%_52%/0.35)]"
-                    : "bg-[#C9A241]/10 border-[#1a1a1a] hover:bg-[#C9A241]/25 hover:shadow-[0_8px_40px_hsl(43_56%_52%/0.2)] hover:-translate-y-1.5"
-                )}
-                style={{ animationDelay: `${i * 60}ms` }}
-              >
-                <div className={cn(
-                  "h-12 w-12 rounded-xl flex items-center justify-center transition-all duration-300",
-                  activeEntry === card.key
-                    ? "bg-[#1a1a1a]/20 text-[#1a1a1a]"
-                    : "bg-[#C9A241]/20 text-[#C9A241] group-hover:bg-[#C9A241]/30 group-hover:text-[#C9A241]"
-                )}>
-                  <card.icon className="h-5 w-5" />
-                </div>
-                <span className={cn(
-                  "text-sm font-semibold tracking-tight transition-colors duration-200",
-                  activeEntry === card.key ? "text-[#1a1a1a]" : "text-[#C9A241] group-hover:text-[#C9A241]"
-                )}>
-                  {card.label}
-                </span>
-              </button>
-            ))}
+            {entryCards.map((card, i) => {
+              const isGoldCard = i % 2 === 1;
+              const isActive = activeEntry === card.key;
+
+              return (
+                <button
+                  key={card.key}
+                  onClick={() => handleCardClick(card.key)}
+                  className={cn(
+                    "group relative flex flex-col items-center gap-4 rounded-[1.75rem] border p-7 transition-all duration-300 will-change-transform hover:-translate-y-1.5",
+                    isGoldCard
+                      ? "luxury-gradient border-charcoal-black/85 text-charcoal-black"
+                      : "bg-charcoal-black border-accent/30 text-accent hover:border-accent/55",
+                    isActive && (isGoldCard
+                      ? "scale-[1.02] ring-2 ring-charcoal-black/20 ring-offset-2 ring-offset-background"
+                      : "scale-[1.02] ring-2 ring-accent/35 ring-offset-2 ring-offset-background")
+                  )}
+                  style={{
+                    animationDelay: `${i * 60}ms`,
+                    boxShadow: isGoldCard
+                      ? isActive
+                        ? "0 24px 56px -28px hsl(var(--charcoal-black) / 0.45), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
+                        : "0 18px 44px -30px hsl(var(--charcoal-black) / 0.38), inset 0 1px 0 hsl(var(--warm-white) / 0.28)"
+                      : isActive
+                        ? "0 24px 60px -28px hsl(var(--gold) / 0.45), inset 0 1px 0 hsl(var(--warm-white) / 0.05)"
+                        : "0 18px 44px -28px hsl(var(--gold) / 0.32), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
+                  }}
+                >
+                  <div className={cn(
+                    "flex h-12 w-12 items-center justify-center rounded-xl border transition-all duration-300",
+                    isGoldCard
+                      ? "border-charcoal-black/15 bg-charcoal-black/10 text-charcoal-black group-hover:bg-charcoal-black/15"
+                      : "border-accent/20 bg-accent/10 text-accent group-hover:bg-accent/15"
+                  )}>
+                    <card.icon className="h-5 w-5" />
+                  </div>
+                  <span className={cn(
+                    "text-sm font-semibold tracking-tight transition-colors duration-200",
+                    isGoldCard ? "text-charcoal-black" : "text-accent"
+                  )}>
+                    {card.label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -203,7 +220,7 @@ export default function GuidedStartView({
                 </p>
                 <button
                   onClick={cycleSuggestions}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-[#C9A241] transition-colors duration-200"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground transition-colors duration-200 hover:text-accent"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>More</span>
@@ -217,7 +234,7 @@ export default function GuidedStartView({
                       setTopic(s);
                       setActiveEntry("topic");
                     }}
-                    className="px-4 py-2.5 rounded-full text-sm font-medium border border-[#C9A241]/30 text-foreground/70 hover:text-[#C9A241] hover:border-[#C9A241]/60 hover:bg-[#C9A241]/10 hover:shadow-[0_2px_12px_hsl(43_56%_52%/0.1)] transition-all duration-200"
+                    className="rounded-full border border-accent/30 px-4 py-2.5 text-sm font-medium text-foreground/70 transition-all duration-200 hover:border-accent/60 hover:bg-accent/10 hover:text-accent hover:shadow-[0_2px_12px_hsl(var(--gold)/0.1)]"
                   >
                     {s}
                   </button>
@@ -236,7 +253,7 @@ export default function GuidedStartView({
                   onChange={(e) => setIdeaInput(e.target.value)}
                   placeholder="Describe a thought, experience, or burden and get sermon ideas..."
                   rows={3}
-                  className="text-sm bg-transparent border-[#C9A241]/15 rounded-xl resize-none placeholder:text-muted-foreground/50 focus:border-[#C9A241]/40 focus:ring-[#C9A241]/20"
+                  className="resize-none rounded-xl border-accent/15 bg-transparent text-sm placeholder:text-muted-foreground/50 focus:border-accent/40 focus:ring-accent/20"
                 />
                 <Button
                   onClick={() => {
@@ -245,7 +262,7 @@ export default function GuidedStartView({
                     }
                   }}
                   disabled={!ideaInput.trim()}
-                  className="w-full gap-2 bg-[#C9A241] text-white hover:bg-[#C9A241]/90 h-10 rounded-xl text-sm font-semibold shadow-[0_4px_16px_hsl(43_56%_52%/0.25)] disabled:opacity-40 disabled:shadow-none"
+                  className="h-10 w-full gap-2 rounded-xl bg-accent text-accent-foreground text-sm font-semibold shadow-[0_4px_16px_hsl(var(--gold)/0.25)] hover:bg-accent/90 disabled:opacity-40 disabled:shadow-none"
                 >
                   <Lightbulb className="w-4 h-4" />
                   Generate Ideas

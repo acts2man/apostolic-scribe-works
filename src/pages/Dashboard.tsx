@@ -156,19 +156,32 @@ function StatCard({ label, value, sub, icon, variant }: {
   const isDark = variant === "dark";
   return (
     <div className={cn(
-      "rounded-2xl p-5 flex items-start justify-between shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300 border",
+      "relative flex items-start justify-between overflow-hidden rounded-[1.75rem] border p-5 transition-all duration-300 will-change-transform hover:-translate-y-1.5",
       isDark
-        ? "bg-charcoal-black border-accent/15 text-warm-white"
-        : "luxury-gradient border-accent/30 text-charcoal-black"
-    )}>
-      <div>
-        <p className={cn("text-[11px] font-medium mb-1.5 tracking-wide", isDark ? "text-warm-white/50" : "text-charcoal-black/60")}>{label}</p>
+        ? "bg-charcoal-black border-accent/28 text-warm-white"
+        : "luxury-gradient border-charcoal-black/85 text-charcoal-black"
+    )}
+    style={{
+      boxShadow: isDark
+        ? "0 22px 52px -30px hsl(var(--gold) / 0.4), inset 0 1px 0 hsl(var(--warm-white) / 0.04)"
+        : "0 22px 52px -30px hsl(var(--charcoal-black) / 0.35), inset 0 1px 0 hsl(var(--warm-white) / 0.35)",
+    }}>
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: isDark
+            ? "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.06) 100%)"
+            : "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)",
+        }}
+      />
+      <div className="relative">
+        <p className={cn("mb-1.5 text-[11px] font-medium uppercase tracking-[0.12em]", isDark ? "text-accent/70" : "text-charcoal-black/65")}>{label}</p>
         <p className="text-2xl font-bold tracking-tight">{value}</p>
-        <p className={cn("text-[11px] mt-1", isDark ? "text-warm-white/30" : "text-charcoal-black/40")}>{sub}</p>
+        <p className={cn("mt-1 text-[11px]", isDark ? "text-warm-white/38" : "text-charcoal-black/45")}>{sub}</p>
       </div>
       <div className={cn(
-        "h-10 w-10 rounded-xl flex items-center justify-center",
-        isDark ? "bg-accent/15 text-accent" : "bg-charcoal-black/15 text-charcoal-black"
+        "relative flex h-10 w-10 items-center justify-center rounded-xl border",
+        isDark ? "border-accent/15 bg-accent/10 text-accent" : "border-charcoal-black/12 bg-charcoal-black/10 text-charcoal-black"
       )}>
         {icon}
       </div>
