@@ -111,7 +111,7 @@ export default function About() {
       <VictorySection />
 
       {/* CTA */}
-      <section className="py-24 bg-charcoal-black">
+      <section className="py-24 bg-dark-grey">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="max-w-3xl mx-auto">
             <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
