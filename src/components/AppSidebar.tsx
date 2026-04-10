@@ -1,7 +1,7 @@
 import {
   Home, PenTool, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn,
-  TrendingUp, Zap, BookOpen, Shield, Heart, Swords, Flame
+  TrendingUp, Zap, BookOpen, Shield, Heart, Swords, Flame, User, Eye, Compass, Fingerprint
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -54,9 +54,14 @@ const victoryNav: NavItem[] = [
   { title: "Victory Dashboard", url: "/victory", icon: Shield },
   { title: "Check-In", url: "/victory/checkin", icon: Heart },
   { title: "Current Battles", url: "/victory/battles", icon: Swords },
+  { title: "Pathways", url: "/victory/pathways", icon: Compass },
   { title: "Scripture Search", url: "/victory/scripture", icon: BookOpen },
   { title: "Prayer Builder", url: "/victory/prayer", icon: Flame },
   { title: "Journal", url: "/victory/journal", icon: PenTool },
+  { title: "Identity Builder", url: "/victory/identity", icon: Fingerprint },
+  { title: "My Profile", url: "/victory/profile", icon: User },
+  { title: "Insights", url: "/victory/insights", icon: Eye },
+  { title: "Breakthroughs", url: "/victory/timeline", icon: TrendingUp },
 ];
 
 const systemNav: NavItem[] = [

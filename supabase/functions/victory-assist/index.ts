@@ -277,6 +277,91 @@ Return valid JSON:
       });
     }
 
+    if (action === "identity-builder") {
+      const { struggle, context: ctx } = body;
+
+      const systemPrompt = `You are a scripture-first Identity Builder. Help the user identify lies they may be believing and replace them with scriptural truth about who they are in Christ.
+
+RULES:
+1. Use direct scripture (KJV preferred).
+2. Be compassionate, not accusatory.
+3. Frame lies as common deceptions the enemy uses — not personal failures.
+4. Declarations should be bold, scriptural, and personal ("I am…", "God says I am…").
+5. Memory verses should be directly tied to the identity truth.
+
+${profileContext}
+${checkinContext}
+
+Return valid JSON:
+{
+  "possibleLies": [
+    {"lie": "The lie statement", "whyItFeelsTrue": "Why this feels real (1 sentence)"}
+  ],
+  "scripturalTruths": [
+    {"truth": "The scriptural truth", "reference": "Book Chapter:Verse", "verseText": "exact verse"}
+  ],
+  "identityDeclarations": ["I am declaration 1", "I am declaration 2"],
+  "mindsetShifts": ["Shift needed 1", "Shift needed 2"],
+  "memoryVerses": [{"reference": "Ref", "text": "verse text"}],
+  "prayerOfIdentity": "A short prayer declaring identity in Christ"
+}`;
+
+      const userPrompt = `The user is struggling with: "${struggle || "identity and knowing who they are in Christ"}"${ctx ? `. Additional context: ${ctx}` : ""}. Return ONLY valid JSON.`;
+
+      const raw = await callAI(apiKey, systemPrompt, userPrompt);
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch { parsed = { possibleLies: [], scripturalTruths: [], identityDeclarations: [], mindsetShifts: [], memoryVerses: [], prayerOfIdentity: raw.slice(0, 500) }; }
+
+      return new Response(JSON.stringify(parsed), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "generate-pathway") {
+      const { category } = body;
+      if (!category || typeof category !== "string") throw new Error("Category required");
+
+      const systemPrompt = `You are a scripture-first Victory Pathway builder. Create a structured biblical growth track for overcoming a specific struggle.
+
+RULES:
+1. Every element must be rooted in scripture (KJV preferred).
+2. Be practical, not abstract.
+3. Progress should feel achievable — small steps leading to transformation.
+4. Common lies should be specific to this struggle.
+5. Replacement truths should be direct scripture or scriptural principle.
+6. Include 5-7 milestones that mark real progress.
+
+${profileContext}
+
+Return valid JSON:
+{
+  "title": "Pathway title (e.g., 'Overcoming Fear')",
+  "description": "Brief description of this pathway (2-3 sentences)",
+  "themeScripture": {"reference": "Ref", "text": "verse text"},
+  "issueExplanation": "What this struggle really is (3-4 sentences)",
+  "scripturalDiagnosis": "What scripture reveals about the root of this (3-4 sentences)",
+  "commonLies": ["Lie 1", "Lie 2", "Lie 3"],
+  "replacementTruths": [{"truth": "Truth statement", "reference": "Ref"}],
+  "obedienceSteps": ["Step 1", "Step 2", "Step 3", "Step 4", "Step 5"],
+  "prayerPrompts": ["Prayer focus 1", "Prayer focus 2", "Prayer focus 3"],
+  "reflectionPrompts": ["Question 1?", "Question 2?", "Question 3?"],
+  "memoryVerses": [{"reference": "Ref", "text": "verse text"}],
+  "milestones": [
+    {"title": "Milestone name", "description": "What this looks like", "order": 1}
+  ]
+}`;
+
+      const userPrompt = `Create a Victory Pathway for overcoming: "${category}". Return ONLY valid JSON.`;
+
+      const raw = await callAI(apiKey, systemPrompt, userPrompt);
+      let parsed;
+      try { parsed = JSON.parse(raw); } catch { parsed = { title: category, description: raw.slice(0, 300), themeScripture: {}, issueExplanation: "", scripturalDiagnosis: "", commonLies: [], replacementTruths: [], obedienceSteps: [], prayerPrompts: [], reflectionPrompts: [], memoryVerses: [], milestones: [] }; }
+
+      return new Response(JSON.stringify(parsed), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     throw new Error(`Unknown action: ${action}`);
   } catch (error: any) {
     console.error("Victory assist error:", error);
