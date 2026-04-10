@@ -205,6 +205,9 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         </div>
       </div>
 
+      {/* Voice Match Panel */}
+      {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
+
       {viewMode === "outline" ? (
         isNewStructure ? <NewOutlineView sermon={localSermon} /> : <LegacyOutlineView sermon={localSermon} />
       ) : (
