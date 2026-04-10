@@ -350,7 +350,7 @@ export default function SermonBuilder() {
             </div>
             {useVoiceProfileToggle && (
               <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
-                <Mic className="h-3 w-3" /> Using your preaching style{voiceProfileData ? ` · ${voiceProfileData.confidence}% confidence` : ""}
+                <Mic className="h-3 w-3" /> Using your preaching style{voiceProfileData ? ` · ${voiceProfileData.overall_confidence}% confidence` : ""}
               </span>
             )}
           </div>

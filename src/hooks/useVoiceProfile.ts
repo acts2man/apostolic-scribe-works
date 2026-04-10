@@ -1,58 +1,97 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-export interface VoiceProfile {
-  confidence: number;
-  tones: { name: string; percentage: number }[];
-  styleTraits: string[];
-  commonThemes: string[];
-  favoriteScriptures: string[];
-  structurePattern: string;
-  signaturePhrases?: string[];
-  audienceAddress?: string;
-  sentenceRhythm?: string;
-  scriptureStyle?: string;
-  emotionalArc?: string;
-  vocabularyLevel?: string;
-  summary: string;
-  totalEntries: number;
-  totalWords: number;
+export interface CategoryConfidence {
+  structural: string;
+  cadence: string;
+  tone: string;
+  phrase: string;
+  theological: string;
+  application: string;
+  altar_call: string;
+  context_coverage: string;
+  overall: string;
 }
 
-const CACHE_KEY = "voice-profile-cache";
-const CACHE_DURATION = 1000 * 60 * 30; // 30 minutes
+export interface VoiceProfile {
+  exists: boolean;
+  core_identity: any;
+  structural_profile: any;
+  tone_profile: any;
+  cadence_profile: any;
+  phrasebook: any;
+  theme_map: any;
+  emotional_arc: any;
+  application_style: any;
+  altar_call_profile: any;
+  delivery_variation: any;
+  context_coverage: any;
+  category_confidence: CategoryConfidence;
+  overall_confidence: number;
+  confidence_stage: string;
+  total_uploads_analyzed: number;
+  total_words_analyzed: number;
+  upload_guidance: string[];
+  analysis_log: any[];
+}
 
-function getCached(): { profile: VoiceProfile; timestamp: number } | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (Date.now() - parsed.timestamp > CACHE_DURATION) {
-      localStorage.removeItem(CACHE_KEY);
-      return null;
-    }
-    return parsed;
-  } catch {
-    return null;
-  }
+const CONFIDENCE_LABELS: Record<string, { label: string; color: string }> = {
+  insufficient_evidence: { label: "Insufficient Evidence", color: "text-muted-foreground" },
+  early_pattern: { label: "Early Pattern Detection", color: "text-yellow-500" },
+  emerging: { label: "Emerging Confidence", color: "text-amber-500" },
+  moderate: { label: "Moderate Confidence", color: "text-blue-500" },
+  strong: { label: "Strong Confidence", color: "text-green-500" },
+  deeply_verified: { label: "Deeply Verified", color: "text-emerald-400" },
+};
+
+export function getConfidenceLabel(stage: string) {
+  return CONFIDENCE_LABELS[stage] || CONFIDENCE_LABELS.insufficient_evidence;
 }
 
 export function useVoiceProfile() {
   const { user } = useAuth();
-  const cached = getCached();
-  const [profile, setProfile] = useState<VoiceProfile | null>(cached?.profile ?? null);
+  const [profile, setProfile] = useState<VoiceProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [previewText, setPreviewText] = useState("");
   const [isPreviewing, setIsPreviewing] = useState(false);
 
-  const analyzeVoice = useCallback(async (force = false) => {
-    if (!user) return;
-    if (!force && profile) return profile;
+  // Load stored profile on mount
+  useEffect(() => {
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
+    loadProfile();
+  }, [user]);
 
+  const loadProfile = useCallback(async () => {
+    if (!user) return;
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+        body: { action: "get_profile" },
+      });
+      if (error) throw error;
+      if (data?.exists) {
+        setProfile(data as VoiceProfile);
+      } else {
+        setProfile(null);
+      }
+    } catch (e: any) {
+      console.error("Failed to load voice profile:", e);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user]);
+
+  const analyzeVoice = useCallback(async () => {
+    if (!user) return;
     setIsAnalyzing(true);
     try {
+      toast.info("Running deep voice analysis — this may take a minute...");
       const { data, error } = await supabase.functions.invoke("analyze-voice", {
         body: { action: "analyze" },
       });
@@ -60,17 +99,16 @@ export function useVoiceProfile() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      const newProfile = data as VoiceProfile;
-      setProfile(newProfile);
-      localStorage.setItem(CACHE_KEY, JSON.stringify({ profile: newProfile, timestamp: Date.now() }));
-      return newProfile;
+      setProfile({ exists: true, ...data } as VoiceProfile);
+      toast.success(`Analysis complete — ${data.confidence_stage.replace(/_/g, " ")}`);
+      return data;
     } catch (e: any) {
       toast.error(e.message || "Failed to analyze your voice");
       return null;
     } finally {
       setIsAnalyzing(false);
     }
-  }, [user, profile]);
+  }, [user]);
 
   const previewVoice = useCallback(async (topic: string) => {
     if (!user) return;
@@ -78,7 +116,7 @@ export function useVoiceProfile() {
     setPreviewText("");
     try {
       const { data, error } = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "preview", topic, voiceProfile: profile },
+        body: { action: "preview", topic },
       });
 
       if (error) throw error;
@@ -92,20 +130,21 @@ export function useVoiceProfile() {
     } finally {
       setIsPreviewing(false);
     }
-  }, [user, profile]);
+  }, [user]);
 
-  const clearCache = useCallback(() => {
-    localStorage.removeItem(CACHE_KEY);
+  const resetProfile = useCallback(async () => {
     setProfile(null);
   }, []);
 
   return {
     profile,
+    isLoading,
     isAnalyzing,
     analyzeVoice,
     previewText,
     isPreviewing,
     previewVoice,
-    clearCache,
+    resetProfile,
+    loadProfile,
   };
 }

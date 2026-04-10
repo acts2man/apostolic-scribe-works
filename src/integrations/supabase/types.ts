@@ -264,6 +264,81 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_profiles: {
+        Row: {
+          altar_call_profile: Json
+          analysis_log: Json
+          application_style: Json
+          cadence_profile: Json
+          category_confidence: Json
+          confidence_stage: string
+          context_coverage: Json
+          core_identity: Json
+          created_at: string
+          delivery_variation: Json
+          emotional_arc: Json
+          id: string
+          overall_confidence: number
+          phrasebook: Json
+          structural_profile: Json
+          theme_map: Json
+          tone_profile: Json
+          total_uploads_analyzed: number
+          total_words_analyzed: number
+          updated_at: string
+          upload_guidance: Json
+          user_id: string
+        }
+        Insert: {
+          altar_call_profile?: Json
+          analysis_log?: Json
+          application_style?: Json
+          cadence_profile?: Json
+          category_confidence?: Json
+          confidence_stage?: string
+          context_coverage?: Json
+          core_identity?: Json
+          created_at?: string
+          delivery_variation?: Json
+          emotional_arc?: Json
+          id?: string
+          overall_confidence?: number
+          phrasebook?: Json
+          structural_profile?: Json
+          theme_map?: Json
+          tone_profile?: Json
+          total_uploads_analyzed?: number
+          total_words_analyzed?: number
+          updated_at?: string
+          upload_guidance?: Json
+          user_id: string
+        }
+        Update: {
+          altar_call_profile?: Json
+          analysis_log?: Json
+          application_style?: Json
+          cadence_profile?: Json
+          category_confidence?: Json
+          confidence_stage?: string
+          context_coverage?: Json
+          core_identity?: Json
+          created_at?: string
+          delivery_variation?: Json
+          emotional_arc?: Json
+          id?: string
+          overall_confidence?: number
+          phrasebook?: Json
+          structural_profile?: Json
+          theme_map?: Json
+          tone_profile?: Json
+          total_uploads_analyzed?: number
+          total_words_analyzed?: number
+          updated_at?: string
+          upload_guidance?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
