@@ -67,7 +67,7 @@ export default function VictoryCheckin() {
 
   if (response) {
     return (
-      <div className="space-y-6 max-w-3xl">
+      <div className="space-y-8 max-w-[1200px] mx-auto">
         <Button variant="ghost" size="sm" onClick={() => { setResponse(null); setFreeformText(""); }} className="mb-2">
           <ArrowLeft className="h-4 w-4 mr-1" /> New Check-In
         </Button>
@@ -83,7 +83,7 @@ export default function VictoryCheckin() {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-8 max-w-[1000px] mx-auto">
       <div className="flex items-center gap-3">
         <Button variant="ghost" size="icon" onClick={() => navigate("/victory")}>
           <ArrowLeft className="h-4 w-4" />
