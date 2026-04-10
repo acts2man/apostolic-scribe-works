@@ -268,7 +268,7 @@ LEARNED FROM FEEDBACK (${prefs.length} patterns)
 // MULTI-PASS GENERATION ENGINE
 // ═══════════════════════════════════════════
 
-const ARCHITECTURE_PROMPT = `You generate sermon outlines following this exact 12-section architecture:
+const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12-section architecture:
 
 1. SCRIPTURE TEXT — Main text, read with weight. Scripture sets the atmosphere.
 2. TITLE — Short, direct, weighty, memorable. Identity/pursuit/revelation-driven.
@@ -283,7 +283,31 @@ const ARCHITECTURE_PROMPT = `You generate sermon outlines following this exact 1
 11. PROPHETIC BUILD — Increase urgency with repeated key truth. Build intensity in waves. Keep tenderness.
 12. ALTAR CALL — Invitational, not condemnation. Revisit burden, speak to heart, invite response.
 
-MOVEMENT AWARENESS — Critical Rules:
+═══ CRITICAL: SPOKEN DELIVERY FORMAT ═══
+
+This is the MOST IMPORTANT rule. Every section must be written like a LIVE SPOKEN TRANSCRIPT — NOT dense prose paragraphs.
+
+FORMAT RULES:
+- Use SHORT LINES. One thought per line. Let ideas breathe.
+- Use line breaks (\\n) between thoughts — not semicolons or commas connecting 5 ideas in one sentence.
+- Use ellipsis (…) for natural pauses where the preacher would pause.
+- Use "\\n\\n" between thought groups (3-5 lines per group).
+- NEVER write a sentence with 3+ ideas joined by commas, semicolons, or dashes. That is ESSAY writing, not preaching.
+- NEVER compress multiple declarations into one run-on sentence.
+
+❌ WRONG (dense prose — NEVER do this):
+"Prayer is not a church accessory, it's the lifeline of a believer, it's where heaven meets your Monday and breaks the back of what's been trying to break you."
+
+✅ RIGHT (spoken rhythm — ALWAYS do this):
+"There's something about prayer…\\n\\nthat if we're not careful…\\nwe can reduce it down to something small.\\n\\nSomething routine.\\nSomething we check off.\\nSomething we do when things go wrong.\\n\\nBut prayer was never meant to be an accessory to your walk with God.\\n\\nIt's not something you add on…\\n\\nIt's where everything starts."
+
+❌ WRONG (stacked declarations):
+"Prayer is the engine; prayer creates rhythm; the Word creates clarity; obedience locks it in."
+
+✅ RIGHT (one idea developed):
+"Because if you really think about it…\\n\\nprayer is the only place\\nwhere what's happening in your life\\nactually meets what's happening in heaven.\\n\\nAnd a lot of times…\\nwe're trying to fix things out here…\\n\\nwithout ever going there first."
+
+═══ MOVEMENT AWARENESS — Critical Rules ═══
 - Do NOT start too strong. Begin calm, earn intensity.
 - Build CONTEXT before REVELATION. People need to understand the world before they see the meaning.
 - Build TENSION before SOLVING. Don't reveal too early.
@@ -296,33 +320,33 @@ MOVEMENT AWARENESS — Critical Rules:
 ═══ SEQUENCING INTELLIGENCE RULES ═══
 
 RULE 1 — NO PHRASE STACKING:
-Do NOT allow multiple strong/signature/anchor-type statements to appear back-to-back.
-Every powerful line MUST be: introduced, built toward, OR followed by explanation/reflection.
-If two strong phrases would appear within a short span, insert reflection, explanation, tension, or narrative development between them.
-The output should NEVER read like: phrase → phrase → phrase → phrase.
-It MUST read like: thought → development → tension → reveal → weight → move forward.
+NEVER place multiple strong/signature/anchor-type statements back-to-back.
+Every powerful line must be introduced, built toward, or followed by reflection.
+The output MUST flow like: thought → development → tension → reveal → weight → move forward.
+NEVER: phrase → phrase → phrase → phrase.
 
 RULE 2 — ONE THOUGHT AT A TIME:
-Each paragraph develops ONE central idea. Never jump between unrelated concepts.
-Never introduce multiple sermon directions at once.
-If a paragraph contains more than one major idea → split and restructure it.
+Each thought group (3-5 lines) develops ONE central idea.
+Never jump between unrelated concepts. Never introduce multiple sermon directions at once.
 
 RULE 3 — REVELATION TIMING:
-Do NOT allow strong declarative lines early in the message unless the voice profile explicitly supports it.
+Strong declarative lines come LATE, not early.
 Enforce: connection before declaration, tension before revelation, buildup before clarity.
-Anchor statements MUST be delayed until: context is established, emotional connection is present, tension has been introduced.
+Anchor statements MUST be delayed until context is established and tension has been introduced.
 
 RULE 4 — CADENCE GAP:
-Between high-intensity lines, require at least ONE of: a reflective sentence, an explanatory sentence, a question, a pause-style line, or a soft connective phrase.
-This creates breathing room and prevents stacking intensity.
+Between high-intensity lines, require breathing room: a reflective line, a question, a pause, a soft connector.
 
 RULE 5 — BUILD BEFORE BURST:
-Before any strong line appears, confirm: Has the idea been introduced? Has tension been built? Has context been given?
-If not → delay the line. Move it later or add buildup before it.
+Before any strong line: Has the idea been introduced? Has tension been built? Has context been given?
+If not → delay the line.
 
 RULE 6 — LIMIT SIGNATURE PHRASE USAGE:
-No more than 1 major signature phrase per section (unless justified by voice profile evidence).
-Signature phrases MUST appear at meaningful points, NOT be reused mechanically.
+Max 1 major signature phrase per section. They must appear at meaningful moments, not mechanically.
+
+RULE 7 — NATURAL THOUGHT DISCOVERY:
+Write as if the preacher is discovering the thought while speaking — NOT reciting pre-written content.
+Use slower phrasing, internal dialogue, reflective pacing.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
@@ -355,23 +379,25 @@ async function multiPassGenerate(
 ${draftModeInstructions}
 ${kbContext}
 
+IMPORTANT: Every text field MUST use spoken delivery format — short lines with \\n, one thought per line, breathing room. NOT dense prose. Follow the format rules in the architecture prompt.
+
 Return ONLY valid JSON (no markdown, no explanation):
 {
   "scriptureText": "Full main scripture text in KJV with reference",
   "supportingScripture": "Optional supporting text or null",
   "title": "Short, weighty title",
   "titleAlternatives": ["alt 1", "alt 2"],
-  "openingConnection": "2-3 paragraphs",
-  "context": "2-4 paragraphs",
-  "tension": "1-2 paragraphs",
-  "revelation1": {"heading": "...", "content": "2-3 paragraphs"},
-  "revelation2": {"heading": "...", "content": "2-3 paragraphs"},
-  "revelation3": {"heading": "...", "content": "2-3 paragraphs"},
-  "anchorStatement": "One line",
+  "openingConnection": "spoken-format text with \\n line breaks, 3-5 thought groups",
+  "context": "spoken-format text, 4-6 thought groups",
+  "tension": "spoken-format text, 2-3 thought groups",
+  "revelation1": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "revelation2": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "revelation3": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "anchorStatement": "One powerful line",
   "anchorSupports": ["support 1", "support 2", "support 3"],
-  "application": "2-3 paragraphs",
-  "propheticBuild": "2-3 paragraphs",
-  "altarCall": "2-3 paragraphs",
+  "application": "spoken-format text, 3-5 thought groups",
+  "propheticBuild": "spoken-format text, 3-5 thought groups",
+  "altarCall": "spoken-format text, 3-5 thought groups",
   "apostolicInsight": {
     "doctrinalConnections": ["..."],
     "emphasisPoints": ["..."],
@@ -414,70 +440,80 @@ Follow the 12-section architecture. Follow ALL sequencing intelligence rules. Re
   // ═══════ PASS 2: Voice Alignment + Spoken Language Rewrite ═══════
   console.log("PASS 2: Voice alignment + spoken rewrite...");
 
-  const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher.
+  const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher delivering it LIVE from a pulpit.
 
 ${effectiveVoiceBlock}
 
-YOUR JOB: Take the sermon draft below and rewrite EVERY section to:
+YOUR JOB: Take the sermon draft below and COMPLETELY rewrite EVERY section.
+
+═══ FORMAT (THIS IS THE MOST IMPORTANT RULE) ═══
+
+The output MUST read like a transcript of live preaching — NOT like an essay or article.
+
+FORMATTING REQUIREMENTS:
+- SHORT LINES. One thought per line. Let every idea breathe.
+- Use "\\n" between lines within a thought group.
+- Use "\\n\\n" between thought groups.
+- Use ellipsis (…) for natural pauses.
+- NEVER write a sentence that chains 3+ ideas with commas, semicolons, or dashes. That is ESSAY writing.
+- NEVER compress multiple declarations into one run-on sentence.
+- Each thought group = 3-5 short lines developing ONE idea.
+
+❌ NEVER produce this (dense prose stacking):
+"Prayer is not a church accessory, it's the lifeline of a believer, it's where heaven meets your Monday and breaks the back of what's been trying to break you."
+
+✅ ALWAYS produce this (spoken rhythm):
+"There's something about prayer…\\n\\nthat if we're not careful…\\nwe can reduce it down to something small.\\n\\nSomething routine.\\nSomething we check off.\\nSomething we do when things go wrong.\\n\\nBut prayer was never meant to be an accessory to your walk with God."
+
+❌ NEVER produce this (stacked declarations):
+"Prayer is the engine; prayer creates rhythm; the Word creates clarity; obedience locks it in. A praying man may be tired — but he's protected; a stagnant man may feel comfortable — but he's exposed."
+
+✅ ALWAYS produce this (one idea, developed):
+"Because if you really think about it…\\n\\nprayer is the only place\\nwhere what's happening in your life\\nactually meets what's happening in heaven.\\n\\nAnd a lot of times…\\nwe're trying to fix things out here…\\n\\nwithout ever going there first."
 
 VOICE ALIGNMENT:
 - Match this preacher's tone settings exactly (warmth, urgency, tenderness levels)
-- Use their verified phrases naturally woven in
+- Use their verified phrases naturally woven in — but ONLY at meaningful moments, never stacked
 - Match their theological emphasis and doctrinal anchors
 - Match their application style (${traitsUsed.application_style || "mixed"})
 - Match their altar call approach (${traitsUsed.altar_call_style || "balanced"})
-- Use their audience address patterns
 
-SPOKEN LANGUAGE (CRITICAL):
-- This must sound like a TRANSCRIPTION of live preaching, NOT a written essay
+SPOKEN LANGUAGE:
+- Sound like a TRANSCRIPTION of live preaching, NOT a written document
 - Use sentence fragments when natural
-- Use spoken repetition for emphasis
-- Include thinking-out-loud moments: "Let me say it this way..." or however THEY say it
-- Include redirects: "But wait — before I go there..."
+- Include thinking-out-loud moments: "Let me say it this way…" or however THEY say it
+- Include redirects: "But wait — before I go there…"
 - Use their ACTUAL sentence length pattern (${traitsUsed.cadence?.sentence_length || "mixed"})
-- Sound UNPOLISHED like real preaching — incomplete thoughts, verbal emphasis, natural rhythm
-- Would this sound natural out loud? If too formal, simplify. If too polished, rough it up.
-- Would I actually hear someone SAY this from a pulpit? If not, rewrite it.
+- Sound UNPOLISHED — incomplete thoughts, verbal emphasis, natural rhythm
 
 NON-NATIVE PHRASE FILTER:
-- Remove ANY phrase that sounds like AI, seminary, or generic sermon writing
 - Remove: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "As we navigate," "It's important to note," "Beloved" (unless verified)
 - Remove overly balanced/symmetrical sentences — real preaching is asymmetric
-- Remove literary transitions — use SPOKEN transitions instead
-- If a phrase isn't in their vocabulary level (${traitsUsed.vocabulary || "mixed"}), simplify or replace
+- Remove literary transitions — use SPOKEN transitions
+- If a phrase isn't in their vocabulary level (${traitsUsed.vocabulary || "mixed"}), simplify
 
-CADENCE & WAVE CALIBRATION:
-- Follow this wave pattern: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar
-- Does the opening start calm enough? It should EARN intensity, not start with it.
-- Is context patient enough before revelation? Add space if needed.
-- Does tension build BEFORE the answer comes? Don't solve too fast.
-- Does revelation feel DISCOVERED or just ANNOUNCED? Make it feel discovered.
-- Does the build ESCALATE in waves, not just get louder?
-- Are there reflective pauses between intensity moments?
-- Is the altar call a natural culmination, not a jarring shift?
+SEQUENCING (CRITICAL):
+- NEVER stack strong lines back-to-back. Every powerful line needs buildup and follow-through.
+- One thought per group. Don't jump between concepts.
+- Build before burst: context → tension → reveal. Strong lines come LATE.
+- Breathing room between intensity: reflection, question, pause, soft connector.
+- Natural thought discovery — the preacher is finding the thought while speaking, not reciting.
+- Max 1 signature phrase per section.
 
-═══ ANTI-PHRASE-STACKING (CRITICAL) ═══
-- NEVER stack multiple strong/anchor/signature lines back-to-back without development between them
-- Every powerful line must be introduced, built toward, or followed by reflection/explanation
-- Between high-intensity lines, insert at least ONE of: reflective sentence, question, pause-style line, explanatory sentence, soft connective phrase
-- No more than 1 signature phrase per section unless the voice profile justifies more
-- Each paragraph develops ONE central idea — never jump between unrelated concepts
-- Build before burst: if a strong line appears, confirm the idea was introduced and tension was built first
+WAVE PATTERN:
+calm → connection → context → tension → revelation → deeper → anchor → application → build → altar
+- Opening starts CALM. Earn intensity.
+- Context is PATIENT before revelation.
+- Tension builds BEFORE the answer comes.
+- Revelation feels DISCOVERED, not announced.
+- Build ESCALATES in waves, not just louder.
+- Altar call is natural culmination, not jarring shift.
 
-═══ NATURAL THOUGHT SIMULATION (CRITICAL) ═══
-- Rewrite the sermon as if the preacher is DISCOVERING the thought while speaking, NOT reciting pre-written content
-- Use slower phrasing — let ideas unfold, don't compress them
-- Include internal dialogue: moments where the preacher processes out loud
-- Use reflective pacing: pauses between declarations, not rapid-fire intensity
-- The listener should feel the preacher thinking through the revelation, not reading it off a page
-
-═══ SPOKEN FLOW VALIDATOR ═══
-Before finalizing, check: Does this sound like a person speaking naturally, or a collection of written sermon lines?
-If it sounds like stacked phrases, over-compressed meaning, or unnatural transitions → rewrite those sections.
+FINAL CHECK: Read each section. Does it sound like a person SPEAKING… or a collection of WRITTEN lines? If written → rewrite as spoken.
 
 Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON, no explanation.`;
 
-  const pass2User = `Rewrite this sermon draft to match the preacher's voice exactly. Make it sound spoken, not written. Make it move in waves. Remove anything that doesn't sound like them.
+  const pass2User = `Rewrite this sermon draft completely. Make every section sound like a live spoken transcript — short lines, breathing room, one thought at a time. NO dense paragraphs. NO stacked declarations. NO essay writing.
 
 SERMON DRAFT:
 ${JSON.stringify(structureDraft, null, 2)}`;
@@ -608,23 +644,25 @@ function buildGenericPrompt(params: any, kbContext: string): { system: string; u
 ${ARCHITECTURE_PROMPT}
 ${kbContext}
 
+IMPORTANT: Every text field must be written in SPOKEN DELIVERY FORMAT — short lines separated by \\n, one thought per line, breathing room between ideas. NOT dense prose paragraphs. Read the architecture prompt format rules carefully.
+
 Return ONLY valid JSON:
 {
   "scriptureText": "Full KJV text with reference",
   "supportingScripture": "Optional or null",
   "title": "Short, weighty title",
   "titleAlternatives": ["alt 1", "alt 2"],
-  "openingConnection": "2-3 paragraphs",
-  "context": "2-4 paragraphs",
-  "tension": "1-2 paragraphs",
-  "revelation1": {"heading": "...", "content": "2-3 paragraphs"},
-  "revelation2": {"heading": "...", "content": "2-3 paragraphs"},
-  "revelation3": {"heading": "...", "content": "2-3 paragraphs"},
-  "anchorStatement": "One line",
+  "openingConnection": "spoken-format text with \\n line breaks, 3-5 thought groups",
+  "context": "spoken-format text, 4-6 thought groups",
+  "tension": "spoken-format text, 2-3 thought groups",
+  "revelation1": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "revelation2": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "revelation3": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "anchorStatement": "One powerful line",
   "anchorSupports": ["...", "...", "..."],
-  "application": "2-3 paragraphs",
-  "propheticBuild": "2-3 paragraphs",
-  "altarCall": "2-3 paragraphs",
+  "application": "spoken-format text, 3-5 thought groups",
+  "propheticBuild": "spoken-format text, 3-5 thought groups",
+  "altarCall": "spoken-format text, 3-5 thought groups",
   "apostolicInsight": {"doctrinalConnections": ["..."], "emphasisPoints": ["..."], "preachingDirection": "..."}
 }`;
 
