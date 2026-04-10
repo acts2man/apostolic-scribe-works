@@ -93,7 +93,7 @@ export function AppSidebar() {
   const renderGroup = (label: string, items: NavItem[]) => (
     <SidebarGroup key={label}>
       {!collapsed && (
-        <SidebarGroupLabel className="text-sidebar-foreground/30 text-[10px] uppercase tracking-[0.18em] font-medium mb-1 px-3">
+        <SidebarGroupLabel className="text-sidebar-foreground/40 text-[10px] uppercase tracking-[0.18em] font-medium mb-1 px-3">
           {label}
         </SidebarGroupLabel>
       )}
@@ -142,7 +142,7 @@ export function AppSidebar() {
           <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="text-sm font-semibold text-sidebar-foreground leading-tight">
+              <span className="text-sm font-semibold text-sidebar-primary-foreground leading-tight">
                 Apostolic Ministry Hub
               </span>
             </div>
@@ -151,8 +151,8 @@ export function AppSidebar() {
         {/* User info block */}
         {!collapsed && user && (
           <div className="bg-sidebar-accent rounded-xl px-3 py-2.5">
-            <p className="text-[11px] font-medium text-sidebar-foreground truncate">{displayName}</p>
-            <p className="text-[10px] text-sidebar-foreground/40 truncate">{userEmail}</p>
+            <p className="text-[11px] font-medium text-sidebar-primary-foreground truncate">{displayName}</p>
+            <p className="text-[10px] text-sidebar-foreground/50 truncate">{userEmail}</p>
           </div>
         )}
       </div>
@@ -173,7 +173,7 @@ export function AppSidebar() {
           <Button
             variant="ghost"
             size="sm"
-            className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground text-xs rounded-xl h-9"
+            className="w-full justify-start text-sidebar-foreground/60 hover:text-sidebar-primary-foreground text-xs rounded-xl h-9 hover:bg-sidebar-accent"
             onClick={() => navigate("/")}
           >
             <HomeIcon className="h-3.5 w-3.5 mr-2" /> Back to Home
@@ -182,7 +182,7 @@ export function AppSidebar() {
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground text-xs rounded-xl h-9"
+              className="w-full justify-start text-sidebar-primary-foreground bg-sidebar-accent hover:bg-sidebar-primary hover:text-sidebar-primary-foreground text-xs rounded-xl h-9"
               onClick={async () => { await signOut(); navigate("/"); }}
             >
               <LogOut className="h-3.5 w-3.5 mr-2" /> Sign Out
@@ -191,7 +191,7 @@ export function AppSidebar() {
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-start text-sidebar-foreground/50 hover:text-sidebar-foreground text-xs rounded-xl h-9"
+              className="w-full justify-start text-sidebar-primary-foreground bg-sidebar-accent hover:bg-sidebar-primary hover:text-sidebar-primary-foreground text-xs rounded-xl h-9"
               onClick={() => navigate("/auth")}
             >
               <LogIn className="h-3.5 w-3.5 mr-2" /> Sign In

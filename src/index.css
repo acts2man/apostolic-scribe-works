@@ -36,13 +36,13 @@
 
     --radius: 0.875rem;
 
-    --sidebar-background: 40 5% 98%;
-    --sidebar-foreground: 0 0% 7%;
+    --sidebar-background: 220 15% 10%;
+    --sidebar-foreground: 40 6% 80%;
     --sidebar-primary: 43 56% 52%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 40 6% 94%;
-    --sidebar-accent-foreground: 0 0% 7%;
-    --sidebar-border: 40 6% 90%;
+    --sidebar-accent: 220 15% 15%;
+    --sidebar-accent-foreground: 40 6% 90%;
+    --sidebar-border: 220 10% 16%;
     --sidebar-ring: 43 56% 52%;
 
     --gold: 43 56% 52%;
