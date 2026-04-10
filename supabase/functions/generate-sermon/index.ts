@@ -586,7 +586,7 @@ Return the FULL rewritten sermon as valid JSON with the same structure.`;
     non_native_found: authenticityResult.non_native_phrases_found || [],
     traits_applied: authenticityResult.traits_successfully_applied || [],
     traits_missing: authenticityResult.traits_missing || [],
-    passes_run: authenticityResult.needs_rewrite && authenticityResult.overall_voice_match < 40 ? 4 : 3,
+    passes_run: shouldRewrite ? 4 : 3,
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
