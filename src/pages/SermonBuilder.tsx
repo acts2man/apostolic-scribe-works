@@ -90,7 +90,7 @@ export default function SermonBuilder() {
   const [primaryBurden, setPrimaryBurden] = useState("");
   const [emotionalTone, setEmotionalTone] = useState("");
 
-  const { isGenerating, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+  const { isGenerating, generationPhase, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
   const { canGenerate, plan, isProOrAbove, isMinisterPlus } = useSubscription();
   const lastSermon = sermons.length > 0 ? sermons[0] : null;
