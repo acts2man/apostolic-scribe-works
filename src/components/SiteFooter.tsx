@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import flameLogo from "@/assets/flame-logo.webp";
+import flameLogo from "@/assets/flame-logo.png";
 
 export default function SiteFooter() {
   return (
@@ -8,9 +8,7 @@ export default function SiteFooter() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 luxury-gradient rounded flex items-center justify-center">
-                <img src={flameLogo} alt="" className="h-6 w-6 object-contain" />
-              </div>
+              <img src={flameLogo} alt="" className="h-10 w-10 object-contain" />
               <div className="flex flex-col">
                 <span className="text-warm-white font-bold text-lg tracking-wider">APOSTOLIC</span>
                 <span className="text-accent text-xs tracking-widest">MINISTRY HUB</span>
