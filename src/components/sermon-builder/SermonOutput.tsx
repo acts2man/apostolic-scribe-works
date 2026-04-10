@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import SermonStatusBadge from "./SermonStatusBadge";
 import VersionHistory from "./VersionHistory";
 import PreachingMode from "./PreachingMode";
+import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
 import SermonEditor from "./editor/SermonEditor";
 
 interface Props {
@@ -218,6 +219,16 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
           placeholder="Start writing your sermon..."
         />
       )}
+
+      {/* Voice Feedback Panel */}
+      <VoiceFeedbackPanel
+        sermonId={savedId}
+        onRevisionSuggestion={(action) => {
+          onEnhance(action, sermonToHTML(localSermon)).then(enhanced => {
+            toast.success("Revision applied");
+          }).catch(() => {});
+        }}
+      />
 
       <VersionHistory
         sermonId={savedId || undefined}
