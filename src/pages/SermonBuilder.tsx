@@ -194,6 +194,20 @@ export default function SermonBuilder() {
     }
   };
 
+  // Improvement view
+  if (view === "improvement") {
+    return (
+      <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6 animate-fade-in">
+        <PrepFlowTracker currentStage="develop" />
+        <div>
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">Improvement</h1>
+          <p className="text-muted-foreground mt-1 leading-relaxed">Track how your voice model is improving over time.</p>
+        </div>
+        <ImprovementDashboard />
+      </div>
+    );
+  }
+
   // My Sermons view
   if (view === "drafts") {
     return (
@@ -203,7 +217,6 @@ export default function SermonBuilder() {
           <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
           <p className="text-muted-foreground mt-1 leading-relaxed">Your saved sermon drafts and completed messages.</p>
         </div>
-        <ImprovementDashboard />
         <MySermonsView onLoadSermon={handleLoadSermon} />
       </div>
     );
