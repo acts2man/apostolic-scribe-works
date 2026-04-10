@@ -1,4 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+// ═══════ MODEL ROUTING CONFIG ═══════
+const MODEL_SERMON = "gpt-5.2";
+const MODEL_LIGHT = "gpt-5-nano";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {

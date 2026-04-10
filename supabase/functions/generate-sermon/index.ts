@@ -1,6 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
+// ═══════ MODEL ROUTING CONFIG ═══════
+// High-depth: sermon generation, analysis, voice modeling
+const MODEL_SERMON = "gpt-5.2";
+// Mid-weight: spiritual guidance, victory assistant
+const MODEL_GUIDANCE = "gpt-5-mini";
+// Lightweight: classification, formatting, metadata
+const MODEL_LIGHT = "gpt-5-nano";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
