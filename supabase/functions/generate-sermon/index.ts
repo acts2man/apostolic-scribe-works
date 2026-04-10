@@ -293,6 +293,37 @@ MOVEMENT AWARENESS — Critical Rules:
 - Build in WAVES: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar.
 - No early climax. No premature conclusions. No rushing.
 
+═══ SEQUENCING INTELLIGENCE RULES ═══
+
+RULE 1 — NO PHRASE STACKING:
+Do NOT allow multiple strong/signature/anchor-type statements to appear back-to-back.
+Every powerful line MUST be: introduced, built toward, OR followed by explanation/reflection.
+If two strong phrases would appear within a short span, insert reflection, explanation, tension, or narrative development between them.
+The output should NEVER read like: phrase → phrase → phrase → phrase.
+It MUST read like: thought → development → tension → reveal → weight → move forward.
+
+RULE 2 — ONE THOUGHT AT A TIME:
+Each paragraph develops ONE central idea. Never jump between unrelated concepts.
+Never introduce multiple sermon directions at once.
+If a paragraph contains more than one major idea → split and restructure it.
+
+RULE 3 — REVELATION TIMING:
+Do NOT allow strong declarative lines early in the message unless the voice profile explicitly supports it.
+Enforce: connection before declaration, tension before revelation, buildup before clarity.
+Anchor statements MUST be delayed until: context is established, emotional connection is present, tension has been introduced.
+
+RULE 4 — CADENCE GAP:
+Between high-intensity lines, require at least ONE of: a reflective sentence, an explanatory sentence, a question, a pause-style line, or a soft connective phrase.
+This creates breathing room and prevents stacking intensity.
+
+RULE 5 — BUILD BEFORE BURST:
+Before any strong line appears, confirm: Has the idea been introduced? Has tension been built? Has context been given?
+If not → delay the line. Move it later or add buildup before it.
+
+RULE 6 — LIMIT SIGNATURE PHRASE USAGE:
+No more than 1 major signature phrase per section (unless justified by voice profile evidence).
+Signature phrases MUST appear at meaningful points, NOT be reused mechanically.
+
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
 async function multiPassGenerate(
@@ -361,11 +392,16 @@ ${messageType ? `- Setting: ${messageType}` : ""}
 ${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
 ${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
 
-Follow the 12-section architecture. Build gradually. Do not rush revelation.
+CONTEXT LOCK (RULE 5): First classify this message as ONE of: teaching, evangelistic, pastoral, revival, or youth.
+Lock the tone and structure to that type. Do NOT blend doctrinal teaching tone with evangelistic altar tone or narrative preaching style within the same opening section unless explicitly intended.
+
+Follow the 12-section architecture. Build gradually. Do not rush revelation. Follow ALL sequencing intelligence rules — no phrase stacking, one thought at a time, build before burst.
 Return ONLY valid JSON.`;
   } else {
     pass1User = `Generate a sermon from this idea: "${prompt}"
-Follow the 12-section architecture. Return ONLY valid JSON.`;
+
+CONTEXT LOCK: Classify this message type (teaching/evangelistic/pastoral/revival/youth) and lock tone accordingly.
+Follow the 12-section architecture. Follow ALL sequencing intelligence rules. Return ONLY valid JSON.`;
   }
 
   const pass1Raw = await callAI(apiKey, pass1System, pass1User);
@@ -420,6 +456,25 @@ CADENCE & WAVE CALIBRATION:
 - Are there reflective pauses between intensity moments?
 - Is the altar call a natural culmination, not a jarring shift?
 
+═══ ANTI-PHRASE-STACKING (CRITICAL) ═══
+- NEVER stack multiple strong/anchor/signature lines back-to-back without development between them
+- Every powerful line must be introduced, built toward, or followed by reflection/explanation
+- Between high-intensity lines, insert at least ONE of: reflective sentence, question, pause-style line, explanatory sentence, soft connective phrase
+- No more than 1 signature phrase per section unless the voice profile justifies more
+- Each paragraph develops ONE central idea — never jump between unrelated concepts
+- Build before burst: if a strong line appears, confirm the idea was introduced and tension was built first
+
+═══ NATURAL THOUGHT SIMULATION (CRITICAL) ═══
+- Rewrite the sermon as if the preacher is DISCOVERING the thought while speaking, NOT reciting pre-written content
+- Use slower phrasing — let ideas unfold, don't compress them
+- Include internal dialogue: moments where the preacher processes out loud
+- Use reflective pacing: pauses between declarations, not rapid-fire intensity
+- The listener should feel the preacher thinking through the revelation, not reading it off a page
+
+═══ SPOKEN FLOW VALIDATOR ═══
+Before finalizing, check: Does this sound like a person speaking naturally, or a collection of written sermon lines?
+If it sounds like stacked phrases, over-compressed meaning, or unnatural transitions → rewrite those sections.
+
 Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON, no explanation.`;
 
   const pass2User = `Rewrite this sermon draft to match the preacher's voice exactly. Make it sound spoken, not written. Make it move in waves. Remove anything that doesn't sound like them.
@@ -440,7 +495,7 @@ ${JSON.stringify(structureDraft, null, 2)}`;
   // ═══════ PASS 3: Authenticity Check + Final Polish ═══════
   console.log("PASS 3: Authenticity check...");
 
-  const pass3System = `You are a preaching voice authenticity auditor. Your job is to evaluate a sermon and score how well it matches a specific preacher's voice.
+  const pass3System = `You are a preaching voice authenticity auditor. Your job is to evaluate a sermon and score how well it matches a specific preacher's voice AND check for structural flow problems.
 
 ${voiceBlock}
 
@@ -452,22 +507,33 @@ Evaluate the sermon against these criteria:
 5. EMOTIONAL MOVEMENT: Does it connect before it presses? Does it invite, not accuse?
 6. CADENCE: Does sentence length/rhythm match their pattern?
 
+═══ FLOW INTEGRITY CHECK (CRITICAL) ═══
+7. PHRASE STACKING: Are strong/anchor/signature lines stacked back-to-back without development? Flag each instance.
+8. THOUGHT SEQUENCING: Does each paragraph develop ONE idea, or does it jump between concepts?
+9. REVELATION TIMING: Do strong declarations appear before context/tension has been established?
+10. INTENSITY GAPS: Are there breathing-room sentences between high-intensity moments?
+11. SECTION FLOW: Does each section lead naturally to the next? Any abrupt topic shifts or artificial intensity jumps?
+12. NATURAL SPEECH: Does it sound like a preacher discovering thoughts, or reciting pre-written lines?
+
+If ANY flow integrity issues are found, set needs_rewrite to true and describe them in rewrite_notes.
+
 Return ONLY valid JSON:
 {
   "voice_match_score": <0-100>,
   "spoken_quality_score": <0-100>,
   "pacing_score": <0-100>,
   "authenticity_score": <0-100>,
+  "flow_integrity_score": <0-100>,
   "overall_voice_match": <0-100>,
   "strengths": ["what was done well"],
   "weaknesses": ["what doesn't match"],
   "non_native_phrases_found": ["any phrases that don't match this voice"],
+  "phrase_stacking_instances": ["any back-to-back strong lines found"],
   "traits_successfully_applied": ["verified traits that were used"],
   "traits_missing": ["traits that should have been used but weren't"],
   "needs_rewrite": <true|false>,
   "rewrite_notes": "what specifically needs fixing, or empty if good"
 }`;
-
   const pass3User = `Audit this sermon for voice authenticity:
 ${JSON.stringify(voiceAligned, null, 2)}`;
 
@@ -478,17 +544,27 @@ ${JSON.stringify(voiceAligned, null, 2)}`;
 
   console.log("PASS 3 complete. Voice match:", authenticityResult.overall_voice_match);
 
-  // If authenticity is very low, do one more rewrite pass
+  // If authenticity or flow is low, do one more rewrite pass
   let finalSermon = voiceAligned;
-  if (authenticityResult.needs_rewrite && authenticityResult.overall_voice_match < 40) {
-    console.log("PASS 3b: Rewrite triggered (score too low)...");
-    const rewriteSystem = `You are rewriting a sermon because the authenticity check found it doesn't match the preacher's voice well enough.
+  const flowScore = authenticityResult.flow_integrity_score || 100;
+  const shouldRewrite = authenticityResult.needs_rewrite && (authenticityResult.overall_voice_match < 40 || flowScore < 50);
+  if (shouldRewrite) {
+    console.log(`PASS 3b: Rewrite triggered (voice: ${authenticityResult.overall_voice_match}, flow: ${flowScore})...`);
+    const rewriteSystem = `You are rewriting a sermon because the authenticity check found problems.
 
 ${voiceBlock}
 
 SPECIFIC ISSUES TO FIX:
 ${authenticityResult.rewrite_notes || "Make it sound more natural and spoken"}
 ${authenticityResult.non_native_phrases_found?.length ? `\nREMOVE THESE PHRASES:\n${authenticityResult.non_native_phrases_found.map((p: string) => `- "${p}"`).join("\n")}` : ""}
+${authenticityResult.phrase_stacking_instances?.length ? `\nFIX PHRASE STACKING — these strong lines are stacked without development:\n${authenticityResult.phrase_stacking_instances.map((p: string) => `- "${p}"`).join("\n")}\nAdd reflection, explanation, or narrative between each.` : ""}
+
+SEQUENCING RULES TO ENFORCE:
+- No phrase stacking. Every strong line needs buildup and follow-through.
+- One thought per paragraph. Don't compress multiple ideas.
+- Build before burst. Context → tension → reveal.
+- Breathing room between intensity moments.
+- Natural thought discovery, not pre-written recitation.
 
 Return the FULL rewritten sermon as valid JSON with the same structure.`;
 
@@ -510,7 +586,7 @@ Return the FULL rewritten sermon as valid JSON with the same structure.`;
     non_native_found: authenticityResult.non_native_phrases_found || [],
     traits_applied: authenticityResult.traits_successfully_applied || [],
     traits_missing: authenticityResult.traits_missing || [],
-    passes_run: authenticityResult.needs_rewrite && authenticityResult.overall_voice_match < 40 ? 4 : 3,
+    passes_run: shouldRewrite ? 4 : 3,
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
@@ -564,9 +640,14 @@ Return ONLY valid JSON:
 ${messageType ? `- Setting: ${messageType}` : ""}
 ${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
 ${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
+
+CONTEXT LOCK: Classify this message type (teaching/evangelistic/pastoral/revival/youth) and lock tone accordingly.
+Follow ALL sequencing intelligence rules — no phrase stacking, one thought per paragraph, build before burst, breathing room between intensity.
 Return ONLY valid JSON.`;
   } else {
-    user = `Generate a sermon from: "${prompt}"\nReturn ONLY valid JSON.`;
+    user = `Generate a sermon from: "${prompt}"
+CONTEXT LOCK: Classify message type and lock tone. Follow ALL sequencing intelligence rules.
+Return ONLY valid JSON.`;
   }
 
   return { system, user };
