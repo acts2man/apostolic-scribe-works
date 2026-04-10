@@ -1,16 +1,15 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Brain, Upload, FileText, Mic2, Search, Calendar,
-  BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
-  Sparkles, Eye, Mic, RefreshCw, Send, BarChart3
+  BookOpen, Plus, Edit3, Trash2, Eye, Mic, Sparkles,
 } from "lucide-react";
-import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
+import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import AudioRecorder from "@/components/audio/AudioRecorder";
+import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -213,9 +212,6 @@ export default function KnowledgeBase() {
     deleteEntry.mutate(id);
   };
 
-  const confidence = profile?.overall_confidence ?? 0;
-  const confidenceStage = profile?.confidence_stage ?? "insufficient_evidence";
-  const confidenceLabel = getConfidenceLabel(confidenceStage);
 
   const handleAnalyze = async () => {
     await analyzeVoice();
@@ -251,13 +247,13 @@ export default function KnowledgeBase() {
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-8">
+    <div className="max-w-[1200px] mx-auto space-y-8">
       <div>
-        <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
           Knowledge Base
         </h1>
-        <p className="text-muted-foreground mt-1.5 text-base">
-          Upload sermons, outlines, style notes, or any content that reflects how you preach.
+        <p className="text-muted-foreground mt-1 text-sm">
+          Upload sermons, outlines, and style notes that reflect how you preach.
         </p>
       </div>
 
@@ -580,445 +576,20 @@ export default function KnowledgeBase() {
         </TabsContent>
 
         {/* ====== VOICE TAB ====== */}
-        <TabsContent value="voice" className="mt-6 space-y-6">
-          {/* Header + Confidence + Analyze */}
-          <div className="glass-card p-6 md:p-8 border-l-4 border-l-accent">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-5">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-foreground">Your Preaching Voice</h2>
-                <p className="text-muted-foreground text-sm mt-1">
-                  {profile ? `${profile.total_uploads_analyzed} uploads analyzed · ${profile.total_words_analyzed?.toLocaleString()} words processed` : `${entries.length} entr${entries.length !== 1 ? "ies" : "y"} in library — not yet analyzed`}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">Model Confidence</p>
-                  <p className={`text-2xl font-bold ${confidenceLabel.color}`}>{confidence}%</p>
-                  <p className={`text-xs ${confidenceLabel.color}`}>{confidenceLabel.label}</p>
-                </div>
-              </div>
-            </div>
-            <Progress value={confidence} className="h-2.5 mb-3" />
-            <div className="flex items-center justify-between">
-              <p className="text-xs text-muted-foreground">
-                {!profile
-                  ? "Click \"Analyze My Voice\" to run a deep multi-pass analysis of your uploaded content."
-                  : confidenceStage === "insufficient_evidence"
-                  ? "Not enough data yet. Upload more sermons and re-analyze."
-                  : confidenceStage === "early_pattern"
-                  ? "Early patterns detected. More uploads will strengthen the model significantly."
-                  : confidenceStage === "emerging"
-                  ? "Patterns are forming. Continue uploading diverse content."
-                  : confidenceStage === "moderate"
-                  ? "Solid foundation. The model has a good picture of your voice."
-                  : "Your voice model is well-established."}
-              </p>
-              <Button
-                onClick={handleAnalyze}
-                disabled={isAnalyzing || entries.length < 1}
-                size="sm"
-                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-1.5 shrink-0"
-              >
-                {isAnalyzing ? (
-                  <><RefreshCw className="h-3.5 w-3.5 animate-spin" /> Deep Analysis...</>
-                ) : (
-                  <><BarChart3 className="h-3.5 w-3.5" /> {profile ? "Re-Analyze" : "Analyze My Voice"}</>
-                )}
-              </Button>
-            </div>
-          </div>
-
-          {/* Category Confidence Breakdown */}
-          {profile?.category_confidence && (
-            <div className="glass-card p-6">
-              <h3 className="font-display text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-accent" /> Confidence by Category
-              </h3>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {Object.entries(profile.category_confidence).filter(([k]) => k !== "overall").map(([key, stage]) => {
-                  const label = getConfidenceLabel(stage as string);
-                  return (
-                    <div key={key} className="bg-muted/30 rounded-lg p-3 border border-border/30">
-                      <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold mb-1">
-                        {key.replace(/_/g, " ")}
-                      </p>
-                      <p className={`text-xs font-medium ${label.color}`}>{label.label}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Core Identity */}
-          {profile?.core_identity && Object.keys(profile.core_identity).length > 0 && (
-            <div className="glass-card p-6">
-              <h3 className="font-display text-base font-semibold text-foreground mb-3 flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-accent" /> Core Identity
-              </h3>
-              <div className="grid md:grid-cols-2 gap-4 text-sm">
-                {profile.core_identity.primary_preaching_mode && (
-                  <div><span className="text-muted-foreground">Primary Mode:</span> <span className="text-foreground font-medium">{profile.core_identity.primary_preaching_mode}</span></div>
-                )}
-                {profile.core_identity.dominant_architecture && (
-                  <div><span className="text-muted-foreground">Architecture:</span> <span className="text-foreground font-medium">{profile.core_identity.dominant_architecture}</span></div>
-                )}
-                {profile.core_identity.audience_relationship && (
-                  <div><span className="text-muted-foreground">Audience Relationship:</span> <span className="text-foreground font-medium">Speaks {profile.core_identity.audience_relationship} the congregation</span></div>
-                )}
-                {profile.core_identity.vocabulary_level && (
-                  <div><span className="text-muted-foreground">Vocabulary:</span> <span className="text-foreground font-medium">{profile.core_identity.vocabulary_level}</span></div>
-                )}
-              </div>
-              {profile.core_identity.strongest_burdens?.length > 0 && (
-                <div className="mt-3">
-                  <span className="text-xs text-muted-foreground">Strongest Burdens: </span>
-                  <div className="flex flex-wrap gap-1.5 mt-1">
-                    {profile.core_identity.strongest_burdens.map((b: string) => (
-                      <span key={b} className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">{b}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {profile.core_identity.strongest_voice_markers?.length > 0 && (
-                <div className="mt-3">
-                  <span className="text-xs text-muted-foreground">Verified Voice Markers: </span>
-                  <div className="flex flex-wrap gap-1.5 mt-1">
-                    {profile.core_identity.strongest_voice_markers.map((p: string) => (
-                      <span key={p} className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full italic">"{p}"</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Tone Profile */}
-          {profile?.tone_profile && typeof profile.tone_profile.warmth === "number" && (
-            <div className="glass-card p-6">
-              <h3 className="font-display text-base font-semibold text-foreground mb-3">Tone Profile</h3>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                {[
-                  { key: "warmth", label: "Warmth" },
-                  { key: "urgency", label: "Urgency" },
-                  { key: "tenderness", label: "Tenderness" },
-                  { key: "directness", label: "Directness" },
-                  { key: "confrontation", label: "Confrontation" },
-                ].map(({ key, label }) => (
-                  <div key={key} className="text-center">
-                    <p className="text-xs text-muted-foreground mb-1">{label}</p>
-                    <p className="text-2xl font-bold text-foreground">{profile.tone_profile[key] ?? "?"}</p>
-                    <p className="text-[10px] text-muted-foreground">/10</p>
-                  </div>
-                ))}
-              </div>
-              <div className="grid md:grid-cols-2 gap-3 mt-4 text-sm">
-                {profile.tone_profile.invitational_vs_accusatory && (
-                  <div><span className="text-muted-foreground">Approach:</span> <span className="text-foreground">{profile.tone_profile.invitational_vs_accusatory}</span></div>
-                )}
-                {profile.tone_profile.conversational_vs_declarative && (
-                  <div><span className="text-muted-foreground">Delivery:</span> <span className="text-foreground">{profile.tone_profile.conversational_vs_declarative}</span></div>
-                )}
-                {profile.tone_profile.above_audience_or_among && (
-                  <div><span className="text-muted-foreground">Posture:</span> <span className="text-foreground">{profile.tone_profile.above_audience_or_among}</span></div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Phrasebook */}
-          {profile?.phrasebook && (
-            <div className="glass-card p-6">
-              <h3 className="font-display text-base font-semibold text-foreground mb-3">Phrasebook</h3>
-              {profile.phrasebook.verified_signatures?.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2">Verified Signature Phrases</p>
-                  <div className="space-y-1.5">
-                    {profile.phrasebook.verified_signatures.map((p: any, i: number) => (
-                      <div key={i} className="flex items-center gap-2 text-sm">
-                        <Check className="h-3.5 w-3.5 text-green-500 shrink-0" />
-                        <span className="text-foreground italic">"{p.phrase}"</span>
-                        <span className="text-xs text-muted-foreground">({p.occurrences || "?"} occurrences)</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {profile.phrasebook.emerging_phrases?.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2">Emerging Phrases</p>
-                  <div className="space-y-1.5">
-                    {profile.phrasebook.emerging_phrases.slice(0, 5).map((p: any, i: number) => (
-                      <div key={i} className="flex items-center gap-2 text-sm">
-                        <span className="h-3.5 w-3.5 rounded-full border border-yellow-500 shrink-0" />
-                        <span className="text-foreground italic">"{p.phrase}"</span>
-                        <span className="text-xs text-muted-foreground">(observed once — needs verification)</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {profile.phrasebook.audience_address_patterns?.length > 0 && (
-                <div className="mb-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2">How You Address the Congregation</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {profile.phrasebook.audience_address_patterns.map((p: string, i: number) => (
-                      <span key={i} className="text-xs bg-accent/10 text-accent px-2.5 py-1 rounded-full">"{p}"</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {profile.phrasebook.likely_not_authentic?.length > 0 && (
-                <div>
-                  <p className="text-xs uppercase tracking-widest text-destructive/70 font-semibold mb-2">Flagged as Possibly Not Authentic</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {profile.phrasebook.likely_not_authentic.map((p: string, i: number) => (
-                      <span key={i} className="text-xs bg-destructive/10 text-destructive px-2.5 py-1 rounded-full line-through">{p}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Structural Profile */}
-          {profile?.structural_profile && profile.structural_profile.dominant_architecture && (
-            <div className="glass-card p-6">
-              <h3 className="font-display text-base font-semibold text-foreground mb-3">Structural DNA</h3>
-              <div className="space-y-3 text-sm">
-                <div><span className="text-muted-foreground">Architecture:</span> <span className="text-foreground">{profile.structural_profile.dominant_architecture}</span></div>
-                <div><span className="text-muted-foreground">Development:</span> <span className="text-foreground">{profile.structural_profile.development_style}</span></div>
-                <div><span className="text-muted-foreground">Scripture Placement:</span> <span className="text-foreground">{profile.structural_profile.scripture_placement}</span></div>
-                <div><span className="text-muted-foreground">Climax:</span> <span className="text-foreground">{profile.structural_profile.climax_behavior}</span></div>
-                {profile.structural_profile.opening_patterns?.length > 0 && (
-                  <div>
-                    <span className="text-muted-foreground">Opening Patterns:</span>
-                    <ul className="mt-1 space-y-1">
-                      {profile.structural_profile.opening_patterns.map((p: any, i: number) => (
-                        <li key={i} className="text-foreground flex items-center gap-2">
-                          <span className={`text-xs px-1.5 py-0.5 rounded ${p.status === "verified" ? "bg-green-500/10 text-green-500" : p.status === "emerging" ? "bg-yellow-500/10 text-yellow-500" : "bg-muted text-muted-foreground"}`}>
-                            {p.status}
-                          </span>
-                          {p.pattern}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Theological Burdens */}
-          {profile?.theme_map?.primary_burdens?.length > 0 && (
-            <div className="glass-card p-6">
-              <h3 className="font-display text-base font-semibold text-foreground mb-3">Theological Center of Gravity</h3>
-              <div className="space-y-2">
-                {profile.theme_map.primary_burdens.map((b: any, i: number) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${b.centrality === "primary" ? "bg-accent/15 text-accent" : b.centrality === "secondary" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                      {b.centrality}
-                    </span>
-                    <span className="text-sm text-foreground">{b.theme}</span>
-                    <span className="text-xs text-muted-foreground">({b.evidence_count} evidence{b.evidence_count !== 1 ? "s" : ""})</span>
-                  </div>
-                ))}
-              </div>
-              {profile.theme_map.doctrinal_anchors?.length > 0 && (
-                <div className="mt-4">
-                  <p className="text-xs uppercase tracking-widest text-muted-foreground font-semibold mb-2">Doctrinal Anchors</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {profile.theme_map.doctrinal_anchors.map((d: string, i: number) => (
-                      <span key={i} className="text-xs bg-primary/10 text-primary px-2.5 py-1 rounded-full">{d}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Upload Guidance */}
-          {profile?.upload_guidance && profile.upload_guidance.length > 0 && (
-            <div className="glass-card p-6 bg-amber-500/5 border-amber-500/20">
-              <h3 className="font-display text-base font-semibold text-foreground mb-3 flex items-center gap-2">
-                <Upload className="h-4 w-4 text-amber-500" /> Recommended Next Uploads
-              </h3>
-              <p className="text-xs text-muted-foreground mb-3">These uploads would most improve your voice model:</p>
-              <ul className="space-y-2">
-                {profile.upload_guidance.map((g: string, i: number) => (
-                  <li key={i} className="text-sm text-foreground flex items-start gap-2">
-                    <ChevronDown className="h-4 w-4 text-amber-500 shrink-0 mt-0.5 rotate-[-90deg]" />
-                    {g}
-                  </li>
-                ))}
-              </ul>
-              <Button onClick={() => setActiveTab("upload-new")} className="mt-4 bg-accent text-accent-foreground hover:bg-accent/90 gap-2" size="sm">
-                <Upload className="h-3.5 w-3.5" /> Upload Now
-              </Button>
-            </div>
-          )}
-
-          {/* Preview My Voice */}
-          <div className="glass-card p-6">
-            <h3 className="font-display text-lg font-semibold text-foreground mb-1 flex items-center gap-2">
-              <Mic2 className="h-5 w-5 text-accent" /> Preview My Voice
-            </h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Enter a topic and see a sample paragraph written in your voice — using verified patterns from your deep voice profile.
-            </p>
-            <div className="flex gap-2 mb-4">
-              <Input
-                value={previewTopic}
-                onChange={e => setPreviewTopic(e.target.value)}
-                placeholder="e.g., The power of prayer, Walking by faith, Holiness..."
-                className="h-11 flex-1"
-                onKeyDown={e => e.key === "Enter" && handlePreview()}
-              />
-              <Button
-                onClick={handlePreview}
-                disabled={isPreviewing || !previewTopic.trim() || entries.length < 1}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-1.5 h-11"
-              >
-                {isPreviewing ? (
-                  <><RefreshCw className="h-4 w-4 animate-spin" /> Generating...</>
-                ) : (
-                  <><Send className="h-4 w-4" /> Preview</>
-                )}
-              </Button>
-            </div>
-            {previewText && (
-              <div className="space-y-4">
-                <div className="bg-muted/30 rounded-xl p-5 border border-border/50">
-                  <p className="text-sm text-foreground leading-relaxed italic">"{previewText}"</p>
-                  <p className="text-xs text-muted-foreground mt-3">
-                    — Generated from {profile?.total_uploads_analyzed || entries.length} analyzed entries · Confidence: {confidenceLabel.label}
-                  </p>
-                </div>
-
-                {/* Provenance Breakdown */}
-                {previewProvenance && (
-                  <div className="bg-muted/20 rounded-xl border border-border/40 overflow-hidden">
-                    <button
-                      onClick={() => setShowProvenance(prev => !prev)}
-                      className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/30 transition-colors"
-                    >
-                      <span className="flex items-center gap-2">
-                        <BarChart3 className="h-4 w-4 text-accent" />
-                        How This Was Generated — Full Breakdown
-                      </span>
-                      <ChevronDown className={cn("h-4 w-4 transition-transform", showProvenance && "rotate-180")} />
-                    </button>
-
-                    {showProvenance && (
-                      <div className="px-5 pb-5 space-y-4 border-t border-border/30 pt-4">
-                        {/* Sermons Referenced */}
-                        <div>
-                          <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Sermons Referenced ({previewProvenance.total_sermons_in_digest} of {entries.length})</h4>
-                          <div className="space-y-1">
-                            {previewProvenance.sermons_referenced?.map((s: any, i: number) => (
-                              <div key={i} className="flex items-center justify-between text-xs text-muted-foreground bg-muted/20 px-3 py-1.5 rounded">
-                                <span className="text-foreground font-medium">{s.title}</span>
-                                <span className="flex gap-3">
-                                  <span>Tone: {s.tone}</span>
-                                  <span>{s.word_count.toLocaleString()} words</span>
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-1">~{previewProvenance.total_words_in_digest?.toLocaleString()} words fed to the model</p>
-                        </div>
-
-                        {/* Voice Traits Used */}
-                        {previewProvenance.voice_traits_used && Object.keys(previewProvenance.voice_traits_used).length > 0 && (
-                          <div>
-                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Voice Traits Applied</h4>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              {Object.entries(previewProvenance.voice_traits_used).map(([key, val]) => (
-                                <div key={key} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
-                                  <span className="text-muted-foreground capitalize">{key.replace(/_/g, " ")}</span>
-                                  <span className="text-foreground font-medium">{String(val)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Tone Settings */}
-                        {previewProvenance.tone_settings && previewProvenance.tone_settings.warmth && (
-                          <div>
-                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Tone Settings Used</h4>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              {["warmth", "urgency", "tenderness", "directness"].map(k => (
-                                <div key={k} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
-                                  <span className="text-muted-foreground capitalize">{k}</span>
-                                  <span className="text-foreground font-medium">{previewProvenance.tone_settings[k] ?? "?"}/10</span>
-                                </div>
-                              ))}
-                              <div className="col-span-2 text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
-                                <span className="text-muted-foreground">Style</span>
-                                <span className="text-foreground font-medium">{previewProvenance.tone_settings.style}, {previewProvenance.tone_settings.delivery}</span>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Phrases Injected */}
-                        {previewProvenance.phrases_injected?.length > 0 && (
-                          <div>
-                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Signature Phrases Fed to Model</h4>
-                            <div className="space-y-1">
-                              {previewProvenance.phrases_injected.map((p: any, i: number) => (
-                                <div key={i} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex items-center justify-between">
-                                  <span className="text-foreground italic">"{p.phrase}"</span>
-                                  <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-medium",
-                                    p.status === "verified" ? "bg-green-500/20 text-green-400" : "bg-yellow-500/20 text-yellow-400"
-                                  )}>{p.status} · {p.occurrences}x</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Structural Cues */}
-                        {previewProvenance.structural_cues && (
-                          <div>
-                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Structural Patterns Used</h4>
-                            <div className="grid grid-cols-1 gap-1.5">
-                              {Object.entries(previewProvenance.structural_cues).map(([key, val]) => (
-                                <div key={key} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
-                                  <span className="text-muted-foreground capitalize">{key}</span>
-                                  <span className="text-foreground font-medium">{String(val)}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* What Was Missing */}
-                        {previewProvenance.what_was_missing?.length > 0 && (
-                          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
-                            <h4 className="text-xs font-semibold text-destructive uppercase tracking-wider mb-2">Gaps & Limitations</h4>
-                            <ul className="space-y-1">
-                              {previewProvenance.what_was_missing.map((m: string, i: number) => (
-                                <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
-                                  <span className="text-destructive mt-0.5">•</span> {m}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-
-                        {/* Confidence */}
-                        <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
-                          Profile Confidence: {previewProvenance.profile_confidence}% ({previewProvenance.confidence_stage?.replace(/_/g, " ")}) · Model: OpenAI GPT-5
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+        <TabsContent value="voice" className="mt-8">
+          <VoiceProfileTab
+            profile={profile}
+            entries={entries}
+            isAnalyzing={isAnalyzing}
+            isPreviewing={isPreviewing}
+            previewText={previewText}
+            previewProvenance={previewProvenance}
+            previewTopic={previewTopic}
+            setPreviewTopic={setPreviewTopic}
+            onAnalyze={handleAnalyze}
+            onPreview={handlePreview}
+            onUpload={() => setActiveTab("upload-new")}
+          />
         </TabsContent>
       </Tabs>
 
