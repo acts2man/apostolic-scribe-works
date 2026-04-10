@@ -1,14 +1,14 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { CheckCircle, X as XIcon, ArrowRight, TrendingUp, BookOpen, Cpu, Smartphone } from "lucide-react";
+import { CheckCircle, X as XIcon, ArrowRight, BookOpen, Cpu, Smartphone } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import imgGroupStudy from "@/assets/img-group-study.jpg";
-import imgModernPreaching from "@/assets/img-modern-preaching.jpg";
-import imgModernWorship from "@/assets/img-modern-worship.jpg";
-import imgMinisterBible from "@/assets/img-minister-bible.jpg";
-import imgModernChurchExterior from "@/assets/img-modern-church-exterior.jpg";
+import imgMinisterPulpit from "@/assets/img-minister-pulpit.jpg";
+import aboutHeroChurch from "@/assets/about-hero-church.jpg";
+import imgMinisterStudying from "@/assets/img-minister-studying.jpg";
+import imgModernChurchPreach from "@/assets/img-modern-church-preach.jpg";
 
 function useSection() {
   const ref = useRef(null);
@@ -17,7 +17,7 @@ function useSection() {
 }
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-8">{children}</h2>;
+  return <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-8" style={{ fontFamily: "'Playfair Display', serif" }}>{children}</h2>;
 }
 
 function BulletList({ items, icon = "check" }: { items: string[]; icon?: "check" | "x" }) {
@@ -39,14 +39,14 @@ export default function About() {
       <SiteNav />
 
       {/* Hero — taller */}
-      <section className="relative pt-32 pb-28 md:pt-40 md:pb-36 overflow-hidden">
+      <section className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
         <div className="absolute inset-0">
-          <img src={imgModernWorship} alt="" className="w-full h-full object-cover" />
+          <img src={aboutHeroChurch} alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-black/75" />
         </div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-4">
+            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
               About <span className="text-accent">Apostolic Ministry Hub</span>
             </h1>
             <p className="text-lg text-warm-white/50 max-w-2xl mx-auto">
@@ -56,8 +56,8 @@ export default function About() {
         </div>
       </section>
 
-      {/* §1 — MISSION */}
-      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgMinisterBible} imageAlt="Minister studying Bible">
+      {/* §1 — MISSION — image on right */}
+      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgMinisterStudying} imageAlt="Minister studying Bible">
         <SectionHeading>Built to Strengthen the Work of <span className="text-accent">the Kingdom</span></SectionHeading>
         <p className="text-base text-charcoal-black/80 mb-6">Apostolic Ministry Hub exists to help ministers and believers:</p>
         <BulletList items={["Study the Word more deeply", "Prepare messages with clarity and structure", "Grow stronger in their walk with God"]} />
@@ -67,14 +67,14 @@ export default function About() {
         </div>
       </SectionWithImage>
 
-      {/* §2 — WHY — Two-column with timeline visual */}
+      {/* §2 — WHY */}
       <WhyBuildSection />
 
-      {/* §3 — WHAT THIS IS AND ISN'T — Expanded */}
+      {/* §3 — WHAT THIS IS AND ISN'T */}
       <WhatThisIsSection />
 
-      {/* §4 — DESIGNED TO ASSIST */}
-      <SectionWithImage bg="dark-grey" textColor="warm-white" image={imgModernPreaching} imageAlt="Pastor preaching at modern church" reverse>
+      {/* §4 — DESIGNED TO ASSIST — image on left, content on right */}
+      <SectionWithImage bg="dark-grey" textColor="warm-white" image={imgMinisterPulpit} imageAlt="Pastor preaching at modern church" reverse>
         <SectionHeading>Designed to Assist, <span className="text-accent">Not Replace</span></SectionHeading>
         <p className="text-base text-warm-white/70 mb-6">
           Think of this as the next generation of ministry preparation tools. The same way a concordance helps you find scripture, 
@@ -84,8 +84,8 @@ export default function About() {
         <p className="text-accent font-bold text-lg mt-6">It supports the work — your work.</p>
       </SectionWithImage>
 
-      {/* §5 — FOR THOSE CALLED TO PREACH */}
-      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgGroupStudy} imageAlt="Bible study group">
+      {/* §5 — FOR THOSE CALLED TO PREACH — image LEFT, content RIGHT */}
+      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgModernChurchPreach} imageAlt="Modern Pentecostal church" reverse>
         <SectionHeading>For Those Called <span className="text-accent">to Preach</span></SectionHeading>
         <p className="text-base text-charcoal-black/80 mb-6">
           Preparing to preach requires clarity, structure, consistency, and time. This system helps you build messages, 
@@ -100,8 +100,8 @@ export default function About() {
         <p className="text-accent font-bold mt-6">Not by replacing your voice — but by helping you sharpen it.</p>
       </SectionWithImage>
 
-      {/* §6 — FOR THOSE WHO WANT TO GROW */}
-      <SectionWithImage bg="charcoal-black" textColor="warm-white" image={imgModernChurchExterior} imageAlt="Modern church">
+      {/* §6 — FOR THOSE WHO WANT TO GROW — image RIGHT, content LEFT */}
+      <SectionWithImage bg="charcoal-black" textColor="warm-white" image={imgGroupStudy} imageAlt="Bible study group">
         <SectionHeading>For Those Who Want <span className="text-accent">to Grow</span></SectionHeading>
         <p className="text-base text-warm-white/70 mb-6">
           This platform is for anyone who wants to understand the Bible more clearly, study with intention, and grow spiritually in a real way.
@@ -122,7 +122,7 @@ export default function About() {
       <section className="py-24 bg-charcoal-black">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="max-w-3xl mx-auto">
-            <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
               Ready to <span className="text-accent">Begin?</span>
             </h2>
             <p className="text-base text-warm-white/70 max-w-2xl mx-auto mb-12">Start exploring the tools, study deeper, and strengthen your preparation.</p>
@@ -141,7 +141,7 @@ export default function About() {
   );
 }
 
-/* ═══ WHY BUILD THIS — Two-column with visual progression ═══ */
+/* ═══ WHY BUILD THIS ═══ */
 function WhyBuildSection() {
   const { ref, isInView } = useSection();
   const timeline = [
@@ -183,7 +183,7 @@ function WhyBuildSection() {
   );
 }
 
-/* ═══ WHAT THIS IS — Expanded conversational ═══ */
+/* ═══ WHAT THIS IS ═══ */
 function WhatThisIsSection() {
   const { ref, isInView } = useSection();
   return (
@@ -235,7 +235,7 @@ function WhatThisIsSection() {
   );
 }
 
-/* ═══ VICTORY SECTION — Expanded ═══ */
+/* ═══ VICTORY SECTION ═══ */
 function VictorySection() {
   const { ref, isInView } = useSection();
   const steps = [
@@ -277,25 +277,12 @@ function VictorySection() {
   );
 }
 
-function Section({ bg, textColor, children }: { bg: string; textColor: string; children: React.ReactNode }) {
-  const { ref, isInView } = useSection();
-  return (
-    <section ref={ref} className={`py-20 md:py-24 bg-${bg}`}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className={`text-${textColor}`}>
-          {children}
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
 function SectionWithImage({ bg, textColor, image, imageAlt, reverse, children }: { bg: string; textColor: string; image: string; imageAlt: string; reverse?: boolean; children: React.ReactNode }) {
   const { ref, isInView } = useSection();
   return (
     <section ref={ref} className={`py-20 md:py-24 bg-${bg}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-16 items-center`}>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className={`text-${textColor} ${reverse ? "lg:order-2" : ""}`}>
             {children}
           </motion.div>

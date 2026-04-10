@@ -8,8 +8,8 @@ import {
 } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import heroModernChurch from "@/assets/hero-modern-church.jpg";
-import heroBibleStudy from "@/assets/hero-biblestudy.jpg";
+import heroAuditorium from "@/assets/hero-modern-auditorium.jpg";
+import imgBibleStudy from "@/assets/img-bible-study.jpg";
 import imgGroupStudy from "@/assets/img-group-study.jpg";
 import imgModernPreaching from "@/assets/img-modern-preaching.jpg";
 import imgArmorOfGod from "@/assets/img-armor-of-god.jpg";
@@ -39,18 +39,13 @@ const Landing = () => {
   );
 };
 
-/* ═══ §1 — HERO (Split-screen diagonal) ═══ */
+/* ═══ §1 — HERO (Full auditorium background) ═══ */
 function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0">
-        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(0 0, 100% 0, 0 100%)" }}>
-          <img src={heroModernChurch} alt="" className="w-full h-full object-cover" />
-        </div>
-        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}>
-          <img src={heroBibleStudy} alt="" className="w-full h-full object-cover" />
-        </div>
-        <div className="absolute inset-0 bg-charcoal-black/70" />
+        <img src={heroAuditorium} alt="" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-charcoal-black/65" />
         <div className="absolute inset-0 bg-gradient-to-b from-charcoal-black/40 via-transparent to-charcoal-black/80" />
       </div>
 
@@ -100,7 +95,7 @@ function ReframeSection() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="space-y-8">
-            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black">
+            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
               Welcome to <span className="text-accent">Apostolic Ministry Hub</span>
             </h2>
             <div className="space-y-6 text-charcoal-black/80 leading-relaxed">
@@ -113,7 +108,7 @@ function ReframeSection() {
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
             <div className="relative rounded-lg overflow-hidden shadow-2xl">
-              <img src={imgGroupStudy} alt="Bible study group" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
+              <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
               <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
             </div>
           </motion.div>
@@ -166,7 +161,7 @@ function FeaturesSection() {
     <section id="features" ref={ref} className="py-24 bg-charcoal-black">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-6">
-          <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
             Your Ministry <span className="text-accent">Operating System</span>
           </h2>
           <p className="text-base text-warm-white/50 max-w-3xl mx-auto">
@@ -212,7 +207,7 @@ function HowItWorksSection() {
     <section ref={ref} className="py-24 bg-dark-grey">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
             From Burden <span className="text-accent">to Pulpit</span>
           </h2>
         </motion.div>
@@ -251,7 +246,7 @@ function VictorySpotlight() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-5xl">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <motion.div initial={{ opacity: 0, x: -40 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.7 }} className="space-y-6">
-            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black leading-tight">
+            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black leading-tight" style={{ fontFamily: "'Playfair Display', serif" }}>
               More Than Study — <span className="text-accent">Walk In Victory</span>
             </h2>
             <div className="space-y-2 text-charcoal-black/80 leading-relaxed">
@@ -293,7 +288,7 @@ function WhoSection() {
     <section ref={ref} className="py-24 bg-medium-grey">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-warm-white">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white" style={{ fontFamily: "'Playfair Display', serif" }}>
             Built for Ministers. <span className="text-accent">Powerful for Believers.</span>
           </h2>
         </motion.div>
@@ -371,7 +366,7 @@ function PricingSection() {
     <section id="pricing" ref={ref} className="py-24 bg-warm-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
             Simple Pricing. <span className="text-accent">Real Value.</span>
           </h2>
         </motion.div>
@@ -428,7 +423,7 @@ function FinalCTASection() {
     <section ref={ref} className="py-24 bg-charcoal-black">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="text-center max-w-3xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold text-warm-white leading-tight mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white leading-tight mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
             Ready to Strengthen{" "}
             <span className="text-accent">Your Ministry?</span>
           </h2>
