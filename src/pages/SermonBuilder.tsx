@@ -366,7 +366,7 @@ export default function SermonBuilder() {
                 </div>
                 <div className="text-center">
                   <p className="font-display text-lg font-semibold text-foreground">Preparing your message…</p>
-                  <p className="text-sm text-muted-foreground mt-1">Studying scripture, structuring points, crafting language</p>
+                  <p className="text-sm text-muted-foreground mt-1">{generationPhase || "Studying scripture, structuring points, crafting language"}</p>
                 </div>
               </div>
             )}
