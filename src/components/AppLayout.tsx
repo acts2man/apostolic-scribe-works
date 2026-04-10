@@ -15,7 +15,7 @@ function LiveClock() {
     return () => clearInterval(t);
   }, []);
   return (
-    <span className="flex items-center gap-1.5 text-accent text-xs font-medium">
+    <span className="flex items-center gap-1.5 text-[#C9A241] text-xs font-medium">
       <Clock className="h-3.5 w-3.5" />
       {format(now, "h:mm:ss a")}
     </span>
@@ -73,7 +73,7 @@ export default function AppLayout() {
                 <LiveClock />
               </div>
               {/* Plan badge */}
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan === "free" ? "bg-muted/50 text-muted-foreground border-border/30" : "bg-accent/10 text-accent border-accent/20"}`}>
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan === "free" ? "bg-white/10 text-white/60 border-white/20" : "bg-[#C9A241]/20 text-[#C9A241] border-[#C9A241]/30"}`}>
                 {planLabel}
               </span>
             </div>
