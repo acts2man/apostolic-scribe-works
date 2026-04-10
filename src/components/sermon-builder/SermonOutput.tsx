@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { toast } from "sonner";
-import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import type { GeneratedSermon, VoiceMatchData } from "@/hooks/useSermonGeneration";
 import { useSermons } from "@/hooks/useSermons";
 import { useAuth } from "@/contexts/AuthContext";
 import SermonStatusBadge from "./SermonStatusBadge";
