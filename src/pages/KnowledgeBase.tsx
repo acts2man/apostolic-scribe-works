@@ -216,6 +216,27 @@ export default function KnowledgeBase() {
     await analyzeVoice();
   };
 
+  const handleAnalyzeTone = async () => {
+    if (!content || content.trim().length < 50) {
+      toast.error("Add more content first — need at least a paragraph to detect tone.");
+      return;
+    }
+    setIsAnalyzingTone(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+        body: { action: "analyze_tone", content: content.trim() },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setTone(data.tone);
+      toast.success(`Detected tone: ${data.tone} — ${data.reason}`);
+    } catch (e: any) {
+      toast.error(e.message || "Could not analyze tone");
+    } finally {
+      setIsAnalyzingTone(false);
+    }
+  };
+
   const handlePreview = async () => {
     if (!previewTopic.trim()) {
       toast.error("Enter a topic to preview your voice.");
