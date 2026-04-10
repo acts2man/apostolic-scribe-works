@@ -57,22 +57,37 @@ serve(async (req) => {
     const contentDigest = digest.join("\n\n");
 
     if (action === "analyze") {
-      const systemPrompt = `You are a preaching voice analyst for an Apostolic ministry tool. Analyze the preacher's uploaded content and extract a detailed voice profile.
+      const systemPrompt = `You are an expert preaching voice analyst for an Apostolic ministry tool. Your job is to deeply study this preacher's uploaded sermons and extract a comprehensive voice profile that could be used to ghostwrite in their exact voice.
+
+Study their content carefully and extract:
+1. Their EXACT speech patterns — how they open sentences, transition between points, build intensity
+2. Signature phrases and recurring expressions they use (quote them exactly)
+3. How they address the congregation (e.g. "somebody", "if you're in this place", "can I tell you something")
+4. Their rhythm — do they use short punchy sentences? Long flowing ones? Repetition for emphasis?
+5. How they handle Scripture — do they read it first then explain? Weave it in conversationally?
+6. Their emotional arc — how do they build from opening to climax to altar call?
+7. Vocabulary patterns — do they use formal theological language or conversational street-level talk?
 
 Return ONLY valid JSON with this structure:
 {
-  "confidence": <number 0-100 based on how much content you have to work with>,
+  "confidence": <number 0-100>,
   "tones": [{"name": "<tone>", "percentage": <number>}],
-  "styleTraits": ["<trait1>", "<trait2>", ...],
-  "commonThemes": ["<theme1>", "<theme2>", ...],
-  "favoriteScriptures": ["<ref1>", "<ref2>", ...],
-  "structurePattern": "<description of how they typically structure messages>",
-  "summary": "<2-3 sentence summary of this preacher's unique voice, cadence, and approach>"
+  "styleTraits": ["<specific observable trait>", ...],
+  "commonThemes": ["<theme>", ...],
+  "favoriteScriptures": ["<ref>", ...],
+  "structurePattern": "<detailed description of how they build a sermon from open to close>",
+  "signaturePhrases": ["<exact phrases they repeat across sermons>", ...],
+  "audienceAddress": "<how they talk TO the congregation — direct quotes of their style>",
+  "sentenceRhythm": "<short/long/mixed, repetition patterns, how they build intensity>",
+  "scriptureStyle": "<how they introduce and use scripture in their flow>",
+  "emotionalArc": "<how they move from calm to intense, where the crescendo hits>",
+  "vocabularyLevel": "<formal/conversational/mixed — with examples>",
+  "summary": "<3-4 sentence summary capturing what makes this preacher's voice DISTINCT from a generic sermon>"
 }
 
-Base your analysis on the actual content provided. Be specific and honest — don't make up traits that aren't evident in the content. If there's limited content, reflect that in a lower confidence score.`;
+Be EXTREMELY specific. Quote actual phrases from their content. Don't generalize — if they say "somebody" a lot, note that. If they use "→" thinking or build with "You don't just... you..." patterns, capture that. The goal is that someone reading this profile could immediately recognize this preacher.`;
 
-      const userPrompt = `Analyze the following ${entries.length} entries from this preacher's Knowledge Base and extract their unique voice profile:\n\n${contentDigest}`;
+      const userPrompt = `Analyze the following ${entries.length} sermon entries and extract this preacher's unique voice DNA:\n\n${contentDigest}`;
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -81,7 +96,7 @@ Base your analysis on the actual content provided. Be specific and honest — do
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: "google/gemini-2.5-pro",
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
@@ -116,20 +131,35 @@ Base your analysis on the actual content provided. Be specific and honest — do
 
       let profileContext = "";
       if (voiceProfile) {
-        profileContext = `\n\nVOICE PROFILE (from prior analysis of this preacher's content):
-- Tones: ${voiceProfile.tones?.map((t: any) => `${t.name} (${t.percentage}%)`).join(", ") || "N/A"}
-- Style traits: ${voiceProfile.styleTraits?.join(", ") || "N/A"}
-- Common themes: ${voiceProfile.commonThemes?.join(", ") || "N/A"}
-- Favorite scriptures: ${voiceProfile.favoriteScriptures?.join(", ") || "N/A"}
+        profileContext = `
+
+VOICE PROFILE (extracted from this preacher's actual sermons):
+- Signature phrases they use: ${voiceProfile.signaturePhrases?.join("; ") || voiceProfile.styleTraits?.join("; ") || "N/A"}
+- How they address the congregation: ${voiceProfile.audienceAddress || "N/A"}
+- Sentence rhythm: ${voiceProfile.sentenceRhythm || "N/A"}
+- How they use Scripture: ${voiceProfile.scriptureStyle || "N/A"}
+- Emotional arc: ${voiceProfile.emotionalArc || "N/A"}
+- Vocabulary level: ${voiceProfile.vocabularyLevel || "N/A"}
 - Structure pattern: ${voiceProfile.structurePattern || "N/A"}
+- Tones: ${voiceProfile.tones?.map((t: any) => `${t.name} (${t.percentage}%)`).join(", ") || "N/A"}
 - Summary: ${voiceProfile.summary || "N/A"}`;
       }
 
-      const systemPrompt = `You are writing a short sermon sample paragraph in this preacher's exact voice and style. You have both their raw content AND a structured voice profile extracted from that content. Match their cadence, word choices, sentence structure, spiritual emphasis, and flow precisely. Write as if this preacher is speaking from their own pulpit.${profileContext}
+      const systemPrompt = `You are ghostwriting a sermon excerpt that must sound EXACTLY like this specific preacher — not like a generic AI sermon. You have their actual sermon transcripts below AND a voice profile.
 
-Write exactly ONE paragraph (4-6 sentences) on the given topic. Do NOT explain what you're doing — just write the paragraph as if the preacher wrote it.`;
+CRITICAL RULES:
+- Use their EXACT speech patterns, sentence structures, and vocabulary from the samples
+- If they say "somebody" or "can I tell you" or "I'm not just speaking words" — use those kinds of phrases
+- Match their rhythm: if they use short punchy lines for emphasis, do that. If they repeat phrases for intensity, do that
+- Match their Scripture style: if they read the verse then riff on it conversationally, do that
+- This should sound like a TRANSCRIPT of them speaking from the pulpit, not like a written essay
+- NO AI-sounding language. No "in conclusion," no "let us consider," no "it is imperative that we"
+- Write it as spoken word — the way a real preacher talks, with their specific mannerisms
+${profileContext}
 
-      const userPrompt = `Here is the preacher's content for voice reference:\n\n${contentDigest}\n\n---\n\nNow write a short sample paragraph on this topic in their voice: "${topic}"`;
+Write ONE paragraph (4-6 sentences) on the given topic. Just write it as if this preacher is speaking. No intro, no explanation.`;
+
+      const userPrompt = `Here are actual sermon transcripts from this preacher — study their exact voice, phrases, and rhythm:\n\n${contentDigest}\n\n---\n\nNow write a short sermon excerpt on this topic IN THEIR VOICE (not generic — sound like THEM): "${topic}"`;
 
       const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
@@ -138,7 +168,7 @@ Write exactly ONE paragraph (4-6 sentences) on the given topic. Do NOT explain w
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-3-flash-preview",
+          model: "google/gemini-2.5-pro",
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
