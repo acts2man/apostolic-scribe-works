@@ -73,19 +73,30 @@ export function useSermons() {
     onError: (err: any) => toast.error(err.message || "Failed to save sermon"),
   });
 
+  const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
+    const { error } = await supabase
+      .from("sermons")
+      .update(updates as any)
+      .eq("id", id);
+    if (error) throw error;
+  };
+
   const updateSermon = useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
-      const { error } = await supabase
-        .from("sermons")
-        .update(updates as any)
-        .eq("id", id);
-      if (error) throw error;
-    },
+    mutationFn: updateSermonFn,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sermons"] });
       toast.success("Sermon updated");
     },
     onError: (err: any) => toast.error(err.message || "Failed to update sermon"),
+  });
+
+  /** Silent update for autosave — no toast, just invalidates cache */
+  const silentUpdateSermon = useMutation({
+    mutationFn: updateSermonFn,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["sermons"] });
+    },
+    onError: () => {},
   });
 
   const deleteSermon = useMutation({
@@ -100,5 +111,5 @@ export function useSermons() {
     onError: (err: any) => toast.error(err.message || "Failed to delete sermon"),
   });
 
-  return { sermons: query.data ?? [], isLoading: query.isLoading, saveSermon, updateSermon, deleteSermon };
+  return { sermons: query.data ?? [], isLoading: query.isLoading, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
 }
