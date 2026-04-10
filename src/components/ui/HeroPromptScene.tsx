@@ -12,9 +12,9 @@ export default function HeroPromptScene({ headline, subtitle, children, classNam
     <div className={cn("relative isolate flex min-h-[520px] w-full flex-col items-center justify-center overflow-hidden bg-charcoal-black", className)}>
       <div className="absolute inset-0 bg-charcoal-black" />
 
-      {/* White arc line — sits just barely above the dialog box area */}
+      {/* White arc line — centered behind the dialog box */}
       <div
-        className="pointer-events-none absolute inset-x-[-50%] bottom-[-75%] h-[160%]"
+        className="pointer-events-none absolute inset-x-[-50%] bottom-[-85%] h-[170%]"
         style={{
           borderRadius: "50%",
           border: "2px solid hsl(var(--warm-white) / 0.7)",
