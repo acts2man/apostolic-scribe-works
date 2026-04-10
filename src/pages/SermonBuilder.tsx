@@ -63,6 +63,12 @@ const emotionalToneOptions = [
 
 const STEP_LABELS = ["Start", "Audience", "Message Type", "Burden", "Emotional Tone", "Generate", "Edit"];
 
+const draftModeOptions = [
+  { value: "outline", label: "Outline", icon: "📋", description: "Structured sermon outline with sections" },
+  { value: "manuscript", label: "Manuscript", icon: "📄", description: "Full written manuscript ready to preach" },
+  { value: "section", label: "Section Only", icon: "✂️", description: "Generate only opening, altar, or specific section" },
+];
+
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -76,6 +82,9 @@ export default function SermonBuilder() {
   const [step, setStep] = useState(0);
   const [showQuickStart, setShowQuickStart] = useState(true);
   const [useVoiceProfileToggle, setUseVoiceProfileToggle] = useState(true);
+  const [strictVoiceMatch, setStrictVoiceMatch] = useState(false);
+  const [draftMode, setDraftMode] = useState<"outline" | "manuscript" | "section">("outline");
+  const [sectionTarget, setSectionTarget] = useState("opening");
   const [topicKeyword, setTopicKeyword] = useState("");
   const { profile: voiceProfileData } = useVoiceProfile();
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
