@@ -7,6 +7,7 @@ import {
   Wand2, AudioLines, Swords, BarChart3, BookHeart, PenLine, Heart
 } from "lucide-react";
 import flameLogo from "@/assets/flame-logo.webp";
+import SiteNav from "@/components/SiteNav";
 
 /* ── Reusable hook ── */
 function useSection() {
