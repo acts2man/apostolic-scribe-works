@@ -26,6 +26,7 @@ export default function KnowledgeBase() {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [previewTopic, setPreviewTopic] = useState("");
   const [showProvenance, setShowProvenance] = useState(false);
+  const [recordIdea, setRecordIdea] = useState("");
 
   // Upload form state
   const [title, setTitle] = useState("");
