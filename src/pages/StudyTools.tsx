@@ -29,7 +29,7 @@ export default function StudyTools() {
         <TabsContent value="commentary" className="mt-4 space-y-4">
           <div className="glass-card p-6">
             <h3 className="font-display text-xl font-semibold text-foreground mb-1">{commentary.title}</h3>
-            <p className="text-xs text-accent mb-4">John 3:5 · Apostolic Study Commentary</p>
+            <p className="text-xs text-accent mb-4">John 3:5 · Study Commentary</p>
             <p className="text-foreground leading-relaxed">{commentary.content}</p>
           </div>
           {/* Smart Scripture Linking */}
