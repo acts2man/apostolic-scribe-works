@@ -976,7 +976,7 @@ Return ONLY the enhanced text. No JSON, no markdown, no explanation. Plain text 
     } else if (action === "apostolic-insight") {
       let kbContext = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, body.prompt);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.prompt);
         kbContext = voiceData?.kbContext || "";
       }
 
@@ -994,7 +994,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
     } else if (action === "generate-topics") {
       let voiceBlock = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY);
         voiceBlock = voiceData?.voiceBlock ? "\nMatch this preacher's theological burdens." : "";
       }
 
