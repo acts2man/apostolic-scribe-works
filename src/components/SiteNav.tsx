@@ -5,12 +5,12 @@ import flameLogo from "@/assets/flame-logo.webp";
 
 const navLinks = [
   { name: "Home", path: "/" },
+  { name: "About", path: "/about" },
   { name: "Features", path: "/features" },
   { name: "For Ministers", path: "/for-ministers" },
   { name: "For Believers", path: "/for-believers" },
   { name: "Victory Assistant", path: "/victory-assistant" },
-  { name: "About", path: "/about" },
-  { name: "Pricing", path: "/pricing" },
+  { name: "Contact", path: "/contact" },
 ];
 
 export default function SiteNav() {
