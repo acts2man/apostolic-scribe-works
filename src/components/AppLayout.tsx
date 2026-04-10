@@ -15,7 +15,7 @@ function LiveClock() {
     return () => clearInterval(t);
   }, []);
   return (
-    <span className="flex items-center gap-1.5 text-[#C9A241] text-xs font-medium">
+    <span className="flex items-center gap-1.5 text-accent text-xs font-medium">
       <Clock className="h-3.5 w-3.5" />
       {format(now, "h:mm:ss a")}
     </span>
@@ -36,26 +36,26 @@ export default function AppLayout() {
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Premium header bar */}
-          <header className="h-16 flex items-center justify-between border-b border-black/10 px-6 lg:px-10 bg-[#0d0d0d] backdrop-blur-md sticky top-0 z-30">
+          {/* Premium header bar — solid black */}
+          <header className="h-16 flex items-center justify-between border-b border-accent/10 px-6 lg:px-10 bg-charcoal-black sticky top-0 z-30">
             <div className="flex items-center gap-4">
-              <SidebarTrigger />
+              <SidebarTrigger className="text-warm-white/70 hover:text-accent" />
               <div className="hidden md:flex items-center gap-3">
                 {/* Avatar */}
-                <div className="h-11 w-11 rounded-full overflow-hidden bg-accent flex items-center justify-center shadow-md border-2 border-accent/30 shrink-0">
+                <div className="h-11 w-11 rounded-full overflow-hidden luxury-gradient flex items-center justify-center shadow-md border-2 border-accent/30 shrink-0">
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
                   ) : (
-                    <span className="text-accent-foreground font-bold text-sm">
+                    <span className="text-charcoal-black font-bold text-sm">
                       {displayName.charAt(0).toUpperCase()}
                     </span>
                   )}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white leading-tight flex items-center gap-1.5">
-                    <span className="text-[#C9A241]">✦</span> Welcome back, {displayName}
+                  <p className="text-sm font-semibold text-warm-white leading-tight flex items-center gap-1.5">
+                    <span className="text-accent">✦</span> Welcome back, {displayName}
                   </p>
-                  <p className="text-[11px] text-white/50">
+                  <p className="text-[11px] text-warm-white/40">
                     Overview of your ministry workspace
                   </p>
                 </div>
@@ -64,7 +64,7 @@ export default function AppLayout() {
 
             <div className="flex items-center gap-3">
               {/* Date */}
-              <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-[#C9A241] border border-[#C9A241]/20 rounded-full px-3.5 py-1.5 bg-[#C9A241]/10">
+              <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-accent border border-accent/20 rounded-full px-3.5 py-1.5 bg-accent/10">
                 <Calendar className="h-3.5 w-3.5" />
                 {format(new Date(), "EEEE, MMMM d, yyyy")}
               </span>
@@ -73,13 +73,13 @@ export default function AppLayout() {
                 <LiveClock />
               </div>
               {/* Plan badge */}
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan === "free" ? "bg-white/10 text-white/60 border-white/20" : "bg-[#C9A241]/20 text-[#C9A241] border-[#C9A241]/30"}`}>
+              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan === "free" ? "bg-warm-white/10 text-warm-white/60 border-warm-white/20" : "bg-accent/20 text-accent border-accent/30"}`}>
                 {planLabel}
               </span>
             </div>
           </header>
 
-          <main className="flex-1 overflow-auto px-6 py-8 lg:px-10 lg:py-10 bg-white">
+          <main className="flex-1 overflow-auto px-6 py-8 lg:px-10 lg:py-10 bg-warm-white">
             <Outlet />
           </main>
         </div>
