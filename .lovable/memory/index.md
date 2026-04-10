@@ -2,14 +2,15 @@
 
 ## Core
 Apostolic Bible App — ministry operating system for Bible study + sermon prep.
-Dark navy (#1a2332) + gold (#c9952b) palette. Playfair Display headings, Inter body.
+Premium design: deep black + muted gold (#D4AF37). Playfair Display headings, Inter body.
 NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spiritual and organic.
-Vector embeddings + Context Interpreter layer between retrieval and generation.
+No random grays, no bright blues, no flat UI. Calm, expensive, intentional.
 
 ## Memories
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
-- [Victory Assistant](mem://features/victory-assistant) — 11-page discipleship system with battles, check-ins, patterns, prayers
-- [Sermon Architecture](mem://features/sermon-architecture) — 3-pass generation with 13 sequencing rules and thought development
-- [Voice Modeling](mem://features/voice-modeling) — Voice profile system for preaching voice reproduction
-- [Voice Feedback](mem://features/voice-feedback) — Feedback loop for voice profile improvement
-- [Context Interpreter](mem://features/context-interpreter) — Vector embeddings + Context Interpreter layer, no raw content injection
+- [Premium design system](mem://design/premium-system) — Black/gold palette, layered shadows, 14px radius
+- [Context interpreter](mem://features/context-interpreter) — Embedding → Interpreter → Generator pipeline
+- [Sermon architecture](mem://features/sermon-architecture) — Narrative arc sermon generation structure
+- [Victory assistant](mem://features/victory-assistant) — Pattern-aware spiritual guidance system
+- [Voice feedback](mem://features/voice-feedback) — Voice modeling and evaluation system
+- [Voice modeling](mem://features/voice-modeling) — Preaching voice profile analysis
