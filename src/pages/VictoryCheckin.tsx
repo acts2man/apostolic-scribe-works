@@ -10,7 +10,7 @@ import { ArrowLeft, Send, Loader2 } from "lucide-react";
 import { useVictoryCheckins, useVictoryAI, BATTLE_CATEGORIES, EMOTION_OPTIONS } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import WarriorVisual from "@/components/victory/WarriorVisual";
+import VictoryHero from "@/components/victory/VictoryHero";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 const TRIGGER_OPTIONS = [
@@ -83,31 +83,22 @@ export default function VictoryCheckin() {
   }
 
   return (
-    <div className="relative max-w-[700px] mx-auto">
-      {/* Warrior — right side, mid-height, clearly visible */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[360px] h-[540px] pointer-events-none hidden lg:block">
-        <WarriorVisual state={warriorState} height="h-full" opacity={0.9} brightness={1.1} scale={1} />
+    <div className="max-w-[1200px] mx-auto space-y-12 pb-12">
+      {/* ─── HERO: 2-column with warrior top-right ─── */}
+      <div className="pt-6">
+        <VictoryHero
+          title="How are you doing?"
+          subtitle="Share what's on your heart. Scripture will meet you here."
+          warriorState={warriorState}
+          onBack={() => navigate("/victory")}
+          warriorHeight="h-[380px]"
+          brightness={1.1}
+          scale={1}
+        />
       </div>
 
-      <div className="space-y-12 pb-12">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-center space-y-3 pt-6"
-        >
-          <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-3 text-muted-foreground/50">
-            <ArrowLeft className="h-4 w-4 mr-1" /> Back
-          </Button>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">
-            How are you doing?
-          </h1>
-          <p className="text-sm text-muted-foreground/50 max-w-sm mx-auto leading-relaxed">
-            Share what's on your heart. Scripture will meet you here.
-          </p>
-        </motion.div>
-
+      {/* ─── FORM CONTENT (centered, below hero) ─── */}
+      <div className="max-w-[700px] mx-auto space-y-12">
         {/* Main textarea */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}

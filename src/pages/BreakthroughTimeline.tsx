@@ -2,10 +2,10 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, ArrowLeft, Shield, Heart, CheckCircle2 } from "lucide-react";
+import { TrendingUp, Shield, Heart, CheckCircle2 } from "lucide-react";
 import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import { format } from "date-fns";
-import WarriorVisual from "@/components/victory/WarriorVisual";
+import VictoryHero from "@/components/victory/VictoryHero";
 
 export default function BreakthroughTimeline() {
   const navigate = useNavigate();
@@ -46,26 +46,22 @@ export default function BreakthroughTimeline() {
   };
 
   return (
-    <div className="relative space-y-6 max-w-3xl">
-      {/* Warrior — victory state, larger and brighter */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-16 w-[400px] h-[580px] pointer-events-none hidden lg:block">
-        <WarriorVisual state="victory" height="h-full" opacity={0.95} brightness={1.25} scale={1.1} />
-      </div>
-
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/victory")}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="font-display text-xl font-bold flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-accent" /> Breakthrough Timeline
-          </h1>
-          <p className="text-sm text-muted-foreground">See your spiritual growth and victories over time.</p>
-        </div>
+    <div className="max-w-[1200px] mx-auto space-y-12">
+      {/* ─── HERO ─── */}
+      <div className="pt-4">
+        <VictoryHero
+          title="Breakthrough Timeline"
+          subtitle="See your spiritual growth and victories over time."
+          warriorState="victory"
+          onBack={() => navigate("/victory")}
+          warriorHeight="h-[420px]"
+          brightness={1.25}
+          scale={1.1}
+        />
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-3 gap-3 max-w-xl">
         <Card>
           <CardContent className="py-4 text-center">
             <p className="text-2xl font-bold text-accent">{totalVictories}</p>
@@ -87,7 +83,7 @@ export default function BreakthroughTimeline() {
       </div>
 
       {activeBattles.length > 0 && (
-        <Card>
+        <Card className="max-w-xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">Battles Still in Progress</CardTitle>
           </CardHeader>
@@ -102,7 +98,7 @@ export default function BreakthroughTimeline() {
       )}
 
       {events.length === 0 ? (
-        <Card>
+        <Card className="max-w-xl">
           <CardContent className="py-12 text-center space-y-3">
             <TrendingUp className="h-10 w-10 text-muted-foreground/30 mx-auto" />
             <p className="text-sm text-muted-foreground">Your breakthrough timeline will build as you check in, track battles, and report victories.</p>
@@ -110,7 +106,7 @@ export default function BreakthroughTimeline() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-0">
+        <div className="space-y-0 max-w-xl">
           {events.map((event, i) => (
             <div key={i} className="flex gap-4 pb-4">
               <div className="flex flex-col items-center">
