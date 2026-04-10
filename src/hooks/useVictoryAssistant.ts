@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { triggerEmbedding } from "@/hooks/useEmbeddings";
 
 export const BATTLE_CATEGORIES = [
   "Fear", "Anxiety", "Lust", "Temptation", "Anger", "Offense", "Bitterness",
@@ -57,6 +58,11 @@ export function useVictoryCheckins() {
         .select()
         .single();
       if (error) throw error;
+      // Embed check-in for future pattern detection
+      const text = params.freeform_text || "";
+      if (text.trim()) {
+        triggerEmbedding("victory_checkins", data.id, text);
+      }
       return data;
     },
     onSuccess: () => {
