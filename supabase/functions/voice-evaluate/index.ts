@@ -34,7 +34,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
     const authHeader = req.headers.get("authorization") || "";
     const supabase = getSupabase(authHeader);
     const { data: { user } } = await supabase.auth.getUser();

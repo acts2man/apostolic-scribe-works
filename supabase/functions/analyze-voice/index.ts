@@ -94,8 +94,8 @@ function generateUploadGuidance(
   return guidance;
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-2.5-pro"): Promise<string> {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -114,7 +114,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     const t = await response.text();
     console.error("AI error:", response.status, t);
     if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("AI credits exhausted — please add funds in Settings > Workspace > Usage");
+    if (response.status === 402) throw new Error("AI credits exhausted — please check your OpenAI billing");
     throw new Error("Failed to get AI response");
   }
 
