@@ -101,7 +101,7 @@ export default function GuidedStartView({
 
         {/* ─── ENTRY CARDS ─── */}
         <div className="text-center space-y-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent/70">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A241]">
             Or choose a starting point
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 max-w-[940px] mx-auto">
@@ -112,22 +112,22 @@ export default function GuidedStartView({
                 className={cn(
                   "group relative flex flex-col items-center gap-4 p-7 rounded-2xl border-2 transition-all duration-300",
                   activeEntry === card.key
-                    ? "bg-accent/20 border-accent shadow-[0_0_30px_hsl(43_56%_52%/0.25),0_0_60px_hsl(43_56%_52%/0.1)]"
-                    : "bg-accent/[0.08] border-[#1a1a1a] hover:bg-accent/15 hover:border-accent/60 hover:shadow-[0_8px_40px_hsl(43_56%_52%/0.15)] hover:-translate-y-1.5"
+                    ? "bg-[#C9A241] border-[#1a1a1a] shadow-[0_0_30px_hsl(43_56%_52%/0.35)]"
+                    : "bg-[#C9A241]/10 border-[#1a1a1a] hover:bg-[#C9A241]/25 hover:shadow-[0_8px_40px_hsl(43_56%_52%/0.2)] hover:-translate-y-1.5"
                 )}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <div className={cn(
                   "h-12 w-12 rounded-xl flex items-center justify-center transition-all duration-300",
                   activeEntry === card.key
-                    ? "bg-accent/30 text-accent"
-                    : "bg-accent/10 text-accent/70 group-hover:bg-accent/20 group-hover:text-accent"
+                    ? "bg-[#1a1a1a]/20 text-[#1a1a1a]"
+                    : "bg-[#C9A241]/20 text-[#C9A241] group-hover:bg-[#C9A241]/30 group-hover:text-[#C9A241]"
                 )}>
                   <card.icon className="h-5 w-5" />
                 </div>
                 <span className={cn(
                   "text-sm font-semibold tracking-tight transition-colors duration-200",
-                  activeEntry === card.key ? "text-accent" : "text-white/70 group-hover:text-white"
+                  activeEntry === card.key ? "text-[#1a1a1a]" : "text-[#C9A241] group-hover:text-[#C9A241]"
                 )}>
                   {card.label}
                 </span>
@@ -198,12 +198,12 @@ export default function GuidedStartView({
             {/* LEFT: Popular Topics */}
             <div className="space-y-5">
               <div className="flex items-center justify-between">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent/70">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A241]">
                   Popular Topics
                 </p>
                 <button
                   onClick={cycleSuggestions}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors duration-200"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-[#C9A241] transition-colors duration-200"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>More</span>
@@ -217,7 +217,7 @@ export default function GuidedStartView({
                       setTopic(s);
                       setActiveEntry("topic");
                     }}
-                    className="px-4 py-2.5 rounded-full text-sm font-medium border border-accent/20 text-foreground/70 hover:text-accent hover:border-accent/50 hover:bg-accent/8 hover:shadow-[0_2px_12px_hsl(43_56%_52%/0.1)] transition-all duration-200"
+                    className="px-4 py-2.5 rounded-full text-sm font-medium border border-[#C9A241]/30 text-foreground/70 hover:text-[#C9A241] hover:border-[#C9A241]/60 hover:bg-[#C9A241]/10 hover:shadow-[0_2px_12px_hsl(43_56%_52%/0.1)] transition-all duration-200"
                   >
                     {s}
                   </button>
@@ -227,16 +227,16 @@ export default function GuidedStartView({
 
             {/* RIGHT: Get Ideas */}
             <div className="space-y-5">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent/70">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A241]">
                 Get Ideas from a Thought
               </p>
-              <div className="p-5 rounded-2xl border-2 border-accent/15 bg-card/60 space-y-4">
+              <div className="p-5 rounded-2xl border-2 border-[#C9A241]/20 bg-card/60 space-y-4">
                 <Textarea
                   value={ideaInput}
                   onChange={(e) => setIdeaInput(e.target.value)}
                   placeholder="Describe a thought, experience, or burden and get sermon ideas..."
                   rows={3}
-                  className="text-sm bg-transparent border-accent/15 rounded-xl resize-none placeholder:text-muted-foreground/50 focus:border-accent/40 focus:ring-accent/20"
+                  className="text-sm bg-transparent border-[#C9A241]/15 rounded-xl resize-none placeholder:text-muted-foreground/50 focus:border-[#C9A241]/40 focus:ring-[#C9A241]/20"
                 />
                 <Button
                   onClick={() => {
@@ -245,7 +245,7 @@ export default function GuidedStartView({
                     }
                   }}
                   disabled={!ideaInput.trim()}
-                  className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90 h-10 rounded-xl text-sm font-semibold shadow-[0_4px_16px_hsl(43_56%_52%/0.25)] disabled:opacity-40 disabled:shadow-none"
+                  className="w-full gap-2 bg-[#C9A241] text-white hover:bg-[#C9A241]/90 h-10 rounded-xl text-sm font-semibold shadow-[0_4px_16px_hsl(43_56%_52%/0.25)] disabled:opacity-40 disabled:shadow-none"
                 >
                   <Lightbulb className="w-4 h-4" />
                   Generate Ideas

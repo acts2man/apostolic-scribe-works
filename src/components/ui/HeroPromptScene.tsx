@@ -29,7 +29,7 @@ export default function HeroPromptScene({ headline, subtitle, children, classNam
         }}
       />
 
-      {/* Arc sweep — bright white-gold arc line like the reference image */}
+      {/* Arc sweep — bright white-gold arc line */}
       <div className="absolute bottom-0 left-0 right-0 h-[300px] overflow-hidden pointer-events-none">
         <div
           className="absolute bottom-[-200px] left-1/2 -translate-x-1/2 w-[1800px] h-[500px] rounded-[50%]"
@@ -40,14 +40,6 @@ export default function HeroPromptScene({ headline, subtitle, children, classNam
           }}
         />
       </div>
-
-      {/* Subtle top vignette — very soft, NOT a hard line */}
-      <div
-        className="absolute top-0 inset-x-0 h-32 pointer-events-none"
-        style={{
-          background: "linear-gradient(to bottom, #080808 0%, transparent 100%)",
-        }}
-      />
 
       {/* Content */}
       <div className="relative z-10 w-full max-w-2xl mx-auto px-6 flex flex-col items-center text-center space-y-6 py-16">
