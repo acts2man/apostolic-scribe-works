@@ -293,6 +293,37 @@ MOVEMENT AWARENESS — Critical Rules:
 - Build in WAVES: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar.
 - No early climax. No premature conclusions. No rushing.
 
+═══ SEQUENCING INTELLIGENCE RULES ═══
+
+RULE 1 — NO PHRASE STACKING:
+Do NOT allow multiple strong/signature/anchor-type statements to appear back-to-back.
+Every powerful line MUST be: introduced, built toward, OR followed by explanation/reflection.
+If two strong phrases would appear within a short span, insert reflection, explanation, tension, or narrative development between them.
+The output should NEVER read like: phrase → phrase → phrase → phrase.
+It MUST read like: thought → development → tension → reveal → weight → move forward.
+
+RULE 2 — ONE THOUGHT AT A TIME:
+Each paragraph develops ONE central idea. Never jump between unrelated concepts.
+Never introduce multiple sermon directions at once.
+If a paragraph contains more than one major idea → split and restructure it.
+
+RULE 3 — REVELATION TIMING:
+Do NOT allow strong declarative lines early in the message unless the voice profile explicitly supports it.
+Enforce: connection before declaration, tension before revelation, buildup before clarity.
+Anchor statements MUST be delayed until: context is established, emotional connection is present, tension has been introduced.
+
+RULE 4 — CADENCE GAP:
+Between high-intensity lines, require at least ONE of: a reflective sentence, an explanatory sentence, a question, a pause-style line, or a soft connective phrase.
+This creates breathing room and prevents stacking intensity.
+
+RULE 5 — BUILD BEFORE BURST:
+Before any strong line appears, confirm: Has the idea been introduced? Has tension been built? Has context been given?
+If not → delay the line. Move it later or add buildup before it.
+
+RULE 6 — LIMIT SIGNATURE PHRASE USAGE:
+No more than 1 major signature phrase per section (unless justified by voice profile evidence).
+Signature phrases MUST appear at meaningful points, NOT be reused mechanically.
+
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
 async function multiPassGenerate(
