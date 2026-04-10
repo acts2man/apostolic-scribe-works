@@ -179,9 +179,9 @@ export default function GuidedStartView({
       )}
 
       {/* ─── SPEAK / TYPE SECTION ─── */}
-      <div className="max-w-xl mx-auto text-center space-y-3">
+      <div className="text-center space-y-3">
         <h3 className="text-base font-semibold text-foreground">Or describe your message idea</h3>
-        <p className="text-sm text-muted-foreground">Type what's on your heart and let the system shape it into a sermon.</p>
+        <p className="text-sm text-muted-foreground/60">Speak or type what's on your heart and let the system shape it into a sermon.</p>
         <PremiumPromptInput
           value={spokenIdea}
           onChange={setSpokenIdea}
