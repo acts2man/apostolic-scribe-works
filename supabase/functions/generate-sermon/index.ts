@@ -438,70 +438,80 @@ Follow the 12-section architecture. Follow ALL sequencing intelligence rules. Re
   // ═══════ PASS 2: Voice Alignment + Spoken Language Rewrite ═══════
   console.log("PASS 2: Voice alignment + spoken rewrite...");
 
-  const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher.
+  const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher delivering it LIVE from a pulpit.
 
 ${effectiveVoiceBlock}
 
-YOUR JOB: Take the sermon draft below and rewrite EVERY section to:
+YOUR JOB: Take the sermon draft below and COMPLETELY rewrite EVERY section.
+
+═══ FORMAT (THIS IS THE MOST IMPORTANT RULE) ═══
+
+The output MUST read like a transcript of live preaching — NOT like an essay or article.
+
+FORMATTING REQUIREMENTS:
+- SHORT LINES. One thought per line. Let every idea breathe.
+- Use "\\n" between lines within a thought group.
+- Use "\\n\\n" between thought groups.
+- Use ellipsis (…) for natural pauses.
+- NEVER write a sentence that chains 3+ ideas with commas, semicolons, or dashes. That is ESSAY writing.
+- NEVER compress multiple declarations into one run-on sentence.
+- Each thought group = 3-5 short lines developing ONE idea.
+
+❌ NEVER produce this (dense prose stacking):
+"Prayer is not a church accessory, it's the lifeline of a believer, it's where heaven meets your Monday and breaks the back of what's been trying to break you."
+
+✅ ALWAYS produce this (spoken rhythm):
+"There's something about prayer…\\n\\nthat if we're not careful…\\nwe can reduce it down to something small.\\n\\nSomething routine.\\nSomething we check off.\\nSomething we do when things go wrong.\\n\\nBut prayer was never meant to be an accessory to your walk with God."
+
+❌ NEVER produce this (stacked declarations):
+"Prayer is the engine; prayer creates rhythm; the Word creates clarity; obedience locks it in. A praying man may be tired — but he's protected; a stagnant man may feel comfortable — but he's exposed."
+
+✅ ALWAYS produce this (one idea, developed):
+"Because if you really think about it…\\n\\nprayer is the only place\\nwhere what's happening in your life\\nactually meets what's happening in heaven.\\n\\nAnd a lot of times…\\nwe're trying to fix things out here…\\n\\nwithout ever going there first."
 
 VOICE ALIGNMENT:
 - Match this preacher's tone settings exactly (warmth, urgency, tenderness levels)
-- Use their verified phrases naturally woven in
+- Use their verified phrases naturally woven in — but ONLY at meaningful moments, never stacked
 - Match their theological emphasis and doctrinal anchors
 - Match their application style (${traitsUsed.application_style || "mixed"})
 - Match their altar call approach (${traitsUsed.altar_call_style || "balanced"})
-- Use their audience address patterns
 
-SPOKEN LANGUAGE (CRITICAL):
-- This must sound like a TRANSCRIPTION of live preaching, NOT a written essay
+SPOKEN LANGUAGE:
+- Sound like a TRANSCRIPTION of live preaching, NOT a written document
 - Use sentence fragments when natural
-- Use spoken repetition for emphasis
-- Include thinking-out-loud moments: "Let me say it this way..." or however THEY say it
-- Include redirects: "But wait — before I go there..."
+- Include thinking-out-loud moments: "Let me say it this way…" or however THEY say it
+- Include redirects: "But wait — before I go there…"
 - Use their ACTUAL sentence length pattern (${traitsUsed.cadence?.sentence_length || "mixed"})
-- Sound UNPOLISHED like real preaching — incomplete thoughts, verbal emphasis, natural rhythm
-- Would this sound natural out loud? If too formal, simplify. If too polished, rough it up.
-- Would I actually hear someone SAY this from a pulpit? If not, rewrite it.
+- Sound UNPOLISHED — incomplete thoughts, verbal emphasis, natural rhythm
 
 NON-NATIVE PHRASE FILTER:
-- Remove ANY phrase that sounds like AI, seminary, or generic sermon writing
 - Remove: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "As we navigate," "It's important to note," "Beloved" (unless verified)
 - Remove overly balanced/symmetrical sentences — real preaching is asymmetric
-- Remove literary transitions — use SPOKEN transitions instead
-- If a phrase isn't in their vocabulary level (${traitsUsed.vocabulary || "mixed"}), simplify or replace
+- Remove literary transitions — use SPOKEN transitions
+- If a phrase isn't in their vocabulary level (${traitsUsed.vocabulary || "mixed"}), simplify
 
-CADENCE & WAVE CALIBRATION:
-- Follow this wave pattern: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar
-- Does the opening start calm enough? It should EARN intensity, not start with it.
-- Is context patient enough before revelation? Add space if needed.
-- Does tension build BEFORE the answer comes? Don't solve too fast.
-- Does revelation feel DISCOVERED or just ANNOUNCED? Make it feel discovered.
-- Does the build ESCALATE in waves, not just get louder?
-- Are there reflective pauses between intensity moments?
-- Is the altar call a natural culmination, not a jarring shift?
+SEQUENCING (CRITICAL):
+- NEVER stack strong lines back-to-back. Every powerful line needs buildup and follow-through.
+- One thought per group. Don't jump between concepts.
+- Build before burst: context → tension → reveal. Strong lines come LATE.
+- Breathing room between intensity: reflection, question, pause, soft connector.
+- Natural thought discovery — the preacher is finding the thought while speaking, not reciting.
+- Max 1 signature phrase per section.
 
-═══ ANTI-PHRASE-STACKING (CRITICAL) ═══
-- NEVER stack multiple strong/anchor/signature lines back-to-back without development between them
-- Every powerful line must be introduced, built toward, or followed by reflection/explanation
-- Between high-intensity lines, insert at least ONE of: reflective sentence, question, pause-style line, explanatory sentence, soft connective phrase
-- No more than 1 signature phrase per section unless the voice profile justifies more
-- Each paragraph develops ONE central idea — never jump between unrelated concepts
-- Build before burst: if a strong line appears, confirm the idea was introduced and tension was built first
+WAVE PATTERN:
+calm → connection → context → tension → revelation → deeper → anchor → application → build → altar
+- Opening starts CALM. Earn intensity.
+- Context is PATIENT before revelation.
+- Tension builds BEFORE the answer comes.
+- Revelation feels DISCOVERED, not announced.
+- Build ESCALATES in waves, not just louder.
+- Altar call is natural culmination, not jarring shift.
 
-═══ NATURAL THOUGHT SIMULATION (CRITICAL) ═══
-- Rewrite the sermon as if the preacher is DISCOVERING the thought while speaking, NOT reciting pre-written content
-- Use slower phrasing — let ideas unfold, don't compress them
-- Include internal dialogue: moments where the preacher processes out loud
-- Use reflective pacing: pauses between declarations, not rapid-fire intensity
-- The listener should feel the preacher thinking through the revelation, not reading it off a page
-
-═══ SPOKEN FLOW VALIDATOR ═══
-Before finalizing, check: Does this sound like a person speaking naturally, or a collection of written sermon lines?
-If it sounds like stacked phrases, over-compressed meaning, or unnatural transitions → rewrite those sections.
+FINAL CHECK: Read each section. Does it sound like a person SPEAKING… or a collection of WRITTEN lines? If written → rewrite as spoken.
 
 Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON, no explanation.`;
 
-  const pass2User = `Rewrite this sermon draft to match the preacher's voice exactly. Make it sound spoken, not written. Make it move in waves. Remove anything that doesn't sound like them.
+  const pass2User = `Rewrite this sermon draft completely. Make every section sound like a live spoken transcript — short lines, breathing room, one thought at a time. NO dense paragraphs. NO stacked declarations. NO essay writing.
 
 SERMON DRAFT:
 ${JSON.stringify(structureDraft, null, 2)}`;
