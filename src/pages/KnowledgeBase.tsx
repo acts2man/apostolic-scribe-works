@@ -20,7 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
-  const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
+  const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, previewProvenance, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
   const [activeTab, setActiveTab] = useState("library");
   const [previewTopic, setPreviewTopic] = useState("");
 
