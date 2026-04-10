@@ -55,7 +55,7 @@ export default function VictoryHero({
         )}
 
         {label && (
-          <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/50">
+          <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">
             {label}
           </div>
         )}
