@@ -93,26 +93,33 @@ function ReframeSection() {
   return (
     <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="space-y-8">
-            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
-              Welcome to <span className="text-accent">Apostolic Ministry Hub</span>
-            </h2>
-            <div className="space-y-6 text-charcoal-black/80 leading-relaxed">
-              <p>For generations, ministers have used tools to study and prepare — concordances, lexicons, commentaries, and digital Bible software.</p>
-              <p className="font-semibold text-charcoal-black">This platform is simply the next step.</p>
-              <p>It does not replace prayer. It does not replace revelation. It does not replace the calling.</p>
-              <p>It helps you study deeper, organize truth faster, and prepare with clarity.</p>
-              <p className="text-accent font-bold text-lg">This system simply helps you do it better.</p>
-            </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
-            <div className="relative rounded-lg overflow-hidden shadow-2xl">
-              <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
-              <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
-            </div>
-          </motion.div>
-        </div>
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+          <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[4/5]" loading="lazy" width={640} height={800} />
+          <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
+            Welcome to <span className="text-accent">Apostolic Ministry Hub</span>
+          </h2>
+          <div className="space-y-5 text-charcoal-black/80 leading-relaxed mt-6">
+            <p>For generations, ministers have used tools to study and prepare — concordances, lexicons, commentaries, and digital Bible software. This platform is simply the next step in that progression.</p>
+            <p>It does not replace prayer. It does not replace revelation. It does not replace the calling. What it does is give you a system that helps you organize your study, structure your preparation, and refine the message God has placed in your heart — all in one place.</p>
+            <p>
+              Whether you're a pastor preparing your weekly message, a Bible teacher developing a study series, or a believer who simply wants to go deeper in the Word — this platform was built with you in mind. It brings together Bible study tools, sermon development, spiritual growth tracking, and more into a single, focused environment designed for the way ministry actually works.
+            </p>
+            <p>
+              We understand that ministry preparation is more than an outline. It's prayer. It's study. It's wrestling with a burden until it becomes a message. This system doesn't shortcut that process — it supports it. It helps you stay organized, find scripture faster, structure your thoughts clearly, and deliver with the kind of consistency your calling demands.
+            </p>
+            <p className="font-semibold text-charcoal-black">This isn't about doing less work. It's about doing better work — with better tools.</p>
+            <p className="text-accent font-bold text-lg">Built to serve the Kingdom. Built to support your calling.</p>
+          </div>
+          <div className="clear-both" />
+          <div className="mt-8">
+            <Link to="/about">
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                className="group inline-flex items-center gap-3 px-6 py-3 border-2 border-accent text-accent text-sm tracking-widest font-medium transition-all duration-300 hover:bg-accent hover:text-charcoal-black">
+                LEARN MORE ABOUT US <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </motion.button>
+            </Link>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
@@ -235,25 +242,24 @@ function HowItWorksSection() {
 function VictorySpotlight() {
   const { ref, isInView } = useSection();
   const points = [
-    "Identify spiritual patterns",
-    "Track struggles and growth",
-    "Receive scripture-based direction",
-    "Build consistency in your walk with God",
+    "Identify spiritual patterns and recurring struggles",
+    "Track battles, breakthroughs, and growth over time",
+    "Receive focused, scripture-based direction tailored to your situation",
+    "Build consistency in spiritual disciplines and daily application",
   ];
 
   return (
     <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-5xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, x: -40 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.7 }} className="space-y-6">
-            <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black leading-tight" style={{ fontFamily: "'Playfair Display', serif" }}>
-              More Than Study — <span className="text-accent">Walk In Victory</span>
-            </h2>
-            <div className="space-y-2 text-charcoal-black/80 leading-relaxed">
-              <p>The Word isn't just something you preach.</p>
-              <p className="font-semibold text-charcoal-black">It's something you live.</p>
-            </div>
-            <p className="text-charcoal-black/70">The Victory Assistant helps you:</p>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+          <img src={imgArmorOfGod} alt="The Armor of God" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[4/5]" loading="lazy" width={640} height={800} />
+          <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black leading-tight" style={{ fontFamily: "'Playfair Display', serif" }}>
+            Introducing the <span className="text-accent">Victory Assistant</span>
+          </h2>
+          <div className="space-y-5 text-charcoal-black/80 leading-relaxed mt-6">
+            <p>The Word of God isn't just something you study or preach — it's something you live. But living it consistently, especially in the middle of real struggles, takes more than good intentions. It takes intentional application, accountability, and a system that helps you stay rooted.</p>
+            <p>That's exactly what the Victory Assistant was built to do. It's not generic devotional content or motivational quotes. It's a focused, scripture-driven system designed to help you identify where you're struggling, understand the patterns behind those struggles, and receive direction straight from the Word of God.</p>
+            <p className="font-semibold text-charcoal-black">Here's how it works:</p>
             <ul className="space-y-3">
               {points.map((p, i) => (
                 <motion.li key={i} initial={{ opacity: 0, x: -15 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ delay: 0.3 + i * 0.1 }}
@@ -263,16 +269,19 @@ function VictorySpotlight() {
                 </motion.li>
               ))}
             </ul>
-            <p className="text-accent font-bold">Just truth applied to your life.</p>
-          </motion.div>
-
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
-            <div className="relative rounded-lg overflow-hidden shadow-2xl">
-              <img src={imgArmorOfGod} alt="The Armor of God" className="w-full h-96 object-cover" loading="lazy" width={640} height={640} />
-              <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
-            </div>
-          </motion.div>
-        </div>
+            <p>Whether you're dealing with fear, doubt, anger, temptation, or simply trying to stay consistent in prayer and study — the Victory Assistant meets you where you are and points you back to the truth.</p>
+            <p className="text-accent font-bold text-lg">Truth applied to your life. Victory built over time.</p>
+          </div>
+          <div className="clear-both" />
+          <div className="mt-8">
+            <Link to="/victory-assistant">
+              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+                className="group inline-flex items-center gap-3 px-6 py-3 border-2 border-accent text-accent text-sm tracking-widest font-medium transition-all duration-300 hover:bg-accent hover:text-charcoal-black">
+                EXPLORE VICTORY ASSISTANT <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </motion.button>
+            </Link>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
@@ -281,24 +290,32 @@ function VictorySpotlight() {
 /* ═══ §6 — WHO IT'S FOR ═══ */
 function WhoSection() {
   const { ref, isInView } = useSection();
-  const ministerBenefits = ["Structured sermon development", "Voice-aware message refinement", "Apostolic doctrine alignment", "Faster, clearer preparation"];
-  const believerBenefits = ["Deep Bible study tools", "Personal spiritual growth tracking", "Victory-focused guidance", "Notes and learning workspace"];
+  const ministerBenefits = ["Structured sermon development from burden to pulpit", "Voice-aware message refinement that learns your style", "Apostolic doctrine alignment and scripture linking", "Faster, clearer preparation without losing your voice"];
+  const believerBenefits = ["Deep Bible study tools with cross-references and insights", "Personal spiritual growth tracking and consistency tools", "Victory-focused guidance rooted in scripture", "Notes and learning workspace for intentional study"];
 
   return (
     <section ref={ref} className="py-24 bg-medium-grey">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-8">
           <h2 className="text-3xl md:text-4xl font-bold text-warm-white" style={{ fontFamily: "'Playfair Display', serif" }}>
             Built for Ministers. <span className="text-accent">Powerful for Believers.</span>
           </h2>
+          <p className="text-base text-warm-white/60 max-w-3xl mx-auto mt-4 leading-relaxed">
+            This platform serves two audiences with one mission — to help you go deeper in the Word and apply it with power. Whether you stand behind a pulpit or sit in a pew, these tools were designed for you.
+          </p>
         </motion.div>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="space-y-6 text-center">
-            <div className="w-14 h-14 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
-              <Mic2 className="w-7 h-7 text-accent" />
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mt-12">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="bg-charcoal-black border border-accent/20 p-8 transition-all duration-300 hover:border-accent">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-14 h-14 bg-accent/10 rounded-full flex items-center justify-center">
+                <Mic2 className="w-7 h-7 text-accent" />
+              </div>
+              <h3 className="text-2xl font-bold text-warm-white">For Ministers</h3>
             </div>
-            <h3 className="text-2xl font-bold text-warm-white">For Ministers</h3>
-            <div className="space-y-4 text-left max-w-sm mx-auto">
+            <p className="text-warm-white/60 leading-relaxed mb-6">
+              Ministry preparation is demanding. Between studying, outlining, refining, and delivering — the workload never stops. This platform gives you a structured system that organizes every step of your preparation, from the initial burden to the final delivery. It learns your voice, aligns with Apostolic doctrine, and helps you build messages that are clear, powerful, and authentically yours.
+            </p>
+            <div className="space-y-4">
               {ministerBenefits.map((b, i) => (
                 <div key={i} className="flex items-start gap-4">
                   <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
@@ -306,19 +323,34 @@ function WhoSection() {
                 </div>
               ))}
             </div>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8, delay: 0.2 }} className="space-y-6 text-center">
-            <div className="w-14 h-14 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
-              <Heart className="w-7 h-7 text-accent" />
+            <div className="mt-6">
+              <Link to="/for-ministers" className="text-accent font-semibold text-sm tracking-wider inline-flex items-center gap-2 hover:underline">
+                LEARN MORE <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-            <h3 className="text-2xl font-bold text-warm-white">For Believers</h3>
-            <div className="space-y-4 text-left max-w-sm mx-auto">
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8, delay: 0.2 }} className="bg-charcoal-black border border-accent/20 p-8 transition-all duration-300 hover:border-accent">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-14 h-14 bg-accent/10 rounded-full flex items-center justify-center">
+                <Heart className="w-7 h-7 text-accent" />
+              </div>
+              <h3 className="text-2xl font-bold text-warm-white">For Believers</h3>
+            </div>
+            <p className="text-warm-white/60 leading-relaxed mb-6">
+              You don't have to be a preacher to benefit from deeper study. Whether you're preparing for a Bible study group, working through a personal reading plan, or trying to apply scripture to a real-life situation — this platform gives you the tools to study with intention and grow with consistency. The Victory Assistant, journaling tools, and study workspace all work together to help you live what you believe.
+            </p>
+            <div className="space-y-4">
               {believerBenefits.map((b, i) => (
                 <div key={i} className="flex items-start gap-4">
                   <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
                   <span className="text-warm-white/80">{b}</span>
                 </div>
               ))}
+            </div>
+            <div className="mt-6">
+              <Link to="/for-believers" className="text-accent font-semibold text-sm tracking-wider inline-flex items-center gap-2 hover:underline">
+                LEARN MORE <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </motion.div>
         </div>
@@ -420,7 +452,7 @@ function PricingSection() {
 function FinalCTASection() {
   const { ref, isInView } = useSection();
   return (
-    <section ref={ref} className="py-24 bg-charcoal-black">
+    <section ref={ref} className="py-24 bg-dark-grey">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="text-center max-w-3xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-bold text-warm-white leading-tight mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
