@@ -11,6 +11,8 @@ import SermonStatusBadge from "./SermonStatusBadge";
 import VersionHistory from "./VersionHistory";
 import PreachingMode from "./PreachingMode";
 import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
+import VoiceScorecard from "./VoiceScorecard";
+import ComparisonView from "./ComparisonView";
 import SermonEditor from "./editor/SermonEditor";
 
 interface Props {
@@ -220,6 +222,9 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         />
       )}
 
+      {/* Voice Scorecard — Phase 4 */}
+      <VoiceScorecard sermon={localSermon} sermonId={savedId} />
+
       {/* Voice Feedback Panel */}
       <VoiceFeedbackPanel
         sermonId={savedId}
@@ -228,6 +233,12 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
             toast.success("Revision applied");
           }).catch(() => {});
         }}
+      />
+
+      {/* Version Comparison — Phase 4 */}
+      <ComparisonView
+        currentSermon={localSermon}
+        versions={[]}
       />
 
       <VersionHistory
