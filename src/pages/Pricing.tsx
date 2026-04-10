@@ -50,7 +50,7 @@ const plans = [
       "Knowledge Base & Voice Profile",
       "Voice-matched sermon generation",
       "Advanced personalization",
-      "Apostolic doctrine insights",
+      "Doctrine-aligned insights",
       "Priority support",
     ],
     cta: "Upgrade to Minister+",

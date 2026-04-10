@@ -56,7 +56,7 @@ function HeroSection() {
             <span className="text-accent">Build the Kingdom.</span>
           </h1>
           <p className="text-base md:text-lg text-warm-white/70 max-w-2xl mx-auto leading-relaxed">
-            A complete ministry operating system for deep Bible study, sermon development, and spiritual growth — built for Apostolic ministers and believers.
+            A complete ministry operating system for deep Bible study, sermon development, and spiritual growth — built for ministers and believers.
           </p>
           <p className="text-sm md:text-base text-accent font-semibold">
             Technology that assists your preparation. You preach. God moves.
@@ -96,7 +96,7 @@ function ReframeSection() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
           <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[4/5]" loading="lazy" width={640} height={800} />
           <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
-            Welcome to <span className="text-accent">Apostolic Ministry Hub</span>
+            Welcome to <span className="text-accent">KingdomOS</span>
           </h2>
           <div className="space-y-5 text-charcoal-black/80 leading-relaxed mt-6">
             <p>For generations, ministers have used tools to study and prepare — concordances, lexicons, commentaries, and digital Bible software. This platform is simply the next step in that progression.</p>
@@ -290,7 +290,7 @@ function VictorySpotlight() {
 /* ═══ §6 — WHO IT'S FOR ═══ */
 function WhoSection() {
   const { ref, isInView } = useSection();
-  const ministerBenefits = ["Structured sermon development from burden to pulpit", "Voice-aware message refinement that learns your style", "Apostolic doctrine alignment and scripture linking", "Faster, clearer preparation without losing your voice"];
+  const ministerBenefits = ["Structured sermon development from burden to pulpit", "Voice-aware message refinement that learns your style", "Doctrine alignment and scripture linking", "Faster, clearer preparation without losing your voice"];
   const believerBenefits = ["Deep Bible study tools with cross-references and insights", "Personal spiritual growth tracking and consistency tools", "Victory-focused guidance rooted in scripture", "Notes and learning workspace for intentional study"];
 
   return (
@@ -313,7 +313,7 @@ function WhoSection() {
               <h3 className="text-2xl font-bold text-warm-white">For Ministers</h3>
             </div>
             <p className="text-warm-white/60 leading-relaxed mb-6">
-              Ministry preparation is demanding. Between studying, outlining, refining, and delivering — the workload never stops. This platform gives you a structured system that organizes every step of your preparation, from the initial burden to the final delivery. It learns your voice, aligns with Apostolic doctrine, and helps you build messages that are clear, powerful, and authentically yours.
+              Ministry preparation is demanding. Between studying, outlining, refining, and delivering — the workload never stops. This platform gives you a structured system that organizes every step of your preparation, from the initial burden to the final delivery. It learns your voice, aligns with sound doctrine, and helps you build messages that are clear, powerful, and authentically yours.
             </p>
             <div className="space-y-4">
               {ministerBenefits.map((b, i) => (
@@ -437,7 +437,7 @@ function PricingSection() {
             <ul className="text-sm text-charcoal-black/60 space-y-3 mb-8">
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Voice-aware building tools</li>
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Knowledge base and voice profile</li>
-              <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Apostolic doctrine insights</li>
+              <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Doctrine-aligned insights</li>
               <li className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-accent" /> Priority support</li>
             </ul>
             <Link to="/auth"><button className="w-full py-3 border-2 border-accent text-accent font-bold text-sm tracking-widest transition-all duration-300 hover:bg-accent hover:text-charcoal-black">UPGRADE TO MINISTER+</button></Link>

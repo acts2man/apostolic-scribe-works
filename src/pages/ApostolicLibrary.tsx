@@ -37,9 +37,9 @@ export default function ApostolicLibrary() {
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div>
         <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
-          <Library className="h-7 w-7 text-accent" /> Apostolic Library
+          <Library className="h-7 w-7 text-accent" /> Resource Library
         </h1>
-        <p className="text-muted-foreground mt-1">Curated resources rooted in Apostolic truth. Filter by doctrine to find what you need.</p>
+        <p className="text-muted-foreground mt-1">Curated resources rooted in Biblical truth. Filter by doctrine to find what you need.</p>
       </div>
 
       {/* Doctrine Tag Filter */}

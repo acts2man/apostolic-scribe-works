@@ -47,7 +47,7 @@ const studyWorkspace: NavItem[] = [
 ];
 
 const libraryNav: NavItem[] = [
-  { title: "Apostolic Resources", url: "/library", icon: Library },
+  { title: "Resource Library", url: "/library", icon: Library },
   { title: "Topics & Ideas", url: "/topics", icon: Lightbulb },
   { title: "Illustrations", url: "/illustrations", icon: Image },
 ];
@@ -139,11 +139,11 @@ export function AppSidebar() {
       {/* Branding + User Info */}
       <div className="p-5 pb-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2.5 mb-4">
-          <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-8 w-8 shrink-0 object-contain" />
+          <img src={flameLogo} alt="KingdomOS" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <div className="flex flex-col">
               <span className="text-sm font-semibold text-sidebar-primary-foreground leading-tight">
-                Apostolic Ministry Hub
+                KingdomOS
               </span>
             </div>
           )}

@@ -18,7 +18,7 @@ export default function TopicsIdeas() {
         <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
           <Lightbulb className="h-7 w-7 text-accent" /> Topics & Ideas
         </h1>
-        <p className="text-muted-foreground mt-1">Explore sermon themes with Apostolic doctrinal direction, scriptures, and preaching angles.</p>
+        <p className="text-muted-foreground mt-1">Explore sermon themes with doctrinal direction, scriptures, and preaching angles.</p>
       </div>
 
       {/* Doctrine Tag Filter */}
