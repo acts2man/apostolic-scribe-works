@@ -202,15 +202,15 @@ serve(async (req) => {
       }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Build full content digest — use more content per entry for deeper analysis
+    // Build full content digest — maximize content intake for deeper analysis
     let wordCount = 0;
     const digest: string[] = [];
     for (const entry of entries) {
-      const snippet = entry.content?.slice(0, 6000) || "";
+      const snippet = entry.content?.slice(0, 12000) || "";
       const words = snippet.split(/\s+/).length;
-      if (wordCount + words > 15000) break;
+      if (wordCount + words > 40000) break;
       wordCount += words;
-      digest.push(`--- SERMON: "${entry.title}" ${entry.tone ? `(marked tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`);
+      digest.push(`--- SERMON: "${entry.title}" ${entry.tone ? `(marked tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""} ${entry.date_preached ? `[preached: ${entry.date_preached}]` : ""}\n${snippet}`);
     }
     const contentDigest = digest.join("\n\n");
     const totalWords = entries.reduce((sum: number, e: any) => sum + (e.content?.split(/\s+/).length || 0), 0);
