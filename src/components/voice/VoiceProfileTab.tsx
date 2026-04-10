@@ -5,7 +5,6 @@ import {
 import { Button } from "@/components/ui/button";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { Progress } from "@/components/ui/progress";
-import { Progress } from "@/components/ui/progress";
 import {
   Accordion,
   AccordionContent,
