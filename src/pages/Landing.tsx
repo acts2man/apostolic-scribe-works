@@ -8,12 +8,12 @@ import {
 } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import heroPulpit from "@/assets/hero-pulpit.jpg";
+import heroModernChurch from "@/assets/hero-modern-church.jpg";
 import heroBibleStudy from "@/assets/hero-biblestudy.jpg";
-import imgBibleStudy from "@/assets/img-bible-study.jpg";
-import imgPreaching from "@/assets/img-preaching.jpg";
-import imgVictoryWorship from "@/assets/img-victory-worship.jpg";
-import imgPrayer from "@/assets/img-prayer.jpg";
+import imgGroupStudy from "@/assets/img-group-study.jpg";
+import imgModernPreaching from "@/assets/img-modern-preaching.jpg";
+import imgArmorOfGod from "@/assets/img-armor-of-god.jpg";
+import imgModernChurchExterior from "@/assets/img-modern-church-exterior.jpg";
 
 function useSection() {
   const ref = useRef(null);
@@ -43,19 +43,14 @@ const Landing = () => {
 function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-      {/* Split-screen background with diagonal clip */}
       <div className="absolute inset-0">
-        {/* Left — Pulpit */}
         <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(0 0, 55% 0, 45% 100%, 0 100%)" }}>
-          <img src={heroPulpit} alt="" className="w-full h-full object-cover" />
+          <img src={heroModernChurch} alt="" className="w-full h-full object-cover" />
         </div>
-        {/* Right — Bible Study */}
         <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(55% 0, 100% 0, 100% 100%, 45% 100%)" }}>
           <img src={heroBibleStudy} alt="" className="w-full h-full object-cover" />
         </div>
-        {/* Dark overlay for text readability */}
         <div className="absolute inset-0 bg-charcoal-black/70" />
-        {/* Gradient overlay for depth */}
         <div className="absolute inset-0 bg-gradient-to-b from-charcoal-black/40 via-transparent to-charcoal-black/80" />
       </div>
 
@@ -65,15 +60,12 @@ function HeroSection() {
             <span className="text-accent">Study.</span> Preach.{" "}
             <span className="text-accent">Build the Kingdom.</span>
           </h1>
-
           <p className="text-base md:text-lg text-warm-white/70 max-w-2xl mx-auto leading-relaxed">
             A complete ministry operating system for deep Bible study, sermon development, and spiritual growth — built for Apostolic ministers and believers.
           </p>
-
           <p className="text-sm md:text-base text-accent font-semibold">
             Technology that assists your preparation. You preach. God moves.
           </p>
-
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
             <Link to="/features">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
@@ -103,7 +95,6 @@ function HeroSection() {
 /* ═══ §2 — REFRAME ═══ */
 function ReframeSection() {
   const { ref, isInView } = useSection();
-
   return (
     <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
@@ -120,10 +111,9 @@ function ReframeSection() {
               <p className="text-accent font-bold text-lg">This system simply helps you do it better.</p>
             </div>
           </motion.div>
-
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
             <div className="relative rounded-lg overflow-hidden shadow-2xl">
-              <img src={imgBibleStudy} alt="Bible study" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
+              <img src={imgGroupStudy} alt="Bible study group" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
               <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
             </div>
           </motion.div>
@@ -136,7 +126,6 @@ function ReframeSection() {
 /* ═══ §3 — FEATURES ═══ */
 function FeaturesSection() {
   const { ref, isInView } = useSection();
-
   const pillars = [
     {
       icon: BookOpen,
@@ -184,7 +173,6 @@ function FeaturesSection() {
             Everything you need to study, prepare, and grow — all in one place.
           </p>
         </motion.div>
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-12">
           {pillars.map((p, pi) => (
             <motion.div key={pi} initial={{ opacity: 0, y: 50 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: pi * 0.15 }}
@@ -285,7 +273,7 @@ function VictorySpotlight() {
 
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }}>
             <div className="relative rounded-lg overflow-hidden shadow-2xl">
-              <img src={imgVictoryWorship} alt="Worship service" className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
+              <img src={imgArmorOfGod} alt="The Armor of God" className="w-full h-96 object-cover" loading="lazy" width={640} height={640} />
               <div className="absolute inset-0 bg-gradient-to-t from-charcoal-black/30 to-transparent" />
             </div>
           </motion.div>
@@ -310,9 +298,12 @@ function WhoSection() {
           </h2>
         </motion.div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-          <motion.div initial={{ opacity: 0, x: -50 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.8 }} className="space-y-6">
-            <h3 className="text-2xl font-bold text-warm-white flex items-center gap-3"><Mic2 className="w-6 h-6 text-accent" /> For Ministers</h3>
-            <div className="space-y-4">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="space-y-6 text-center">
+            <div className="w-14 h-14 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
+              <Mic2 className="w-7 h-7 text-accent" />
+            </div>
+            <h3 className="text-2xl font-bold text-warm-white">For Ministers</h3>
+            <div className="space-y-4 text-left max-w-sm mx-auto">
               {ministerBenefits.map((b, i) => (
                 <div key={i} className="flex items-start gap-4">
                   <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
@@ -321,9 +312,12 @@ function WhoSection() {
               ))}
             </div>
           </motion.div>
-          <motion.div initial={{ opacity: 0, x: 50 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.8, delay: 0.2 }} className="space-y-6">
-            <h3 className="text-2xl font-bold text-warm-white flex items-center gap-3"><Heart className="w-6 h-6 text-accent" /> For Believers</h3>
-            <div className="space-y-4">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8, delay: 0.2 }} className="space-y-6 text-center">
+            <div className="w-14 h-14 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
+              <Heart className="w-7 h-7 text-accent" />
+            </div>
+            <h3 className="text-2xl font-bold text-warm-white">For Believers</h3>
+            <div className="space-y-4 text-left max-w-sm mx-auto">
               {believerBenefits.map((b, i) => (
                 <div key={i} className="flex items-start gap-4">
                   <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-1" />
@@ -431,18 +425,14 @@ function PricingSection() {
 function FinalCTASection() {
   const { ref, isInView } = useSection();
   return (
-    <section ref={ref} className="relative py-24 overflow-hidden">
-      <div className="absolute inset-0">
-        <img src={imgPrayer} alt="" className="w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-charcoal-black/80" />
-      </div>
+    <section ref={ref} className="py-24 bg-charcoal-black">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="text-center space-y-8 max-w-3xl mx-auto">
-          <h2 className="text-3xl md:text-4xl font-bold text-warm-white leading-tight">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.8 }} className="text-center max-w-3xl mx-auto">
+          <h2 className="text-3xl md:text-4xl font-bold text-warm-white leading-tight mb-4">
             Ready to Strengthen{" "}
             <span className="text-accent">Your Ministry?</span>
           </h2>
-          <p className="text-base text-warm-white/70 max-w-2xl mx-auto">
+          <p className="text-base text-warm-white/70 max-w-2xl mx-auto mb-12">
             Join ministers and believers who are studying deeper, preaching with clarity, and growing intentionally.
           </p>
           <Link to="/auth">
