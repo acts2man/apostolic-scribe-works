@@ -126,15 +126,15 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       {/* Branding */}
-      <div className="p-5 pb-4 border-b border-sidebar-border">
+      <div className="p-5 pb-4 border-b border-sidebar-border bg-black">
         <div className="flex items-center gap-2.5">
           <img src={flameLogo} alt="Apostolic Ministry Hub" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="font-display text-base font-bold text-sidebar-foreground leading-tight">
+              <span className="font-display text-base font-bold text-white leading-tight">
                 Apostolic Ministry Hub
               </span>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-sidebar-primary font-semibold leading-tight">
+              <span className="text-[10px] uppercase tracking-[0.2em] text-amber-400 font-semibold leading-tight">
                 Ministry Suite
               </span>
             </div>
