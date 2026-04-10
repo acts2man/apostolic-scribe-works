@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { CheckCircle, X as XIcon, ArrowRight, Menu, X } from "lucide-react";
-import flameLogo from "@/assets/flame-logo.webp";
-import { useState, useEffect } from "react";
+import { CheckCircle, X as XIcon, ArrowRight } from "lucide-react";
+import SiteNav from "@/components/SiteNav";
+import SiteFooter from "@/components/SiteFooter";
 
 function useSection() {
   const ref = useRef(null);
@@ -37,72 +37,9 @@ function BulletList({ items, icon = "check" }: { items: string[]; icon?: "check"
 }
 
 export default function About() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  useEffect(() => {
-    const h = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", h);
-    return () => window.removeEventListener("scroll", h);
-  }, []);
-
-  const navLinks = [
-    { name: "Home", path: "/" },
-    { name: "About", path: "/about" },
-    { name: "Features", path: "/#features" },
-    { name: "Pricing", path: "/#pricing" },
-  ];
-
   return (
     <div className="min-h-screen bg-charcoal-black">
-      {/* ══ NAVIGATION ══ */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${isScrolled ? "bg-charcoal-black/95 backdrop-blur-xl border-b border-accent/20" : "bg-transparent"}`}>
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-20">
-            <Link to="/" className="flex items-center gap-3 group">
-              <div className="w-10 h-10 luxury-gradient rounded flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
-                <img src={flameLogo} alt="" className="h-6 w-6 object-contain" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-warm-white font-bold text-lg tracking-wider">APOSTOLIC</span>
-                <span className="text-accent text-xs tracking-widest">MINISTRY HUB</span>
-              </div>
-            </Link>
-
-            <div className="hidden lg:flex items-center gap-6">
-              {navLinks.map((link) => (
-                <Link key={link.name} to={link.path}
-                  className="relative text-sm tracking-wider font-medium text-warm-white/70 hover:text-accent transition-colors duration-300">
-                  {link.name}
-                </Link>
-              ))}
-              <Link to="/auth" className="px-4 py-2 border border-accent text-accent text-sm tracking-widest font-medium transition-all duration-300 hover:bg-accent hover:text-charcoal-black hover:scale-105">
-                SIGN IN
-              </Link>
-              <Link to="/auth" className="px-4 py-2 luxury-gradient text-charcoal-black text-sm tracking-widest font-medium transition-all duration-300 hover:scale-105 gold-border-glow">
-                GET STARTED
-              </Link>
-            </div>
-
-            <button onClick={() => setMobileOpen(!mobileOpen)} className="lg:hidden text-warm-white">
-              {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
-
-          {mobileOpen && (
-            <div className="lg:hidden pb-6 space-y-3 animate-fade-in">
-              {navLinks.map((link) => (
-                <Link key={link.name} to={link.path} onClick={() => setMobileOpen(false)}
-                  className="block py-2 text-sm text-warm-white/70 hover:text-accent transition-colors">{link.name}</Link>
-              ))}
-              <div className="flex gap-3 pt-3">
-                <Link to="/auth" className="px-4 py-2 border border-accent text-accent text-sm font-medium">SIGN IN</Link>
-                <Link to="/auth" className="px-4 py-2 luxury-gradient text-charcoal-black text-sm font-medium">GET STARTED</Link>
-              </div>
-            </div>
-          )}
-        </div>
-      </nav>
+      <SiteNav />
 
       {/* ══ PAGE HERO ══ */}
       <section className="pt-32 pb-20 bg-gradient-to-b from-deep-graphite to-charcoal-black">
@@ -314,46 +251,7 @@ export default function About() {
         </div>
       </section>
 
-      {/* ══ FOOTER ══ */}
-      <footer className="bg-charcoal-black border-t border-accent/20 pt-16 pb-8">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 luxury-gradient rounded flex items-center justify-center">
-                  <img src={flameLogo} alt="" className="h-6 w-6 object-contain" />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-warm-white font-bold text-lg tracking-wider">APOSTOLIC</span>
-                  <span className="text-accent text-xs tracking-widest">MINISTRY HUB</span>
-                </div>
-              </div>
-              <p className="text-warm-white/40 text-sm leading-relaxed">
-                A complete ministry operating system for Apostolic ministers and believers.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-accent font-bold text-sm tracking-widest mb-4">QUICK LINKS</h3>
-              <ul className="space-y-2">
-                {[{ n: "Home", p: "/" }, { n: "About", p: "/about" }, { n: "Dashboard", p: "/dashboard" }, { n: "Sermon Builder", p: "/sermons" }, { n: "Pricing", p: "/pricing" }].map(l => (
-                  <li key={l.p + l.n}><Link to={l.p} className="text-warm-white/40 hover:text-accent transition-colors duration-300 text-sm">{l.n}</Link></li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-accent font-bold text-sm tracking-widest mb-4">ACCOUNT</h3>
-              <ul className="space-y-2">
-                {[{ n: "Sign In", p: "/auth" }, { n: "Get Started Free", p: "/auth" }, { n: "Settings", p: "/settings" }].map(l => (
-                  <li key={l.n}><Link to={l.p} className="text-warm-white/40 hover:text-accent transition-colors duration-300 text-sm">{l.n}</Link></li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <div className="pt-8 border-t border-accent/20 text-center">
-            <p className="text-warm-white/30 text-sm">© {new Date().getFullYear()} Apostolic Ministry Hub. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
