@@ -162,8 +162,66 @@ ${activeBattles.map((b: any) => `- ${b.category} (intensity: ${b.intensity}/10, 
     const personalKBContext = buildPersonalKBContext(personalKBEntries);
     const voiceToneContext = buildVoiceToneContext(voiceProfile);
 
+    // ═══════ CONTEXT INTERPRETER LAYER ═══════
+    // Call the context interpreter for semantic pattern matching
+    let interpretedContext = "";
+    const inputText = body.input || body.query || body.struggle || body.context || body.category || "";
+    if (inputText) {
+      try {
+        console.log("Calling Context Interpreter for victory...");
+        const ciResponse = await fetch(`${supabaseUrl}/functions/v1/context-interpreter`, {
+          method: "POST",
+          headers: {
+            Authorization: authHeader,
+            "Content-Type": "application/json",
+            apikey: supabaseKey,
+          },
+          body: JSON.stringify({
+            action: "interpret-for-victory",
+            input: inputText,
+            battleCategory: body.battleCategory || body.category,
+          }),
+        });
+        if (ciResponse.ok) {
+          const ciData = await ciResponse.json();
+          const cs = ciData.context_summary;
+          if (cs) {
+            console.log("Context Interpreter returned", cs.influence_items?.length || 0, "influence items,", cs.pattern_frequency?.length || 0, "patterns");
+            const strongItems = cs.influence_items?.filter((i: any) => i.weight === "strong" || i.weight === "moderate") || [];
+            interpretedContext = `
+═══════════════════════════════════════════
+CONTEXT INTELLIGENCE (semantic pattern analysis — NOT raw content)
+═══════════════════════════════════════════
+
+THEME: ${cs.theme_summary}
+APPROACH: ${cs.tone_summary}
+PATTERNS: ${cs.pattern_summary}
+
+KEY EMPHASIS:
+${cs.emphasis_points?.map((p: string) => `• ${p}`).join("\n") || "None"}
+
+USER-SPECIFIC PATTERNS:
+${cs.user_specific_patterns?.map((p: string) => `• ${p}`).join("\n") || "None detected yet"}
+
+SCRIPTURE THEMES:
+${cs.scripture_themes?.map((s: string) => `• ${s}`).join("\n") || "None"}
+
+${cs.pattern_frequency?.length > 0 ? `PATTERN FREQUENCY (recurring patterns):
+${cs.pattern_frequency.map((p: any) => `• ${p.pattern}: appeared ${p.count} times`).join("\n")}` : ""}
+
+INSIGHTS:
+${strongItems.map((i: any) => `• [${i.category}/${i.weight}] ${i.insight}`).join("\n") || "None"}
+
+CRITICAL: Use these insights to guide personalization. Do NOT inject raw content. Responses must feel discovered and personal, not recycled.`;
+          }
+        }
+      } catch (e) {
+        console.error("Context interpreter error:", e);
+      }
+    }
+
     // Combined context block for all actions
-    const fullContext = `${profileContext}\n${checkinContext}\n${battleContext}\n${personalKBContext}\n${voiceToneContext}`;
+    const fullContext = `${profileContext}\n${checkinContext}\n${battleContext}\n${personalKBContext}\n${voiceToneContext}\n${interpretedContext}`;
 
     if (action === "victory-response") {
       const { input, battleCategory } = body;

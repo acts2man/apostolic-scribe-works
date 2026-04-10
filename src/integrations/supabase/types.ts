@@ -14,11 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      context_usage_log: {
+        Row: {
+          context_summary: string | null
+          created_at: string
+          generation_type: string
+          id: string
+          influence_weight: string | null
+          section_used_in: string | null
+          source_id: string | null
+          source_table: string
+          user_id: string
+          user_reaction: string | null
+        }
+        Insert: {
+          context_summary?: string | null
+          created_at?: string
+          generation_type: string
+          id?: string
+          influence_weight?: string | null
+          section_used_in?: string | null
+          source_id?: string | null
+          source_table: string
+          user_id: string
+          user_reaction?: string | null
+        }
+        Update: {
+          context_summary?: string | null
+          created_at?: string
+          generation_type?: string
+          id?: string
+          influence_weight?: string | null
+          section_used_in?: string | null
+          source_id?: string | null
+          source_table?: string
+          user_id?: string
+          user_reaction?: string | null
+        }
+        Relationships: []
+      }
       knowledge_base_entries: {
         Row: {
           content: string | null
           created_at: string
           date_preached: string | null
+          embedding: string | null
           id: string
           scripture_refs: string[] | null
           tags: string[] | null
@@ -31,6 +71,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           date_preached?: string | null
+          embedding?: string | null
           id?: string
           scripture_refs?: string[] | null
           tags?: string[] | null
@@ -43,6 +84,7 @@ export type Database = {
           content?: string | null
           created_at?: string
           date_preached?: string | null
+          embedding?: string | null
           id?: string
           scripture_refs?: string[] | null
           tags?: string[] | null
@@ -361,6 +403,7 @@ export type Database = {
         Row: {
           battle_category: string | null
           created_at: string
+          embedding: string | null
           emotion_tags: string[]
           feeling: string | null
           freeform_text: string
@@ -375,6 +418,7 @@ export type Database = {
         Insert: {
           battle_category?: string | null
           created_at?: string
+          embedding?: string | null
           emotion_tags?: string[]
           feeling?: string | null
           freeform_text?: string
@@ -389,6 +433,7 @@ export type Database = {
         Update: {
           battle_category?: string | null
           created_at?: string
+          embedding?: string | null
           emotion_tags?: string[]
           feeling?: string | null
           freeform_text?: string
@@ -443,6 +488,7 @@ export type Database = {
           category: string
           content: string
           created_at: string
+          embedding: string | null
           id: string
           tags: string[]
           title: string
@@ -453,6 +499,7 @@ export type Database = {
           category?: string
           content?: string
           created_at?: string
+          embedding?: string | null
           id?: string
           tags?: string[]
           title: string
@@ -463,6 +510,7 @@ export type Database = {
           category?: string
           content?: string
           created_at?: string
+          embedding?: string | null
           id?: string
           tags?: string[]
           title?: string
@@ -804,7 +852,58 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      match_knowledge_base: {
+        Args: {
+          match_count?: number
+          match_threshold?: number
+          p_user_id?: string
+          query_embedding: string
+        }
+        Returns: {
+          content: string
+          id: string
+          scripture_refs: string[]
+          similarity: number
+          tags: string[]
+          title: string
+          tone: string
+        }[]
+      }
+      match_victory_checkins: {
+        Args: {
+          match_count?: number
+          match_threshold?: number
+          p_user_id?: string
+          query_embedding: string
+        }
+        Returns: {
+          battle_category: string
+          created_at: string
+          emotion_tags: string[]
+          feeling: string
+          freeform_text: string
+          id: string
+          self_reported_victory: boolean
+          similarity: number
+          trigger_tags: string[]
+        }[]
+      }
+      match_victory_knowledge_base: {
+        Args: {
+          match_count?: number
+          match_threshold?: number
+          p_user_id?: string
+          query_embedding: string
+        }
+        Returns: {
+          category: string
+          content: string
+          id: string
+          similarity: number
+          tags: string[]
+          title: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
