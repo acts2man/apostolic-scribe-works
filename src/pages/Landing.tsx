@@ -96,7 +96,7 @@ function ReframeSection() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
           <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[4/5]" loading="lazy" width={640} height={800} />
           <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
-            Welcome to <span className="text-accent">Apostolic Ministry Hub</span>
+            Welcome to <span className="text-accent">KingdomOS</span>
           </h2>
           <div className="space-y-5 text-charcoal-black/80 leading-relaxed mt-6">
             <p>For generations, ministers have used tools to study and prepare — concordances, lexicons, commentaries, and digital Bible software. This platform is simply the next step in that progression.</p>

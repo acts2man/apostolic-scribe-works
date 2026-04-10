@@ -47,7 +47,7 @@ export default function About() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
-              About <span className="text-accent">Apostolic Ministry Hub</span>
+              About <span className="text-accent">KingdomOS</span>
             </h1>
             <p className="text-lg text-warm-white/50 max-w-2xl mx-auto">
               A ministry operating system built to support your calling — not replace it.
@@ -149,7 +149,7 @@ function MissionSection() {
             height={800}
           />
           <SectionHeading>Built to Strengthen the Work of <span className="text-accent">the Kingdom</span></SectionHeading>
-          <p className="text-base text-charcoal-black/80 mb-6">Apostolic Ministry Hub exists to help ministers and believers:</p>
+          <p className="text-base text-charcoal-black/80 mb-6">KingdomOS exists to help ministers and believers:</p>
           <BulletList items={["Study the Word more deeply", "Prepare messages with clarity and structure", "Grow stronger in their walk with God"]} />
           <div className="mt-8 space-y-4 text-charcoal-black/70 leading-relaxed">
             <p>This platform was not created to replace the calling, the burden, or the leading of the Spirit.</p>

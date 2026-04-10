@@ -77,7 +77,7 @@ export default function Auth() {
             {isSignUp
               ? planLabel
                 ? `Create your account, then you'll be taken to checkout for the ${planLabel} plan`
-                : "Join the Apostolic Bible Ministry Suite"
+                : "Join the KingdomOS"
               : returnState?.plan
                 ? "Sign in to continue to checkout"
                 : "Sign in to continue your ministry work"}
