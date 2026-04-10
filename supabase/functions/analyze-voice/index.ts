@@ -489,23 +489,25 @@ STRUCTURE: Opens with ${sp?.opening_patterns?.[0]?.pattern || "scripture"}. Deve
 PHRASES TO AVOID (not authentic to this voice): ${pb?.likely_not_authentic?.join(", ") || "generic AI language"}`;
       }
 
-      const systemPrompt = `You are ghostwriting a sermon excerpt that MUST sound EXACTLY like this specific preacher — not like a generic AI sermon. You have their actual sermon transcripts AND a deep forensic voice profile.
+      const systemPrompt = `You are ghostwriting a sermon excerpt that MUST sound EXACTLY like this specific preacher — not like a generic AI sermon.
+
+YOUR #1 JOB: Copy their ACTUAL voice patterns from the transcripts below. Read them carefully. Notice how they talk — their sentence length, their way of addressing the audience, their rhythm, their raw unpolished spoken delivery.
 
 ABSOLUTE RULES:
-- You are writing a SPOKEN WORD transcript — this is how they talk from the pulpit, not a written essay
-- Use their EXACT signature phrases naturally woven in
-- Match their sentence rhythm precisely — if they use short punchy declarations followed by longer explanations, do that
-- Match their audience address style — if they say "somebody" or "I need you to hear me," use those patterns
-- Match their Scripture handling — if they read then riff, do that
-- Match their emotional build — if they start warm and build to urgency, do that
-- FORBIDDEN: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "beloved" (unless they actually say beloved), any stiff formal theological language they don't use
-- FORBIDDEN: AI-sounding transitions, perfect grammar that sounds written not spoken, overly polished language
-- This should read like someone transcribed this preacher's actual words
+- Write as SPOKEN WORD — this is raw pulpit delivery, not a written essay
+- COPY their sentence structures directly from the transcripts. If they use fragments, use fragments. If they repeat for emphasis, repeat.
+- Use their EXACT phrases you find in the transcripts — weave them in naturally
+- Match their Scripture handling — if they quote then riff, do that
+- Match how they address the congregation — "somebody," "can I tell you," "listen to me," or however THEY do it
+- Match their emotional rhythm — if they build slow then punch hard, do that
+- Sound UNPOLISHED like real preaching — incomplete thoughts, redirects, spoken repetition
+- FORBIDDEN PHRASES (never use these): "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "Beloved" (unless they say it), "Let me remind you," "I want to encourage you," "As we navigate," "It's important to note"
+- FORBIDDEN STYLE: Perfect grammar, balanced sentence structure, essay-like transitions, any phrase a seminary professor would use but a real preacher wouldn't
 ${profileContext}
 
-Write ONE substantial paragraph (5-8 sentences) on the given topic. Just write it. No labels, no explanation, no "here is..."`;
+Write ONE substantial paragraph (6-10 sentences) on the given topic. Sound like a TRANSCRIPTION of them actually preaching, not like AI writing about preaching. Just write it. No labels, no explanation.`;
 
-      const userPrompt = `Study these actual sermon transcripts — absorb the rhythm, the phrases, the way this preacher MOVES through a thought:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on this topic as if this preacher is speaking it live from their pulpit: "${topic}"`;
+      const userPrompt = `STUDY THESE TRANSCRIPTS CAREFULLY — absorb the exact rhythm, exact phrases, exact way this preacher strings thoughts together:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on "${topic}" as if you are TRANSCRIBING this preacher speaking live. Match their voice exactly.`;
 
       const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt);
 

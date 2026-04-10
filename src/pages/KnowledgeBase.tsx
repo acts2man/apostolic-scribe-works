@@ -32,6 +32,7 @@ export default function KnowledgeBase() {
   const [datePreached, setDatePreached] = useState("");
   const [uploadType, setUploadType] = useState<"sermon" | "content">("sermon");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAnalyzingTone, setIsAnalyzingTone] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Search / filter
