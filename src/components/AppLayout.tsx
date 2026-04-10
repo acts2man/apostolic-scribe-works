@@ -29,7 +29,7 @@ export default function AppLayout() {
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
-  const planColor = plan === "free" ? "bg-muted text-muted-foreground" : "bg-accent/15 text-accent";
+  
 
   return (
     <SidebarProvider>
