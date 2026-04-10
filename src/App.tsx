@@ -33,6 +33,10 @@ import IdentityBuilder from "./pages/IdentityBuilder";
 import BreakthroughTimeline from "./pages/BreakthroughTimeline";
 import VictoryKnowledgeBase from "./pages/VictoryKnowledgeBase";
 import About from "./pages/About";
+import FeaturesPage from "./pages/FeaturesPage";
+import ForMinisters from "./pages/ForMinisters";
+import ForBelievers from "./pages/ForBelievers";
+import VictoryAssistantPage from "./pages/VictoryAssistantPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +51,10 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<About />} />
+            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/for-ministers" element={<ForMinisters />} />
+            <Route path="/for-believers" element={<ForBelievers />} />
+            <Route path="/victory-assistant" element={<VictoryAssistantPage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/pricing" element={<Pricing />} />
