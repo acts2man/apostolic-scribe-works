@@ -1,0 +1,266 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+function getSupabase(authHeader: string) {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_ANON_KEY")!,
+    { global: { headers: { authorization: authHeader } } }
+  );
+}
+
+async function callAI(apiKey: string, system: string, user: string, model = "google/gemini-2.5-flash"): Promise<string> {
+  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+  });
+  if (!res.ok) throw new Error(`AI error ${res.status}`);
+  const data = await res.json();
+  let text = data.choices?.[0]?.message?.content || "";
+  text = text.trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  return text;
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const body = await req.json();
+    const { action } = body;
+    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const authHeader = req.headers.get("authorization") || "";
+    const supabase = getSupabase(authHeader);
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Unauthorized");
+
+    // ═══════ SCORECARD: Detailed section-level evaluation ═══════
+    if (action === "scorecard") {
+      const { sermon_content, sermon_id } = body;
+      if (!sermon_content) throw new Error("sermon_content required");
+
+      // Load voice profile
+      const { data: vp } = await supabase.from("voice_profiles").select("*").maybeSingle();
+      const cc = (vp?.category_confidence || {}) as Record<string, string>;
+
+      const system = `You are a preaching voice evaluation expert. Score this sermon against the preacher's voice profile.
+
+${vp ? `Voice profile: ${vp.confidence_stage}, ${vp.overall_confidence}% confidence, ${vp.total_uploads_analyzed} sermons analyzed.
+Tone: ${JSON.stringify(vp.tone_profile || {})}
+Cadence: ${JSON.stringify(vp.cadence_profile || {})}
+Structure: ${JSON.stringify(vp.structural_profile || {})}
+Phrases: ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 8) || [])}
+Altar: ${JSON.stringify(vp.altar_call_profile || {})}` : "No voice profile available — evaluate against general spoken preaching standards."}
+
+Return ONLY valid JSON:
+{
+  "overall": {
+    "structure_match": <0-100>,
+    "tone_match": <0-100>,
+    "cadence_match": <0-100>,
+    "phrase_authenticity": <0-100>,
+    "theology_match": <0-100>,
+    "application_match": <0-100>,
+    "altar_match": <0-100>,
+    "spoken_naturalness": <0-100>,
+    "non_native_risk": <0-100>,
+    "overall_authenticity": <0-100>
+  },
+  "sections": {
+    "opening": {"score": <0-100>, "notes": "..."},
+    "context": {"score": <0-100>, "notes": "..."},
+    "tension": {"score": <0-100>, "notes": "..."},
+    "revelation": {"score": <0-100>, "notes": "..."},
+    "anchor": {"score": <0-100>, "notes": "..."},
+    "application": {"score": <0-100>, "notes": "..."},
+    "build": {"score": <0-100>, "notes": "..."},
+    "altar": {"score": <0-100>, "notes": "..."}
+  },
+  "non_native_phrases": ["phrases that don't match this voice"],
+  "spoken_issues": ["lines that sound written not spoken"],
+  "strengths": ["what's working well"],
+  "weaknesses": ["what needs improvement"],
+  "human_review_answers": {
+    "sounds_like_me": <true|false>,
+    "would_say_aloud": <true|false>,
+    "started_too_intense": <true|false>,
+    "moved_too_fast": <true|false>,
+    "unfolded_naturally": <true|false>,
+    "connected_before_pressed": <true|false>,
+    "too_polished": <true|false>,
+    "too_generic": <true|false>,
+    "altar_preserved_voice": <true|false>,
+    "least_authentic_section": "section name"
+  }
+}`;
+
+      const raw = await callAI(apiKey, system, `Evaluate this sermon:\n${JSON.stringify(sermon_content).slice(0, 12000)}`);
+      let result;
+      try { result = JSON.parse(raw); } catch { throw new Error("Evaluation failed — please retry"); }
+
+      // Build confidence warnings
+      const warnings: string[] = [];
+      for (const [cat, level] of Object.entries(cc)) {
+        if (level === "insufficient_evidence" || level === "uncertain") {
+          warnings.push(`${cat.replace(/_/g, " ")} confidence is ${(level as string).replace(/_/g, " ")} — scores may be unreliable`);
+        }
+      }
+
+      // Save evaluation
+      await supabase.from("voice_evaluations").insert({
+        user_id: user.id,
+        sermon_id: sermon_id || null,
+        evaluation_type: "scorecard",
+        overall_scores: result.overall,
+        section_scores: result.sections,
+        non_native_phrases: result.non_native_phrases || [],
+        confidence_warnings: warnings,
+        traits_used: result.strengths || [],
+        traits_missing: result.weaknesses || [],
+        metadata: {
+          human_review: result.human_review_answers,
+          spoken_issues: result.spoken_issues,
+        },
+      });
+
+      return new Response(JSON.stringify({ ...result, confidence_warnings: warnings }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════ BENCHMARK: Compare against real uploaded sermons ═══════
+    if (action === "benchmark") {
+      const { sermon_content } = body;
+      if (!sermon_content) throw new Error("sermon_content required");
+
+      const { data: kbEntries } = await supabase.from("knowledge_base_entries")
+        .select("title, content, tone, scripture_refs")
+        .order("created_at", { ascending: false }).limit(5);
+
+      if (!kbEntries?.length) {
+        return new Response(JSON.stringify({ error: "No uploaded sermons to benchmark against. Upload sermon transcripts first." }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const realSermons = kbEntries.map(e => `"${e.title}": ${(e.content || "").slice(0, 2000)}`).join("\n---\n");
+
+      const system = `You compare a GENERATED sermon against REAL uploaded sermons from the same preacher. Do not check for content overlap — check for STYLE similarity.
+
+Return ONLY valid JSON:
+{
+  "opening_similarity": <0-100>,
+  "structure_similarity": <0-100>,
+  "development_similarity": <0-100>,
+  "emotional_movement_similarity": <0-100>,
+  "tone_similarity": <0-100>,
+  "cadence_similarity": <0-100>,
+  "altar_similarity": <0-100>,
+  "phrase_similarity": <0-100>,
+  "overall_similarity": <0-100>,
+  "what_matches": ["..."],
+  "what_differs": ["..."],
+  "improvement_suggestions": ["..."]
+}`;
+
+      const raw = await callAI(apiKey, system,
+        `GENERATED SERMON:\n${JSON.stringify(sermon_content).slice(0, 6000)}\n\nREAL SERMONS:\n${realSermons}`);
+      let result;
+      try { result = JSON.parse(raw); } catch { throw new Error("Benchmark failed — retry"); }
+
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════ COMPARE: A/B comparison of two versions ═══════
+    if (action === "compare") {
+      const { version_a, version_b } = body;
+      if (!version_a || !version_b) throw new Error("Both version_a and version_b required");
+
+      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, cadence_profile, phrasebook").maybeSingle();
+
+      const system = `You compare two sermon versions to determine which better matches a preacher's voice.
+${vp ? `Preacher tone: ${JSON.stringify(vp.tone_profile)}\nCadence: ${JSON.stringify(vp.cadence_profile)}\nPhrases: ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 5) || [])}` : ""}
+
+Return ONLY valid JSON:
+{
+  "preferred": "A" or "B",
+  "a_score": <0-100>,
+  "b_score": <0-100>,
+  "comparison": {
+    "tone": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "cadence": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "spoken_quality": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "phrase_authenticity": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "pacing": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "altar": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."}
+  },
+  "why_preferred": "...",
+  "what_a_did_better": ["..."],
+  "what_b_did_better": ["..."]
+}`;
+
+      const raw = await callAI(apiKey, system,
+        `VERSION A:\n${JSON.stringify(version_a).slice(0, 5000)}\n\nVERSION B:\n${JSON.stringify(version_b).slice(0, 5000)}`);
+      let result;
+      try { result = JSON.parse(raw); } catch { throw new Error("Comparison failed — retry"); }
+
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════ TRENDS: Improvement over time ═══════
+    if (action === "trends") {
+      const { data: evals } = await supabase.from("voice_evaluations")
+        .select("overall_scores, section_scores, non_native_phrases, created_at, evaluation_type")
+        .eq("evaluation_type", "scorecard")
+        .order("created_at", { ascending: true })
+        .limit(50);
+
+      if (!evals?.length) {
+        return new Response(JSON.stringify({ datapoints: [], summary: "No evaluations yet. Generate and evaluate sermons to start tracking improvement." }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const datapoints = evals.map((ev: any) => ({
+        date: ev.created_at,
+        overall: ev.overall_scores?.overall_authenticity || 0,
+        tone: ev.overall_scores?.tone_match || 0,
+        cadence: ev.overall_scores?.cadence_match || 0,
+        spoken: ev.overall_scores?.spoken_naturalness || 0,
+        non_native_count: ev.non_native_phrases?.length || 0,
+        structure: ev.overall_scores?.structure_match || 0,
+        altar: ev.overall_scores?.altar_match || 0,
+        phrase: ev.overall_scores?.phrase_authenticity || 0,
+      }));
+
+      const latest = datapoints[datapoints.length - 1];
+      const earliest = datapoints[0];
+      const delta = (key: string) => ((latest as any)[key] || 0) - ((earliest as any)[key] || 0);
+
+      const summary = datapoints.length < 2
+        ? "Only one evaluation so far. Generate more sermons and evaluate them to see trends."
+        : `Over ${datapoints.length} evaluations: authenticity ${delta("overall") >= 0 ? "+" : ""}${delta("overall")}%, tone ${delta("tone") >= 0 ? "+" : ""}${delta("tone")}%, spoken quality ${delta("spoken") >= 0 ? "+" : ""}${delta("spoken")}%, non-native phrases ${delta("non_native_count") <= 0 ? "decreased" : "increased"}.`;
+
+      return new Response(JSON.stringify({ datapoints, summary }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    throw new Error("Invalid action");
+  } catch (e) {
+    console.error("voice-evaluate error:", e);
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
