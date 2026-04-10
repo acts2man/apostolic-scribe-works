@@ -495,6 +495,36 @@ export default function KnowledgeBase() {
                   </div>
                 </div>
 
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Message Context</label>
+                    <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Sunday morning, revival, youth, etc." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sunday-morning">Sunday Morning</SelectItem>
+                        <SelectItem value="sunday-night">Sunday Night</SelectItem>
+                        <SelectItem value="revival">Revival</SelectItem>
+                        <SelectItem value="youth">Youth</SelectItem>
+                        <SelectItem value="conference">Conference</SelectItem>
+                        <SelectItem value="teaching">Teaching</SelectItem>
+                        <SelectItem value="chapel">Chapel</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Format</label>
+                    <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Manuscript, transcript, outline, etc." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="manuscript">Full Manuscript</SelectItem>
+                        <SelectItem value="transcript">Live Transcript</SelectItem>
+                        <SelectItem value="outline">Outline / Notes</SelectItem>
+                        <SelectItem value="partial">Partial / Excerpt</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
                 <div>
                   <label className="text-sm font-medium text-foreground mb-1.5 block">Topic Tags</label>
                   <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
