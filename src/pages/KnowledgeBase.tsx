@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Brain, Upload, FileText, Mic2, Search, Calendar,
   BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
@@ -21,7 +22,9 @@ import { supabase } from "@/integrations/supabase/client";
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
   const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, previewProvenance, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
-  const [activeTab, setActiveTab] = useState("library");
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") || "library";
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [previewTopic, setPreviewTopic] = useState("");
   const [showProvenance, setShowProvenance] = useState(false);
 
@@ -492,6 +495,36 @@ export default function KnowledgeBase() {
                         {isAnalyzingTone ? "Analyzing…" : "Detect Tone"}
                       </Button>
                     </div>
+                  </div>
+                </div>
+
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Message Context</label>
+                    <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Sunday morning, revival, youth, etc." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="sunday-morning">Sunday Morning</SelectItem>
+                        <SelectItem value="sunday-night">Sunday Night</SelectItem>
+                        <SelectItem value="revival">Revival</SelectItem>
+                        <SelectItem value="youth">Youth</SelectItem>
+                        <SelectItem value="conference">Conference</SelectItem>
+                        <SelectItem value="teaching">Teaching</SelectItem>
+                        <SelectItem value="chapel">Chapel</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium text-foreground mb-1.5 block">Format</label>
+                    <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
+                      <SelectTrigger className="h-11"><SelectValue placeholder="Manuscript, transcript, outline, etc." /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="manuscript">Full Manuscript</SelectItem>
+                        <SelectItem value="transcript">Live Transcript</SelectItem>
+                        <SelectItem value="outline">Outline / Notes</SelectItem>
+                        <SelectItem value="partial">Partial / Excerpt</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 

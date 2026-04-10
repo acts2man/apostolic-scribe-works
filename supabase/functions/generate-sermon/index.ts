@@ -300,13 +300,28 @@ async function multiPassGenerate(
   params: any,
   voiceData: VoiceData,
 ): Promise<{ sermon: any; voiceMatch: any }> {
-  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
+  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action, strictVoiceMatch, draftMode, sectionTarget } = params;
   const { voiceBlock, kbContext, traitsUsed, profile } = voiceData;
 
-  console.log("PASS 1: Structure Draft...");
+  // Apply strict mode filtering
+  let effectiveVoiceBlock = voiceBlock;
+  if (strictVoiceMatch) {
+    effectiveVoiceBlock += `\n\nSTRICT MODE ACTIVE:
+- Use ONLY verified traits and phrases. Do NOT use emerging or uncertain patterns.
+- Maximum non-native phrase blocking — remove EVERYTHING that isn't confirmed as authentic.
+- Stay extremely close to known structural patterns. No creative departures.
+- If uncertain about any pattern, default to the preacher's most verified behavior.`;
+  }
 
-  // ═══════ PASS 1: Structure Draft ═══════
+  console.log(`PASS 1: Structure Draft (mode: ${draftMode || "outline"}, strict: ${!!strictVoiceMatch})...`);
+  const draftModeInstructions = draftMode === "manuscript"
+    ? "\nGenerate FULL manuscript-length content for each section (4-6 paragraphs each). Make it preachable as-is."
+    : draftMode === "section"
+    ? `\nFocus ONLY on generating the "${sectionTarget}" section. Make it excellent and complete. Other sections can be brief placeholders.`
+    : "";
+
   const pass1System = `You are a sermon structure architect. ${ARCHITECTURE_PROMPT}
+${draftModeInstructions}
 ${kbContext}
 
 Return ONLY valid JSON (no markdown, no explanation):
@@ -365,7 +380,7 @@ Follow the 12-section architecture. Return ONLY valid JSON.`;
 
   const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher.
 
-${voiceBlock}
+${effectiveVoiceBlock}
 
 YOUR JOB: Take the sermon draft below and rewrite EVERY section to:
 

@@ -63,6 +63,12 @@ const emotionalToneOptions = [
 
 const STEP_LABELS = ["Start", "Audience", "Message Type", "Burden", "Emotional Tone", "Generate", "Edit"];
 
+const draftModeOptions = [
+  { value: "outline", label: "Outline", icon: "📋", description: "Structured sermon outline with sections" },
+  { value: "manuscript", label: "Manuscript", icon: "📄", description: "Full written manuscript ready to preach" },
+  { value: "section", label: "Section Only", icon: "✂️", description: "Generate only opening, altar, or specific section" },
+];
+
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -76,6 +82,9 @@ export default function SermonBuilder() {
   const [step, setStep] = useState(0);
   const [showQuickStart, setShowQuickStart] = useState(true);
   const [useVoiceProfileToggle, setUseVoiceProfileToggle] = useState(true);
+  const [strictVoiceMatch, setStrictVoiceMatch] = useState(false);
+  const [draftMode, setDraftMode] = useState<"outline" | "manuscript" | "section">("outline");
+  const [sectionTarget, setSectionTarget] = useState("opening");
   const [topicKeyword, setTopicKeyword] = useState("");
   const { profile: voiceProfileData } = useVoiceProfile();
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
@@ -136,8 +145,7 @@ export default function SermonBuilder() {
   const handleGenerate = async () => {
     if (!canGenerate()) return;
     try {
-      await generateSermon({ topic, scripture, context, audience, tone: messageType, goal: primaryBurden, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined, messageType, primaryBurden, emotionalTone } as any);
-      // Usage tracked via Stripe subscription
+      await generateSermon({ topic, scripture, context, audience, tone: messageType, goal: primaryBurden, useVoice: useVoiceProfileToggle, voiceProfile: useVoiceProfileToggle ? voiceProfileData : undefined, messageType, primaryBurden, emotionalTone, strictVoiceMatch, draftMode, sectionTarget } as any);
     } catch {}
   };
 
@@ -343,18 +351,76 @@ export default function SermonBuilder() {
 
           <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
-          <div className="glass-card p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
-              <span className="text-sm font-medium text-foreground">
-                {useVoiceProfileToggle ? "Using My Voice" : "Generic Mode"}
-              </span>
+          {/* Voice Controls */}
+          <div className="glass-card p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
+                <span className="text-sm font-medium text-foreground">
+                  {useVoiceProfileToggle ? "Using My Voice" : "Generic Mode"}
+                </span>
+              </div>
+              {useVoiceProfileToggle && (
+                <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
+                  <Mic className="h-3 w-3" /> {voiceProfileData ? `${voiceProfileData.overall_confidence}% confidence` : "No profile"}
+                </span>
+              )}
             </div>
+
             {useVoiceProfileToggle && (
-              <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
-                <Mic className="h-3 w-3" /> Using your preaching style{voiceProfileData ? ` · ${voiceProfileData.overall_confidence}% confidence` : ""}
-              </span>
+              <div className="flex items-center gap-3 pt-2 border-t border-border/30">
+                <div className="flex gap-1 bg-muted/30 rounded-lg p-0.5">
+                  <button
+                    onClick={() => setStrictVoiceMatch(false)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${!strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    Flexible
+                  </button>
+                  <button
+                    onClick={() => setStrictVoiceMatch(true)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    Strict Match
+                  </button>
+                </div>
+                <span className="text-[10px] text-muted-foreground">
+                  {strictVoiceMatch ? "Verified traits only — strongest voice fidelity" : "Uses emerging traits — more creative freedom"}
+                </span>
+              </div>
             )}
+
+            {/* Draft Mode */}
+            <div className="flex items-center gap-3 pt-2 border-t border-border/30">
+              <span className="text-xs text-muted-foreground shrink-0">Output:</span>
+              <div className="flex gap-1 bg-muted/30 rounded-lg p-0.5">
+                {draftModeOptions.map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setDraftMode(opt.value as any)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${draftMode === opt.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {opt.icon} {opt.label}
+                  </button>
+                ))}
+              </div>
+              {draftMode === "section" && (
+                <select
+                  value={sectionTarget}
+                  onChange={e => setSectionTarget(e.target.value)}
+                  className="text-xs bg-muted/30 border border-border rounded px-2 py-1.5 text-foreground"
+                >
+                  <option value="opening">Opening</option>
+                  <option value="context">Context / Story</option>
+                  <option value="tension">Tension</option>
+                  <option value="revelation">Revelation</option>
+                  <option value="anchor">Anchor Statement</option>
+                  <option value="application">Application</option>
+                  <option value="build">Prophetic Build</option>
+                  <option value="altar">Altar Call</option>
+                  <option value="transitions">Transitions</option>
+                </select>
+              )}
+            </div>
           </div>
 
           <div className="glass-card p-6 md:p-8 min-h-[340px] relative overflow-hidden">
