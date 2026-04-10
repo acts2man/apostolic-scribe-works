@@ -460,6 +460,24 @@ CRITICAL: If there is NO altar call content visible, set altar_call.confidence_s
         .select("*")
         .maybeSingle();
 
+      // Build provenance metadata — what exactly are we using?
+      const provenance: any = {
+        sermons_referenced: entries.slice(0, 10).map((e: any) => ({
+          title: e.title,
+          tone: e.tone || "unclassified",
+          word_count: e.content?.split(/\s+/).length || 0,
+        })),
+        total_sermons_in_digest: digest.length,
+        total_words_in_digest: wordCount,
+        profile_confidence: storedProfile?.overall_confidence || 0,
+        confidence_stage: storedProfile?.confidence_stage || "no_profile",
+        voice_traits_used: {},
+        phrases_injected: [],
+        tone_settings: {},
+        structural_cues: {},
+        what_was_missing: [],
+      };
+
       let profileContext = "";
       if (storedProfile && storedProfile.overall_confidence > 15) {
         const pb = storedProfile.phrasebook as any;
@@ -468,6 +486,48 @@ CRITICAL: If there is NO altar call content visible, set altar_call.confidence_s
         const sp = storedProfile.structural_profile as any;
         const ci = storedProfile.core_identity as any;
 
+        // Track exactly what we're feeding to the model
+        const verifiedPhrases = pb?.verified_signatures?.slice(0, 8) || [];
+        const emergingPhrases = pb?.emerging_phrases?.slice(0, 5) || [];
+        const audiencePatterns = pb?.audience_address_patterns || [];
+        const avoidPhrases = pb?.likely_not_authentic || [];
+
+        provenance.phrases_injected = [
+          ...verifiedPhrases.map((p: any) => ({ phrase: p.phrase, status: "verified", occurrences: p.occurrences })),
+          ...emergingPhrases.map((p: any) => ({ phrase: p.phrase, status: "emerging", occurrences: p.occurrences || 1 })),
+        ];
+        provenance.tone_settings = {
+          warmth: tp?.warmth,
+          urgency: tp?.urgency,
+          tenderness: tp?.tenderness,
+          directness: tp?.directness,
+          style: tp?.invitational_vs_accusatory,
+          delivery: tp?.conversational_vs_declarative,
+          position: tp?.above_audience_or_among,
+        };
+        provenance.structural_cues = {
+          opening: sp?.opening_patterns?.[0]?.pattern || "unknown",
+          development: sp?.development_style || "unknown",
+          closing: sp?.closing_patterns?.[0]?.pattern || "unknown",
+          architecture: ci?.dominant_architecture || "unknown",
+        };
+        provenance.voice_traits_used = {
+          preaching_mode: ci?.primary_preaching_mode || "unknown",
+          vocabulary_level: ci?.vocabulary_level || "unknown",
+          audience_relationship: ci?.audience_relationship || "unknown",
+          sentence_style: cp?.sentence_length || "unknown",
+          wave_pattern: cp?.wave_pattern || "unknown",
+          buildup_pacing: cp?.buildup_pacing || "unknown",
+        };
+        provenance.audience_address_patterns = audiencePatterns;
+        provenance.phrases_to_avoid = avoidPhrases;
+
+        // What's missing?
+        if (!verifiedPhrases.length) provenance.what_was_missing.push("No verified signature phrases yet — need more uploads with repeated patterns");
+        if (!tp?.warmth) provenance.what_was_missing.push("Tone profile incomplete — upload more diverse content");
+        if (!sp?.opening_patterns?.length) provenance.what_was_missing.push("No opening patterns detected — upload full sermon manuscripts");
+        if ((storedProfile.overall_confidence || 0) < 50) provenance.what_was_missing.push("Overall confidence below 50% — model is still learning your voice, upload more content");
+
         profileContext = `
 
 DEEP VOICE PROFILE (forensically extracted from ${storedProfile.total_uploads_analyzed} sermons, ${storedProfile.total_words_analyzed} words):
@@ -475,9 +535,12 @@ DEEP VOICE PROFILE (forensically extracted from ${storedProfile.total_uploads_an
 CORE IDENTITY: ${ci?.primary_preaching_mode || "unknown"} preacher. Architecture: ${ci?.dominant_architecture || "unknown"}. Speaks ${ci?.audience_relationship || "among"} the audience. Vocabulary: ${ci?.vocabulary_level || "mixed"}.
 
 VERIFIED SIGNATURE PHRASES (use these naturally):
-${pb?.verified_signatures?.map((p: any) => `- "${p.phrase}"`).join("\n") || "None verified yet"}
+${verifiedPhrases.map((p: any) => `- "${p.phrase}"`).join("\n") || "None verified yet"}
 
-AUDIENCE ADDRESS PATTERNS: ${pb?.audience_address_patterns?.join("; ") || "N/A"}
+EMERGING PHRASES (may use if fitting):
+${emergingPhrases.map((p: any) => `- "${p.phrase}"`).join("\n") || "None yet"}
+
+AUDIENCE ADDRESS PATTERNS: ${audiencePatterns.join("; ") || "N/A"}
 
 TONE: Warmth ${tp?.warmth || "?"}/10, Urgency ${tp?.urgency || "?"}/10, Tenderness ${tp?.tenderness || "?"}/10, Directness ${tp?.directness || "?"}/10. Style: ${tp?.invitational_vs_accusatory || "balanced"}, ${tp?.conversational_vs_declarative || "mixed"}.
 
@@ -486,7 +549,9 @@ ${cp?.declarative_moments?.length ? `Punchy moments like: ${cp.declarative_momen
 
 STRUCTURE: Opens with ${sp?.opening_patterns?.[0]?.pattern || "scripture"}. Develops ${sp?.development_style || "progressively"}. Closes with ${sp?.closing_patterns?.[0]?.pattern || "invitation"}.
 
-PHRASES TO AVOID (not authentic to this voice): ${pb?.likely_not_authentic?.join(", ") || "generic AI language"}`;
+PHRASES TO AVOID (not authentic to this voice): ${avoidPhrases.join(", ") || "generic AI language"}`;
+      } else {
+        provenance.what_was_missing.push("No voice profile exists or confidence too low — generating from raw transcripts only");
       }
 
       const systemPrompt = `You are ghostwriting a sermon excerpt that MUST sound EXACTLY like this specific preacher — not like a generic AI sermon.
@@ -511,7 +576,7 @@ Write ONE substantial paragraph (6-10 sentences) on the given topic. Sound like 
 
       const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, "openai/gpt-5");
 
-      return new Response(JSON.stringify({ preview: previewText.trim() }), {
+      return new Response(JSON.stringify({ preview: previewText.trim(), provenance }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
