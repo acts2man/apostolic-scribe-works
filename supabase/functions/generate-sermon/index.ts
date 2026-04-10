@@ -456,6 +456,25 @@ CADENCE & WAVE CALIBRATION:
 - Are there reflective pauses between intensity moments?
 - Is the altar call a natural culmination, not a jarring shift?
 
+═══ ANTI-PHRASE-STACKING (CRITICAL) ═══
+- NEVER stack multiple strong/anchor/signature lines back-to-back without development between them
+- Every powerful line must be introduced, built toward, or followed by reflection/explanation
+- Between high-intensity lines, insert at least ONE of: reflective sentence, question, pause-style line, explanatory sentence, soft connective phrase
+- No more than 1 signature phrase per section unless the voice profile justifies more
+- Each paragraph develops ONE central idea — never jump between unrelated concepts
+- Build before burst: if a strong line appears, confirm the idea was introduced and tension was built first
+
+═══ NATURAL THOUGHT SIMULATION (CRITICAL) ═══
+- Rewrite the sermon as if the preacher is DISCOVERING the thought while speaking, NOT reciting pre-written content
+- Use slower phrasing — let ideas unfold, don't compress them
+- Include internal dialogue: moments where the preacher processes out loud
+- Use reflective pacing: pauses between declarations, not rapid-fire intensity
+- The listener should feel the preacher thinking through the revelation, not reading it off a page
+
+═══ SPOKEN FLOW VALIDATOR ═══
+Before finalizing, check: Does this sound like a person speaking naturally, or a collection of written sermon lines?
+If it sounds like stacked phrases, over-compressed meaning, or unnatural transitions → rewrite those sections.
+
 Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON, no explanation.`;
 
   const pass2User = `Rewrite this sermon draft to match the preacher's voice exactly. Make it sound spoken, not written. Make it move in waves. Remove anything that doesn't sound like them.
