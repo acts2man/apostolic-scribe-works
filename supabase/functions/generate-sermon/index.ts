@@ -268,7 +268,7 @@ LEARNED FROM FEEDBACK (${prefs.length} patterns)
 // MULTI-PASS GENERATION ENGINE
 // ═══════════════════════════════════════════
 
-const ARCHITECTURE_PROMPT = `You generate sermon outlines following this exact 12-section architecture:
+const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12-section architecture:
 
 1. SCRIPTURE TEXT — Main text, read with weight. Scripture sets the atmosphere.
 2. TITLE — Short, direct, weighty, memorable. Identity/pursuit/revelation-driven.
@@ -283,7 +283,31 @@ const ARCHITECTURE_PROMPT = `You generate sermon outlines following this exact 1
 11. PROPHETIC BUILD — Increase urgency with repeated key truth. Build intensity in waves. Keep tenderness.
 12. ALTAR CALL — Invitational, not condemnation. Revisit burden, speak to heart, invite response.
 
-MOVEMENT AWARENESS — Critical Rules:
+═══ CRITICAL: SPOKEN DELIVERY FORMAT ═══
+
+This is the MOST IMPORTANT rule. Every section must be written like a LIVE SPOKEN TRANSCRIPT — NOT dense prose paragraphs.
+
+FORMAT RULES:
+- Use SHORT LINES. One thought per line. Let ideas breathe.
+- Use line breaks (\\n) between thoughts — not semicolons or commas connecting 5 ideas in one sentence.
+- Use ellipsis (…) for natural pauses where the preacher would pause.
+- Use "\\n\\n" between thought groups (3-5 lines per group).
+- NEVER write a sentence with 3+ ideas joined by commas, semicolons, or dashes. That is ESSAY writing, not preaching.
+- NEVER compress multiple declarations into one run-on sentence.
+
+❌ WRONG (dense prose — NEVER do this):
+"Prayer is not a church accessory, it's the lifeline of a believer, it's where heaven meets your Monday and breaks the back of what's been trying to break you."
+
+✅ RIGHT (spoken rhythm — ALWAYS do this):
+"There's something about prayer…\\n\\nthat if we're not careful…\\nwe can reduce it down to something small.\\n\\nSomething routine.\\nSomething we check off.\\nSomething we do when things go wrong.\\n\\nBut prayer was never meant to be an accessory to your walk with God.\\n\\nIt's not something you add on…\\n\\nIt's where everything starts."
+
+❌ WRONG (stacked declarations):
+"Prayer is the engine; prayer creates rhythm; the Word creates clarity; obedience locks it in."
+
+✅ RIGHT (one idea developed):
+"Because if you really think about it…\\n\\nprayer is the only place\\nwhere what's happening in your life\\nactually meets what's happening in heaven.\\n\\nAnd a lot of times…\\nwe're trying to fix things out here…\\n\\nwithout ever going there first."
+
+═══ MOVEMENT AWARENESS — Critical Rules ═══
 - Do NOT start too strong. Begin calm, earn intensity.
 - Build CONTEXT before REVELATION. People need to understand the world before they see the meaning.
 - Build TENSION before SOLVING. Don't reveal too early.
@@ -296,33 +320,33 @@ MOVEMENT AWARENESS — Critical Rules:
 ═══ SEQUENCING INTELLIGENCE RULES ═══
 
 RULE 1 — NO PHRASE STACKING:
-Do NOT allow multiple strong/signature/anchor-type statements to appear back-to-back.
-Every powerful line MUST be: introduced, built toward, OR followed by explanation/reflection.
-If two strong phrases would appear within a short span, insert reflection, explanation, tension, or narrative development between them.
-The output should NEVER read like: phrase → phrase → phrase → phrase.
-It MUST read like: thought → development → tension → reveal → weight → move forward.
+NEVER place multiple strong/signature/anchor-type statements back-to-back.
+Every powerful line must be introduced, built toward, or followed by reflection.
+The output MUST flow like: thought → development → tension → reveal → weight → move forward.
+NEVER: phrase → phrase → phrase → phrase.
 
 RULE 2 — ONE THOUGHT AT A TIME:
-Each paragraph develops ONE central idea. Never jump between unrelated concepts.
-Never introduce multiple sermon directions at once.
-If a paragraph contains more than one major idea → split and restructure it.
+Each thought group (3-5 lines) develops ONE central idea.
+Never jump between unrelated concepts. Never introduce multiple sermon directions at once.
 
 RULE 3 — REVELATION TIMING:
-Do NOT allow strong declarative lines early in the message unless the voice profile explicitly supports it.
+Strong declarative lines come LATE, not early.
 Enforce: connection before declaration, tension before revelation, buildup before clarity.
-Anchor statements MUST be delayed until: context is established, emotional connection is present, tension has been introduced.
+Anchor statements MUST be delayed until context is established and tension has been introduced.
 
 RULE 4 — CADENCE GAP:
-Between high-intensity lines, require at least ONE of: a reflective sentence, an explanatory sentence, a question, a pause-style line, or a soft connective phrase.
-This creates breathing room and prevents stacking intensity.
+Between high-intensity lines, require breathing room: a reflective line, a question, a pause, a soft connector.
 
 RULE 5 — BUILD BEFORE BURST:
-Before any strong line appears, confirm: Has the idea been introduced? Has tension been built? Has context been given?
-If not → delay the line. Move it later or add buildup before it.
+Before any strong line: Has the idea been introduced? Has tension been built? Has context been given?
+If not → delay the line.
 
 RULE 6 — LIMIT SIGNATURE PHRASE USAGE:
-No more than 1 major signature phrase per section (unless justified by voice profile evidence).
-Signature phrases MUST appear at meaningful points, NOT be reused mechanically.
+Max 1 major signature phrase per section. They must appear at meaningful moments, not mechanically.
+
+RULE 7 — NATURAL THOUGHT DISCOVERY:
+Write as if the preacher is discovering the thought while speaking — NOT reciting pre-written content.
+Use slower phrasing, internal dialogue, reflective pacing.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
