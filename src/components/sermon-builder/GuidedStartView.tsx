@@ -78,7 +78,7 @@ export default function GuidedStartView({
   };
 
   return (
-    <div className="space-y-0 animate-fade-in -mx-4 md:-mx-6 lg:-mx-8">
+    <div className="space-y-0 animate-fade-in -mx-4 md:-mx-6 lg:-mx-8 -mt-6">
       {/* ─── HERO PROMPT SCENE — full width ─── */}
       <HeroPromptScene
         headline={
@@ -112,22 +112,22 @@ export default function GuidedStartView({
                 className={cn(
                   "group relative flex flex-col items-center gap-4 p-7 rounded-2xl border-2 transition-all duration-300",
                   activeEntry === card.key
-                    ? "bg-accent/10 border-accent/50 shadow-[0_0_24px_hsl(43_56%_52%/0.15)]"
-                    : "bg-card/80 border-accent/15 hover:border-accent/40 hover:bg-accent/5 hover:shadow-[0_8px_32px_hsl(43_56%_52%/0.1)] hover:-translate-y-1"
+                    ? "bg-accent/20 border-accent shadow-[0_0_30px_hsl(43_56%_52%/0.25),0_0_60px_hsl(43_56%_52%/0.1)]"
+                    : "bg-accent/[0.08] border-[#1a1a1a] hover:bg-accent/15 hover:border-accent/60 hover:shadow-[0_8px_40px_hsl(43_56%_52%/0.15)] hover:-translate-y-1.5"
                 )}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <div className={cn(
                   "h-12 w-12 rounded-xl flex items-center justify-center transition-all duration-300",
                   activeEntry === card.key
-                    ? "bg-accent/20 text-accent"
-                    : "bg-accent/8 text-accent/60 group-hover:bg-accent/15 group-hover:text-accent"
+                    ? "bg-accent/30 text-accent"
+                    : "bg-accent/10 text-accent/70 group-hover:bg-accent/20 group-hover:text-accent"
                 )}>
                   <card.icon className="h-5 w-5" />
                 </div>
                 <span className={cn(
                   "text-sm font-semibold tracking-tight transition-colors duration-200",
-                  activeEntry === card.key ? "text-accent" : "text-foreground/80 group-hover:text-foreground"
+                  activeEntry === card.key ? "text-accent" : "text-white/70 group-hover:text-white"
                 )}>
                   {card.label}
                 </span>
