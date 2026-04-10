@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Mic, BookOpen, Lightbulb, Heart, MessageSquare, ScrollText } from "lucide-react";
+import { BookOpen, Lightbulb, Heart, MessageSquare, ScrollText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import AudioRecorder from "@/components/audio/AudioRecorder";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 
 interface Props {
   topic: string;
@@ -43,6 +43,7 @@ export default function GuidedStartView({
   onProceed, onQuickGenerate, onTranscriptReady, onLoadPrevious,
 }: Props) {
   const [activeEntry, setActiveEntry] = useState<string | null>(null);
+  const [spokenIdea, setSpokenIdea] = useState("");
 
   const handleCardClick = (key: string) => {
     if (key === "previous") {
@@ -177,22 +178,16 @@ export default function GuidedStartView({
         </div>
       )}
 
-      {/* ─── SPEAK SECTION ─── */}
-      <div className="max-w-lg mx-auto">
-        <div className="rounded-2xl border border-border/20 bg-card/80 p-8 text-center space-y-4">
-          <div className="h-12 w-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto">
-            <Mic className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-base font-semibold text-foreground">Speak your message idea</h3>
-            <p className="text-sm text-muted-foreground">Record your thoughts and let the system shape them.</p>
-          </div>
-          <AudioRecorder
-            onTurnIntoSermon={onQuickGenerate}
-            onTranscriptReady={onTranscriptReady}
-            compact
-          />
-        </div>
+      {/* ─── SPEAK / TYPE SECTION ─── */}
+      <div className="max-w-xl mx-auto text-center space-y-3">
+        <h3 className="text-base font-semibold text-foreground">Or describe your message idea</h3>
+        <p className="text-sm text-muted-foreground">Type what's on your heart and let the system shape it into a sermon.</p>
+        <PremiumPromptInput
+          value={spokenIdea}
+          onChange={setSpokenIdea}
+          onSubmit={() => { if (spokenIdea.trim()) onQuickGenerate(spokenIdea.trim()); }}
+          placeholder="Describe your message idea..."
+        />
       </div>
     </div>
   );

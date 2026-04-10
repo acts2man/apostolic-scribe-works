@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
-  Mic2, RefreshCw, Send, ChevronDown, BarChart3,
+  RefreshCw, ChevronDown, BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { Progress } from "@/components/ui/progress";
 import {
   Accordion,
@@ -321,33 +321,20 @@ export default function VoiceProfileTab({
       {/* ─── 4. PREVIEW MY VOICE ─── */}
       <section className="rounded-2xl bg-card/50 border border-border/40 p-8 space-y-5">
         <div className="text-center space-y-1">
-          <Mic2 className="h-6 w-6 text-accent mx-auto" />
           <h3 className="text-lg font-semibold text-foreground">Preview My Voice</h3>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
             Enter a topic and hear how a paragraph sounds in your preaching voice.
           </p>
         </div>
 
-        <div className="flex gap-2 max-w-xl mx-auto">
-          <Input
-            value={previewTopic}
-            onChange={e => setPreviewTopic(e.target.value)}
-            placeholder="e.g., The power of prayer, Walking by faith…"
-            className="h-12 flex-1 rounded-xl"
-            onKeyDown={e => e.key === "Enter" && onPreview()}
-          />
-          <Button
-            onClick={onPreview}
-            disabled={isPreviewing || !previewTopic.trim() || entries.length < 1}
-            className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-12 rounded-xl px-6"
-          >
-            {isPreviewing ? (
-              <RefreshCw className="h-4 w-4 animate-spin" />
-            ) : (
-              <><Send className="h-4 w-4" /> Preview</>
-            )}
-          </Button>
-        </div>
+        <PremiumPromptInput
+          value={previewTopic}
+          onChange={setPreviewTopic}
+          onSubmit={onPreview}
+          isLoading={isPreviewing}
+          disabled={entries.length < 1}
+          placeholder="e.g., The power of prayer, Walking by faith…"
+        />
 
         {previewText && (
           <div className="max-w-xl mx-auto space-y-3">
