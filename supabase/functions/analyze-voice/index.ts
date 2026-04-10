@@ -509,7 +509,7 @@ Write ONE substantial paragraph (6-10 sentences) on the given topic. Sound like 
 
       const userPrompt = `STUDY THESE TRANSCRIPTS CAREFULLY — absorb the exact rhythm, exact phrases, exact way this preacher strings thoughts together:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on "${topic}" as if you are TRANSCRIBING this preacher speaking live. Match their voice exactly.`;
 
-      const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt);
+      const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, "openai/gpt-5");
 
       return new Response(JSON.stringify({ preview: previewText.trim() }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
