@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { triggerEmbedding } from "@/hooks/useEmbeddings";
 
 export interface KBEntry {
   id: string;
@@ -56,6 +57,9 @@ export function useKnowledgeBase() {
         .select()
         .single();
       if (error) throw error;
+      // Trigger embedding generation in background
+      const text = `${params.title}\n\n${params.content || ""}`;
+      triggerEmbedding("knowledge_base_entries", data.id, text);
       return data;
     },
     onSuccess: () => {
@@ -83,6 +87,11 @@ export function useKnowledgeBase() {
         .select()
         .single();
       if (error) throw error;
+      // Re-embed on update
+      if (params.title || params.content) {
+        const text = `${params.title || data.title}\n\n${params.content || data.content || ""}`;
+        triggerEmbedding("knowledge_base_entries", data.id, text);
+      }
       return data;
     },
     onSuccess: () => {
