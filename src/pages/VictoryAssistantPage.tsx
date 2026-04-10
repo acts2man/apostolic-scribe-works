@@ -1,11 +1,11 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import { ArrowRight, CheckCircle, X as XIcon } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import imgVictoryWorship from "@/assets/img-victory-worship.jpg";
-import imgPrayer from "@/assets/img-prayer.jpg";
+import WarriorVisual from "@/components/victory/WarriorVisual";
+import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 function useSection() {
   const ref = useRef(null);
