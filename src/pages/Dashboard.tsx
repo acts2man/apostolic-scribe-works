@@ -54,7 +54,7 @@ export default function Dashboard() {
   const uploadGuidance = voiceProfile?.upload_guidance || [];
 
   return (
-    <div className="p-6 lg:p-8 max-w-6xl mx-auto space-y-6">
+    <div className="max-w-[1400px] mx-auto space-y-8">
       {/* Welcome */}
       <div className="flex items-center justify-between animate-fade-in">
         <div>

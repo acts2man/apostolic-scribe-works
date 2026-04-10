@@ -32,7 +32,7 @@ export default function VictoryJournal() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-[1200px] mx-auto space-y-8">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => navigate("/victory")}>
