@@ -7,25 +7,17 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// Use Gemini embedding via the Lovable AI Gateway
 async function generateEmbedding(apiKey: string, text: string): Promise<number[]> {
-  // Use the chat completions endpoint with a specific prompt to generate a fixed-size embedding representation
-  // We'll use a tool-calling approach to get structured numeric output
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const response = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash-lite",
-      messages: [
-        {
-          role: "system",
-          content: `You are an embedding generator. Given text, produce a semantic embedding vector of exactly 768 floating point numbers between -1 and 1 that captures the meaning, themes, tone, and theological concepts. Return ONLY a JSON array of 768 numbers. No explanation.`
-        },
-        { role: "user", content: `Generate a 768-dimension embedding vector for this text. Return ONLY the JSON array:\n\n${text.slice(0, 4000)}` }
-      ],
+      model: "text-embedding-3-small",
+      input: text.slice(0, 8000),
+      dimensions: 768,
     }),
   });
 
@@ -38,22 +30,11 @@ async function generateEmbedding(apiKey: string, text: string): Promise<number[]
   }
 
   const result = await response.json();
-  let text_result = result.choices?.[0]?.message?.content || "";
-  text_result = text_result.trim();
-  if (text_result.startsWith("```")) {
-    text_result = text_result.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  const embedding = result.data?.[0]?.embedding;
+  if (!Array.isArray(embedding) || embedding.length !== 768) {
+    throw new Error(`Expected 768 dimensions, got ${Array.isArray(embedding) ? embedding.length : 'non-array'}`);
   }
-
-  try {
-    const embedding = JSON.parse(text_result);
-    if (!Array.isArray(embedding) || embedding.length !== 768) {
-      throw new Error(`Expected 768 dimensions, got ${Array.isArray(embedding) ? embedding.length : 'non-array'}`);
-    }
-    return embedding;
-  } catch (e) {
-    console.error("Failed to parse embedding:", e, text_result.slice(0, 200));
-    throw new Error("Failed to parse embedding response");
-  }
+  return embedding;
 }
 
 serve(async (req) => {
@@ -65,7 +46,7 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
     // Auth check with user's token
@@ -82,7 +63,6 @@ serve(async (req) => {
     const { action, table, record_id, text, batch } = body;
 
     if (action === "embed-single") {
-      // Embed a single record
       if (!table || !record_id || !text) throw new Error("table, record_id, and text required");
 
       const validTables = ["knowledge_base_entries", "victory_knowledge_base", "victory_checkins"];
@@ -107,11 +87,9 @@ serve(async (req) => {
     }
 
     if (action === "embed-batch") {
-      // Embed multiple records from a table
       const validTables = ["knowledge_base_entries", "victory_knowledge_base", "victory_checkins"];
       if (!table || !validTables.includes(table)) throw new Error("Invalid table");
 
-      // Find records without embeddings
       let textField = "content";
       let titleField = "title";
       if (table === "victory_checkins") {
@@ -124,7 +102,7 @@ serve(async (req) => {
         .select("*")
         .eq("user_id", user.id)
         .is("embedding", null)
-        .limit(10); // Process 10 at a time
+        .limit(10);
 
       const { data: records, error: fetchError } = await query;
       if (fetchError) throw new Error("Failed to fetch records");
@@ -157,8 +135,7 @@ serve(async (req) => {
             embedded++;
           }
 
-          // Small delay to avoid rate limits
-          await new Promise(r => setTimeout(r, 500));
+          await new Promise(r => setTimeout(r, 200));
         } catch (e: any) {
           errors.push(`${record.id}: ${e.message}`);
           if (e.message.includes("Rate limited")) {
@@ -173,7 +150,6 @@ serve(async (req) => {
     }
 
     if (action === "get-embedding") {
-      // Generate embedding for a query (used by context interpreter)
       if (!text) throw new Error("text required");
       const embedding = await generateEmbedding(apiKey, text);
       return new Response(JSON.stringify({ embedding }), {
