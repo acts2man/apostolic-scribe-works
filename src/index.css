@@ -153,7 +153,12 @@
 
   /* Smooth page transitions */
   main > * {
-    animation: page-enter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: page-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Global smooth transitions */
+  a, button, input, textarea, select, [role="button"] {
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
@@ -194,8 +199,9 @@
     box-shadow: var(--shadow-card);
   }
   .glass-card-hover {
-    @apply glass-card hover:border-accent/30;
+    @apply glass-card cursor-pointer;
     &:hover {
+      @apply border-accent/30 -translate-y-0.5;
       box-shadow: var(--shadow-elevated);
     }
   }
