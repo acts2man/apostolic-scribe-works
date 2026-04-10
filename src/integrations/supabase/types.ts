@@ -222,6 +222,57 @@ export type Database = {
         }
         Relationships: []
       }
+      spiritual_profiles: {
+        Row: {
+          battle_areas: string[]
+          created_at: string
+          disciplines: string[]
+          growth_areas: string[]
+          id: string
+          identity_themes: string[]
+          pain_points: string[]
+          prayer_focuses: Json
+          recurring_patterns: Json
+          scripture_history: Json
+          strengths: string[]
+          trigger_patterns: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          battle_areas?: string[]
+          created_at?: string
+          disciplines?: string[]
+          growth_areas?: string[]
+          id?: string
+          identity_themes?: string[]
+          pain_points?: string[]
+          prayer_focuses?: Json
+          recurring_patterns?: Json
+          scripture_history?: Json
+          strengths?: string[]
+          trigger_patterns?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          battle_areas?: string[]
+          created_at?: string
+          disciplines?: string[]
+          growth_areas?: string[]
+          id?: string
+          identity_themes?: string[]
+          pain_points?: string[]
+          prayer_focuses?: Json
+          recurring_patterns?: Json
+          scripture_history?: Json
+          strengths?: string[]
+          trigger_patterns?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string
@@ -263,6 +314,228 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      victory_battles: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          intensity: number
+          notes: string | null
+          resolved_at: string | null
+          scripture_anchors: string[]
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          intensity?: number
+          notes?: string | null
+          resolved_at?: string | null
+          scripture_anchors?: string[]
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          intensity?: number
+          notes?: string | null
+          resolved_at?: string | null
+          scripture_anchors?: string[]
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      victory_checkins: {
+        Row: {
+          battle_category: string | null
+          created_at: string
+          emotion_tags: string[]
+          feeling: string | null
+          freeform_text: string
+          id: string
+          prayer_need: string | null
+          scripture_referenced: string[]
+          self_reported_victory: boolean
+          trigger_tags: string[]
+          user_id: string
+          victory_note: string | null
+        }
+        Insert: {
+          battle_category?: string | null
+          created_at?: string
+          emotion_tags?: string[]
+          feeling?: string | null
+          freeform_text?: string
+          id?: string
+          prayer_need?: string | null
+          scripture_referenced?: string[]
+          self_reported_victory?: boolean
+          trigger_tags?: string[]
+          user_id: string
+          victory_note?: string | null
+        }
+        Update: {
+          battle_category?: string | null
+          created_at?: string
+          emotion_tags?: string[]
+          feeling?: string | null
+          freeform_text?: string
+          id?: string
+          prayer_need?: string | null
+          scripture_referenced?: string[]
+          self_reported_victory?: boolean
+          trigger_tags?: string[]
+          user_id?: string
+          victory_note?: string | null
+        }
+        Relationships: []
+      }
+      victory_journal: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          mood: string | null
+          scripture_refs: string[]
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          id?: string
+          mood?: string | null
+          scripture_refs?: string[]
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          mood?: string | null
+          scripture_refs?: string[]
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      victory_prayers: {
+        Row: {
+          battle_category: string | null
+          created_at: string
+          id: string
+          prayer_text: string
+          prayer_type: string
+          saved: boolean
+          scripture_basis: string[]
+          title: string
+          user_id: string
+        }
+        Insert: {
+          battle_category?: string | null
+          created_at?: string
+          id?: string
+          prayer_text: string
+          prayer_type: string
+          saved?: boolean
+          scripture_basis?: string[]
+          title: string
+          user_id: string
+        }
+        Update: {
+          battle_category?: string | null
+          created_at?: string
+          id?: string
+          prayer_text?: string
+          prayer_type?: string
+          saved?: boolean
+          scripture_basis?: string[]
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      victory_responses: {
+        Row: {
+          battle_id: string | null
+          beneath_surface: string
+          checkin_id: string | null
+          created_at: string
+          facing: string
+          id: string
+          identity_reminder: string
+          next_steps: string[]
+          prayer_focus: string
+          saved: boolean
+          scripture_reveals: Json
+          user_id: string
+          victory_looks_like: string
+        }
+        Insert: {
+          battle_id?: string | null
+          beneath_surface?: string
+          checkin_id?: string | null
+          created_at?: string
+          facing?: string
+          id?: string
+          identity_reminder?: string
+          next_steps?: string[]
+          prayer_focus?: string
+          saved?: boolean
+          scripture_reveals?: Json
+          user_id: string
+          victory_looks_like?: string
+        }
+        Update: {
+          battle_id?: string | null
+          beneath_surface?: string
+          checkin_id?: string | null
+          created_at?: string
+          facing?: string
+          id?: string
+          identity_reminder?: string
+          next_steps?: string[]
+          prayer_focus?: string
+          saved?: boolean
+          scripture_reveals?: Json
+          user_id?: string
+          victory_looks_like?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "victory_responses_battle_id_fkey"
+            columns: ["battle_id"]
+            isOneToOne: false
+            referencedRelation: "victory_battles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "victory_responses_checkin_id_fkey"
+            columns: ["checkin_id"]
+            isOneToOne: false
+            referencedRelation: "victory_checkins"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       voice_evaluations: {
         Row: {
