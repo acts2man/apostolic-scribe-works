@@ -853,11 +853,135 @@ export default function KnowledgeBase() {
               </Button>
             </div>
             {previewText && (
-              <div className="bg-muted/30 rounded-xl p-5 border border-border/50">
-                <p className="text-sm text-foreground leading-relaxed italic">"{previewText}"</p>
-                <p className="text-xs text-muted-foreground mt-3">
-                  — Generated from {profile?.total_uploads_analyzed || entries.length} analyzed entries · Confidence: {confidenceLabel.label}
-                </p>
+              <div className="space-y-4">
+                <div className="bg-muted/30 rounded-xl p-5 border border-border/50">
+                  <p className="text-sm text-foreground leading-relaxed italic">"{previewText}"</p>
+                  <p className="text-xs text-muted-foreground mt-3">
+                    — Generated from {profile?.total_uploads_analyzed || entries.length} analyzed entries · Confidence: {confidenceLabel.label}
+                  </p>
+                </div>
+
+                {/* Provenance Breakdown */}
+                {previewProvenance && (
+                  <div className="bg-muted/20 rounded-xl border border-border/40 overflow-hidden">
+                    <button
+                      onClick={() => setShowProvenance(prev => !prev)}
+                      className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-foreground hover:bg-muted/30 transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <BarChart3 className="h-4 w-4 text-accent" />
+                        How This Was Generated — Full Breakdown
+                      </span>
+                      <ChevronDown className={cn("h-4 w-4 transition-transform", showProvenance && "rotate-180")} />
+                    </button>
+
+                    {showProvenance && (
+                      <div className="px-5 pb-5 space-y-4 border-t border-border/30 pt-4">
+                        {/* Sermons Referenced */}
+                        <div>
+                          <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Sermons Referenced ({previewProvenance.total_sermons_in_digest} of {entries.length})</h4>
+                          <div className="space-y-1">
+                            {previewProvenance.sermons_referenced?.map((s: any, i: number) => (
+                              <div key={i} className="flex items-center justify-between text-xs text-muted-foreground bg-muted/20 px-3 py-1.5 rounded">
+                                <span className="text-foreground font-medium">{s.title}</span>
+                                <span className="flex gap-3">
+                                  <span>Tone: {s.tone}</span>
+                                  <span>{s.word_count.toLocaleString()} words</span>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1">~{previewProvenance.total_words_in_digest?.toLocaleString()} words fed to the model</p>
+                        </div>
+
+                        {/* Voice Traits Used */}
+                        {previewProvenance.voice_traits_used && Object.keys(previewProvenance.voice_traits_used).length > 0 && (
+                          <div>
+                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Voice Traits Applied</h4>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {Object.entries(previewProvenance.voice_traits_used).map(([key, val]) => (
+                                <div key={key} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
+                                  <span className="text-muted-foreground capitalize">{key.replace(/_/g, " ")}</span>
+                                  <span className="text-foreground font-medium">{String(val)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Tone Settings */}
+                        {previewProvenance.tone_settings && previewProvenance.tone_settings.warmth && (
+                          <div>
+                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Tone Settings Used</h4>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              {["warmth", "urgency", "tenderness", "directness"].map(k => (
+                                <div key={k} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
+                                  <span className="text-muted-foreground capitalize">{k}</span>
+                                  <span className="text-foreground font-medium">{previewProvenance.tone_settings[k] ?? "?"}/10</span>
+                                </div>
+                              ))}
+                              <div className="col-span-2 text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
+                                <span className="text-muted-foreground">Style</span>
+                                <span className="text-foreground font-medium">{previewProvenance.tone_settings.style}, {previewProvenance.tone_settings.delivery}</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Phrases Injected */}
+                        {previewProvenance.phrases_injected?.length > 0 && (
+                          <div>
+                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Signature Phrases Fed to Model</h4>
+                            <div className="space-y-1">
+                              {previewProvenance.phrases_injected.map((p: any, i: number) => (
+                                <div key={i} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex items-center justify-between">
+                                  <span className="text-foreground italic">"{p.phrase}"</span>
+                                  <span className={cn("px-1.5 py-0.5 rounded text-[10px] font-medium",
+                                    p.status === "verified" ? "bg-green-500/20 text-green-400" : "bg-yellow-500/20 text-yellow-400"
+                                  )}>{p.status} · {p.occurrences}x</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Structural Cues */}
+                        {previewProvenance.structural_cues && (
+                          <div>
+                            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2">Structural Patterns Used</h4>
+                            <div className="grid grid-cols-1 gap-1.5">
+                              {Object.entries(previewProvenance.structural_cues).map(([key, val]) => (
+                                <div key={key} className="text-xs bg-muted/20 px-3 py-1.5 rounded flex justify-between">
+                                  <span className="text-muted-foreground capitalize">{key}</span>
+                                  <span className="text-foreground font-medium">{String(val)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* What Was Missing */}
+                        {previewProvenance.what_was_missing?.length > 0 && (
+                          <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
+                            <h4 className="text-xs font-semibold text-destructive uppercase tracking-wider mb-2">Gaps & Limitations</h4>
+                            <ul className="space-y-1">
+                              {previewProvenance.what_was_missing.map((m: string, i: number) => (
+                                <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
+                                  <span className="text-destructive mt-0.5">•</span> {m}
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Confidence */}
+                        <div className="text-xs text-muted-foreground text-center pt-2 border-t border-border/30">
+                          Profile Confidence: {previewProvenance.profile_confidence}% ({previewProvenance.confidence_stage?.replace(/_/g, " ")}) · Model: OpenAI GPT-5
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>
