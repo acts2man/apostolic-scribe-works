@@ -1,7 +1,7 @@
 import {
   Home, PenTool, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, Plus, ScrollText, LogOut, LogIn,
-  TrendingUp, Zap, BookOpen
+  TrendingUp, Zap, BookOpen, Shield, Heart, Swords, Flame
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -48,6 +48,15 @@ const libraryNav: NavItem[] = [
   { title: "Apostolic Resources", url: "/library", icon: Library },
   { title: "Topics & Ideas", url: "/topics", icon: Lightbulb },
   { title: "Illustrations", url: "/illustrations", icon: Image },
+];
+
+const victoryNav: NavItem[] = [
+  { title: "Victory Dashboard", url: "/victory", icon: Shield },
+  { title: "Check-In", url: "/victory/checkin", icon: Heart },
+  { title: "Current Battles", url: "/victory/battles", icon: Swords },
+  { title: "Scripture Search", url: "/victory/scripture", icon: BookOpen },
+  { title: "Prayer Builder", url: "/victory/prayer", icon: Flame },
+  { title: "Journal", url: "/victory/journal", icon: PenTool },
 ];
 
 const systemNav: NavItem[] = [
@@ -147,6 +156,7 @@ export function AppSidebar() {
         {renderGroup("Sermon Builder", sermonWorkspace)}
         {renderGroup("Voice & Training", voiceWorkspace)}
         {renderGroup("Study", studyWorkspace)}
+        {renderGroup("Victory Assistant", victoryNav)}
         {renderGroup("Resources", libraryNav)}
         {renderGroup("System", systemNav)}
       </SidebarContent>
