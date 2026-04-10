@@ -52,10 +52,10 @@ export default function AppLayout() {
                   )}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-foreground leading-tight flex items-center gap-1.5">
-                    <span className="text-accent">✦</span> Welcome back, {displayName}
+                  <p className="text-sm font-semibold text-white leading-tight flex items-center gap-1.5">
+                    <span className="text-[#C9A241]">✦</span> Welcome back, {displayName}
                   </p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[11px] text-white/50">
                     Overview of your ministry workspace
                   </p>
                 </div>
@@ -64,7 +64,7 @@ export default function AppLayout() {
 
             <div className="flex items-center gap-3">
               {/* Date */}
-              <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-accent border border-accent/20 rounded-full px-3.5 py-1.5 bg-accent/5">
+              <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-[#C9A241] border border-[#C9A241]/20 rounded-full px-3.5 py-1.5 bg-[#C9A241]/10">
                 <Calendar className="h-3.5 w-3.5" />
                 {format(new Date(), "EEEE, MMMM d, yyyy")}
               </span>
@@ -79,7 +79,7 @@ export default function AppLayout() {
             </div>
           </header>
 
-          <main className="flex-1 overflow-auto px-6 py-8 lg:px-10 lg:py-10">
+          <main className="flex-1 overflow-auto px-6 py-8 lg:px-10 lg:py-10 bg-white">
             <Outlet />
           </main>
         </div>
