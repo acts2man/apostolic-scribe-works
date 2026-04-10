@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Brain, Upload, FileText, Mic2, Search, Calendar,
   BookOpen, Tag, Plus, Edit3, Trash2, X, Check, ChevronDown,
@@ -21,7 +22,9 @@ import { supabase } from "@/integrations/supabase/client";
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
   const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, previewProvenance, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
-  const [activeTab, setActiveTab] = useState("library");
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab") || "library";
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [previewTopic, setPreviewTopic] = useState("");
   const [showProvenance, setShowProvenance] = useState(false);
 
