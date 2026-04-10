@@ -240,35 +240,41 @@ export default function SermonBuilder() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-8">
+    <div className="max-w-[1400px] mx-auto space-y-10">
       {/* Prep Flow Tracker */}
       <PrepFlowTracker currentStage={currentPrepStage()} />
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
-            {mode === "guided" ? "Guided Sermon Builder" : "Quick Build"}
-          </h1>
-          {mode === "guided" && (
-            <p className="text-muted-foreground mt-1">
-              Step {step + 1} of {STEP_LABELS.length}: {STEP_LABELS[step]}
-            </p>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
+      {/* Header — minimal, centered */}
+      <div className="text-center space-y-4">
+        <div className="flex items-center justify-center gap-3">
+          <div className="flex gap-1 bg-muted/40 rounded-xl p-1">
+            <button
+              onClick={() => { setMode("guided"); setStep(0); setSearchParams({}); }}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-300 flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Mic className="h-3.5 w-3.5" /> Guided
+            </button>
+            <button
+              onClick={() => { setMode("quick"); setSearchParams({ mode: "quick" }); }}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-300 flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Zap className="h-3.5 w-3.5" /> Quick Build
+            </button>
+          </div>
+
           <Button
-            variant={showDoctrinePanel ? "default" : "outline"}
+            variant={showDoctrinePanel ? "accent" : "outline"}
             size="sm"
-            className={`gap-1.5 ${showDoctrinePanel ? "bg-accent text-accent-foreground" : ""}`}
+            className="gap-1.5"
             onClick={() => setShowDoctrinePanel(!showDoctrinePanel)}
           >
             <Cross className="h-3.5 w-3.5" /> Doctrine
           </Button>
+
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5">
-                <Lightbulb className="h-3.5 w-3.5" /> Message Ideas
+                <Lightbulb className="h-3.5 w-3.5" /> Ideas
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
@@ -278,12 +284,12 @@ export default function SermonBuilder() {
               <div className="space-y-4">
                 <div className="flex gap-2">
                   <Input
-                    placeholder="Enter a theme or keyword (e.g., faith, prayer, identity)..."
+                    placeholder="Enter a theme or keyword..."
                     value={topicKeyword}
                     onChange={e => setTopicKeyword(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleTopicGenerate()}
                   />
-                  <Button onClick={handleTopicGenerate} disabled={isGenerating} className="bg-accent text-accent-foreground shrink-0">
+                  <Button onClick={handleTopicGenerate} disabled={isGenerating} variant="accent" className="shrink-0">
                     {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   </Button>
                 </div>
@@ -293,7 +299,7 @@ export default function SermonBuilder() {
                       <button
                         key={i}
                         onClick={() => handleTopicSelect(idea)}
-                        className="w-full text-left p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors space-y-1"
+                        className="w-full text-left p-4 rounded-xl border border-border/40 hover:bg-muted/30 hover:border-accent/25 transition-all duration-200 space-y-1.5"
                       >
                         <div className="font-medium text-foreground text-sm">{idea.title}</div>
                         <div className="text-xs text-muted-foreground">{idea.direction}</div>
@@ -305,21 +311,6 @@ export default function SermonBuilder() {
               </div>
             </DialogContent>
           </Dialog>
-
-          <div className="flex gap-1 bg-muted/50 rounded-lg p-0.5">
-            <button
-              onClick={() => { setMode("guided"); setStep(0); setSearchParams({}); }}
-              className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <Mic className="h-3.5 w-3.5" /> Guided
-            </button>
-            <button
-              onClick={() => { setMode("quick"); setSearchParams({ mode: "quick" }); }}
-              className={`px-3.5 py-2 rounded-md text-xs font-medium transition-all flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <Zap className="h-3.5 w-3.5" /> Quick Build
-            </button>
-          </div>
         </div>
       </div>
 
@@ -335,20 +326,22 @@ export default function SermonBuilder() {
 
       {/* Audio Recorder */}
       {mode === "guided" && step === 0 && (
-        <div className="glass-card p-5">
-          <AudioRecorder
-            onTurnIntoSermon={async (transcript) => {
-              if (!canGenerate()) return;
-              try {
-                await quickGenerate(`Turn this spoken message idea into a structured sermon:\n\n${transcript}`);
-              } catch {}
-            }}
-            onTranscriptReady={(transcript) => {
-              setTopic(transcript.slice(0, 100));
-              setContext(transcript);
-              setShowQuickStart(false);
-            }}
-          />
+        <div className="max-w-2xl mx-auto">
+          <div className="surface-elevated p-6">
+            <AudioRecorder
+              onTurnIntoSermon={async (transcript) => {
+                if (!canGenerate()) return;
+                try {
+                  await quickGenerate(`Turn this spoken message idea into a structured sermon:\n\n${transcript}`);
+                } catch {}
+              }}
+              onTranscriptReady={(transcript) => {
+                setTopic(transcript.slice(0, 100));
+                setContext(transcript);
+                setShowQuickStart(false);
+              }}
+            />
+          </div>
         </div>
       )}
 
@@ -357,159 +350,173 @@ export default function SermonBuilder() {
       ) : (
         <>
           {showDoctrinePanel && (
-            <div className="glass-card p-5 animate-fade-in">
+            <div className="glass-card p-6 animate-fade-in max-w-3xl mx-auto">
               <DoctrineInsightPanel initialQuery={topic || scripture} compact />
             </div>
           )}
 
           <SermonProgress currentStep={step} labels={STEP_LABELS} />
 
-          {/* Voice Controls */}
-          <div className="glass-card p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
-                <span className="text-sm font-medium text-foreground">
-                  {useVoiceProfileToggle ? "Using My Voice" : "Generic Mode"}
-                </span>
-              </div>
-              {useVoiceProfileToggle && (
-                <span className="text-xs text-accent flex items-center gap-1.5 bg-accent/10 px-2.5 py-1 rounded-full">
-                  <Mic className="h-3 w-3" /> {voiceProfileData ? `${voiceProfileData.overall_confidence}% confidence` : "No profile"}
+          {/* Voice & Output Controls — compact bar */}
+          <div className="flex flex-wrap items-center justify-center gap-4 py-3 px-5 rounded-2xl bg-muted/20 border border-border/30 max-w-3xl mx-auto">
+            <div className="flex items-center gap-2.5">
+              <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
+              <span className="text-xs font-medium text-foreground">
+                {useVoiceProfileToggle ? "My Voice" : "Generic"}
+              </span>
+              {useVoiceProfileToggle && voiceProfileData && (
+                <span className="text-[10px] text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                  {voiceProfileData.overall_confidence}%
                 </span>
               )}
             </div>
 
+            <div className="h-4 w-px bg-border/40" />
+
             {useVoiceProfileToggle && (
-              <div className="flex items-center gap-3 pt-2 border-t border-border/30">
-                <div className="flex gap-1 bg-muted/30 rounded-lg p-0.5">
+              <>
+                <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
                   <button
                     onClick={() => setStrictVoiceMatch(false)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${!strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${!strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     Flexible
                   </button>
                   <button
                     onClick={() => setStrictVoiceMatch(true)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
-                    Strict Match
+                    Strict
                   </button>
                 </div>
-                <span className="text-[10px] text-muted-foreground">
-                  {strictVoiceMatch ? "Verified traits only — strongest voice fidelity" : "Uses emerging traits — more creative freedom"}
-                </span>
+
+                <div className="h-4 w-px bg-border/40" />
+              </>
+            )}
+
+            <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
+              {draftModeOptions.map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setDraftMode(opt.value as any)}
+                  className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${draftMode === opt.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {draftMode === "section" && (
+              <select
+                value={sectionTarget}
+                onChange={e => setSectionTarget(e.target.value)}
+                className="text-[10px] bg-muted/30 border border-border/40 rounded-lg px-2 py-1 text-foreground"
+              >
+                <option value="opening">Opening</option>
+                <option value="context">Context</option>
+                <option value="tension">Tension</option>
+                <option value="revelation">Revelation</option>
+                <option value="anchor">Anchor</option>
+                <option value="application">Application</option>
+                <option value="build">Prophetic Build</option>
+                <option value="altar">Altar Call</option>
+                <option value="transitions">Transitions</option>
+              </select>
+            )}
+          </div>
+
+          {/* Main creative workspace area */}
+          <div className="relative min-h-[420px] rounded-3xl border border-border/30 bg-card/50 p-8 md:p-12 overflow-hidden">
+            {/* Subtle background pattern */}
+            <div className="absolute inset-0 opacity-[0.015] pointer-events-none"
+              style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)', backgroundSize: '32px 32px' }}
+            />
+
+            {isGenerating && (
+              <div className="absolute inset-0 bg-card/95 backdrop-blur-md z-10 flex flex-col items-center justify-center gap-5 animate-fade-in rounded-3xl">
+                <div className="relative w-20 h-20">
+                  <div className="absolute inset-0 rounded-full bg-accent/15 animate-glow-pulse" />
+                  <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
+                    <Sparkles className="h-7 w-7 text-accent" />
+                  </div>
+                </div>
+                <div className="text-center space-y-1.5">
+                  <p className="font-display text-xl font-medium text-foreground">Preparing your message…</p>
+                  <p className="text-sm text-muted-foreground">{generationPhase || "Studying scripture, structuring points, crafting language"}</p>
+                </div>
               </div>
             )}
 
-            {/* Draft Mode */}
-            <div className="flex items-center gap-3 pt-2 border-t border-border/30">
-              <span className="text-xs text-muted-foreground shrink-0">Output:</span>
-              <div className="flex gap-1 bg-muted/30 rounded-lg p-0.5">
-                {draftModeOptions.map(opt => (
-                  <button
-                    key={opt.value}
-                    onClick={() => setDraftMode(opt.value as any)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${draftMode === opt.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    {opt.icon} {opt.label}
-                  </button>
-                ))}
-              </div>
-              {draftMode === "section" && (
-                <select
-                  value={sectionTarget}
-                  onChange={e => setSectionTarget(e.target.value)}
-                  className="text-xs bg-muted/30 border border-border rounded px-2 py-1.5 text-foreground"
-                >
-                  <option value="opening">Opening</option>
-                  <option value="context">Context / Story</option>
-                  <option value="tension">Tension</option>
-                  <option value="revelation">Revelation</option>
-                  <option value="anchor">Anchor Statement</option>
-                  <option value="application">Application</option>
-                  <option value="build">Prophetic Build</option>
-                  <option value="altar">Altar Call</option>
-                  <option value="transitions">Transitions</option>
-                </select>
+            {/* Step content with fade key */}
+            <div key={step} className="animate-fade-in relative z-1">
+              {step === 0 && (
+                <SermonStepInput
+                  topic={topic} setTopic={setTopic}
+                  scripture={scripture} setScripture={setScripture}
+                  context={context} setContext={setContext}
+                />
+              )}
+              {step === 1 && (
+                <SermonStepSelect
+                  title="Who are you preaching to?"
+                  subtitle="Select the primary audience for this message."
+                  options={audienceOptions}
+                  selected={audience}
+                  onSelect={setAudience}
+                />
+              )}
+              {step === 2 && (
+                <SermonStepSelect
+                  title="What type of message is this?"
+                  subtitle="The setting shapes the tone and length."
+                  options={messageTypeOptions}
+                  selected={messageType}
+                  onSelect={setMessageType}
+                />
+              )}
+              {step === 3 && (
+                <SermonStepSelect
+                  title="What's the primary burden?"
+                  subtitle="The central theme driving this message."
+                  options={burdenOptions}
+                  selected={primaryBurden}
+                  onSelect={setPrimaryBurden}
+                />
+              )}
+              {step === 4 && (
+                <SermonStepSelect
+                  title="What emotional tone should it carry?"
+                  subtitle="Set the spiritual temperature."
+                  options={emotionalToneOptions}
+                  selected={emotionalTone}
+                  onSelect={setEmotionalTone}
+                />
               )}
             </div>
           </div>
 
-          <div className="glass-card p-6 md:p-8 min-h-[340px] relative overflow-hidden">
-            {isGenerating && (
-              <div className="absolute inset-0 bg-card/90 backdrop-blur-sm z-10 flex flex-col items-center justify-center gap-4 animate-fade-in">
-                <div className="relative w-16 h-16">
-                  <div className="absolute inset-0 rounded-full bg-accent/20 pulse-soft" />
-                  <div className="absolute inset-2 rounded-full bg-accent/10 flex items-center justify-center">
-                    <Sparkles className="h-6 w-6 text-accent animate-pulse" />
-                  </div>
-                </div>
-                <div className="text-center">
-                  <p className="font-display text-lg font-semibold text-foreground">Preparing your message…</p>
-                  <p className="text-sm text-muted-foreground mt-1">{generationPhase || "Studying scripture, structuring points, crafting language"}</p>
-                </div>
-              </div>
-            )}
-            {step === 0 && (
-              <SermonStepInput
-                topic={topic} setTopic={setTopic}
-                scripture={scripture} setScripture={setScripture}
-                context={context} setContext={setContext}
-              />
-            )}
-            {step === 1 && (
-              <SermonStepSelect
-                title="Who are you preaching to?"
-                subtitle="Select the primary audience for this message."
-                options={audienceOptions}
-                selected={audience}
-                onSelect={setAudience}
-              />
-            )}
-            {step === 2 && (
-              <SermonStepSelect
-                title="What type of message is this?"
-                subtitle="The setting shapes the tone and length."
-                options={messageTypeOptions}
-                selected={messageType}
-                onSelect={setMessageType}
-              />
-            )}
-            {step === 3 && (
-              <SermonStepSelect
-                title="What's the primary burden?"
-                subtitle="The central theme driving this message."
-                options={burdenOptions}
-                selected={primaryBurden}
-                onSelect={setPrimaryBurden}
-              />
-            )}
-            {step === 4 && (
-              <SermonStepSelect
-                title="What emotional tone should it carry?"
-                subtitle="Set the spiritual temperature."
-                options={emotionalToneOptions}
-                selected={emotionalTone}
-                onSelect={setEmotionalTone}
-              />
-            )}
-          </div>
-
-          <div className="flex justify-between">
+          {/* Navigation — clean, centered */}
+          <div className="flex items-center justify-between max-w-md mx-auto">
             <Button
-              variant="outline"
+              variant="ghost"
               onClick={() => setStep(s => s - 1)}
               disabled={step === 0}
               className="gap-1.5"
             >
               <ArrowLeft className="h-4 w-4" /> Back
             </Button>
+
+            <div className="flex items-center gap-1.5">
+              {STEP_LABELS.slice(0, 5).map((_, i) => (
+                <div key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? "w-6 bg-accent" : i < step ? "w-1.5 bg-accent/40" : "w-1.5 bg-muted"}`} />
+              ))}
+            </div>
+
             {step < 4 ? (
               <Button
-                className="bg-primary text-primary-foreground hover:bg-primary/90 gap-1.5 px-6"
+                variant="default"
                 onClick={() => setStep(s => s + 1)}
                 disabled={!canProceed()}
+                className="gap-1.5"
               >
                 Next <ArrowRight className="h-4 w-4" />
               </Button>
@@ -517,15 +524,16 @@ export default function SermonBuilder() {
               <GenerationLimitPrompt remaining={0} />
             ) : (
               <Button
-                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6 shadow-md shadow-accent/20 hover:shadow-lg transition-all"
+                variant="accent"
                 onClick={handleGenerate}
                 disabled={!canProceed() || isGenerating}
                 size="lg"
+                className="gap-2 shadow-md shadow-accent/15 hover:shadow-lg transition-all duration-300"
               >
                 {isGenerating ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Building your message…</>
+                  <><Loader2 className="h-4 w-4 animate-spin" /> Building…</>
                 ) : (
-                  <><Sparkles className="h-4 w-4" /> Generate Sermon</>
+                  <><Sparkles className="h-4 w-4" /> Generate</>
                 )}
               </Button>
             )}
