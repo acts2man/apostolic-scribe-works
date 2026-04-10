@@ -32,6 +32,7 @@ import VictoryPathways from "./pages/VictoryPathways";
 import IdentityBuilder from "./pages/IdentityBuilder";
 import BreakthroughTimeline from "./pages/BreakthroughTimeline";
 import VictoryKnowledgeBase from "./pages/VictoryKnowledgeBase";
+import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -45,6 +46,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
+            <Route path="/about" element={<About />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/pricing" element={<Pricing />} />

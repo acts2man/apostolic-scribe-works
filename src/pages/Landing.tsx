@@ -29,7 +29,7 @@ const Landing = () => {
 
   const navLinks = [
     { name: "Home", path: "/" },
-    { name: "About", path: "#about" },
+    { name: "About", path: "/about" },
     { name: "Features", path: "#features" },
     { name: "For Ministers", path: "#who" },
     { name: "For Believers", path: "#who" },
