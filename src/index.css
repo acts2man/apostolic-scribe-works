@@ -185,10 +185,11 @@
 
 @layer utilities {
   .font-display {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 600;
   }
   .font-body {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   }
   .text-gradient-gold {
     @apply bg-clip-text text-transparent;
