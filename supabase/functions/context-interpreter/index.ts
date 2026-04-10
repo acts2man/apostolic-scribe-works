@@ -56,14 +56,14 @@ interface ContextSummary {
 }
 
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string): Promise<string> {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-3-flash-preview",
+      model: "gpt-4o-mini",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -89,30 +89,22 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string):
 }
 
 async function generateEmbedding(apiKey: string, text: string): Promise<number[]> {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const response = await fetch("https://api.openai.com/v1/embeddings", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: "google/gemini-2.5-flash-lite",
-      messages: [
-        {
-          role: "system",
-          content: "You are an embedding generator. Given text, produce a semantic embedding vector of exactly 768 floating point numbers between -1 and 1. Return ONLY a JSON array of 768 numbers."
-        },
-        { role: "user", content: `Generate embedding for:\n\n${text.slice(0, 4000)}` }
-      ],
+      model: "text-embedding-3-small",
+      input: text.slice(0, 8000),
+      dimensions: 768,
     }),
   });
 
   if (!response.ok) throw new Error("Embedding generation failed");
   const result = await response.json();
-  let t = result.choices?.[0]?.message?.content || "";
-  t = t.trim();
-  if (t.startsWith("```")) t = t.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  return JSON.parse(t);
+  return result.data[0].embedding;
 }
 
 serve(async (req) => {
@@ -124,7 +116,7 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },

@@ -94,8 +94,8 @@ function generateUploadGuidance(
   return guidance;
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-2.5-pro"): Promise<string> {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -114,7 +114,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     const t = await response.text();
     console.error("AI error:", response.status, t);
     if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("AI credits exhausted — please add funds in Settings > Workspace > Usage");
+    if (response.status === 402) throw new Error("AI credits exhausted — please check your OpenAI billing");
     throw new Error("Failed to get AI response");
   }
 
@@ -131,11 +131,11 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
     if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY not configured");
 
     const authHeader = req.headers.get("authorization") || "";
@@ -174,10 +174,10 @@ serve(async (req) => {
       }
 
       const toneResult = await callAI(
-        LOVABLE_API_KEY,
+        OPENAI_API_KEY,
         `You are a preaching tone classifier. Analyze the sermon/message content and determine which ONE tone best describes it. Choose EXACTLY one from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY a JSON object: {"tone": "<one of the five>", "reason": "<one sentence why>"}`,
         `Classify the tone of this sermon content:\n\n${textToAnalyze.slice(0, 4000)}`,
-        "google/gemini-2.5-flash"
+        "gpt-4o-mini"
       );
 
       let parsed;
@@ -348,9 +348,9 @@ CRITICAL: If there is NO altar call content visible, set altar_call.confidence_s
       // Run all 3 passes in parallel
       console.log("Running 3-pass deep analysis...");
       const [pass1Raw, pass2Raw, pass3Raw] = await Promise.all([
-        callAI(LOVABLE_API_KEY, pass1System, pass1User),
-        callAI(LOVABLE_API_KEY, pass2System, pass2User),
-        callAI(LOVABLE_API_KEY, pass3System, pass3User),
+        callAI(OPENAI_API_KEY, pass1System, pass1User),
+        callAI(OPENAI_API_KEY, pass2System, pass2User),
+        callAI(OPENAI_API_KEY, pass3System, pass3User),
       ]);
 
       let pass1, pass2, pass3;
@@ -574,7 +574,7 @@ Write ONE substantial paragraph (6-10 sentences) on the given topic. Sound like 
 
       const userPrompt = `STUDY THESE TRANSCRIPTS CAREFULLY — absorb the exact rhythm, exact phrases, exact way this preacher strings thoughts together:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on "${topic}" as if you are TRANSCRIBING this preacher speaking live. Match their voice exactly.`;
 
-      const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, "openai/gpt-5");
+      const previewText = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, "openai/gpt-5");
 
       return new Response(JSON.stringify({ preview: previewText.trim(), provenance }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

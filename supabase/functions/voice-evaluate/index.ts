@@ -15,8 +15,8 @@ function getSupabase(authHeader: string) {
   );
 }
 
-async function callAI(apiKey: string, system: string, user: string, model = "google/gemini-2.5-flash"): Promise<string> {
-  const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+async function callAI(apiKey: string, system: string, user: string, model = "gpt-4o"): Promise<string> {
+  const res = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
@@ -34,7 +34,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
     const authHeader = req.headers.get("authorization") || "";
     const supabase = getSupabase(authHeader);
     const { data: { user } } = await supabase.auth.getUser();

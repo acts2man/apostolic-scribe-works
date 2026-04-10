@@ -7,8 +7,8 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-3-flash-preview"): Promise<string> {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -27,7 +27,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     const t = await response.text();
     console.error("AI error:", response.status, t);
     if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings → Workspace → Usage");
+    if (response.status === 402) throw new Error("Usage limit reached — please check your OpenAI billing");
     throw new Error("Failed to get AI response");
   }
 
@@ -40,8 +40,8 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
   return text;
 }
 
-function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-3-flash-preview"): Promise<Response> {
-  return fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<Response> {
+  return fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -213,7 +213,7 @@ PREACHER'S OWN SERMONS (reference for voice, rhythm, theology)
   return block;
 }
 
-async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
+async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, OPENAI_API_KEY: string, topic?: string, scripture?: string): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { authorization: authHeader } },
   });
@@ -716,7 +716,7 @@ Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure
 SERMON DRAFT:
 ${JSON.stringify(structureDraft, null, 2)}`;
 
-  const pass2Raw = await callAI(apiKey, pass2System, pass2User, "openai/gpt-5");
+  const pass2Raw = await callAI(apiKey, pass2System, pass2User, "gpt-4o");
   let voiceAligned;
   try { voiceAligned = JSON.parse(pass2Raw); }
   catch {
@@ -771,7 +771,7 @@ Return ONLY valid JSON:
   const pass3User = `Audit this sermon for voice authenticity:
 ${JSON.stringify(voiceAligned, null, 2)}`;
 
-  const pass3Raw = await callAI(apiKey, pass3System, pass3User, "google/gemini-2.5-flash");
+  const pass3Raw = await callAI(apiKey, pass3System, pass3User, "gpt-4o-mini");
   let authenticityResult;
   try { authenticityResult = JSON.parse(pass3Raw); }
   catch { authenticityResult = { overall_voice_match: 50, needs_rewrite: false, strengths: [], weaknesses: [], traits_successfully_applied: [], traits_missing: [] }; }
@@ -803,7 +803,7 @@ SEQUENCING RULES TO ENFORCE:
 Return the FULL rewritten sermon as valid JSON with the same structure.`;
 
     const rewriteUser = `Fix this sermon:\n${JSON.stringify(voiceAligned, null, 2)}`;
-    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, "openai/gpt-5");
+    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, "gpt-4o");
     try { finalSermon = JSON.parse(rewriteRaw); } catch { /* keep voiceAligned */ }
     console.log("PASS 3b complete.");
   }
@@ -899,10 +899,10 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
 
     const authHeader = req.headers.get("authorization") || "";
 
@@ -911,7 +911,7 @@ serve(async (req) => {
       let voiceData: VoiceData | null = null;
 
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY, body.topic || body.prompt, body.scripture);
       }
 
       const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
@@ -919,7 +919,7 @@ serve(async (req) => {
       if (hasVoiceProfile) {
         // ═══════ MULTI-PASS VOICE-TRUE GENERATION ═══════
         console.log("Starting multi-pass voice-true generation...");
-        const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
+        const { sermon, voiceMatch } = await multiPassGenerate(OPENAI_API_KEY, body, voiceData!);
 
         return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -928,7 +928,7 @@ serve(async (req) => {
         // ═══════ SINGLE-PASS STREAMING (generic mode) ═══════
         console.log("Single-pass streaming generation (no voice profile)...");
         const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "");
-        const response = await callAIStream(LOVABLE_API_KEY, system, user);
+        const response = await callAIStream(OPENAI_API_KEY, system, user);
 
         if (!response.ok) {
           if (response.status === 429) return new Response(JSON.stringify({ error: "Please wait a moment and try again." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -943,7 +943,7 @@ serve(async (req) => {
     } else if (action === "enhance") {
       let voiceBlock = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY);
         voiceBlock = voiceData?.voiceBlock || "";
       }
 
@@ -966,7 +966,7 @@ Maintain the preacher's voice. Don't rewrite from scratch — strengthen what's 
 ${voiceBlock ? `\n${voiceBlock}\nMatch this preacher's voice patterns when enhancing.` : ""}
 Return ONLY the enhanced text. No JSON, no markdown, no explanation. Plain text only.`;
 
-      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+      const response = await callAIStream(OPENAI_API_KEY, systemPrompt,
         `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`);
 
       if (!response.ok) throw new Error("Enhancement failed");
@@ -976,7 +976,7 @@ Return ONLY the enhanced text. No JSON, no markdown, no explanation. Plain text 
     } else if (action === "apostolic-insight") {
       let kbContext = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.prompt);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY, body.prompt);
         kbContext = voiceData?.kbContext || "";
       }
 
@@ -985,7 +985,7 @@ Ground in Oneness Pentecostal theology: One God (Deut 6:4), Jesus as full manife
 ${kbContext ? "\nReference the preacher's theological emphasis." : ""}
 Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
 
-      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+      const response = await callAIStream(OPENAI_API_KEY, systemPrompt,
         `Apostolic insight for: "${body.prompt}"\nReturn ONLY valid JSON.`);
       if (!response.ok) throw new Error("Insight generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -994,7 +994,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
     } else if (action === "generate-topics") {
       let voiceBlock = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, OPENAI_API_KEY);
         voiceBlock = voiceData?.voiceBlock ? "\nMatch this preacher's theological burdens." : "";
       }
 
@@ -1002,7 +1002,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
 Titles: short, direct, weighty, identity/pursuit/revelation-driven.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
-      const response = await callAIStream(LOVABLE_API_KEY, systemPrompt,
+      const response = await callAIStream(OPENAI_API_KEY, systemPrompt,
         `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`);
       if (!response.ok) throw new Error("Topic generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
