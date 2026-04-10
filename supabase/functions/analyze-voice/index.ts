@@ -408,13 +408,10 @@ CRITICAL: If there is NO altar call content visible, set altar_call.confidence_s
           })
           .eq("id", existing.id);
       } else {
-        // Get user ID from auth
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) throw new Error("Unable to determine user");
         await supabase
           .from("voice_profiles")
           .insert({
-            user_id: user.id,
+            user_id: userId,
             ...profileData,
             analysis_log: [logEntry],
           });
