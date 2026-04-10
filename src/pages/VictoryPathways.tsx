@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ArrowLeft, Loader2, ChevronRight, CheckCircle2, BookOpen } from "lucide-react";
 import { useVictoryAI } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import WarriorVisual from "@/components/victory/WarriorVisual";
+import VictoryHero from "@/components/victory/VictoryHero";
 
 const PATHWAY_SUGGESTIONS = [
   "Overcoming Fear", "Battling Temptation", "Healing From Offense",
@@ -194,28 +193,18 @@ export default function VictoryPathways() {
 
   /* ─── SELECTION VIEW ─── */
   return (
-    <div className="relative max-w-[1100px] mx-auto space-y-16">
-      {/* Warrior — far right, clean spacing */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-2 xl:right-8 w-[320px] h-[500px] pointer-events-none hidden lg:block">
-        <WarriorVisual state={selectedCategory ? "engaged" : "idle"} height="h-full" opacity={0.85} brightness={1.1} scale={0.95} />
-      </div>
-
-      {/* Hero */}
-      <div className="relative text-center space-y-4 pt-8">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-2 text-muted-foreground/50">
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
-        </Button>
-        <motion.h1
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="text-3xl md:text-4xl font-bold text-foreground tracking-tight"
-        >
-          Victory Pathways
-        </motion.h1>
-        <p className="text-sm text-muted-foreground/60 max-w-md mx-auto leading-relaxed">
-          Guided biblical tracks for overcoming specific struggles. Choose your path.
-        </p>
+    <div className="max-w-[1200px] mx-auto space-y-12">
+      {/* ─── HERO ─── */}
+      <div className="pt-4">
+        <VictoryHero
+          title="Victory Pathways"
+          subtitle="Guided biblical tracks for overcoming specific struggles. Choose your path."
+          warriorState={selectedCategory ? "engaged" : "idle"}
+          onBack={() => navigate("/victory")}
+          warriorHeight="h-[360px]"
+          brightness={1.1}
+          scale={0.95}
+        />
       </div>
 
       {/* Pathway grid */}

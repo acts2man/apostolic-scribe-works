@@ -5,12 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, ArrowLeft, CheckCircle2, Sun } from "lucide-react";
+import { Plus, CheckCircle2 } from "lucide-react";
 import { useVictoryBattles, BATTLE_CATEGORIES } from "@/hooks/useVictoryAssistant";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import WarriorVisual from "@/components/victory/WarriorVisual";
+import VictoryHero from "@/components/victory/VictoryHero";
 
 export default function VictoryBattles() {
   const navigate = useNavigate();
@@ -34,70 +34,62 @@ export default function VictoryBattles() {
   };
 
   return (
-    <div className="relative max-w-[1000px] mx-auto space-y-10">
-      {/* Warrior — right side, mid-height */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[340px] h-[520px] pointer-events-none hidden lg:block">
-        <WarriorVisual state={activeBattles.length > 0 ? "engaged" : "idle"} height="h-full" opacity={0.9} brightness={1.1} />
-      </div>
-
-      {/* Header */}
-      <div className="text-center space-y-2 pt-4 animate-fade-in">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/victory")} className="mb-4">
-          <ArrowLeft className="h-4 w-4 mr-1" /> Back
-        </Button>
-        <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/50">
-          <Sun className="h-3.5 w-3.5" /> Battles
-        </div>
-        <h1 className="font-display text-2xl md:text-3xl font-medium text-foreground tracking-tight">
-          Current Battles
-        </h1>
-        <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-          Track and overcome what you're facing.
-        </p>
-      </div>
-
-      <div className="flex justify-center">
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button variant="accent" size="sm" className="gap-1.5"><Plus className="h-4 w-4" /> Track Battle</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Track a New Battle</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60">Category</label>
-                <div className="flex flex-wrap gap-2">
-                  {BATTLE_CATEGORIES.map((cat) => (
-                    <button
-                      key={cat}
-                      onClick={() => setNewCategory(cat)}
-                      className={cn(
-                        "px-3 py-1.5 rounded-full text-xs border transition-all duration-200",
-                        newCategory === cat
-                          ? "bg-accent/10 border-accent/40 text-accent"
-                          : "border-border/40 text-muted-foreground hover:border-accent/25"
-                      )}
-                    >
-                      {cat}
-                    </button>
-                  ))}
+    <div className="max-w-[1200px] mx-auto space-y-12">
+      {/* ─── HERO ─── */}
+      <div className="pt-4">
+        <VictoryHero
+          title="Current Battles"
+          subtitle="Track and overcome what you're facing."
+          warriorState={activeBattles.length > 0 ? "engaged" : "idle"}
+          onBack={() => navigate("/victory")}
+          warriorHeight="h-[380px]"
+          brightness={1.1}
+          scale={1}
+          cta={
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button variant="accent" size="sm" className="gap-1.5"><Plus className="h-4 w-4" /> Track Battle</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Track a New Battle</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-5">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60">Category</label>
+                    <div className="flex flex-wrap gap-2">
+                      {BATTLE_CATEGORIES.map((cat) => (
+                        <button
+                          key={cat}
+                          onClick={() => setNewCategory(cat)}
+                          className={cn(
+                            "px-3 py-1.5 rounded-full text-xs border transition-all duration-200",
+                            newCategory === cat
+                              ? "bg-accent/10 border-accent/40 text-accent"
+                              : "border-border/40 text-muted-foreground hover:border-accent/25"
+                          )}
+                        >
+                          {cat}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60">Intensity: {newIntensity[0]}/10</label>
+                    <Slider value={newIntensity} onValueChange={setNewIntensity} min={1} max={10} step={1} />
+                  </div>
+                  <Textarea placeholder="Notes (optional)" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} rows={2} />
+                  <Button onClick={handleAdd} disabled={!newCategory || addBattle.isPending} variant="accent" className="w-full">
+                    {addBattle.isPending ? "Saving…" : "Track This Battle"}
+                  </Button>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60">Intensity: {newIntensity[0]}/10</label>
-                <Slider value={newIntensity} onValueChange={setNewIntensity} min={1} max={10} step={1} />
-              </div>
-              <Textarea placeholder="Notes (optional)" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} rows={2} />
-              <Button onClick={handleAdd} disabled={!newCategory || addBattle.isPending} variant="accent" className="w-full">
-                {addBattle.isPending ? "Saving…" : "Track This Battle"}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+              </DialogContent>
+            </Dialog>
+          }
+        />
       </div>
 
+      {/* ─── TABS CONTENT ─── */}
       <Tabs defaultValue="active" className="space-y-6">
         <TabsList className="mx-auto flex w-fit">
           <TabsTrigger value="active">Active ({activeBattles.length})</TabsTrigger>

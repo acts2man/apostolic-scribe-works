@@ -6,7 +6,8 @@ import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssista
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import WarriorVisual, { type WarriorState } from "@/components/victory/WarriorVisual";
+import type { WarriorState } from "@/components/victory/WarriorVisual";
+import VictoryHero from "@/components/victory/VictoryHero";
 
 const DAILY_VERSES = [
   { ref: "Romans 8:37", text: "Nay, in all these things we are more than conquerors through him that loved us." },
@@ -38,38 +39,18 @@ export default function VictoryDashboard() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-16">
 
-      {/* ─── HERO: SPLIT LAYOUT ─── */}
-      <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[400px] pt-8">
-        {/* Left: Text */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="space-y-6 z-10"
-        >
-          <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground/50">
-            Victory Assistant
-          </div>
-          <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground tracking-tight leading-[1.1]">
-            Walk in Victory
-          </h1>
-          <p className="text-muted-foreground text-sm max-w-sm leading-relaxed">
-            A scripture-first space for overcoming life's battles and growing in strength.
-          </p>
-
-          {/* Scripture quote */}
-          <div className="border-l-2 border-accent/30 pl-5 py-1">
-            <blockquote className="font-display text-base md:text-lg text-foreground/80 italic leading-relaxed">
-              "{todayVerse.text}"
-            </blockquote>
-            <p className="text-xs text-muted-foreground/60 mt-2 font-medium">— {todayVerse.ref}</p>
-          </div>
-        </motion.div>
-
-        {/* Right: Warrior — full body, vertically centered, clearly visible */}
-        <div className="hidden lg:flex items-center justify-center">
-          <WarriorVisual state={warriorState} height="h-[460px]" opacity={0.95} brightness={1.15} scale={1.05} />
-        </div>
+      {/* ─── HERO ─── */}
+      <div className="pt-8">
+        <VictoryHero
+          label="Victory Assistant"
+          title="Walk in Victory"
+          subtitle="A scripture-first space for overcoming life's battles and growing in strength."
+          warriorState={warriorState}
+          scripture={todayVerse}
+          warriorHeight="h-[460px]"
+          brightness={1.15}
+          scale={1.05}
+        />
       </div>
 
       {/* ─── QUICK ACTIONS ─── */}
@@ -98,7 +79,6 @@ export default function VictoryDashboard() {
 
       {/* ─── CONTENT GRID ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-        {/* Active Battles */}
         <ContentSection
           title="Current Battles"
           action={{ label: "View All", onClick: () => navigate("/victory/battles") }}
@@ -125,7 +105,6 @@ export default function VictoryDashboard() {
           )}
         </ContentSection>
 
-        {/* Recent Check-Ins */}
         <ContentSection
           title="Recent Check-Ins"
           action={{ label: "New", onClick: () => navigate("/victory/checkin") }}
@@ -148,7 +127,6 @@ export default function VictoryDashboard() {
           )}
         </ContentSection>
 
-        {/* Victories */}
         <ContentSection title="Victories" titleIcon={<TrendingUp className="h-4 w-4 text-accent/50" />}>
           {recentVictories.length === 0 ? (
             <EmptyState text="Your breakthroughs will appear here." />
@@ -164,7 +142,6 @@ export default function VictoryDashboard() {
           )}
         </ContentSection>
 
-        {/* Battles Won */}
         <ContentSection title="Battles Won">
           {resolvedBattles.length === 0 ? (
             <EmptyState text="Resolved battles will appear here." />
@@ -184,7 +161,6 @@ export default function VictoryDashboard() {
   );
 }
 
-/* ── Helper components ── */
 function ContentSection({ title, titleIcon, action, children }: {
   title: string;
   titleIcon?: React.ReactNode;
