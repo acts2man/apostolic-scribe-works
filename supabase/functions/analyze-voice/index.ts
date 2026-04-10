@@ -513,31 +513,6 @@ Write ONE substantial paragraph (5-8 sentences) on the given topic. Just write i
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
-    } else if (action === "analyze_tone") {
-      // Auto-detect tone from content
-      const { content: toneContent } = await req.json().catch(() => ({}));
-      // Content was already parsed above, use topic as content holder
-      const textToAnalyze = topic || "";
-      if (!textToAnalyze || textToAnalyze.length < 50) {
-        return new Response(JSON.stringify({ error: "Not enough content to analyze tone. Add more text first." }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-
-      const toneResult = await callAI(
-        LOVABLE_API_KEY,
-        `You are a preaching tone classifier. Analyze the sermon/message content and determine which ONE tone best describes it. Choose EXACTLY one from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY a JSON object: {"tone": "<one of the five>", "reason": "<one sentence why>"}`,
-        `Classify the tone of this sermon content:\n\n${textToAnalyze.slice(0, 4000)}`,
-        "google/gemini-2.5-flash"
-      );
-
-      let parsed;
-      try { parsed = JSON.parse(toneResult); } catch { parsed = { tone: "teaching", reason: "Could not determine tone" }; }
-
-      return new Response(JSON.stringify(parsed), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-
     } else if (action === "get_profile") {
       // Just return the stored profile
       const { data: storedProfile } = await supabase
