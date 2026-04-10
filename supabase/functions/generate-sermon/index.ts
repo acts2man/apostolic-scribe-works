@@ -7,8 +7,8 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-3-flash-preview"): Promise<string> {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<string> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -27,7 +27,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     const t = await response.text();
     console.error("AI error:", response.status, t);
     if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings → Workspace → Usage");
+    if (response.status === 402) throw new Error("Usage limit reached — please check your OpenAI billing");
     throw new Error("Failed to get AI response");
   }
 
@@ -40,8 +40,8 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
   return text;
 }
 
-function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = "google/gemini-3-flash-preview"): Promise<Response> {
-  return fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = "gpt-4o"): Promise<Response> {
+  return fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -716,7 +716,7 @@ Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure
 SERMON DRAFT:
 ${JSON.stringify(structureDraft, null, 2)}`;
 
-  const pass2Raw = await callAI(apiKey, pass2System, pass2User, "openai/gpt-5");
+  const pass2Raw = await callAI(apiKey, pass2System, pass2User, "gpt-4o");
   let voiceAligned;
   try { voiceAligned = JSON.parse(pass2Raw); }
   catch {
@@ -771,7 +771,7 @@ Return ONLY valid JSON:
   const pass3User = `Audit this sermon for voice authenticity:
 ${JSON.stringify(voiceAligned, null, 2)}`;
 
-  const pass3Raw = await callAI(apiKey, pass3System, pass3User, "google/gemini-2.5-flash");
+  const pass3Raw = await callAI(apiKey, pass3System, pass3User, "gpt-4o-mini");
   let authenticityResult;
   try { authenticityResult = JSON.parse(pass3Raw); }
   catch { authenticityResult = { overall_voice_match: 50, needs_rewrite: false, strengths: [], weaknesses: [], traits_successfully_applied: [], traits_missing: [] }; }
@@ -803,7 +803,7 @@ SEQUENCING RULES TO ENFORCE:
 Return the FULL rewritten sermon as valid JSON with the same structure.`;
 
     const rewriteUser = `Fix this sermon:\n${JSON.stringify(voiceAligned, null, 2)}`;
-    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, "openai/gpt-5");
+    const rewriteRaw = await callAI(apiKey, rewriteSystem, rewriteUser, "gpt-4o");
     try { finalSermon = JSON.parse(rewriteRaw); } catch { /* keep voiceAligned */ }
     console.log("PASS 3b complete.");
   }
@@ -899,10 +899,10 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
 
     const authHeader = req.headers.get("authorization") || "";
 
