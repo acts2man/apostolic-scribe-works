@@ -28,8 +28,8 @@ export default function AppLayout() {
   const { profile } = useProfile();
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
+  const avatarUrl = profile?.avatar_url;
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
-  
 
   return (
     <SidebarProvider>
@@ -42,8 +42,14 @@ export default function AppLayout() {
               <SidebarTrigger />
               <div className="hidden md:flex items-center gap-3">
                 {/* Avatar */}
-                <div className="h-10 w-10 rounded-full bg-accent flex items-center justify-center text-accent-foreground font-bold text-sm shadow-md">
-                  {displayName.charAt(0).toUpperCase()}
+                <div className="h-11 w-11 rounded-full overflow-hidden bg-accent flex items-center justify-center shadow-md border-2 border-accent/30 shrink-0">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-accent-foreground font-bold text-sm">
+                      {displayName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground leading-tight flex items-center gap-1.5">

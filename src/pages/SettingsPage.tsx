@@ -1,4 +1,5 @@
-import { Settings, User, Mic2, CreditCard, ExternalLink, Loader2 } from "lucide-react";
+import { useState, useRef } from "react";
+import { Settings, Camera, CreditCard, ExternalLink, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -7,21 +8,50 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Link } from "react-router-dom";
+import { toast } from "sonner";
 
 export default function SettingsPage() {
   const { user } = useAuth();
-  const { profile } = useProfile();
+  const { profile, uploadAvatar, updateProfile } = useProfile();
   const { plan, subscription, isLoading, openPortal } = useSubscription();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [name, setName] = useState("");
 
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
+  const displayName = profile?.display_name || "Minister";
+  const avatarUrl = profile?.avatar_url;
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image must be under 5MB");
+      return;
+    }
+    setUploading(true);
+    try {
+      await uploadAvatar(file);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!name.trim()) return;
+    try {
+      await updateProfile.mutateAsync({ display_name: name.trim() });
+      toast.success("Profile updated");
+    } catch {
+      toast.error("Failed to update profile");
+    }
+  };
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
-          <Settings className="h-7 w-7 text-accent" /> Settings
-        </h1>
-      </div>
+    <div className="max-w-3xl mx-auto space-y-8">
+      <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-3">
+        <Settings className="h-6 w-6 text-accent" /> Settings
+      </h1>
 
       <Tabs defaultValue="profile">
         <TabsList className="bg-muted/50">
@@ -30,35 +60,78 @@ export default function SettingsPage() {
           <TabsTrigger value="billing">Billing</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="profile" className="mt-4 space-y-4">
-          <div className="glass-card p-6 space-y-4">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="h-16 w-16 rounded-full bg-accent/10 flex items-center justify-center">
-                <User className="h-8 w-8 text-accent" />
+        <TabsContent value="profile" className="mt-6 space-y-6">
+          <div className="bg-card border border-border/40 rounded-2xl p-8 space-y-6">
+            {/* Avatar upload */}
+            <div className="flex items-center gap-6">
+              <div className="relative group">
+                <div className="h-24 w-24 rounded-full overflow-hidden bg-accent/10 flex items-center justify-center border-2 border-accent/20">
+                  {uploading ? (
+                    <Loader2 className="h-8 w-8 animate-spin text-accent" />
+                  ) : avatarUrl ? (
+                    <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="text-3xl font-bold text-accent">
+                      {displayName.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="absolute inset-0 rounded-full bg-foreground/0 group-hover:bg-foreground/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer"
+                >
+                  <Camera className="h-5 w-5 text-white" />
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarChange}
+                />
               </div>
               <div>
-                <h3 className="font-semibold text-foreground">{profile?.display_name || "Minister"}</h3>
+                <h3 className="text-lg font-semibold text-foreground">{displayName}</h3>
                 <p className="text-sm text-muted-foreground">{user?.email}</p>
+                <button
+                  onClick={() => fileRef.current?.click()}
+                  className="text-xs text-accent hover:underline underline-offset-4 mt-1"
+                >
+                  Change photo
+                </button>
               </div>
             </div>
+
+            {/* Name + email fields */}
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-foreground mb-1 block">Full Name</label>
-                <Input defaultValue={profile?.display_name || ""} />
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
+                <Input
+                  defaultValue={profile?.display_name || ""}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your name"
+                />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground mb-1 block">Email</label>
-                <Input defaultValue={user?.email || ""} disabled />
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Email</label>
+                <Input defaultValue={user?.email || ""} disabled className="opacity-60" />
               </div>
             </div>
-            <Button className="bg-accent text-accent-foreground hover:bg-accent/90">Save Changes</Button>
+            <Button
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+              onClick={handleSaveProfile}
+              disabled={updateProfile.isPending}
+            >
+              {updateProfile.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Save Changes
+            </Button>
           </div>
         </TabsContent>
 
-        <TabsContent value="ministry" className="mt-4 space-y-4">
-          <div className="glass-card p-6 space-y-4">
+        <TabsContent value="ministry" className="mt-6 space-y-6">
+          <div className="bg-card border border-border/40 rounded-2xl p-8 space-y-5">
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Ministry Role</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Ministry Role</label>
               <Select defaultValue={profile?.role || "general_user"}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -68,7 +141,7 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium text-foreground mb-1 block">Preferred Preaching Tone</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Preferred Preaching Tone</label>
               <Select defaultValue={profile?.preaching_style || "passionate"}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -83,17 +156,14 @@ export default function SettingsPage() {
           </div>
         </TabsContent>
 
-        <TabsContent value="billing" className="mt-4">
-          <div className="glass-card p-6 text-center space-y-4">
+        <TabsContent value="billing" className="mt-6">
+          <div className="bg-card border border-border/40 rounded-2xl p-8 text-center space-y-4">
             {isLoading ? (
               <Loader2 className="h-8 w-8 animate-spin text-accent mx-auto" />
             ) : (
               <>
                 <CreditCard className="h-8 w-8 text-accent mx-auto" />
-                <h3 className="font-display text-lg font-semibold text-foreground">
-                  {planLabel} Plan
-                </h3>
-
+                <h3 className="text-lg font-semibold text-foreground">{planLabel} Plan</h3>
                 {subscription.subscribed && subscription.subscriptionEnd ? (
                   <p className="text-muted-foreground text-sm">
                     Renews on {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", {
@@ -101,11 +171,8 @@ export default function SettingsPage() {
                     })}
                   </p>
                 ) : (
-                  <p className="text-muted-foreground text-sm">
-                    Free tier — upgrade to unlock more features
-                  </p>
+                  <p className="text-muted-foreground text-sm">Free tier — upgrade to unlock more features</p>
                 )}
-
                 <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                   {subscription.subscribed ? (
                     <Button variant="outline" className="gap-2" onClick={openPortal}>
@@ -113,9 +180,7 @@ export default function SettingsPage() {
                     </Button>
                   ) : (
                     <Link to="/pricing">
-                      <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-                        View Plans
-                      </Button>
+                      <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">View Plans</Button>
                     </Link>
                   )}
                 </div>
