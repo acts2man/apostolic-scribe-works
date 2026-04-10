@@ -1,0 +1,278 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+
+export const BATTLE_CATEGORIES = [
+  "Fear", "Anxiety", "Lust", "Temptation", "Anger", "Offense", "Bitterness",
+  "Shame", "Depression", "Loneliness", "Inconsistency", "Pride", "Confusion",
+  "Spiritual Dryness", "Discouragement", "Grief", "Comparison", "Worldliness",
+  "Lack of Prayer", "Lack of Discipline", "Identity Struggles", "Family Pressure",
+  "Financial Stress", "Ministry Fatigue",
+] as const;
+
+export const PRAYER_TYPES = [
+  "surrender", "faith", "warfare", "repentance", "thanksgiving", "healing", "identity", "endurance",
+] as const;
+
+export const EMOTION_OPTIONS = [
+  "Anxious", "Overwhelmed", "Discouraged", "Angry", "Lonely", "Ashamed",
+  "Confused", "Numb", "Hopeful", "Grateful", "Peaceful", "Determined",
+  "Weak", "Tired", "Frustrated", "Hurt",
+] as const;
+
+export function useVictoryCheckins() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["victory-checkins", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("victory_checkins")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const addCheckin = useMutation({
+    mutationFn: async (params: {
+      battle_category?: string;
+      emotion_tags?: string[];
+      trigger_tags?: string[];
+      freeform_text: string;
+      scripture_referenced?: string[];
+      prayer_need?: string;
+      self_reported_victory?: boolean;
+      victory_note?: string;
+      feeling?: string;
+    }) => {
+      const { data, error } = await supabase
+        .from("victory_checkins")
+        .insert({ user_id: user!.id, ...params })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["victory-checkins"] });
+      toast.success("Check-in saved");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return { checkins: query.data ?? [], isLoading: query.isLoading, addCheckin };
+}
+
+export function useVictoryBattles() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["victory-battles", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("victory_battles")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const addBattle = useMutation({
+    mutationFn: async (params: { category: string; intensity?: number; notes?: string }) => {
+      const { data, error } = await supabase
+        .from("victory_battles")
+        .insert({ user_id: user!.id, ...params })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["victory-battles"] });
+      toast.success("Battle tracked");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const updateBattle = useMutation({
+    mutationFn: async (params: { id: string; status?: string; intensity?: number; notes?: string; resolved_at?: string }) => {
+      const { id, ...updates } = params;
+      const { data, error } = await supabase
+        .from("victory_battles")
+        .update(updates)
+        .eq("id", id)
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["victory-battles"] });
+      toast.success("Battle updated");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return {
+    battles: query.data ?? [],
+    activeBattles: (query.data ?? []).filter((b: any) => b.status === "active"),
+    resolvedBattles: (query.data ?? []).filter((b: any) => b.status === "resolved"),
+    isLoading: query.isLoading,
+    addBattle,
+    updateBattle,
+  };
+}
+
+export function useVictoryAI() {
+  const getResponse = useMutation({
+    mutationFn: async (params: { input: string; battleCategory?: string }) => {
+      const { data, error } = await supabase.functions.invoke("victory-assist", {
+        body: { action: "victory-response", ...params },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const generatePrayer = useMutation({
+    mutationFn: async (params: { prayerType: string; battleCategory?: string; context?: string }) => {
+      const { data, error } = await supabase.functions.invoke("victory-assist", {
+        body: { action: "generate-prayer", ...params },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const searchScripture = useMutation({
+    mutationFn: async (params: { query: string; battleCategory?: string }) => {
+      const { data, error } = await supabase.functions.invoke("victory-assist", {
+        body: { action: "scripture-search", ...params },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const detectPatterns = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("victory-assist", {
+        body: { action: "detect-patterns" },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return { getResponse, generatePrayer, searchScripture, detectPatterns };
+}
+
+export function useVictoryPrayers() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["victory-prayers", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("victory_prayers")
+        .select("*")
+        .eq("saved", true)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const savePrayer = useMutation({
+    mutationFn: async (params: {
+      prayer_type: string; title: string; prayer_text: string;
+      scripture_basis?: string[]; battle_category?: string;
+    }) => {
+      const { data, error } = await supabase
+        .from("victory_prayers")
+        .insert({ user_id: user!.id, saved: true, ...params })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["victory-prayers"] });
+      toast.success("Prayer saved");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return { prayers: query.data ?? [], isLoading: query.isLoading, savePrayer };
+}
+
+export function useVictoryJournal() {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+
+  const query = useQuery({
+    queryKey: ["victory-journal", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("victory_journal")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!user,
+  });
+
+  const addEntry = useMutation({
+    mutationFn: async (params: {
+      title: string; content: string; tags?: string[];
+      scripture_refs?: string[]; mood?: string;
+    }) => {
+      const { data, error } = await supabase
+        .from("victory_journal")
+        .insert({ user_id: user!.id, ...params })
+        .select()
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["victory-journal"] });
+      toast.success("Journal entry saved");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  const deleteEntry = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("victory_journal").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["victory-journal"] });
+      toast.success("Entry deleted");
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
+  return { entries: query.data ?? [], isLoading: query.isLoading, addEntry, deleteEntry };
+}
