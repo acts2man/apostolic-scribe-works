@@ -10,6 +10,12 @@ export interface VoiceProfile {
   commonThemes: string[];
   favoriteScriptures: string[];
   structurePattern: string;
+  signaturePhrases?: string[];
+  audienceAddress?: string;
+  sentenceRhythm?: string;
+  scriptureStyle?: string;
+  emotionalArc?: string;
+  vocabularyLevel?: string;
   summary: string;
   totalEntries: number;
   totalWords: number;
