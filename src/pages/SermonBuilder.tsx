@@ -6,22 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import SermonProgress from "@/components/sermon-builder/SermonProgress";
-import SermonStepInput from "@/components/sermon-builder/SermonStepInput";
 import SermonStepSelect from "@/components/sermon-builder/SermonStepSelect";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
 import MySermonsView from "@/components/sermon-builder/MySermonsView";
-import PrepFlowTracker from "@/components/sermon-builder/PrepFlowTracker";
-import QuickStartCards from "@/components/sermon-builder/QuickStartCards";
-import ContinueMessage from "@/components/sermon-builder/ContinueMessage";
+import GuidedStartView from "@/components/sermon-builder/GuidedStartView";
 import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import DoctrineInsightPanel from "@/components/apostolic/DoctrineInsightPanel";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
-import AudioRecorder from "@/components/audio/AudioRecorder";
 
 const audienceOptions = [
   { value: "general", label: "General", icon: "👥", description: "Sunday morning crowd — broad, relatable, and applicable." },
@@ -61,8 +56,6 @@ const emotionalToneOptions = [
   { value: "conviction", label: "Conviction", icon: "🔨", description: "Holy Ghost conviction, not condemnation." },
 ];
 
-const STEP_LABELS = ["Start", "Audience", "Message Type", "Burden", "Emotional Tone", "Generate", "Edit"];
-
 const draftModeOptions = [
   { value: "outline", label: "Outline", icon: "📋", description: "Structured sermon outline with sections" },
   { value: "manuscript", label: "Manuscript", icon: "📄", description: "Full written manuscript ready to preach" },
@@ -80,7 +73,6 @@ export default function SermonBuilder() {
   const [mode, setMode] = useState<"guided" | "quick">(queryMode === "quick" ? "quick" : "guided");
   const [showDoctrinePanel, setShowDoctrinePanel] = useState(false);
   const [step, setStep] = useState(0);
-  const [showQuickStart, setShowQuickStart] = useState(true);
   const [useVoiceProfileToggle, setUseVoiceProfileToggle] = useState(true);
   const [strictVoiceMatch, setStrictVoiceMatch] = useState(false);
   const [draftMode, setDraftMode] = useState<"outline" | "manuscript" | "section">("outline");
@@ -102,39 +94,20 @@ export default function SermonBuilder() {
 
   const { isGenerating, generationPhase, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
   const { sermons } = useSermons();
-  const { canGenerate, plan, isProOrAbove, isMinisterPlus } = useSubscription();
-  const lastSermon = sermons.length > 0 ? sermons[0] : null;
+  const { canGenerate } = useSubscription();
 
-  // Sync mode from URL params
   useEffect(() => {
-    if (queryMode === "quick") {
-      setMode("quick");
-    } else if (!view) {
-      setMode("guided");
-    }
+    if (queryMode === "quick") setMode("quick");
+    else if (!view) setMode("guided");
   }, [queryMode, view]);
 
-  // Handle deep-link starts
   useEffect(() => {
     if (startFrom || initialScripture) {
-      setShowQuickStart(false);
       if (initialScripture) setScripture(initialScripture);
-      if (startFrom === "scripture") {
-        // Focus on scripture input
-      }
     }
   }, [startFrom, initialScripture]);
 
-  const currentPrepStage = () => {
-    if (!sermon && step === 0 && !topic && !scripture) return "idea";
-    if (!sermon && step === 0) return "study";
-    if (!sermon && step <= 3) return "outline";
-    if (sermon) return "develop";
-    return "idea";
-  };
-
   const canProceed = () => {
-    if (step === 0) return topic.trim().length > 0 || scripture.trim().length > 0;
     if (step === 1) return audience !== "";
     if (step === 2) return messageType !== "";
     if (step === 3) return primaryBurden !== "";
@@ -153,7 +126,6 @@ export default function SermonBuilder() {
     if (!canGenerate()) return;
     try {
       await quickGenerate(prompt);
-      // Usage tracked via Stripe subscription
     } catch {}
   };
 
@@ -185,22 +157,16 @@ export default function SermonBuilder() {
     setSearchParams({});
   };
 
-  const handleQuickStart = (startMode: "burden" | "scripture" | "topic" | "previous") => {
-    setShowQuickStart(false);
-    setMode("guided");
-    setStep(0);
-    if (startMode === "previous") {
-      setSearchParams({ view: "drafts" });
-    }
+  const handleStartEntry = (entryType: string) => {
+    setStep(1);
   };
 
   // Improvement view
   if (view === "improvement") {
     return (
-      <div className="max-w-[1200px] mx-auto space-y-8 animate-fade-in">
-        <PrepFlowTracker currentStage="develop" />
+      <div className="max-w-[1100px] mx-auto space-y-8 animate-fade-in">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">Improvement</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">Improvement</h1>
           <p className="text-muted-foreground mt-1 leading-relaxed">Track how your voice model is improving over time.</p>
         </div>
         <ImprovementDashboard />
@@ -211,10 +177,9 @@ export default function SermonBuilder() {
   // My Sermons view
   if (view === "drafts") {
     return (
-      <div className="max-w-[1200px] mx-auto space-y-8 animate-fade-in">
-        <PrepFlowTracker currentStage="develop" />
+      <div className="max-w-[1100px] mx-auto space-y-8 animate-fade-in">
         <div>
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
           <p className="text-muted-foreground mt-1 leading-relaxed">Your saved sermon drafts and completed messages.</p>
         </div>
         <MySermonsView onLoadSermon={handleLoadSermon} />
@@ -225,8 +190,7 @@ export default function SermonBuilder() {
   // Sermon output view
   if (sermon) {
     return (
-      <div className="max-w-[1400px] mx-auto space-y-8">
-        <PrepFlowTracker currentStage="develop" />
+      <div className="max-w-[1200px] mx-auto space-y-8">
         <SermonOutput
           sermon={sermon}
           onBack={handleBack}
@@ -240,46 +204,35 @@ export default function SermonBuilder() {
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-10">
-      {/* Prep Flow Tracker */}
-      <PrepFlowTracker currentStage={currentPrepStage()} />
-
-      {/* Header — minimal, centered */}
-      <div className="text-center space-y-4">
-        <div className="flex items-center justify-center gap-3">
-          <div className="flex gap-1 bg-muted/40 rounded-xl p-1">
+    <div className="max-w-[1100px] mx-auto">
+      {/* Mode toggle — minimal, top-right feel */}
+      <div className="flex items-center justify-between mb-12">
+        <div />
+        <div className="flex items-center gap-2">
+          <div className="flex bg-muted/40 rounded-xl p-1">
             <button
               onClick={() => { setMode("guided"); setStep(0); setSearchParams({}); }}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-300 flex items-center gap-1.5 ${mode === "guided" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${mode === "guided" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
-              <Mic className="h-3.5 w-3.5" /> Guided
+              Guided
             </button>
             <button
               onClick={() => { setMode("quick"); setSearchParams({ mode: "quick" }); }}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-300 flex items-center gap-1.5 ${mode === "quick" ? "bg-accent text-accent-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${mode === "quick" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
-              <Zap className="h-3.5 w-3.5" /> Quick Build
+              Quick Build
             </button>
           </div>
 
-          <Button
-            variant={showDoctrinePanel ? "accent" : "outline"}
-            size="sm"
-            className="gap-1.5"
-            onClick={() => setShowDoctrinePanel(!showDoctrinePanel)}
-          >
-            <Cross className="h-3.5 w-3.5" /> Doctrine
-          </Button>
-
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
                 <Lightbulb className="h-3.5 w-3.5" /> Ideas
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
               <DialogHeader>
-                <DialogTitle className="font-display">Generate Message Ideas</DialogTitle>
+                <DialogTitle>Generate Message Ideas</DialogTitle>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="flex gap-2">
@@ -289,7 +242,7 @@ export default function SermonBuilder() {
                     onChange={e => setTopicKeyword(e.target.value)}
                     onKeyDown={e => e.key === "Enter" && handleTopicGenerate()}
                   />
-                  <Button onClick={handleTopicGenerate} disabled={isGenerating} variant="accent" className="shrink-0">
+                  <Button onClick={handleTopicGenerate} disabled={isGenerating} className="shrink-0 bg-accent text-accent-foreground hover:bg-accent/90">
                     {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                   </Button>
                 </div>
@@ -314,22 +267,21 @@ export default function SermonBuilder() {
         </div>
       </div>
 
-      {/* Continue message card */}
-      {showQuickStart && lastSermon && lastSermon.status !== "ready" && lastSermon.status !== "archived" && (
-        <ContinueMessage sermon={lastSermon} />
-      )}
-
-      {/* Quick Start Cards */}
-      {showQuickStart && mode === "guided" && step === 0 && !topic && !scripture && (
-        <QuickStartCards onStartMode={handleQuickStart} />
-      )}
-
-      {/* Audio Recorder */}
-      {mode === "guided" && step === 0 && (
-        <div className="max-w-2xl mx-auto">
-          <div className="surface-elevated p-6">
-            <AudioRecorder
-              onTurnIntoSermon={async (transcript) => {
+      {mode === "quick" ? (
+        <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
+      ) : (
+        <>
+          {/* Step 0 — The new guided start view */}
+          {step === 0 && (
+            <GuidedStartView
+              topic={topic}
+              setTopic={setTopic}
+              scripture={scripture}
+              setScripture={setScripture}
+              context={context}
+              setContext={setContext}
+              onProceed={() => setStep(1)}
+              onQuickGenerate={async (transcript) => {
                 if (!canGenerate()) return;
                 try {
                   await quickGenerate(`Turn this spoken message idea into a structured sermon:\n\n${transcript}`);
@@ -338,206 +290,184 @@ export default function SermonBuilder() {
               onTranscriptReady={(transcript) => {
                 setTopic(transcript.slice(0, 100));
                 setContext(transcript);
-                setShowQuickStart(false);
               }}
+              onLoadPrevious={() => setSearchParams({ view: "drafts" })}
             />
-          </div>
-        </div>
-      )}
-
-      {mode === "quick" ? (
-        <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} />
-      ) : (
-        <>
-          {showDoctrinePanel && (
-            <div className="glass-card p-6 animate-fade-in max-w-3xl mx-auto">
-              <DoctrineInsightPanel initialQuery={topic || scripture} compact />
-            </div>
           )}
 
-          <SermonProgress currentStep={step} labels={STEP_LABELS} />
-
-          {/* Voice & Output Controls — compact bar */}
-          <div className="flex flex-wrap items-center justify-center gap-4 py-3 px-5 rounded-2xl bg-muted/20 border border-border/30 max-w-3xl mx-auto">
-            <div className="flex items-center gap-2.5">
-              <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
-              <span className="text-xs font-medium text-foreground">
-                {useVoiceProfileToggle ? "My Voice" : "Generic"}
-              </span>
-              {useVoiceProfileToggle && voiceProfileData && (
-                <span className="text-[10px] text-accent bg-accent/10 px-2 py-0.5 rounded-full">
-                  {voiceProfileData.overall_confidence}%
-                </span>
+          {/* Steps 1-4 — selection steps */}
+          {step >= 1 && step <= 4 && (
+            <div className="space-y-10 animate-fade-in">
+              {showDoctrinePanel && (
+                <div className="rounded-2xl border border-border/30 bg-card p-6 max-w-3xl mx-auto">
+                  <DoctrineInsightPanel initialQuery={topic || scripture} compact />
+                </div>
               )}
-            </div>
 
-            <div className="h-4 w-px bg-border/40" />
-
-            {useVoiceProfileToggle && (
-              <>
+              {/* Voice & output controls */}
+              <div className="flex flex-wrap items-center justify-center gap-4 py-3 px-5 rounded-2xl bg-muted/20 border border-border/20 max-w-2xl mx-auto">
+                <div className="flex items-center gap-2.5">
+                  <Switch checked={useVoiceProfileToggle} onCheckedChange={setUseVoiceProfileToggle} />
+                  <span className="text-xs font-medium text-foreground">
+                    {useVoiceProfileToggle ? "My Voice" : "Generic"}
+                  </span>
+                  {useVoiceProfileToggle && voiceProfileData && (
+                    <span className="text-[10px] text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                      {voiceProfileData.overall_confidence}%
+                    </span>
+                  )}
+                </div>
+                <div className="h-4 w-px bg-border/30" />
+                {useVoiceProfileToggle && (
+                  <>
+                    <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
+                      <button
+                        onClick={() => setStrictVoiceMatch(false)}
+                        className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${!strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                      >Flexible</button>
+                      <button
+                        onClick={() => setStrictVoiceMatch(true)}
+                        className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                      >Strict</button>
+                    </div>
+                    <div className="h-4 w-px bg-border/30" />
+                  </>
+                )}
                 <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
-                  <button
-                    onClick={() => setStrictVoiceMatch(false)}
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${!strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    Flexible
-                  </button>
-                  <button
-                    onClick={() => setStrictVoiceMatch(true)}
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${strictVoiceMatch ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    Strict
-                  </button>
+                  {draftModeOptions.map(opt => (
+                    <button
+                      key={opt.value}
+                      onClick={() => setDraftMode(opt.value as any)}
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${draftMode === opt.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    >{opt.label}</button>
+                  ))}
                 </div>
-
-                <div className="h-4 w-px bg-border/40" />
-              </>
-            )}
-
-            <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
-              {draftModeOptions.map(opt => (
-                <button
-                  key={opt.value}
-                  onClick={() => setDraftMode(opt.value as any)}
-                  className={`px-2.5 py-1 rounded-md text-[10px] font-medium transition-all duration-200 ${draftMode === opt.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                {draftMode === "section" && (
+                  <select
+                    value={sectionTarget}
+                    onChange={e => setSectionTarget(e.target.value)}
+                    className="text-[10px] bg-muted/30 border border-border/30 rounded-lg px-2 py-1 text-foreground"
+                  >
+                    <option value="opening">Opening</option>
+                    <option value="context">Context</option>
+                    <option value="tension">Tension</option>
+                    <option value="revelation">Revelation</option>
+                    <option value="anchor">Anchor</option>
+                    <option value="application">Application</option>
+                    <option value="build">Prophetic Build</option>
+                    <option value="altar">Altar Call</option>
+                  </select>
+                )}
+                <Button
+                  variant={showDoctrinePanel ? "default" : "outline"}
+                  size="sm"
+                  className="gap-1 text-[10px] h-7"
+                  onClick={() => setShowDoctrinePanel(!showDoctrinePanel)}
                 >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            {draftMode === "section" && (
-              <select
-                value={sectionTarget}
-                onChange={e => setSectionTarget(e.target.value)}
-                className="text-[10px] bg-muted/30 border border-border/40 rounded-lg px-2 py-1 text-foreground"
-              >
-                <option value="opening">Opening</option>
-                <option value="context">Context</option>
-                <option value="tension">Tension</option>
-                <option value="revelation">Revelation</option>
-                <option value="anchor">Anchor</option>
-                <option value="application">Application</option>
-                <option value="build">Prophetic Build</option>
-                <option value="altar">Altar Call</option>
-                <option value="transitions">Transitions</option>
-              </select>
-            )}
-          </div>
+                  <Cross className="h-3 w-3" /> Doctrine
+                </Button>
+              </div>
 
-          {/* Main creative workspace area */}
-          <div className="relative min-h-[420px] rounded-3xl border border-border/30 bg-card/50 p-8 md:p-12 overflow-hidden">
-            {/* Subtle background pattern */}
-            <div className="absolute inset-0 opacity-[0.015] pointer-events-none"
-              style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, currentColor 1px, transparent 0)', backgroundSize: '32px 32px' }}
-            />
-
-            {isGenerating && (
-              <div className="absolute inset-0 bg-card/95 backdrop-blur-md z-10 flex flex-col items-center justify-center gap-5 animate-fade-in rounded-3xl">
-                <div className="relative w-20 h-20">
-                  <div className="absolute inset-0 rounded-full bg-accent/15 animate-glow-pulse" />
-                  <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
-                    <Sparkles className="h-7 w-7 text-accent" />
+              {/* Step content */}
+              <div className="relative min-h-[360px] rounded-2xl border border-border/20 bg-card/60 p-8 md:p-12 max-w-3xl mx-auto">
+                {isGenerating && (
+                  <div className="absolute inset-0 bg-card/95 backdrop-blur-md z-10 flex flex-col items-center justify-center gap-5 animate-fade-in rounded-2xl">
+                    <div className="relative w-16 h-16">
+                      <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
+                      <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
+                        <Sparkles className="h-6 w-6 text-accent" />
+                      </div>
+                    </div>
+                    <div className="text-center space-y-1.5">
+                      <p className="text-lg font-semibold text-foreground">Preparing your message…</p>
+                      <p className="text-sm text-muted-foreground">{generationPhase || "Studying scripture, structuring points, crafting language"}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="text-center space-y-1.5">
-                  <p className="font-display text-xl font-medium text-foreground">Preparing your message…</p>
-                  <p className="text-sm text-muted-foreground">{generationPhase || "Studying scripture, structuring points, crafting language"}</p>
+                )}
+
+                <div key={step} className="animate-fade-in relative z-[1]">
+                  {step === 1 && (
+                    <SermonStepSelect
+                      title="Who are you preaching to?"
+                      subtitle="Select the primary audience for this message."
+                      options={audienceOptions}
+                      selected={audience}
+                      onSelect={setAudience}
+                    />
+                  )}
+                  {step === 2 && (
+                    <SermonStepSelect
+                      title="What type of message is this?"
+                      subtitle="The setting shapes the tone and length."
+                      options={messageTypeOptions}
+                      selected={messageType}
+                      onSelect={setMessageType}
+                    />
+                  )}
+                  {step === 3 && (
+                    <SermonStepSelect
+                      title="What's the primary burden?"
+                      subtitle="The central theme driving this message."
+                      options={burdenOptions}
+                      selected={primaryBurden}
+                      onSelect={setPrimaryBurden}
+                    />
+                  )}
+                  {step === 4 && (
+                    <SermonStepSelect
+                      title="What emotional tone should it carry?"
+                      subtitle="Set the spiritual temperature."
+                      options={emotionalToneOptions}
+                      selected={emotionalTone}
+                      onSelect={setEmotionalTone}
+                    />
+                  )}
                 </div>
               </div>
-            )}
 
-            {/* Step content with fade key */}
-            <div key={step} className="animate-fade-in relative z-1">
-              {step === 0 && (
-                <SermonStepInput
-                  topic={topic} setTopic={setTopic}
-                  scripture={scripture} setScripture={setScripture}
-                  context={context} setContext={setContext}
-                />
-              )}
-              {step === 1 && (
-                <SermonStepSelect
-                  title="Who are you preaching to?"
-                  subtitle="Select the primary audience for this message."
-                  options={audienceOptions}
-                  selected={audience}
-                  onSelect={setAudience}
-                />
-              )}
-              {step === 2 && (
-                <SermonStepSelect
-                  title="What type of message is this?"
-                  subtitle="The setting shapes the tone and length."
-                  options={messageTypeOptions}
-                  selected={messageType}
-                  onSelect={setMessageType}
-                />
-              )}
-              {step === 3 && (
-                <SermonStepSelect
-                  title="What's the primary burden?"
-                  subtitle="The central theme driving this message."
-                  options={burdenOptions}
-                  selected={primaryBurden}
-                  onSelect={setPrimaryBurden}
-                />
-              )}
-              {step === 4 && (
-                <SermonStepSelect
-                  title="What emotional tone should it carry?"
-                  subtitle="Set the spiritual temperature."
-                  options={emotionalToneOptions}
-                  selected={emotionalTone}
-                  onSelect={setEmotionalTone}
-                />
-              )}
-            </div>
-          </div>
+              {/* Navigation — minimal dots + arrows */}
+              <div className="flex items-center justify-between max-w-md mx-auto">
+                <Button
+                  variant="ghost"
+                  onClick={() => setStep(s => s - 1)}
+                  className="gap-1.5 text-muted-foreground hover:text-foreground"
+                >
+                  <ArrowLeft className="h-4 w-4" /> Back
+                </Button>
 
-          {/* Navigation — clean, centered */}
-          <div className="flex items-center justify-between max-w-md mx-auto">
-            <Button
-              variant="ghost"
-              onClick={() => setStep(s => s - 1)}
-              disabled={step === 0}
-              className="gap-1.5"
-            >
-              <ArrowLeft className="h-4 w-4" /> Back
-            </Button>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4].map(i => (
+                    <div key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? "w-6 bg-accent" : i < step ? "w-1.5 bg-accent/40" : "w-1.5 bg-muted"}`} />
+                  ))}
+                </div>
 
-            <div className="flex items-center gap-1.5">
-              {STEP_LABELS.slice(0, 5).map((_, i) => (
-                <div key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? "w-6 bg-accent" : i < step ? "w-1.5 bg-accent/40" : "w-1.5 bg-muted"}`} />
-              ))}
-            </div>
-
-            {step < 4 ? (
-              <Button
-                variant="default"
-                onClick={() => setStep(s => s + 1)}
-                disabled={!canProceed()}
-                className="gap-1.5"
-              >
-                Next <ArrowRight className="h-4 w-4" />
-              </Button>
-            ) : !canGenerate() ? (
-              <GenerationLimitPrompt remaining={0} />
-            ) : (
-              <Button
-                variant="accent"
-                onClick={handleGenerate}
-                disabled={!canProceed() || isGenerating}
-                size="lg"
-                className="gap-2 shadow-md shadow-accent/15 hover:shadow-lg transition-all duration-300"
-              >
-                {isGenerating ? (
-                  <><Loader2 className="h-4 w-4 animate-spin" /> Building…</>
+                {step < 4 ? (
+                  <Button
+                    onClick={() => setStep(s => s + 1)}
+                    disabled={!canProceed()}
+                    className="gap-1.5 bg-foreground text-background hover:bg-foreground/90"
+                  >
+                    Next <ArrowRight className="h-4 w-4" />
+                  </Button>
+                ) : !canGenerate() ? (
+                  <GenerationLimitPrompt remaining={0} />
                 ) : (
-                  <><Sparkles className="h-4 w-4" /> Generate</>
+                  <Button
+                    onClick={handleGenerate}
+                    disabled={!canProceed() || isGenerating}
+                    size="lg"
+                    className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                  >
+                    {isGenerating ? (
+                      <><Loader2 className="h-4 w-4 animate-spin" /> Building…</>
+                    ) : (
+                      <><Sparkles className="h-4 w-4" /> Generate</>
+                    )}
+                  </Button>
                 )}
-              </Button>
-            )}
-          </div>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
