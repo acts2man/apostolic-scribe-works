@@ -7,6 +7,7 @@ import {
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
+import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -275,26 +276,30 @@ export default function KnowledgeBase() {
         </TabsList>
 
         {/* ====== RECORD TAB ====== */}
-        <TabsContent value="record" className="mt-6 space-y-6">
-          <div className="max-w-2xl mx-auto text-center space-y-3 pt-4">
-            <h2 className="text-xl font-bold text-foreground">Record a Message Idea</h2>
-            <p className="text-sm text-muted-foreground/60">
-              Speak or type your sermon idea. The system will transcribe and save it to your library.
-            </p>
-          </div>
-          <PremiumPromptInput
-            value={recordIdea}
-            onChange={setRecordIdea}
-            onSubmit={() => {
-              if (recordIdea.trim()) {
-                setTitle("Message Idea — " + new Date().toLocaleDateString());
-                setContent(recordIdea);
-                setRecordIdea("");
-                setActiveTab("upload-new");
-              }
-            }}
-            placeholder="Speak or type your message idea..."
-          />
+        <TabsContent value="record" className="mt-6 -mx-4 md:-mx-6">
+          <HeroPromptScene
+            headline={
+              <>
+                Record a <em className="text-accent not-italic font-bold italic">message</em> idea
+              </>
+            }
+            subtitle="Speak or type your sermon idea. The system will transcribe and save it to your library."
+            className="min-h-[400px] rounded-2xl"
+          >
+            <PremiumPromptInput
+              value={recordIdea}
+              onChange={setRecordIdea}
+              onSubmit={() => {
+                if (recordIdea.trim()) {
+                  setTitle("Message Idea — " + new Date().toLocaleDateString());
+                  setContent(recordIdea);
+                  setRecordIdea("");
+                  setActiveTab("upload-new");
+                }
+              }}
+              placeholder="Speak or type your message idea..."
+            />
+          </HeroPromptScene>
         </TabsContent>
 
         {/* ====== LIBRARY TAB ====== */}
