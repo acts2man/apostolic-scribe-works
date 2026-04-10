@@ -20,6 +20,12 @@ import Illustrations from "./pages/Illustrations";
 import NotesWorkspace from "./pages/NotesWorkspace";
 import Admin from "./pages/Admin";
 import SettingsPage from "./pages/SettingsPage";
+import VictoryDashboard from "./pages/VictoryDashboard";
+import VictoryCheckin from "./pages/VictoryCheckin";
+import VictoryBattles from "./pages/VictoryBattles";
+import VictoryScripture from "./pages/VictoryScripture";
+import VictoryPrayerBuilder from "./pages/VictoryPrayerBuilder";
+import VictoryJournal from "./pages/VictoryJournal";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +54,12 @@ const App = () => (
               <Route path="/notes" element={<NotesWorkspace />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/victory" element={<VictoryDashboard />} />
+              <Route path="/victory/checkin" element={<VictoryCheckin />} />
+              <Route path="/victory/battles" element={<VictoryBattles />} />
+              <Route path="/victory/scripture" element={<VictoryScripture />} />
+              <Route path="/victory/prayer" element={<VictoryPrayerBuilder />} />
+              <Route path="/victory/journal" element={<VictoryJournal />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
