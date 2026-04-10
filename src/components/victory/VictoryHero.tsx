@@ -36,14 +36,18 @@ export default function VictoryHero({
   warriorHeight = "h-[400px]",
 }: VictoryHeroProps) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[340px]">
-      {/* Left: Text content */}
-      <motion.div
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="space-y-5 z-10"
-      >
+    <div className="relative rounded-2xl overflow-hidden bg-[hsl(220,25%,12%)] p-8 md:p-12">
+      {/* Subtle radial glow behind warrior */}
+      <div className="absolute inset-0 pointer-events-none" style={{ background: "radial-gradient(ellipse at 75% 50%, hsl(var(--accent) / 0.08) 0%, transparent 60%)" }} />
+
+      <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[340px]">
+        {/* Left: Text content */}
+        <motion.div
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="space-y-5 z-10"
+        >
         {onBack && (
           <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground/50 -ml-2">
             <ArrowLeft className="h-4 w-4 mr-1" /> Back
