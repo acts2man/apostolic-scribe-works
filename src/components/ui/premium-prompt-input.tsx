@@ -163,14 +163,14 @@ export default function PremiumPromptInput({
                 "h-9 px-4 flex items-center gap-2 rounded-xl text-sm font-medium transition-all duration-200",
                 canSend
                   ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-[0_2px_12px_hsl(var(--accent)/0.3)]"
-                  : "bg-white/[0.06] text-white/20 cursor-not-allowed"
+                  : "bg-accent/30 text-accent-foreground/40 cursor-not-allowed"
               )}
             >
               {isLoading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <>
-                  <span className={cn(canSend ? "opacity-100" : "opacity-0", "transition-opacity")}>Send</span>
+                  <span>Send</span>
                   <ArrowUpIcon className="w-3.5 h-3.5" />
                 </>
               )}

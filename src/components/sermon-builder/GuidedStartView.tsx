@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Lightbulb, Heart, MessageSquare, ScrollText } from "lucide-react";
+import { BookOpen, Lightbulb, Heart, MessageSquare, ScrollText, RefreshCw, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ const entryCards = [
   { key: "previous", label: "Previous Message", icon: ScrollText },
 ];
 
-const quickSuggestions = [
+const allSuggestions = [
   "The power of prayer",
   "Acts 2:38",
   "Walking by faith",
@@ -37,6 +37,14 @@ const quickSuggestions = [
   "Living holy",
   "The baptism of the Holy Ghost",
   "Spiritual warfare",
+  "The blood of Jesus",
+  "Pressing toward the mark",
+  "Holiness or hell",
+  "The gift of the Holy Ghost",
+  "Standing in the gap",
+  "Trusting God in the storm",
+  "The power of fasting",
+  "Obedience over sacrifice",
 ];
 
 export default function GuidedStartView({
@@ -45,6 +53,8 @@ export default function GuidedStartView({
 }: Props) {
   const [activeEntry, setActiveEntry] = useState<string | null>(null);
   const [spokenIdea, setSpokenIdea] = useState("");
+  const [ideaInput, setIdeaInput] = useState("");
+  const [suggestionPage, setSuggestionPage] = useState(0);
 
   const handleCardClick = (key: string) => {
     if (key === "previous") {
@@ -56,9 +66,20 @@ export default function GuidedStartView({
 
   const hasInput = topic.trim().length > 0 || scripture.trim().length > 0 || context.trim().length > 0;
 
+  const suggestionsPerPage = 8;
+  const totalPages = Math.ceil(allSuggestions.length / suggestionsPerPage);
+  const currentSuggestions = allSuggestions.slice(
+    suggestionPage * suggestionsPerPage,
+    (suggestionPage + 1) * suggestionsPerPage
+  );
+
+  const cycleSuggestions = () => {
+    setSuggestionPage((prev) => (prev + 1) % totalPages);
+  };
+
   return (
     <div className="space-y-0 animate-fade-in -mx-4 md:-mx-6 lg:-mx-8">
-      {/* ─── HERO PROMPT SCENE ─── */}
+      {/* ─── HERO PROMPT SCENE — full width ─── */}
       <HeroPromptScene
         headline={
           <>
@@ -76,36 +97,37 @@ export default function GuidedStartView({
       </HeroPromptScene>
 
       {/* ─── BELOW THE HERO ─── */}
-      <div className="px-4 md:px-6 lg:px-8 space-y-16 pt-12">
+      <div className="px-4 md:px-6 lg:px-8 space-y-14 pt-14">
+
         {/* ─── ENTRY CARDS ─── */}
-        <div className="text-center space-y-6">
-          <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground/50">
+        <div className="text-center space-y-8">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent/70">
             Or choose a starting point
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 max-w-[900px] mx-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 max-w-[940px] mx-auto">
             {entryCards.map((card, i) => (
               <button
                 key={card.key}
                 onClick={() => handleCardClick(card.key)}
                 className={cn(
-                  "group relative flex flex-col items-center gap-3 p-6 rounded-2xl border transition-all duration-200",
+                  "group relative flex flex-col items-center gap-4 p-7 rounded-2xl border-2 transition-all duration-300",
                   activeEntry === card.key
-                    ? "bg-accent/8 border-accent/30 shadow-sm"
-                    : "bg-card border-border/30 hover:border-border/60 hover:shadow-[var(--shadow-card)] hover:-translate-y-0.5"
+                    ? "bg-accent/10 border-accent/50 shadow-[0_0_24px_hsl(43_56%_52%/0.15)]"
+                    : "bg-card/80 border-accent/15 hover:border-accent/40 hover:bg-accent/5 hover:shadow-[0_8px_32px_hsl(43_56%_52%/0.1)] hover:-translate-y-1"
                 )}
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <div className={cn(
-                  "h-11 w-11 rounded-xl flex items-center justify-center transition-all duration-200",
+                  "h-12 w-12 rounded-xl flex items-center justify-center transition-all duration-300",
                   activeEntry === card.key
-                    ? "bg-accent/15 text-accent"
-                    : "bg-muted/50 text-muted-foreground group-hover:bg-muted/80 group-hover:text-foreground"
+                    ? "bg-accent/20 text-accent"
+                    : "bg-accent/8 text-accent/60 group-hover:bg-accent/15 group-hover:text-accent"
                 )}>
                   <card.icon className="h-5 w-5" />
                 </div>
                 <span className={cn(
-                  "text-sm font-medium transition-colors duration-200",
-                  activeEntry === card.key ? "text-accent" : "text-foreground"
+                  "text-sm font-semibold tracking-tight transition-colors duration-200",
+                  activeEntry === card.key ? "text-accent" : "text-foreground/80 group-hover:text-foreground"
                 )}>
                   {card.label}
                 </span>
@@ -122,7 +144,7 @@ export default function GuidedStartView({
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
                 placeholder="What will you preach about?"
-                className="h-14 text-base text-center placeholder:text-center bg-card border-border/30 rounded-xl"
+                className="h-14 text-base text-center placeholder:text-center bg-card border-accent/20 rounded-xl focus:border-accent/50 focus:ring-accent/20"
                 autoFocus
               />
             )}
@@ -131,7 +153,7 @@ export default function GuidedStartView({
                 value={scripture}
                 onChange={e => setScripture(e.target.value)}
                 placeholder="Enter a scripture reference (e.g. John 3:16)"
-                className="h-14 text-base text-center placeholder:text-center bg-card border-border/30 rounded-xl"
+                className="h-14 text-base text-center placeholder:text-center bg-card border-accent/20 rounded-xl focus:border-accent/50 focus:ring-accent/20"
                 autoFocus
               />
             )}
@@ -141,7 +163,7 @@ export default function GuidedStartView({
                 onChange={e => setContext(e.target.value)}
                 placeholder="Describe a story or illustration to build around..."
                 rows={4}
-                className="text-base text-center placeholder:text-center bg-card border-border/30 rounded-xl resize-none"
+                className="text-base text-center placeholder:text-center bg-card border-accent/20 rounded-xl resize-none focus:border-accent/50 focus:ring-accent/20"
                 autoFocus
               />
             )}
@@ -151,7 +173,7 @@ export default function GuidedStartView({
                 onChange={e => setContext(e.target.value)}
                 placeholder="What burden is on your heart right now?"
                 rows={4}
-                className="text-base text-center placeholder:text-center bg-card border-border/30 rounded-xl resize-none"
+                className="text-base text-center placeholder:text-center bg-card border-accent/20 rounded-xl resize-none focus:border-accent/50 focus:ring-accent/20"
                 autoFocus
               />
             )}
@@ -160,34 +182,75 @@ export default function GuidedStartView({
               <div className="flex justify-center animate-fade-in">
                 <Button
                   onClick={onProceed}
-                  className="gap-2 bg-foreground text-background hover:bg-foreground/90 px-8 h-11 rounded-xl text-sm font-medium"
+                  className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90 px-8 h-11 rounded-xl text-sm font-semibold shadow-[0_4px_16px_hsl(43_56%_52%/0.3)]"
                 >
                   Continue
+                  <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>
             )}
           </div>
         )}
 
-        {/* ─── QUICK SUGGESTIONS ─── */}
+        {/* ─── TWO-SECTION: POPULAR TOPICS + GET IDEAS ─── */}
         {(!activeEntry || activeEntry === "topic") && (
-          <div className="text-center space-y-4 max-w-lg mx-auto">
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground/50">
-              Popular topics
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {quickSuggestions.map((s) => (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {/* LEFT: Popular Topics */}
+            <div className="space-y-5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent/70">
+                  Popular Topics
+                </p>
                 <button
-                  key={s}
-                  onClick={() => {
-                    setTopic(s);
-                    setActiveEntry("topic");
-                  }}
-                  className="px-4 py-2 rounded-full text-sm border border-border/30 text-muted-foreground hover:text-foreground hover:border-border/60 hover:bg-muted/30 transition-all duration-200"
+                  onClick={cycleSuggestions}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-accent transition-colors duration-200"
                 >
-                  {s}
+                  <RefreshCw className="w-3 h-3" />
+                  <span>More</span>
                 </button>
-              ))}
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {currentSuggestions.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => {
+                      setTopic(s);
+                      setActiveEntry("topic");
+                    }}
+                    className="px-4 py-2.5 rounded-full text-sm font-medium border border-accent/20 text-foreground/70 hover:text-accent hover:border-accent/50 hover:bg-accent/8 hover:shadow-[0_2px_12px_hsl(43_56%_52%/0.1)] transition-all duration-200"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* RIGHT: Get Ideas */}
+            <div className="space-y-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent/70">
+                Get Ideas from a Thought
+              </p>
+              <div className="p-5 rounded-2xl border-2 border-accent/15 bg-card/60 space-y-4">
+                <Textarea
+                  value={ideaInput}
+                  onChange={(e) => setIdeaInput(e.target.value)}
+                  placeholder="Describe a thought, experience, or burden and get sermon ideas..."
+                  rows={3}
+                  className="text-sm bg-transparent border-accent/15 rounded-xl resize-none placeholder:text-muted-foreground/50 focus:border-accent/40 focus:ring-accent/20"
+                />
+                <Button
+                  onClick={() => {
+                    if (ideaInput.trim()) {
+                      onQuickGenerate(ideaInput.trim());
+                    }
+                  }}
+                  disabled={!ideaInput.trim()}
+                  className="w-full gap-2 bg-accent text-accent-foreground hover:bg-accent/90 h-10 rounded-xl text-sm font-semibold shadow-[0_4px_16px_hsl(43_56%_52%/0.25)] disabled:opacity-40 disabled:shadow-none"
+                >
+                  <Lightbulb className="w-4 h-4" />
+                  Generate Ideas
+                </Button>
+              </div>
             </div>
           </div>
         )}
