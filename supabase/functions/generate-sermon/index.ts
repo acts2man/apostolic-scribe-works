@@ -201,15 +201,17 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
     global: { headers: { authorization: authHeader } },
   });
 
-  const [kbResult, vpResult] = await Promise.all([
+  const [kbResult, vpResult, prefsResult] = await Promise.all([
     supabase.from("knowledge_base_entries")
       .select("id, title, content, tags, scripture_refs, tone, date_preached")
       .order("created_at", { ascending: false }).limit(50),
     supabase.from("voice_profiles").select("*").maybeSingle(),
+    supabase.from("voice_preferences").select("*").order("strength", { ascending: false }).limit(100),
   ]);
 
   const kbEntries = kbResult.data || [];
   const vp = vpResult.data;
+  const prefs = prefsResult.data || [];
 
   if (!vp || vp.overall_confidence < 10) {
     const kbContext = buildKBContext(kbEntries, topic, scripture);
@@ -219,7 +221,47 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
   const { block, traitsUsed } = buildVoiceBlock(vp);
   const kbContext = buildKBContext(kbEntries, topic, scripture);
 
-  return { profile: vp, kbEntries, kbContext, voiceBlock: block, traitsUsed };
+  // Build feedback-learned preferences block
+  let prefsBlock = "";
+  if (prefs.length > 0) {
+    const preferred = prefs.filter((p: any) => p.is_preferred && p.strength >= 0.4);
+    const avoided = prefs.filter((p: any) => !p.is_preferred && p.strength >= 0.4);
+
+    if (preferred.length > 0 || avoided.length > 0) {
+      prefsBlock = `\n\n═══════════════════════════════════════════
+LEARNED FROM FEEDBACK (${prefs.length} patterns)
+═══════════════════════════════════════════`;
+      if (preferred.length > 0) {
+        prefsBlock += `\n\nPREFERRED (use these patterns):`;
+        for (const p of preferred.slice(0, 15)) {
+          prefsBlock += `\n- [${p.preference_type}] "${p.content}" (strength: ${(p.strength * 100).toFixed(0)}%)`;
+        }
+      }
+      if (avoided.length > 0) {
+        prefsBlock += `\n\nAVOID (never use these):`;
+        for (const p of avoided.slice(0, 15)) {
+          prefsBlock += `\n- [${p.preference_type}] "${p.content}" (strength: ${(p.strength * 100).toFixed(0)}%)`;
+        }
+      }
+    }
+  }
+
+  // Append feedback adjustments from voice profile
+  let adjustBlock = "";
+  const layers = ["tone_profile", "cadence_profile", "structural_profile", "altar_call_profile", "phrasebook"];
+  for (const layer of layers) {
+    const adjustments = (vp as any)[layer]?._feedback_adjustments;
+    if (adjustments?.length > 0) {
+      if (!adjustBlock) adjustBlock = "\n\nFEEDBACK ADJUSTMENTS:";
+      for (const adj of adjustments.slice(-5)) {
+        adjustBlock += `\n- ${layer}: ${adj.adjustment} (${adj.confidence})`;
+      }
+    }
+  }
+
+  const fullVoiceBlock = block + prefsBlock + adjustBlock;
+
+  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed };
 }
 
 // ═══════════════════════════════════════════

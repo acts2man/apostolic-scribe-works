@@ -264,6 +264,107 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_feedback: {
+        Row: {
+          altar_score: number | null
+          cadence_score: number | null
+          created_at: string
+          feedback_type: string
+          id: string
+          notes: string | null
+          overall_score: number | null
+          phrase_score: number | null
+          processed: boolean
+          selected_text: string | null
+          sermon_id: string | null
+          structure_score: number | null
+          target_section: string | null
+          tone_score: number | null
+          user_id: string
+        }
+        Insert: {
+          altar_score?: number | null
+          cadence_score?: number | null
+          created_at?: string
+          feedback_type: string
+          id?: string
+          notes?: string | null
+          overall_score?: number | null
+          phrase_score?: number | null
+          processed?: boolean
+          selected_text?: string | null
+          sermon_id?: string | null
+          structure_score?: number | null
+          target_section?: string | null
+          tone_score?: number | null
+          user_id: string
+        }
+        Update: {
+          altar_score?: number | null
+          cadence_score?: number | null
+          created_at?: string
+          feedback_type?: string
+          id?: string
+          notes?: string | null
+          overall_score?: number | null
+          phrase_score?: number | null
+          processed?: boolean
+          selected_text?: string | null
+          sermon_id?: string | null
+          structure_score?: number | null
+          target_section?: string | null
+          tone_score?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_feedback_sermon_id_fkey"
+            columns: ["sermon_id"]
+            isOneToOne: false
+            referencedRelation: "sermons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      voice_preferences: {
+        Row: {
+          content: string
+          context: string | null
+          created_at: string
+          id: string
+          is_preferred: boolean
+          preference_type: string
+          source_feedback_ids: string[] | null
+          strength: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          context?: string | null
+          created_at?: string
+          id?: string
+          is_preferred?: boolean
+          preference_type: string
+          source_feedback_ids?: string[] | null
+          strength?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          context?: string | null
+          created_at?: string
+          id?: string
+          is_preferred?: boolean
+          preference_type?: string
+          source_feedback_ids?: string[] | null
+          strength?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       voice_profiles: {
         Row: {
           altar_call_profile: Json
