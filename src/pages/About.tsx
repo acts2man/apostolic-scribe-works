@@ -1,13 +1,14 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { CheckCircle, X as XIcon, ArrowRight } from "lucide-react";
+import { CheckCircle, X as XIcon, ArrowRight, TrendingUp, BookOpen, Cpu, Smartphone } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
-import imgBibleStudy from "@/assets/img-bible-study.jpg";
-import imgPreaching from "@/assets/img-preaching.jpg";
-import imgPrayer from "@/assets/img-prayer.jpg";
-import imgChurch from "@/assets/img-church-interior.jpg";
+import imgGroupStudy from "@/assets/img-group-study.jpg";
+import imgModernPreaching from "@/assets/img-modern-preaching.jpg";
+import imgModernWorship from "@/assets/img-modern-worship.jpg";
+import imgMinisterBible from "@/assets/img-minister-bible.jpg";
+import imgModernChurchExterior from "@/assets/img-modern-church-exterior.jpg";
 
 function useSection() {
   const ref = useRef(null);
@@ -37,11 +38,11 @@ export default function About() {
     <div className="min-h-screen bg-charcoal-black">
       <SiteNav />
 
-      {/* Hero */}
-      <section className="relative pt-32 pb-20 overflow-hidden">
+      {/* Hero — taller */}
+      <section className="relative pt-32 pb-28 md:pt-40 md:pb-36 overflow-hidden">
         <div className="absolute inset-0">
-          <img src={imgChurch} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-charcoal-black/80" />
+          <img src={imgModernWorship} alt="" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-charcoal-black/75" />
         </div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
@@ -56,7 +57,7 @@ export default function About() {
       </section>
 
       {/* §1 — MISSION */}
-      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgBibleStudy} imageAlt="Bible study">
+      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgMinisterBible} imageAlt="Minister studying Bible">
         <SectionHeading>Built to Strengthen the Work of <span className="text-accent">the Kingdom</span></SectionHeading>
         <p className="text-base text-charcoal-black/80 mb-6">Apostolic Ministry Hub exists to help ministers and believers:</p>
         <BulletList items={["Study the Word more deeply", "Prepare messages with clarity and structure", "Grow stronger in their walk with God"]} />
@@ -66,76 +67,65 @@ export default function About() {
         </div>
       </SectionWithImage>
 
-      {/* §2 — WHY */}
-      <Section bg="charcoal-black" textColor="warm-white">
-        <SectionHeading>Why Build <span className="text-accent">Something Like This?</span></SectionHeading>
-        <p className="text-base text-warm-white/70 mb-6">Every generation has used tools to help them study and teach the Word. There was a time when preparation meant stacks of books, concordances, and handwritten notes.</p>
-        <p className="text-base text-warm-white/70 mb-6">Then came digital tools — Bible software, online search, and commentaries at your fingertips.</p>
-        <p className="text-accent font-bold text-lg">This platform is simply the next step in that progression.</p>
-      </Section>
+      {/* §2 — WHY — Two-column with timeline visual */}
+      <WhyBuildSection />
 
-      {/* §3 — WHAT THIS IS */}
-      <Section bg="warm-white" textColor="charcoal-black">
-        <SectionHeading>What This Is — <span className="text-accent">And What It Is Not</span></SectionHeading>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-          <div>
-            <h3 className="text-xl font-bold text-red-500/80 mb-6">This is NOT:</h3>
-            <BulletList icon="x" items={["A replacement for prayer", "A replacement for revelation", "A system that preaches for you", "A substitute for time with God"]} />
-          </div>
-          <div>
-            <h3 className="text-xl font-bold text-accent mb-6">This IS:</h3>
-            <BulletList items={["A study tool", "A preparation system", "A way to organize and structure what God gives you", "A resource to help you grow and apply the Word"]} />
-          </div>
-        </div>
-        <p className="text-accent font-bold text-lg mt-8">This simply helps you steward it more effectively.</p>
-      </Section>
+      {/* §3 — WHAT THIS IS AND ISN'T — Expanded */}
+      <WhatThisIsSection />
 
-      {/* §4 — HOW IT HELPS */}
-      <SectionWithImage bg="dark-grey" textColor="warm-white" image={imgPreaching} imageAlt="Minister preaching" reverse>
+      {/* §4 — DESIGNED TO ASSIST */}
+      <SectionWithImage bg="dark-grey" textColor="warm-white" image={imgModernPreaching} imageAlt="Pastor preaching at modern church" reverse>
         <SectionHeading>Designed to Assist, <span className="text-accent">Not Replace</span></SectionHeading>
-        <p className="text-base text-warm-white/70 mb-6">This platform helps by:</p>
+        <p className="text-base text-warm-white/70 mb-6">
+          Think of this as the next generation of ministry preparation tools. The same way a concordance helps you find scripture, 
+          this system helps you organize, structure, and refine what God has already placed in your heart.
+        </p>
         <BulletList items={["Organizing your study in one place", "Helping structure your thoughts clearly", "Providing tools to refine and strengthen your message", "Giving you access to deeper insight faster"]} />
-        <p className="text-accent font-bold text-lg mt-6">It supports the work.</p>
+        <p className="text-accent font-bold text-lg mt-6">It supports the work — your work.</p>
       </SectionWithImage>
 
-      {/* §5-§8 simplified */}
-      <Section bg="warm-white" textColor="charcoal-black">
+      {/* §5 — FOR THOSE CALLED TO PREACH */}
+      <SectionWithImage bg="warm-white" textColor="charcoal-black" image={imgGroupStudy} imageAlt="Bible study group">
         <SectionHeading>For Those Called <span className="text-accent">to Preach</span></SectionHeading>
-        <p className="text-base text-charcoal-black/80 mb-6">Preparing to preach requires clarity, structure, consistency, and time. This system helps you build messages, develop outlines, refine delivery, and stay consistent.</p>
-        <p className="text-accent font-bold">Not by replacing your voice — but by helping you sharpen it.</p>
-      </Section>
-
-      <SectionWithImage bg="charcoal-black" textColor="warm-white" image={imgPrayer} imageAlt="Person praying">
-        <SectionHeading>For Those Who Want <span className="text-accent">to Grow</span></SectionHeading>
-        <p className="text-base text-warm-white/70 mb-6">This platform is for anyone who wants to understand the Bible more clearly, study with intention, and grow spiritually in a real way.</p>
-        <p className="text-warm-white/70">From Bible study tools to the Victory Assistant, everything is built to help you <span className="text-accent font-semibold">live what you believe</span>.</p>
+        <p className="text-base text-charcoal-black/80 mb-6">
+          Preparing to preach requires clarity, structure, consistency, and time. This system helps you build messages, 
+          develop outlines, refine delivery, and stay consistent week after week.
+        </p>
+        <BulletList items={[
+          "Build messages from a burden, scripture, or topic",
+          "Develop structured outlines with guided steps",
+          "Refine flow, delivery, and altar call moments",
+          "Voice-aware tools that learn your style and keep you consistent"
+        ]} />
+        <p className="text-accent font-bold mt-6">Not by replacing your voice — but by helping you sharpen it.</p>
       </SectionWithImage>
 
-      <Section bg="warm-white" textColor="charcoal-black">
-        <SectionHeading>Truth Applied to <span className="text-accent">Real Life</span></SectionHeading>
-        <p className="text-base text-charcoal-black/80 mb-6">The Victory Assistant helps you identify areas of struggle, track patterns, receive scripture-based direction, and build consistency in spiritual disciplines.</p>
-        <p className="text-accent font-bold">Focused, scripture-based guidance designed to help you walk in victory.</p>
-      </Section>
+      {/* §6 — FOR THOSE WHO WANT TO GROW */}
+      <SectionWithImage bg="charcoal-black" textColor="warm-white" image={imgModernChurchExterior} imageAlt="Modern church">
+        <SectionHeading>For Those Who Want <span className="text-accent">to Grow</span></SectionHeading>
+        <p className="text-base text-warm-white/70 mb-6">
+          This platform is for anyone who wants to understand the Bible more clearly, study with intention, and grow spiritually in a real way.
+        </p>
+        <BulletList items={[
+          "Bible reader with study tools and cross-references",
+          "Notes and learning workspace for deeper engagement",
+          "Victory Assistant for applying scripture to real life",
+          "Track your growth and build spiritual consistency"
+        ]} />
+        <p className="text-warm-white/70 mt-6">From Bible study tools to the Victory Assistant, everything is built to help you <span className="text-accent font-semibold">live what you believe</span>.</p>
+      </SectionWithImage>
 
-      <Section bg="deep-graphite" textColor="warm-white">
-        <SectionHeading>Rooted in <span className="text-accent">Apostolic Truth</span></SectionHeading>
-        <p className="text-base text-warm-white/70 mb-6">This platform is built with a clear doctrinal foundation. We believe:</p>
-        <BulletList items={["In the oneness of God", "In the power of the new birth", "In the authority of the Word of God", "In a life of holiness and transformation"]} />
-      </Section>
-
-      <Section bg="warm-white" textColor="charcoal-black">
-        <SectionHeading>A Tool <span className="text-accent">in Your Hands</span></SectionHeading>
-        <p className="text-base text-charcoal-black/80 mb-6">At the end of the day, this is a tool. It simply helps you do what you are already called to do — <span className="text-accent font-bold">with greater clarity, structure, and consistency.</span></p>
-      </Section>
+      {/* §7 — TRUTH APPLIED / VICTORY */}
+      <VictorySection />
 
       {/* CTA */}
       <section className="py-24 bg-charcoal-black">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="space-y-8">
-            <h2 className="text-3xl md:text-4xl font-bold text-warm-white">
+          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="max-w-3xl mx-auto">
+            <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4">
               Ready to <span className="text-accent">Begin?</span>
             </h2>
-            <p className="text-base text-warm-white/70 max-w-2xl mx-auto">Start exploring the tools, study deeper, and strengthen your preparation.</p>
+            <p className="text-base text-warm-white/70 max-w-2xl mx-auto mb-12">Start exploring the tools, study deeper, and strengthen your preparation.</p>
             <Link to="/auth">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                 className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
@@ -148,6 +138,142 @@ export default function About() {
 
       <SiteFooter />
     </div>
+  );
+}
+
+/* ═══ WHY BUILD THIS — Two-column with visual progression ═══ */
+function WhyBuildSection() {
+  const { ref, isInView } = useSection();
+  const timeline = [
+    { icon: BookOpen, era: "Traditional", desc: "Stacks of books, concordances, and handwritten notes" },
+    { icon: Cpu, era: "Digital", desc: "Bible software, online search, and digital commentaries" },
+    { icon: Smartphone, era: "Today", desc: "Intelligent tools that organize, structure, and assist your preparation" },
+  ];
+
+  return (
+    <section ref={ref} className="py-20 md:py-24 bg-charcoal-black">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-warm-white">
+            <SectionHeading>Why Build <span className="text-accent">Something Like This?</span></SectionHeading>
+            <p className="text-base text-warm-white/70 mb-6">Every generation has used tools to help them study and teach the Word. There was a time when preparation meant stacks of books, concordances, and handwritten notes.</p>
+            <p className="text-base text-warm-white/70 mb-6">Then came digital tools — Bible software, online search, and commentaries at your fingertips.</p>
+            <p className="text-accent font-bold text-lg">This platform is simply the next step in that progression.</p>
+          </motion.div>
+
+          <motion.div initial={{ opacity: 0, x: 40 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.7, delay: 0.2 }} className="space-y-6">
+            {timeline.map((item, i) => (
+              <div key={i} className="flex items-start gap-5 relative">
+                {i < timeline.length - 1 && (
+                  <div className="absolute left-6 top-14 w-px h-8 bg-accent/30" />
+                )}
+                <div className={`w-12 h-12 flex-shrink-0 rounded-lg flex items-center justify-center ${i === 2 ? 'luxury-gradient' : 'bg-accent/10'}`}>
+                  <item.icon className={`w-6 h-6 ${i === 2 ? 'text-charcoal-black' : 'text-accent'}`} />
+                </div>
+                <div>
+                  <h4 className={`text-lg font-bold ${i === 2 ? 'text-accent' : 'text-warm-white'}`}>{item.era}</h4>
+                  <p className="text-warm-white/60 text-sm">{item.desc}</p>
+                </div>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══ WHAT THIS IS — Expanded conversational ═══ */
+function WhatThisIsSection() {
+  const { ref, isInView } = useSection();
+  return (
+    <section ref={ref} className="py-20 md:py-24 bg-warm-white">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-charcoal-black">
+          <SectionHeading>What This Is — <span className="text-accent">And What It Is Not</span></SectionHeading>
+          
+          <p className="text-base text-charcoal-black/80 mb-8 leading-relaxed">
+            We understand the hesitation. When people hear the word "technology" and "ministry" in the same sentence, 
+            questions come up — and they should. So let us be clear about what this platform is and what it is not.
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-10">
+            <div className="bg-red-50 border border-red-200 rounded-lg p-8">
+              <h3 className="text-xl font-bold text-red-600 mb-6">This is NOT:</h3>
+              <BulletList icon="x" items={[
+                "A replacement for prayer or time with God",
+                "A substitute for revelation or the leading of the Spirit",
+                "A system that preaches for you or writes your messages",
+                "A shortcut that bypasses the work of ministry",
+              ]} />
+            </div>
+            <div className="bg-accent/5 border border-accent/20 rounded-lg p-8">
+              <h3 className="text-xl font-bold text-accent mb-6">This IS:</h3>
+              <BulletList items={[
+                "A study tool that helps you dig deeper into the Word",
+                "A preparation system that organizes your thoughts",
+                "A way to structure and refine what God gives you",
+                "A resource to help you grow and apply the Word consistently",
+              ]} />
+            </div>
+          </div>
+
+          <div className="bg-charcoal-black/5 rounded-lg p-8 space-y-4 text-charcoal-black/80 leading-relaxed">
+            <p>
+              The burden to preach still comes from God. The revelation still comes through prayer and study. 
+              The anointing is still the Holy Ghost.
+            </p>
+            <p>
+              But just like a concordance helps you find scripture, and a commentary gives historical context — 
+              this platform helps you organize, prepare, and deliver with greater clarity and consistency.
+            </p>
+            <p className="text-accent font-bold text-lg">This simply helps you steward it more effectively.</p>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ═══ VICTORY SECTION — Expanded ═══ */
+function VictorySection() {
+  const { ref, isInView } = useSection();
+  const steps = [
+    { num: "01", title: "Check In", desc: "Share what you're facing — struggles, patterns, or areas where you need direction." },
+    { num: "02", title: "Identify Patterns", desc: "The system helps you recognize recurring struggles and spiritual patterns over time." },
+    { num: "03", title: "Receive Scripture", desc: "Get focused, scripture-based direction tailored to your specific situation." },
+    { num: "04", title: "Apply Consistently", desc: "Build habits, track growth, and walk in victory over time — not just in a moment." },
+  ];
+
+  return (
+    <section ref={ref} className="py-20 md:py-24 bg-dark-grey">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-warm-white">
+          <div className="text-center mb-12">
+            <SectionHeading>Truth Applied to <span className="text-accent">Real Life</span></SectionHeading>
+            <p className="text-base text-warm-white/70 max-w-3xl mx-auto">
+              The Victory Assistant helps you identify areas of struggle, track patterns, receive scripture-based direction, 
+              and build consistency in spiritual disciplines. It's not generic advice — it's the Word applied to your life.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {steps.map((step, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.2 + i * 0.1 }}
+                className="bg-medium-grey border border-accent/20 p-6 text-center transition-all duration-300 hover:border-accent">
+                <div className="w-10 h-10 luxury-gradient rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-charcoal-black font-bold text-sm">{step.num}</span>
+                </div>
+                <h4 className="text-lg font-bold text-warm-white mb-2">{step.title}</h4>
+                <p className="text-warm-white/50 text-sm">{step.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          <p className="text-accent font-bold text-lg text-center mt-10">Focused, scripture-based guidance designed to help you walk in victory.</p>
+        </motion.div>
+      </div>
+    </section>
   );
 }
 
@@ -169,13 +295,13 @@ function SectionWithImage({ bg, textColor, image, imageAlt, reverse, children }:
   return (
     <section ref={ref} className={`py-20 md:py-24 bg-${bg}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-16 items-center ${reverse ? "lg:flex-row-reverse" : ""}`}>
+        <div className={`grid grid-cols-1 lg:grid-cols-2 gap-16 items-center`}>
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className={`text-${textColor} ${reverse ? "lg:order-2" : ""}`}>
             {children}
           </motion.div>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.2 }} className={reverse ? "lg:order-1" : ""}>
             <div className="rounded-lg overflow-hidden shadow-2xl">
-              <img src={image} alt={imageAlt} className="w-full h-72 object-cover" loading="lazy" width={640} height={640} />
+              <img src={image} alt={imageAlt} className="w-full h-80 object-cover" loading="lazy" width={640} height={640} />
             </div>
           </motion.div>
         </div>
