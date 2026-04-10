@@ -7,6 +7,7 @@ import { ArrowLeft, Loader2, ChevronRight, CheckCircle2, BookOpen } from "lucide
 import { useVictoryAI } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
+import WarriorVisual from "@/components/victory/WarriorVisual";
 
 const PATHWAY_SUGGESTIONS = [
   "Overcoming Fear", "Battling Temptation", "Healing From Offense",

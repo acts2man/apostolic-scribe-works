@@ -10,6 +10,7 @@ import { useVictoryBattles, BATTLE_CATEGORIES } from "@/hooks/useVictoryAssistan
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import WarriorVisual from "@/components/victory/WarriorVisual";
 
 export default function VictoryBattles() {
   const navigate = useNavigate();
