@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from "react";
-import { Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor, RefreshCw } from "lucide-react";
+import { Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor, RefreshCw, BarChart3, Check, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
