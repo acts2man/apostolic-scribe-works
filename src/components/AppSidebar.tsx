@@ -35,7 +35,7 @@ const sermonWorkspace: NavItem[] = [
 const voiceWorkspace: NavItem[] = [
   { title: "Knowledge Base", url: "/knowledge", icon: Brain },
   { title: "Voice Profile", url: "/knowledge?tab=voice", icon: Mic, forceNavigate: true },
-  { title: "Improvement", url: "/sermons?view=drafts", icon: TrendingUp, forceNavigate: true },
+  { title: "Improvement", url: "/sermons?view=improvement", icon: TrendingUp, forceNavigate: true },
 ];
 
 const studyWorkspace: NavItem[] = [
