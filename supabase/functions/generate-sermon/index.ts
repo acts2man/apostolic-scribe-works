@@ -911,7 +911,7 @@ serve(async (req) => {
       let voiceData: VoiceData | null = null;
 
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, body.topic || body.prompt, body.scripture);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture);
       }
 
       const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
@@ -943,7 +943,7 @@ serve(async (req) => {
     } else if (action === "enhance") {
       let voiceBlock = "";
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY);
+        const voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY);
         voiceBlock = voiceData?.voiceBlock || "";
       }
 
