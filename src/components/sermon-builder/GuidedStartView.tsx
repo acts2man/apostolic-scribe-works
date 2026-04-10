@@ -106,7 +106,7 @@ export default function GuidedStartView({
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 max-w-[940px] mx-auto">
             {entryCards.map((card, i) => {
-              const isGoldCard = i % 2 === 1;
+              const isGoldCard = i % 2 === 0;
               const isActive = activeEntry === card.key;
 
               return (
@@ -114,13 +114,13 @@ export default function GuidedStartView({
                   key={card.key}
                   onClick={() => handleCardClick(card.key)}
                   className={cn(
-                    "group relative flex flex-col items-center gap-4 rounded-[1.75rem] border p-7 transition-all duration-300 will-change-transform hover:-translate-y-1.5",
+                    "group relative flex flex-col items-center gap-4 rounded-[1.75rem] border-0 p-7 transition-all duration-300 will-change-transform hover:-translate-y-1.5",
                     isGoldCard
-                      ? "luxury-gradient border-charcoal-black/85 text-charcoal-black"
-                      : "bg-charcoal-black border-accent/30 text-accent hover:border-accent/55",
+                      ? "luxury-gradient text-charcoal-black"
+                      : "bg-charcoal-black text-warm-white",
                     isActive && (isGoldCard
-                      ? "scale-[1.02] ring-2 ring-charcoal-black/20 ring-offset-2 ring-offset-background"
-                      : "scale-[1.02] ring-2 ring-accent/35 ring-offset-2 ring-offset-background")
+                      ? "scale-[1.02] ring-2 ring-accent/30 ring-offset-2 ring-offset-background"
+                      : "scale-[1.02] ring-2 ring-warm-white/20 ring-offset-2 ring-offset-background")
                   )}
                   style={{
                     animationDelay: `${i * 60}ms`,
@@ -134,16 +134,16 @@ export default function GuidedStartView({
                   }}
                 >
                   <div className={cn(
-                    "flex h-12 w-12 items-center justify-center rounded-xl border transition-all duration-300",
+                    "flex h-12 w-12 items-center justify-center rounded-xl transition-all duration-300",
                     isGoldCard
-                      ? "border-charcoal-black/15 bg-charcoal-black/10 text-charcoal-black group-hover:bg-charcoal-black/15"
-                      : "border-accent/20 bg-accent/10 text-accent group-hover:bg-accent/15"
+                      ? "bg-charcoal-black/10 text-charcoal-black group-hover:bg-charcoal-black/15"
+                      : "bg-warm-white/10 text-warm-white group-hover:bg-warm-white/15"
                   )}>
                     <card.icon className="h-5 w-5" />
                   </div>
                   <span className={cn(
                     "text-sm font-semibold tracking-tight transition-colors duration-200",
-                    isGoldCard ? "text-charcoal-black" : "text-accent"
+                    isGoldCard ? "text-charcoal-black" : "text-warm-white"
                   )}>
                     {card.label}
                   </span>
