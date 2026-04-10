@@ -27,13 +27,19 @@ export default function SettingsPage() {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
       toast.error("Image must be under 5MB");
+      e.target.value = "";
       return;
     }
+
     setUploading(true);
+
     try {
       await uploadAvatar(file);
+    } catch {
+      toast.error("Failed to update profile image");
     } finally {
       setUploading(false);
+      e.target.value = "";
     }
   };
 

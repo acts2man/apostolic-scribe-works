@@ -17,6 +17,8 @@ export interface Profile {
   updated_at: string;
 }
 
+type ProfileUpdates = Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style">>;
+
 export function useProfile() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -37,22 +39,34 @@ export function useProfile() {
   });
 
   const updateProfile = useMutation({
-    mutationFn: async (updates: Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style">>) => {
+    mutationFn: async (updates: ProfileUpdates) => {
       if (!user) throw new Error("Not authenticated");
-      const { error } = await supabase
+
+      const { data, error } = await supabase
         .from("profiles")
-        .update(updates)
-        .eq("user_id", user.id);
+        .upsert(
+          {
+            user_id: user.id,
+            ...updates,
+          },
+          { onConflict: "user_id" }
+        )
+        .select("*")
+        .single();
+
       if (error) throw error;
+
+      return data as Profile;
     },
-    onSuccess: () => {
+    onSuccess: (savedProfile) => {
+      queryClient.setQueryData(["profile", user?.id], savedProfile);
       queryClient.invalidateQueries({ queryKey: ["profile", user?.id] });
     },
   });
 
   const uploadAvatar = async (file: File) => {
     if (!user) return;
-    const ext = file.name.split(".").pop();
+    const ext = file.name.split(".").pop() || "png";
     const path = `${user.id}/avatar.${ext}`;
 
     const { error: uploadError } = await supabase.storage
@@ -70,7 +84,13 @@ export function useProfile() {
 
     // Add cache-buster
     const url = `${publicUrl}?t=${Date.now()}`;
-    await updateProfile.mutateAsync({ avatar_url: url });
+    try {
+      await updateProfile.mutateAsync({ avatar_url: url });
+    } catch (error) {
+      toast.error("Failed to save profile image");
+      throw error;
+    }
+
     toast.success("Profile image updated");
   };
 
