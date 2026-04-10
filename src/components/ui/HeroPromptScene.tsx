@@ -12,46 +12,45 @@ export default function HeroPromptScene({ headline, subtitle, children, classNam
     <div className={cn("relative isolate flex min-h-[520px] w-full flex-col items-center justify-center overflow-hidden bg-charcoal-black", className)}>
       <div className="absolute inset-0 bg-charcoal-black" />
 
-      {/* White arc line — the bright half-circle edge */}
+      {/* White arc line — sits just barely above the dialog box area */}
       <div
-        className="pointer-events-none absolute inset-x-[-40%] bottom-[-42%] h-[120%]"
+        className="pointer-events-none absolute inset-x-[-50%] bottom-[-75%] h-[160%]"
         style={{
           borderRadius: "50%",
-          border: "2px solid hsl(var(--warm-white) / 0.85)",
+          border: "2px solid hsl(var(--warm-white) / 0.7)",
           boxShadow:
-            "0 0 12px hsl(var(--warm-white) / 0.6), 0 0 40px hsl(var(--warm-white) / 0.25), 0 0 80px hsl(var(--gold) / 0.2)",
+            "0 0 8px hsl(var(--warm-white) / 0.5), 0 0 25px hsl(var(--warm-white) / 0.2), 0 0 60px hsl(var(--gold) / 0.15)",
         }}
       />
 
-      {/* Gold glow layer — radiates outward from the arc and dissolves */}
+      {/* Gold glow — large hue that radiates from the arc edge and dissolves upward into the black */}
       <div
-        className="pointer-events-none absolute inset-x-[-30%] bottom-[-30%] h-[100%]"
-        style={{
-          background: [
-            "radial-gradient(ellipse 70% 55% at 50% 100%, hsl(var(--gold) / 0.32) 0%, hsl(var(--gold) / 0.18) 22%, hsl(var(--gold) / 0.08) 40%, hsl(var(--gold) / 0.02) 58%, transparent 74%)",
-          ].join(","),
-        }}
-      />
-
-      {/* Inner warm-white core glow just inside the arc */}
-      <div
-        className="pointer-events-none absolute inset-x-[-20%] bottom-[-20%] h-[78%]"
+        className="pointer-events-none absolute inset-x-[-40%] bottom-[-60%] h-[140%]"
         style={{
           background:
-            "radial-gradient(ellipse 50% 38% at 50% 100%, hsl(var(--warm-white) / 0.10) 0%, hsl(var(--warm-white) / 0.04) 35%, transparent 68%)",
+            "radial-gradient(ellipse 80% 50% at 50% 100%, hsl(var(--gold) / 0.35) 0%, hsl(var(--gold) / 0.22) 18%, hsl(var(--gold) / 0.12) 32%, hsl(var(--gold) / 0.05) 48%, hsl(var(--gold) / 0.02) 60%, transparent 75%)",
         }}
       />
 
-      {/* Outermost soft gold haze that bleeds into the black */}
+      {/* Warm-white inner glow hugging the arc */}
       <div
-        className="pointer-events-none absolute inset-x-[-10%] bottom-[-8%] h-[58%]"
+        className="pointer-events-none absolute inset-x-[-35%] bottom-[-55%] h-[130%]"
         style={{
           background:
-            "radial-gradient(ellipse 68% 70% at 50% 100%, hsl(var(--gold) / 0.10) 0%, hsl(var(--gold) / 0.04) 30%, transparent 68%)",
+            "radial-gradient(ellipse 60% 40% at 50% 100%, hsl(var(--warm-white) / 0.12) 0%, hsl(var(--warm-white) / 0.05) 25%, transparent 55%)",
         }}
       />
 
-      {/* Content */}
+      {/* Outer gold haze — the furthest reach, very subtle */}
+      <div
+        className="pointer-events-none absolute inset-x-[-20%] bottom-[-40%] h-[110%]"
+        style={{
+          background:
+            "radial-gradient(ellipse 90% 60% at 50% 100%, hsl(var(--gold) / 0.08) 0%, hsl(var(--gold) / 0.03) 35%, transparent 65%)",
+        }}
+      />
+
+      {/* Content — z-10 so it sits above the glow layers */}
       <div className="relative z-10 mx-auto flex w-full max-w-2xl flex-col items-center space-y-6 px-6 py-16 text-center">
         <h1 className="text-3xl md:text-4xl lg:text-[44px] font-bold text-white tracking-tight leading-tight">
           {headline}
