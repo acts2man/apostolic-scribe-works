@@ -30,8 +30,8 @@ export default function SiteNav() {
           <Link to="/" className="flex items-center gap-3 group">
             <img src={flameLogo} alt="" className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110" />
             <div className="flex flex-col">
-              <span className="text-warm-white font-bold text-lg tracking-wider">APOSTOLIC</span>
-              <span className="text-accent text-xs tracking-widest">MINISTRY HUB</span>
+              <span className="text-warm-white font-bold text-lg tracking-wider">KINGDOM</span>
+              <span className="text-accent text-xs tracking-widest">OS</span>
             </div>
           </Link>
 
