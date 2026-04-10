@@ -35,9 +35,9 @@ export default function VictoryBattles() {
 
   return (
     <div className="relative max-w-[1000px] mx-auto space-y-10">
-      {/* Warrior — right side, mid-height, angled toward center */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[300px] h-[480px] pointer-events-none hidden lg:block">
-        <WarriorVisual state={activeBattles.length > 0 ? "engaged" : "idle"} height="h-full" opacity={0.7} />
+      {/* Warrior — right side, mid-height */}
+      <div className="fixed top-1/2 -translate-y-1/2 right-4 xl:right-12 w-[340px] h-[520px] pointer-events-none hidden lg:block">
+        <WarriorVisual state={activeBattles.length > 0 ? "engaged" : "idle"} height="h-full" opacity={0.9} brightness={1.1} />
       </div>
 
       {/* Header */}

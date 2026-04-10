@@ -195,9 +195,9 @@ export default function VictoryPathways() {
   /* ─── SELECTION VIEW ─── */
   return (
     <div className="relative max-w-[1100px] mx-auto space-y-16">
-      {/* Warrior — far right, slightly smaller, clean spacing */}
-      <div className="fixed top-1/2 -translate-y-1/2 right-2 xl:right-8 w-[280px] h-[440px] pointer-events-none hidden lg:block">
-        <WarriorVisual state={selectedCategory ? "engaged" : "idle"} height="h-full" opacity={0.6} scale={0.9} />
+      {/* Warrior — far right, clean spacing */}
+      <div className="fixed top-1/2 -translate-y-1/2 right-2 xl:right-8 w-[320px] h-[500px] pointer-events-none hidden lg:block">
+        <WarriorVisual state={selectedCategory ? "engaged" : "idle"} height="h-full" opacity={0.85} brightness={1.1} scale={0.95} />
       </div>
 
       {/* Hero */}
