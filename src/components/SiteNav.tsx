@@ -29,10 +29,7 @@ export default function SiteNav() {
         <div className="flex items-center justify-between h-20">
           <Link to="/" className="flex items-center gap-3 group">
             <img src={flameLogo} alt="" className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110" />
-            <div className="flex flex-col">
-              <span className="text-warm-white font-bold text-lg tracking-wider">KINGDOM</span>
-              <span className="text-accent text-xs tracking-widest">OS</span>
-            </div>
+            <span className="text-warm-white font-bold text-lg tracking-wider">KINGDOM<span className="text-accent">OS</span></span>
           </Link>
 
           <div className="hidden lg:flex items-center gap-5">
