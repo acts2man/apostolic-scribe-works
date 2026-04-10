@@ -44,10 +44,10 @@ function HeroSection() {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
       <div className="absolute inset-0">
-        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(0 0, 55% 0, 45% 100%, 0 100%)" }}>
+        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(0 0, 100% 0, 0 100%)" }}>
           <img src={heroModernChurch} alt="" className="w-full h-full object-cover" />
         </div>
-        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(55% 0, 100% 0, 100% 100%, 45% 100%)" }}>
+        <div className="absolute inset-0 w-full h-full" style={{ clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}>
           <img src={heroBibleStudy} alt="" className="w-full h-full object-cover" />
         </div>
         <div className="absolute inset-0 bg-charcoal-black/70" />
