@@ -26,6 +26,11 @@ import VictoryBattles from "./pages/VictoryBattles";
 import VictoryScripture from "./pages/VictoryScripture";
 import VictoryPrayerBuilder from "./pages/VictoryPrayerBuilder";
 import VictoryJournal from "./pages/VictoryJournal";
+import SpiritualProfile from "./pages/SpiritualProfile";
+import PatternInsights from "./pages/PatternInsights";
+import VictoryPathways from "./pages/VictoryPathways";
+import IdentityBuilder from "./pages/IdentityBuilder";
+import BreakthroughTimeline from "./pages/BreakthroughTimeline";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -60,6 +65,11 @@ const App = () => (
               <Route path="/victory/scripture" element={<VictoryScripture />} />
               <Route path="/victory/prayer" element={<VictoryPrayerBuilder />} />
               <Route path="/victory/journal" element={<VictoryJournal />} />
+              <Route path="/victory/profile" element={<SpiritualProfile />} />
+              <Route path="/victory/insights" element={<PatternInsights />} />
+              <Route path="/victory/pathways" element={<VictoryPathways />} />
+              <Route path="/victory/identity" element={<IdentityBuilder />} />
+              <Route path="/victory/timeline" element={<BreakthroughTimeline />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
