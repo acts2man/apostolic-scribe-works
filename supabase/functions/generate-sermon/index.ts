@@ -379,23 +379,25 @@ async function multiPassGenerate(
 ${draftModeInstructions}
 ${kbContext}
 
+IMPORTANT: Every text field MUST use spoken delivery format — short lines with \\n, one thought per line, breathing room. NOT dense prose. Follow the format rules in the architecture prompt.
+
 Return ONLY valid JSON (no markdown, no explanation):
 {
   "scriptureText": "Full main scripture text in KJV with reference",
   "supportingScripture": "Optional supporting text or null",
   "title": "Short, weighty title",
   "titleAlternatives": ["alt 1", "alt 2"],
-  "openingConnection": "2-3 paragraphs",
-  "context": "2-4 paragraphs",
-  "tension": "1-2 paragraphs",
-  "revelation1": {"heading": "...", "content": "2-3 paragraphs"},
-  "revelation2": {"heading": "...", "content": "2-3 paragraphs"},
-  "revelation3": {"heading": "...", "content": "2-3 paragraphs"},
-  "anchorStatement": "One line",
+  "openingConnection": "spoken-format text with \\n line breaks, 3-5 thought groups",
+  "context": "spoken-format text, 4-6 thought groups",
+  "tension": "spoken-format text, 2-3 thought groups",
+  "revelation1": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "revelation2": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "revelation3": {"heading": "...", "content": "spoken-format text, 3-5 thought groups"},
+  "anchorStatement": "One powerful line",
   "anchorSupports": ["support 1", "support 2", "support 3"],
-  "application": "2-3 paragraphs",
-  "propheticBuild": "2-3 paragraphs",
-  "altarCall": "2-3 paragraphs",
+  "application": "spoken-format text, 3-5 thought groups",
+  "propheticBuild": "spoken-format text, 3-5 thought groups",
+  "altarCall": "spoken-format text, 3-5 thought groups",
   "apostolicInsight": {
     "doctrinalConnections": ["..."],
     "emphasisPoints": ["..."],
