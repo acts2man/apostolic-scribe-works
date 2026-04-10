@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { Mic, Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2, Cross } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -194,6 +195,7 @@ export default function SermonBuilder() {
           <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
           <p className="text-muted-foreground mt-1 leading-relaxed">Your saved sermon drafts and completed messages.</p>
         </div>
+        <ImprovementDashboard />
         <MySermonsView onLoadSermon={handleLoadSermon} />
       </div>
     );
