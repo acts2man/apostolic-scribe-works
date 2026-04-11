@@ -9,9 +9,10 @@ interface SaveRecordingDialogProps {
   open: boolean;
   onSave: (title: string, tags: string[]) => Promise<void>;
   onCancel: () => void;
+  targetLabel?: string;
 }
 
-export default function SaveRecordingDialog({ open, onSave, onCancel }: SaveRecordingDialogProps) {
+export default function SaveRecordingDialog({ open, onSave, onCancel, targetLabel = "Knowledge Base" }: SaveRecordingDialogProps) {
   const [title, setTitle] = useState("");
   const [tagsInput, setTagsInput] = useState("");
   const [saving, setSaving] = useState(false);
@@ -34,7 +35,7 @@ export default function SaveRecordingDialog({ open, onSave, onCancel }: SaveReco
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-warm-white">
             <BookOpen className="w-5 h-5 text-accent" />
-            Save to Knowledge Base
+            Save to {targetLabel}
           </DialogTitle>
         </DialogHeader>
 
@@ -60,7 +61,7 @@ export default function SaveRecordingDialog({ open, onSave, onCancel }: SaveReco
           </div>
 
           <p className="text-[11px] text-warm-white/30">
-            Your recording will be transcribed and saved to your personal Knowledge Base for future reference.
+            Your recording will be transcribed and saved to your {targetLabel} for future reference.
           </p>
         </div>
 
