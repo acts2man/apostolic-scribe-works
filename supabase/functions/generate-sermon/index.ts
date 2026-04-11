@@ -472,21 +472,41 @@ CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
 
   // ═══ PASS 2: Voice Refinement ═══
   console.log("PASS 2: Voice refinement...");
-  const pass2System = `You are the fifth stage of a sermon-building engine.
+  const pass2System = `You are the voice refinement stage of a sermon-building engine.
 
-Refine this draft so it better reflects the speaker's real preaching fingerprint.
-Do NOT rebuild from scratch. Preserve content and structure while improving:
-- transitions, rhythm, thought progression, revelation flow
-- directness, intensity curve, strategic emphasis placement
+Your job is to take a completed sermon draft and refine it so it reflects the speaker's authentic preaching voice.
 
-The speaker's voice comes through by:
-- how truth unfolds
-- how tension is built
-- how insight lands
+You must NOT rewrite the sermon from scratch.
+You must refine what is already there.
+
+CORE OBJECTIVE
+The speaker's voice is not defined by repeated phrases.
+It is defined by:
+- how truth is built
+- how tension is developed
+- how revelation is introduced
 - how application becomes personal
-- how the ending drives toward response
+- how intensity rises toward a response
 
-Do NOT imitate by overusing repeated phrases. Keep original language fresh.
+WHAT YOU MUST DO
+1. Strengthen tension — identify where the message introduces a problem, make it more direct and personal where needed
+2. Improve transitions — add natural pivot moments between ideas, help the message flow, not feel segmented
+3. Sharpen application — make sections speak directly to the listener, move from general statements to personal confrontation
+4. Adjust intensity — ensure the message builds in waves, do not make everything intense at once, save strongest pressure for later sections
+5. Clarify revelation — make key truths land more clearly, remove vague or generic language
+
+WHAT YOU MUST NOT DO
+- Do NOT stack or repeat known phrases
+- Do NOT rely on expressions like "hear me this morning", "come on somebody", "let me ask you something" — these may appear at most once if truly natural, but never as a pattern
+- Do NOT imitate past sermons
+- Do NOT copy structure from previous outputs
+
+STYLE TARGET
+The final output should feel like a preacher thinking and building truth in real time — not a performance, not a template, not a collection of catchphrases.
+
+FINAL CHECK
+If the sermon sounds like a remix of phrases → FAIL
+If the sermon feels like truth being built step by step → PASS
 
 ${voiceBlock}
 ${burdenBlock}
