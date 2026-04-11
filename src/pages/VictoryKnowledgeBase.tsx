@@ -283,5 +283,6 @@ export default function VictoryKnowledgeBase() {
           })}
         </div>
       </VictoryPinGate>
+    </div>
   );
 }
