@@ -62,6 +62,40 @@ export async function searchBible(
   return response.json();
 }
 
+// Book number mapping built lazily after BIBLE_BOOKS is defined
+let _bookNumMap: Record<number, string> | null = null;
+function getBookNumToName(): Record<number, string> {
+  if (!_bookNumMap) {
+    _bookNumMap = {};
+    BIBLE_BOOKS.forEach((b, i) => { _bookNumMap![i + 1] = b.name; });
+  }
+  return _bookNumMap;
+}
+export interface BibleSearchResult {
+  book_name: string;
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+export async function searchBibleKeyword(
+  keyword: string,
+  translation: TranslationId = "kjv"
+): Promise<BibleSearchResult[]> {
+  const tid = translation.toUpperCase();
+  const url = `https://bolls.life/search/${tid}/${encodeURIComponent(keyword)}/`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Keyword search failed");
+  const data: { book: number; chapter: number; verse: number; text: string }[] = await response.json();
+  return data.slice(0, 30).map(r => ({
+    book_name: getBookNumToName()[r.book] || `Book ${r.book}`,
+    chapter: r.chapter,
+    verse: r.verse,
+    // Strip Strong's numbers markup <S>...</S> and <mark>...</mark> and <sup>...</sup>
+    text: r.text.replace(/<\/?(?:S|mark|sup)>/gi, "").replace(/<(?:S|sup)[^>]*>[^<]*<\/(?:S|sup)>/gi, ""),
+  }));
+}
+
 // Complete Bible book list with chapter counts
 export interface BibleBook {
   name: string;

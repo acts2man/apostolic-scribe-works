@@ -8,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BIBLE_BOOKS, TRANSLATIONS, CROSS_REFERENCES, type TranslationId, searchBible, type BibleVerse } from "@/services/bibleApi";
+import { BIBLE_BOOKS, TRANSLATIONS, CROSS_REFERENCES, type TranslationId, searchBible, searchBibleKeyword, type BibleVerse, type BibleSearchResult } from "@/services/bibleApi";
 import { useBibleReader } from "@/hooks/useBibleReader";
 import StudyPanel from "@/components/bible/StudyPanel";
 import { toast } from "sonner";
@@ -40,7 +40,7 @@ export default function BibleReader() {
   const [showStudyPanel, setShowStudyPanel] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<BibleVerse[]>([]);
+  const [searchResults, setSearchResults] = useState<BibleSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [fontSize, setFontSize] = useState(16);
   const [copied, setCopied] = useState<number | null>(null);
@@ -98,22 +98,24 @@ export default function BibleReader() {
       const refPattern = /^(\d?\s?[a-zA-Z]+(?:\s[a-zA-Z]+)?)\s+\d+/i;
       if (refPattern.test(searchQuery.trim())) {
         const data = await searchBible(searchQuery, translation);
-        setSearchResults(data.verses || []);
-      } else {
-        // Keyword search — search current chapter verses
-        const keyword = searchQuery.trim().toLowerCase();
-        const matched = verses.filter(v =>
-          v.text.toLowerCase().includes(keyword)
+        setSearchResults(
+          (data.verses || []).map(v => ({
+            book_name: v.book_name,
+            chapter: v.chapter,
+            verse: v.verse,
+            text: v.text,
+          }))
         );
-        if (matched.length > 0) {
-          setSearchResults(matched);
-        } else {
-          toast.info("No matches in this chapter. Try a verse reference like 'John 3:16'");
-          setSearchResults([]);
+      } else {
+        // Full-Bible keyword search
+        const results = await searchBibleKeyword(searchQuery, translation);
+        setSearchResults(results);
+        if (results.length === 0) {
+          toast.info("No verses found matching that keyword");
         }
       }
     } catch {
-      toast.error("Search failed. Try a reference like 'John 3:16'");
+      toast.error("Search failed. Try again or use a reference like 'John 3:16'");
       setSearchResults([]);
     } finally {
       setIsSearching(false);
