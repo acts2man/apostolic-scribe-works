@@ -304,6 +304,41 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
     }
   }
 
+  // ═══ PASS 0b: Sermon Architect (build architecture from burden) ═══
+  let architecture: SermonArchitecture | null = null;
+  if (burdenAnalysis) {
+    try {
+      console.log("PASS 0b: Running Sermon Architect...");
+      const archResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
+        method: "POST",
+        headers: {
+          Authorization: authHeader,
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          action: "sermon-architect",
+          topic,
+          scripture,
+          burden: burdenAnalysis,
+          audience,
+          toneGoal: tone || "",
+        }),
+      });
+      if (archResponse.ok) {
+        const archData = await archResponse.json();
+        architecture = archData.architecture || null;
+        if (architecture) {
+          console.log("PASS 0b complete — Thesis:", architecture.thesis?.slice(0, 80));
+        }
+      } else {
+        console.error("Sermon architect call failed:", archResponse.status);
+      }
+    } catch (e) {
+      console.error("Sermon architect error:", e);
+    }
+  }
+
   // Build interpreted context block
   let interpretedBlock = "";
   if (contextSummary) {
@@ -334,7 +369,7 @@ CRITICAL RULE: These insights guide DIRECTION and TONE only. Never inject raw ph
   const kbContext = interpretedBlock || buildKBContext(kbEntries, topic, scripture);
 
   if (!vp || vp.overall_confidence < 10) {
-    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary, burdenAnalysis };
+    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary, burdenAnalysis, architecture };
   }
 
   const { block, traitsUsed } = buildVoiceBlock(vp);
