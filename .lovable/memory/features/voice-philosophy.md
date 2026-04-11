@@ -1,21 +1,24 @@
 ---
 name: Voice Philosophy
-description: Voice is defined by structure/revelation/tension/scripture/application/intensity — NOT phrase repetition
+description: Voice is defined by structure/revelation/scripture/application/intensity — NOT phrase repetition. New weighted categories.
 type: preference
 ---
 The speaker's voice is NOT primarily defined by repeated phrases.
 
-## Voice Matching Weights
-- Structure and progression: **40%**
-- Revelation flow: **25%**
-- Application style: **20%**
-- Tone and cadence: **10%**
-- Phrase library: **5%**
+## Voice Matching Weights (NEW)
+- Structural movement: **30%**
+- Revelation logic: **25%**
+- Scripture handling: **15%**
+- Application style: **15%**
+- Intensity curve: **10%**
+- Signature language: **5%**
 
-Do NOT let phrase matching dominate output or evaluation.
+## Analyzer Categories (NEW)
+Opening Style, Burden Pattern, Revelation Style, Scripture Handling, Transition Style, Application Style, Intensity Curve, Altar Call Pattern, Signature Language (low priority)
 
-A sermon that perfectly matches structure, revelation flow, application style, and tone but uses zero signature phrases should still score 95%.
-
-Match HOW the preacher builds truth, escalates tension, uncovers revelation, and applies scripture — NOT their catchphrases.
-
-Verified phrases: max 1-2 per entire sermon, only at peak moments.
+## Rules
+- Do NOT let phrase matching dominate output or evaluation
+- A sermon with zero signature phrases but perfect structure/revelation/application should score 95%
+- Verified phrases: max 1-2 per entire sermon, only at peak moments
+- Preview generation infers burden, direction, opening, revelation — NOT phrase imitation
+- Preview supports modes: opening, mid_message, closing, altar_call

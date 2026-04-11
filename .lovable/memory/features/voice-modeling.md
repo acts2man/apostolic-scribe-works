@@ -1,21 +1,25 @@
 ---
-name: High-Scrutiny Voice Modeling System
-description: Multi-pass forensic preaching voice analysis with per-category confidence, persistent DB storage, evidence-based trait verification
+name: Deep Voice Modeling System
+description: 3-pass forensic analysis extracting opening style, burden pattern, revelation style, scripture handling, transitions, application, intensity, altar call
 type: feature
 ---
 ## Architecture
 - `voice_profiles` table stores rich JSONB data per user (one row, upserted)
-- Edge function `analyze-voice` runs 3 parallel AI passes: (1) structural+cadence+emotional, (2) tone+language+phrases, (3) theology+application+altar_call
-- Uses `google/gemini-2.5-pro` for all analysis and preview passes
-- Confidence is CAPPED: <5 uploads max 49%, <8 uploads max 69%
-- Confidence stages: insufficient_evidence → early_pattern → emerging → moderate → strong → deeply_verified
-- Category-level confidence tracked separately for: structural, cadence, tone, phrase, theological, application, altar_call, context_coverage
-- Upload guidance generated from actual model gaps
-- Preview uses stored DB profile + raw content for voice mimicry
+- Edge function `analyze-voice` runs 3 parallel AI passes:
+  1. Opening Style + Burden Pattern + Revelation Style + Scripture Handling
+  2. Transition Style + Application Style + Intensity Curve
+  3. Altar Call Pattern + Tone Profile + Signature Language (low priority)
+- Uses `google/gemini-2.5-pro` for all analysis
+- Confidence CAPPED: <5 uploads max 49%, <8 uploads max 69%
+- 9 category-level confidence tracked separately
 
-## Key Principles (from user)
+## Preview Generation
+- Infers burden, doctrinal direction, opening pattern, revelation movement
+- Generates ORIGINAL wording matching thought process, not phrases
+- Supports modes: opening, mid_message, closing, altar_call
+- Breakdown shows: Burden Detected, Opening Pattern, Revelation Direction, Scripture Logic, Intensity Level
+
+## Key Principles
 - Confidence must be HARD to earn — skeptical by default
-- Traits must be "observed_once", "emerging", or "verified" — not assumed
-- Phrases must be quoted exactly from content, not paraphrased
-- System must distinguish manuscript vs live delivery patterns
-- No inflated confidence from small sample sizes
+- Phrases stored but never dominate generation (5% weight)
+- System distinguishes HOW truth is built, not WHAT phrases are used
