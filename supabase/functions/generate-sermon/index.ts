@@ -266,10 +266,10 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
           action: "burden-analysis",
           topic,
           scripture,
-          context: "",
+          burden: goal || "",
           audience,
-          tone,
-          goal,
+          toneGoal: tone || "",
+          notes: "",
         }),
       });
       if (ciResponse.ok) {
