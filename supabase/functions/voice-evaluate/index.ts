@@ -232,7 +232,7 @@ Return ONLY valid JSON:
       const { version_a, version_b } = body;
       if (!version_a || !version_b) throw new Error("Both version_a and version_b required");
 
-      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, cadence_profile, phrasebook").maybeSingle();
+      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, structural_profile, application_style, cadence_profile, phrasebook").maybeSingle();
 
       const system = `You compare two sermon versions to determine which better matches a preacher's voice.
 
