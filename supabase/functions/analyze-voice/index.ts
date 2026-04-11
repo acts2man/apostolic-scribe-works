@@ -428,164 +428,33 @@ CRITICAL: Only mark phrases as "verified" if in MULTIPLE sermons. If no altar co
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
-    // ACTION: PREVIEW — Burden-driven preview generation
+    // ACTION: PREVIEW — Delegates to generate-sermon multi-pass pipeline
     // ═══════════════════════════════════════════
     } else if (action === "preview") {
       if (!topic) throw new Error("Topic is required for preview");
-
       const mode = previewMode || "opening";
+      console.log(`Preview requested (${mode}) — delegating to generate-sermon pipeline...`);
 
-      // Load stored voice profile
-      const { data: storedProfile } = await supabase.from("voice_profiles").select("*").maybeSingle();
+      const SUPABASE_URL_ENV = Deno.env.get("SUPABASE_URL");
+      const previewResp = await fetch(`${SUPABASE_URL_ENV}/functions/v1/generate-sermon`, {
+        method: "POST",
+        headers: {
+          Authorization: authHeader,
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY!,
+        },
+        body: JSON.stringify({ action: "preview", topic, previewMode: mode }),
+      });
 
-      // Build voice intelligence block from NEW profile structure
-      let voiceIntelligence = "";
-      const provenance: any = {
-        total_sermons: entries.length,
-        total_words: totalWords,
-        profile_confidence: storedProfile?.overall_confidence || 0,
-        confidence_stage: storedProfile?.confidence_stage || "no_profile",
-        mode,
-        burden_detected: "",
-        opening_pattern: "",
-        revelation_direction: "",
-        scripture_logic: "",
-        intensity_level: "",
-        gaps: [],
-      };
-
-      if (storedProfile && storedProfile.overall_confidence > 15) {
-        const ci = storedProfile.core_identity as any;
-        const sp = storedProfile.structural_profile as any;
-        const tp = storedProfile.tone_profile as any;
-        const tm = storedProfile.theme_map as any;
-        const ap = storedProfile.application_style as any;
-        const ac = storedProfile.altar_call_profile as any;
-        const ic = sp?.intensity_curve || storedProfile.cadence_profile as any;
-        const pb = storedProfile.phrasebook as any;
-        const sh = (storedProfile.delivery_variation as any)?.scripture_handling || {};
-
-        provenance.opening_pattern = ci?.dominant_opening || "unknown";
-        provenance.revelation_direction = ci?.revelation_method || "unknown";
-        provenance.scripture_logic = ci?.scripture_approach || "unknown";
-        provenance.intensity_level = ci?.intensity_pattern || "unknown";
-
-        voiceIntelligence = `
-═══ PREACHER'S VOICE DNA (${storedProfile.total_uploads_analyzed} sermons analyzed, confidence: ${storedProfile.confidence_stage?.replace(/_/g, " ")}) ═══
-
-CRITICAL PHILOSOPHY: The preacher's voice is NOT about repeated phrases.
-It is defined by HOW they build truth, escalate tension, uncover revelation, handle scripture, and apply to the hearer.
-Phrase imitation must be minimal (max 1 natural use if it truly fits).
-
-OPENING STYLE: ${ci?.dominant_opening || "unknown"}
-${sp?.opening_style?.observed_patterns?.slice(0, 2).map((p: any) => `  - ${p.pattern}`).join("\n") || ""}
-
-BURDEN PATTERNS: ${ci?.primary_burdens?.join(", ") || "unknown"}
-${tm?.burden_pattern?.burden_introduction_style ? `  Introduction: ${tm.burden_pattern.burden_introduction_style}` : ""}
-
-REVELATION METHOD: ${ci?.revelation_method || "unknown"}
-${tm?.revelation_style?.revelation_pacing ? `  Pacing: ${tm.revelation_style.revelation_pacing}` : ""}
-${tm?.revelation_style?.thought_discovery_style ? `  Discovery: ${tm.revelation_style.thought_discovery_style}` : ""}
-
-SCRIPTURE HANDLING: ${ci?.scripture_approach || "unknown"}
-${sh?.scripture_placement ? `  Placement: ${sh.scripture_placement}` : ""}
-${sh?.explanation_depth ? `  Depth: ${sh.explanation_depth}` : ""}
-
-APPLICATION: ${ci?.application_approach || "unknown"}
-${ap?.pronoun_tendency ? `  Pronoun: ${ap.pronoun_tendency}` : ""}
-${ap?.pressure_method ? `  Pressure: ${ap.pressure_method}` : ""}
-
-INTENSITY: ${ci?.intensity_pattern || "unknown"}
-${ic?.opening_energy ? `  Opening energy: ${ic.opening_energy}` : ""}
-${ic?.peak_placement ? `  Peak: ${ic.peak_placement}` : ""}
-${ic?.deceleration_style ? `  Deceleration: ${ic.deceleration_style}` : ""}
-
-TONE: Warmth ${tp?.warmth || "?"}/10, Urgency ${tp?.urgency || "?"}/10, Tenderness ${tp?.tenderness || "?"}/10, Directness ${tp?.directness || "?"}/10
-Posture: ${tp?.posture || "balanced"}, Delivery: ${tp?.delivery || "mixed"}, Position: ${tp?.audience_position || "among"}
-
-ALTAR CALL: ${ac?.dominant_style || "unknown"}
-${ac?.deceleration_before_call ? "  Decelerates before call." : ""} ${ac?.burden_revisited ? "  Revisits burden." : ""}
-
-SIGNATURE LANGUAGE (LOW PRIORITY — max 1 natural use):
-${pb?.verified_phrases?.slice(0, 3).map((p: any) => `  - "${p.phrase}"`).join("\n") || "  None verified"}
-
-DO NOT USE: ${pb?.phrases_to_avoid?.join(", ") || "generic AI language, seminary-speak, In conclusion, Furthermore, Indeed, Beloved"}`;
-
-        if (!pb?.verified_phrases?.length) provenance.gaps.push("No verified phrases yet");
-        if ((storedProfile.overall_confidence || 0) < 50) provenance.gaps.push("Profile still developing — upload more content");
-      } else {
-        provenance.gaps.push("No voice profile — generating from raw transcripts only");
+      if (!previewResp.ok) {
+        const errData = await previewResp.json().catch(() => ({ error: "Preview generation failed" }));
+        return new Response(JSON.stringify(errData), {
+          status: previewResp.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
       }
 
-      // Mode-specific instructions
-      const modeInstructions: Record<string, string> = {
-        opening: "Write an OPENING paragraph (6-10 sentences). Begin calm, relatable, conversational. Earn the listener's attention. Do NOT start with a thesis statement or big declaration.",
-        mid_message: "Write a MID-MESSAGE paragraph (6-10 sentences). This should feel like the revelation is being uncovered. Build tension, then let insight land. Progressive, not declarative.",
-        closing: "Write a CLOSING paragraph (6-10 sentences). This should feel like truth is being pressed into the listener's life. Application, urgency, identity. Build intensity but keep tenderness.",
-        altar_call: "Write an ALTAR CALL paragraph (6-10 sentences). Slow down. Revisit the burden. Personalize. Invite response with hope and urgency, not condemnation.",
-      };
-
-      const systemPrompt = `You are generating a sermon excerpt that reflects this preacher's authentic voice.
-
-YOUR PRIMARY JOB: Match how this preacher BUILDS TRUTH — their revelation flow, tension-building, scripture handling, application pressure, and intensity curve. NOT their catchphrases.
-
-${voiceIntelligence}
-
-GENERATION APPROACH:
-1. First, INFER the likely burden behind this topic
-2. Then, infer the doctrinal direction this preacher would take
-3. Identify the opening pattern they'd use
-4. Identify the revelation movement
-5. Generate ORIGINAL wording that captures their thought process
-6. Ensure it sounds like live spoken delivery — NOT an essay
-
-${modeInstructions[mode] || modeInstructions.opening}
-
-ABSOLUTE RULES:
-- Write as SPOKEN WORD — raw pulpit delivery with fragments, pauses, spoken rhythm
-- Use short lines, ellipsis for pauses, one thought per line
-- Sound UNPOLISHED like real preaching — incomplete thoughts, redirects, natural repetition
-- Generate ORIGINAL language — do NOT recycle phrases from the transcripts
-- Match the preacher's THOUGHT PROCESS, not their word choices
-- FORBIDDEN: "In conclusion," "Let us consider," "Furthermore," "Indeed," "As we navigate"
-
-After generating, also output a brief JSON analysis. Return ONLY valid JSON:
-{
-  "preview": "<the generated paragraph>",
-  "analysis": {
-    "burden_detected": "<what burden you inferred>",
-    "opening_pattern_used": "<which opening pattern>",
-    "revelation_direction": "<how truth would unfold>",
-    "scripture_logic": "<how scripture would be handled>",
-    "intensity_level": "<calm|moderate|building|peak>"
-  }
-}`;
-
-      const userPrompt = `STUDY THESE TRANSCRIPTS — absorb HOW this preacher thinks, structures revelation, handles tension, and applies truth:\n\n${contentDigest}\n\n---\n\nGenerate a ${mode.replace("_", " ")} excerpt on "${topic}". Match their THOUGHT PROCESS, not their catchphrases. Return only valid JSON.`;
-
-      const previewRaw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_DEEP);
-
-      let previewData;
-      try {
-        previewData = JSON.parse(previewRaw);
-      } catch {
-        // If it's just text, wrap it
-        previewData = { preview: previewRaw.trim(), analysis: {} };
-      }
-
-      // Merge analysis into provenance
-      if (previewData.analysis) {
-        provenance.burden_detected = previewData.analysis.burden_detected || "";
-        provenance.opening_pattern = previewData.analysis.opening_pattern_used || provenance.opening_pattern;
-        provenance.revelation_direction = previewData.analysis.revelation_direction || provenance.revelation_direction;
-        provenance.scripture_logic = previewData.analysis.scripture_logic || provenance.scripture_logic;
-        provenance.intensity_level = previewData.analysis.intensity_level || "";
-      }
-
-      return new Response(JSON.stringify({
-        preview: previewData.preview || previewRaw.trim(),
-        provenance,
-      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const previewData = await previewResp.json();
+      return new Response(JSON.stringify(previewData), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
     // ACTION: GET_PROFILE
