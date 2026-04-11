@@ -216,6 +216,19 @@ export interface SermonArchitecture {
   response_direction: string;
 }
 
+export interface SectionRevelation {
+  section_title: string;
+  scripture_focus: string;
+  tension: string;
+  revelation: string;
+  application_direction: string;
+  transition_to_next: string;
+}
+
+export interface SectionRevelations {
+  section_revelations: SectionRevelation[];
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -406,6 +419,93 @@ Build the architecture now. Return ONLY valid JSON.`;
       console.log("Sermon architecture complete:", architecture?.thesis?.slice(0, 80));
 
       return new Response(JSON.stringify({ architecture }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════════════════════════════════════════
+    // ACTION: section-revelations (Pass 0c — key revelations per movement)
+    // ═══════════════════════════════════════════
+    if (action === "section-revelations") {
+      const { topic, scripture, burden: burdenData, architecture: archData } = body;
+
+      if (!burdenData || !archData) {
+        return new Response(JSON.stringify({ error: "Burden analysis and architecture required before section revelations" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const REVELATIONS_SYSTEM_PROMPT = `You are the third stage of a sermon-building engine.
+
+Your job is to produce the key revelations for each sermon movement before any sermon wording begins.
+
+For each movement, identify:
+- what scripture is showing
+- what tension exists in that section
+- what revelation resolves or exposes that tension
+- how that truth connects to the listener
+- how the point should move the message forward
+
+Rules:
+- Do not write sermon paragraphs
+- Do not preach yet
+- Do not use repeated signature phrases
+- Focus on insight, not performance
+- Keep each section spiritually weighty and clear
+- Make the progression feel intentional
+
+Return only valid JSON.
+
+Output schema:
+{
+  "section_revelations": [
+    {
+      "section_title": "",
+      "scripture_focus": "",
+      "tension": "",
+      "revelation": "",
+      "application_direction": "",
+      "transition_to_next": ""
+    }
+  ]
+}`;
+
+      const revPrompt = `Based on the burden analysis and sermon architecture below, produce the key revelations for each movement.
+
+BURDEN ANALYSIS:
+- Burden Statement: ${burdenData.burden_statement}
+- Problem to Address: ${burdenData.problem_to_address}
+- Audience Need: ${burdenData.audience_need}
+- Key Truth to Reveal: ${burdenData.key_truth_to_reveal}
+- Suggested Direction: ${burdenData.suggested_direction}
+- Tone: ${burdenData.tone_of_message}
+- Desired Outcome: ${burdenData.possible_outcome_for_listener}
+
+SERMON ARCHITECTURE:
+- Thesis: ${archData.thesis}
+- Opening Direction: ${archData.opening_direction}
+- Movements:
+${archData.movements?.map((m: any) => `  ${m.movement_number}. ${m.title} — ${m.purpose}`).join("\n") || "None"}
+- Climax Point: ${archData.climax_point}
+- Response Direction: ${archData.response_direction}
+
+INPUT CONTEXT:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+
+Produce the section revelations now. Return ONLY valid JSON.`;
+
+      const revRaw = await callAI(lovableKey, REVELATIONS_SYSTEM_PROMPT, revPrompt);
+
+      let revelations: SectionRevelations | null = null;
+      try { revelations = JSON.parse(revRaw); } catch {
+        console.error("Failed to parse section revelations:", revRaw.slice(0, 300));
+      }
+
+      console.log("Section revelations complete:", revelations?.section_revelations?.length || 0, "sections");
+
+      return new Response(JSON.stringify({ revelations }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
