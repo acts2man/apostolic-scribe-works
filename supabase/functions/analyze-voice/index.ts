@@ -150,6 +150,46 @@ serve(async (req) => {
     const body = await req.json();
     const { action, topic, previewMode } = body;
 
+    // ═══ ACTION: GET_PROFILE — Return stored voice profile from DB ═══
+    if (action === "get_profile") {
+      const { data: vp, error: vpErr } = await adminSupabase
+        .from("voice_profiles")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (vpErr) throw vpErr;
+      if (!vp) {
+        return new Response(JSON.stringify({ exists: false }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({
+        exists: true,
+        core_identity: vp.core_identity,
+        structural_profile: vp.structural_profile,
+        tone_profile: vp.tone_profile,
+        cadence_profile: vp.cadence_profile,
+        phrasebook: vp.phrasebook,
+        theme_map: vp.theme_map,
+        emotional_arc: vp.emotional_arc,
+        application_style: vp.application_style,
+        altar_call_profile: vp.altar_call_profile,
+        delivery_variation: vp.delivery_variation,
+        context_coverage: vp.context_coverage,
+        category_confidence: vp.category_confidence,
+        overall_confidence: vp.overall_confidence,
+        confidence_stage: vp.confidence_stage,
+        total_uploads_analyzed: vp.total_uploads_analyzed,
+        total_words_analyzed: vp.total_words_analyzed,
+        upload_guidance: vp.upload_guidance || [],
+        analysis_log: vp.analysis_log || [],
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Handle analyze_tone early
     if (action === "analyze_tone") {
       const textToAnalyze = body.content || "";
