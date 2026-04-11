@@ -28,9 +28,10 @@ interface Props {
   onGenerate: (prompt: string) => Promise<void>;
   isGenerating: boolean;
   hasVoiceProfile: boolean;
+  isVoiceProfileLoading: boolean;
 }
 
-export default function QuickBuildMode({ onGenerate, isGenerating, hasVoiceProfile }: Props) {
+export default function QuickBuildMode({ onGenerate, isGenerating, hasVoiceProfile, isVoiceProfileLoading }: Props) {
   const [topic, setTopic] = useState("");
   const [scripture, setScripture] = useState("");
   const [tone, setTone] = useState("revelatory");
@@ -62,7 +63,16 @@ export default function QuickBuildMode({ onGenerate, isGenerating, hasVoiceProfi
         </div>
       </div>
 
-      {!hasVoiceProfile && (
+      {isVoiceProfileLoading && (
+        <div className="flex items-start gap-2.5 rounded-xl bg-muted/40 border border-border/40 p-4">
+          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0 mt-0.5" />
+          <p className="text-xs text-muted-foreground">
+            Loading your preaching profile…
+          </p>
+        </div>
+      )}
+
+      {!isVoiceProfileLoading && !hasVoiceProfile && (
         <div className="flex items-start gap-2.5 rounded-xl bg-accent/5 border border-accent/20 p-4">
           <AlertCircle className="h-4 w-4 text-accent shrink-0 mt-0.5" />
           <p className="text-xs text-muted-foreground">
@@ -115,7 +125,7 @@ export default function QuickBuildMode({ onGenerate, isGenerating, hasVoiceProfi
       <Button
         className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 px-6 shadow-md shadow-accent/20 hover:shadow-lg hover:shadow-accent/30 transition-all"
         onClick={handleGenerate}
-        disabled={isGenerating || !topic.trim() || !hasVoiceProfile}
+        disabled={isGenerating || isVoiceProfileLoading || !topic.trim() || !hasVoiceProfile}
         size="lg"
       >
         {isGenerating ? (

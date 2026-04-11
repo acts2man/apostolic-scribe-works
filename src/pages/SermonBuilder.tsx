@@ -58,7 +58,7 @@ export default function SermonBuilder() {
   const [mode, setMode] = useState<"guided" | "quick">(queryMode === "quick" ? "quick" : "guided");
   const [step, setStep] = useState(0);
   const [topicKeyword, setTopicKeyword] = useState("");
-  const { profile: voiceProfileData } = useVoiceProfile();
+  const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
 
@@ -81,10 +81,12 @@ export default function SermonBuilder() {
     if (initialScripture) setScripture(initialScripture);
   }, [initialScripture]);
 
-  const hasVoiceProfile = voiceProfileData && voiceProfileData.overall_confidence > 15;
+  const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
+  const shouldShowVoiceProfileWarning = !isVoiceProfileLoading && !hasVoiceProfile;
 
   const handleGenerate = async () => {
     if (!canGenerate()) return;
+    if (isVoiceProfileLoading) return;
     if (!hasVoiceProfile) return;
     try {
       await generateSermon({
@@ -102,6 +104,7 @@ export default function SermonBuilder() {
 
   const handleQuickGenerate = async (prompt: string) => {
     if (!canGenerate()) return;
+    if (isVoiceProfileLoading) return;
     if (!hasVoiceProfile) return;
     try {
       await quickGenerate(prompt);
@@ -241,7 +244,7 @@ export default function SermonBuilder() {
       </div>
 
       {/* No voice profile warning */}
-      {!hasVoiceProfile && (
+      {shouldShowVoiceProfileWarning && (
         <div className="mb-8 rounded-2xl border border-accent/30 bg-accent/5 p-6 text-center space-y-3 animate-fade-in">
           <p className="text-sm font-semibold text-foreground">Your preaching profile needs more content</p>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
@@ -260,7 +263,12 @@ export default function SermonBuilder() {
       )}
 
       {mode === "quick" ? (
-        <QuickBuildMode onGenerate={handleQuickGenerate} isGenerating={isGenerating} hasVoiceProfile={!!hasVoiceProfile} />
+        <QuickBuildMode
+          onGenerate={handleQuickGenerate}
+          isGenerating={isGenerating}
+          hasVoiceProfile={hasVoiceProfile}
+          isVoiceProfileLoading={isVoiceProfileLoading}
+        />
       ) : (
         <>
           {/* Step 0 — Guided start */}
@@ -274,7 +282,7 @@ export default function SermonBuilder() {
               setContext={setContext}
               onProceed={() => setStep(1)}
               onQuickGenerate={async (transcript) => {
-                if (!canGenerate() || !hasVoiceProfile) return;
+                if (!canGenerate() || isVoiceProfileLoading || !hasVoiceProfile) return;
                 try {
                   await quickGenerate(`Turn this spoken message idea into a structured sermon:\n\n${transcript}`);
                 } catch {}
@@ -381,7 +389,7 @@ export default function SermonBuilder() {
                     ) : (
                       <Button
                         onClick={handleGenerate}
-                        disabled={!topic.trim() || isGenerating || !hasVoiceProfile}
+                        disabled={!topic.trim() || isGenerating || isVoiceProfileLoading || !hasVoiceProfile}
                         size="lg"
                         className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm shadow-accent/20"
                       >
