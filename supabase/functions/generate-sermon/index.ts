@@ -79,6 +79,19 @@ interface BurdenAnalysis {
   possible_outcome_for_listener: string;
 }
 
+interface SermonArchitecture {
+  title_options: string[];
+  thesis: string;
+  opening_direction: string;
+  movements: {
+    movement_number: number;
+    title: string;
+    purpose: string;
+  }[];
+  climax_point: string;
+  response_direction: string;
+}
+
 interface ContextSummary {
   theme_summary: string;
   tone_summary: string;
@@ -103,6 +116,7 @@ interface VoiceData {
   traitsUsed: any;
   contextSummary?: ContextSummary | null;
   burdenAnalysis?: BurdenAnalysis | null;
+  architecture?: SermonArchitecture | null;
 }
 
 function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
