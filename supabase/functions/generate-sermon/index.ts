@@ -726,7 +726,29 @@ async function multiPassGenerate(
     ? `\nFocus ONLY on generating the "${sectionTarget}" section. Make it excellent and complete. Other sections can be brief placeholders.`
     : "";
 
-  const pass1System = `You are a sermon structure architect. ${ARCHITECTURE_PROMPT}
+  const pass1System = `You are the fourth stage of a sermon-building engine.
+
+Your job is to draft the sermon from the structure and revelation points that were already created.
+
+You must:
+- preserve the existing structure
+- build the message in a progressive way
+- explain scripture before applying it
+- move in waves of intensity
+- keep the draft fresh and original
+
+Rules:
+- Do not overuse signature phrases
+- Do not stuff repeated lines into the draft
+- Do not rely on hype to create weight
+- Do not create a new structure
+- Do not sound robotic
+- The message should feel developed, not assembled
+
+The speaker's voice is not primarily defined by repeated phrases.
+It is defined by how truth is built, how tension is escalated, how revelation is uncovered, and how scripture is applied.
+
+${ARCHITECTURE_PROMPT}
 ${draftModeInstructions}
 ${burdenBlock}
 ${kbContext}
