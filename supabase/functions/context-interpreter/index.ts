@@ -108,6 +108,50 @@ Output schema:
   "possible_outcome_for_listener": ""
 }`;
 
+// ═══════════════════════════════════════════
+// SERMON ARCHITECT
+// The second stage of the sermon-building engine.
+// Builds sermon architecture before any drafting begins.
+// ═══════════════════════════════════════════
+
+const ARCHITECT_SYSTEM_PROMPT = `You are the second stage of a sermon-building engine.
+
+Your job is to build sermon architecture before any sermon drafting begins.
+
+You must create:
+- strong title options
+- a clear thesis
+- the opening direction
+- the movement of the sermon
+- where the message should climax
+- what kind of response it should call for
+
+Rules:
+- Do not write the full sermon
+- Do not use filler preaching phrases
+- Do not imitate catchphrases
+- Build a message that progresses logically and spiritually
+- The structure must move from tension to revelation to application to response
+- Keep it preachable, not academic
+
+Return only valid JSON.
+
+Output schema:
+{
+  "title_options": ["", "", ""],
+  "thesis": "",
+  "opening_direction": "",
+  "movements": [
+    {
+      "movement_number": 1,
+      "title": "",
+      "purpose": ""
+    }
+  ],
+  "climax_point": "",
+  "response_direction": ""
+}`;
+
 interface RetrievedItem {
   id: string;
   content: string;
@@ -157,6 +201,19 @@ export interface BurdenAnalysis {
   suggested_direction: string;
   tone_of_message: string;
   possible_outcome_for_listener: string;
+}
+
+export interface SermonArchitecture {
+  title_options: string[];
+  thesis: string;
+  opening_direction: string;
+  movements: {
+    movement_number: number;
+    title: string;
+    purpose: string;
+  }[];
+  climax_point: string;
+  response_direction: string;
 }
 
 serve(async (req) => {
@@ -303,6 +360,52 @@ Return ONLY valid JSON:
       }
 
       return new Response(JSON.stringify({ burden, context_summary: contextSummary }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════════════════════════════════════════
+    // ACTION: sermon-architect (Pass 0b — build architecture from burden)
+    // ═══════════════════════════════════════════
+    if (action === "sermon-architect") {
+      const { topic, scripture, burden: burdenData, audience, toneGoal } = body;
+
+      if (!burdenData) {
+        return new Response(JSON.stringify({ error: "Burden analysis required before architecture" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const architectPrompt = `Based on the burden analysis below, build the sermon architecture.
+
+BURDEN ANALYSIS:
+- Burden Statement: ${burdenData.burden_statement}
+- Problem to Address: ${burdenData.problem_to_address}
+- Audience Need: ${burdenData.audience_need}
+- Key Truth to Reveal: ${burdenData.key_truth_to_reveal}
+- Suggested Direction: ${burdenData.suggested_direction}
+- Tone: ${burdenData.tone_of_message}
+- Desired Outcome: ${burdenData.possible_outcome_for_listener}
+
+INPUT CONTEXT:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+- Audience: ${audience || "General"}
+- Tone Goal: ${toneGoal || "Not specified"}
+
+Build the architecture now. Return ONLY valid JSON.`;
+
+      const archRaw = await callAI(lovableKey, ARCHITECT_SYSTEM_PROMPT, architectPrompt);
+
+      let architecture: SermonArchitecture | null = null;
+      try { architecture = JSON.parse(archRaw); } catch {
+        console.error("Failed to parse architecture:", archRaw.slice(0, 300));
+      }
+
+      console.log("Sermon architecture complete:", architecture?.thesis?.slice(0, 80));
+
+      return new Response(JSON.stringify({ architecture }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

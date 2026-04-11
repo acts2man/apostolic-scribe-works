@@ -79,6 +79,19 @@ interface BurdenAnalysis {
   possible_outcome_for_listener: string;
 }
 
+interface SermonArchitecture {
+  title_options: string[];
+  thesis: string;
+  opening_direction: string;
+  movements: {
+    movement_number: number;
+    title: string;
+    purpose: string;
+  }[];
+  climax_point: string;
+  response_direction: string;
+}
+
 interface ContextSummary {
   theme_summary: string;
   tone_summary: string;
@@ -103,6 +116,7 @@ interface VoiceData {
   traitsUsed: any;
   contextSummary?: ContextSummary | null;
   burdenAnalysis?: BurdenAnalysis | null;
+  architecture?: SermonArchitecture | null;
 }
 
 function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
@@ -290,6 +304,41 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
     }
   }
 
+  // ═══ PASS 0b: Sermon Architect (build architecture from burden) ═══
+  let architecture: SermonArchitecture | null = null;
+  if (burdenAnalysis) {
+    try {
+      console.log("PASS 0b: Running Sermon Architect...");
+      const archResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
+        method: "POST",
+        headers: {
+          Authorization: authHeader,
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          action: "sermon-architect",
+          topic,
+          scripture,
+          burden: burdenAnalysis,
+          audience,
+          toneGoal: tone || "",
+        }),
+      });
+      if (archResponse.ok) {
+        const archData = await archResponse.json();
+        architecture = archData.architecture || null;
+        if (architecture) {
+          console.log("PASS 0b complete — Thesis:", architecture.thesis?.slice(0, 80));
+        }
+      } else {
+        console.error("Sermon architect call failed:", archResponse.status);
+      }
+    } catch (e) {
+      console.error("Sermon architect error:", e);
+    }
+  }
+
   // Build interpreted context block
   let interpretedBlock = "";
   if (contextSummary) {
@@ -320,7 +369,7 @@ CRITICAL RULE: These insights guide DIRECTION and TONE only. Never inject raw ph
   const kbContext = interpretedBlock || buildKBContext(kbEntries, topic, scripture);
 
   if (!vp || vp.overall_confidence < 10) {
-    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary, burdenAnalysis };
+    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary, burdenAnalysis, architecture };
   }
 
   const { block, traitsUsed } = buildVoiceBlock(vp);
@@ -365,7 +414,7 @@ LEARNED FROM FEEDBACK (${prefs.length} patterns)
 
   const fullVoiceBlock = block + prefsBlock + adjustBlock;
 
-  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary, burdenAnalysis };
+  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary, burdenAnalysis, architecture };
 }
 
 // ═══════════════════════════════════════════
@@ -544,8 +593,8 @@ There must be a DECELERATION between build and altar.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
-function buildBurdenBlock(burden: BurdenAnalysis): string {
-  return `
+function buildBurdenBlock(burden: BurdenAnalysis, architecture?: SermonArchitecture | null): string {
+  let block = `
 ═══════════════════════════════════════════
 BURDEN ANALYSIS (Pass 0 — understand before building)
 ═══════════════════════════════════════════
@@ -559,6 +608,28 @@ TONE: ${burden.tone_of_message}
 DESIRED OUTCOME: ${burden.possible_outcome_for_listener}
 
 CRITICAL: Let this burden guide every section. The sermon exists to carry this weight to the listener. Do not deviate from the burden — build toward it.`;
+
+  if (architecture) {
+    block += `
+
+═══════════════════════════════════════════
+SERMON ARCHITECTURE (Pass 0b — structure before drafting)
+═══════════════════════════════════════════
+
+TITLE OPTIONS: ${architecture.title_options?.join(" | ") || "None"}
+THESIS: ${architecture.thesis}
+OPENING DIRECTION: ${architecture.opening_direction}
+
+MOVEMENTS:
+${architecture.movements?.map(m => `  ${m.movement_number}. ${m.title} — ${m.purpose}`).join("\n") || "None"}
+
+CLIMAX POINT: ${architecture.climax_point}
+RESPONSE DIRECTION: ${architecture.response_direction}
+
+CRITICAL: Follow this architecture. The title should be chosen from or inspired by the options above. Each movement maps to revelation sections. The climax point guides the anchor statement and prophetic build. The response direction shapes the altar call.`;
+  }
+
+  return block;
 }
 
 async function multiPassGenerate(
@@ -567,10 +638,10 @@ async function multiPassGenerate(
   voiceData: VoiceData,
 ): Promise<{ sermon: any; voiceMatch: any }> {
   const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action, strictVoiceMatch, draftMode, sectionTarget } = params;
-  const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis } = voiceData;
+  const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis, architecture } = voiceData;
 
-  // Build burden block if available
-  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis) : "";
+  // Build burden + architecture block if available
+  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture) : "";
 
   // Apply strict mode filtering
   let effectiveVoiceBlock = voiceBlock;
@@ -845,10 +916,10 @@ Return the FULL rewritten sermon as valid JSON with the same structure.`;
 // SINGLE-PASS (GENERIC / NON-VOICE) GENERATION
 // ═══════════════════════════════════════════
 
-function buildGenericPrompt(params: any, kbContext: string, burdenAnalysis?: BurdenAnalysis | null): { system: string; user: string } {
+function buildGenericPrompt(params: any, kbContext: string, burdenAnalysis?: BurdenAnalysis | null, architecture?: SermonArchitecture | null): { system: string; user: string } {
   const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
 
-  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis) : "";
+  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture) : "";
 
   const system = `You are a sermon development assistant. You are a ministry tool — never refer to yourself as "AI."
 
@@ -939,7 +1010,7 @@ serve(async (req) => {
         });
       } else {
         console.log("Single-pass streaming generation (no voice profile)...");
-        const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "", voiceData?.burdenAnalysis);
+        const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "", voiceData?.burdenAnalysis, voiceData?.architecture);
         const response = await callAIStream(LOVABLE_API_KEY, system, user, MODEL_SERMON);
 
         if (!response.ok) {
