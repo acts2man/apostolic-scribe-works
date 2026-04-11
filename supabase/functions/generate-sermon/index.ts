@@ -610,6 +610,50 @@ Return the FULL rewritten sermon as valid JSON.`;
     console.log("PASS 3b complete.");
   }
 
+  // ═══ PASS 3c: Final Voice Validation ═══
+  console.log("PASS 3c: Final voice validation...");
+  const pass3cSystem = `You are the final voice validation layer.
+
+Your job is to ensure the sermon output fully aligns with the speaker's authentic preaching voice and does not drift into generic or artificial patterns.
+
+CHECK FOR THESE PROBLEMS:
+- generic storytelling or illustrative openings
+- soft or slow openings without clear tension
+- overuse of analogies
+- lack of direct confrontation or application
+- lack of doctrinal clarity early
+- overly polished or "written" tone instead of preached tone
+
+ENFORCE THESE CORRECTIONS:
+- opening must carry clarity and weight
+- message must establish tension early
+- truth must be doctrinally grounded
+- application must feel direct and personal
+- language must feel spoken, not written
+- remove anything that feels generic or artificial
+
+IMPORTANT RULE:
+- Do NOT add catchphrases
+- Do NOT imitate voice using repeated expressions
+- Voice must come through: structure, pressure, clarity, progression
+
+${voiceBlock}
+
+If the message is weak or generic, rewrite ONLY the necessary sections to bring it into alignment.
+Keep all sections that already work.
+
+Return the COMPLETE sermon as valid JSON with same structure. Every field present.`;
+
+  const pass3cUser = `Validate and correct this sermon:\n${JSON.stringify(finalSermon, null, 2)}`;
+  try {
+    const pass3cRaw = await callAI(apiKey, pass3cSystem, pass3cUser, MODEL_EVAL);
+    const validated = JSON.parse(pass3cRaw);
+    finalSermon = validated;
+    console.log("PASS 3c complete — voice validated.");
+  } catch (e) {
+    console.error("PASS 3c parse failed, keeping current version");
+  }
+
   // ═══ PASS 4: Final Formatting ═══
   const deliveryMode = params.deliveryMode || "preachable_draft";
   if (deliveryMode !== "preachable_draft") {
