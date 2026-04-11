@@ -1055,19 +1055,24 @@ ${JSON.stringify(finalSermon, null, 2)}`;
     console.log("PASS 4 complete.");
   }
 
-  // Build voice match metadata
+  // Build voice match metadata (weighted: structure 40%, revelation 25%, application 20%, tone 10%, phrase 5%)
   const voiceMatch = {
     overall_score: authenticityResult.overall_voice_match || 0,
-    voice_match: authenticityResult.voice_match_score || 0,
+    structure_score: authenticityResult.structure_score || 0,
+    revelation_flow_score: authenticityResult.revelation_flow_score || 0,
+    application_score: authenticityResult.application_score || 0,
+    tone_cadence_score: authenticityResult.tone_cadence_score || 0,
+    phrase_score: authenticityResult.phrase_score || 0,
     spoken_quality: authenticityResult.spoken_quality_score || 0,
-    pacing: authenticityResult.pacing_score || 0,
-    authenticity: authenticityResult.authenticity_score || 0,
+    voice_match: authenticityResult.overall_voice_match || 0,
+    pacing: authenticityResult.revelation_flow_score || 0,
+    authenticity: authenticityResult.structure_score || 0,
     strengths: authenticityResult.strengths || [],
     weaknesses: authenticityResult.weaknesses || [],
     non_native_found: authenticityResult.non_native_phrases_found || [],
     traits_applied: authenticityResult.traits_successfully_applied || [],
     traits_missing: authenticityResult.traits_missing || [],
-    passes_run: shouldRewrite ? 6 : 5, // includes Pass 0 burden + Pass 0b architect + Pass 0c revelations
+    passes_run: shouldRewrite ? 6 : 5,
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
