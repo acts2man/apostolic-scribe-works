@@ -65,49 +65,15 @@ export interface TopicIdea {
   scripture: string;
 }
 
-async function streamToText(response: Response): Promise<string> {
-  const reader = response.body!.getReader();
-  const decoder = new TextDecoder();
-  let result = "";
-  let buffer = "";
-
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-
-    let newlineIndex: number;
-    while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
-      let line = buffer.slice(0, newlineIndex);
-      buffer = buffer.slice(newlineIndex + 1);
-      if (line.endsWith("\r")) line = line.slice(0, -1);
-      if (!line.startsWith("data: ")) continue;
-      const jsonStr = line.slice(6).trim();
-      if (jsonStr === "[DONE]") break;
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const content = parsed.choices?.[0]?.delta?.content;
-        if (content) result += content;
-      } catch {
-        buffer = line + "\n" + buffer;
-        break;
-      }
-    }
-  }
-
-  for (const raw of buffer.split("\n")) {
-    if (!raw.startsWith("data: ")) continue;
-    const jsonStr = raw.slice(6).trim();
-    if (jsonStr === "[DONE]") continue;
-    try {
-      const parsed = JSON.parse(jsonStr);
-      const content = parsed.choices?.[0]?.delta?.content;
-      if (content) result += content;
-    } catch {}
-  }
-
-  return result;
-}
+const PHASE_LABELS = [
+  "Interpreting burden…",
+  "Building structure…",
+  "Developing revelation…",
+  "Drafting message…",
+  "Refining in your voice…",
+  "Validating voice alignment…",
+  "Formatting final message…",
+];
 
 function parseJSON<T>(text: string): T {
   let clean = text.trim();
@@ -120,8 +86,27 @@ function parseJSON<T>(text: string): T {
 export function useSermonGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
+  const [generationStep, setGenerationStep] = useState(0);
   const [sermon, setSermon] = useState<GeneratedSermon | null>(null);
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
+
+  // Simulate phase progression for multi-pass pipeline
+  const startPhaseSimulation = useCallback(() => {
+    const durations = [3000, 5000, 5000, 8000, 6000, 4000, 3000]; // approximate ms per phase
+    let currentStep = 0;
+    setGenerationStep(0);
+    setGenerationPhase(PHASE_LABELS[0]);
+
+    const advance = () => {
+      currentStep++;
+      if (currentStep < PHASE_LABELS.length) {
+        setGenerationStep(currentStep);
+        setGenerationPhase(PHASE_LABELS[currentStep]);
+        setTimeout(advance, durations[currentStep] || 4000);
+      }
+    };
+    setTimeout(advance, durations[0]);
+  }, []);
 
   const generateSermon = useCallback(async (params: {
     topic: string;
@@ -134,7 +119,7 @@ export function useSermonGeneration() {
     voiceProfile?: any;
   }) => {
     setIsGenerating(true);
-    setGenerationPhase("Interpreting burden…");
+    startPhaseSimulation();
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
       const resp = await fetch(url, {
@@ -146,6 +131,7 @@ export function useSermonGeneration() {
         body: JSON.stringify({
           action: "generate",
           ...params,
+          useVoice: true,
         }),
       });
 
@@ -154,20 +140,7 @@ export function useSermonGeneration() {
         throw new Error(err.error || "Generation failed");
       }
 
-      // Check if response is JSON (multi-pass) or SSE stream (single-pass)
-      const contentType = resp.headers.get("content-type") || "";
-      let parsed: GeneratedSermon;
-
-      if (contentType.includes("application/json")) {
-        // Multi-pass voice-true generation — direct JSON response
-        setGenerationPhase("Refining in your voice…");
-        parsed = await resp.json();
-      } else {
-        // Single-pass streaming
-        const text = await streamToText(resp);
-        parsed = parseJSON<GeneratedSermon>(text);
-      }
-
+      const parsed: GeneratedSermon = await resp.json();
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
@@ -176,12 +149,13 @@ export function useSermonGeneration() {
     } finally {
       setIsGenerating(false);
       setGenerationPhase("");
+      setGenerationStep(0);
     }
-  }, []);
+  }, [startPhaseSimulation]);
 
   const quickGenerate = useCallback(async (prompt: string) => {
     setIsGenerating(true);
-    setGenerationPhase("Interpreting burden…");
+    startPhaseSimulation();
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
       const resp = await fetch(url, {
@@ -190,7 +164,7 @@ export function useSermonGeneration() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ action: "quick-generate", prompt }),
+        body: JSON.stringify({ action: "quick-generate", prompt, useVoice: true }),
       });
 
       if (!resp.ok) {
@@ -198,17 +172,7 @@ export function useSermonGeneration() {
         throw new Error(err.error || "Generation failed");
       }
 
-      const contentType = resp.headers.get("content-type") || "";
-      let parsed: GeneratedSermon;
-
-      if (contentType.includes("application/json")) {
-        setGenerationPhase("Refining in your voice…");
-        parsed = await resp.json();
-      } else {
-        const text = await streamToText(resp);
-        parsed = parseJSON<GeneratedSermon>(text);
-      }
-
+      const parsed: GeneratedSermon = await resp.json();
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
@@ -217,28 +181,18 @@ export function useSermonGeneration() {
     } finally {
       setIsGenerating(false);
       setGenerationPhase("");
+      setGenerationStep(0);
     }
-  }, []);
+  }, [startPhaseSimulation]);
 
   const enhanceSection = useCallback(async (section: string, currentContent: string): Promise<string> => {
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({ action: "enhance", section, currentContent }),
+      const { data, error } = await supabase.functions.invoke("generate-sermon", {
+        body: { action: "enhance", section, currentContent },
       });
-
-      if (!resp.ok) {
-        const err = await resp.json();
-        throw new Error(err.error || "Enhancement failed");
-      }
-
-      const text = await streamToText(resp);
-      return text.trim();
+      if (error) throw error;
+      if (typeof data === "string") return data.trim();
+      return data?.enhanced || currentContent;
     } catch (e: any) {
       toast.error(e.message || "Failed to enhance section");
       throw e;
@@ -248,23 +202,11 @@ export function useSermonGeneration() {
   const generateTopics = useCallback(async (keyword: string) => {
     setIsGenerating(true);
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({ action: "generate-topics", prompt: keyword }),
+      const { data, error } = await supabase.functions.invoke("generate-sermon", {
+        body: { action: "generate-topics", prompt: keyword },
       });
-
-      if (!resp.ok) {
-        const err = await resp.json();
-        throw new Error(err.error || "Generation failed");
-      }
-
-      const text = await streamToText(resp);
-      const parsed = parseJSON<TopicIdea[]>(text);
+      if (error) throw error;
+      const parsed = Array.isArray(data) ? data : parseJSON<TopicIdea[]>(typeof data === "string" ? data : JSON.stringify(data));
       setTopicIdeas(parsed);
       return parsed;
     } catch (e: any) {
@@ -278,6 +220,7 @@ export function useSermonGeneration() {
   return {
     isGenerating,
     generationPhase,
+    generationStep,
     sermon,
     setSermon,
     topicIdeas,

@@ -7,6 +7,7 @@ const MODEL_SERMON = "google/gemini-2.5-pro";
 const MODEL_VOICE  = "openai/gpt-5";
 const MODEL_EVAL   = "google/gemini-2.5-flash";
 const MODEL_LIGHT  = "google/gemini-2.5-flash-lite";
+const MODEL_BURDEN = "google/gemini-3-flash-preview";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,7 +44,7 @@ function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, 
 }
 
 // ═══════════════════════════════════════════
-// VOICE PROFILE HELPERS — NEW STRUCTURE
+// VOICE PROFILE HELPERS
 // ═══════════════════════════════════════════
 
 interface BurdenAnalysis {
@@ -211,7 +212,7 @@ PREACHER'S OWN SERMONS (reference for voice patterns, NOT for phrase copying)
 }
 
 // ═══════════════════════════════════════════
-// BURDEN / ARCHITECT / REVELATIONS — Direct inline (no context-interpreter)
+// BURDEN / ARCHITECT / REVELATIONS — Direct inline
 // ═══════════════════════════════════════════
 
 const BURDEN_SYSTEM_PROMPT = `You are the first stage of a sermon-building engine.
@@ -307,8 +308,6 @@ Output schema:
   ]
 }`;
 
-const MODEL_BURDEN = "google/gemini-3-flash-preview";
-
 async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
   const [kbResult, vpResult, prefsResult] = await Promise.all([
@@ -321,11 +320,11 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
   const vp = vpResult.data;
   const prefs = prefsResult.data || [];
 
-  // ═══ PASS 0: Burden Analysis (direct — no context-interpreter) ═══
+  // ═══ PASS 0: Burden Analysis ═══
   let burdenAnalysis: BurdenAnalysis | null = null;
   if (topic || scripture) {
     try {
-      console.log("PASS 0: Running Burden Interpreter (direct)...");
+      console.log("PASS 0: Running Burden Interpreter...");
       const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
         `Topic: ${topic || "Not specified"}
 Scripture: ${scripture || "Not specified"}
@@ -339,11 +338,11 @@ Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MO
     } catch (e) { console.error("Burden analysis error:", e); }
   }
 
-  // ═══ PASS 0b: Sermon Architect (direct) ═══
+  // ═══ PASS 0b: Sermon Architect ═══
   let architecture: SermonArchitecture | null = null;
   if (burdenAnalysis) {
     try {
-      console.log("PASS 0b: Running Sermon Architect (direct)...");
+      console.log("PASS 0b: Running Sermon Architect...");
       const archRaw = await callAI(LOVABLE_API_KEY, ARCHITECT_SYSTEM_PROMPT,
         `Based on the burden analysis below, build the sermon architecture.
 
@@ -368,11 +367,11 @@ Build the architecture now. Return ONLY valid JSON.`, MODEL_BURDEN);
     } catch (e) { console.error("Sermon architect error:", e); }
   }
 
-  // ═══ PASS 0c: Section Revelations (direct) ═══
+  // ═══ PASS 0c: Section Revelations ═══
   let sectionRevelations: { section_revelations: SectionRevelation[] } | null = null;
   if (burdenAnalysis && architecture) {
     try {
-      console.log("PASS 0c: Running Section Revelations (direct)...");
+      console.log("PASS 0c: Running Section Revelations...");
       const revRaw = await callAI(LOVABLE_API_KEY, REVELATIONS_SYSTEM_PROMPT,
         `Based on the burden analysis and sermon architecture below, produce the key revelations for each movement.
 
@@ -471,7 +470,7 @@ Each thought group = 3-5 short lines developing ONE idea.
 5. BUILD BEFORE BURST — context and tension before revelation
 6. MAX 1 SIGNATURE PHRASE PER SECTION (only at meaningful moments)
 7. THOUGHT DISCOVERY — write as if discovering ideas live
-8. DE-POLISH THE OPENING — must sound like spoken delivery, not written teaching. Build thought in real time. Address listeners directly early. Introduce tension within first 1-2 sentences. No academic phrasing. No upfront concept summaries.
+8. DE-POLISH THE OPENING — must sound like spoken delivery, not written teaching
 9. CONCEPT DELAY — describe before naming
 10. ONE IDEA EXPANSION — stay on ideas longer, develop deeply
 11. SPOKEN LANGUAGE — rewrite anything that sounds literary
@@ -480,29 +479,20 @@ Each thought group = 3-5 short lines developing ONE idea.
 
 ═══ GLOBAL PREACHING RULE (OPENING STYLE) ═══
 Do NOT begin messages with:
-- personal stories
-- generic illustrations (e.g., nature programs, animals, vague life scenarios)
-- soft narrative introductions
+- personal stories, generic illustrations, soft narrative introductions
 - filler analogies or storytelling buildup
 - academic phrasing or theological summaries
 - complete thought summaries in the first sentence
-- overly structured theological framing
 
 The opening MUST:
-- Sound like SPOKEN DELIVERY — a preacher discovering and pressing truth live, not presenting a finished paragraph
+- Sound like SPOKEN DELIVERY — discovering and pressing truth live
 - Introduce tension or a spiritual problem within the FIRST 1-2 SENTENCES
-- Address the listener DIRECTLY early ("some of you…", "there are people here tonight…", "you've been carrying this…")
-- Build thought IN REAL TIME — incomplete, pressing, building — not summarizing a concept upfront
-- Feel like the preacher is leaning into a room, not reading from a manuscript
+- Address the listener DIRECTLY early ("some of you…", "there are people here tonight…")
+- Build thought IN REAL TIME — incomplete, pressing, building
+- Feel like the preacher is leaning into a room
 
-Default opening style MUST be:
-- tension-first
-- listener-addressed
-- doctrinally grounded (but discovered live, not presented academically)
-- scripture-connected
-
-The preacher opens with weight and directness, not polished explanation.
-If an analogy is used, it must be rare, highly relevant, and must NOT dominate the opening.
+═══ SHARED VOICE INSTRUCTION ═══
+The speaker's voice is not primarily defined by repeated phrases. It is primarily defined by structure, revelation flow, scripture handling, application weight, and intensity progression. Phrase imitation must remain minimal and strategic.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
@@ -549,7 +539,7 @@ ${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_t
 // ═══════════════════════════════════════════
 
 async function multiPassGenerate(apiKey: string, params: any, voiceData: VoiceData): Promise<{ sermon: any; voiceMatch: any }> {
-  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action, draftMode, sectionTarget } = params;
+  const { topic, scripture, context, audience, tone, goal, prompt, action, draftMode, sectionTarget } = params;
   const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis, architecture, sectionRevelations } = voiceData;
 
   const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture, sectionRevelations) : "";
@@ -630,11 +620,8 @@ Return ONLY valid JSON:
 - Scripture: ${scripture || "Not specified"}
 - Context: ${context || "None"}
 - Audience: ${audience || "General"}
-- Tone: ${tone || messageType || "Teaching"}
-- Goal: ${goal || primaryBurden || "Build Faith"}
-${messageType ? `- Setting: ${messageType}` : ""}
-${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
-${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
+- Tone: ${tone || "Revelatory"}
+- Goal: ${goal || "Not specified"}
 
 CONTEXT LOCK: Classify (teaching/evangelistic/pastoral/revival/youth) and lock tone.
 Return ONLY valid JSON.`;
@@ -676,7 +663,7 @@ WHAT YOU MUST DO
 
 WHAT YOU MUST NOT DO
 - Do NOT stack or repeat known phrases
-- Do NOT rely on expressions like "hear me this morning", "come on somebody", "let me ask you something" — these may appear at most once if truly natural, but never as a pattern
+- Do NOT rely on expressions like "hear me this morning", "come on somebody", "let me ask you something"
 - Do NOT imitate past sermons
 - Do NOT copy structure from previous outputs
 
@@ -855,22 +842,6 @@ Return the COMPLETE sermon as valid JSON with same structure. Every field presen
     console.error("PASS 3c parse failed, keeping current version");
   }
 
-  // ═══ PASS 4: Final Formatting ═══
-  const deliveryMode = params.deliveryMode || "preachable_draft";
-  if (deliveryMode !== "preachable_draft") {
-    console.log(`PASS 4: Formatting for ${deliveryMode}...`);
-    const pass4System = `You are the final formatting stage. Package the sermon into mode: ${deliveryMode}.
-${deliveryMode === "outline" ? "Convert to clean outline with main points, sub-points, scripture refs. Bullet-style." : ""}
-${deliveryMode === "teaching_manuscript" ? "Reformat as teaching manuscript — fuller paragraphs, academic transitions." : ""}
-${deliveryMode === "altar_call_only" ? "Extract ONLY anchor + prophetic build + altar call." : ""}
-${deliveryMode === "closing_only" ? "Extract ONLY application + prophetic build + altar call." : ""}
-Return valid JSON with same structure (empty strings for trimmed sections).`;
-    const pass4User = `Format into ${deliveryMode}:\n${JSON.stringify(finalSermon, null, 2)}`;
-    const pass4Raw = await callAI(apiKey, pass4System, pass4User, MODEL_LIGHT);
-    try { finalSermon = JSON.parse(pass4Raw); } catch { /* keep */ }
-    console.log("PASS 4 complete.");
-  }
-
   // ═══ PASS 5: Clean Text Assembly ═══
   console.log("PASS 5: Clean text assembly...");
   const pass5System = `You are the final output stage of a sermon engine.
@@ -902,40 +873,20 @@ The result should read like a sermon manuscript ready to preach from — not a s
     fullText = await callAI(apiKey, pass5System, pass5User, MODEL_LIGHT);
   } catch (e) {
     console.error("Pass 5 failed, assembling manually");
-    // Manual fallback assembly
     const s = finalSermon;
     const parts = [
-      s.title || "",
-      "",
-      s.scriptureText || "",
-      s.supportingScripture || "",
-      "",
-      s.openingConnection || "",
-      "",
-      s.context || "",
-      "",
-      s.tension || "",
-      "",
-      s.revelation1?.content || "",
-      "",
-      s.revelation2?.content || "",
-      "",
-      s.revelation3?.content || "",
-      "",
-      s.application || "",
-      "",
-      s.propheticBuild || "",
-      "",
-      s.altarCall || "",
+      s.title || "", "", s.scriptureText || "", s.supportingScripture || "", "",
+      s.openingConnection || "", "", s.context || "", "", s.tension || "", "",
+      s.revelation1?.content || "", "", s.revelation2?.content || "", "",
+      s.revelation3?.content || "", "", s.application || "", "",
+      s.propheticBuild || "", "", s.altarCall || "",
     ];
     fullText = parts.filter(Boolean).join("\n");
   }
   console.log("PASS 5 complete.");
 
-  // Attach fullText to the sermon object
   finalSermon.fullText = fullText;
 
-  // Build voice match metadata
   const voiceMatch = {
     overall_score: authenticityResult.overall_voice_match || 0,
     structure_score: authenticityResult.structure_score || 0,
@@ -957,65 +908,9 @@ The result should read like a sermon manuscript ready to preach from — not a s
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
-    delivery_mode: deliveryMode,
   };
 
   return { sermon: finalSermon, voiceMatch };
-}
-
-// ═══════════════════════════════════════════
-// SINGLE-PASS (GENERIC / NON-VOICE) GENERATION
-// ═══════════════════════════════════════════
-
-function buildGenericPrompt(params: any, kbContext: string, burdenAnalysis?: BurdenAnalysis | null, architecture?: SermonArchitecture | null): { system: string; user: string } {
-  const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
-  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture) : "";
-  const system = `You are a sermon development assistant. Never refer to yourself as "AI."
-
-${ARCHITECTURE_PROMPT}
-${burdenBlock}
-${kbContext}
-
-Every text field: SPOKEN DELIVERY FORMAT — short lines, \\n, one thought per line.
-
-Return ONLY valid JSON:
-{
-  "scriptureText": "Full KJV text with reference",
-  "supportingScripture": "Optional or null",
-  "title": "Short, weighty title",
-  "titleAlternatives": ["alt 1", "alt 2"],
-  "openingConnection": "spoken-format text",
-  "context": "spoken-format text",
-  "tension": "spoken-format text",
-  "revelation1": {"heading": "...", "content": "spoken-format text"},
-  "revelation2": {"heading": "...", "content": "spoken-format text"},
-  "revelation3": {"heading": "...", "content": "spoken-format text"},
-  "anchorStatement": "One powerful line",
-  "anchorSupports": ["...", "...", "..."],
-  "application": "spoken-format text",
-  "propheticBuild": "spoken-format text",
-  "altarCall": "spoken-format text",
-  "apostolicInsight": {"doctrinalConnections": ["..."], "emphasisPoints": ["..."], "preachingDirection": "..."}
-}`;
-
-  let user = "";
-  if (action === "generate") {
-    user = `Generate a sermon:
-- Topic: ${topic || "Not specified"}
-- Scripture: ${scripture || "Not specified"}
-- Context: ${context || "None"}
-- Audience: ${audience || "General"}
-- Tone: ${tone || messageType || "Teaching"}
-- Goal: ${goal || primaryBurden || "Build Faith"}
-${messageType ? `- Setting: ${messageType}` : ""}
-${emotionalTone ? `- Emotional tone: ${emotionalTone}` : ""}
-${biblicalMovement ? `- Biblical movement: ${biblicalMovement}` : ""}
-CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
-  } else {
-    user = `Generate a sermon from: "${prompt}"
-CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
-  }
-  return { system, user };
 }
 
 // ═══════════════════════════════════════════
@@ -1042,23 +937,19 @@ serve(async (req) => {
 
       const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
 
-      if (hasVoiceProfile) {
-        console.log("Starting multi-pass voice-true generation...");
-        const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
-        return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+      if (!hasVoiceProfile) {
+        return new Response(JSON.stringify({
+          error: "Your preaching profile needs more content. Upload sermon transcripts to your knowledge base so the system can learn your voice."
+        }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
-      } else {
-        console.log("Single-pass streaming generation (no voice profile)...");
-        const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "", voiceData?.burdenAnalysis, voiceData?.architecture);
-        const response = await callAIStream(LOVABLE_API_KEY, system, user, MODEL_SERMON);
-        if (!response.ok) {
-          if (response.status === 429) return new Response(JSON.stringify({ error: "Please wait and try again." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-          if (response.status === 402) return new Response(JSON.stringify({ error: "Usage limit reached." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-          throw new Error("Generation failed");
-        }
-        return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
       }
+
+      console.log("Starting multi-pass voice-true generation...");
+      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
+      return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
 
     } else if (action === "enhance") {
       let voiceBlock = "";
@@ -1129,8 +1020,8 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
       const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
 
-      if (!hasVoiceProfile && !voiceData?.kbEntries?.length) {
-        return new Response(JSON.stringify({ error: "No voice profile or knowledge base entries found. Upload content first." }), {
+      if (!hasVoiceProfile) {
+        return new Response(JSON.stringify({ error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
           status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
@@ -1144,24 +1035,11 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         scripture: "",
         context: "",
         audience: "General",
-        tone: "Teaching",
+        tone: "Revelatory",
         goal: "",
       };
 
-      let sermon: any;
-      let voiceMatch: any;
-
-      if (hasVoiceProfile) {
-        const result = await multiPassGenerate(LOVABLE_API_KEY, previewParams, voiceData!);
-        sermon = result.sermon;
-        voiceMatch = result.voiceMatch;
-      } else {
-        // Even without voice profile, run generic pipeline with burden analysis
-        const { system, user } = buildGenericPrompt(previewParams, voiceData?.kbContext || "", voiceData?.burdenAnalysis, voiceData?.architecture);
-        const raw = await callAI(LOVABLE_API_KEY, system, user, MODEL_SERMON);
-        try { sermon = JSON.parse(raw); } catch { sermon = { openingConnection: raw }; }
-        voiceMatch = null;
-      }
+      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, previewParams, voiceData!);
 
       // Extract the requested section
       const sectionMap: Record<string, string> = {
@@ -1182,6 +1060,10 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         passes_run: voiceMatch?.passes_run || 1,
         voice_match_score: voiceMatch?.overall_score || null,
         burden_detected: voiceData?.burdenAnalysis?.burden_statement || "",
+        opening_pattern: voiceData?.profile?.core_identity?.dominant_opening || "",
+        revelation_direction: voiceData?.burdenAnalysis?.suggested_direction || "",
+        scripture_logic: voiceData?.profile?.core_identity?.scripture_approach || "",
+        intensity_level: voiceData?.profile?.core_identity?.intensity_pattern || "",
       };
 
       console.log(`Preview complete (${previewMode}). Voice match: ${voiceMatch?.overall_score || "N/A"}`);
