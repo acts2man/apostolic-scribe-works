@@ -1,37 +1,31 @@
 ---
 name: Multi-Pass Voice-True Sermon Generation — Full Pipeline
-description: Pass 0 burden + Pass 0b architecture + Pass 0c revelations + Pass 1 draft + Pass 2 voice refinement + Pass 3 authenticity + Pass 4 formatting
+description: Pass 0 burden + Pass 0b architecture + Pass 0c revelations + Pass 1 draft + Pass 2 voice refinement + Pass 3 authenticity + Pass 3c validation + Pass 5 clean text — all inline in generate-sermon
 type: feature
 ---
 ## Architecture
-- ALL edge functions use **Lovable AI Gateway** — NO OpenAI direct calls
-- `context-interpreter` edge function handles four actions:
-  - `burden-analysis` — Pass 0: understands spiritual burden behind user input
-  - `sermon-architect` — Pass 0b: builds sermon architecture from burden analysis
-  - `section-revelations` — Pass 0c: produces key revelations per movement before drafting
-  - `interpret-for-victory` — Context interpretation for Victory Assistant
+- ALL passes run **inline in `generate-sermon` edge function** — NO context-interpreter dependency
+- `context-interpreter` is now **Victory Assistant only** (interpret-for-victory action)
+- All AI calls use **Lovable AI Gateway** — NO OpenAI direct calls (except embeddings)
+- No generic theme_summary, tone_summary, or pattern_summary — burden analysis is sermon-specific
 
-## Pipeline
-- **Pass 0**: Burden Interpreter (gemini-3-flash-preview) — identifies burden, audience need, truth to reveal, direction, tone
-- **Pass 0b**: Sermon Architect (gemini-3-flash-preview) — builds title options, thesis, opening direction, movements, climax, response direction
-- **Pass 0c**: Section Revelations (gemini-3-flash-preview) — for each movement: scripture focus, tension, revelation, application direction, transition
-- **Pass 1**: Draft (gemini-2.5-pro) — 12-section architecture guided by burden + architecture + revelations. Voice defined by how truth is built, not phrases.
-- **Pass 2**: Voice Refinement (openai/gpt-5) — refines transitions, rhythm, intensity curve, revelation flow. No phrase stacking or parody.
-- **Pass 3**: Authenticity Check (gemini-2.5-flash) — scores voice match, flow integrity, spoken quality
+## Pipeline (exact live sequence)
+- **Pass 0**: Burden Interpreter (gemini-3-flash-preview) — direct callAI, no wrapper
+- **Pass 0b**: Sermon Architect (gemini-3-flash-preview) — direct callAI
+- **Pass 0c**: Section Revelations (gemini-3-flash-preview) — direct callAI
+- **Pass 1**: Structure Draft (gemini-2.5-pro) — 12-section architecture
+- **Pass 2**: Voice Refinement (openai/gpt-5) — transitions, rhythm, intensity
+- **Pass 3**: Authenticity Check (gemini-2.5-flash) — scores voice match
 - **Pass 3b** (conditional): Rewrite if voice < 40 OR flow < 50
-- **Pass 4**: Final Formatting (gemini-2.5-flash-lite) — packages into delivery mode: outline, preachable_draft, teaching_manuscript, altar_call_only, closing_only
+- **Pass 3c**: Final Voice Validation (gemini-2.5-flash) — strips generic patterns
+- **Pass 5**: Clean Text Assembly (gemini-2.5-flash-lite) — flowing sermon text
 
-## Delivery Modes (Pass 4)
-- `preachable_draft` — default, skips Pass 4 (already in spoken format)
-- `outline` — bullet-style structure with main points and scripture refs
-- `teaching_manuscript` — fuller paragraphs, academic transitions, detailed exposition
-- `altar_call_only` — only anchor + prophetic build + altar call
-- `closing_only` — application + prophetic build + altar call
+## Preview My Voice
+- Runs the SAME full multi-pass pipeline via `generate-sermon?action=preview`
+- Extracts only the requested section (opening, mid_message, closing, altar_call)
+- No separate single-pass logic
 
 ## Key Principles
-- Burden analysis prevents "structurally correct but spiritually aimless" output
-- Architecture prevents "well-voiced but poorly structured" output
-- Section revelations prevent "structurally correct but insight-shallow" output
-- Draft stage builds progressively, not assembles
-- Voice refinement sharpens authenticity without parody
-- Formatting stage adapts output to delivery context
+- Burden analysis is sermon-specific, NOT generic context interpretation
+- No redundant AI calls (theme_summary, tone_summary, pattern_summary eliminated)
+- Voice defined by structure/revelation/scripture/application/intensity — NOT phrases
