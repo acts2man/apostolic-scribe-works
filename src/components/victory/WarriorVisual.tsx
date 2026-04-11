@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useMemo, useState, useCallback } from "react";
+import { motion } from "framer-motion";
 import warriorIdle from "@/assets/warrior-idle.png";
 import warriorEngaged from "@/assets/warrior-engaged.png";
 import warriorVictory from "@/assets/warrior-victory.png";
@@ -97,12 +97,25 @@ export default function WarriorVisual({
   scale = 1,
 }: WarriorVisualProps) {
   const [currentState, setCurrentState] = useState<WarriorState>(state);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const breathing = BREATHING[currentState];
   const glow = GLOW_CONFIG[currentState];
 
   useEffect(() => {
     setCurrentState(state);
   }, [state]);
+
+  // Preload all warrior images on mount so transitions are instant
+  useEffect(() => {
+    Object.values(WARRIOR_IMAGES).forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
+
+  const handleImageLoad = useCallback(() => {
+    setImageLoaded(true);
+  }, []);
 
   return (
     <div className={cn("relative w-full overflow-visible select-none pointer-events-none", height, className)}>
@@ -126,33 +139,30 @@ export default function WarriorVisual({
 
       <div className="absolute inset-x-0 bottom-0 flex h-full items-end justify-center overflow-visible">
         <div className="relative h-full">
-          <AnimatePresence mode="wait">
-            <motion.img
-              key={currentState}
-              src={WARRIOR_IMAGES[currentState]}
-              alt=""
-              className="h-full w-auto max-w-none object-contain"
-              style={{
-                opacity,
-                filter: `brightness(${brightness}) contrast(1.08) saturate(1.05) drop-shadow(0 10px 28px hsl(var(--accent) / 0.2)) drop-shadow(0 0 48px hsl(var(--accent) / 0.08))`,
-                transformOrigin: "center bottom",
-                maskImage: "linear-gradient(to bottom, black 0%, black 88%, transparent 100%)",
-                WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 88%, transparent 100%)",
-              }}
-              initial={{ opacity: 0, scale: scale * 0.98, y: 8 }}
-              animate={{
-                opacity,
-                y: breathing.y,
-                scale: breathing.scale.map((value) => value * scale),
-              }}
-              exit={{ opacity: 0, scale: scale * 0.98, y: 8 }}
-              transition={{
-                opacity: { duration: 0.55, ease: "easeOut" },
-                y: { duration: breathing.duration, repeat: Infinity, ease: "easeInOut" },
-                scale: { duration: breathing.duration, repeat: Infinity, ease: "easeInOut" },
-              }}
-            />
-          </AnimatePresence>
+          {/* Always-visible image — no AnimatePresence, starts fully opaque */}
+          <motion.img
+            key={currentState}
+            src={WARRIOR_IMAGES[currentState]}
+            alt=""
+            onLoad={handleImageLoad}
+            className="h-full w-auto max-w-none object-contain"
+            style={{
+              opacity: imageLoaded ? opacity : 0,
+              filter: `brightness(${brightness}) contrast(1.08) saturate(1.05) drop-shadow(0 10px 28px hsl(var(--accent) / 0.2)) drop-shadow(0 0 48px hsl(var(--accent) / 0.08))`,
+              transformOrigin: "center bottom",
+              maskImage: "linear-gradient(to bottom, black 0%, black 88%, transparent 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, black 0%, black 88%, transparent 100%)",
+              transition: "opacity 0.4s ease-out",
+            }}
+            animate={{
+              y: breathing.y,
+              scale: breathing.scale.map((value) => value * scale),
+            }}
+            transition={{
+              y: { duration: breathing.duration, repeat: Infinity, ease: "easeInOut" },
+              scale: { duration: breathing.duration, repeat: Infinity, ease: "easeInOut" },
+            }}
+          />
         </div>
       </div>
     </div>
