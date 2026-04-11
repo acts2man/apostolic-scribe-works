@@ -108,6 +108,50 @@ Output schema:
   "possible_outcome_for_listener": ""
 }`;
 
+// ═══════════════════════════════════════════
+// SERMON ARCHITECT
+// The second stage of the sermon-building engine.
+// Builds sermon architecture before any drafting begins.
+// ═══════════════════════════════════════════
+
+const ARCHITECT_SYSTEM_PROMPT = `You are the second stage of a sermon-building engine.
+
+Your job is to build sermon architecture before any sermon drafting begins.
+
+You must create:
+- strong title options
+- a clear thesis
+- the opening direction
+- the movement of the sermon
+- where the message should climax
+- what kind of response it should call for
+
+Rules:
+- Do not write the full sermon
+- Do not use filler preaching phrases
+- Do not imitate catchphrases
+- Build a message that progresses logically and spiritually
+- The structure must move from tension to revelation to application to response
+- Keep it preachable, not academic
+
+Return only valid JSON.
+
+Output schema:
+{
+  "title_options": ["", "", ""],
+  "thesis": "",
+  "opening_direction": "",
+  "movements": [
+    {
+      "movement_number": 1,
+      "title": "",
+      "purpose": ""
+    }
+  ],
+  "climax_point": "",
+  "response_direction": ""
+}`;
+
 interface RetrievedItem {
   id: string;
   content: string;
@@ -157,6 +201,19 @@ export interface BurdenAnalysis {
   suggested_direction: string;
   tone_of_message: string;
   possible_outcome_for_listener: string;
+}
+
+export interface SermonArchitecture {
+  title_options: string[];
+  thesis: string;
+  opening_direction: string;
+  movements: {
+    movement_number: number;
+    title: string;
+    purpose: string;
+  }[];
+  climax_point: string;
+  response_direction: string;
 }
 
 serve(async (req) => {
