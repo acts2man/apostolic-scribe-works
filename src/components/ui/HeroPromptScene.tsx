@@ -1,5 +1,4 @@
 import { cn } from "@/lib/utils";
-import heroArcGlow from "@/assets/hero-arc-glow.png";
 
 interface HeroPromptSceneProps {
   headline: React.ReactNode;
@@ -24,19 +23,7 @@ export default function HeroPromptScene({ headline, subtitle, children, classNam
           </p>
         )}
 
-        {/* Prompt area with arc background behind it */}
         <div className="relative mt-4 w-full">
-          {/* Gold arc image — centered behind the dialog box */}
-          <div className="pointer-events-none absolute inset-x-[-60%] top-[-40%] bottom-[-80%] z-0 flex items-center justify-center">
-            <img
-              src={heroArcGlow}
-              alt=""
-              className="w-full h-full object-contain object-center"
-              draggable={false}
-            />
-          </div>
-
-          {/* Dialog box on top */}
           <div className="relative z-10">
             {children}
           </div>
