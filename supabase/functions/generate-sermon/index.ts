@@ -913,30 +913,59 @@ ${JSON.stringify(structureDraft, null, 2)}`;
 
 ${voiceBlock}
 
-Evaluate against these criteria:
-1. VOICE MATCH: Does it sound like this specific preacher?
-2. SPOKEN QUALITY: Does it sound like someone SPEAKING?
-3. PACING: Does it move in waves? Does revelation feel discovered?
-4. NON-NATIVE PHRASES: Phrases this preacher would NEVER say?
-5. EMOTIONAL MOVEMENT: Connect before pressing? Invite, not accuse?
-6. CADENCE: Sentence length/rhythm match?
+═══ VOICE MATCHING WEIGHTS (CRITICAL — use these exact weights) ═══
+- Structure and progression: 40%
+- Revelation flow: 25%
+- Application style: 20%
+- Tone and cadence: 10%
+- Phrase library: 5%
+
+Do NOT let phrase matching dominate the evaluation. A sermon that perfectly matches structure, revelation flow, application style, and tone but uses zero signature phrases should still score 95%.
+
+Evaluate against these weighted criteria:
+
+STRUCTURE & PROGRESSION (40%):
+1. Does the sermon move from tension → revelation → application → response?
+2. Does the architecture match how this preacher builds messages?
+3. Is the pacing and intensity curve authentic to this preacher?
+
+REVELATION FLOW (25%):
+4. Does revelation feel discovered, not announced?
+5. Are insights built progressively (not dumped)?
+6. Does the preacher's revelation style come through?
+
+APPLICATION STYLE (20%):
+7. Does application match this preacher's style (${traitsUsed.application_style || "mixed"})?
+8. Is it personal and lived-in, not generic?
+9. Does the altar call match their approach (${traitsUsed.altar_call_style || "balanced"})?
+
+TONE & CADENCE (10%):
+10. Does sentence rhythm match?
+11. Is the emotional temperature right?
+12. Is it spoken, not written?
+
+PHRASE LIBRARY (5%):
+13. Are verified phrases used sparingly and naturally (max 1-2 total)?
+14. Are non-native phrases absent?
 
 ═══ FLOW INTEGRITY CHECK ═══
-7. PHRASE STACKING: Strong lines stacked without development?
-8. THOUGHT SEQUENCING: Each paragraph develops ONE idea?
-9. REVELATION TIMING: Declarations before context/tension?
-10. INTENSITY GAPS: Breathing room between high-intensity?
-11. SECTION FLOW: Natural transitions? Abrupt shifts?
-12. NATURAL SPEECH: Discovering thoughts or reciting lines?
+15. PHRASE STACKING: Strong lines stacked without development?
+16. THOUGHT SEQUENCING: Each paragraph develops ONE idea?
+17. REVELATION TIMING: Declarations before context/tension?
+18. INTENSITY GAPS: Breathing room between high-intensity?
+19. SECTION FLOW: Natural transitions? Abrupt shifts?
+20. NATURAL SPEECH: Discovering thoughts or reciting lines?
 
 Return ONLY valid JSON:
 {
-  "voice_match_score": <0-100>,
+  "structure_score": <0-100>,
+  "revelation_flow_score": <0-100>,
+  "application_score": <0-100>,
+  "tone_cadence_score": <0-100>,
+  "phrase_score": <0-100>,
   "spoken_quality_score": <0-100>,
-  "pacing_score": <0-100>,
-  "authenticity_score": <0-100>,
   "flow_integrity_score": <0-100>,
-  "overall_voice_match": <0-100>,
+  "overall_voice_match": <weighted average using 40/25/20/10/5>,
   "strengths": [],
   "weaknesses": [],
   "non_native_phrases_found": [],
