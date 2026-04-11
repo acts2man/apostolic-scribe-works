@@ -1009,7 +1009,12 @@ ${deliveryMode === "closing_only" ? "Extract ONLY the closing sections: applicat
 
 Return ONLY valid JSON with the same structure as the input sermon. Every field must be present (use empty strings for trimmed sections).`;
 
-    const pass4User = `Format this sermon for "${deliveryMode}" delivery mode:\n${JSON.stringify(finalSermon, null, 2)}`;
+    const pass4User = `Format this refined sermon into the selected mode.
+
+Mode: ${deliveryMode}
+
+Refined sermon:
+${JSON.stringify(finalSermon, null, 2)}`;
     const pass4Raw = await callAI(apiKey, pass4System, pass4User, MODEL_LIGHT);
     try { finalSermon = JSON.parse(pass4Raw); } catch { /* keep current finalSermon */ }
     console.log("PASS 4 complete.");
