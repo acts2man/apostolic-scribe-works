@@ -440,7 +440,7 @@ const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12
 
 1. SCRIPTURE TEXT — Main text, read with weight.
 2. TITLE — Short, direct, weighty, memorable.
-3. OPENING CONNECTION — Emotional/human connection before revelation. Pastoral, warm.
+3. OPENING CONNECTION — Spoken, tension-first. Sound like a preacher discovering truth live, not presenting a written paragraph. Address the listener directly within the first 1-2 sentences ("some of you", "there are people in this room"). Introduce tension or a spiritual problem immediately. No academic phrasing, no complete thought summaries, no polished theological framing. Build thought in real time.
 4. CONTEXT / STORY WORLD — Enter the world of the text. Setting, people, emotions, conflict.
 5. TENSION — The inner problem. What they know vs what they feel.
 6. REVELATION 1 — First major insight. Unfold progressively.
@@ -471,7 +471,7 @@ Each thought group = 3-5 short lines developing ONE idea.
 5. BUILD BEFORE BURST — context and tension before revelation
 6. MAX 1 SIGNATURE PHRASE PER SECTION (only at meaningful moments)
 7. THOUGHT DISCOVERY — write as if discovering ideas live
-8. DE-POLISH THE OPENING — conversational, not crafted
+8. DE-POLISH THE OPENING — must sound like spoken delivery, not written teaching. Build thought in real time. Address listeners directly early. Introduce tension within first 1-2 sentences. No academic phrasing. No upfront concept summaries.
 9. CONCEPT DELAY — describe before naming
 10. ONE IDEA EXPANSION — stay on ideas longer, develop deeply
 11. SPOKEN LANGUAGE — rewrite anything that sounds literary
@@ -484,14 +484,24 @@ Do NOT begin messages with:
 - generic illustrations (e.g., nature programs, animals, vague life scenarios)
 - soft narrative introductions
 - filler analogies or storytelling buildup
+- academic phrasing or theological summaries
+- complete thought summaries in the first sentence
+- overly structured theological framing
+
+The opening MUST:
+- Sound like SPOKEN DELIVERY — a preacher discovering and pressing truth live, not presenting a finished paragraph
+- Introduce tension or a spiritual problem within the FIRST 1-2 SENTENCES
+- Address the listener DIRECTLY early ("some of you…", "there are people here tonight…", "you've been carrying this…")
+- Build thought IN REAL TIME — incomplete, pressing, building — not summarizing a concept upfront
+- Feel like the preacher is leaning into a room, not reading from a manuscript
 
 Default opening style MUST be:
-- doctrinal
-- revelatory
-- tension-based
+- tension-first
+- listener-addressed
+- doctrinally grounded (but discovered live, not presented academically)
 - scripture-connected
 
-The preacher opens with clarity and weight, not story-driven buildup.
+The preacher opens with weight and directness, not polished explanation.
 If an analogy is used, it must be rare, highly relevant, and must NOT dominate the opening.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
@@ -559,7 +569,14 @@ You must:
 - explain scripture before applying it
 - move in waves of intensity
 - keep the draft fresh and original
-- open with doctrinal clarity, revelation, or tension — NOT with stories, analogies, or illustrative buildup
+
+CRITICAL OPENING RULE:
+- The opening must sound like SPOKEN DELIVERY — a preacher pressing into truth live, not a written teaching paragraph
+- Introduce tension or a spiritual problem within the FIRST 1-2 sentences
+- Address listeners DIRECTLY early ("some of you…", "there are people in this room…")
+- Build thought in real time — incomplete, pressing, discovering — NOT summarizing a concept upfront
+- NO academic phrasing, NO polished theological framing, NO complete thought summaries as openers
+- It must feel like the preacher is leaning forward into the room, not reading a manuscript
 
 The speaker's voice is defined by HOW truth is built, tension escalated, revelation uncovered, and scripture applied — NOT by repeated phrases.
 
@@ -744,20 +761,27 @@ Return the FULL rewritten sermon as valid JSON.`;
 Your job is to ensure the sermon output fully aligns with the speaker's authentic preaching voice and does not drift into generic or artificial patterns.
 
 ═══ OPENING VALIDATION (MANDATORY — NO EXCEPTIONS) ═══
-Read the "openingConnection" field carefully. If it contains ANY of the following, it MUST be rejected and rewritten:
+Read the "openingConnection" field carefully. REJECT and REWRITE if it contains ANY of these:
 - storytelling (personal stories, anecdotes, "imagine this," "picture this")
 - analogies (comparisons to nature, objects, everyday life as the lead)
 - illustrations (scenarios, hypotheticals, "what if" setups)
 - narrative buildup (slow scene-setting, character introductions, story arcs)
 - soft/warm introductions without doctrinal weight
 - generic life observations used as entry points
+- academic phrasing or theological explanations as openers
+- complete thought summaries in the first sentence (reads like a thesis statement)
+- overly structured or polished theological framing (reads like written teaching, not spoken delivery)
 
-The opening MUST do ONE of these — no exceptions:
-1. Establish doctrinal clarity — declare a truth, expose a misunderstanding, confront a false assumption
-2. Establish tension — name a spiritual problem, expose a gap between what people believe and how they live
-3. Define a spiritual problem — identify what's broken, what's missing, what the listener is avoiding
+The opening MUST meet ALL of these criteria:
+1. SPOKEN DELIVERY — must sound like a preacher discovering and pressing truth LIVE, not presenting a finished written paragraph
+2. TENSION WITHIN FIRST 1-2 SENTENCES — introduce a spiritual problem, expose a gap, or confront immediately
+3. ADDRESS LISTENERS DIRECTLY EARLY — "some of you…", "there are people here tonight…", "you've been walking around acting like…"
+4. BUILD THOUGHT IN REAL TIME — incomplete sentences building toward revelation, not summarizing a concept upfront
+5. Establish doctrinal clarity, tension, or define a spiritual problem — but do it conversationally, not academically
 
-If the opening violates this rule, REWRITE it completely. Do not soften or adjust — replace it with a doctrinally grounded, tension-establishing, or problem-defining opening.
+TEST: Read the opening aloud. If it sounds like a written essay introduction, a textbook paragraph, or a polished summary — it FAILS. It must sound like a preacher leaning forward into a room, pressing into something, building in real time.
+
+If the opening violates ANY of these rules, REWRITE it completely. Do not soften or adjust — replace it entirely.
 
 ═══ GENERAL VALIDATION ═══
 CHECK FOR THESE PROBLEMS:
