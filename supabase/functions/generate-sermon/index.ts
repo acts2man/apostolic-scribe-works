@@ -916,6 +916,78 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
       if (!response.ok) throw new Error("Topic generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
 
+    } else if (action === "preview") {
+      // ═══ PREVIEW: Full multi-pass pipeline, extract requested section ═══
+      const previewMode = body.previewMode || "opening";
+      console.log(`Preview generation (${previewMode}) — running full pipeline...`);
+
+      let voiceData: VoiceData | null = null;
+      if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic, undefined, undefined, undefined, undefined);
+      }
+
+      const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
+
+      if (!hasVoiceProfile && !voiceData?.kbEntries?.length) {
+        return new Response(JSON.stringify({ error: "No voice profile or knowledge base entries found. Upload content first." }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Run the full multi-pass pipeline with the topic
+      const previewParams = {
+        ...body,
+        action: "quick-generate",
+        prompt: body.topic,
+        topic: body.topic,
+        scripture: "",
+        context: "",
+        audience: "General",
+        tone: "Teaching",
+        goal: "",
+      };
+
+      let sermon: any;
+      let voiceMatch: any;
+
+      if (hasVoiceProfile) {
+        const result = await multiPassGenerate(LOVABLE_API_KEY, previewParams, voiceData!);
+        sermon = result.sermon;
+        voiceMatch = result.voiceMatch;
+      } else {
+        // Even without voice profile, run generic pipeline with burden analysis
+        const { system, user } = buildGenericPrompt(previewParams, voiceData?.kbContext || "", voiceData?.burdenAnalysis, voiceData?.architecture);
+        const raw = await callAI(LOVABLE_API_KEY, system, user, MODEL_SERMON);
+        try { sermon = JSON.parse(raw); } catch { sermon = { openingConnection: raw }; }
+        voiceMatch = null;
+      }
+
+      // Extract the requested section
+      const sectionMap: Record<string, string> = {
+        opening: sermon.openingConnection || sermon.context || "",
+        mid_message: [sermon.revelation1?.content, sermon.revelation2?.content].filter(Boolean).join("\n\n") || sermon.tension || "",
+        closing: [sermon.application, sermon.propheticBuild].filter(Boolean).join("\n\n") || "",
+        altar_call: sermon.altarCall || "",
+      };
+
+      const preview = sectionMap[previewMode] || sectionMap.opening;
+
+      const provenance = {
+        total_sermons: voiceData?.kbEntries?.length || 0,
+        profile_confidence: voiceData?.profile?.overall_confidence || 0,
+        confidence_stage: voiceData?.profile?.confidence_stage || "no_profile",
+        mode: previewMode,
+        pipeline: "multi-pass",
+        passes_run: voiceMatch?.passes_run || 1,
+        voice_match_score: voiceMatch?.overall_score || null,
+        burden_detected: voiceData?.burdenAnalysis?.burden_statement || "",
+      };
+
+      console.log(`Preview complete (${previewMode}). Voice match: ${voiceMatch?.overall_score || "N/A"}`);
+      return new Response(JSON.stringify({ preview, provenance }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
