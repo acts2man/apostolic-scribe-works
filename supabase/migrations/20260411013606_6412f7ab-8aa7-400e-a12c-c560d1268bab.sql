@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN victory_pin_hash text DEFAULT NULL;
