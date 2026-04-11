@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
-import { ArrowUpIcon, Loader2, Mic, Square, CircleDot, Save } from "lucide-react";
+import { ArrowUpIcon, Loader2, Mic, Square, CircleDot, X, Save, BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import AudioWaveform from "./AudioWaveform";
+import SaveRecordingDialog from "./SaveRecordingDialog";
 
 interface PremiumPromptInputProps {
   value: string;
@@ -31,12 +33,14 @@ export default function PremiumPromptInput({
   const { user } = useAuth();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // ── Recording state ──
+  // Recording state
   const [isLiveRecording, setIsLiveRecording] = useState(false);
   const [isSaveRecording, setIsSaveRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [audioStream, setAudioStream] = useState<MediaStream | null>(null);
+  const [pendingBlob, setPendingBlob] = useState<Blob | null>(null);
+  const [showSaveDialog, setShowSaveDialog] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -45,11 +49,11 @@ export default function PremiumPromptInput({
   const canSend = value.trim().length > 0 && !isLoading && !disabled;
   const isAnyRecording = isLiveRecording || isSaveRecording;
 
-  // ── Auto-expand textarea when value changes ──
+  // Auto-expand textarea
   useEffect(() => {
     const ta = textareaRef.current;
     if (!ta) return;
-    ta.style.height = "56px"; // reset
+    ta.style.height = "56px";
     const scrollH = ta.scrollHeight;
     ta.style.height = `${Math.min(Math.max(56, scrollH), 300)}px`;
     ta.style.overflow = scrollH > 300 ? "auto" : "hidden";
@@ -62,7 +66,6 @@ export default function PremiumPromptInput({
     }
   };
 
-  // ── Timer for recording duration ──
   const startTimer = () => {
     setRecordingSeconds(0);
     timerRef.current = setInterval(() => setRecordingSeconds((s) => s + 1), 1000);
@@ -72,11 +75,11 @@ export default function PremiumPromptInput({
     timerRef.current = null;
   };
 
-  // ── Start recording (shared logic) ──
   const startRecording = async (mode: "live" | "save") => {
     try {
       recordModeRef.current = mode;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setAudioStream(stream);
       const mediaRecorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
       mediaRecorderRef.current = mediaRecorder;
       chunksRef.current = [];
@@ -87,11 +90,14 @@ export default function PremiumPromptInput({
 
       mediaRecorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
+        setAudioStream(null);
         stopTimer();
         const blob = new Blob(chunksRef.current, { type: "audio/webm" });
 
         if (recordModeRef.current === "save") {
-          await saveAndTranscribeAudio(blob);
+          // Show save dialog instead of auto-saving
+          setPendingBlob(blob);
+          setShowSaveDialog(true);
         } else {
           await transcribeAudio(blob);
         }
@@ -112,7 +118,6 @@ export default function PremiumPromptInput({
     setIsSaveRecording(false);
   };
 
-  // ── Transcribe only (live mic) ──
   const transcribeAudio = async (blob: Blob) => {
     setIsTranscribing(true);
     try {
@@ -132,36 +137,43 @@ export default function PremiumPromptInput({
     }
   };
 
-  // ── Save audio file + transcribe (record & save) ──
-  const saveAndTranscribeAudio = async (blob: Blob) => {
-    setIsSaving(true);
+  const handleSaveToKnowledgeBase = async (title: string, tags: string[]) => {
+    if (!pendingBlob || !user) return;
     try {
-      const fileName = `recording-${Date.now()}.webm`;
-      const filePath = `${user?.id}/${fileName}`;
-
-      // Upload to storage
-      const { error: uploadError } = await supabase.storage
-        .from("sermon-audio")
-        .upload(filePath, blob, { contentType: "audio/webm" });
-
-      if (uploadError) throw uploadError;
-
-      toast.success("Audio saved successfully!");
-
-      // Also transcribe
-      const base64 = await blobToBase64(blob);
+      // Transcribe first
+      const base64 = await blobToBase64(pendingBlob);
       const { data, error } = await supabase.functions.invoke("transcribe-audio", {
         body: { audioBase64: base64, mimeType: "audio/webm" },
       });
       if (error) throw error;
-      const text = data?.transcript || data?.text;
-      if (text) onChange(value ? value + " " + text : text);
+      const transcript = data?.transcript || data?.text || "";
+
+      // Save to knowledge base
+      const { error: insertError } = await supabase
+        .from("knowledge_base_entries")
+        .insert({
+          user_id: user.id,
+          title: title || "Voice Recording",
+          content: transcript || "(No transcript available)",
+          tags: tags,
+        });
+
+      if (insertError) throw insertError;
+
+      if (transcript) onChange(value ? value + " " + transcript : transcript);
+      toast.success("Recording saved to your Knowledge Base!");
     } catch (err) {
-      console.error("Save/transcribe failed:", err);
-      toast.error("Failed to save recording. Please try again.");
+      console.error("Save failed:", err);
+      toast.error("Failed to save recording.");
     } finally {
-      setIsSaving(false);
+      setPendingBlob(null);
+      setShowSaveDialog(false);
     }
+  };
+
+  const handleCancelSave = () => {
+    setPendingBlob(null);
+    setShowSaveDialog(false);
   };
 
   const blobToBase64 = (blob: Blob): Promise<string> =>
@@ -173,36 +185,46 @@ export default function PremiumPromptInput({
 
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-  const busy = isTranscribing || isSaving;
-
   return (
     <div className={cn("w-full max-w-2xl mx-auto space-y-4", className)}>
       <div className="relative group">
-        {/* Outer glow */}
         <div className="absolute -inset-[1px] rounded-2xl bg-gradient-to-b from-warm-white/[0.08] via-warm-white/[0.04] to-transparent pointer-events-none" />
 
-        {/* Card body */}
         <div className="relative rounded-2xl bg-charcoal-black border border-warm-white/[0.06] shadow-[0_4px_32px_hsl(var(--charcoal-black)/0.5)]">
-          {/* Recording indicator */}
-          {isAnyRecording && (
-            <div className="flex items-center gap-2 px-5 pt-3 pb-0">
-              <span className="relative flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive/60" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive" />
-              </span>
-              <span className="text-xs font-medium text-destructive/80">
-                {isSaveRecording ? "Recording & Saving" : "Recording"} — {formatTime(recordingSeconds)}
-              </span>
+          {/* Live waveform visualization during Voice recording */}
+          {isLiveRecording && audioStream && (
+            <div className="px-5 pt-4 pb-1">
+              <div className="flex items-center gap-3">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent/60" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-accent" />
+                </span>
+                <AudioWaveform stream={audioStream} />
+                <span className="text-xs font-mono text-warm-white/50 shrink-0">{formatTime(recordingSeconds)}</span>
+              </div>
             </div>
           )}
 
-          {/* Processing indicator */}
-          {busy && (
+          {/* Save recording indicator */}
+          {isSaveRecording && audioStream && (
+            <div className="px-5 pt-4 pb-1">
+              <div className="flex items-center gap-3">
+                <span className="relative flex h-2.5 w-2.5 shrink-0">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-destructive/60" />
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-destructive" />
+                </span>
+                <AudioWaveform stream={audioStream} color="hsl(var(--destructive))" />
+                <span className="text-xs font-mono text-warm-white/50 shrink-0">{formatTime(recordingSeconds)}</span>
+              </div>
+              <p className="text-[11px] text-warm-white/30 mt-1 ml-5">Recording — will save to Knowledge Base</p>
+            </div>
+          )}
+
+          {/* Transcribing indicator */}
+          {isTranscribing && (
             <div className="flex items-center gap-2 px-5 pt-3 pb-0">
               <Loader2 className="h-3.5 w-3.5 animate-spin text-accent/70" />
-              <span className="text-xs text-warm-white/50">
-                {isSaving ? "Saving & transcribing…" : "Transcribing…"}
-              </span>
+              <span className="text-xs text-warm-white/50">Transcribing…</span>
             </div>
           )}
 
@@ -223,11 +245,9 @@ export default function PremiumPromptInput({
 
           {/* Bottom toolbar */}
           <div className="flex items-center justify-between px-4 pb-3.5">
-            {/* Left side: mic buttons */}
             <div className="flex items-center gap-1">
-              {showMic && !isAnyRecording && !busy && (
+              {showMic && !isAnyRecording && !isTranscribing && (
                 <>
-                  {/* Live transcribe mic */}
                   <button
                     type="button"
                     onClick={() => startRecording("live")}
@@ -238,11 +258,10 @@ export default function PremiumPromptInput({
                     <span className="text-[11px] hidden sm:inline">Voice</span>
                   </button>
 
-                  {/* Record & save */}
                   <button
                     type="button"
                     onClick={() => startRecording("save")}
-                    title="Record audio & save"
+                    title="Record & save to Knowledge Base"
                     className="h-8 flex items-center gap-1.5 px-2 rounded-lg text-warm-white/30 hover:text-accent/70 hover:bg-accent/[0.06] transition-all duration-200"
                   >
                     <CircleDot className="w-4 h-4" />
@@ -251,7 +270,6 @@ export default function PremiumPromptInput({
                 </>
               )}
 
-              {/* Stop button during recording */}
               {isAnyRecording && (
                 <button
                   type="button"
@@ -264,7 +282,6 @@ export default function PremiumPromptInput({
               )}
             </div>
 
-            {/* Right: Send button */}
             <button
               onClick={onSubmit}
               disabled={!canSend}
@@ -303,6 +320,13 @@ export default function PremiumPromptInput({
           ))}
         </div>
       )}
+
+      {/* Save recording dialog */}
+      <SaveRecordingDialog
+        open={showSaveDialog}
+        onSave={handleSaveToKnowledgeBase}
+        onCancel={handleCancelSave}
+      />
     </div>
   );
 }
