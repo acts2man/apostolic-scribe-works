@@ -87,6 +87,7 @@ export default function VictoryCheckin() {
         className="min-h-[420px] rounded-b-[2rem]"
       >
         <PremiumPromptInput
+          saveTarget="victory"
           value={freeformText}
           onChange={setFreeformText}
           onSubmit={handleSubmit}

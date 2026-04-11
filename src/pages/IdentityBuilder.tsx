@@ -135,6 +135,7 @@ export default function IdentityBuilder() {
         className="min-h-[420px] rounded-b-[2rem]"
       >
         <PremiumPromptInput
+          saveTarget="victory"
           value={struggle}
           onChange={setStruggle}
           onSubmit={handleBuild}

@@ -29,6 +29,7 @@ export default function VictoryScripture() {
         className="min-h-[420px] rounded-b-[2rem]"
       >
         <PremiumPromptInput
+          saveTarget="victory"
           value={query}
           onChange={setQuery}
           onSubmit={handleSearch}

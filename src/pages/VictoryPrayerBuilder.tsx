@@ -51,6 +51,7 @@ export default function VictoryPrayerBuilder() {
         className="min-h-[400px] rounded-b-[2rem]"
       >
         <PremiumPromptInput
+          saveTarget="victory"
           value={context}
           onChange={setContext}
           onSubmit={handleGenerate}
