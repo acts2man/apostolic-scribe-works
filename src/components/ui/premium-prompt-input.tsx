@@ -15,6 +15,8 @@ interface PremiumPromptInputProps {
   isLoading?: boolean;
   disabled?: boolean;
   showMic?: boolean;
+  /** Where "Record & Save" stores transcriptions: "knowledge" (default) or "victory" */
+  saveTarget?: "knowledge" | "victory";
   quickActions?: { icon: React.ReactNode; label: string; onClick: () => void }[];
   className?: string;
 }
@@ -27,6 +29,7 @@ export default function PremiumPromptInput({
   isLoading = false,
   disabled = false,
   showMic = true,
+  saveTarget = "knowledge",
   quickActions,
   className,
 }: PremiumPromptInputProps) {
@@ -148,20 +151,18 @@ export default function PremiumPromptInput({
       if (error) throw error;
       const transcript = data?.transcript || data?.text || "";
 
-      // Save to knowledge base
-      const { error: insertError } = await supabase
-        .from("knowledge_base_entries")
-        .insert({
-          user_id: user.id,
-          title: title || "Voice Recording",
-          content: transcript || "(No transcript available)",
-          tags: tags,
-        });
+      // Save to the correct knowledge base
+      const table = saveTarget === "victory" ? "victory_knowledge_base" : "knowledge_base_entries";
+      const payload = saveTarget === "victory"
+        ? { user_id: user.id, title: title || "Voice Recording", content: transcript || "(No transcript available)", tags, category: "personal-context" }
+        : { user_id: user.id, title: title || "Voice Recording", content: transcript || "(No transcript available)", tags };
 
+      const { error: insertError } = await supabase.from(table).insert(payload as any);
       if (insertError) throw insertError;
 
       if (transcript) onChange(value ? value + " " + transcript : transcript);
-      toast.success("Recording saved to your Knowledge Base!");
+      const label = saveTarget === "victory" ? "My Life Context" : "Knowledge Base";
+      toast.success(`Recording saved to ${label}!`);
     } catch (err) {
       console.error("Save failed:", err);
       toast.error("Failed to save recording.");
@@ -216,7 +217,7 @@ export default function PremiumPromptInput({
                 <AudioWaveform stream={audioStream} color="hsl(var(--destructive))" />
                 <span className="text-xs font-mono text-warm-white/50 shrink-0">{formatTime(recordingSeconds)}</span>
               </div>
-              <p className="text-[11px] text-warm-white/30 mt-1 ml-5">Recording — will save to Knowledge Base</p>
+              <p className="text-[11px] text-warm-white/30 mt-1 ml-5">Recording — will save to {saveTarget === "victory" ? "My Life Context" : "Knowledge Base"}</p>
             </div>
           )}
 
@@ -326,6 +327,7 @@ export default function PremiumPromptInput({
         open={showSaveDialog}
         onSave={handleSaveToKnowledgeBase}
         onCancel={handleCancelSave}
+        targetLabel={saveTarget === "victory" ? "My Life Context" : "Knowledge Base"}
       />
     </div>
   );
