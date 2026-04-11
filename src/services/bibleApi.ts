@@ -62,10 +62,15 @@ export async function searchBible(
   return response.json();
 }
 
-// Book number mapping for Bolls.life API (1-indexed, OT then NT)
-const BOOK_NUM_TO_NAME: Record<number, string> = {};
-BIBLE_BOOKS.forEach((b, i) => { BOOK_NUM_TO_NAME[i + 1] = b.name; });
-
+// Book number mapping built lazily after BIBLE_BOOKS is defined
+let _bookNumMap: Record<number, string> | null = null;
+function getBookNumToName(): Record<number, string> {
+  if (!_bookNumMap) {
+    _bookNumMap = {};
+    BIBLE_BOOKS.forEach((b, i) => { _bookNumMap![i + 1] = b.name; });
+  }
+  return _bookNumMap;
+}
 export interface BibleSearchResult {
   book_name: string;
   chapter: number;
