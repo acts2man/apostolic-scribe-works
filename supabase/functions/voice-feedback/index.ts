@@ -67,7 +67,7 @@ serve(async (req) => {
     const { action } = body;
     const authHeader = req.headers.get("authorization") || "";
     const supabase = getSupabase(authHeader);
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
     // ═══════ SUBMIT FEEDBACK ═══════
     if (action === "submit") {
@@ -179,7 +179,7 @@ serve(async (req) => {
       }
 
       // Use AI to interpret patterns and suggest profile adjustments
-      if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+      if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
       const analysisPrompt = `Analyze this user feedback on generated sermons and suggest specific voice profile adjustments.
 
@@ -209,7 +209,7 @@ Return JSON:
   "summary": "human-readable summary of what the system learned"
 }`;
 
-      const analysisRaw = await callAI(OPENAI_API_KEY, "You are a voice profile adjustment engine. Analyze feedback patterns and suggest precise, conservative adjustments. Do not overreact to single feedback items — look for patterns. Return ONLY valid JSON.", analysisPrompt);
+      const analysisRaw = await callAI(LOVABLE_API_KEY, "You are a voice profile adjustment engine. Analyze feedback patterns and suggest precise, conservative adjustments. Do not overreact to single feedback items — look for patterns. Return ONLY valid JSON.", analysisPrompt);
 
       let analysis;
       try { analysis = JSON.parse(analysisRaw); }
@@ -315,7 +315,7 @@ Return JSON:
     // ═══════ GET REVISION SUGGESTIONS ═══════
     } else if (action === "suggest_revisions") {
       const { sermon_content, feedback_types } = body;
-      if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+      if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
       const suggestions = [];
       for (const ft of (feedback_types || [])) {
