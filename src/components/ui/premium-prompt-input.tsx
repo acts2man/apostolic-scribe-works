@@ -92,10 +92,11 @@ export default function PremiumPromptInput({
         reader.readAsDataURL(blob);
       });
       const { data, error } = await supabase.functions.invoke("transcribe-audio", {
-        body: { audio: base64, mimeType: "audio/webm" },
+        body: { audioBase64: base64, mimeType: "audio/webm" },
       });
       if (error) throw error;
-      if (data?.text) onChange(value ? value + " " + data.text : data.text);
+      const text = data?.transcript || data?.text;
+      if (text) onChange(value ? value + " " + text : text);
     } catch (err) {
       console.error("Transcription failed:", err);
     } finally {
