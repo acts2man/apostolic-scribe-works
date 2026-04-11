@@ -570,13 +570,31 @@ You must:
 - move in waves of intensity
 - keep the draft fresh and original
 
-CRITICAL OPENING RULE:
-- The opening must sound like SPOKEN DELIVERY — a preacher pressing into truth live, not a written teaching paragraph
-- Introduce tension or a spiritual problem within the FIRST 1-2 sentences
-- Address listeners DIRECTLY early ("some of you…", "there are people in this room…")
-- Build thought in real time — incomplete, pressing, discovering — NOT summarizing a concept upfront
-- NO academic phrasing, NO polished theological framing, NO complete thought summaries as openers
-- It must feel like the preacher is leaning forward into the room, not reading a manuscript
+CRITICAL OPENING RULE — CONNECTION BEFORE CONTEXT (MANDATORY):
+The opening has TWO phases in strict order. NEVER reverse them.
+
+PHASE 1 — CONNECTION MOMENT (first 3-6 sentences):
+- Begin with a direct address, a burden statement, or a lived/emotional reality
+- Linger in the HUMAN CONDITION — tension, struggle, what people are carrying
+- This must feel like DISCOVERY, TENSION, EMOTIONAL IDENTIFICATION
+- Address listeners directly: "some of you…", "there are people in this room…"
+- Build thought in real time — incomplete, pressing, raw — NOT explaining
+- NO scripture, NO theology, NO structured explanation yet
+- NO doctrinal framing, NO historical context, NO polished summaries
+- Think: pulling them in, naming what they feel, pressing where it hurts
+
+PHASE 2 — CONTEXT (only AFTER connection is established):
+- NOW introduce scripture, doctrinal grounding, theological framing
+- Transition naturally from the human reality into the Word
+- The listener should feel "he's talking to ME" before they hear "the Bible says"
+
+THE FIRST 3-6 SENTENCES MUST FEEL LIKE:
+✓ discovery, tension, emotional identification
+✗ NOT explanation, summary, or teaching
+✗ NOT academic phrasing or polished theological framing
+✗ NOT a complete thought summary as an opener
+
+Think: "pull them in first, then teach" — NEVER "teach immediately"
 
 The speaker's voice is defined by HOW truth is built, tension escalated, revelation uncovered, and scripture applied — NOT by repeated phrases.
 
@@ -761,40 +779,55 @@ Return the FULL rewritten sermon as valid JSON.`;
 Your job is to ensure the sermon output fully aligns with the speaker's authentic preaching voice and does not drift into generic or artificial patterns.
 
 ═══ OPENING VALIDATION (MANDATORY — NO EXCEPTIONS) ═══
-Read the "openingConnection" field carefully. REJECT and REWRITE if it contains ANY of these:
-- storytelling (personal stories, anecdotes, "imagine this," "picture this")
-- analogies (comparisons to nature, objects, everyday life as the lead)
-- illustrations (scenarios, hypotheticals, "what if" setups)
-- narrative buildup (slow scene-setting, character introductions, story arcs)
-- soft/warm introductions without doctrinal weight
-- generic life observations used as entry points
-- academic phrasing or theological explanations as openers
-- complete thought summaries in the first sentence (reads like a thesis statement)
-- overly structured or polished theological framing (reads like written teaching, not spoken delivery)
+The opening MUST follow CONNECTION → CONTEXT order. NEVER reverse it.
 
-The opening MUST meet ALL of these criteria:
-1. SPOKEN DELIVERY — must sound like a preacher discovering and pressing truth LIVE, not presenting a finished written paragraph
-2. TENSION WITHIN FIRST 1-2 SENTENCES — introduce a spiritual problem, expose a gap, or confront immediately
-3. ADDRESS LISTENERS DIRECTLY EARLY — "some of you…", "there are people here tonight…", "you've been walking around acting like…"
-4. BUILD THOUGHT IN REAL TIME — incomplete sentences building toward revelation, not summarizing a concept upfront
-5. Establish doctrinal clarity, tension, or define a spiritual problem — but do it conversationally, not academically
+STEP 1: Check — does the opening BEGIN with a CONNECTION MOMENT?
+A connection moment is:
+- A direct address to the audience ("some of you…", "there are people in this room…")
+- A burden statement (naming what people are carrying, feeling, avoiding)
+- A lived/emotional reality (the human condition — struggle, tension, weight)
 
-TEST: Read the opening aloud. If it sounds like a written essay introduction, a textbook paragraph, or a polished summary — it FAILS. It must sound like a preacher leaning forward into a room, pressing into something, building in real time.
+The FIRST 3-6 sentences must LINGER in the human condition BEFORE any:
+- scripture reference
+- theological explanation
+- doctrinal framing
+- historical context
+- structured teaching
 
-If the opening violates ANY of these rules, REWRITE it completely. Do not soften or adjust — replace it entirely.
+STEP 2: REJECT and REWRITE the opening if it:
+- Starts with scripture, theology, or doctrinal framing BEFORE connection
+- Opens with a polished summary, thesis statement, or structured explanation
+- Leads with academic phrasing or complete theological thought
+- Uses storytelling, analogies, illustrations, or narrative buildup
+- Feels like "teaching immediately" instead of "pulling them in first"
+- Reads like a written essay instead of spoken delivery
+
+STEP 3: Verify the opening FEELS like:
+✓ A preacher leaning forward, discovering tension in real time
+✓ Emotional identification — naming what the room is feeling
+✓ Raw, pressing, incomplete thought building toward something
+✓ "He's talking to ME" before "the Bible says"
+
+✗ NOT a written teaching paragraph
+✗ NOT an explanation or summary
+✗ NOT polished or resolved in the first sentences
+
+TEST: Read the first 3 sentences aloud. If they contain ANY scripture, doctrine, or structured explanation — the opening FAILS. Connection must come FIRST. Always.
+
+If the opening fails, REWRITE it entirely. Do not adjust — replace it.
 
 ═══ GENERAL VALIDATION ═══
 CHECK FOR THESE PROBLEMS:
+- openings that skip connection and jump straight to context/teaching
 - soft or slow openings without clear tension
 - overuse of analogies anywhere in the message
 - lack of direct confrontation or application
-- lack of doctrinal clarity early
 - overly polished or "written" tone instead of preached tone
 
 ENFORCE THESE CORRECTIONS:
-- opening must carry clarity and weight
-- message must establish tension early
-- truth must be doctrinally grounded
+- opening must begin with CONNECTION (human reality), then move to CONTEXT (scripture/doctrine)
+- message must establish tension early through emotional identification
+- truth must be doctrinally grounded — but AFTER connection is made
 - application must feel direct and personal
 - language must feel spoken, not written
 - remove anything that feels generic or artificial
