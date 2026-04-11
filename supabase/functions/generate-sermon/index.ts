@@ -641,7 +641,7 @@ There must be a DECELERATION between build and altar.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
-function buildBurdenBlock(burden: BurdenAnalysis, architecture?: SermonArchitecture | null): string {
+function buildBurdenBlock(burden: BurdenAnalysis, architecture?: SermonArchitecture | null, revelations?: SectionRevelations | null): string {
   let block = `
 ═══════════════════════════════════════════
 BURDEN ANALYSIS (Pass 0 — understand before building)
@@ -677,6 +677,24 @@ RESPONSE DIRECTION: ${architecture.response_direction}
 CRITICAL: Follow this architecture. The title should be chosen from or inspired by the options above. Each movement maps to revelation sections. The climax point guides the anchor statement and prophetic build. The response direction shapes the altar call.`;
   }
 
+  if (revelations?.section_revelations?.length) {
+    block += `
+
+═══════════════════════════════════════════
+SECTION REVELATIONS (Pass 0c — key insights per movement, pre-drafted)
+═══════════════════════════════════════════
+
+${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_title}
+  Scripture Focus: ${r.scripture_focus}
+  Tension: ${r.tension}
+  Revelation: ${r.revelation}
+  Application Direction: ${r.application_direction}
+  Transition: ${r.transition_to_next}
+`).join("\n")}
+
+CRITICAL: Each revelation section MUST be built around these pre-identified insights. The tension must be established BEFORE the revelation. The application direction guides how truth connects to the listener. Transitions keep the message flowing intentionally.`;
+  }
+
   return block;
 }
 
@@ -686,10 +704,10 @@ async function multiPassGenerate(
   voiceData: VoiceData,
 ): Promise<{ sermon: any; voiceMatch: any }> {
   const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action, strictVoiceMatch, draftMode, sectionTarget } = params;
-  const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis, architecture } = voiceData;
+  const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis, architecture, sectionRevelations } = voiceData;
 
-  // Build burden + architecture block if available
-  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture) : "";
+  // Build burden + architecture + revelations block if available
+  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture, sectionRevelations) : "";
 
   // Apply strict mode filtering
   let effectiveVoiceBlock = voiceBlock;
