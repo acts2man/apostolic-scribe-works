@@ -59,26 +59,55 @@ serve(async (req) => {
 
       const system = `You are a preaching voice evaluation expert. Score this sermon against the preacher's voice profile.
 
+═══ VOICE MATCHING PHILOSOPHY (CRITICAL — READ FIRST) ═══
+The speaker's voice is NOT defined by repeated phrases or signature expressions.
+It is defined by: HOW truth is built, HOW tension develops, HOW revelation is introduced, HOW application becomes personal, HOW intensity rises toward response.
+
+A sermon with ZERO signature phrases but perfect structure, revelation flow, and application should score 95%+.
+A sermon that repeats known phrases but has weak structure, shallow revelation, or generic application should score LOW.
+
+═══ EVALUATION WEIGHTS (MANDATORY) ═══
+- Structural movement & progression: 30%
+- Revelation logic & clarity of truth: 25%
+- Application style & directness: 15%
+- Scripture handling: 10%
+- Intensity curve & pacing: 10%
+- Spoken naturalness: 5%
+- Signature language / phrase usage: 5% MAX (CAPPED — phrase matching must NEVER inflate scores)
+
+═══ PHRASE RULES ═══
+- Phrase similarity is a MINOR signal — at most 5% of overall score
+- Repeating known expressions does NOT increase authenticity — it may decrease it if overused
+- Non-native phrases (AI-sounding, generic seminary language) should REDUCE the score
+- Max 1-2 verified phrases per entire sermon, only at peak moments — more than that = phrase stacking penalty
+
 ${vp ? `Voice profile: ${vp.confidence_stage}, ${vp.overall_confidence}% confidence, ${vp.total_uploads_analyzed} sermons analyzed.
 Tone: ${JSON.stringify(vp.tone_profile || {})}
-Cadence: ${JSON.stringify(vp.cadence_profile || {})}
 Structure: ${JSON.stringify(vp.structural_profile || {})}
-Phrases: ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 8) || [])}
-Altar: ${JSON.stringify(vp.altar_call_profile || {})}` : "No voice profile available — evaluate against general spoken preaching standards."}
+Application: ${JSON.stringify(vp.application_style || {})}
+Altar: ${JSON.stringify(vp.altar_call_profile || {})}
+Phrases (5% weight ONLY): ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 5) || [])}` : "No voice profile available — evaluate against general spoken preaching standards."}
+
+PRIORITY ORDER FOR overall_authenticity:
+1. Does truth build progressively? (not announced, discovered)
+2. Is application direct and personal? (not generic)
+3. Does structure move tension→revelation→application→response?
+4. Does intensity build in waves, not all at once?
+5. Does it sound spoken, not written?
+6. Are phrases natural and sparse? (LOW priority)
 
 Return ONLY valid JSON:
 {
   "overall": {
-    "structure_match": <0-100>,
-    "tone_match": <0-100>,
-    "cadence_match": <0-100>,
-    "phrase_authenticity": <0-100>,
-    "theology_match": <0-100>,
-    "application_match": <0-100>,
-    "altar_match": <0-100>,
-    "spoken_naturalness": <0-100>,
-    "non_native_risk": <0-100>,
-    "overall_authenticity": <0-100>
+    "structure_match": <0-100 — 30% weight>,
+    "revelation_clarity": <0-100 — 25% weight>,
+    "application_match": <0-100 — 15% weight>,
+    "scripture_handling": <0-100 — 10% weight>,
+    "intensity_curve": <0-100 — 10% weight>,
+    "spoken_naturalness": <0-100 — 5% weight>,
+    "phrase_authenticity": <0-100 — 5% weight MAX, capped>,
+    "non_native_risk": <0-100 — higher = more non-native phrases detected>,
+    "overall_authenticity": <weighted average using exact weights above>
   },
   "sections": {
     "opening": {"score": <0-100>, "notes": "..."},
@@ -92,8 +121,8 @@ Return ONLY valid JSON:
   },
   "non_native_phrases": ["phrases that don't match this voice"],
   "spoken_issues": ["lines that sound written not spoken"],
-  "strengths": ["what's working well"],
-  "weaknesses": ["what needs improvement"],
+  "strengths": ["what's working well — focus on structure, revelation, application"],
+  "weaknesses": ["what needs improvement — never list 'not enough signature phrases' as a weakness"],
   "human_review_answers": {
     "sounds_like_me": <true|false>,
     "would_say_aloud": <true|false>,
