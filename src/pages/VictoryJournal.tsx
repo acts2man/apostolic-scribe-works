@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { PenTool, ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useVictoryJournal } from "@/hooks/useVictoryAssistant";
 import { format } from "date-fns";
+import { cn } from "@/lib/utils";
 
 export default function VictoryJournal() {
   const navigate = useNavigate();
@@ -48,7 +48,7 @@ export default function VictoryJournal() {
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-1" /> New Entry</Button>
+            <Button size="sm" className="bg-accent text-accent-foreground hover:bg-accent/90"><Plus className="h-4 w-4 mr-1" /> New Entry</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
@@ -58,7 +58,7 @@ export default function VictoryJournal() {
               <Input placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
               <Textarea placeholder="Write what's on your heart…" value={content} onChange={(e) => setContent(e.target.value)} rows={6} />
               <Input placeholder="Scripture reference (optional)" value={scriptureRef} onChange={(e) => setScriptureRef(e.target.value)} />
-              <Button onClick={handleAdd} disabled={!content.trim() || addEntry.isPending} className="w-full">
+              <Button onClick={handleAdd} disabled={!content.trim() || addEntry.isPending} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                 {addEntry.isPending ? "Saving…" : "Save Entry"}
               </Button>
             </div>
@@ -67,32 +67,58 @@ export default function VictoryJournal() {
       </div>
 
       {entries.length === 0 ? (
-        <Card><CardContent className="py-12 text-center text-sm text-muted-foreground">Your journal is empty. Start writing to process your spiritual walk.</CardContent></Card>
+        <div className="bg-white rounded-2xl border border-accent/15 p-12 text-center shadow-sm">
+          <PenTool className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
+          <h3 className="font-display text-lg font-semibold text-charcoal-black mb-1">Your journal is empty</h3>
+          <p className="text-sm text-muted-foreground">Start writing to process your spiritual walk.</p>
+        </div>
       ) : (
         <div className="space-y-3">
-          {entries.map((e: any) => (
-            <Card key={e.id}>
-              <CardContent className="pt-5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-medium text-sm">{e.title || "Untitled"}</h3>
-                    <p className="text-xs text-muted-foreground">{format(new Date(e.created_at), "MMMM d, yyyy · h:mm a")}</p>
+          {entries.map((e: any, i: number) => {
+            const isGold = i % 2 !== 0;
+            return (
+              <div
+                key={e.id}
+                className={cn(
+                  "relative overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 hover:-translate-y-0.5",
+                  isGold
+                    ? "luxury-gradient border-charcoal-black/85 text-charcoal-black"
+                    : "bg-charcoal-black border-accent/28 text-warm-white"
+                )}
+                style={{
+                  boxShadow: isGold
+                    ? "0 22px 52px -30px hsl(var(--charcoal-black) / 0.35), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
+                    : "0 22px 52px -30px hsl(var(--gold) / 0.4), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
+                }}
+              >
+                <div
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    background: isGold
+                      ? "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)"
+                      : "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.06) 100%)",
+                  }}
+                />
+                <div className="relative flex items-start justify-between">
+                  <div className="flex-1 space-y-2">
+                    <h3 className={cn("font-semibold text-sm", isGold ? "text-charcoal-black" : "text-warm-white")}>{e.title || "Untitled"}</h3>
+                    <p className={cn("text-[11px]", isGold ? "text-charcoal-black/50" : "text-warm-white/40")}>{format(new Date(e.created_at), "MMMM d, yyyy · h:mm a")}</p>
+                    <p className={cn("text-sm whitespace-pre-line leading-relaxed", isGold ? "text-charcoal-black/70" : "text-warm-white/60")}>{e.content}</p>
+                    {e.scripture_refs?.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {e.scripture_refs.map((r: string, idx: number) => (
+                          <span key={idx} className={cn("text-[10px] px-2 py-0.5 rounded-full border", isGold ? "border-charcoal-black/15 text-charcoal-black/60" : "border-accent/20 text-accent/70")}>{r}</span>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground" onClick={() => deleteEntry.mutateAsync(e.id)}>
+                  <Button variant="ghost" size="icon" className={cn("h-7 w-7 shrink-0", isGold ? "text-charcoal-black/30 hover:text-destructive" : "text-warm-white/30 hover:text-destructive")} onClick={() => deleteEntry.mutateAsync(e.id)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </div>
-                <p className="text-sm text-foreground/80 whitespace-pre-line">{e.content}</p>
-                {e.scripture_refs?.length > 0 && (
-                  <div className="flex flex-wrap gap-1">
-                    {e.scripture_refs.map((r: string, i: number) => (
-                      <Badge key={i} variant="outline" className="text-[10px]">{r}</Badge>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

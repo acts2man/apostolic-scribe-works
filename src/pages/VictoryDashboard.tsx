@@ -37,7 +37,7 @@ export default function VictoryDashboard() {
   const warriorState: WarriorState = recentVictories.length > 0 ? "victory" : activeBattles.length > 0 ? "engaged" : "idle";
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-16">
+    <div className="max-w-[1200px] mx-auto space-y-10">
 
       {/* ─── HERO ─── */}
       <div className="pt-8">
@@ -53,32 +53,60 @@ export default function VictoryDashboard() {
         />
       </div>
 
-      {/* ─── QUICK ACTIONS ─── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
-        {quickActions.map((action, i) => (
-          <motion.button
-            key={action.label}
-            onClick={() => navigate(action.route)}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + i * 0.06, duration: 0.4, ease: "easeOut" }}
-            className={cn(
-              "group relative p-6 rounded-2xl border border-border/30 bg-card/60 text-left",
-              "hover:border-accent/25 hover:shadow-[0_8px_30px_-12px_hsl(var(--accent)/0.15)]",
-              "hover:-translate-y-1 transition-all duration-300"
-            )}
-          >
-            <div className="h-11 w-11 rounded-2xl bg-muted/40 flex items-center justify-center mb-4 group-hover:bg-accent/10 transition-all duration-300">
-              <action.icon className="h-5 w-5 text-muted-foreground group-hover:text-accent transition-colors duration-300" />
-            </div>
-            <h4 className="font-medium text-foreground text-sm mb-1">{action.label}</h4>
-            <p className="text-[11px] text-muted-foreground/50 leading-relaxed">{action.hint}</p>
-          </motion.button>
-        ))}
+      {/* ─── QUICK ACTIONS — premium cards ─── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {quickActions.map((action, i) => {
+          const isGold = i % 2 !== 0;
+          return (
+            <motion.button
+              key={action.label}
+              onClick={() => navigate(action.route)}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 + i * 0.06, duration: 0.4, ease: "easeOut" }}
+              className={cn(
+                "group relative flex flex-col items-start overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 will-change-transform hover:-translate-y-1.5 text-left",
+                isGold
+                  ? "luxury-gradient border-charcoal-black/85 text-charcoal-black"
+                  : "bg-charcoal-black border-accent/28 text-warm-white"
+              )}
+              style={{
+                boxShadow: isGold
+                  ? "0 22px 52px -30px hsl(var(--charcoal-black) / 0.35), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
+                  : "0 22px 52px -30px hsl(var(--gold) / 0.4), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
+              }}
+            >
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background: isGold
+                    ? "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)"
+                    : "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.06) 100%)",
+                }}
+              />
+              <div className={cn(
+                "relative flex h-11 w-11 items-center justify-center rounded-xl border mb-4 transition-all duration-300",
+                isGold
+                  ? "border-charcoal-black/12 bg-charcoal-black/10 text-charcoal-black group-hover:bg-charcoal-black/15"
+                  : "border-accent/15 bg-accent/10 text-accent group-hover:bg-accent/15"
+              )}>
+                <action.icon className="h-5 w-5" />
+              </div>
+              <h4 className={cn(
+                "relative font-semibold text-sm mb-1 tracking-tight",
+                isGold ? "text-charcoal-black" : "text-warm-white"
+              )}>{action.label}</h4>
+              <p className={cn(
+                "relative text-[11px] leading-relaxed",
+                isGold ? "text-charcoal-black/50" : "text-warm-white/38"
+              )}>{action.hint}</p>
+            </motion.button>
+          );
+        })}
       </div>
 
       {/* ─── CONTENT GRID ─── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ContentSection
           title="Current Battles"
           action={{ label: "View All", onClick: () => navigate("/victory/battles") }}
@@ -88,16 +116,16 @@ export default function VictoryDashboard() {
           ) : (
             <div className="space-y-2">
               {activeBattles.slice(0, 5).map((b: any) => (
-                <div key={b.id} className="flex items-center justify-between p-4 rounded-xl border border-border/20 bg-card/30 hover:bg-card/60 transition-all duration-200">
+                <div key={b.id} className="flex items-center justify-between p-4 rounded-xl border border-accent/10 bg-white hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-3">
-                    <Swords className="h-4 w-4 text-destructive/50" />
-                    <span className="text-sm font-medium text-foreground">{b.category}</span>
+                    <Swords className="h-4 w-4 text-destructive/60" />
+                    <span className="text-sm font-medium text-charcoal-black">{b.category}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <div className="h-1 w-12 bg-muted/50 rounded-full overflow-hidden">
-                      <div className="h-full bg-destructive/40 rounded-full" style={{ width: `${b.intensity * 10}%` }} />
+                    <div className="h-1.5 w-14 bg-muted/50 rounded-full overflow-hidden">
+                      <div className="h-full bg-destructive/50 rounded-full" style={{ width: `${b.intensity * 10}%` }} />
                     </div>
-                    <span className="text-[10px] text-muted-foreground/50 w-6 text-right">{b.intensity}/10</span>
+                    <span className="text-[10px] text-muted-foreground w-6 text-right">{b.intensity}/10</span>
                   </div>
                 </div>
               ))}
@@ -114,28 +142,28 @@ export default function VictoryDashboard() {
           ) : (
             <div className="space-y-2">
               {recentCheckins.map((c: any) => (
-                <div key={c.id} className="p-4 rounded-xl border border-border/20 bg-card/30 space-y-2 hover:bg-card/60 transition-all duration-200">
+                <div key={c.id} className="p-4 rounded-xl border border-accent/10 bg-white space-y-2 hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-muted-foreground/50">{format(new Date(c.created_at), "MMM d, h:mm a")}</span>
+                    <span className="text-[10px] text-muted-foreground">{format(new Date(c.created_at), "MMM d, h:mm a")}</span>
                     {c.self_reported_victory && <Badge variant="accent" className="text-[10px]">Victory</Badge>}
                   </div>
                   {c.battle_category && <Badge variant="outline" className="text-[10px]">{c.battle_category}</Badge>}
-                  <p className="text-sm text-foreground/60 line-clamp-2 leading-relaxed">{c.freeform_text}</p>
+                  <p className="text-sm text-charcoal-black/60 line-clamp-2 leading-relaxed">{c.freeform_text}</p>
                 </div>
               ))}
             </div>
           )}
         </ContentSection>
 
-        <ContentSection title="Victories" titleIcon={<TrendingUp className="h-4 w-4 text-accent/50" />}>
+        <ContentSection title="Victories" titleIcon={<TrendingUp className="h-4 w-4 text-accent" />}>
           {recentVictories.length === 0 ? (
             <EmptyState text="Your breakthroughs will appear here." />
           ) : (
             <div className="space-y-2">
               {recentVictories.map((v: any) => (
-                <div key={v.id} className="p-4 rounded-xl border border-border/20 bg-card/30 hover:bg-card/60 transition-all duration-200">
-                  <p className="text-[10px] text-muted-foreground/50 mb-1">{format(new Date(v.created_at), "MMM d")}</p>
-                  <p className="text-sm text-foreground/60 leading-relaxed">{v.victory_note || v.freeform_text}</p>
+                <div key={v.id} className="p-4 rounded-xl border border-accent/10 bg-white hover:shadow-sm transition-all duration-200">
+                  <p className="text-[10px] text-muted-foreground mb-1">{format(new Date(v.created_at), "MMM d")}</p>
+                  <p className="text-sm text-charcoal-black/60 leading-relaxed">{v.victory_note || v.freeform_text}</p>
                 </div>
               ))}
             </div>
@@ -148,9 +176,9 @@ export default function VictoryDashboard() {
           ) : (
             <div className="space-y-2">
               {resolvedBattles.slice(0, 5).map((b: any) => (
-                <div key={b.id} className="p-4 rounded-xl border border-border/20 bg-card/30 flex items-center justify-between hover:bg-card/60 transition-all duration-200">
-                  <span className="text-sm text-foreground/60">{b.category}</span>
-                  <span className="text-[10px] text-muted-foreground/40">{b.resolved_at ? format(new Date(b.resolved_at), "MMM d") : ""}</span>
+                <div key={b.id} className="p-4 rounded-xl border border-accent/10 bg-white flex items-center justify-between hover:shadow-sm transition-all duration-200">
+                  <span className="text-sm text-charcoal-black/70">{b.category}</span>
+                  <span className="text-[10px] text-muted-foreground">{b.resolved_at ? format(new Date(b.resolved_at), "MMM d") : ""}</span>
                 </div>
               ))}
             </div>
@@ -168,13 +196,13 @@ function ContentSection({ title, titleIcon, action, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+    <div className="bg-white rounded-2xl border border-accent/15 p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
+      <div className="flex items-center justify-between mb-5">
+        <h2 className="text-base font-semibold text-charcoal-black flex items-center gap-2">
           {titleIcon} {title}
         </h2>
         {action && (
-          <Button variant="ghost" size="sm" onClick={action.onClick} className="text-xs text-muted-foreground/60 hover:text-foreground">
+          <Button variant="ghost" size="sm" onClick={action.onClick} className="text-xs text-accent hover:text-accent/80">
             {action.label} <ChevronRight className="h-3 w-3 ml-1" />
           </Button>
         )}
@@ -186,8 +214,8 @@ function ContentSection({ title, titleIcon, action, children }: {
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="p-10 text-center rounded-2xl border border-border/10 bg-muted/5">
-      <p className="text-sm text-muted-foreground/40">{text}</p>
+    <div className="p-10 text-center rounded-xl border border-accent/10 bg-muted/5">
+      <p className="text-sm text-muted-foreground/50">{text}</p>
     </div>
   );
 }
