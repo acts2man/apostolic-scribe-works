@@ -414,7 +414,7 @@ LEARNED FROM FEEDBACK (${prefs.length} patterns)
 
   const fullVoiceBlock = block + prefsBlock + adjustBlock;
 
-  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary, burdenAnalysis };
+  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary, burdenAnalysis, architecture };
 }
 
 // ═══════════════════════════════════════════
