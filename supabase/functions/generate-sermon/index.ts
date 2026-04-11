@@ -353,6 +353,40 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
     }
   }
 
+  // ═══ PASS 0c: Section Revelations (key revelations per movement) ═══
+  let sectionRevelations: SectionRevelations | null = null;
+  if (burdenAnalysis && architecture) {
+    try {
+      console.log("PASS 0c: Running Section Revelations...");
+      const revResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
+        method: "POST",
+        headers: {
+          Authorization: authHeader,
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify({
+          action: "section-revelations",
+          topic,
+          scripture,
+          burden: burdenAnalysis,
+          architecture,
+        }),
+      });
+      if (revResponse.ok) {
+        const revData = await revResponse.json();
+        sectionRevelations = revData.revelations || null;
+        if (sectionRevelations) {
+          console.log("PASS 0c complete —", sectionRevelations.section_revelations?.length || 0, "section revelations");
+        }
+      } else {
+        console.error("Section revelations call failed:", revResponse.status);
+      }
+    } catch (e) {
+      console.error("Section revelations error:", e);
+    }
+  }
+
   // Build interpreted context block
   let interpretedBlock = "";
   if (contextSummary) {
