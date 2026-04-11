@@ -59,26 +59,55 @@ serve(async (req) => {
 
       const system = `You are a preaching voice evaluation expert. Score this sermon against the preacher's voice profile.
 
+═══ VOICE MATCHING PHILOSOPHY (CRITICAL — READ FIRST) ═══
+The speaker's voice is NOT defined by repeated phrases or signature expressions.
+It is defined by: HOW truth is built, HOW tension develops, HOW revelation is introduced, HOW application becomes personal, HOW intensity rises toward response.
+
+A sermon with ZERO signature phrases but perfect structure, revelation flow, and application should score 95%+.
+A sermon that repeats known phrases but has weak structure, shallow revelation, or generic application should score LOW.
+
+═══ EVALUATION WEIGHTS (MANDATORY) ═══
+- Structural movement & progression: 30%
+- Revelation logic & clarity of truth: 25%
+- Application style & directness: 15%
+- Scripture handling: 10%
+- Intensity curve & pacing: 10%
+- Spoken naturalness: 5%
+- Signature language / phrase usage: 5% MAX (CAPPED — phrase matching must NEVER inflate scores)
+
+═══ PHRASE RULES ═══
+- Phrase similarity is a MINOR signal — at most 5% of overall score
+- Repeating known expressions does NOT increase authenticity — it may decrease it if overused
+- Non-native phrases (AI-sounding, generic seminary language) should REDUCE the score
+- Max 1-2 verified phrases per entire sermon, only at peak moments — more than that = phrase stacking penalty
+
 ${vp ? `Voice profile: ${vp.confidence_stage}, ${vp.overall_confidence}% confidence, ${vp.total_uploads_analyzed} sermons analyzed.
 Tone: ${JSON.stringify(vp.tone_profile || {})}
-Cadence: ${JSON.stringify(vp.cadence_profile || {})}
 Structure: ${JSON.stringify(vp.structural_profile || {})}
-Phrases: ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 8) || [])}
-Altar: ${JSON.stringify(vp.altar_call_profile || {})}` : "No voice profile available — evaluate against general spoken preaching standards."}
+Application: ${JSON.stringify(vp.application_style || {})}
+Altar: ${JSON.stringify(vp.altar_call_profile || {})}
+Phrases (5% weight ONLY): ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 5) || [])}` : "No voice profile available — evaluate against general spoken preaching standards."}
+
+PRIORITY ORDER FOR overall_authenticity:
+1. Does truth build progressively? (not announced, discovered)
+2. Is application direct and personal? (not generic)
+3. Does structure move tension→revelation→application→response?
+4. Does intensity build in waves, not all at once?
+5. Does it sound spoken, not written?
+6. Are phrases natural and sparse? (LOW priority)
 
 Return ONLY valid JSON:
 {
   "overall": {
-    "structure_match": <0-100>,
-    "tone_match": <0-100>,
-    "cadence_match": <0-100>,
-    "phrase_authenticity": <0-100>,
-    "theology_match": <0-100>,
-    "application_match": <0-100>,
-    "altar_match": <0-100>,
-    "spoken_naturalness": <0-100>,
-    "non_native_risk": <0-100>,
-    "overall_authenticity": <0-100>
+    "structure_match": <0-100 — 30% weight>,
+    "revelation_clarity": <0-100 — 25% weight>,
+    "application_match": <0-100 — 15% weight>,
+    "scripture_handling": <0-100 — 10% weight>,
+    "intensity_curve": <0-100 — 10% weight>,
+    "spoken_naturalness": <0-100 — 5% weight>,
+    "phrase_authenticity": <0-100 — 5% weight MAX, capped>,
+    "non_native_risk": <0-100 — higher = more non-native phrases detected>,
+    "overall_authenticity": <weighted average using exact weights above>
   },
   "sections": {
     "opening": {"score": <0-100>, "notes": "..."},
@@ -92,8 +121,8 @@ Return ONLY valid JSON:
   },
   "non_native_phrases": ["phrases that don't match this voice"],
   "spoken_issues": ["lines that sound written not spoken"],
-  "strengths": ["what's working well"],
-  "weaknesses": ["what needs improvement"],
+  "strengths": ["what's working well — focus on structure, revelation, application"],
+  "weaknesses": ["what needs improvement — never list 'not enough signature phrases' as a weakness"],
   "human_review_answers": {
     "sounds_like_me": <true|false>,
     "would_say_aloud": <true|false>,
@@ -161,20 +190,31 @@ Return ONLY valid JSON:
 
       const system = `You compare a GENERATED sermon against REAL uploaded sermons from the same preacher. Do not check for content overlap — check for STYLE similarity.
 
+═══ EVALUATION WEIGHTS (MANDATORY) ═══
+- Structure & progression: 30%
+- Revelation development & truth clarity: 25%
+- Application directness & style: 15%
+- Emotional movement / intensity curve: 10%
+- Tone similarity: 10%
+- Spoken cadence: 5%
+- Phrase similarity: 5% MAX (CAPPED — phrase overlap must NEVER dominate the score)
+
+A sermon that matches structure, revelation, and application perfectly but uses zero known phrases should score 95%+.
+Phrase repetition does NOT equal voice match. Structural and revelatory alignment does.
+
 Return ONLY valid JSON:
 {
-  "opening_similarity": <0-100>,
-  "structure_similarity": <0-100>,
-  "development_similarity": <0-100>,
-  "emotional_movement_similarity": <0-100>,
-  "tone_similarity": <0-100>,
-  "cadence_similarity": <0-100>,
-  "altar_similarity": <0-100>,
-  "phrase_similarity": <0-100>,
-  "overall_similarity": <0-100>,
-  "what_matches": ["..."],
+  "structure_similarity": <0-100 — 30% weight>,
+  "revelation_development": <0-100 — 25% weight>,
+  "application_similarity": <0-100 — 15% weight>,
+  "emotional_movement_similarity": <0-100 — 10% weight>,
+  "tone_similarity": <0-100 — 10% weight>,
+  "cadence_similarity": <0-100 — 5% weight>,
+  "phrase_similarity": <0-100 — 5% weight MAX>,
+  "overall_similarity": <weighted average using exact weights above>,
+  "what_matches": ["focus on structure, revelation, application"],
   "what_differs": ["..."],
-  "improvement_suggestions": ["..."]
+  "improvement_suggestions": ["never suggest adding more signature phrases"]
 }`;
 
       const raw = await callAI(apiKey, system,
@@ -192,10 +232,15 @@ Return ONLY valid JSON:
       const { version_a, version_b } = body;
       if (!version_a || !version_b) throw new Error("Both version_a and version_b required");
 
-      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, cadence_profile, phrasebook").maybeSingle();
+      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, structural_profile, application_style, cadence_profile, phrasebook").maybeSingle();
 
       const system = `You compare two sermon versions to determine which better matches a preacher's voice.
-${vp ? `Preacher tone: ${JSON.stringify(vp.tone_profile)}\nCadence: ${JSON.stringify(vp.cadence_profile)}\nPhrases: ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 5) || [])}` : ""}
+
+═══ EVALUATION PRIORITY ═══
+Voice match = structure + revelation + application + intensity, NOT phrase repetition.
+Phrase similarity is 5% weight MAX. Structure and revelation flow dominate.
+
+${vp ? `Preacher structure: ${JSON.stringify(vp.structural_profile)}\nTone: ${JSON.stringify(vp.tone_profile)}\nApplication: ${JSON.stringify(vp.application_style)}` : ""}
 
 Return ONLY valid JSON:
 {
@@ -203,11 +248,11 @@ Return ONLY valid JSON:
   "a_score": <0-100>,
   "b_score": <0-100>,
   "comparison": {
-    "tone": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
-    "cadence": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "structure": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "revelation": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "application": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
     "spoken_quality": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
-    "phrase_authenticity": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
-    "pacing": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "intensity_curve": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
     "altar": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."}
   },
   "why_preferred": "...",
