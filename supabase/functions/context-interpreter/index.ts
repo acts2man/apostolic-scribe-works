@@ -365,6 +365,52 @@ Return ONLY valid JSON:
     }
 
     // ═══════════════════════════════════════════
+    // ACTION: sermon-architect (Pass 0b — build architecture from burden)
+    // ═══════════════════════════════════════════
+    if (action === "sermon-architect") {
+      const { topic, scripture, burden: burdenData, audience, toneGoal } = body;
+
+      if (!burdenData) {
+        return new Response(JSON.stringify({ error: "Burden analysis required before architecture" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const architectPrompt = `Based on the burden analysis below, build the sermon architecture.
+
+BURDEN ANALYSIS:
+- Burden Statement: ${burdenData.burden_statement}
+- Problem to Address: ${burdenData.problem_to_address}
+- Audience Need: ${burdenData.audience_need}
+- Key Truth to Reveal: ${burdenData.key_truth_to_reveal}
+- Suggested Direction: ${burdenData.suggested_direction}
+- Tone: ${burdenData.tone_of_message}
+- Desired Outcome: ${burdenData.possible_outcome_for_listener}
+
+INPUT CONTEXT:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+- Audience: ${audience || "General"}
+- Tone Goal: ${toneGoal || "Not specified"}
+
+Build the architecture now. Return ONLY valid JSON.`;
+
+      const archRaw = await callAI(lovableKey, ARCHITECT_SYSTEM_PROMPT, architectPrompt);
+
+      let architecture: SermonArchitecture | null = null;
+      try { architecture = JSON.parse(archRaw); } catch {
+        console.error("Failed to parse architecture:", archRaw.slice(0, 300));
+      }
+
+      console.log("Sermon architecture complete:", architecture?.thesis?.slice(0, 80));
+
+      return new Response(JSON.stringify({ architecture }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════════════════════════════════════════
     // ACTION: interpret-for-victory (kept for Victory Assistant)
     // ═══════════════════════════════════════════
     if (action === "interpret-for-victory") {
