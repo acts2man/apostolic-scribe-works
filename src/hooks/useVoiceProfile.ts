@@ -51,22 +51,13 @@ export function getConfidenceLabel(stage: string) {
 }
 
 export function useVoiceProfile() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<VoiceProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [previewText, setPreviewText] = useState("");
   const [previewProvenance, setPreviewProvenance] = useState<any>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
-
-  // Load stored profile on mount
-  useEffect(() => {
-    if (!user) {
-      setIsLoading(false);
-      return;
-    }
-    loadProfile();
-  }, [user]);
 
   const loadProfile = useCallback(async () => {
     if (!user) return;
@@ -87,6 +78,21 @@ export function useVoiceProfile() {
       setIsLoading(false);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (authLoading) {
+      setIsLoading(true);
+      return;
+    }
+
+    if (!user) {
+      setProfile(null);
+      setIsLoading(false);
+      return;
+    }
+
+    loadProfile();
+  }, [authLoading, user, loadProfile]);
 
   const analyzeVoice = useCallback(async () => {
     if (!user) return;
