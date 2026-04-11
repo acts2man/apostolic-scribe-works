@@ -1,8 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING CONFIG ═══════
-const MODEL_GUIDANCE = "gpt-5-mini";
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL_BURDEN = "google/gemini-3-flash-preview";
+const MODEL_INTERPRET = "google/gemini-2.5-flash";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,11 +11,102 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_BURDEN): Promise<string> {
+  const response = await fetch(LOVABLE_AI_URL, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("AI error:", response.status, t);
+    if (response.status === 429) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error("AI call failed");
+  }
+
+  const result = await response.json();
+  let text = result.choices?.[0]?.message?.content || "";
+  text = text.trim();
+  if (text.startsWith("```")) {
+    text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  }
+  return text;
+}
+
+async function generateEmbedding(apiKey: string, text: string): Promise<number[]> {
+  // Use Lovable AI gateway for embeddings via tool calling workaround
+  // Fall back to OpenAI embeddings since Lovable AI doesn't support embeddings directly
+  const openaiKey = Deno.env.get("OPENAI_API_KEY");
+  if (!openaiKey) throw new Error("Embedding service not available");
+
+  const response = await fetch("https://api.openai.com/v1/embeddings", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${openaiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "text-embedding-3-small",
+      input: text.slice(0, 8000),
+      dimensions: 768,
+    }),
+  });
+
+  if (!response.ok) throw new Error("Embedding generation failed");
+  const result = await response.json();
+  return result.data[0].embedding;
+}
+
 // ═══════════════════════════════════════════
-// CONTEXT INTERPRETER LAYER
-// The critical middle layer between embeddings retrieval and generation.
-// Raw content NEVER passes to generation — only structured summaries.
+// BURDEN INTERPRETER
+// The first stage of the sermon-building engine.
+// Understands the real spiritual burden behind the user's input
+// before any sermon content is generated.
 // ═══════════════════════════════════════════
+
+const BURDEN_SYSTEM_PROMPT = `You are the first stage of a sermon-building engine.
+
+Your job is not to preach or write a sermon yet.
+
+Your job is to understand the real spiritual burden behind the user's input.
+
+You must identify:
+- what issue or tension needs to be addressed
+- what the listener is likely feeling or facing
+- what truth must be revealed
+- what kind of message this should become
+
+Rules:
+- Be scripture-first
+- Be clear and structured
+- Do not use preaching language
+- Do not imitate the user's phrases
+- Do not draft sermon paragraphs
+- Think like a preacher preparing, not preaching
+
+Return only valid JSON.
+
+Output schema:
+{
+  "burden_statement": "",
+  "problem_to_address": "",
+  "audience_need": "",
+  "key_truth_to_reveal": "",
+  "suggested_direction": "",
+  "tone_of_message": "",
+  "possible_outcome_for_listener": ""
+}`;
 
 interface RetrievedItem {
   id: string;
@@ -26,7 +118,6 @@ interface RetrievedItem {
   tags?: string[];
   scripture_refs?: string[];
   tone?: string;
-  // Check-in specific
   battle_category?: string;
   emotion_tags?: string[];
   trigger_tags?: string[];
@@ -45,8 +136,8 @@ interface ContextSummary {
   influence_items: {
     id: string;
     source_table: string;
-    category: string; // structure | tone | theme | pattern | scripture
-    weight: string; // strong | moderate | weak
+    category: string;
+    weight: string;
     insight: string;
   }[];
   conflict_resolution: string;
@@ -58,56 +149,14 @@ interface ContextSummary {
   }[];
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string): Promise<string> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: MODEL_GUIDANCE,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
-
-  if (!response.ok) {
-    const t = await response.text();
-    console.error("AI error:", response.status, t);
-    if (response.status === 429) throw new Error("Rate limited — please try again");
-    if (response.status === 402) throw new Error("Usage limit reached");
-    throw new Error("AI call failed");
-  }
-
-  const result = await response.json();
-  let text = result.choices?.[0]?.message?.content || "";
-  text = text.trim();
-  if (text.startsWith("```")) {
-    text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  }
-  return text;
-}
-
-async function generateEmbedding(apiKey: string, text: string): Promise<number[]> {
-  const response = await fetch("https://api.openai.com/v1/embeddings", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "text-embedding-3-small",
-      input: text.slice(0, 8000),
-      dimensions: 768,
-    }),
-  });
-
-  if (!response.ok) throw new Error("Embedding generation failed");
-  const result = await response.json();
-  return result.data[0].embedding;
+export interface BurdenAnalysis {
+  burden_statement: string;
+  problem_to_address: string;
+  audience_need: string;
+  key_truth_to_reveal: string;
+  suggested_direction: string;
+  tone_of_message: string;
+  possible_outcome_for_listener: string;
 }
 
 serve(async (req) => {
@@ -119,76 +168,89 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
+    const lovableKey = Deno.env.get("LOVABLE_API_KEY")!;
+    if (!lovableKey) throw new Error("LOVABLE_API_KEY is not configured");
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
     const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) throw new Error("Unauthorized");
+    if (userError || !user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const body = await req.json();
     const { action } = body;
 
     // ═══════════════════════════════════════════
-    // ACTION: interpret-for-sermon
-    // Retrieves and interprets context for sermon generation
+    // ACTION: burden-analysis (Pass 0 for sermon generation)
     // ═══════════════════════════════════════════
-    if (action === "interpret-for-sermon") {
-      const { topic, scripture, context: sermonContext } = body;
+    if (action === "burden-analysis") {
+      const { topic, scripture, context: sermonContext, audience, tone, goal } = body;
       const queryText = [topic, scripture, sermonContext].filter(Boolean).join(". ");
 
       if (!queryText.trim()) {
-        return new Response(JSON.stringify({ context_summary: null }), {
+        return new Response(JSON.stringify({ burden: null, context_summary: null }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      // Generate embedding for the query
-      console.log("Generating query embedding for sermon context...");
-      const queryEmbedding = await generateEmbedding(apiKey, queryText);
+      // Run burden analysis and KB semantic search in parallel
+      const burdenPromise = callAI(lovableKey, BURDEN_SYSTEM_PROMPT,
+        `Analyze this sermon input:
+Topic: ${topic || "Not specified"}
+Scripture: ${scripture || "Not specified"}
+Context: ${sermonContext || "None provided"}
+Audience: ${audience || "General"}
+Tone: ${tone || "Not specified"}
+Goal: ${goal || "Not specified"}
 
-      // Semantic search on preaching KB (max 5 results)
-      const { data: kbMatches, error: kbErr } = await supabase.rpc("match_knowledge_base", {
-        query_embedding: JSON.stringify(queryEmbedding),
-        match_threshold: 0.25,
-        match_count: 5,
-        p_user_id: user.id,
-      });
+Return ONLY valid JSON.`);
 
-      if (kbErr) console.error("KB match error:", kbErr);
+      // Semantic KB search
+      let contextSummary: ContextSummary | null = null;
+      let kbSearchPromise: Promise<void> = Promise.resolve();
 
-      const retrievedItems: RetrievedItem[] = (kbMatches || []).map((m: any) => ({
-        id: m.id,
-        content: (m.content || "").slice(0, 2000),
-        title: m.title,
-        similarity: m.similarity,
-        source_table: "knowledge_base_entries",
-        tags: m.tags,
-        scripture_refs: m.scripture_refs,
-        tone: m.tone,
-      }));
+      const openaiKey = Deno.env.get("OPENAI_API_KEY");
+      if (openaiKey) {
+        kbSearchPromise = (async () => {
+          try {
+            const queryEmbedding = await generateEmbedding(openaiKey, queryText);
+            const { data: kbMatches, error: kbErr } = await supabase.rpc("match_knowledge_base", {
+              query_embedding: JSON.stringify(queryEmbedding),
+              match_threshold: 0.25,
+              match_count: 5,
+              p_user_id: user.id,
+            });
 
-      if (retrievedItems.length === 0) {
-        console.log("No semantic matches found — returning null context");
-        return new Response(JSON.stringify({ context_summary: null }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+            if (kbErr) console.error("KB match error:", kbErr);
 
-      // ═══ CONTEXT INTERPRETER: Convert raw to structured summary ═══
-      const interpreterPrompt = `You are the Context Interpreter — a critical layer between memory retrieval and content generation.
+            const retrievedItems: RetrievedItem[] = (kbMatches || []).map((m: any) => ({
+              id: m.id,
+              content: (m.content || "").slice(0, 2000),
+              title: m.title,
+              similarity: m.similarity,
+              source_table: "knowledge_base_entries",
+              tags: m.tags,
+              scripture_refs: m.scripture_refs,
+              tone: m.tone,
+            }));
+
+            if (retrievedItems.length === 0) return;
+
+            const interpreterPrompt = `You are the Context Interpreter — a layer between memory retrieval and content generation.
 
 YOUR RULES:
-1. NEVER pass raw content through. Convert everything to structured insights.
-2. NO direct phrases, quotes, or paragraph blocks from retrieved content.
-3. Extract PATTERNS, THEMES, TONE, EMPHASIS — not words.
-4. Limit to the most relevant insights only.
-5. Tag each insight by category: structure, tone, theme, pattern, or scripture.
-6. Assign influence weight: strong (directly relevant), moderate (related), weak (tangential).
-7. If items conflict, choose the dominant theme and note the conflict.
-8. Section-level influence: each section of a sermon should use max 1-2 contextual influences.
+1. NEVER pass raw content through. Convert to structured insights.
+2. NO direct phrases or quotes from retrieved content.
+3. Extract PATTERNS, THEMES, TONE, EMPHASIS.
+4. Tag each insight by category: structure, tone, theme, pattern, or scripture.
+5. Assign influence weight: strong, moderate, or weak.
+6. If items conflict, choose the dominant theme.
 
 RETRIEVED ITEMS (from preacher's own sermon library):
 ${retrievedItems.map((item, i) => `
@@ -203,52 +265,54 @@ QUERY CONTEXT: ${queryText}
 
 Return ONLY valid JSON:
 {
-  "theme_summary": "What this preacher's content reveals about how they think about this topic (2-3 sentences of INSIGHT, not content)",
-  "tone_summary": "The emotional and rhetorical approach this preacher takes with this type of content (1-2 sentences)",
-  "pattern_summary": "Structural or developmental patterns observed — how they build toward ideas (1-2 sentences)",
-  "emphasis_points": ["key emphasis 1", "key emphasis 2", "key emphasis 3"],
-  "scripture_themes": ["scripture theme 1", "scripture theme 2"],
-  "influence_items": [
-    {
-      "id": "source record id",
-      "source_table": "knowledge_base_entries",
-      "category": "theme|tone|structure|pattern|scripture",
-      "weight": "strong|moderate|weak",
-      "insight": "One sentence of what this item reveals about the preacher's approach (NOT raw content)"
-    }
-  ],
-  "conflict_resolution": "If themes conflict, which dominant direction to take and why (or 'No conflicts')"
+  "theme_summary": "...",
+  "tone_summary": "...",
+  "pattern_summary": "...",
+  "emphasis_points": [],
+  "scripture_themes": [],
+  "influence_items": [{"id":"","source_table":"","category":"","weight":"","insight":""}],
+  "conflict_resolution": ""
 }`;
 
-      const interpreted = await callAI(apiKey, interpreterPrompt, "Interpret the retrieved context into a structured summary. Return ONLY valid JSON.");
-
-      let contextSummary: ContextSummary;
-      try {
-        contextSummary = JSON.parse(interpreted);
-      } catch {
-        console.error("Failed to parse interpreter output:", interpreted.slice(0, 300));
-        return new Response(JSON.stringify({ context_summary: null }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+            const interpreted = await callAI(lovableKey, interpreterPrompt, "Interpret the retrieved context. Return ONLY valid JSON.", MODEL_INTERPRET);
+            try { contextSummary = JSON.parse(interpreted); } catch {
+              console.error("Failed to parse interpreter output");
+            }
+          } catch (e) {
+            console.error("KB search error:", e);
+          }
+        })();
       }
 
-      return new Response(JSON.stringify({ context_summary: contextSummary }), {
+      const [burdenRaw] = await Promise.all([burdenPromise, kbSearchPromise]);
+
+      let burden: BurdenAnalysis | null = null;
+      try { burden = JSON.parse(burdenRaw); } catch {
+        console.error("Failed to parse burden analysis:", burdenRaw.slice(0, 300));
+      }
+
+      console.log("Burden analysis complete:", burden?.burden_statement?.slice(0, 80));
+      if (contextSummary) {
+        console.log("Context summary: ", contextSummary.influence_items?.length || 0, "influence items");
+      }
+
+      return new Response(JSON.stringify({ burden, context_summary: contextSummary }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     // ═══════════════════════════════════════════
-    // ACTION: interpret-for-victory
-    // Retrieves and interprets context for Victory Assistant
+    // ACTION: interpret-for-victory (kept for Victory Assistant)
     // ═══════════════════════════════════════════
     if (action === "interpret-for-victory") {
       const { input, battleCategory } = body;
       if (!input) throw new Error("input required");
 
-      console.log("Generating query embedding for victory context...");
-      const queryEmbedding = await generateEmbedding(apiKey, input);
+      const openaiKey = Deno.env.get("OPENAI_API_KEY");
+      if (!openaiKey) throw new Error("Embedding service not available");
 
-      // Search BOTH victory KB and check-in history in parallel
+      const queryEmbedding = await generateEmbedding(openaiKey, input);
+
       const [victoryKBResult, checkinResult] = await Promise.all([
         supabase.rpc("match_victory_knowledge_base", {
           query_embedding: JSON.stringify(queryEmbedding),
@@ -269,25 +333,16 @@ Return ONLY valid JSON:
 
       const allItems: RetrievedItem[] = [
         ...victoryKBMatches.map((m: any) => ({
-          id: m.id,
-          content: (m.content || "").slice(0, 1500),
-          title: m.title,
-          similarity: m.similarity,
-          source_table: "victory_knowledge_base",
-          category: m.category,
-          tags: m.tags,
+          id: m.id, content: (m.content || "").slice(0, 1500), title: m.title,
+          similarity: m.similarity, source_table: "victory_knowledge_base",
+          category: m.category, tags: m.tags,
         })),
         ...checkinMatches.map((m: any) => ({
-          id: m.id,
-          content: (m.freeform_text || "").slice(0, 800),
-          similarity: m.similarity,
-          source_table: "victory_checkins",
-          battle_category: m.battle_category,
-          emotion_tags: m.emotion_tags,
-          trigger_tags: m.trigger_tags,
-          feeling: m.feeling,
-          self_reported_victory: m.self_reported_victory,
-          created_at: m.created_at,
+          id: m.id, content: (m.freeform_text || "").slice(0, 800),
+          similarity: m.similarity, source_table: "victory_checkins",
+          battle_category: m.battle_category, emotion_tags: m.emotion_tags,
+          trigger_tags: m.trigger_tags, feeling: m.feeling,
+          self_reported_victory: m.self_reported_victory, created_at: m.created_at,
         })),
       ];
 
@@ -297,7 +352,6 @@ Return ONLY valid JSON:
         });
       }
 
-      // Detect pattern frequency from check-ins
       const emotionCounts: Record<string, number> = {};
       const triggerCounts: Record<string, number> = {};
       const categoryCounts: Record<string, number> = {};
@@ -313,17 +367,14 @@ Return ONLY valid JSON:
         ...Object.entries(triggerCounts).filter(([_, c]) => c >= 2).map(([p, c]) => ({ pattern: `Trigger: ${p}`, count: c })),
       ].sort((a, b) => b.count - a.count);
 
-      // ═══ CONTEXT INTERPRETER for Victory ═══
       const interpreterPrompt = `You are the Context Interpreter for a spiritual Victory Assistant.
 
 YOUR RULES:
 1. NEVER pass raw content through. Convert to structured insights about THIS PERSON.
-2. Extract PATTERNS — emotional patterns, trigger patterns, battle patterns, growth patterns.
-3. Identify what scripture themes would be most relevant based on their history.
-4. Note the person's tone/approach — how they talk about their struggles.
-5. If patterns repeat, flag them as significant with the count.
-6. NO direct quotes from their entries. Only INSIGHTS about what the entries reveal.
-7. Assign influence weight: strong (directly relevant to current input), moderate (related pattern), weak (background context).
+2. Extract PATTERNS — emotional, trigger, battle, growth patterns.
+3. Identify relevant scripture themes based on their history.
+4. Note the person's tone/approach to their struggles.
+5. NO direct quotes from their entries. Only INSIGHTS.
 
 RETRIEVED PERSONAL CONTEXT:
 ${allItems.map((item, i) => {
@@ -331,61 +382,45 @@ ${allItems.map((item, i) => {
     return `[${i + 1}] LIFE CONTEXT — "${item.title}" (${item.category}, similarity: ${(item.similarity * 100).toFixed(0)}%)
 Content: ${item.content.slice(0, 600)}`;
   } else {
-    return `[${i + 1}] PAST CHECK-IN (${item.created_at || "unknown date"}, similarity: ${(item.similarity * 100).toFixed(0)}%)
-Category: ${item.battle_category || "unspecified"}, Feeling: ${item.feeling || "?"}, Emotions: [${(item.emotion_tags || []).join(",")}], Triggers: [${(item.trigger_tags || []).join(",")}]${item.self_reported_victory ? " ✓ VICTORY" : ""}
+    return `[${i + 1}] PAST CHECK-IN (${item.created_at || "unknown"}, similarity: ${(item.similarity * 100).toFixed(0)}%)
+Category: ${item.battle_category || "?"}, Feeling: ${item.feeling || "?"}, Emotions: [${(item.emotion_tags || []).join(",")}]${item.self_reported_victory ? " ✓ VICTORY" : ""}
 Text: ${item.content.slice(0, 400)}`;
   }
 }).join("\n\n")}
 
-PATTERN FREQUENCY DATA:
-${patternFrequency.length > 0 ? patternFrequency.map(p => `- ${p.pattern}: appeared ${p.count} times`).join("\n") : "No recurring patterns detected yet"}
+PATTERN FREQUENCY:
+${patternFrequency.length > 0 ? patternFrequency.map(p => `- ${p.pattern}: ${p.count}x`).join("\n") : "No recurring patterns yet"}
 
 CURRENT INPUT: "${input}"${battleCategory ? ` (Category: ${battleCategory})` : ""}
 
 Return ONLY valid JSON:
 {
-  "theme_summary": "What this person's history reveals about this type of struggle (2-3 sentences)",
-  "tone_summary": "How to approach this person based on their pattern — gentle, direct, encouraging, challenging (1-2 sentences)",
-  "pattern_summary": "Recurring patterns connected to this struggle — what keeps showing up (1-2 sentences)",
-  "emphasis_points": ["what to emphasize in the response based on their history"],
-  "user_specific_patterns": ["specific pattern observed about THIS person"],
-  "scripture_themes": ["scripture themes most relevant based on their patterns"],
-  "influence_items": [
-    {
-      "id": "source id",
-      "source_table": "table name",
-      "category": "theme|tone|pattern|scripture",
-      "weight": "strong|moderate|weak",
-      "insight": "What this reveals about the person's spiritual journey (NOT raw content)"
-    }
-  ],
-  "conflict_resolution": "Dominant direction for the response",
-  "pattern_frequency": [
-    {"pattern": "name", "count": number, "first_seen": "date or unknown", "last_seen": "date or unknown"}
-  ]
+  "theme_summary": "...",
+  "tone_summary": "...",
+  "pattern_summary": "...",
+  "emphasis_points": [],
+  "user_specific_patterns": [],
+  "scripture_themes": [],
+  "influence_items": [{"id":"","source_table":"","category":"","weight":"","insight":""}],
+  "conflict_resolution": "",
+  "pattern_frequency": [{"pattern":"","count":0,"first_seen":"","last_seen":""}]
 }`;
 
-      const interpreted = await callAI(apiKey, interpreterPrompt, "Interpret the victory context. Return ONLY valid JSON.");
+      const interpreted = await callAI(lovableKey, interpreterPrompt, "Interpret the victory context. Return ONLY valid JSON.", MODEL_INTERPRET);
 
-      let contextSummary: ContextSummary;
+      let victoryContext: ContextSummary;
       try {
-        contextSummary = JSON.parse(interpreted);
+        victoryContext = JSON.parse(interpreted);
       } catch {
-        console.error("Failed to parse victory interpreter:", interpreted.slice(0, 300));
-        contextSummary = {
-          theme_summary: "",
-          tone_summary: "",
-          pattern_summary: "",
-          emphasis_points: [],
-          user_specific_patterns: [],
-          scripture_themes: [],
-          influence_items: [],
-          conflict_resolution: "No data",
+        victoryContext = {
+          theme_summary: "", tone_summary: "", pattern_summary: "",
+          emphasis_points: [], user_specific_patterns: [], scripture_themes: [],
+          influence_items: [], conflict_resolution: "No data",
           pattern_frequency: patternFrequency.map(p => ({ ...p, first_seen: "unknown", last_seen: "unknown" })),
         };
       }
 
-      return new Response(JSON.stringify({ context_summary: contextSummary }), {
+      return new Response(JSON.stringify({ context_summary: victoryContext }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -393,8 +428,12 @@ Return ONLY valid JSON:
     throw new Error(`Unknown action: ${action}`);
   } catch (error: any) {
     console.error("Context interpreter error:", error);
+    const status = error.message === "Unauthorized" ? 401
+      : error.message?.includes("Rate limited") ? 429
+      : error.message?.includes("Usage limit") ? 402
+      : 400;
     return new Response(JSON.stringify({ error: error.message }), {
-      status: error.message === "Unauthorized" ? 401 : 400,
+      status,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

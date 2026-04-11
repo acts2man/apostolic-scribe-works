@@ -1,8 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING CONFIG ═══════
-const MODEL_SERMON = "gpt-5.2";
+// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL_SERMON = "google/gemini-2.5-pro";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,12 +20,16 @@ function getSupabase(authHeader: string) {
 }
 
 async function callAI(apiKey: string, system: string, user: string, model = MODEL_SERMON): Promise<string> {
-  const res = await fetch("https://api.openai.com/v1/chat/completions", {
+  const res = await fetch(LOVABLE_AI_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
   });
-  if (!res.ok) throw new Error(`AI error ${res.status}`);
+  if (!res.ok) {
+    if (res.status === 429) throw new Error("Rate limited — please try again");
+    if (res.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`AI error ${res.status}`);
+  }
   const data = await res.json();
   let text = data.choices?.[0]?.message?.content || "";
   text = text.trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
@@ -37,7 +42,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
+    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
     const authHeader = req.headers.get("authorization") || "";
     const supabase = getSupabase(authHeader);
     const { data: { user } } = await supabase.auth.getUser();
