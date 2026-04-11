@@ -179,6 +179,12 @@ function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
 THIS PREACHER'S VOICE DNA (${vp.total_uploads_analyzed} sermons, ${vp.total_words_analyzed} words, confidence: ${vp.confidence_stage?.replace(/_/g, " ")})
 ═══════════════════════════════════════════
 
+═══ VOICE PHILOSOPHY (CRITICAL — READ FIRST) ═══
+The speaker's voice is NOT primarily defined by repeated phrases.
+It is primarily defined by structure, revelation flow, tension-building, scripture handling, application weight, and intensity progression.
+Phrase imitation must remain minimal and strategic.
+Match HOW this preacher builds truth, escalates tension, uncovers revelation, and applies scripture — NOT their catchphrases.
+
 CORE: ${ci.primary_preaching_mode || "unknown"} preacher. Architecture: ${ci.dominant_architecture || "unknown"}. Speaks ${ci.audience_relationship || "among"} the audience. Vocabulary: ${ci.vocabulary_level || "mixed"}.
 
 STRUCTURE: Opens with ${sp.opening_patterns?.[0]?.pattern || "scripture"}. Develops ${sp.development_style || "progressively"}. Closes with ${sp.closing_patterns?.[0]?.pattern || "invitation"}.
@@ -193,10 +199,10 @@ CADENCE: Sentences: ${cp.sentence_length || "mixed"}. Waves: ${cp.wave_pattern |
 ${cp.declarative_moments?.length ? `Punchy: ${cp.declarative_moments.slice(0, 3).map((d: string) => `"${d}"`).join(", ")}` : ""}
 ${cp.reflective_moments?.length ? `Reflective: ${cp.reflective_moments.slice(0, 2).map((d: string) => `"${d}"`).join(", ")}` : ""}
 
-VERIFIED PHRASES (weave naturally):
+VERIFIED PHRASES (use sparingly — max 1-2 per entire sermon, only at peak moments):
 ${verifiedPhrases.map((p: any) => `- "${p.phrase}" (${p.occurrences}x)`).join("\n") || "None verified yet"}
 
-EMERGING PHRASES (may use):
+EMERGING PHRASES (use only if naturally fits — do NOT force):
 ${emergingPhrases.map((p: any) => `- "${p.phrase}"`).join("\n") || "None"}
 
 AUDIENCE ADDRESS: ${audiencePatterns.join("; ") || "N/A"}
