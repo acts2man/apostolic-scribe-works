@@ -609,6 +609,70 @@ Return valid JSON with same structure (empty strings for trimmed sections).`;
     console.log("PASS 4 complete.");
   }
 
+  // ═══ PASS 5: Clean Text Assembly ═══
+  console.log("PASS 5: Clean text assembly...");
+  const pass5System = `You are the final output stage of a sermon engine.
+
+Return ONLY the final sermon content as clean, readable text.
+
+DO NOT return:
+- JSON
+- analysis
+- metadata
+- labels
+- explanations
+- code blocks
+- formatting wrappers
+
+Output must be clean, flowing, readable sermon text only.
+
+Use the sermon title as a heading.
+Include scripture reference naturally.
+Flow each section into the next as one continuous message.
+Use line breaks between thoughts, paragraph breaks between sections.
+Do NOT include section labels like "Opening Connection" or "Revelation 1" — just let the content flow.
+
+The result should read like a sermon manuscript ready to preach from — not a structured document.`;
+
+  const pass5User = `Convert this sermon into clean flowing text:\n${JSON.stringify(finalSermon, null, 2)}`;
+  let fullText = "";
+  try {
+    fullText = await callAI(apiKey, pass5System, pass5User, MODEL_LIGHT);
+  } catch (e) {
+    console.error("Pass 5 failed, assembling manually");
+    // Manual fallback assembly
+    const s = finalSermon;
+    const parts = [
+      s.title || "",
+      "",
+      s.scriptureText || "",
+      s.supportingScripture || "",
+      "",
+      s.openingConnection || "",
+      "",
+      s.context || "",
+      "",
+      s.tension || "",
+      "",
+      s.revelation1?.content || "",
+      "",
+      s.revelation2?.content || "",
+      "",
+      s.revelation3?.content || "",
+      "",
+      s.application || "",
+      "",
+      s.propheticBuild || "",
+      "",
+      s.altarCall || "",
+    ];
+    fullText = parts.filter(Boolean).join("\n");
+  }
+  console.log("PASS 5 complete.");
+
+  // Attach fullText to the sermon object
+  finalSermon.fullText = fullText;
+
   // Build voice match metadata
   const voiceMatch = {
     overall_score: authenticityResult.overall_voice_match || 0,
