@@ -5,14 +5,17 @@ type: preference
 ---
 The speaker's voice is NOT primarily defined by repeated phrases.
 
-It is primarily defined by:
-- structure
-- revelation flow
-- tension-building
-- scripture handling
-- application weight
-- intensity progression
+## Voice Matching Weights
+- Structure and progression: **40%**
+- Revelation flow: **25%**
+- Application style: **20%**
+- Tone and cadence: **10%**
+- Phrase library: **5%**
 
-Phrase imitation must remain minimal and strategic (max 1-2 per entire sermon, only at peak moments).
+Do NOT let phrase matching dominate output or evaluation.
+
+A sermon that perfectly matches structure, revelation flow, application style, and tone but uses zero signature phrases should still score 95%.
 
 Match HOW the preacher builds truth, escalates tension, uncovers revelation, and applies scripture — NOT their catchphrases.
+
+Verified phrases: max 1-2 per entire sermon, only at peak moments.
