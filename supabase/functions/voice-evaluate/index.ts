@@ -190,20 +190,31 @@ Return ONLY valid JSON:
 
       const system = `You compare a GENERATED sermon against REAL uploaded sermons from the same preacher. Do not check for content overlap — check for STYLE similarity.
 
+═══ EVALUATION WEIGHTS (MANDATORY) ═══
+- Structure & progression: 30%
+- Revelation development & truth clarity: 25%
+- Application directness & style: 15%
+- Emotional movement / intensity curve: 10%
+- Tone similarity: 10%
+- Spoken cadence: 5%
+- Phrase similarity: 5% MAX (CAPPED — phrase overlap must NEVER dominate the score)
+
+A sermon that matches structure, revelation, and application perfectly but uses zero known phrases should score 95%+.
+Phrase repetition does NOT equal voice match. Structural and revelatory alignment does.
+
 Return ONLY valid JSON:
 {
-  "opening_similarity": <0-100>,
-  "structure_similarity": <0-100>,
-  "development_similarity": <0-100>,
-  "emotional_movement_similarity": <0-100>,
-  "tone_similarity": <0-100>,
-  "cadence_similarity": <0-100>,
-  "altar_similarity": <0-100>,
-  "phrase_similarity": <0-100>,
-  "overall_similarity": <0-100>,
-  "what_matches": ["..."],
+  "structure_similarity": <0-100 — 30% weight>,
+  "revelation_development": <0-100 — 25% weight>,
+  "application_similarity": <0-100 — 15% weight>,
+  "emotional_movement_similarity": <0-100 — 10% weight>,
+  "tone_similarity": <0-100 — 10% weight>,
+  "cadence_similarity": <0-100 — 5% weight>,
+  "phrase_similarity": <0-100 — 5% weight MAX>,
+  "overall_similarity": <weighted average using exact weights above>,
+  "what_matches": ["focus on structure, revelation, application"],
   "what_differs": ["..."],
-  "improvement_suggestions": ["..."]
+  "improvement_suggestions": ["never suggest adding more signature phrases"]
 }`;
 
       const raw = await callAI(apiKey, system,
