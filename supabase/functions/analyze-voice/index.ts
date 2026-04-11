@@ -1,8 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// ═══════ MODEL ROUTING CONFIG ═══════
-const MODEL_SERMON = "gpt-5.2";
-const MODEL_LIGHT = "gpt-5-nano";
+// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL_SERMON = "google/gemini-2.5-pro";
+const MODEL_LIGHT = "google/gemini-2.5-flash-lite";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
