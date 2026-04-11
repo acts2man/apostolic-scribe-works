@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { BarChart3, ChevronDown, Check, AlertTriangle, Loader2, Shield, MessageCircleQuestion } from "lucide-react";
+import { BarChart3, ChevronDown, Check, AlertTriangle, Loader2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -18,19 +18,16 @@ interface ScorecardResult {
   strengths: string[];
   weaknesses: string[];
   confidence_warnings: string[];
-  human_review_answers: Record<string, any>;
 }
 
 const OVERALL_LABELS: Record<string, string> = {
-  structure_match: "Structure",
-  tone_match: "Tone",
-  cadence_match: "Cadence",
-  phrase_authenticity: "Phrases",
-  theology_match: "Theology",
-  application_match: "Application",
-  altar_match: "Altar Call",
+  structure_score: "Structure (30%)",
+  revelation_score: "Revelation (25%)",
+  scripture_score: "Scripture (15%)",
+  application_score: "Application (15%)",
+  intensity_score: "Intensity (10%)",
+  phrase_score: "Phrases (5%)",
   spoken_naturalness: "Spoken Feel",
-  non_native_risk: "Non-Native Risk",
   overall_authenticity: "Overall",
 };
 
@@ -88,7 +85,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
           <div className="text-left">
             <p className="text-sm font-semibold text-foreground">Voice Authenticity Scorecard</p>
             <p className="text-xs text-muted-foreground">
-              {result ? "Detailed section-by-section evaluation" : "Run a deep evaluation of this sermon"}
+              {result ? "Structure · Revelation · Scripture · Application · Intensity" : "Run a deep evaluation of this sermon"}
             </p>
           </div>
         </div>
@@ -110,7 +107,6 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
 
       {expanded && result && (
         <div className="px-5 pb-5 space-y-5 border-t border-border/30 pt-4">
-          {/* Confidence Warnings */}
           {result.confidence_warnings?.length > 0 && (
             <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 space-y-1.5">
               <h4 className="text-xs font-semibold text-amber-500 uppercase tracking-wider">Confidence Warnings</h4>
@@ -122,9 +118,8 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
             </div>
           )}
 
-          {/* Overall Scores Grid */}
           <div>
-            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-3">Overall Scores</h4>
+            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-3">Voice Match Scores</h4>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               {Object.entries(OVERALL_LABELS).map(([key, label]) => (
                 <ScoreBar key={key} value={result.overall?.[key] || 0} label={label} />
@@ -132,27 +127,27 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
             </div>
           </div>
 
-          {/* Section Scores */}
-          <div>
-            <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-3">Section-Level Evaluation</h4>
-            <div className="space-y-2">
-              {Object.entries(result.sections || {}).map(([key, sec]) => (
-                <div key={key} className="bg-muted/20 rounded-lg p-3">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                      <span>{SECTION_ICONS[key] || "📄"}</span> {key.charAt(0).toUpperCase() + key.slice(1)}
-                    </span>
-                    <span className={`text-sm font-bold ${sec.score >= 70 ? "text-green-500" : sec.score >= 50 ? "text-amber-500" : "text-red-400"}`}>
-                      {sec.score}%
-                    </span>
+          {Object.keys(result.sections || {}).length > 0 && (
+            <div>
+              <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-3">Section-Level Evaluation</h4>
+              <div className="space-y-2">
+                {Object.entries(result.sections).map(([key, sec]) => (
+                  <div key={key} className="bg-muted/20 rounded-lg p-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                        <span>{SECTION_ICONS[key] || "📄"}</span> {key.charAt(0).toUpperCase() + key.slice(1)}
+                      </span>
+                      <span className={`text-sm font-bold ${sec.score >= 70 ? "text-green-500" : sec.score >= 50 ? "text-amber-500" : "text-red-400"}`}>
+                        {sec.score}%
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">{sec.notes}</p>
                   </div>
-                  <p className="text-xs text-muted-foreground">{sec.notes}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Strengths & Weaknesses */}
           <div className="grid grid-cols-2 gap-4">
             {result.strengths?.length > 0 && (
               <div>
@@ -168,7 +163,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
             )}
             {result.weaknesses?.length > 0 && (
               <div>
-                <h4 className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-2">Weaknesses</h4>
+                <h4 className="text-xs font-semibold text-amber-500 uppercase tracking-wider mb-2">Areas to Improve</h4>
                 <ul className="space-y-1">
                   {result.weaknesses.map((w, i) => (
                     <li key={i} className="text-xs text-muted-foreground flex items-start gap-1.5">
@@ -180,10 +175,9 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
             )}
           </div>
 
-          {/* Non-native phrases */}
           {result.non_native_phrases?.length > 0 && (
             <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3">
-              <h4 className="text-xs font-semibold text-destructive uppercase tracking-wider mb-2">Non-Native Phrases Detected ({result.non_native_phrases.length})</h4>
+              <h4 className="text-xs font-semibold text-destructive uppercase tracking-wider mb-2">Non-Native Phrases ({result.non_native_phrases.length})</h4>
               <div className="flex flex-wrap gap-1.5">
                 {result.non_native_phrases.map((p, i) => (
                   <span key={i} className="text-xs bg-destructive/10 text-destructive px-2.5 py-1 rounded-full line-through">"{p}"</span>
@@ -192,55 +186,6 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
             </div>
           )}
 
-          {/* Spoken Issues */}
-          {result.spoken_issues?.length > 0 && (
-            <div>
-              <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Lines That Sound Written (Not Spoken)</h4>
-              <ul className="space-y-1">
-                {result.spoken_issues.map((s, i) => (
-                  <li key={i} className="text-xs text-muted-foreground italic">"{s}"</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Human Review Summary */}
-          {result.human_review_answers && (
-            <div>
-              <h4 className="text-xs font-semibold text-accent uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                <MessageCircleQuestion className="h-3.5 w-3.5" /> Review Questions
-              </h4>
-              <div className="grid grid-cols-2 gap-1.5">
-                {[
-                  ["sounds_like_me", "Sounds like me?"],
-                  ["would_say_aloud", "Would say aloud?"],
-                  ["started_too_intense", "Started too intense?"],
-                  ["moved_too_fast", "Moved too fast?"],
-                  ["unfolded_naturally", "Unfolded naturally?"],
-                  ["connected_before_pressed", "Connected first?"],
-                  ["too_polished", "Too polished?"],
-                  ["too_generic", "Too generic?"],
-                  ["altar_preserved_voice", "Altar kept voice?"],
-                ].map(([key, label]) => {
-                  const val = result.human_review_answers[key];
-                  const isGood = key === "started_too_intense" || key === "moved_too_fast" || key === "too_polished" || key === "too_generic" ? !val : val;
-                  return (
-                    <div key={key} className="flex items-center gap-1.5 text-xs">
-                      <span className={isGood ? "text-green-500" : "text-red-400"}>{isGood ? "✓" : "✗"}</span>
-                      <span className="text-muted-foreground">{label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              {result.human_review_answers.least_authentic_section && (
-                <p className="text-xs text-muted-foreground mt-2">
-                  Weakest section: <strong className="text-foreground">{result.human_review_answers.least_authentic_section}</strong>
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Re-evaluate */}
           <div className="pt-2 border-t border-border/30">
             <Button size="sm" variant="outline" onClick={runEvaluation} disabled={loading} className="text-xs gap-1.5">
               {loading ? <Loader2 className="h-3 w-3 animate-spin" /> : <BarChart3 className="h-3 w-3" />}
