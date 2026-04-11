@@ -1010,7 +1010,7 @@ serve(async (req) => {
         });
       } else {
         console.log("Single-pass streaming generation (no voice profile)...");
-        const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "", voiceData?.burdenAnalysis);
+        const { system, user } = buildGenericPrompt(body, voiceData?.kbContext || "", voiceData?.burdenAnalysis, voiceData?.architecture);
         const response = await callAIStream(LOVABLE_API_KEY, system, user, MODEL_SERMON);
 
         if (!response.ok) {
