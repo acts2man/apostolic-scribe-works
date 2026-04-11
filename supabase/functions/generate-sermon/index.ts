@@ -92,6 +92,19 @@ interface SermonArchitecture {
   response_direction: string;
 }
 
+interface SectionRevelation {
+  section_title: string;
+  scripture_focus: string;
+  tension: string;
+  revelation: string;
+  application_direction: string;
+  transition_to_next: string;
+}
+
+interface SectionRevelations {
+  section_revelations: SectionRevelation[];
+}
+
 interface ContextSummary {
   theme_summary: string;
   tone_summary: string;
