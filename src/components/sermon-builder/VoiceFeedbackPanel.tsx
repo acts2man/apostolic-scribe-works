@@ -76,7 +76,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
     setIsSubmitting(true);
     try {
       for (const ft of (selectedTypes.length > 0 ? selectedTypes : ["general"])) {
-        await supabase.functions.invoke("voice-feedback", {
+        const { data, error } = await supabase.functions.invoke("voice-feedback", {
           body: {
             action: "submit",
             sermon_id: sermonId || null,
@@ -87,6 +87,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
             ...scores,
           },
         });
+        if (error) throw new Error(error.message || "Failed to submit feedback");
       }
       toast.success("Feedback recorded — the system will learn from this");
       setSelectedTypes([]);
