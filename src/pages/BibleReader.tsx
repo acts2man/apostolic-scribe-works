@@ -8,7 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BIBLE_BOOKS, TRANSLATIONS, CROSS_REFERENCES, type TranslationId, searchBible, type BibleVerse } from "@/services/bibleApi";
+import { BIBLE_BOOKS, TRANSLATIONS, CROSS_REFERENCES, type TranslationId, searchBible, searchBibleKeyword, type BibleVerse, type BibleSearchResult } from "@/services/bibleApi";
 import { useBibleReader } from "@/hooks/useBibleReader";
 import StudyPanel from "@/components/bible/StudyPanel";
 import { toast } from "sonner";
