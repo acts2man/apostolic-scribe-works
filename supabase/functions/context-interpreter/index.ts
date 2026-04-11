@@ -190,8 +190,8 @@ serve(async (req) => {
     // ACTION: burden-analysis (Pass 0 for sermon generation)
     // ═══════════════════════════════════════════
     if (action === "burden-analysis") {
-      const { topic, scripture, context: sermonContext, audience, tone, goal } = body;
-      const queryText = [topic, scripture, sermonContext].filter(Boolean).join(". ");
+      const { topic, scripture, burden, audience, toneGoal, notes, context: sermonContext } = body;
+      const queryText = [topic, scripture, burden, sermonContext].filter(Boolean).join(". ");
 
       if (!queryText.trim()) {
         return new Response(JSON.stringify({ burden: null, context_summary: null }), {
@@ -201,13 +201,19 @@ serve(async (req) => {
 
       // Run burden analysis and KB semantic search in parallel
       const burdenPromise = callAI(lovableKey, BURDEN_SYSTEM_PROMPT,
-        `Analyze this sermon input:
-Topic: ${topic || "Not specified"}
+        `Topic: ${topic || "Not specified"}
+
 Scripture: ${scripture || "Not specified"}
-Context: ${sermonContext || "None provided"}
+
+Burden: ${burden || "Not specified"}
+
 Audience: ${audience || "General"}
-Tone: ${tone || "Not specified"}
-Goal: ${goal || "Not specified"}
+
+Tone Goal: ${toneGoal || "Not specified"}
+
+Notes: ${notes || "None"}
+
+Interpret the real burden behind this message idea.
 
 Return ONLY valid JSON.`);
 
