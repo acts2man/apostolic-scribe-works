@@ -121,26 +121,18 @@ export function useSermonGeneration() {
     setIsGenerating(true);
     startPhaseSimulation();
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({
+      const { data, error } = await supabase.functions.invoke("generate-sermon", {
+        body: {
           action: "generate",
           ...params,
           useVoice: true,
-        }),
+        },
       });
 
-      if (!resp.ok) {
-        const err = await resp.json();
-        throw new Error(err.error || "Generation failed");
-      }
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
-      const parsed: GeneratedSermon = await resp.json();
+      const parsed = data as GeneratedSermon;
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
@@ -157,22 +149,14 @@ export function useSermonGeneration() {
     setIsGenerating(true);
     startPhaseSimulation();
     try {
-      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-        },
-        body: JSON.stringify({ action: "quick-generate", prompt, useVoice: true }),
+      const { data, error } = await supabase.functions.invoke("generate-sermon", {
+        body: { action: "quick-generate", prompt, useVoice: true },
       });
 
-      if (!resp.ok) {
-        const err = await resp.json();
-        throw new Error(err.error || "Generation failed");
-      }
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
-      const parsed: GeneratedSermon = await resp.json();
+      const parsed = data as GeneratedSermon;
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
