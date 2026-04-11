@@ -235,7 +235,12 @@ Return ONLY valid JSON:
       const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, cadence_profile, phrasebook").maybeSingle();
 
       const system = `You compare two sermon versions to determine which better matches a preacher's voice.
-${vp ? `Preacher tone: ${JSON.stringify(vp.tone_profile)}\nCadence: ${JSON.stringify(vp.cadence_profile)}\nPhrases: ${JSON.stringify((vp.phrasebook as any)?.verified_signatures?.slice(0, 5) || [])}` : ""}
+
+═══ EVALUATION PRIORITY ═══
+Voice match = structure + revelation + application + intensity, NOT phrase repetition.
+Phrase similarity is 5% weight MAX. Structure and revelation flow dominate.
+
+${vp ? `Preacher structure: ${JSON.stringify(vp.structural_profile)}\nTone: ${JSON.stringify(vp.tone_profile)}\nApplication: ${JSON.stringify(vp.application_style)}` : ""}
 
 Return ONLY valid JSON:
 {
@@ -243,11 +248,11 @@ Return ONLY valid JSON:
   "a_score": <0-100>,
   "b_score": <0-100>,
   "comparison": {
-    "tone": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
-    "cadence": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "structure": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "revelation": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "application": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
     "spoken_quality": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
-    "phrase_authenticity": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
-    "pacing": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
+    "intensity_curve": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."},
     "altar": {"a": <0-100>, "b": <0-100>, "winner": "A|B", "reason": "..."}
   },
   "why_preferred": "...",
