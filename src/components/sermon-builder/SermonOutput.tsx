@@ -77,7 +77,7 @@ function sermonToHTML(sermon: GeneratedSermon): string {
 }
 
 export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, sermonMeta, sermonId }: Props) {
-  const [viewMode, setViewMode] = useState<"outline" | "manuscript">("outline");
+  const [viewMode, setViewMode] = useState<"outline" | "manuscript" | "clean">("outline");
   const [localSermon, setLocalSermon] = useState<GeneratedSermon>(sermon);
   const [manuscriptHTML, setManuscriptHTML] = useState(() => sermonToHTML(sermon));
   const [isSaving, setIsSaving] = useState(false);
@@ -218,6 +218,12 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
             <List className="h-3 w-3 inline mr-1" />Outline
           </button>
           <button
+            onClick={() => setViewMode("clean")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === "clean" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Cross className="h-3 w-3 inline mr-1" />Clean Text
+          </button>
+          <button
             onClick={() => setViewMode("manuscript")}
             className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === "manuscript" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
@@ -229,7 +235,40 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       {/* Voice Match Panel */}
       {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
-      {viewMode === "outline" ? (
+      {viewMode === "clean" ? (
+        <div className="glass-card p-8 prose prose-invert max-w-none">
+          <div className="whitespace-pre-wrap text-foreground leading-relaxed text-base font-serif">
+            {localSermon.fullText || (() => {
+              // Fallback: assemble clean text from fields
+              const s = localSermon;
+              const parts = [
+                s.title || "",
+                "",
+                s.scriptureText || "",
+                "",
+                s.openingConnection || "",
+                "",
+                s.context || "",
+                "",
+                s.tension || "",
+                "",
+                s.revelation1?.content || "",
+                "",
+                s.revelation2?.content || "",
+                "",
+                s.revelation3?.content || "",
+                "",
+                s.application || "",
+                "",
+                s.propheticBuild || "",
+                "",
+                s.altarCall || "",
+              ].filter((p, i, arr) => p !== "" || (i > 0 && arr[i-1] !== ""));
+              return parts.join("\n");
+            })()}
+          </div>
+        </div>
+      ) : viewMode === "outline" ? (
         isNewStructure ? <NewOutlineView sermon={localSermon} /> : <LegacyOutlineView sermon={localSermon} />
       ) : (
         <SermonEditor

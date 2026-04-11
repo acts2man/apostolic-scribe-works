@@ -49,6 +49,7 @@ export interface GeneratedSermon {
   altarCall: string;
   apostolicInsight?: ApostolicInsight;
   _voiceMatch?: VoiceMatchData;
+  fullText?: string;
   // Legacy compat
   titles?: string[];
   bigIdea?: string;
