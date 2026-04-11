@@ -916,10 +916,10 @@ Return the FULL rewritten sermon as valid JSON with the same structure.`;
 // SINGLE-PASS (GENERIC / NON-VOICE) GENERATION
 // ═══════════════════════════════════════════
 
-function buildGenericPrompt(params: any, kbContext: string, burdenAnalysis?: BurdenAnalysis | null): { system: string; user: string } {
+function buildGenericPrompt(params: any, kbContext: string, burdenAnalysis?: BurdenAnalysis | null, architecture?: SermonArchitecture | null): { system: string; user: string } {
   const { topic, scripture, context, audience, tone, goal, messageType, primaryBurden, emotionalTone, biblicalMovement, prompt, action } = params;
 
-  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis) : "";
+  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture) : "";
 
   const system = `You are a sermon development assistant. You are a ministry tool — never refer to yourself as "AI."
 
