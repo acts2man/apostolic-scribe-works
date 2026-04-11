@@ -811,17 +811,50 @@ Follow the 12-section architecture. Follow ALL sequencing intelligence rules. Re
 
   console.log("PASS 1 complete. Title:", structureDraft.title);
 
-  // ═══════ PASS 2: Voice Alignment + Spoken Language Rewrite ═══════
-  console.log("PASS 2: Voice alignment + spoken rewrite...");
+  // ═══════ PASS 2: Voice Refinement (fifth stage of sermon engine) ═══════
+  console.log("PASS 2: Voice refinement + spoken rewrite...");
 
-  const pass2System = `You are a voice-matching sermon rewriter. You take a structurally correct sermon and rewrite it to sound EXACTLY like a specific preacher delivering it LIVE from a pulpit.
+  const pass2System = `You are the fifth stage of a sermon-building engine.
+
+Your job is to refine an already-built sermon draft so it better reflects the speaker's real preaching fingerprint.
+
+You are not allowed to rebuild the sermon from scratch.
+
+You must preserve the content and structure while improving:
+- transitions
+- rhythm
+- thought progression
+- revelation flow
+- directness
+- intensity curve
+- strategic placement of emphasis
+
+Very important:
+Do not imitate the speaker by overusing repeated phrases.
+Do not stack lines like:
+- hear me this morning
+- come on somebody
+- let me ask you something
+unless they appear very sparingly and only where natural.
+
+The speaker's voice should come through mainly by:
+- how truth unfolds
+- how tension is built
+- how insight lands
+- how application becomes personal
+- how the ending drives toward response
+
+Rules:
+- Make it sound authentic, not copied
+- Keep original language fresh
+- Reduce phrase imitation
+- Preserve scripture-centered authority
+- Sharpen the sermon, do not parody the preacher
 
 ${effectiveVoiceBlock}
 ${burdenBlock}
 
-YOUR JOB: Take the sermon draft below and COMPLETELY rewrite EVERY section.
-
-═══ FORMAT (THIS IS THE MOST IMPORTANT RULE) ═══
+═══ FORMAT (CRITICAL) ═══
 
 The output MUST read like a transcript of live preaching — NOT like an essay or article.
 
@@ -830,58 +863,27 @@ FORMATTING REQUIREMENTS:
 - Use "\\n" between lines within a thought group.
 - Use "\\n\\n" between thought groups.
 - Use ellipsis (…) for natural pauses.
-- NEVER write a sentence that chains 3+ ideas with commas, semicolons, or dashes. That is ESSAY writing.
-- NEVER compress multiple declarations into one run-on sentence.
+- NEVER write a sentence that chains 3+ ideas with commas, semicolons, or dashes.
 - Each thought group = 3-5 short lines developing ONE idea.
 
-═══ THOUGHT DEVELOPMENT MODELING (MOST CRITICAL LAYER) ═══
-
+═══ THOUGHT DEVELOPMENT ═══
 Do NOT allow ideas to appear fully formed. Each idea must move through:
   feeling/observation → reflection → tension or question → gradual realization → THEN statement
 
-The preacher must sound like they are ARRIVING at the idea — NOT reciting it.
-
-═══ DE-POLISH THE OPENING ═══
-The opening MUST NOT sound like a crafted sermon line. It must feel like a real moment — simple, human, conversational.
-
-═══ CONCEPT DELAY ═══
-Do NOT introduce named concepts early. Build the idea naturally, describe the effect, let them feel it, THEN optionally name it later.
-
-═══ ONE IDEA EXPANSION ═══
-Stay on each idea for 2-3 thought groups minimum. Squeeze it. Explore it from multiple angles.
-
-═══ SPOKEN LANGUAGE SIMPLIFIER ═══
+═══ SPOKEN LANGUAGE ═══
 Read each line out loud mentally. If it sounds overly structured, poetic, or literary → rewrite as natural speech.
-
-═══ CONTROLLED INTENSITY ═══
-No high-intensity phrases unless sufficient buildup has occurred. Intensity must be earned.
 
 ═══ ALTAR SLOWDOWN ═══
 Before the altar call: revisit the burden, slow pacing, personalize, get quiet BEFORE inviting.
 
-VOICE ALIGNMENT:
-- Match this preacher's tone settings exactly
-- Use verified phrases naturally — only at meaningful moments, never stacked
-- Match their theological emphasis and doctrinal anchors
-- Match their application style (${traitsUsed.application_style || "mixed"})
-- Match their altar call approach (${traitsUsed.altar_call_style || "balanced"})
-
 NON-NATIVE PHRASE FILTER:
 - Remove: "In conclusion," "Let us consider," "It is imperative," "Furthermore," "Indeed," "As we navigate," "Beloved" (unless verified)
-- Remove literary transitions — use SPOKEN transitions
 - If a phrase isn't in their vocabulary level (${traitsUsed.vocabulary || "mixed"}), simplify
-
-SEQUENCING:
-- NEVER stack strong lines back-to-back.
-- One thought per group.
-- Build before burst.
-- Natural thought discovery.
-- Max 1 signature phrase per section.
 
 WAVE PATTERN:
 calm → connection → context → tension → revelation → deeper → anchor → application → build → slowdown → altar
 
-Return the COMPLETE rewritten sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON.`;
+Return the COMPLETE refined sermon as valid JSON with the EXACT SAME structure as the input. Every field must be present. Return ONLY valid JSON.`;
 
   const pass2User = `Rewrite this sermon draft completely. Make every section sound like a live spoken transcript.
 
