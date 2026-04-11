@@ -100,7 +100,7 @@ function generateUploadGuidance(
 }
 
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<string> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetch(LOVABLE_AI_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -119,7 +119,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     const t = await response.text();
     console.error("AI error:", response.status, t);
     if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("AI credits exhausted — please check your OpenAI billing");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
     throw new Error("Failed to get AI response");
   }
 
@@ -136,11 +136,11 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
     if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY not configured");
 
     const authHeader = req.headers.get("authorization") || "";
