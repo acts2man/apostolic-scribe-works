@@ -205,7 +205,7 @@ serve(async (req) => {
 
 Scripture: ${scripture || "Not specified"}
 
-Burden: ${burden || "Not specified"}
+Burden: ${burdenInput || "Not specified"}
 
 Audience: ${audience || "General"}
 
