@@ -77,7 +77,7 @@ function sermonToHTML(sermon: GeneratedSermon): string {
 }
 
 export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, sermonMeta, sermonId }: Props) {
-  const [viewMode, setViewMode] = useState<"outline" | "manuscript">("outline");
+  const [viewMode, setViewMode] = useState<"outline" | "manuscript" | "clean">("outline");
   const [localSermon, setLocalSermon] = useState<GeneratedSermon>(sermon);
   const [manuscriptHTML, setManuscriptHTML] = useState(() => sermonToHTML(sermon));
   const [isSaving, setIsSaving] = useState(false);
