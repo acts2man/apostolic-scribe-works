@@ -24,20 +24,18 @@ export default function VictoryHero({
   label,
   onBack,
   cta,
-  brightness = 1.15,
-  scale = 1.05,
+  brightness = 1.08,
+  scale = 1.02,
   warriorHeight = "h-[400px]",
 }: VictoryHeroProps) {
   return (
-    <div className="relative rounded-2xl overflow-hidden bg-[hsl(220,25%,12%)] p-8 md:p-12">
-      {/* Subtle radial glow */}
+    <div className="relative overflow-hidden rounded-2xl bg-charcoal-black p-8 md:p-12">
       <div
         className="absolute inset-0 pointer-events-none"
         style={{ background: "radial-gradient(ellipse at 75% 50%, hsl(var(--accent) / 0.08) 0%, transparent 60%)" }}
       />
 
-      <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-8 items-center min-h-[340px]">
-        {/* Left: Text */}
+      <div className="relative grid min-h-[340px] grid-cols-1 items-center gap-8 lg:grid-cols-2">
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
@@ -45,43 +43,42 @@ export default function VictoryHero({
           className="space-y-5 z-10"
         >
           {onBack && (
-            <Button variant="ghost" size="sm" onClick={onBack} className="text-white/40 -ml-2">
-              <ArrowLeft className="h-4 w-4 mr-1" /> Back
+            <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 text-warm-white/40 hover:text-warm-white">
+              <ArrowLeft className="mr-1 h-4 w-4" /> Back
             </Button>
           )}
 
           {label && (
-            <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-white/40">
+            <div className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-warm-white/40">
               {label}
             </div>
           )}
 
-          <h1 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.1]">
+          <h1 className="font-display text-3xl font-bold leading-[1.1] tracking-tight text-warm-white md:text-4xl lg:text-5xl">
             {title}
           </h1>
 
-          <p className="text-white/60 text-sm max-w-sm leading-relaxed">
+          <p className="max-w-sm text-sm leading-relaxed text-warm-white/65">
             {subtitle}
           </p>
 
           {scripture && (
             <div className="border-l-2 border-accent/30 pl-5 py-1">
-              <blockquote className="font-display text-base md:text-lg text-white/80 italic leading-relaxed">
+              <blockquote className="font-display text-base italic leading-relaxed text-warm-white/85 md:text-lg">
                 "{scripture.text}"
               </blockquote>
-              <p className="text-xs text-white/40 mt-2 font-medium">— {scripture.ref}</p>
+              <p className="mt-2 text-xs font-medium text-warm-white/45">— {scripture.ref}</p>
             </div>
           )}
 
           {cta}
         </motion.div>
 
-        {/* Right: Warrior */}
-        <div className="hidden lg:flex items-center justify-center">
+        <div className="hidden items-center justify-center lg:flex">
           <WarriorVisual
             state={warriorState}
             height={warriorHeight}
-            opacity={0.9}
+            opacity={0.82}
             brightness={brightness}
             scale={scale}
           />
