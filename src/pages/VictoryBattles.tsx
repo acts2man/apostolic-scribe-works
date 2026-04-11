@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, CheckCircle2 } from "lucide-react";
+import { Plus, CheckCircle2, Swords } from "lucide-react";
 import { useVictoryBattles, BATTLE_CATEGORIES } from "@/hooks/useVictoryAssistant";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
@@ -23,10 +23,7 @@ export default function VictoryBattles() {
   const handleAdd = async () => {
     if (!newCategory) return;
     await addBattle.mutateAsync({ category: newCategory, intensity: newIntensity[0], notes: newNotes || undefined });
-    setNewCategory("");
-    setNewIntensity([5]);
-    setNewNotes("");
-    setDialogOpen(false);
+    setNewCategory(""); setNewIntensity([5]); setNewNotes(""); setDialogOpen(false);
   };
 
   const handleResolve = async (id: string) => {
@@ -35,7 +32,6 @@ export default function VictoryBattles() {
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-12">
-      {/* ─── HERO ─── */}
       <div className="pt-4">
         <VictoryHero
           title="Current Battles"
@@ -48,38 +44,38 @@ export default function VictoryBattles() {
           cta={
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
-                <Button variant="accent" size="sm" className="gap-1.5"><Plus className="h-4 w-4" /> Track Battle</Button>
+                <Button className="bg-charcoal-black text-warm-white border border-accent/20 hover:bg-accent/10 gap-1.5 shadow-[0_4px_16px_hsl(var(--gold)/0.15)]">
+                  <Plus className="h-4 w-4" /> Track Battle
+                </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="bg-charcoal-black border-accent/20 text-warm-white">
                 <DialogHeader>
-                  <DialogTitle>Track a New Battle</DialogTitle>
+                  <DialogTitle className="text-warm-white">Track a New Battle</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-5">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60">Category</label>
+                    <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-accent/60">Category</label>
                     <div className="flex flex-wrap gap-2">
                       {BATTLE_CATEGORIES.map((cat) => (
-                        <button
-                          key={cat}
-                          onClick={() => setNewCategory(cat)}
+                        <button key={cat} onClick={() => setNewCategory(cat)}
                           className={cn(
-                            "px-3 py-1.5 rounded-full text-xs border transition-all duration-200",
+                            "px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all duration-200",
                             newCategory === cat
-                              ? "bg-accent/10 border-accent/40 text-accent"
-                              : "border-border/40 text-muted-foreground hover:border-accent/25"
+                              ? "bg-accent/15 border-accent/40 text-accent"
+                              : "border-warm-white/10 text-warm-white/40 hover:border-accent/25"
                           )}
-                        >
-                          {cat}
-                        </button>
+                        >{cat}</button>
                       ))}
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/60">Intensity: {newIntensity[0]}/10</label>
+                    <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-accent/60">Intensity: {newIntensity[0]}/10</label>
                     <Slider value={newIntensity} onValueChange={setNewIntensity} min={1} max={10} step={1} />
                   </div>
-                  <Textarea placeholder="Notes (optional)" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} rows={2} />
-                  <Button onClick={handleAdd} disabled={!newCategory || addBattle.isPending} variant="accent" className="w-full">
+                  <Textarea placeholder="Notes (optional)" value={newNotes} onChange={(e) => setNewNotes(e.target.value)} rows={2}
+                    className="bg-charcoal-black/60 border-accent/15 text-warm-white placeholder:text-warm-white/25" />
+                  <Button onClick={handleAdd} disabled={!newCategory || addBattle.isPending}
+                    className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                     {addBattle.isPending ? "Saving…" : "Track This Battle"}
                   </Button>
                 </div>
@@ -89,54 +85,90 @@ export default function VictoryBattles() {
         />
       </div>
 
-      {/* ─── TABS CONTENT ─── */}
       <Tabs defaultValue="active" className="space-y-6">
-        <TabsList className="mx-auto flex w-fit">
-          <TabsTrigger value="active">Active ({activeBattles.length})</TabsTrigger>
-          <TabsTrigger value="resolved">Resolved ({resolvedBattles.length})</TabsTrigger>
+        <TabsList className="mx-auto flex w-fit bg-charcoal-black/80 border border-accent/15">
+          <TabsTrigger value="active" className="data-[state=active]:bg-accent/15 data-[state=active]:text-accent">Active ({activeBattles.length})</TabsTrigger>
+          <TabsTrigger value="resolved" className="data-[state=active]:bg-accent/15 data-[state=active]:text-accent">Resolved ({resolvedBattles.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="active" className="space-y-3">
           {activeBattles.length === 0 ? (
-            <div className="surface-sunken p-12 text-center rounded-2xl">
-              <p className="text-sm text-muted-foreground/60">No active battles tracked. Click "Track Battle" to begin.</p>
+            <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/15 p-12 text-center"
+              style={{ boxShadow: "0 16px 40px -20px hsl(var(--gold) / 0.12)" }}>
+              <Swords className="h-10 w-10 text-accent/20 mx-auto mb-3" />
+              <p className="text-sm text-warm-white/40">No active battles tracked. Click "Track Battle" to begin.</p>
             </div>
           ) : (
-            activeBattles.map((b: any) => (
-              <div key={b.id} className="flex items-center justify-between p-5 rounded-2xl border border-border/30 bg-card/50">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-medium text-sm text-foreground">{b.category}</span>
-                    <span className="text-[10px] text-destructive/70 bg-destructive/10 px-2 py-0.5 rounded-full">{b.intensity}/10</span>
+            activeBattles.map((b: any, i: number) => {
+              const isGold = i % 2 !== 0;
+              return (
+                <div key={b.id}
+                  className={cn(
+                    "relative overflow-hidden rounded-[1.75rem] border p-5 transition-all duration-300 hover:-translate-y-0.5",
+                    isGold ? "luxury-gradient border-charcoal-black/85 text-charcoal-black" : "bg-charcoal-black border-accent/20 text-warm-white"
+                  )}
+                  style={{
+                    boxShadow: isGold
+                      ? "0 16px 40px -20px hsl(var(--charcoal-black) / 0.3), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
+                      : "0 16px 40px -20px hsl(var(--gold) / 0.2), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
+                  }}
+                >
+                  <div className="pointer-events-none absolute inset-0" style={{ background: isGold ? "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)" : "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
+                  <div className="relative flex items-center justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2.5">
+                        <Swords className={cn("h-4 w-4", isGold ? "text-charcoal-black/40" : "text-destructive/60")} />
+                        <span className="font-medium text-sm">{b.category}</span>
+                        <span className={cn("text-[10px] px-2 py-0.5 rounded-full", isGold ? "bg-charcoal-black/10 text-charcoal-black/60" : "bg-destructive/10 text-destructive/70")}>{b.intensity}/10</span>
+                      </div>
+                      {b.notes && <p className={cn("text-xs", isGold ? "text-charcoal-black/50" : "text-warm-white/40")}>{b.notes}</p>}
+                      <p className={cn("text-[10px]", isGold ? "text-charcoal-black/35" : "text-warm-white/25")}>Since {format(new Date(b.started_at), "MMM d, yyyy")}</p>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={() => handleResolve(b.id)}
+                      className={cn("gap-1.5", isGold ? "border-charcoal-black/20 text-charcoal-black hover:bg-charcoal-black/5" : "border-accent/20 text-accent hover:bg-accent/10")}>
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Resolved
+                    </Button>
                   </div>
-                  {b.notes && <p className="text-xs text-muted-foreground/60">{b.notes}</p>}
-                  <p className="text-[10px] text-muted-foreground/40">Since {format(new Date(b.started_at), "MMM d, yyyy")}</p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => handleResolve(b.id)} className="gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Resolved
-                </Button>
-              </div>
-            ))
+              );
+            })
           )}
         </TabsContent>
 
         <TabsContent value="resolved" className="space-y-3">
           {resolvedBattles.length === 0 ? (
-            <div className="surface-sunken p-12 text-center rounded-2xl">
-              <p className="text-sm text-muted-foreground/60">No resolved battles yet. Keep pressing forward.</p>
+            <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/15 p-12 text-center"
+              style={{ boxShadow: "0 16px 40px -20px hsl(var(--gold) / 0.12)" }}>
+              <p className="text-sm text-warm-white/40">No resolved battles yet. Keep pressing forward.</p>
             </div>
           ) : (
-            resolvedBattles.map((b: any) => (
-              <div key={b.id} className="flex items-center justify-between p-5 rounded-2xl border border-accent/15 bg-accent/5">
-                <div className="space-y-1">
-                  <span className="font-medium text-sm text-foreground">{b.category}</span>
-                  <p className="text-[10px] text-muted-foreground/50">
-                    {format(new Date(b.started_at), "MMM d")} → {b.resolved_at ? format(new Date(b.resolved_at), "MMM d, yyyy") : ""}
-                  </p>
+            resolvedBattles.map((b: any, i: number) => {
+              const isGold = i % 2 === 0;
+              return (
+                <div key={b.id}
+                  className={cn(
+                    "relative overflow-hidden rounded-[1.75rem] border p-5",
+                    isGold ? "luxury-gradient border-charcoal-black/85 text-charcoal-black" : "bg-charcoal-black border-accent/20 text-warm-white"
+                  )}
+                  style={{
+                    boxShadow: isGold
+                      ? "0 16px 40px -20px hsl(var(--charcoal-black) / 0.3), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
+                      : "0 16px 40px -20px hsl(var(--gold) / 0.2), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
+                  }}
+                >
+                  <div className="pointer-events-none absolute inset-0" style={{ background: isGold ? "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)" : "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
+                  <div className="relative flex items-center justify-between">
+                    <div className="space-y-1">
+                      <span className="font-medium text-sm">{b.category}</span>
+                      <p className={cn("text-[10px]", isGold ? "text-charcoal-black/40" : "text-warm-white/30")}>
+                        {format(new Date(b.started_at), "MMM d")} → {b.resolved_at ? format(new Date(b.resolved_at), "MMM d, yyyy") : ""}
+                      </p>
+                    </div>
+                    <span className="text-[10px] px-2.5 py-1 rounded-full bg-accent/15 border border-accent/25 text-accent font-medium">Victory</span>
+                  </div>
                 </div>
-                <Badge variant="accent" className="text-[10px]">Victory</Badge>
-              </div>
-            ))
+              );
+            })
           )}
         </TabsContent>
       </Tabs>
