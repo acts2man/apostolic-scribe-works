@@ -980,6 +980,41 @@ Return the FULL rewritten sermon as valid JSON with the same structure.`;
     console.log("PASS 3b complete.");
   }
 
+  // ═══════ PASS 4: Final Formatting Stage ═══════
+  const deliveryMode = params.deliveryMode || "preachable_draft";
+  if (deliveryMode !== "preachable_draft") {
+    console.log(`PASS 4: Formatting for delivery mode: ${deliveryMode}...`);
+    const pass4System = `You are the final formatting stage of a sermon-building engine.
+
+Your job is to package the finished message into the user-selected delivery mode.
+
+Available modes:
+- outline
+- preachable_draft
+- teaching_manuscript
+- altar_call_only
+- closing_only
+
+Rules:
+- Do not invent new content unless the selected mode requires trimming or reformatting
+- Preserve the core burden and structure
+- Keep the output polished and clean
+
+The selected mode is: ${deliveryMode}
+
+${deliveryMode === "outline" ? "Convert the sermon into a clean outline with main points, sub-points, and scripture references. No full paragraphs — bullet-style structure." : ""}
+${deliveryMode === "teaching_manuscript" ? "Reformat as a teaching manuscript — fuller paragraphs, academic transitions, footnote-style scripture references. More detailed exposition." : ""}
+${deliveryMode === "altar_call_only" ? "Extract ONLY the altar call / closing invitation section. Include the anchor statement and prophetic build leading into it. Trim everything else." : ""}
+${deliveryMode === "closing_only" ? "Extract ONLY the closing sections: application, prophetic build, and altar call. Trim the opening, context, and revelation sections." : ""}
+
+Return ONLY valid JSON with the same structure as the input sermon. Every field must be present (use empty strings for trimmed sections).`;
+
+    const pass4User = `Format this sermon for "${deliveryMode}" delivery mode:\n${JSON.stringify(finalSermon, null, 2)}`;
+    const pass4Raw = await callAI(apiKey, pass4System, pass4User, MODEL_LIGHT);
+    try { finalSermon = JSON.parse(pass4Raw); } catch { /* keep current finalSermon */ }
+    console.log("PASS 4 complete.");
+  }
+
   // Build voice match metadata
   const voiceMatch = {
     overall_score: authenticityResult.overall_voice_match || 0,
@@ -992,11 +1027,12 @@ Return the FULL rewritten sermon as valid JSON with the same structure.`;
     non_native_found: authenticityResult.non_native_phrases_found || [],
     traits_applied: authenticityResult.traits_successfully_applied || [],
     traits_missing: authenticityResult.traits_missing || [],
-    passes_run: shouldRewrite ? 5 : 4, // +1 for Pass 0 burden analysis
+    passes_run: shouldRewrite ? 6 : 5, // includes Pass 0 burden + Pass 0b architect + Pass 0c revelations
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
     theological_burdens_used: traitsUsed.theological_burdens || [],
+    delivery_mode: deliveryMode,
   };
 
   return { sermon: finalSermon, voiceMatch };
