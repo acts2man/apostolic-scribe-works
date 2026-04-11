@@ -351,6 +351,22 @@ Each thought group = 3-5 short lines developing ONE idea.
 12. CONTROLLED INTENSITY — intensity must be earned
 13. ALTAR SLOWDOWN — decelerate before the altar call
 
+═══ GLOBAL PREACHING RULE (OPENING STYLE) ═══
+Do NOT begin messages with:
+- personal stories
+- generic illustrations (e.g., nature programs, animals, vague life scenarios)
+- soft narrative introductions
+- filler analogies or storytelling buildup
+
+Default opening style MUST be:
+- doctrinal
+- revelatory
+- tension-based
+- scripture-connected
+
+The preacher opens with clarity and weight, not story-driven buildup.
+If an analogy is used, it must be rare, highly relevant, and must NOT dominate the opening.
+
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;
 
 function buildBurdenBlock(burden: BurdenAnalysis, architecture?: SermonArchitecture | null, revelations?: { section_revelations: SectionRevelation[] } | null): string {
@@ -416,6 +432,7 @@ You must:
 - explain scripture before applying it
 - move in waves of intensity
 - keep the draft fresh and original
+- open with doctrinal clarity, revelation, or tension — NOT with stories, analogies, or illustrative buildup
 
 The speaker's voice is defined by HOW truth is built, tension escalated, revelation uncovered, and scripture applied — NOT by repeated phrases.
 
