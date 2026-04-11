@@ -94,8 +94,24 @@ export default function BibleReader() {
     if (!searchQuery.trim()) return;
     setIsSearching(true);
     try {
-      const data = await searchBible(searchQuery, translation);
-      setSearchResults(data.verses || []);
+      // Check if query looks like a Bible reference (e.g. "John 3:16", "Acts 2", "1 Cor 13:4-7")
+      const refPattern = /^(\d?\s?[a-zA-Z]+(?:\s[a-zA-Z]+)?)\s+\d+/i;
+      if (refPattern.test(searchQuery.trim())) {
+        const data = await searchBible(searchQuery, translation);
+        setSearchResults(data.verses || []);
+      } else {
+        // Keyword search — search current chapter verses
+        const keyword = searchQuery.trim().toLowerCase();
+        const matched = verses.filter(v =>
+          v.text.toLowerCase().includes(keyword)
+        );
+        if (matched.length > 0) {
+          setSearchResults(matched);
+        } else {
+          toast.info("No matches in this chapter. Try a verse reference like 'John 3:16'");
+          setSearchResults([]);
+        }
+      }
     } catch {
       toast.error("Search failed. Try a reference like 'John 3:16'");
       setSearchResults([]);
