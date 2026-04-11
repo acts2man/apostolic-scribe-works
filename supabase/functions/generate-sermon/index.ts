@@ -417,7 +417,7 @@ CRITICAL RULE: These insights guide DIRECTION and TONE only. Never inject raw ph
   const kbContext = interpretedBlock || buildKBContext(kbEntries, topic, scripture);
 
   if (!vp || vp.overall_confidence < 10) {
-    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary, burdenAnalysis, architecture };
+    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, contextSummary, burdenAnalysis, architecture, sectionRevelations };
   }
 
   const { block, traitsUsed } = buildVoiceBlock(vp);
@@ -462,7 +462,7 @@ LEARNED FROM FEEDBACK (${prefs.length} patterns)
 
   const fullVoiceBlock = block + prefsBlock + adjustBlock;
 
-  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary, burdenAnalysis, architecture };
+  return { profile: vp, kbEntries, kbContext, voiceBlock: fullVoiceBlock, traitsUsed, contextSummary, burdenAnalysis, architecture, sectionRevelations };
 }
 
 // ═══════════════════════════════════════════
