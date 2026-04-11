@@ -743,10 +743,26 @@ Return the FULL rewritten sermon as valid JSON.`;
 
 Your job is to ensure the sermon output fully aligns with the speaker's authentic preaching voice and does not drift into generic or artificial patterns.
 
+═══ OPENING VALIDATION (MANDATORY — NO EXCEPTIONS) ═══
+Read the "openingConnection" field carefully. If it contains ANY of the following, it MUST be rejected and rewritten:
+- storytelling (personal stories, anecdotes, "imagine this," "picture this")
+- analogies (comparisons to nature, objects, everyday life as the lead)
+- illustrations (scenarios, hypotheticals, "what if" setups)
+- narrative buildup (slow scene-setting, character introductions, story arcs)
+- soft/warm introductions without doctrinal weight
+- generic life observations used as entry points
+
+The opening MUST do ONE of these — no exceptions:
+1. Establish doctrinal clarity — declare a truth, expose a misunderstanding, confront a false assumption
+2. Establish tension — name a spiritual problem, expose a gap between what people believe and how they live
+3. Define a spiritual problem — identify what's broken, what's missing, what the listener is avoiding
+
+If the opening violates this rule, REWRITE it completely. Do not soften or adjust — replace it with a doctrinally grounded, tension-establishing, or problem-defining opening.
+
+═══ GENERAL VALIDATION ═══
 CHECK FOR THESE PROBLEMS:
-- generic storytelling or illustrative openings
 - soft or slow openings without clear tension
-- overuse of analogies
+- overuse of analogies anywhere in the message
 - lack of direct confrontation or application
 - lack of doctrinal clarity early
 - overly polished or "written" tone instead of preached tone
@@ -766,7 +782,8 @@ IMPORTANT RULE:
 
 ${voiceBlock}
 
-If the message is weak or generic, rewrite ONLY the necessary sections to bring it into alignment.
+If the opening violates the opening rule, rewrite it entirely.
+For all other sections, rewrite ONLY the necessary parts to bring them into alignment.
 Keep all sections that already work.
 
 Return the COMPLETE sermon as valid JSON with same structure. Every field present.`;
