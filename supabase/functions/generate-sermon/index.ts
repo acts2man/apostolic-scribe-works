@@ -210,6 +210,105 @@ PREACHER'S OWN SERMONS (reference for voice patterns, NOT for phrase copying)
   return block;
 }
 
+// ═══════════════════════════════════════════
+// BURDEN / ARCHITECT / REVELATIONS — Direct inline (no context-interpreter)
+// ═══════════════════════════════════════════
+
+const BURDEN_SYSTEM_PROMPT = `You are the first stage of a sermon-building engine.
+
+Your job is not to preach or write a sermon yet.
+
+Your job is to understand the real spiritual burden behind the user's input.
+
+You must identify:
+- what issue or tension needs to be addressed
+- what the listener is likely feeling or facing
+- what truth must be revealed
+- what kind of message this should become
+
+Rules:
+- Be scripture-first
+- Be clear and structured
+- Do not use preaching language
+- Do not imitate the user's phrases
+- Do not draft sermon paragraphs
+- Think like a preacher preparing, not preaching
+
+Return only valid JSON.
+
+Output schema:
+{
+  "burden_statement": "",
+  "problem_to_address": "",
+  "audience_need": "",
+  "key_truth_to_reveal": "",
+  "suggested_direction": "",
+  "tone_of_message": "",
+  "possible_outcome_for_listener": ""
+}`;
+
+const ARCHITECT_SYSTEM_PROMPT = `You are the second stage of a sermon-building engine.
+
+Your job is to build sermon architecture before any sermon drafting begins.
+
+You must create:
+- strong title options
+- a clear thesis
+- the opening direction
+- the movement of the sermon
+- where the message should climax
+- what kind of response it should call for
+
+Rules:
+- Do not write the full sermon
+- Do not use filler preaching phrases
+- Do not imitate catchphrases
+- Build a message that progresses logically and spiritually
+- The structure must move from tension to revelation to application to response
+- Keep it preachable, not academic
+
+Return only valid JSON.
+
+Output schema:
+{
+  "title_options": ["", "", ""],
+  "thesis": "",
+  "opening_direction": "",
+  "movements": [{"movement_number": 1, "title": "", "purpose": ""}],
+  "climax_point": "",
+  "response_direction": ""
+}`;
+
+const REVELATIONS_SYSTEM_PROMPT = `You are the third stage of a sermon-building engine.
+
+Your job is to produce the key revelations for each sermon movement before any sermon wording begins.
+
+For each movement, identify:
+- what scripture is showing
+- what tension exists in that section
+- what revelation resolves or exposes that tension
+- how that truth connects to the listener
+- how the point should move the message forward
+
+Rules:
+- Do not write sermon paragraphs
+- Do not preach yet
+- Do not use repeated signature phrases
+- Focus on insight, not performance
+- Keep each section spiritually weighty and clear
+- Make the progression feel intentional
+
+Return only valid JSON.
+
+Output schema:
+{
+  "section_revelations": [
+    {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": ""}
+  ]
+}`;
+
+const MODEL_BURDEN = "google/gemini-3-flash-preview";
+
 async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
   const [kbResult, vpResult, prefsResult] = await Promise.all([
@@ -222,57 +321,85 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
   const vp = vpResult.data;
   const prefs = prefsResult.data || [];
 
-  // ═══ PASS 0: Burden Analysis ═══
+  // ═══ PASS 0: Burden Analysis (direct — no context-interpreter) ═══
   let burdenAnalysis: BurdenAnalysis | null = null;
   if (topic || scripture) {
     try {
-      console.log("PASS 0: Running Burden Interpreter...");
-      const ciResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
-        method: "POST",
-        headers: { Authorization: authHeader, "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-        body: JSON.stringify({ action: "burden-analysis", topic, scripture, burden: goal || "", audience, toneGoal: tone || "", notes: "" }),
-      });
-      if (ciResponse.ok) {
-        const ciData = await ciResponse.json();
-        burdenAnalysis = ciData.burden || null;
-        if (burdenAnalysis) console.log("PASS 0 complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
-      }
-    } catch (e) { console.error("Burden interpreter error:", e); }
+      console.log("PASS 0: Running Burden Interpreter (direct)...");
+      const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
+        `Topic: ${topic || "Not specified"}
+Scripture: ${scripture || "Not specified"}
+Burden: ${goal || "Not specified"}
+Audience: ${audience || "General"}
+Tone Goal: ${tone || "Not specified"}
+
+Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
+      try { burdenAnalysis = JSON.parse(burdenRaw); } catch { console.error("Burden parse failed"); }
+      if (burdenAnalysis) console.log("PASS 0 complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
+    } catch (e) { console.error("Burden analysis error:", e); }
   }
 
-  // ═══ PASS 0b: Sermon Architect ═══
+  // ═══ PASS 0b: Sermon Architect (direct) ═══
   let architecture: SermonArchitecture | null = null;
   if (burdenAnalysis) {
     try {
-      console.log("PASS 0b: Running Sermon Architect...");
-      const archResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
-        method: "POST",
-        headers: { Authorization: authHeader, "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-        body: JSON.stringify({ action: "sermon-architect", topic, scripture, burden: burdenAnalysis, audience, toneGoal: tone || "" }),
-      });
-      if (archResponse.ok) {
-        const archData = await archResponse.json();
-        architecture = archData.architecture || null;
-        if (architecture) console.log("PASS 0b complete — Thesis:", architecture.thesis?.slice(0, 80));
-      }
+      console.log("PASS 0b: Running Sermon Architect (direct)...");
+      const archRaw = await callAI(LOVABLE_API_KEY, ARCHITECT_SYSTEM_PROMPT,
+        `Based on the burden analysis below, build the sermon architecture.
+
+BURDEN ANALYSIS:
+- Burden Statement: ${burdenAnalysis.burden_statement}
+- Problem to Address: ${burdenAnalysis.problem_to_address}
+- Audience Need: ${burdenAnalysis.audience_need}
+- Key Truth to Reveal: ${burdenAnalysis.key_truth_to_reveal}
+- Suggested Direction: ${burdenAnalysis.suggested_direction}
+- Tone: ${burdenAnalysis.tone_of_message}
+- Desired Outcome: ${burdenAnalysis.possible_outcome_for_listener}
+
+INPUT CONTEXT:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+- Audience: ${audience || "General"}
+- Tone Goal: ${tone || "Not specified"}
+
+Build the architecture now. Return ONLY valid JSON.`, MODEL_BURDEN);
+      try { architecture = JSON.parse(archRaw); } catch { console.error("Architecture parse failed"); }
+      if (architecture) console.log("PASS 0b complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Sermon architect error:", e); }
   }
 
-  // ═══ PASS 0c: Section Revelations ═══
+  // ═══ PASS 0c: Section Revelations (direct) ═══
   let sectionRevelations: { section_revelations: SectionRevelation[] } | null = null;
   if (burdenAnalysis && architecture) {
     try {
-      console.log("PASS 0c: Running Section Revelations...");
-      const revResponse = await fetch(`${SUPABASE_URL}/functions/v1/context-interpreter`, {
-        method: "POST",
-        headers: { Authorization: authHeader, "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
-        body: JSON.stringify({ action: "section-revelations", topic, scripture, burden: burdenAnalysis, architecture }),
-      });
-      if (revResponse.ok) {
-        const revData = await revResponse.json();
-        sectionRevelations = revData.revelations || null;
-        if (sectionRevelations) console.log("PASS 0c complete —", sectionRevelations.section_revelations?.length || 0, "sections");
-      }
+      console.log("PASS 0c: Running Section Revelations (direct)...");
+      const revRaw = await callAI(LOVABLE_API_KEY, REVELATIONS_SYSTEM_PROMPT,
+        `Based on the burden analysis and sermon architecture below, produce the key revelations for each movement.
+
+BURDEN ANALYSIS:
+- Burden Statement: ${burdenAnalysis.burden_statement}
+- Problem to Address: ${burdenAnalysis.problem_to_address}
+- Audience Need: ${burdenAnalysis.audience_need}
+- Key Truth to Reveal: ${burdenAnalysis.key_truth_to_reveal}
+- Suggested Direction: ${burdenAnalysis.suggested_direction}
+- Tone: ${burdenAnalysis.tone_of_message}
+- Desired Outcome: ${burdenAnalysis.possible_outcome_for_listener}
+
+SERMON ARCHITECTURE:
+- Thesis: ${architecture.thesis}
+- Opening Direction: ${architecture.opening_direction}
+- Movements:
+${architecture.movements?.map(m => `  ${m.movement_number}. ${m.title} — ${m.purpose}`).join("\n") || "None"}
+- Climax Point: ${architecture.climax_point}
+- Response Direction: ${architecture.response_direction}
+
+INPUT CONTEXT:
+- Topic: ${topic || "Not specified"}
+- Scripture: ${scripture || "Not specified"}
+
+Produce the section revelations now. Return ONLY valid JSON.`, MODEL_BURDEN);
+      try { sectionRevelations = JSON.parse(revRaw); } catch { console.error("Revelations parse failed"); }
+      if (sectionRevelations) console.log("PASS 0c complete —", sectionRevelations.section_revelations?.length || 0, "sections");
     } catch (e) { console.error("Section revelations error:", e); }
   }
 
