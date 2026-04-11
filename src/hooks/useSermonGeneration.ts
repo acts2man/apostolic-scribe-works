@@ -133,7 +133,7 @@ export function useSermonGeneration() {
     voiceProfile?: any;
   }) => {
     setIsGenerating(true);
-    setGenerationPhase("Studying scripture and building structure…");
+    setGenerationPhase("Interpreting burden…");
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
       const resp = await fetch(url, {
@@ -159,7 +159,7 @@ export function useSermonGeneration() {
 
       if (contentType.includes("application/json")) {
         // Multi-pass voice-true generation — direct JSON response
-        setGenerationPhase("Aligning to your voice and refining…");
+        setGenerationPhase("Refining in your voice…");
         parsed = await resp.json();
       } else {
         // Single-pass streaming
@@ -180,7 +180,7 @@ export function useSermonGeneration() {
 
   const quickGenerate = useCallback(async (prompt: string) => {
     setIsGenerating(true);
-    setGenerationPhase("Generating your message…");
+    setGenerationPhase("Interpreting burden…");
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-sermon`;
       const resp = await fetch(url, {
@@ -201,7 +201,7 @@ export function useSermonGeneration() {
       let parsed: GeneratedSermon;
 
       if (contentType.includes("application/json")) {
-        setGenerationPhase("Aligning to your voice…");
+        setGenerationPhase("Refining in your voice…");
         parsed = await resp.json();
       } else {
         const text = await streamToText(resp);
