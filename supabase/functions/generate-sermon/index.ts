@@ -130,6 +130,7 @@ interface VoiceData {
   contextSummary?: ContextSummary | null;
   burdenAnalysis?: BurdenAnalysis | null;
   architecture?: SermonArchitecture | null;
+  sectionRevelations?: SectionRevelations | null;
 }
 
 function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
