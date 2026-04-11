@@ -190,8 +190,8 @@ serve(async (req) => {
     // ACTION: burden-analysis (Pass 0 for sermon generation)
     // ═══════════════════════════════════════════
     if (action === "burden-analysis") {
-      const { topic, scripture, burden, audience, toneGoal, notes, context: sermonContext } = body;
-      const queryText = [topic, scripture, burden, sermonContext].filter(Boolean).join(". ");
+      const { topic, scripture, burden: burdenInput, audience, toneGoal, notes, context: sermonContext } = body;
+      const queryText = [topic, scripture, burdenInput, sermonContext].filter(Boolean).join(". ");
 
       if (!queryText.trim()) {
         return new Response(JSON.stringify({ burden: null, context_summary: null }), {
