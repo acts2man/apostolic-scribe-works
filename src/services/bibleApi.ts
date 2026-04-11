@@ -62,6 +62,35 @@ export async function searchBible(
   return response.json();
 }
 
+// Book number mapping for Bolls.life API (1-indexed, OT then NT)
+const BOOK_NUM_TO_NAME: Record<number, string> = {};
+BIBLE_BOOKS.forEach((b, i) => { BOOK_NUM_TO_NAME[i + 1] = b.name; });
+
+export interface BibleSearchResult {
+  book_name: string;
+  chapter: number;
+  verse: number;
+  text: string;
+}
+
+export async function searchBibleKeyword(
+  keyword: string,
+  translation: TranslationId = "kjv"
+): Promise<BibleSearchResult[]> {
+  const tid = translation.toUpperCase();
+  const url = `https://bolls.life/search/${tid}/${encodeURIComponent(keyword)}/`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Keyword search failed");
+  const data: { book: number; chapter: number; verse: number; text: string }[] = await response.json();
+  return data.slice(0, 30).map(r => ({
+    book_name: BOOK_NUM_TO_NAME[r.book] || `Book ${r.book}`,
+    chapter: r.chapter,
+    verse: r.verse,
+    // Strip Strong's numbers markup <S>...</S> and <mark>...</mark> and <sup>...</sup>
+    text: r.text.replace(/<\/?(?:S|mark|sup)>/gi, "").replace(/<(?:S|sup)[^>]*>[^<]*<\/(?:S|sup)>/gi, ""),
+  }));
+}
+
 // Complete Bible book list with chapter counts
 export interface BibleBook {
   name: string;
