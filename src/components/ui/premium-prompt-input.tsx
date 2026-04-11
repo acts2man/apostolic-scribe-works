@@ -327,6 +327,7 @@ export default function PremiumPromptInput({
         open={showSaveDialog}
         onSave={handleSaveToKnowledgeBase}
         onCancel={handleCancelSave}
+        targetLabel={saveTarget === "victory" ? "My Life Context" : "Knowledge Base"}
       />
     </div>
   );
