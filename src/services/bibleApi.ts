@@ -88,7 +88,7 @@ export async function searchBibleKeyword(
   if (!response.ok) throw new Error("Keyword search failed");
   const data: { book: number; chapter: number; verse: number; text: string }[] = await response.json();
   return data.slice(0, 30).map(r => ({
-    book_name: BOOK_NUM_TO_NAME[r.book] || `Book ${r.book}`,
+    book_name: getBookNumToName()[r.book] || `Book ${r.book}`,
     chapter: r.chapter,
     verse: r.verse,
     // Strip Strong's numbers markup <S>...</S> and <mark>...</mark> and <sup>...</sup>
