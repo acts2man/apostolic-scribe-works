@@ -179,7 +179,7 @@ serve(async (req) => {
       }
 
       const toneResult = await callAI(
-        OPENAI_API_KEY,
+        LOVABLE_API_KEY,
         `You are a preaching tone classifier. Analyze the sermon/message content and determine which ONE tone best describes it. Choose EXACTLY one from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY a JSON object: {"tone": "<one of the five>", "reason": "<one sentence why>"}`,
         `Classify the tone of this sermon content:\n\n${textToAnalyze.slice(0, 4000)}`,
         MODEL_LIGHT
@@ -353,9 +353,9 @@ CRITICAL: If there is NO altar call content visible, set altar_call.confidence_s
       // Run all 3 passes in parallel
       console.log("Running 3-pass deep analysis...");
       const [pass1Raw, pass2Raw, pass3Raw] = await Promise.all([
-        callAI(OPENAI_API_KEY, pass1System, pass1User),
-        callAI(OPENAI_API_KEY, pass2System, pass2User),
-        callAI(OPENAI_API_KEY, pass3System, pass3User),
+        callAI(LOVABLE_API_KEY, pass1System, pass1User),
+        callAI(LOVABLE_API_KEY, pass2System, pass2User),
+        callAI(LOVABLE_API_KEY, pass3System, pass3User),
       ]);
 
       let pass1, pass2, pass3;
@@ -579,7 +579,7 @@ Write ONE substantial paragraph (6-10 sentences) on the given topic. Sound like 
 
       const userPrompt = `STUDY THESE TRANSCRIPTS CAREFULLY — absorb the exact rhythm, exact phrases, exact way this preacher strings thoughts together:\n\n${contentDigest}\n\n---\n\nNow write a sermon excerpt on "${topic}" as if you are TRANSCRIBING this preacher speaking live. Match their voice exactly.`;
 
-      const previewText = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_SERMON);
+      const previewText = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_SERMON);
 
       return new Response(JSON.stringify({ preview: previewText.trim(), provenance }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
