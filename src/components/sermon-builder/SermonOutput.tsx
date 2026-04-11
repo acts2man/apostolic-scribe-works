@@ -218,6 +218,12 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
             <List className="h-3 w-3 inline mr-1" />Outline
           </button>
           <button
+            onClick={() => setViewMode("clean")}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === "clean" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            <Cross className="h-3 w-3 inline mr-1" />Clean Text
+          </button>
+          <button
             onClick={() => setViewMode("manuscript")}
             className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${viewMode === "manuscript" ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
