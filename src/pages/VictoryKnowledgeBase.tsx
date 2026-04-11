@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import {
   FileText, Upload, Mic, Search, Plus, Edit3, Trash2, Eye, X,
+  Brain, MessageCircle, Send, CheckCircle2, AlertCircle, Loader2,
 } from "lucide-react";
 import VictoryPinGate from "@/components/victory/VictoryPinGate";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
@@ -11,9 +12,64 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Progress } from "@/components/ui/progress";
 import { useVictoryKnowledgeBase, VictoryKBEntry, CATEGORIES } from "@/hooks/useVictoryKnowledgeBase";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+
+// ─── Understanding score helpers ───
+const UNDERSTANDING_AREAS = [
+  { key: "personal_background", label: "Personal Background", icon: "🏠", weight: 15 },
+  { key: "family", label: "Family", icon: "👨‍👩‍👧‍👦", weight: 12 },
+  { key: "ministry_context", label: "Ministry Context", icon: "⛪", weight: 10 },
+  { key: "testimony", label: "Testimony", icon: "📜", weight: 15 },
+  { key: "struggle_history", label: "Struggle History", icon: "⚔️", weight: 12 },
+  { key: "life_context", label: "Life Context", icon: "🌍", weight: 8 },
+  { key: "relationship", label: "Relationships", icon: "🤝", weight: 8 },
+  { key: "goal", label: "Goals & Vision", icon: "🎯", weight: 5 },
+  { key: "trigger", label: "Known Triggers", icon: "⚡", weight: 5 },
+  { key: "strength", label: "Strengths & Gifts", icon: "💪", weight: 3 },
+  { key: "spiritual_journey", label: "Spiritual Journey", icon: "✝️", weight: 3 },
+  { key: "values", label: "Core Values & Beliefs", icon: "💎", weight: 2 },
+  { key: "health", label: "Health & Wellness", icon: "❤️", weight: 1 },
+  { key: "career", label: "Career & Calling", icon: "📋", weight: 1 },
+];
+
+function computeUnderstanding(entries: VictoryKBEntry[]) {
+  const catCounts: Record<string, { count: number; words: number }> = {};
+  for (const e of entries) {
+    const cat = e.category || "life_context";
+    if (!catCounts[cat]) catCounts[cat] = { count: 0, words: 0 };
+    catCounts[cat].count++;
+    catCounts[cat].words += (e.content || "").split(/\s+/).filter(Boolean).length;
+  }
+
+  let totalWeightedScore = 0;
+  let totalWeight = 0;
+  const areas = UNDERSTANDING_AREAS.map(area => {
+    const data = catCounts[area.key] || { count: 0, words: 0 };
+    // Score: 0-100 based on entries and depth (word count)
+    let score = 0;
+    if (data.count >= 1) score += 30;
+    if (data.count >= 2) score += 20;
+    if (data.count >= 3) score += 10;
+    if (data.words >= 100) score += 15;
+    if (data.words >= 300) score += 15;
+    if (data.words >= 500) score += 10;
+    score = Math.min(score, 100);
+
+    totalWeightedScore += score * area.weight;
+    totalWeight += area.weight;
+
+    return { ...area, score, count: data.count, words: data.words };
+  });
+
+  const overallScore = totalWeight > 0 ? Math.round(totalWeightedScore / totalWeight) : 0;
+  const level = overallScore >= 80 ? "Deep" : overallScore >= 50 ? "Growing" : overallScore >= 20 ? "Getting Started" : "New";
+
+  return { areas, overallScore, level, totalEntries: entries.length, totalWords: entries.reduce((sum, e) => sum + (e.content || "").split(/\s+/).filter(Boolean).length, 0) };
+}
 
 export default function VictoryKnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useVictoryKnowledgeBase();
@@ -41,6 +97,12 @@ export default function VictoryKnowledgeBase() {
   // View state
   const [viewingEntry, setViewingEntry] = useState<VictoryKBEntry | null>(null);
 
+  // Test tab state
+  const [testQuestion, setTestQuestion] = useState("");
+  const [testResponse, setTestResponse] = useState<any>(null);
+  const [isTestLoading, setIsTestLoading] = useState(false);
+  const [testHistory, setTestHistory] = useState<Array<{ question: string; response: any }>>([]);
+
   const categoryLabel = (val: string) => CATEGORIES.find(c => c.value === val)?.label || val;
 
   const filtered = entries.filter(e => {
@@ -53,6 +115,8 @@ export default function VictoryKnowledgeBase() {
       categoryLabel(e.category).toLowerCase().includes(q)
     );
   });
+
+  const understanding = computeUnderstanding(entries);
 
   const resetForm = () => {
     setTitle(""); setContent(""); setCategory("life_context"); setTags("");
@@ -190,6 +254,27 @@ export default function VictoryKnowledgeBase() {
     deleteEntry.mutate(id);
   };
 
+  const handleTestQuestion = async () => {
+    if (!testQuestion.trim()) return;
+    setIsTestLoading(true);
+    setTestResponse(null);
+    const q = testQuestion.trim();
+    try {
+      const { data, error } = await supabase.functions.invoke("victory-assist", {
+        body: { action: "victory-response", input: q },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setTestResponse(data);
+      setTestHistory(prev => [{ question: q, response: data }, ...prev]);
+      setTestQuestion("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to get response");
+    } finally {
+      setIsTestLoading(false);
+    }
+  };
+
   return (
     <VictoryPinGate>
       <div className="max-w-[1200px] mx-auto space-y-8 px-4 py-6">
@@ -203,7 +288,7 @@ export default function VictoryKnowledgeBase() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="bg-muted/50 h-11">
+          <TabsList className="bg-muted/50 h-11 flex-wrap">
             <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
               <FileText className="h-4 w-4" /> My Library
             </TabsTrigger>
@@ -212,6 +297,12 @@ export default function VictoryKnowledgeBase() {
             </TabsTrigger>
             <TabsTrigger value="record" className="gap-1.5 data-[state=active]:bg-background">
               <Mic className="h-4 w-4" /> Record
+            </TabsTrigger>
+            <TabsTrigger value="understanding" className="gap-1.5 data-[state=active]:bg-background">
+              <Brain className="h-4 w-4" /> Understanding
+            </TabsTrigger>
+            <TabsTrigger value="test" className="gap-1.5 data-[state=active]:bg-background">
+              <MessageCircle className="h-4 w-4" /> Test
             </TabsTrigger>
           </TabsList>
 
@@ -339,7 +430,6 @@ export default function VictoryKnowledgeBase() {
 
           {/* ====== UPLOAD TAB ====== */}
           <TabsContent value="upload" className="mt-6 space-y-6">
-            {/* File drop zone */}
             <div
               className="glass-card p-8 border-2 border-dashed border-accent/30 text-center rounded-2xl cursor-pointer hover:border-accent/50 transition-colors"
               onClick={() => fileInputRef.current?.click()}
@@ -361,7 +451,6 @@ export default function VictoryKnowledgeBase() {
               <p className="text-xs text-muted-foreground">Or paste your content directly below.</p>
             </div>
 
-            {/* Form */}
             <div className="glass-card p-6 space-y-4">
               <h3 className="font-display text-lg font-semibold text-foreground">
                 Entry Details
@@ -411,6 +500,221 @@ export default function VictoryKnowledgeBase() {
                 {isSubmitting ? "Saving..." : <><Plus className="h-4 w-4" /> Save to Knowledge Base</>}
               </Button>
             </div>
+          </TabsContent>
+
+          {/* ====== UNDERSTANDING TAB ====== */}
+          <TabsContent value="understanding" className="mt-6 space-y-6">
+            {/* Overall Score */}
+            <div className="glass-card p-6 text-center">
+              <Brain className="h-10 w-10 text-accent mx-auto mb-3" />
+              <h2 className="font-display text-2xl font-bold text-foreground mb-1">
+                Understanding Score
+              </h2>
+              <p className="text-muted-foreground text-sm mb-4">
+                How well the Victory Assistant knows you based on your Knowledge Base entries
+              </p>
+              <div className="max-w-md mx-auto mb-3">
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-muted-foreground">{understanding.level}</span>
+                  <span className="font-bold text-foreground">{understanding.overallScore}%</span>
+                </div>
+                <Progress value={understanding.overallScore} className="h-3" />
+              </div>
+              <div className="flex justify-center gap-6 text-sm text-muted-foreground">
+                <span>{understanding.totalEntries} entries</span>
+                <span>{understanding.totalWords.toLocaleString()} words</span>
+              </div>
+            </div>
+
+            {/* Category Breakdown */}
+            <div className="glass-card p-6">
+              <h3 className="font-display text-lg font-semibold text-foreground mb-4">
+                Category Breakdown
+              </h3>
+              <div className="space-y-4">
+                {understanding.areas.map(area => (
+                  <div key={area.key}>
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>{area.icon}</span>
+                        <span className="text-foreground font-medium">{area.label}</span>
+                        {area.count > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            {area.count} entr{area.count !== 1 ? "ies" : "y"} · {area.words.toLocaleString()} words
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {area.score >= 60 ? (
+                          <CheckCircle2 className="h-4 w-4 text-green-500" />
+                        ) : area.score > 0 ? (
+                          <AlertCircle className="h-4 w-4 text-yellow-500" />
+                        ) : null}
+                        <span className="text-xs font-medium text-muted-foreground w-8 text-right">{area.score}%</span>
+                      </div>
+                    </div>
+                    <Progress value={area.score} className="h-2" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Suggestions */}
+            {understanding.overallScore < 80 && (
+              <div className="glass-card p-6">
+                <h3 className="font-display text-lg font-semibold text-foreground mb-3">
+                  Suggestions to Improve
+                </h3>
+                <div className="space-y-2">
+                  {understanding.areas
+                    .filter(a => a.score < 60)
+                    .sort((a, b) => b.weight - a.weight)
+                    .slice(0, 5)
+                    .map(area => (
+                      <button
+                        key={area.key}
+                        className="w-full text-left glass-card p-3 hover:bg-accent/5 transition-colors rounded-lg"
+                        onClick={() => {
+                          setCategory(area.key);
+                          setActiveTab("upload");
+                        }}
+                      >
+                        <div className="flex items-center gap-2">
+                          <span>{area.icon}</span>
+                          <span className="text-sm font-medium text-foreground">
+                            Add {area.label}
+                          </span>
+                          <span className="text-xs text-muted-foreground ml-auto">
+                            {area.score === 0 ? "No entries yet" : "Needs more detail"}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            )}
+          </TabsContent>
+
+          {/* ====== TEST TAB ====== */}
+          <TabsContent value="test" className="mt-6 space-y-6">
+            <div className="glass-card p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <MessageCircle className="h-6 w-6 text-accent" />
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-foreground">
+                    Test Your Knowledge Base
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    Ask a question to see how well the Victory Assistant uses your personal context to personalize its response.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Input
+                  value={testQuestion}
+                  onChange={e => setTestQuestion(e.target.value)}
+                  placeholder="e.g., What are my biggest spiritual struggles? What should I pray about today?"
+                  className="h-11 flex-1"
+                  onKeyDown={e => e.key === "Enter" && !isTestLoading && handleTestQuestion()}
+                />
+                <Button
+                  onClick={handleTestQuestion}
+                  disabled={isTestLoading || !testQuestion.trim()}
+                  className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-11"
+                >
+                  {isTestLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </Button>
+              </div>
+
+              {entries.length === 0 && (
+                <p className="text-xs text-muted-foreground mt-2">
+                  💡 Add some entries to your Knowledge Base first so the assistant has context to work with.
+                </p>
+              )}
+            </div>
+
+            {/* Current response */}
+            {isTestLoading && (
+              <div className="glass-card p-8 text-center">
+                <Loader2 className="h-8 w-8 text-accent animate-spin mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground">Processing your question using your personal context…</p>
+              </div>
+            )}
+
+            {testResponse && !isTestLoading && (
+              <div className="glass-card p-6 space-y-4 border border-accent/20">
+                <h4 className="font-display text-base font-semibold text-foreground">
+                  {testResponse.facing}
+                </h4>
+
+                {testResponse.scriptureReveals?.verses?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-accent uppercase tracking-wide mb-2">Scripture</p>
+                    <div className="space-y-2">
+                      {testResponse.scriptureReveals.verses.map((v: any, i: number) => (
+                        <div key={i} className="bg-muted/30 p-3 rounded-lg">
+                          <p className="text-sm font-semibold text-foreground">{v.reference}</p>
+                          <p className="text-sm text-muted-foreground italic">{v.text}</p>
+                        </div>
+                      ))}
+                    </div>
+                    {testResponse.scriptureReveals.explanation && (
+                      <p className="text-sm text-foreground mt-2">{testResponse.scriptureReveals.explanation}</p>
+                    )}
+                  </div>
+                )}
+
+                {testResponse.beneathSurface && (
+                  <div>
+                    <p className="text-xs font-medium text-accent uppercase tracking-wide mb-1">Beneath the Surface</p>
+                    <p className="text-sm text-foreground">{testResponse.beneathSurface}</p>
+                  </div>
+                )}
+
+                {testResponse.victoryLooksLike && (
+                  <div>
+                    <p className="text-xs font-medium text-accent uppercase tracking-wide mb-1">Victory Looks Like</p>
+                    <p className="text-sm text-foreground">{testResponse.victoryLooksLike}</p>
+                  </div>
+                )}
+
+                {testResponse.nextSteps?.length > 0 && (
+                  <div>
+                    <p className="text-xs font-medium text-accent uppercase tracking-wide mb-1">Next Steps</p>
+                    <ul className="space-y-1">
+                      {testResponse.nextSteps.map((s: string, i: number) => (
+                        <li key={i} className="text-sm text-foreground flex items-start gap-2">
+                          <span className="text-accent mt-0.5">•</span> {s}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {testResponse.identityReminder && (
+                  <div>
+                    <p className="text-xs font-medium text-accent uppercase tracking-wide mb-1">Identity Reminder</p>
+                    <p className="text-sm text-foreground">{testResponse.identityReminder}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* History */}
+            {testHistory.length > 1 && (
+              <div>
+                <h4 className="text-sm font-medium text-muted-foreground mb-3">Previous Tests</h4>
+                <div className="space-y-3">
+                  {testHistory.slice(1).map((item, i) => (
+                    <div key={i} className="glass-card p-4">
+                      <p className="text-sm font-medium text-foreground mb-1">Q: {item.question}</p>
+                      <p className="text-sm text-muted-foreground line-clamp-2">{item.response?.facing}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </TabsContent>
         </Tabs>
 
