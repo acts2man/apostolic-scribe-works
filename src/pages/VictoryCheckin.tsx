@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, Send, Loader2 } from "lucide-react";
+import { ArrowLeft, Send, Loader2, Heart } from "lucide-react";
 import { useVictoryCheckins, useVictoryAI, BATTLE_CATEGORIES, EMOTION_OPTIONS } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import VictoryHero from "@/components/victory/VictoryHero";
-import type { WarriorState } from "@/components/victory/WarriorVisual";
+import HeroPromptScene from "@/components/ui/HeroPromptScene";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 
 const TRIGGER_OPTIONS = [
   "Stress", "Rejection", "Conflict", "Loneliness", "Social media", "Financial pressure",
@@ -38,8 +36,6 @@ export default function VictoryCheckin() {
   const toggleTag = (list: string[], setList: (v: string[]) => void, tag: string) => {
     setList(list.includes(tag) ? list.filter((t) => t !== tag) : [...list, tag]);
   };
-
-  const warriorState: WarriorState = isVictory ? "victory" : freeformText.length > 10 ? "engaged" : "idle";
 
   const handleSubmit = async () => {
     if (!freeformText.trim()) return;
@@ -83,64 +79,51 @@ export default function VictoryCheckin() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-12 pb-12">
-      {/* ─── HERO: 2-column with warrior top-right ─── */}
-      <div className="pt-6">
-        <VictoryHero
-          title="How are you doing?"
-          subtitle="Share what's on your heart. Scripture will meet you here."
-          warriorState={warriorState}
-          onBack={() => navigate("/victory")}
-          warriorHeight="h-[380px]"
-          brightness={1.1}
-          scale={1}
+    <div className="space-y-0">
+      {/* ─── HERO PROMPT SCENE ─── */}
+      <HeroPromptScene
+        headline={<>How are you doing<span className="text-accent">?</span></>}
+        subtitle="Share what's on your heart. Scripture will meet you right where you are."
+        className="min-h-[420px] rounded-b-[2rem]"
+      >
+        <PremiumPromptInput
+          value={freeformText}
+          onChange={setFreeformText}
+          onSubmit={handleSubmit}
+          placeholder="Be as open as you'd like…"
+          isLoading={submitting}
+          showMic={true}
         />
-      </div>
+      </HeroPromptScene>
 
-      {/* ─── FORM CONTENT (centered, below hero) ─── */}
-      <div className="max-w-[700px] mx-auto space-y-12">
-        {/* Main textarea */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.4 }}
-          className="space-y-2"
-        >
-          <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/40 block text-center">
-            What are you dealing with right now?
-          </label>
-          <Textarea
-            placeholder="Be as open as you'd like…"
-            value={freeformText}
-            onChange={(e) => setFreeformText(e.target.value)}
-            rows={6}
-            className="resize-none text-center placeholder:text-center bg-card/40 border-border/20 focus-visible:border-accent/30"
-          />
-        </motion.div>
+      {/* ─── FORM SECTIONS ─── */}
+      <div className="max-w-[700px] mx-auto space-y-8 px-4 pt-10 pb-12">
 
         {/* Battle Category */}
-        <TagSection label="What area describes this?">
+        <PremiumTagSection label="What area describes this?">
           {BATTLE_CATEGORIES.map((cat) => (
-            <TagPill
+            <PremiumTagPill
               key={cat}
               label={cat}
               active={battleCategory === cat}
               onClick={() => setBattleCategory(battleCategory === cat ? "" : cat)}
             />
           ))}
-        </TagSection>
+        </PremiumTagSection>
 
         {/* Emotions */}
-        <TagSection label="How are you feeling?">
-          <Input
-            placeholder="In your own words (optional)"
-            value={feeling}
-            onChange={(e) => setFeeling(e.target.value)}
-            className="text-center placeholder:text-center bg-card/40 border-border/20 focus-visible:border-accent/30 mb-3"
-          />
+        <PremiumTagSection label="How are you feeling?">
+          <div className="w-full max-w-md mx-auto mb-3">
+            <Input
+              placeholder="In your own words (optional)"
+              value={feeling}
+              onChange={(e) => setFeeling(e.target.value)}
+              className="text-center placeholder:text-center bg-charcoal-black/60 border-accent/15 text-warm-white placeholder:text-warm-white/25 focus-visible:border-accent/40 rounded-xl h-11"
+            />
+          </div>
           <div className="flex flex-wrap justify-center gap-2">
             {EMOTION_OPTIONS.map((em) => (
-              <TagPill
+              <PremiumTagPill
                 key={em}
                 label={em}
                 active={emotions.includes(em)}
@@ -148,54 +131,50 @@ export default function VictoryCheckin() {
               />
             ))}
           </div>
-        </TagSection>
+        </PremiumTagSection>
 
         {/* Triggers */}
-        <TagSection label="What triggered this?" sublabel="(optional)">
+        <PremiumTagSection label="What triggered this?" sublabel="(optional)">
           {TRIGGER_OPTIONS.map((tr) => (
-            <TagPill
+            <PremiumTagPill
               key={tr}
               label={tr}
               active={triggers.includes(tr)}
               onClick={() => toggleTag(triggers, setTriggers, tr)}
             />
           ))}
-        </TagSection>
+        </PremiumTagSection>
 
         {/* Scripture & Prayer */}
-        <div className="space-y-5 max-w-md mx-auto">
+        <div className="space-y-4 max-w-md mx-auto">
           <Input
             placeholder="Scripture you're standing on (optional)"
             value={scriptureRef}
             onChange={(e) => setScriptureRef(e.target.value)}
-            className="text-center placeholder:text-center bg-card/40 border-border/20 focus-visible:border-accent/30"
+            className="text-center placeholder:text-center bg-charcoal-black/60 border-accent/15 text-warm-white placeholder:text-warm-white/25 focus-visible:border-accent/40 rounded-xl h-11"
           />
-          <Textarea
+          <textarea
             placeholder="What do you need prayer for?"
             value={prayerNeed}
             onChange={(e) => setPrayerNeed(e.target.value)}
             rows={3}
-            className="resize-none text-center placeholder:text-center bg-card/40 border-border/20 focus-visible:border-accent/30"
+            className="w-full resize-none text-center placeholder:text-center bg-charcoal-black/60 border border-accent/15 text-warm-white placeholder:text-warm-white/25 focus-visible:border-accent/40 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-0"
           />
         </div>
 
         {/* Victory toggle */}
-        <div className="flex items-center justify-center gap-3">
+        <div className="flex items-center justify-center gap-3 py-2">
           <Switch checked={isVictory} onCheckedChange={setIsVictory} />
           <Label className="text-sm text-foreground/60">I experienced victory today</Label>
         </div>
         {isVictory && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            className="max-w-md mx-auto"
-          >
-            <Textarea
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="max-w-md mx-auto">
+            <textarea
               placeholder="Describe the victory…"
               value={victoryNote}
               onChange={(e) => setVictoryNote(e.target.value)}
               rows={3}
-              className="resize-none text-center placeholder:text-center bg-card/40 border-border/20 focus-visible:border-accent/30"
+              className="w-full resize-none text-center placeholder:text-center bg-charcoal-black/60 border border-accent/15 text-warm-white placeholder:text-warm-white/25 focus-visible:border-accent/40 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-0"
             />
           </motion.div>
         )}
@@ -205,11 +184,7 @@ export default function VictoryCheckin() {
           <Button
             onClick={handleSubmit}
             disabled={!freeformText.trim() || submitting}
-            className={cn(
-              "px-10 h-12 rounded-xl text-sm font-medium transition-all duration-200",
-              "bg-foreground text-background hover:bg-foreground/90",
-              "disabled:bg-muted/50 disabled:text-muted-foreground"
-            )}
+            className="px-10 h-12 rounded-xl text-sm font-medium bg-charcoal-black text-warm-white hover:bg-charcoal-black/90 shadow-[0_8px_24px_hsl(var(--gold)/0.2)] disabled:opacity-40"
           >
             {submitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
             {submitting ? "Seeking Scripture…" : "Submit Check-In"}
@@ -220,30 +195,37 @@ export default function VictoryCheckin() {
   );
 }
 
-/* ── Helper components ── */
+/* ── Premium Tag Components ── */
 
-function TagSection({ label, sublabel, children }: { label: string; sublabel?: string; children: React.ReactNode }) {
+function PremiumTagSection({ label, sublabel, children }: { label: string; sublabel?: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-3">
-      <label className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/40 block text-center">
-        {label} {sublabel && <span className="normal-case">{sublabel}</span>}
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/15 p-6 space-y-4"
+      style={{ boxShadow: "0 16px 40px -20px hsl(var(--gold) / 0.15), inset 0 1px 0 hsl(var(--warm-white) / 0.04)" }}
+    >
+      <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
+      <label className="relative text-[11px] font-medium uppercase tracking-[0.15em] text-accent/70 block text-center">
+        {label} {sublabel && <span className="normal-case text-warm-white/30">{sublabel}</span>}
       </label>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="relative flex flex-wrap justify-center gap-2">
         {children}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-function TagPill({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+function PremiumTagPill({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
     <button
       onClick={onClick}
       className={cn(
-        "px-3.5 py-1.5 rounded-full text-xs border transition-all duration-200",
+        "px-4 py-2 rounded-full text-xs font-medium border transition-all duration-200",
         active
-          ? "bg-accent/10 border-accent/30 text-accent"
-          : "border-border/20 text-muted-foreground/60 hover:border-accent/20 hover:text-foreground/70"
+          ? "bg-accent/15 border-accent/40 text-accent shadow-[0_2px_8px_hsl(var(--gold)/0.15)]"
+          : "border-warm-white/10 text-warm-white/50 hover:border-accent/25 hover:text-warm-white/70"
       )}
     >
       {label}
@@ -260,44 +242,56 @@ export function VictoryResponseView({ response }: { response: any }) {
   ];
 
   return (
-    <div className="space-y-12 max-w-2xl mx-auto">
+    <div className="space-y-8 max-w-2xl mx-auto">
       {response.scriptureReveals && (
-        <div className="text-center space-y-6 py-4">
-          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-accent/60">What Scripture Reveals</p>
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/20 p-8 text-center space-y-6"
+          style={{ boxShadow: "0 22px 52px -30px hsl(var(--gold) / 0.3), inset 0 1px 0 hsl(var(--warm-white) / 0.04)" }}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.06) 100%)" }} />
+          <p className="relative text-[10px] font-medium uppercase tracking-[0.2em] text-accent/70">What Scripture Reveals</p>
           {response.scriptureReveals.verses?.map((v: any, i: number) => (
-            <div key={i} className="space-y-1">
-              <blockquote className="text-lg md:text-xl text-foreground/80 italic leading-relaxed">
-                "{v.text}"
-              </blockquote>
-              <p className="text-xs text-muted-foreground/50">— {v.reference}</p>
+            <div key={i} className="relative space-y-1">
+              <blockquote className="text-lg md:text-xl text-warm-white/80 italic leading-relaxed">"{v.text}"</blockquote>
+              <p className="text-xs text-warm-white/35">— {v.reference}</p>
             </div>
           ))}
           {response.scriptureReveals.explanation && (
-            <p className="text-sm text-foreground/60 leading-relaxed max-w-lg mx-auto">{response.scriptureReveals.explanation}</p>
+            <p className="relative text-sm text-warm-white/50 leading-relaxed max-w-lg mx-auto">{response.scriptureReveals.explanation}</p>
           )}
         </div>
       )}
 
-      <div className="w-12 h-px bg-border/30 mx-auto" />
-
-      {sections.map(({ key, label }) => {
+      {sections.map(({ key, label }, i) => {
         const content = response[key];
         if (!content) return null;
+        const isGold = i % 2 === 0;
         return (
-          <div key={key} className="space-y-2">
-            <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground/40">{label}</p>
-            <p className="text-sm text-foreground/70 leading-[1.8]">{content}</p>
+          <div key={key}
+            className={cn(
+              "relative overflow-hidden rounded-[1.75rem] border p-6",
+              isGold ? "luxury-gradient border-charcoal-black/85 text-charcoal-black" : "bg-charcoal-black border-accent/20 text-warm-white"
+            )}
+            style={{
+              boxShadow: isGold
+                ? "0 16px 40px -20px hsl(var(--charcoal-black) / 0.3), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
+                : "0 16px 40px -20px hsl(var(--gold) / 0.2), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
+            }}
+          >
+            <div className="pointer-events-none absolute inset-0" style={{ background: isGold ? "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)" : "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
+            <p className={cn("relative text-[10px] font-medium uppercase tracking-[0.15em] mb-2", isGold ? "text-charcoal-black/50" : "text-accent/60")}>{label}</p>
+            <p className={cn("relative text-sm leading-[1.8]", isGold ? "text-charcoal-black/70" : "text-warm-white/60")}>{content}</p>
           </div>
         );
       })}
 
       {response.nextSteps?.length > 0 && (
-        <div className="space-y-3">
-          <p className="text-[10px] font-medium uppercase tracking-[0.15em] text-accent/50">Your Next Steps</p>
-          <ol className="space-y-2">
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/20 p-6"
+          style={{ boxShadow: "0 16px 40px -20px hsl(var(--gold) / 0.2), inset 0 1px 0 hsl(var(--warm-white) / 0.04)" }}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
+          <p className="relative text-[10px] font-medium uppercase tracking-[0.15em] text-accent/60 mb-3">Your Next Steps</p>
+          <ol className="relative space-y-2">
             {response.nextSteps.map((step: string, i: number) => (
-              <li key={i} className="flex items-start gap-3 text-sm text-foreground/70 leading-relaxed">
-                <span className="text-[10px] font-medium text-accent/40 mt-1">{i + 1}</span>
+              <li key={i} className="flex items-start gap-3 text-sm text-warm-white/60 leading-relaxed">
+                <span className="text-[10px] font-medium text-accent/50 mt-1">{i + 1}</span>
                 {step}
               </li>
             ))}
@@ -306,11 +300,11 @@ export function VictoryResponseView({ response }: { response: any }) {
       )}
 
       {response.prayerFocus && (
-        <div className="text-center py-6 space-y-3 border-t border-border/15">
-          <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-accent/50">Prayer Focus</p>
-          <p className="text-base text-foreground/70 italic leading-relaxed max-w-lg mx-auto">
-            {response.prayerFocus}
-          </p>
+        <div className="relative overflow-hidden rounded-[1.75rem] luxury-gradient border border-charcoal-black/85 p-6 text-center"
+          style={{ boxShadow: "0 16px 40px -20px hsl(var(--charcoal-black) / 0.3), inset 0 1px 0 hsl(var(--warm-white) / 0.35)" }}>
+          <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)" }} />
+          <p className="relative text-[10px] font-medium uppercase tracking-[0.2em] text-charcoal-black/50 mb-3">Prayer Focus</p>
+          <p className="relative text-base text-charcoal-black/70 italic leading-relaxed max-w-lg mx-auto">{response.prayerFocus}</p>
         </div>
       )}
     </div>
