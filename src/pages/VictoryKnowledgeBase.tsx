@@ -1,288 +1,483 @@
-import { useState } from "react";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { triggerEmbedding } from "@/hooks/useEmbeddings";
-import { Brain, Plus, Pencil, Trash2, Save, X, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useRef } from "react";
+import {
+  FileText, Upload, Mic, Search, Plus, Edit3, Trash2, Eye, X,
+} from "lucide-react";
 import VictoryPinGate from "@/components/victory/VictoryPinGate";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
+import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useVictoryKnowledgeBase, VictoryKBEntry, CATEGORIES } from "@/hooks/useVictoryKnowledgeBase";
 import { cn } from "@/lib/utils";
-import HeroPromptScene from "@/components/ui/HeroPromptScene";
-import PremiumPromptInput from "@/components/ui/premium-prompt-input";
-
-const CATEGORIES = [
-  { value: "personal_background", label: "Personal Background" },
-  { value: "family", label: "Family" },
-  { value: "ministry_context", label: "Ministry Context" },
-  { value: "testimony", label: "Testimony" },
-  { value: "struggle_history", label: "Struggle History" },
-  { value: "life_context", label: "Life Context" },
-  { value: "relationship", label: "Relationships" },
-  { value: "goal", label: "Goals & Vision" },
-  { value: "trigger", label: "Known Triggers" },
-  { value: "strength", label: "Strengths & Gifts" },
-  { value: "spiritual_journey", label: "Spiritual Journey" },
-  { value: "values", label: "Core Values & Beliefs" },
-  { value: "health", label: "Health & Wellness" },
-  { value: "career", label: "Career & Calling" },
-];
-
-interface KBEntry {
-  id: string; category: string; title: string; content: string; tags: string[]; created_at: string; updated_at: string;
-}
+import { toast } from "sonner";
 
 export default function VictoryKnowledgeBase() {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [filterCategory, setFilterCategory] = useState<string>("all");
-  const [quickInput, setQuickInput] = useState("");
+  const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useVictoryKnowledgeBase();
+  const [activeTab, setActiveTab] = useState("library");
+  const [recordIdea, setRecordIdea] = useState("");
 
-  // Form state
+  // Upload form state
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("life_context");
-  const [tagInput, setTagInput] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
+  const [tags, setTags] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { data: entries = [], isLoading } = useQuery({
-    queryKey: ["victory-kb", user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("victory_knowledge_base").select("*").order("updated_at", { ascending: false });
-      if (error) throw error;
-      return data as KBEntry[];
-    },
-    enabled: !!user,
-  });
+  // Search / filter
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const createEntry = useMutation({
-    mutationFn: async (entry: { title: string; content: string; category: string; tags: string[] }) => {
-      const { data, error } = await supabase.from("victory_knowledge_base").insert({ user_id: user!.id, ...entry }).select().single();
-      if (error) throw error;
-      triggerEmbedding("victory_knowledge_base", data.id, `${entry.title}\n\n${entry.content}`);
-      return data;
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["victory-kb"] }); resetForm(); toast.success("Entry added"); },
-    onError: (e: any) => toast.error(e.message),
-  });
+  // Edit state
+  const [editingEntry, setEditingEntry] = useState<VictoryKBEntry | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [editCategory, setEditCategory] = useState("");
+  const [editTags, setEditTags] = useState("");
 
-  const updateEntry = useMutation({
-    mutationFn: async (entry: { id: string; title: string; content: string; category: string; tags: string[] }) => {
-      const { id, ...updates } = entry;
-      const { error } = await supabase.from("victory_knowledge_base").update(updates).eq("id", id);
-      if (error) throw error;
-      triggerEmbedding("victory_knowledge_base", id, `${entry.title}\n\n${entry.content}`);
-    },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["victory-kb"] }); resetForm(); toast.success("Entry updated"); },
-    onError: (e: any) => toast.error(e.message),
-  });
+  // View state
+  const [viewingEntry, setViewingEntry] = useState<VictoryKBEntry | null>(null);
 
-  const deleteEntry = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.from("victory_knowledge_base").delete().eq("id", id); if (error) throw error; },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["victory-kb"] }); toast.success("Entry removed"); },
-    onError: (e: any) => toast.error(e.message),
-  });
-
-  const resetForm = () => { setTitle(""); setContent(""); setCategory("life_context"); setTags([]); setTagInput(""); setShowForm(false); setEditingId(null); };
-
-  const startEdit = (entry: KBEntry) => { setTitle(entry.title); setContent(entry.content); setCategory(entry.category); setTags(entry.tags || []); setEditingId(entry.id); setShowForm(true); };
-
-  const handleSubmit = () => {
-    if (!title.trim() || !content.trim()) { toast.error("Title and content are required"); return; }
-    if (editingId) updateEntry.mutate({ id: editingId, title, content, category, tags });
-    else createEntry.mutate({ title, content, category, tags });
-  };
-
-  const handleQuickAdd = () => {
-    if (!quickInput.trim()) return;
-    setTitle("Quick entry");
-    setContent(quickInput);
-    createEntry.mutate({ title: "Quick entry", content: quickInput, category: "life_context", tags: [] });
-    setQuickInput("");
-  };
-
-  const addTag = () => { const tag = tagInput.trim().toLowerCase(); if (tag && !tags.includes(tag)) { setTags([...tags, tag]); setTagInput(""); } };
-
-  const filtered = filterCategory === "all" ? entries : entries.filter(e => e.category === filterCategory);
   const categoryLabel = (val: string) => CATEGORIES.find(c => c.value === val)?.label || val;
 
+  const filtered = entries.filter(e => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      e.title.toLowerCase().includes(q) ||
+      (e.content || "").toLowerCase().includes(q) ||
+      e.tags?.some(t => t.toLowerCase().includes(q)) ||
+      categoryLabel(e.category).toLowerCase().includes(q)
+    );
+  });
+
+  const resetForm = () => {
+    setTitle(""); setContent(""); setCategory("life_context"); setTags("");
+  };
+
+  const extractTextFromDocx = async (file: File): Promise<string> => {
+    const JSZip = (await import("jszip")).default;
+    const arrayBuffer = await file.arrayBuffer();
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const documentXml = await zip.file("word/document.xml")?.async("string");
+    if (!documentXml) throw new Error("Invalid DOCX file");
+    const paragraphs: string[] = [];
+    const pMatches = documentXml.match(/<w:p[\s>][\s\S]*?<\/w:p>/g) || [];
+    for (const p of pMatches) {
+      const texts = (p.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) || [])
+        .map(t => t.replace(/<[^>]+>/g, ""))
+        .join("");
+      if (texts.trim()) paragraphs.push(texts.trim());
+    }
+    return paragraphs.join("\n\n");
+  };
+
+  const extractTextFromPdf = async (file: File): Promise<string> => {
+    const arrayBuffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuffer);
+    const rawText = new TextDecoder("latin1").decode(bytes);
+    const textBlocks: string[] = [];
+    const btEtRegex = /BT\s([\s\S]*?)ET/g;
+    let match;
+    while ((match = btEtRegex.exec(rawText)) !== null) {
+      const block = match[1];
+      const tjMatches = block.match(/\(([^)]*)\)\s*Tj/g) || [];
+      const tdMatches = block.match(/\[([^\]]*)\]\s*TJ/g) || [];
+      for (const tj of tjMatches) {
+        const text = tj.match(/\(([^)]*)\)/)?.[1] || "";
+        if (text.trim()) textBlocks.push(text);
+      }
+      for (const td of tdMatches) {
+        const parts = (td.match(/\(([^)]*)\)/g) || []).map(p => p.slice(1, -1)).join("");
+        if (parts.trim()) textBlocks.push(parts);
+      }
+    }
+    if (textBlocks.length === 0) {
+      throw new Error("Could not extract text from this PDF. It may be scanned or image-based.");
+    }
+    return textBlocks.join(" ").replace(/\s{2,}/g, " ").trim();
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("File too large. Maximum 5MB.");
+      return;
+    }
+    const ext = file.name.split(".").pop()?.toLowerCase();
+    try {
+      let text = "";
+      if (ext === "txt" || ext === "md") {
+        text = await file.text();
+      } else if (ext === "docx") {
+        toast.info("Extracting text from document…");
+        text = await extractTextFromDocx(file);
+      } else if (ext === "pdf") {
+        toast.info("Extracting text from PDF…");
+        text = await extractTextFromPdf(file);
+      } else {
+        const raw = await file.text();
+        const binaryChars = (raw.match(/[\x00-\x08\x0E-\x1F]/g) || []).length;
+        if (binaryChars > raw.length * 0.05) {
+          toast.error("This file type is not supported. Please paste your content instead.");
+          return;
+        }
+        text = raw;
+      }
+      if (!text.trim()) {
+        toast.error("No readable text found in this file. Please paste content instead.");
+        return;
+      }
+      setContent(text);
+      if (!title) setTitle(file.name.replace(/\.[^.]+$/, ""));
+      toast.success("File content loaded — review and save below.");
+      setActiveTab("upload");
+    } catch (err: any) {
+      toast.error(err.message || "Could not read file. Try pasting content instead.");
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!title.trim()) { toast.error("Please enter a title."); return; }
+    if (!content.trim()) { toast.error("Please enter or upload content."); return; }
+    setIsSubmitting(true);
+    try {
+      await addEntry.mutateAsync({
+        title: title.trim(),
+        content: content.trim(),
+        category,
+        tags: tags ? tags.split(",").map(t => t.trim()).filter(Boolean) : [],
+      });
+      resetForm();
+      setActiveTab("library");
+    } catch {
+      // handled in hook
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const openEdit = (entry: VictoryKBEntry) => {
+    setEditingEntry(entry);
+    setEditTitle(entry.title);
+    setEditContent(entry.content || "");
+    setEditCategory(entry.category);
+    setEditTags((entry.tags || []).join(", "));
+  };
+
+  const handleUpdate = async () => {
+    if (!editingEntry) return;
+    try {
+      await updateEntry.mutateAsync({
+        id: editingEntry.id,
+        title: editTitle.trim(),
+        content: editContent.trim(),
+        category: editCategory,
+        tags: editTags ? editTags.split(",").map(t => t.trim()).filter(Boolean) : [],
+      });
+      setEditingEntry(null);
+    } catch {
+      // handled in hook
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Remove this entry from your Knowledge Base?")) return;
+    deleteEntry.mutate(id);
+  };
+
   return (
-    <div className="space-y-0">
-      {/* ─── HERO PROMPT ─── */}
-      <HeroPromptScene
-        headline={<>My Life <span className="text-accent">Context</span></>}
-        subtitle="The more the Victory Assistant knows about you, the more personal your guidance becomes."
-        className="min-h-[420px] rounded-b-[2rem]"
-      >
-        <PremiumPromptInput
-          saveTarget="victory"
-          value={quickInput}
-          onChange={setQuickInput}
-          onSubmit={handleQuickAdd}
-          placeholder="Speak or type something about yourself…"
-          isLoading={createEntry.isPending}
-          showMic={true}
-        />
-      </HeroPromptScene>
+    <VictoryPinGate>
+      <div className="max-w-[1200px] mx-auto space-y-8 px-4 py-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
+            Knowledge Base
+          </h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Personal context that helps the Victory Assistant know you deeply.
+          </p>
+        </div>
 
-      <VictoryPinGate>
-        <div className="max-w-[900px] mx-auto space-y-6 px-4 pt-8 pb-12">
-          {/* Stats + filter + add button */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-sm text-warm-white/40">
-              <span>{entries.length} {entries.length === 1 ? "entry" : "entries"}</span>
-              {entries.length > 0 && (
-                <Select value={filterCategory} onValueChange={setFilterCategory}>
-                  <SelectTrigger className="w-[180px] h-8 text-xs bg-charcoal-black/60 border-accent/15 text-warm-white/60">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
-                    {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-            <Button onClick={() => { resetForm(); setShowForm(true); }}
-              className="bg-charcoal-black text-warm-white border border-accent/20 hover:bg-accent/10 gap-2 shadow-[0_4px_16px_hsl(var(--gold)/0.15)]">
-              <Plus className="h-4 w-4" /> Add Entry
-            </Button>
-          </div>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="bg-muted/50 h-11">
+            <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
+              <FileText className="h-4 w-4" /> My Library
+            </TabsTrigger>
+            <TabsTrigger value="upload" className="gap-1.5 data-[state=active]:bg-background">
+              <Upload className="h-4 w-4" /> Upload
+            </TabsTrigger>
+            <TabsTrigger value="record" className="gap-1.5 data-[state=active]:bg-background">
+              <Mic className="h-4 w-4" /> Record
+            </TabsTrigger>
+          </TabsList>
 
-          {/* Add/Edit Form */}
-          {showForm && (
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/20 p-6 space-y-4 animate-fade-in"
-              style={{ boxShadow: "0 16px 40px -20px hsl(var(--gold) / 0.2), inset 0 1px 0 hsl(var(--warm-white) / 0.04)" }}>
-              <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
-              <div className="relative flex items-center justify-between">
-                <h3 className="font-display text-lg font-semibold text-warm-white">{editingId ? "Edit Entry" : "Add Personal Context"}</h3>
-                <Button variant="ghost" size="icon" onClick={resetForm} className="text-warm-white/40 hover:text-warm-white"><X className="h-4 w-4" /></Button>
+          {/* ====== RECORD TAB ====== */}
+          <TabsContent value="record" className="mt-6 -mx-4 md:-mx-6">
+            <HeroPromptScene
+              headline={<>Share something <em className="text-accent not-italic font-bold italic">about you</em></>}
+              subtitle="Speak or type something personal — your testimony, struggles, background. It saves directly to your library."
+              className="min-h-[400px] rounded-2xl"
+            >
+              <PremiumPromptInput
+                saveTarget="victory"
+                value={recordIdea}
+                onChange={setRecordIdea}
+                onSubmit={() => {
+                  if (recordIdea.trim()) {
+                    addEntry.mutate({
+                      title: "Voice Entry — " + new Date().toLocaleDateString(),
+                      content: recordIdea,
+                      category: "life_context",
+                      tags: [],
+                    });
+                    setRecordIdea("");
+                  }
+                }}
+                placeholder="Speak or type something about yourself…"
+                showMic={true}
+              />
+            </HeroPromptScene>
+          </TabsContent>
+
+          {/* ====== LIBRARY TAB ====== */}
+          <TabsContent value="library" className="mt-6 space-y-5">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search by title, content, tags, or category..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="pl-9 h-11"
+                />
               </div>
-              <div className="relative grid md:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-warm-white/60">Title</label>
-                  <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., My testimony, Family dynamics" className="bg-charcoal-black/60 border-accent/15 text-warm-white placeholder:text-warm-white/25" />
+              <Button onClick={() => setActiveTab("upload")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-11">
+                <Plus className="h-4 w-4" /> Add Entry
+              </Button>
+            </div>
+
+            <p className="text-sm text-muted-foreground">
+              {filtered.length} entr{filtered.length !== 1 ? "ies" : "y"} in your library
+            </p>
+
+            {isLoading ? (
+              <div className="space-y-3">
+                {[1, 2, 3].map(i => (
+                  <div key={i} className="glass-card p-5 animate-pulse">
+                    <div className="h-4 w-1/3 bg-muted rounded mb-3" />
+                    <div className="h-3 w-2/3 bg-muted rounded mb-2" />
+                    <div className="h-3 w-1/2 bg-muted rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : filtered.length === 0 ? (
+              <div className="glass-card p-10 text-center">
+                <FileText className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
+                <h3 className="font-display text-lg font-semibold text-foreground mb-2">
+                  {entries.length === 0 ? "Nothing here yet" : "No results found"}
+                </h3>
+                <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
+                  {entries.length === 0
+                    ? "Add personal context — testimony, family, struggles, strengths — so the Victory Assistant can know you."
+                    : "Try adjusting your search terms."}
+                </p>
+                {entries.length === 0 && (
+                  <Button onClick={() => setActiveTab("upload")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
+                    <Upload className="h-4 w-4" /> Add Your First Entry
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {filtered.map(entry => (
+                  <div key={entry.id} className="glass-card p-5 hover:shadow-sm transition-shadow group">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-display text-base font-semibold text-foreground truncate mb-1">
+                          {entry.title}
+                        </h3>
+                        {entry.content && (
+                          <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                            {entry.content.slice(0, 200)}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mb-2">
+                          <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full dark:bg-primary/20">
+                            {categoryLabel(entry.category)}
+                          </span>
+                          {entry.content && <span>{entry.content.split(/\s+/).length.toLocaleString()} words</span>}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {entry.tags?.map(t => (
+                            <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewingEntry(entry)}>
+                          <Eye className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(entry)}>
+                          <Edit3 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(entry.id)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          {/* ====== UPLOAD TAB ====== */}
+          <TabsContent value="upload" className="mt-6 space-y-6">
+            {/* File drop zone */}
+            <div
+              className="glass-card p-8 border-2 border-dashed border-accent/30 text-center rounded-2xl cursor-pointer hover:border-accent/50 transition-colors"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.doc,.docx,.pdf,.md"
+                className="hidden"
+                onChange={handleFileUpload}
+              />
+              <Upload className="h-10 w-10 text-accent mx-auto mb-3" />
+              <h2 className="font-display text-lg font-bold text-foreground mb-1">
+                Upload a File
+              </h2>
+              <p className="text-sm text-muted-foreground mb-3">
+                Upload a journal, testimony, notes, or any document about your personal life and journey.
+              </p>
+              <p className="text-xs text-muted-foreground">Or paste your content directly below.</p>
+            </div>
+
+            {/* Form */}
+            <div className="glass-card p-6 space-y-4">
+              <h3 className="font-display text-lg font-semibold text-foreground">
+                Entry Details
+              </h3>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
+                  <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., My testimony, Family background" className="h-11" />
                 </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-warm-white/60">Category</label>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">Category</label>
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger className="bg-charcoal-black/60 border-accent/15 text-warm-white/70"><SelectValue /></SelectTrigger>
-                    <SelectContent>{CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
+                    <SelectTrigger className="h-11"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                    </SelectContent>
                   </Select>
                 </div>
               </div>
-              <div className="relative space-y-1.5">
-                <label className="text-sm font-medium text-warm-white/60">Content</label>
-                <Textarea value={content} onChange={e => setContent(e.target.value)} placeholder="Share what you want the Victory Assistant to know…" rows={5}
-                  className="bg-charcoal-black/60 border-accent/15 text-warm-white placeholder:text-warm-white/25" />
+
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Tags (optional)</label>
+                <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Childhood, Marriage, Breakthrough (comma-separated)" className="h-11" />
               </div>
-              <div className="relative space-y-1.5">
-                <label className="text-sm font-medium text-warm-white/60">Tags <span className="text-warm-white/25">(optional)</span></label>
-                <div className="flex gap-2">
-                  <Input value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addTag(); } }}
-                    placeholder="Add a tag and press Enter" className="flex-1 bg-charcoal-black/60 border-accent/15 text-warm-white placeholder:text-warm-white/25" />
-                  <Button variant="outline" size="sm" onClick={addTag} className="border-accent/20 text-warm-white/60">Add</Button>
-                </div>
-                {tags.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {tags.map(tag => (
-                      <Badge key={tag} variant="secondary" className="cursor-pointer bg-accent/15 text-accent border-accent/20" onClick={() => setTags(tags.filter(t => t !== tag))}>{tag} ×</Badge>
-                    ))}
-                  </div>
+
+              <div>
+                <label className="text-sm font-medium text-foreground mb-1.5 block">Content *</label>
+                <Textarea
+                  value={content}
+                  onChange={e => setContent(e.target.value)}
+                  placeholder="Share what you want the Victory Assistant to know about you — testimony, struggles, family dynamics, victories…"
+                  className="min-h-[200px] resize-y"
+                />
+                {content && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {content.split(/\s+/).filter(Boolean).length.toLocaleString()} words
+                  </p>
                 )}
               </div>
-              <div className="relative flex gap-2 pt-2">
-                <Button onClick={handleSubmit} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2"><Save className="h-4 w-4" /> {editingId ? "Update" : "Save"}</Button>
-                <Button variant="outline" onClick={resetForm} className="border-accent/20 text-warm-white/60">Cancel</Button>
-              </div>
-            </div>
-          )}
 
-          {/* Empty state */}
-          {!isLoading && entries.length === 0 && !showForm && (
-            <div className="relative overflow-hidden rounded-[1.75rem] bg-charcoal-black border border-accent/15 p-12 text-center"
-              style={{ boxShadow: "0 16px 40px -20px hsl(var(--gold) / 0.12)" }}>
-              <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
-              <div className="relative">
-                <div className="mx-auto h-16 w-16 rounded-2xl bg-accent/10 flex items-center justify-center mb-4">
-                  <Brain className="h-8 w-8 text-accent/60" />
+              <Button
+                onClick={handleSubmit}
+                disabled={isSubmitting || !title.trim() || !content.trim()}
+                className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 w-full sm:w-auto"
+              >
+                {isSubmitting ? "Saving..." : <><Plus className="h-4 w-4" /> Save to Knowledge Base</>}
+              </Button>
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        {/* ====== VIEW DIALOG ====== */}
+        <Dialog open={!!viewingEntry} onOpenChange={() => setViewingEntry(null)}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="font-display">{viewingEntry?.title}</DialogTitle>
+            </DialogHeader>
+            {viewingEntry && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                  <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                    {categoryLabel(viewingEntry.category)}
+                  </span>
                 </div>
-                <h3 className="font-display text-lg font-semibold text-warm-white mb-2">Start building your personal context</h3>
-                <p className="text-warm-white/40 text-sm max-w-md mx-auto">
-                  Add entries about your life — testimony, family, ministry, struggles. Use the prompt above to speak or type.
-                </p>
-                <div className="flex flex-wrap justify-center gap-2 text-xs mt-4">
-                  {["Your testimony", "Family dynamics", "Ministry calling", "Known triggers", "Past victories", "Core values"].map(s => (
-                    <span key={s} className="px-3 py-1.5 rounded-full bg-accent/5 border border-accent/15 text-warm-white/40">{s}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {viewingEntry.tags?.map(t => (
+                    <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{t}</span>
                   ))}
                 </div>
+                <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-foreground">
+                  {viewingEntry.content}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        {/* ====== EDIT DIALOG ====== */}
+        <Dialog open={!!editingEntry} onOpenChange={() => setEditingEntry(null)}>
+          <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="font-display">Edit Entry</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Title</label>
+                <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Category</label>
+                <Select value={editCategory} onValueChange={setEditCategory}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Tags</label>
+                <Input value={editTags} onChange={e => setEditTags(e.target.value)} placeholder="Comma-separated" />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1.5 block">Content</label>
+                <Textarea value={editContent} onChange={e => setEditContent(e.target.value)} className="min-h-[200px]" />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button>
+                <Button onClick={handleUpdate} disabled={updateEntry.isPending} className="bg-accent text-accent-foreground hover:bg-accent/90">
+                  {updateEntry.isPending ? "Saving..." : "Save Changes"}
+                </Button>
               </div>
             </div>
-          )}
-
-          {/* Entries list */}
-          {filtered.map((entry, i) => {
-            const isGold = i % 2 !== 0;
-            return (
-              <div key={entry.id}
-                className={cn(
-                  "relative overflow-hidden rounded-[1.75rem] border transition-all duration-300",
-                  isGold ? "luxury-gradient border-charcoal-black/85 text-charcoal-black" : "bg-charcoal-black border-accent/20 text-warm-white"
-                )}
-                style={{
-                  boxShadow: isGold
-                    ? "0 16px 40px -20px hsl(var(--charcoal-black) / 0.3), inset 0 1px 0 hsl(var(--warm-white) / 0.35)"
-                    : "0 16px 40px -20px hsl(var(--gold) / 0.15), inset 0 1px 0 hsl(var(--warm-white) / 0.04)",
-                }}
-              >
-                <div className="pointer-events-none absolute inset-0" style={{ background: isGold ? "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)" : "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
-                <button
-                  className="relative w-full p-5 flex items-center justify-between text-left hover:opacity-90 transition-opacity"
-                  onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className={cn("text-[10px] px-2 py-0.5 rounded-full border shrink-0", isGold ? "border-charcoal-black/15 text-charcoal-black/60" : "border-accent/20 text-accent/70")}>{categoryLabel(entry.category)}</span>
-                    <span className="font-medium text-sm truncate">{entry.title}</span>
-                  </div>
-                  {expandedId === entry.id ? <ChevronUp className="h-4 w-4 shrink-0 opacity-50" /> : <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />}
-                </button>
-
-                {expandedId === entry.id && (
-                  <div className="relative px-5 pb-5 space-y-3 animate-fade-in">
-                    <p className={cn("text-sm whitespace-pre-wrap leading-relaxed", isGold ? "text-charcoal-black/70" : "text-warm-white/60")}>{entry.content}</p>
-                    {entry.tags?.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {entry.tags.map(tag => (
-                          <span key={tag} className={cn("text-[10px] px-2 py-0.5 rounded-full border", isGold ? "border-charcoal-black/15 text-charcoal-black/50" : "border-accent/15 text-accent/60")}>{tag}</span>
-                        ))}
-                      </div>
-                    )}
-                    <div className={cn("flex items-center gap-2 pt-2 border-t", isGold ? "border-charcoal-black/10" : "border-warm-white/5")}>
-                      <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={() => startEdit(entry)}>
-                        <Pencil className="h-3 w-3" /> Edit
-                      </Button>
-                      <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-destructive hover:text-destructive"
-                        onClick={() => { if (confirm("Remove this entry?")) deleteEntry.mutate(entry.id); }}>
-                        <Trash2 className="h-3 w-3" /> Delete
-                      </Button>
-                      <span className={cn("ml-auto text-xs", isGold ? "text-charcoal-black/35" : "text-warm-white/25")}>
-                        Updated {new Date(entry.updated_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </VictoryPinGate>
-    </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </VictoryPinGate>
   );
 }
