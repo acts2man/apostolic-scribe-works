@@ -235,7 +235,40 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       {/* Voice Match Panel */}
       {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
-      {viewMode === "outline" ? (
+      {viewMode === "clean" ? (
+        <div className="glass-card p-8 prose prose-invert max-w-none">
+          <div className="whitespace-pre-wrap text-foreground leading-relaxed text-base font-serif">
+            {localSermon.fullText || (() => {
+              // Fallback: assemble clean text from fields
+              const s = localSermon;
+              const parts = [
+                s.title || "",
+                "",
+                s.scriptureText || "",
+                "",
+                s.openingConnection || "",
+                "",
+                s.context || "",
+                "",
+                s.tension || "",
+                "",
+                s.revelation1?.content || "",
+                "",
+                s.revelation2?.content || "",
+                "",
+                s.revelation3?.content || "",
+                "",
+                s.application || "",
+                "",
+                s.propheticBuild || "",
+                "",
+                s.altarCall || "",
+              ].filter((p, i, arr) => p !== "" || (i > 0 && arr[i-1] !== ""));
+              return parts.join("\n");
+            })()}
+          </div>
+        </div>
+      ) : viewMode === "outline" ? (
         isNewStructure ? <NewOutlineView sermon={localSermon} /> : <LegacyOutlineView sermon={localSermon} />
       ) : (
         <SermonEditor
