@@ -40,7 +40,7 @@ export default function BibleReader() {
   const [showStudyPanel, setShowStudyPanel] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<BibleVerse[]>([]);
+  const [searchResults, setSearchResults] = useState<BibleSearchResult[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [fontSize, setFontSize] = useState(16);
   const [copied, setCopied] = useState<number | null>(null);
