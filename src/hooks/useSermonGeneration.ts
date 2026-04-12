@@ -199,6 +199,7 @@ export function useSermonGeneration() {
     notes?: string;
     inputTag?: string | null;
     previewOpening?: boolean;
+    starterTemplate?: any;
   }): Promise<BurdenPreviewResult | null> => {
     setIsAnalyzingBurden(true);
     try {
@@ -212,6 +213,7 @@ export function useSermonGeneration() {
           context: params.notes || "",
           inputTag: params.inputTag || "",
           previewOpening: params.previewOpening || false,
+          starterTemplate: params.starterTemplate || undefined,
         },
       });
 
