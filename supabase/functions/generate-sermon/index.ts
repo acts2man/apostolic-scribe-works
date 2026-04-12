@@ -181,7 +181,11 @@ function buildStarterVoiceBlock(template: any): { block: string; traitsUsed: any
 PREACHING STYLE (Starter Template — no uploaded sermons yet)
 ═══════════════════════════════════════════
 
-This user has not uploaded sermons yet. Use this starter template as a baseline style guide.
+═══ UNIVERSAL DIMENSIONS / STARTER EXPRESSIONS ═══
+This user has not uploaded sermons yet. The values below are STARTER EXPRESSIONS
+chosen by the user to approximate their style within the UNIVERSAL preaching dimensions.
+As sermons are uploaded, these will be replaced by data-driven expressions unique to this preacher.
+
 Do NOT force specific phrases or catchphrases. This template only shapes HOW the message is structured and delivered.
 
 ADAPTATION WEIGHTING:
