@@ -805,9 +805,10 @@ serve(async (req) => {
 
       if (!hasVoiceProfile) {
         return new Response(JSON.stringify({
+          ok: false,
           error: "Your preaching profile needs more content. Upload sermon transcripts to your knowledge base so the system can learn your voice."
         }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
@@ -887,8 +888,8 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
       const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
 
       if (!hasVoiceProfile) {
-        return new Response(JSON.stringify({ error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        return new Response(JSON.stringify({ ok: false, error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
@@ -938,13 +939,12 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
       });
 
     } else {
-      return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ ok: false, error: "Invalid action" }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
   } catch (e) {
     console.error("Error:", e);
     const msg = e instanceof Error ? e.message : "Unknown error";
-    const status = msg.includes("Rate limited") ? 429 : msg.includes("Usage limit") ? 402 : 500;
-    return new Response(JSON.stringify({ error: msg }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ ok: false, error: msg }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });
