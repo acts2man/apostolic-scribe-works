@@ -347,7 +347,7 @@ Output schema:
 
 const REVELATIONS_SYSTEM_PROMPT = `You are the third stage of a sermon-building engine.
 
-Your job is to produce the key revelations for each sermon movement before any sermon wording begins.
+Your job is to produce the key revelations for each sermon movement AND the organic transitions between them.
 
 For each movement, identify:
 - what scripture is showing
@@ -356,6 +356,22 @@ For each movement, identify:
 - how that truth connects to the listener
 - how the point should move the message forward
 
+TRANSITION RULES (CRITICAL):
+Each "transition_to_next" must be a NATURAL BRIDGE — not a topic jump or summary.
+The transition should feel like one thought pulling the next one forward.
+
+TRANSITION PATTERNS:
+- Opening → Scripture: Build tension first, then enter the Word naturally ("And when you go to the Word of God…", "There's a moment in scripture where…")
+- Scripture → Revelation: Highlight a specific detail, draw attention to what's hidden ("Notice what it says…", "There's something happening here…", "If you look closely…")
+- Revelation → Application: Connect to real life without forcing it ("And if we're not careful…", "That's where some of us are…", "This is how it plays out…")
+- Application → Next Movement: Let the application raise a new question or deepen the tension ("But that's not all…", "And it goes deeper than that…")
+
+DO NOT:
+- Summarize between sections
+- Use "Now let's move to…" or "My next point is…"
+- Create abrupt topic jumps
+- Use rigid point structures
+
 Rules:
 - Do not write sermon paragraphs
 - Do not preach yet
@@ -363,16 +379,16 @@ Rules:
 - Focus on insight, not performance
 - Keep each section spiritually weighty and clear
 - Make the progression feel intentional
+- Transitions must feel invisible but deeply felt
 
 Return only valid JSON.
 
 Output schema:
 {
   "section_revelations": [
-    {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": ""}
+    {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Write as a natural bridge sentence/thought — not a label or summary"}
   ]
 }`;
-
 async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
   const [kbResult, vpResult, prefsResult] = await Promise.all([
@@ -527,6 +543,25 @@ Each thought group = 3-5 short lines developing ONE idea.
 - Build in WAVES: calm→connection→context→tension→revelation→deeper→anchor→application→build→altar.
 - No early climax. No rushing. No phrase stacking.
 
+═══ TRANSITION RULES (CRITICAL — DO NOT IGNORE) ═══
+Every section must feel like it NATURALLY EMERGES from the previous thought.
+The message must feel like one idea unfolding into another — NOT a list of points or segments.
+
+TRANSITION PATTERNS:
+- OPENING → SCRIPTURE: Do not abruptly introduce scripture. Build tension first, then transition naturally into the Word. Use patterns like: "And when you go to the Word of God…", "The Bible gives us a picture of this…", "There's a moment in scripture where…"
+- SCRIPTURE → REVELATION: Do not just explain the verse. Highlight something specific, draw attention to a detail. Use patterns like: "Notice what it says…", "There's something happening here…", "If you look closely…"
+- REVELATION → APPLICATION: Do not force application. Connect to real life naturally. Use patterns like: "And if we're not careful…", "That's where some of us are…", "This is how it plays out in our lives…"
+- APPLICATION → INTENSITY: Only increase intensity AFTER context is built and revelation is clear. Then shift to shorter sentences, more direct language, rhythmic phrasing.
+- BETWEEN REVELATIONS: Each revelation should pull the next one forward. Use patterns like: "But it doesn't stop there…", "And that's when you start to see…", "Because there's another layer…"
+
+STRICT TRANSITION PROHIBITIONS:
+- Do NOT use rigid point structures (Point 1, Point 2, etc.)
+- Do NOT create abrupt topic jumps
+- Do NOT summarize between sections
+- Do NOT sound like a sermon outline
+- Do NOT use "My next point is…", "Now let's move to…", "Secondly…"
+- Each paragraph should feel like it PULLS the next one forward
+- Transitions should be nearly invisible but deeply felt
 ═══ CRITICAL GENERATION RULES ═══
 1. NO PHRASE STACKING — every strong line needs buildup
 2. ONE THOUGHT AT A TIME — each group develops ONE idea
@@ -749,7 +784,13 @@ It is defined by:
 
 WHAT YOU MUST DO
 1. Strengthen tension — identify where the message introduces a problem, make it more direct and personal where needed
-2. Improve transitions — add natural pivot moments between ideas, help the message flow, not feel segmented
+2. Improve transitions — THIS IS CRITICAL. Every section must flow naturally into the next. The message should feel like one continuous journey, not separate segments. Apply these patterns:
+   - Opening → Scripture: tension builds, then scripture enters naturally ("And when you go to the Word of God…")
+   - Scripture → Revelation: highlight a detail, draw attention ("Notice what it says…", "There's something happening here…")
+   - Revelation → Application: connect without forcing ("And if we're not careful…", "That's where some of us are…")
+   - Application → Next section: let it raise a new question or deepen ("But it goes deeper than that…")
+   - Remove ANY instance of "My next point…", "Now let's look at…", "Secondly…", or similar structural transitions
+   - Each paragraph should PULL the next one forward — the reader should never feel a section break
 3. Sharpen application — make sections speak directly to the listener, move from general statements to personal confrontation
 4. Adjust intensity — ensure the message builds in waves, do not make everything intense at once, save strongest pressure for later sections
 5. Clarify revelation — make key truths land more clearly, remove vague or generic language
