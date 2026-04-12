@@ -108,6 +108,7 @@ export default function SermonBuilder() {
         audience: data.audience,
         notes: data.notes,
         inputTag: data.inputTag,
+        starterTemplate: getActiveTemplateProfile(),
       });
       setNaturalStep("burden-summary");
     } catch {
