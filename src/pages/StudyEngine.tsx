@@ -161,6 +161,7 @@ export default function StudyEngine() {
       activeMode={studyMode}
       onModeChange={(m) => { setStudyMode(m); if (results) handleNewStudy(); }}
       onNewStudy={handleNewStudy}
+      onLoadStudy={handleLoadStudy}
     />
   );
 
