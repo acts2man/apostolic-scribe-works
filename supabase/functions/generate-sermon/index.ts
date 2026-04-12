@@ -1058,15 +1058,10 @@ serve(async (req) => {
       console.log("Action: analyze-burden");
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, undefined, undefined, body.starterTemplate);
       }
 
-      const hasVP = voiceData?.profile && voiceData.profile.overall_confidence > 15;
-      if (!hasVP) {
-        return new Response(JSON.stringify({ ok: false, error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      // Universal engine runs burden analysis regardless of voice profile
 
       // Run burden analysis
       const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
