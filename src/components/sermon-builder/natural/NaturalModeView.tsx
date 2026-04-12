@@ -213,7 +213,7 @@ export default function NaturalModeView({
                         <Loader2 className="h-3 w-3 animate-spin" />
                         Transcribing…
                       </span>
-                    )
+                    )}
                     {inputTags.map((tag) => (
                       <button
                         key={tag.key}
