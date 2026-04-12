@@ -3,14 +3,16 @@ import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import {
   BookOpen, Mic2, Shield, ArrowRight, CheckCircle,
-  Search, Languages, StickyNote, Layers, Lightbulb,
-  Wand2, AudioLines, Swords, BarChart3, BookHeart, PenLine, Heart
+  Search, Languages, Layers, Lightbulb,
+  Wand2, AudioLines, Swords, BarChart3, BookHeart, PenLine, Heart,
+  FolderOpen, Zap, PenSquare, Archive, Upload, Ear, MessageSquare, TrendingUp
 } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import heroAuditorium from "@/assets/hero-modern-auditorium.jpg";
 import imgBibleStudy from "@/assets/img-bible-study.jpg";
 import imgArmorOfGod from "@/assets/img-armor-of-god.jpg";
+import WarriorVisual from "@/components/victory/WarriorVisual";
 
 function useSection() {
   const ref = useRef(null);
@@ -81,77 +83,91 @@ function HeroSection() {
   );
 }
 
-/* ═══ WELCOME TO KINGDOM OS ═══ */
+/* ═══ WELCOME TO KINGDOM OS — with Bible image on right ═══ */
 function WelcomeSection() {
   const { ref, isInView } = useSection();
   return (
     <section ref={ref} className="py-24 bg-warm-white relative overflow-hidden">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="space-y-6 text-charcoal-black/80 leading-relaxed">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+          <img src={imgBibleStudy} alt="Bible with glasses and notepad" className="float-right ml-8 mb-6 rounded-lg shadow-2xl w-full sm:w-[45%] object-cover aspect-[3/4]" loading="lazy" width={640} height={800} />
           <h2 className="text-3xl md:text-4xl font-bold text-charcoal-black" style={{ fontFamily: "'Playfair Display', serif" }}>
             Welcome to <span className="text-accent">Kingdom OS</span>
           </h2>
-          <p className="text-lg font-medium text-charcoal-black">
-            This is not just a tool.<br />
-            This is a system designed to help you build, grow, and walk in truth with clarity.
-          </p>
-          <div className="space-y-4 mt-4">
+          <div className="space-y-5 text-charcoal-black/80 leading-relaxed mt-6">
+            <p className="text-lg font-medium text-charcoal-black">
+              This is not just a tool.<br />
+              This is a system designed to help you build, grow, and walk in truth with clarity.
+            </p>
             <p className="font-semibold text-charcoal-black">Ministry has always used tools.</p>
             <p>There was a time when it was concordances, lexicons, and stacks of books. Then came digital Bible apps, search engines, and online resources.</p>
             <p className="text-accent font-bold text-lg">This is the next step forward.</p>
+            <div className="space-y-2 text-charcoal-black/60">
+              <p>Not replacing revelation.</p>
+              <p>Not replacing prayer.</p>
+              <p>Not replacing the call to preach.</p>
+            </div>
+            <p className="font-semibold text-charcoal-black text-lg">
+              But assisting you in doing it with greater clarity, structure, and depth.
+            </p>
           </div>
-          <div className="space-y-2 mt-4 text-charcoal-black/70">
-            <p>Not replacing revelation.</p>
-            <p>Not replacing prayer.</p>
-            <p>Not replacing the call to preach.</p>
-          </div>
-          <p className="font-semibold text-charcoal-black text-lg mt-4">
-            But assisting you in doing it with greater clarity, structure, and depth.
-          </p>
+          <div className="clear-both" />
         </motion.div>
       </div>
     </section>
   );
 }
 
-/* ═══ THIS IS NOT AI PREACHING FOR YOU ═══ */
+/* ═══ THIS IS NOT AI PREACHING FOR YOU — visual cards left, content right ═══ */
 function NotAISection() {
   const { ref, isInView } = useSection();
-  const helps = [
-    "Organize what God gives you",
-    "Structure what you're building",
-    "Access deeper study tools instantly",
-    "Refine your voice and delivery",
-    "Apply truth to your life consistently",
+  const capabilities = [
+    { icon: FolderOpen, label: "Organize", desc: "Keep study, notes, and preparation structured" },
+    { icon: Layers, label: "Structure", desc: "Build messages with clear flow and direction" },
+    { icon: Search, label: "Access", desc: "Reach deeper study tools and insights instantly" },
+    { icon: AudioLines, label: "Refine", desc: "Sharpen your voice and delivery over time" },
+    { icon: Zap, label: "Apply", desc: "Move truth from study into consistent daily living" },
   ];
+
   return (
     <section ref={ref} className="py-24 bg-charcoal-black">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="space-y-6">
-          <h2 className="text-3xl md:text-4xl font-bold text-warm-white" style={{ fontFamily: "'Playfair Display', serif" }}>
-            This Is Not <span className="text-accent">Preaching For You</span>
-          </h2>
-          <p className="text-warm-white/60 text-lg">Let's be clear.</p>
-          <div className="space-y-2 text-warm-white/50">
-            <p>This platform does not replace your relationship with God.</p>
-            <p>It does not generate inspiration.</p>
-            <p>It does not remove the need for prayer, study, or obedience.</p>
-          </div>
-          <p className="text-warm-white font-semibold text-lg mt-4">What it does is help you:</p>
-          <ul className="space-y-3 mt-2">
-            {helps.map((h, i) => (
-              <motion.li key={i} initial={{ opacity: 0, x: -15 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ delay: 0.2 + i * 0.08 }}
-                className="flex items-start gap-3 text-warm-white/80">
-                <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                <span>{h}</span>
-              </motion.li>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          {/* Left — Visual capability cards */}
+          <motion.div initial={{ opacity: 0, x: -30 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6 }}
+            className="space-y-4">
+            {capabilities.map((c, i) => (
+              <motion.div key={i} initial={{ opacity: 0, x: -20 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ delay: 0.15 + i * 0.08 }}
+                className="flex items-center gap-4 bg-medium-grey border border-accent/20 p-4 transition-all duration-300 hover:border-accent">
+                <div className="w-10 h-10 bg-accent/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <c.icon className="w-5 h-5 text-accent" />
+                </div>
+                <div>
+                  <p className="text-warm-white font-bold text-sm">{c.label}</p>
+                  <p className="text-warm-white/50 text-xs">{c.desc}</p>
+                </div>
+              </motion.div>
             ))}
-          </ul>
-          <div className="mt-6 space-y-1">
-            <p className="text-warm-white/50">This is not a replacement.</p>
-            <p className="text-accent font-bold text-lg">It is an assistant.</p>
-          </div>
-        </motion.div>
+          </motion.div>
+
+          {/* Right — Content */}
+          <motion.div initial={{ opacity: 0, x: 30 }} animate={isInView ? { opacity: 1, x: 0 } : {}} transition={{ duration: 0.6, delay: 0.1 }}
+            className="space-y-6">
+            <h2 className="text-3xl md:text-4xl font-bold text-warm-white" style={{ fontFamily: "'Playfair Display', serif" }}>
+              This Is Not <span className="text-accent">Preaching For You</span>
+            </h2>
+            <p className="text-warm-white/60 text-lg">Let's be clear.</p>
+            <div className="space-y-2 text-warm-white/50">
+              <p>This platform does not replace your relationship with God.</p>
+              <p>It does not generate inspiration.</p>
+              <p>It does not remove the need for prayer, study, or obedience.</p>
+            </div>
+            <div className="mt-4 space-y-1">
+              <p className="text-warm-white/50">This is not a replacement.</p>
+              <p className="text-accent font-bold text-lg">It is an assistant.</p>
+            </div>
+          </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -160,6 +176,20 @@ function NotAISection() {
 /* ═══ THE COMPLETE KINGDOM SYSTEM — 3 CORE SYSTEMS ═══ */
 function CoreSystemsSection() {
   const { ref, isInView } = useSection();
+
+  const sermonCards = [
+    { icon: PenSquare, label: "Start with a Burden", desc: "Scripture, topic, or idea" },
+    { icon: Layers, label: "Develop Message", desc: "Foundation to altar call" },
+    { icon: Wand2, label: "Refine Tone", desc: "Direction and delivery" },
+    { icon: Archive, label: "Store & Revisit", desc: "Everything you build" },
+  ];
+
+  const voiceCards = [
+    { icon: Upload, label: "Upload Messages", desc: "Past sermons and teachings" },
+    { icon: Ear, label: "System Learns", desc: "Your cadence, tone, structure" },
+    { icon: MessageSquare, label: "Build Messages", desc: "Aligned to your natural flow" },
+    { icon: TrendingUp, label: "Identify Strengths", desc: "And areas for growth" },
+  ];
 
   return (
     <section ref={ref} className="py-24 bg-dark-grey">
@@ -171,91 +201,101 @@ function CoreSystemsSection() {
           <p className="text-warm-white/50">Everything is built around three core systems:</p>
         </motion.div>
 
-        <div className="space-y-16">
-          {/* Sermon Development Engine */}
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.1 }}
-            className="bg-medium-grey border border-accent/20 p-8 md:p-10 transition-all duration-300 hover:border-accent">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center">
-                <Mic2 className="w-6 h-6 text-accent" />
+        <div className="space-y-20">
+          {/* 1. Sermon Development Engine — content left, cards right */}
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.1 }}>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div className="space-y-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center">
+                    <Mic2 className="w-6 h-6 text-accent" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-warm-white">Sermon Development Engine</h3>
+                </div>
+                <p className="text-warm-white/60 text-lg">Build messages with clarity and structure.</p>
+                <p className="text-warm-white/50">This is not about generating sermons.</p>
+                <p className="text-accent font-bold">It's about helping you build them better.</p>
               </div>
-              <h3 className="text-2xl font-bold text-warm-white">Sermon Development Engine</h3>
+              <div className="grid grid-cols-2 gap-4">
+                {sermonCards.map((c, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.3 + i * 0.1 }}
+                    className="bg-medium-grey border border-accent/20 p-5 transition-all duration-300 hover:border-accent hover:-translate-y-1">
+                    <div className="w-9 h-9 bg-accent/10 rounded-lg flex items-center justify-center mb-3">
+                      <c.icon className="w-4 h-4 text-accent" />
+                    </div>
+                    <p className="text-warm-white font-bold text-sm mb-1">{c.label}</p>
+                    <p className="text-warm-white/40 text-xs">{c.desc}</p>
+                  </motion.div>
+                ))}
+              </div>
             </div>
-            <p className="text-warm-white/60 text-lg mb-6">Build messages with clarity and structure.</p>
-            <ul className="space-y-3 mb-6">
-              {[
-                "Start from a burden, scripture, topic, or idea",
-                "Develop full message flow from foundation to altar call",
-                "Refine tone, direction, and delivery",
-                "Store and revisit everything you build",
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-warm-white/70">
-                  <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-warm-white/50">This is not about generating sermons.</p>
-            <p className="text-accent font-bold mt-1">It's about helping you build them better.</p>
           </motion.div>
 
-          {/* Voice Intelligence System */}
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 }}
-            className="bg-medium-grey border border-accent/20 p-8 md:p-10 transition-all duration-300 hover:border-accent">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center">
-                <AudioLines className="w-6 h-6 text-accent" />
+          {/* 2. Voice Intelligence System — cards left, content right */}
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 }}>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+              <div className="grid grid-cols-2 gap-4 order-2 lg:order-1">
+                {voiceCards.map((c, i) => (
+                  <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.3 + i * 0.1 }}
+                    className="bg-medium-grey border border-accent/20 p-5 transition-all duration-300 hover:border-accent hover:-translate-y-1">
+                    <div className="w-9 h-9 bg-accent/10 rounded-lg flex items-center justify-center mb-3">
+                      <c.icon className="w-4 h-4 text-accent" />
+                    </div>
+                    <p className="text-warm-white font-bold text-sm mb-1">{c.label}</p>
+                    <p className="text-warm-white/40 text-xs">{c.desc}</p>
+                  </motion.div>
+                ))}
               </div>
-              <h3 className="text-2xl font-bold text-warm-white">Voice Intelligence System</h3>
+              <div className="space-y-5 order-1 lg:order-2">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center">
+                    <AudioLines className="w-6 h-6 text-accent" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-warm-white">Voice Intelligence System</h3>
+                </div>
+                <p className="text-warm-white/60 text-lg">Sound like you — not a template.</p>
+                <p className="text-warm-white/50">You don't lose your voice.</p>
+                <p className="text-accent font-bold">You sharpen it.</p>
+              </div>
             </div>
-            <p className="text-warm-white/60 text-lg mb-6">Sound like you — not a template.</p>
-            <ul className="space-y-3 mb-6">
-              {[
-                "Upload past sermons and teachings",
-                "The system learns your cadence, tone, and structure",
-                "Build messages that align with your natural flow",
-                "Identify strengths and areas for growth",
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-warm-white/70">
-                  <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="text-warm-white/50">You don't lose your voice.</p>
-            <p className="text-accent font-bold mt-1">You sharpen it.</p>
           </motion.div>
 
-          {/* Victory Assistant */}
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.3 }}
-            className="bg-medium-grey border-2 border-accent p-8 md:p-10 gold-border-glow">
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 luxury-gradient rounded-lg flex items-center justify-center">
-                <Shield className="w-6 h-6 text-charcoal-black" />
+          {/* 3. Victory Assistant — content left, WarriorVisual right */}
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.3 }}>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center bg-medium-grey border-2 border-accent p-8 md:p-10 gold-border-glow">
+              <div className="space-y-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 luxury-gradient rounded-lg flex items-center justify-center">
+                    <Shield className="w-6 h-6 text-charcoal-black" />
+                  </div>
+                  <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
+                </div>
+                <p className="text-warm-white/60 text-lg">This is where transformation happens.</p>
+                <ul className="space-y-3">
+                  {[
+                    "Track real spiritual battles",
+                    "Identify patterns and cycles",
+                    "Receive scripture-based direction",
+                    "Build personalized pathways to victory",
+                  ].map((item, i) => (
+                    <li key={i} className="flex items-start gap-3 text-warm-white/70">
+                      <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="space-y-1">
+                  <p className="text-warm-white/50">Not generic advice. Not surface encouragement.</p>
+                  <p className="text-accent font-bold">Truth applied to your life.</p>
+                </div>
+                <div className="pt-4 border-t border-accent/30">
+                  <p className="text-warm-white/60 italic">Because what you preach matters —</p>
+                  <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                </div>
               </div>
-              <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
-            </div>
-            <p className="text-warm-white/60 text-lg mb-6">This is where transformation happens.</p>
-            <ul className="space-y-3 mb-6">
-              {[
-                "Track real spiritual battles",
-                "Identify patterns and cycles",
-                "Receive scripture-based direction",
-                "Build personalized pathways to victory",
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-3 text-warm-white/70">
-                  <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="space-y-1">
-              <p className="text-warm-white/50">Not generic advice. Not surface encouragement.</p>
-              <p className="text-accent font-bold">Truth applied to your life.</p>
-            </div>
-            <div className="mt-6 pt-6 border-t border-accent/30">
-              <p className="text-warm-white/60 italic">Because what you preach matters —</p>
-              <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+              <div className="hidden lg:flex items-center justify-center">
+                <WarriorVisual state="engaged" height="h-[420px]" opacity={0.9} brightness={1.1} scale={1.05} />
+              </div>
             </div>
           </motion.div>
         </div>
@@ -342,7 +382,7 @@ function WhoSection() {
   );
 }
 
-/* ═══ REVELATION-LEVEL STUDY ═══ */
+/* ═══ THE STUDY ENGINE ═══ */
 function StudyEngineSection() {
   const { ref, isInView } = useSection();
   const capabilities = [
@@ -358,7 +398,7 @@ function StudyEngineSection() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="space-y-6 mb-12">
           <h2 className="text-3xl md:text-4xl font-bold text-warm-white" style={{ fontFamily: "'Playfair Display', serif" }}>
-            Revelation-Level <span className="text-accent">Study</span>
+            The Study <span className="text-accent">Engine</span>
           </h2>
           <p className="text-warm-white/60 text-lg">This is more than reading scripture.</p>
           <p className="text-accent font-bold text-xl">This is understanding it.</p>
