@@ -84,7 +84,7 @@ export default function StudyEngine() {
 
   const {
     isStudying, isDeepening, results, deepenResult, deepeningSection,
-    runStudy, deepenSection, saveStudy, clearResults,
+    runStudy, deepenSection, saveStudy, loadResults, clearResults,
   } = useStudyEngine();
 
   const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes(sessionId);
