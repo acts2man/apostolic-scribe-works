@@ -106,9 +106,14 @@ function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, 
 // ═══════════════════════════════════════════
 // VOICE PROFILE HELPERS — LAYER 2 (USER ADAPTATION)
 // ═══════════════════════════════════════════
-// Layer 1 (Universal Sermon Engine) lives in the prompts: BURDEN, ARCHITECT, REVELATIONS, ARCHITECTURE_PROMPT.
-// Layer 2 (User Profile Adaptation) refines universal output per the user's preaching profile.
-// For new users without a profile, a starter template provides baseline adaptation.
+// ARCHITECTURE PRINCIPLE:
+// The preaching dimensions are UNIVERSAL — every preacher has opening style, transition style,
+// intensity curve, revelation style, scripture handling, application posture, closing/altar style.
+// The EXPRESSION of those dimensions is USER-SPECIFIC.
+// Example: "Opening style" is universal. "Context-first opening" is one user's expression.
+// Layer 1 (Universal Sermon Engine) handles dimension mechanics for ALL users.
+// Layer 2 (User Profile Adaptation) maps each user's specific expression within those dimensions.
+// No single user's profile should be treated as the platform default.
 
 interface BurdenAnalysis {
   burden_statement: string;
@@ -242,6 +247,12 @@ function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
 ═══════════════════════════════════════════
 THIS PREACHER'S VOICE DNA (${vp.total_uploads_analyzed} sermons, ${vp.total_words_analyzed} words, confidence: ${vp.confidence_stage?.replace(/_/g, " ")})
 ═══════════════════════════════════════════
+
+═══ UNIVERSAL DIMENSIONS / USER-SPECIFIC EXPRESSIONS ═══
+The following categories are UNIVERSAL preaching dimensions that exist for every preacher.
+The values below are THIS SPECIFIC USER'S expression within each dimension.
+Do NOT treat these expressions as platform defaults — they belong to this individual.
+Another user would have entirely different expressions mapped to the same universal dimensions.
 
 ═══ VOICE PHILOSOPHY (CRITICAL — READ FIRST) ═══
 The speaker's voice is NOT primarily defined by repeated phrases.
@@ -735,6 +746,9 @@ AVOID generic preacher phrases in the opening ("Hear me this morning", "I came t
 The opening should feel like UNFOLDING TRUTH — the preacher building a conceptual world, then uncovering what's really happening inside it.
 
 ═══ SHARED VOICE INSTRUCTION ═══
+The preaching dimensions (opening, transition, intensity, revelation, scripture, application, closing) are UNIVERSAL — they apply to every preacher.
+The EXPRESSION of those dimensions is USER-SPECIFIC. Each user's profile maps their individual style within these universal categories.
+Do NOT treat any single user's expressions as platform defaults. The engine adapts to each user independently.
 The speaker's voice is not primarily defined by repeated phrases. It is primarily defined by structure, revelation flow, scripture handling, application weight, and intensity progression. Phrase imitation must remain minimal and strategic.
 
 DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation (Col 2:9), salvation through Acts 2:38, holiness.`;

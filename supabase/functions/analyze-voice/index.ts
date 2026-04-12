@@ -242,7 +242,12 @@ serve(async (req) => {
       console.log(`Starting deep voice analysis: ${entries.length} uploads, ~${totalWords} total words`);
 
       // ═══ PASS 1: Opening Style + Burden Pattern + Revelation Style + Scripture Handling ═══
-      const pass1System = `You are a forensic preaching analyst. Analyze these sermon transcripts for the preacher's OPENING STYLE, BURDEN PATTERNS, REVELATION STYLE, and SCRIPTURE HANDLING.
+      const pass1System = `You are a forensic preaching analyst studying UNIVERSAL PREACHING DIMENSIONS and mapping THIS SPECIFIC PREACHER'S expression within each dimension.
+
+IMPORTANT FRAMING:
+These dimensions are UNIVERSAL — every preacher has an opening style, burden pattern, revelation style, and scripture handling approach. Your job is NOT to compare this preacher to any default or ideal. Your job is to discover HOW THIS INDIVIDUAL expresses each dimension.
+
+Example: "Opening Style" is universal. "Context-first opening" is one preacher's specific expression. Another might be "story-first" or "scripture-first." All are valid — you are MAPPING, not grading.
 
 Be skeptical and evidence-based. Only claim patterns you see repeated. Mark anything seen once as "observed_once".
 
@@ -250,27 +255,27 @@ Return ONLY valid JSON:
 {
   "opening_style": {
     "confidence_score": <0-100>,
-    "dominant_pattern": "<scripture_first|doctrinal_declaration|problem_exposure|contrast_opening|pastoral_burden|story_entry|question_driven>",
+    "dominant_pattern": "<scripture_first|doctrinal_declaration|problem_exposure|contrast_opening|pastoral_burden|story_entry|question_driven|context_first|testimony_first|tension_first>",
     "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once", "examples": ["<brief example from text>"]}],
     "typical_warmup_length": "<short|medium|long — how long before main content begins>",
     "audience_connection_method": "<how they establish rapport>"
   },
   "burden_pattern": {
     "confidence_score": <0-100>,
-    "recurring_burdens": [{"burden": "<identity|transformation|faith|repentance|carnality|spiritual_stagnation|doctrinal_clarity|holiness|victory|pursuit_of_God|surrender|obedience>", "frequency": "<primary|secondary|occasional>", "evidence_count": <number>}],
+    "recurring_burdens": [{"burden": "<identity|transformation|faith|repentance|carnality|spiritual_stagnation|doctrinal_clarity|holiness|victory|pursuit_of_God|surrender|obedience|conviction|restoration|encouragement|warfare>", "frequency": "<primary|secondary|occasional>", "evidence_count": <number>}],
     "burden_introduction_style": "<how/when the weight of the message appears>",
     "burden_resolution_style": "<how they resolve or direct the listener through the burden>"
   },
   "revelation_style": {
     "confidence_score": <0-100>,
-    "dominant_method": "<misunderstanding_to_clarity|redefines_familiar_concepts|doctrine_to_lived_reality|reveals_hidden_tension|progressive_layering|dramatic_unveiling>",
+    "dominant_method": "<concept_unfolding|contrast_based_revelation|doctrinal_unpacking|hidden_meaning_discovery|practical_truth_exposure|progressive_layering|dramatic_unveiling|redefines_familiar_concepts>",
     "observed_methods": [{"method": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
     "revelation_pacing": "<gradual_build|sudden_insight|wave_pattern|layered_deepening>",
     "thought_discovery_style": "<arrives_at_ideas_live|announces_conclusions|builds_through_questions|uses_story_to_reveal>"
   },
   "scripture_handling": {
     "confidence_score": <0-100>,
-    "primary_approach": "<anchor_text|confirming_texts|explain_before_applying|doctrinal_synthesis|practical_exposition|narrative_immersion>",
+    "primary_approach": "<one_anchor_plus_support|multiple_woven_texts|expository|doctrinal_synthesis|narrative_development|practical_exposition>",
     "observed_approaches": [{"approach": "<description>", "evidence_count": <number>}],
     "scripture_placement": "<opens_with|weaves_throughout|anchoring_at_key_moments|clusters_at_revelation>",
     "explanation_depth": "<brief_reference|moderate_exposition|deep_exegesis|contextual_immersion>",
@@ -278,25 +283,28 @@ Return ONLY valid JSON:
   }
 }
 
-CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40).`;
+CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40). You are mapping THIS preacher's unique expression — do NOT default to any single preaching style as the norm.`;
 
       const pass1User = `Analyze these ${entries.length} sermons for opening style, burden patterns, revelation style, and scripture handling:\n\n${contentDigest}`;
 
       // ═══ PASS 2: Transition Style + Application Style + Intensity Curve ═══
-      const pass2System = `You are a forensic preaching movement analyst. Analyze these sermons for TRANSITION STYLE, APPLICATION STYLE, and INTENSITY CURVE.
+      const pass2System = `You are a forensic preaching movement analyst studying UNIVERSAL PREACHING DIMENSIONS and mapping THIS SPECIFIC PREACHER'S expression within each dimension.
+
+IMPORTANT FRAMING:
+Transition style, application style, and intensity curve are UNIVERSAL dimensions — every preacher transitions, applies truth, and builds intensity. Your job is to discover HOW THIS INDIVIDUAL does each. Do NOT compare to any default preacher or assume one style is correct.
 
 Return ONLY valid JSON:
 {
   "transition_style": {
     "confidence_score": <0-100>,
-    "dominant_pattern": "<explanation_to_confrontation|doctrine_to_application|tension_to_revelation|revelation_to_response|story_to_principle|question_to_answer>",
+    "dominant_pattern": "<smooth_narrative|doctrinal_pivots|contrast_turns|question_led|declarative_turns|explanation_to_confrontation|doctrine_to_application|tension_to_revelation|story_to_principle>",
     "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
     "transition_smoothness": "<seamless|distinct_breaks|bridging_phrases|rhetorical_questions>",
     "section_linking_method": "<how they connect major sections>"
   },
   "application_style": {
     "confidence_score": <0-100>,
-    "dominant_approach": "<direct|inclusive|exposing|pastoral|urgent|identity_centered>",
+    "dominant_approach": "<direct|pastoral|instructional|confrontational|invitational|identity_centered|inclusive|exposing|urgent>",
     "observed_approaches": [{"approach": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
     "pronoun_tendency": "<we|you|I|mixed>",
     "pressure_method": "<conviction|invitation|identity_reminder|practical_challenge|emotional_appeal>",
@@ -304,7 +312,7 @@ Return ONLY valid JSON:
   },
   "intensity_curve": {
     "confidence_score": <0-100>,
-    "dominant_pattern": "<measured_opening_progressive_rise|intensity_in_waves|strong_late_climax|controlled_release_and_rerise|steady_build|explosive_peaks>",
+    "dominant_pattern": "<slow_progressive|wave_based|steady_teaching|early_intensity|late_climax|controlled_release_and_rerise|explosive_peaks>",
     "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>}],
     "opening_energy": "<calm|warm|moderate|strong>",
     "peak_placement": "<early|middle|late|multiple_peaks>",
@@ -313,21 +321,24 @@ Return ONLY valid JSON:
   }
 }
 
-CRITICAL: If only 1-3 sermons, keep confidence_score under 40.`;
+CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher's natural patterns — do not impose any default style.`;
 
       const pass2User = `Analyze these ${entries.length} sermons for transition style, application style, and intensity curve:\n\n${contentDigest}`;
 
       // ═══ PASS 3: Altar Call Pattern + Tone Profile + Signature Language (low priority) ═══
-      const pass3System = `You are a forensic preaching analyst. Analyze these sermons for ALTAR CALL PATTERNS, TONE PROFILE, and SIGNATURE LANGUAGE.
+      const pass3System = `You are a forensic preaching analyst studying UNIVERSAL PREACHING DIMENSIONS and mapping THIS SPECIFIC PREACHER'S expression within each dimension.
 
-IMPORTANT: Signature language is the LOWEST priority category. Do NOT treat repeated phrases as the main signal of the preacher's voice. The preacher's voice is defined by structure, revelation flow, tension-building, scripture handling, application weight, and intensity progression — NOT catchphrases.
+IMPORTANT FRAMING:
+Closing/altar style and tone are UNIVERSAL dimensions — every preacher closes and has a tone. Your job is to discover HOW THIS INDIVIDUAL expresses these. Do NOT assume one closing style or tone family is the default. Map what you actually observe.
+
+IMPORTANT: Signature language is the LOWEST priority category (5% weight). Do NOT treat repeated phrases as the main signal of the preacher's voice. The preacher's voice is defined by structure, revelation flow, tension-building, scripture handling, application weight, and intensity progression — NOT catchphrases.
 
 Return ONLY valid JSON:
 {
   "altar_call_pattern": {
     "confidence_score": <0-100>,
     "has_altar_content": <true|false>,
-    "dominant_style": "<urgent_appeal|praise_release|identity_invitation|mercy_appeal|worship_turn|mixed>",
+    "dominant_style": "<direct_altar_call|worship_release|reflective_invitation|confrontational_to_invitation|faith_activation|urgent_appeal|praise_release|identity_invitation|mercy_appeal|mixed>",
     "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
     "deceleration_before_call": "<true|false — do they slow down before the altar?>",
     "burden_revisited": "<true|false — do they circle back to the core burden?>",
@@ -343,7 +354,8 @@ Return ONLY valid JSON:
     "confrontation": <1-10>,
     "posture": "<invitational|confrontational|balanced>",
     "delivery": "<conversational|declarative|mixed>",
-    "audience_position": "<speaks_among|speaks_above|shifts>"
+    "audience_position": "<speaks_among|speaks_above|shifts>",
+    "tone_family": "<revelatory|doctrinal|pastoral|prophetic|exhortational|teaching_heavy>"
   },
   "signature_language": {
     "confidence_score": <0-100>,
@@ -356,7 +368,7 @@ Return ONLY valid JSON:
   }
 }
 
-CRITICAL: Only mark phrases as "verified" if in MULTIPLE sermons. If no altar content, set confidence to 0.`;
+CRITICAL: Only mark phrases as "verified" if in MULTIPLE sermons. If no altar content, set confidence to 0. You are mapping THIS preacher's unique expressions — do NOT default to any single style.`;
 
       const pass3User = `Analyze these ${entries.length} sermons for altar call patterns, tone profile, and signature language:\n\n${contentDigest}`;
 
