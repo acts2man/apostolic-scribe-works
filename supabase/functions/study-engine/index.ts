@@ -283,7 +283,10 @@ Return ONLY valid JSON:
   "argument_flow": "How the author's argument or narrative flows through this section",
   "why_it_matters": "Why understanding the context changes how we read this passage",
   "common_misreadings": "How this passage is often taken out of context",${revelatoryFieldsPassage}
-  "deeper_insight": "One contextual insight that transforms understanding — what was God ultimately doing in this moment?"
+  "deeper_insight": "One contextual insight that transforms understanding — what was God ultimately doing in this moment?",
+  "big_picture_summary": "A single paragraph summary of the full context study",
+  "formation_goal": "What spiritual formation does understanding this context drive toward?",
+  "suggested_message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
 }`,
 
     chain: `You are a revelatory Bible study engine specializing in CHAIN / LIST STUDIES.
@@ -304,7 +307,10 @@ Return ONLY valid JSON:
   "full_progression": "What the entire chain means when you see it as a whole — what is being constructed in the believer?",
   "why_order_matters": "Why the sequence is intentional spiritual architecture, not random",
   "practical_application": "How to apply this progression in daily life",${revelatoryFieldsPassage}
-  "deeper_insight": "One revelatory insight about the chain — what is the final product God is building?"
+  "deeper_insight": "One revelatory insight about the chain — what is the final product God is building?",
+  "big_picture_summary": "A single paragraph summary of the full chain study",
+  "formation_goal": "What spiritual formation does this progression drive toward?",
+  "suggested_message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
 }`,
 
     theme: `You are a revelatory Bible study engine specializing in THEME STUDIES.
@@ -327,7 +333,10 @@ Return ONLY valid JSON:
   "progressive_revelation": "How understanding of this theme deepens across scripture — what is God progressively unveiling?",
   "practical_significance": "What this theme means for the believer's formation today",
   "preaching_angles": ["Angles a minister could use to teach this theme with revelatory depth"],${revelatoryFieldsPassage}
-  "deeper_insight": "One revelatory insight that opens this theme beyond information into what God is ultimately forming"
+  "deeper_insight": "One revelatory insight that opens this theme beyond information into what God is ultimately forming",
+  "big_picture_summary": "A single paragraph summary of the full theme study",
+  "formation_goal": "What spiritual formation does this theme drive toward?",
+  "suggested_message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
 }`,
 
     character: `You are a revelatory Bible study engine specializing in CHARACTER STUDIES.
@@ -354,7 +363,10 @@ Return ONLY valid JSON:
   "god_revealing": "What does this person's life reveal about who God is?",
   "formation_purpose": "What was God ultimately trying to form through this person's journey?",
   "highest_takeaway": "The highest revelatory insight from this character's life",` : ""}
-  "deeper_insight": "One penetrating, revelatory insight — what does this life reveal about how God forms His nature in people?"
+  "deeper_insight": "One penetrating, revelatory insight — what does this life reveal about how God forms His nature in people?",
+  "big_picture_summary": "A single paragraph summary of the full character study",
+  "formation_goal": "What spiritual formation does this character's life drive toward?",
+  "suggested_message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
 }`,
   };
 
