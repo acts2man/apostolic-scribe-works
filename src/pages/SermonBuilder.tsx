@@ -15,11 +15,13 @@ import PostGenerationRefinements from "@/components/sermon-builder/PostGeneratio
 import NaturalModeView, { type NaturalModeData } from "@/components/sermon-builder/natural/NaturalModeView";
 import BurdenSummaryCard from "@/components/sermon-builder/natural/BurdenSummaryCard";
 import AdjustDirectionPanel, { type DirectionAdjustments } from "@/components/sermon-builder/natural/AdjustDirectionPanel";
+import StarterTemplateSelector from "@/components/sermon-builder/StarterTemplateSelector";
 import { useSermonGeneration, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
+import type { StarterTemplate } from "@/data/starterTemplates";
 
 const PROGRESS_LABELS = [
   "Burden",
