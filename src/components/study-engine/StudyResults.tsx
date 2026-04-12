@@ -24,9 +24,10 @@ interface SectionProps {
   isDeepening: boolean;
   isDeepeningThis: boolean;
   deepenResult: DeepenResult | null;
+  onSaveToKB: (title: string, content: string) => void;
 }
 
-function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult }: SectionProps) {
+function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult, onSaveToKB }: SectionProps) {
   const [expanded, setExpanded] = useState(true);
 
   if (!content || (typeof content === "string" && !content.trim())) return null;
