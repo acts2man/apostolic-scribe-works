@@ -124,7 +124,7 @@ export default function StudyEngine() {
           {/* Center workspace */}
           <div className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full">
             {/* Hero Header */}
-            {!results && !isStudying && (
+            {!results && !isStudying && !showFeatured && (
               <div className="mb-10">
                 <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground mb-2">
                   Study Engine
