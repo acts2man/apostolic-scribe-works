@@ -866,7 +866,65 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
     const authHeader = req.headers.get("authorization") || "";
 
-    if (action === "generate" || action === "quick-generate") {
+    if (action === "analyze-burden") {
+      // ═══ NATURAL MODE: Burden analysis + optional opening preview ═══
+      console.log("Action: analyze-burden");
+      let voiceData: VoiceData | null = null;
+      if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience);
+      }
+
+      const hasVP = voiceData?.profile && voiceData.profile.overall_confidence > 15;
+      if (!hasVP) {
+        return new Response(JSON.stringify({ ok: false, error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
+          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Run burden analysis
+      const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
+        `User input: "${body.prompt || body.topic || ""}"
+Topic: ${body.topic || "Not specified"}
+Scripture: ${body.scripture || "Not specified"}
+Audience: ${body.audience || "General"}
+Context/Notes: ${body.context || "None"}
+Input type: ${body.inputTag || "auto-detect"}
+
+Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
+
+      const burden = safeParseJSON<any>(burdenRaw, "Burden Analysis");
+      console.log("Burden analyzed:", burden.burden_statement?.slice(0, 80));
+
+      let openingPreview: string | undefined;
+      if (body.previewOpening) {
+        // Generate a brief opening preview using the burden + voice profile
+        const previewSystem = `You are generating ONLY the opening 6-10 lines of a sermon.
+Use the burden analysis and voice profile to write a spoken-style opening.
+Follow the context-first truth engine opening rules.
+Short lines, one thought per line, spoken delivery format.
+Do NOT write the full sermon — only the opening connection.
+${voiceData?.voiceBlock || ""}`;
+
+        const previewUser = `Burden: ${burden.burden_statement}
+Key truth: ${burden.key_truth_to_reveal}
+Direction: ${burden.suggested_direction}
+Topic: ${body.topic || body.prompt || ""}
+Scripture: ${body.scripture || "Not specified"}
+
+Write ONLY the opening 6-10 lines. Spoken format. No JSON.`;
+
+        try {
+          openingPreview = await callAI(LOVABLE_API_KEY, previewSystem, previewUser, MODEL_VOICE);
+        } catch (e) {
+          console.error("Opening preview failed:", e);
+        }
+      }
+
+      return new Response(JSON.stringify({ burden, openingPreview }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
+    } else if (action === "generate" || action === "quick-generate") {
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
         voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, body.tone, body.goal);
