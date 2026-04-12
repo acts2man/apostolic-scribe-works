@@ -18,6 +18,7 @@ interface Props {
   onQuickGenerate: (transcript: string) => void;
   onTranscriptReady: (transcript: string) => void;
   onLoadPrevious: () => void;
+  isLoading?: boolean;
 }
 
 const entryCards = [
@@ -49,7 +50,7 @@ const allSuggestions = [
 
 export default function GuidedStartView({
   topic, setTopic, scripture, setScripture, context, setContext,
-  onProceed, onQuickGenerate, onTranscriptReady, onLoadPrevious,
+  onProceed, onQuickGenerate, onTranscriptReady, onLoadPrevious, isLoading = false,
 }: Props) {
   const [activeEntry, setActiveEntry] = useState<string | null>(null);
   const [spokenIdea, setSpokenIdea] = useState("");
@@ -93,6 +94,7 @@ export default function GuidedStartView({
           onChange={setSpokenIdea}
           onSubmit={() => { if (spokenIdea.trim()) onQuickGenerate(spokenIdea.trim()); }}
           placeholder="Describe your message idea..."
+          isLoading={isLoading}
         />
       </HeroPromptScene>
 
