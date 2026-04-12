@@ -76,7 +76,7 @@ export default function SpiritualJourneyMap() {
               const meta = categoryMeta[key];
               if (!meta) return null;
               const Icon = meta.icon;
-              const prev = (previousCategories as Record<string, number> | null)?.[key] ?? 0;
+              const prev = (previousCategories as unknown as Record<string, number> | null)?.[key] ?? 0;
               const trending = value > prev;
 
               return (
