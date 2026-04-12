@@ -28,6 +28,7 @@ interface StudyNotesPanelProps {
   notes: StudyNote[];
   onUpdate: (id: string, content: string) => void;
   onDelete: (id: string) => void;
+  onBuildMessage?: () => void;
 }
 
 function NoteEntry({ note, onUpdate, onDelete }: { note: StudyNote; onUpdate: (id: string, content: string) => void; onDelete: (id: string) => void }) {
