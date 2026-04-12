@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  StickyNote, Highlighter, Trash2, Pencil, Check, X, ChevronRight
+  StickyNote, Highlighter, Trash2, Pencil, Check, X, ChevronRight, MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
