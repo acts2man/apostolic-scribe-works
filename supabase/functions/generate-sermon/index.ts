@@ -707,23 +707,18 @@ Return ONLY valid JSON.`;
 CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
   }
 
-  const pass1Raw = await callAI(apiKey, pass1System, pass1User, MODEL_SERMON);
-  let structureDraft;
-  try {
-    const normalizedPass1 = pass1Raw.trim();
-    const start = [normalizedPass1.indexOf("{"), normalizedPass1.indexOf("[")]
-      .filter((index) => index >= 0)
-      .sort((a, b) => a - b)[0];
-    const end = Math.max(normalizedPass1.lastIndexOf("}"), normalizedPass1.lastIndexOf("]"));
-    const candidate = start !== undefined && end > start
-      ? normalizedPass1.slice(start, end + 1)
-      : normalizedPass1;
-
-    structureDraft = JSON.parse(candidate);
-  }
-  catch {
-    console.error("Structure parse failed:", pass1Raw.slice(0, 600));
-    throw new Error("Structure generation returned an invalid response — please try again");
+  // Try up to 2 attempts for the critical structure pass
+  let structureDraft: any = null;
+  for (let structAttempt = 0; structAttempt < 2; structAttempt++) {
+    try {
+      const pass1Raw = await callAI(apiKey, pass1System, pass1User, MODEL_SERMON);
+      structureDraft = safeParseJSON(pass1Raw, "Structure Draft");
+      break;
+    } catch (e: any) {
+      console.error(`Structure attempt ${structAttempt + 1} failed:`, e.message);
+      if (structAttempt === 1) throw new Error("Message generation failed after multiple attempts — please try again");
+      await new Promise(r => setTimeout(r, 2000));
+    }
   }
   console.log("PASS 1 complete. Title:", structureDraft.title);
 
