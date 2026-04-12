@@ -328,6 +328,15 @@ export default function StudyEngine() {
                     </div>
                   </div>
                   <div className="flex gap-2 shrink-0 flex-wrap">
+                    {notes.length > 0 && (
+                      <Button
+                        size="sm"
+                        onClick={() => setShowNotesToMessage(!showNotesToMessage)}
+                        className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground"
+                      >
+                        <MessageSquare className="h-3 w-3" /> Build Message From Notes
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
                       <StickyNote className="h-3 w-3" /> My Notes {notes.length > 0 && `(${notes.length})`}
                     </Button>
@@ -342,6 +351,18 @@ export default function StudyEngine() {
                     </Button>
                   </div>
                 </div>
+
+                {/* Notes to Message Flow */}
+                {showNotesToMessage && notes.length > 0 && (
+                  <NotesToMessageFlow
+                    notes={notes}
+                    scripture={input}
+                    onClose={() => setShowNotesToMessage(false)}
+                    onSendToBuilder={(msg) => {
+                      navigate("/sermon-builder", { state: { fromNotes: msg } });
+                    }}
+                  />
+                )}
 
                 <StudyResults
                   results={results}
