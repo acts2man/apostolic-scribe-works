@@ -242,6 +242,28 @@ export default function StudyEngine() {
     runStudy(inputText, mode, outputStyle);
   };
 
+  const handleBuildFromStudy = () => {
+    if (!results) return;
+    // Collect structured study data + user notes to pass to Sermon Builder
+    const studyContext = {
+      title: results.title || input,
+      scripture: results.verse_reference || results.passage_reference || results.reference || input,
+      governing_truth: results.governing_truth || "",
+      deepest_tension: results.deepest_tension || "",
+      god_revealing: results.god_revealing || "",
+      formation_purpose: results.formation_purpose || "",
+      big_picture_summary: results.big_picture_summary || "",
+      formation_goal: results.formation_goal || "",
+      deeper_insight: results.deeper_insight || "",
+      suggested_directions: results.suggested_message_directions || [],
+      study_mode: studyMode,
+      output_style: outputStyle,
+      user_notes: notes.filter(n => n.note_type === "note").map(n => n.content).join("\n"),
+      user_highlights: notes.filter(n => n.note_type === "highlight").map(n => n.highlighted_text).join("\n"),
+    };
+    navigate("/sermon-builder", { state: { fromStudy: studyContext } });
+  };
+
   const selectedVerseText = selectedVerse
     ? verses.find(v => v.verse === selectedVerse)?.text?.trim()
     : undefined;
@@ -653,9 +675,12 @@ export default function StudyEngine() {
                         </div>
                       </div>
                       <div className="flex gap-2 shrink-0 flex-wrap">
+                        <Button size="sm" onClick={handleBuildFromStudy} className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
+                          <ArrowRight className="h-3 w-3" /> Build Message
+                        </Button>
                         {notes.length > 0 && (
-                          <Button size="sm" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
-                            <MessageSquare className="h-3 w-3" /> Build Message
+                          <Button size="sm" variant="outline" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="rounded-xl gap-1.5 text-xs h-8">
+                            <MessageSquare className="h-3 w-3" /> From Notes
                           </Button>
                         )}
                         <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
@@ -690,6 +715,7 @@ export default function StudyEngine() {
                       deepeningSection={deepeningSection}
                       deepenResult={deepenResult}
                       outputStyle={outputStyle}
+                      onBuildMessage={handleBuildFromStudy}
                     />
                   </div>
                 )}

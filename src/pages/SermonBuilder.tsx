@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { Sparkles, Lightbulb, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import GuidedStartView from "@/components/sermon-builder/GuidedStartView";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import BuilderModeToggle, { type BuilderMode } from "@/components/sermon-builder/BuilderModeToggle";
 import PostGenerationRefinements from "@/components/sermon-builder/PostGenerationRefinements";
-import NaturalModeView, { type NaturalModeData } from "@/components/sermon-builder/natural/NaturalModeView";
+import NaturalModeView, { type NaturalModeData, type InputTag } from "@/components/sermon-builder/natural/NaturalModeView";
 import BurdenSummaryCard from "@/components/sermon-builder/natural/BurdenSummaryCard";
 import AdjustDirectionPanel, { type DirectionAdjustments } from "@/components/sermon-builder/natural/AdjustDirectionPanel";
 import StarterTemplateSelector from "@/components/sermon-builder/StarterTemplateSelector";
@@ -39,8 +39,13 @@ type NaturalStep = "input" | "burden-summary" | "adjust-direction" | "generating
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const view = searchParams.get("view");
   const initialScripture = searchParams.get("scripture");
+
+  // Incoming data from Study Engine or Notes flow
+  const fromStudy = (location.state as any)?.fromStudy;
+  const fromNotes = (location.state as any)?.fromNotes;
 
   const [builderMode, setBuilderMode] = useState<BuilderMode>("natural");
   const [topicKeyword, setTopicKeyword] = useState("");
@@ -70,6 +75,60 @@ export default function SermonBuilder() {
   useEffect(() => {
     if (initialScripture) setScripture(initialScripture);
   }, [initialScripture]);
+
+  // Auto-populate from Study Engine handoff
+  useEffect(() => {
+    if (fromStudy) {
+      const studyBurden = [
+        fromStudy.big_picture_summary,
+        fromStudy.governing_truth && `Governing Truth: ${fromStudy.governing_truth}`,
+        fromStudy.deepest_tension && `Deepest Tension: ${fromStudy.deepest_tension}`,
+        fromStudy.god_revealing && `What God Is Revealing: ${fromStudy.god_revealing}`,
+        fromStudy.formation_purpose && `Formation Purpose: ${fromStudy.formation_purpose}`,
+        fromStudy.formation_goal && `Formation Goal: ${fromStudy.formation_goal}`,
+        fromStudy.deeper_insight && `Deeper Insight: ${fromStudy.deeper_insight}`,
+        fromStudy.user_notes && `\nStudy Notes:\n${fromStudy.user_notes}`,
+        fromStudy.user_highlights && `\nHighlighted:\n${fromStudy.user_highlights}`,
+      ].filter(Boolean).join("\n\n");
+
+      // Pre-fill natural mode with study context
+      setBuilderMode("natural");
+      setNaturalStep("input");
+
+      // Auto-trigger build with study data
+      const data: NaturalModeData = {
+        mainInput: studyBurden,
+        title: fromStudy.title || "",
+        scripture: fromStudy.scripture || "",
+        audience: "",
+        notes: "",
+        inputTag: "scripture" as InputTag,
+      };
+      
+      // Small delay to let state settle, then trigger burden analysis
+      setTimeout(() => handleBuildFromThis(data), 300);
+      
+      // Clear location state so refreshing doesn't re-trigger
+      window.history.replaceState({}, document.title);
+    }
+  }, [fromStudy]);
+
+  // Auto-populate from Notes handoff
+  useEffect(() => {
+    if (fromNotes) {
+      const data: NaturalModeData = {
+        mainInput: fromNotes.content || "",
+        title: fromNotes.title || "",
+        scripture: fromNotes.scripture_refs?.join(", ") || "",
+        audience: "",
+        notes: "",
+        inputTag: "burden" as InputTag,
+      };
+      setBuilderMode("natural");
+      setTimeout(() => handleBuildFromThis(data), 300);
+      window.history.replaceState({}, document.title);
+    }
+  }, [fromNotes]);
 
   const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
   // New users can proceed with a starter template — no hard block

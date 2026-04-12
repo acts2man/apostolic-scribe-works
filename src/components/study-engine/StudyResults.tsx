@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,6 +16,7 @@ interface StudyResultsProps {
   deepeningSection: string | null;
   deepenResult: DeepenResult | null;
   outputStyle: OutputStyle;
+  onBuildMessage?: () => void;
 }
 
 interface SectionProps {
@@ -288,22 +290,25 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
   chain_items: "Chain Items",
   full_progression: "Full Progression",
   progressive_revelation: "Progressive Revelation",
+  big_picture_summary: "Big Picture Summary",
+  formation_goal: "Formation Goal",
+  suggested_message_directions: "Message Directions",
 };
 
 // Priority ordering for different study modes
 const REVELATORY_KEYS = ["governing_truth", "deepest_tension", "god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway"];
 
 const SECTION_ORDER: Record<string, string[]> = {
-  verse: ["verse_text", "plain_explanation", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", ...REVELATORY_KEYS, "deeper_insight"],
-  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", ...REVELATORY_KEYS, "deeper_insight"],
-  passage: ["passage_text", "passage_structure", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", ...REVELATORY_KEYS, "deeper_insight"],
-  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", ...REVELATORY_KEYS, "deeper_insight"],
-  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", ...REVELATORY_KEYS, "deeper_insight"],
-  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", ...REVELATORY_KEYS, "deeper_insight"],
-  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", ...REVELATORY_KEYS, "deeper_insight"],
+  verse: ["verse_text", "plain_explanation", "big_picture_summary", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+  passage: ["passage_text", "passage_structure", "big_picture_summary", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage }: StudyResultsProps) {
   const { user } = useAuth();
 
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
@@ -335,9 +340,31 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ...allKeys.filter(k => !orderedKeys.includes(k)),
   ];
 
+  // Separate message directions for special rendering
+  const messageDirections = results.suggested_message_directions;
+  const displayKeys = sortedKeys.filter(k => k !== "suggested_message_directions");
+
   return (
     <div className="space-y-3">
-      {sortedKeys.map((key) => (
+      {/* Build Message From This Study — prominent CTA */}
+      {onBuildMessage && (
+        <Card className="border-accent/30 bg-accent/5 hover:border-accent/50 transition-all cursor-pointer group" onClick={onBuildMessage}>
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 group-hover:bg-accent/25 transition-colors">
+                <ArrowRight className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build Message From This Study</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights, notes, and revelatory depth into the Message Builder</p>
+              </div>
+            </div>
+            <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
+          </CardContent>
+        </Card>
+      )}
+
+      {displayKeys.map((key) => (
         <StudySection
           key={key}
           title={key}
@@ -349,6 +376,33 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           onSaveToKB={handleSaveToKB}
         />
       ))}
+
+      {/* Message Directions section */}
+      {messageDirections && Array.isArray(messageDirections) && messageDirections.length > 0 && (
+        <Card className="border-accent/20 bg-card overflow-hidden">
+          <div className="p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-3">Suggested Message Directions</h3>
+            <div className="space-y-2">
+              {messageDirections.map((dir: any, i: number) => (
+                <div key={i} className="bg-muted/30 rounded-xl p-3 space-y-1 hover:bg-accent/5 transition-colors cursor-pointer" onClick={onBuildMessage}>
+                  <p className="text-sm font-medium text-foreground">{dir.direction}</p>
+                  {dir.angle && <p className="text-xs text-foreground/70">{dir.angle}</p>}
+                  {dir.key_scripture && (
+                    <Badge variant="outline" className="text-[9px] text-accent/70 border-accent/20 mt-1">{dir.key_scripture}</Badge>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+          {onBuildMessage && (
+            <div className="px-4 pb-4">
+              <Button onClick={onBuildMessage} className="w-full rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2 text-xs">
+                <ArrowRight className="h-3.5 w-3.5" /> Build Message From This Study
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
