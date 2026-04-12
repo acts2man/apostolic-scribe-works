@@ -217,6 +217,27 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
                       <p className="text-xs text-foreground/80 mt-1">{wordInsight.original_language.definition}</p>
                     </div>
                   )}
+                  {/* Contextual meaning */}
+                  {wordInsight.contextual_meaning && (
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-accent/60 font-medium mb-1">In This Verse</p>
+                      <p className="text-sm text-foreground/85 leading-relaxed">{wordInsight.contextual_meaning}</p>
+                    </div>
+                  )}
+                  {/* Theological weight */}
+                  {wordInsight.theological_weight && (
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-accent/60 font-medium mb-1">Theological Weight</p>
+                      <p className="text-sm text-foreground/85 leading-relaxed">{wordInsight.theological_weight}</p>
+                    </div>
+                  )}
+                  {/* Why this word matters */}
+                  {wordInsight.why_this_word_matters && (
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-accent/60 font-medium mb-1">Why This Word Matters</p>
+                      <p className="text-sm text-foreground/85 leading-relaxed">{wordInsight.why_this_word_matters}</p>
+                    </div>
+                  )}
                   {/* Layer 3: Deeper insight */}
                   {wordInsight.deeper_insight && (
                     <div>
