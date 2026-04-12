@@ -115,7 +115,7 @@ function NoteEntry({ note, onUpdate, onDelete }: { note: StudyNote; onUpdate: (i
   );
 }
 
-export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDelete }: StudyNotesPanelProps) {
+export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDelete, onBuildMessage }: StudyNotesPanelProps) {
   if (!open) return null;
 
   const highlights = notes.filter(n => n.note_type === "highlight");
