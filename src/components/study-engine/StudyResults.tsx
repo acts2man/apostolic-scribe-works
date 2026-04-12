@@ -1,7 +1,8 @@
 import { useState, useCallback } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,6 +16,7 @@ interface StudyResultsProps {
   deepeningSection: string | null;
   deepenResult: DeepenResult | null;
   outputStyle: OutputStyle;
+  onBuildMessage?: () => void;
 }
 
 interface SectionProps {
@@ -288,6 +290,9 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
   chain_items: "Chain Items",
   full_progression: "Full Progression",
   progressive_revelation: "Progressive Revelation",
+  big_picture_summary: "Big Picture Summary",
+  formation_goal: "Formation Goal",
+  suggested_message_directions: "Message Directions",
 };
 
 // Priority ordering for different study modes
