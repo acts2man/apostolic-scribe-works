@@ -325,7 +325,10 @@ export default function StudyEngine() {
                       </Badge>
                     </div>
                   </div>
-                  <div className="flex gap-2 shrink-0">
+                  <div className="flex gap-2 shrink-0 flex-wrap">
+                    <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
+                      <StickyNote className="h-3 w-3" /> My Notes {notes.length > 0 && `(${notes.length})`}
+                    </Button>
                     <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs h-8">
                       <Save className="h-3 w-3" /> Save
                     </Button>
