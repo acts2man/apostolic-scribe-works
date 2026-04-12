@@ -77,6 +77,12 @@ DOCTRINAL CONSISTENCY ENGINE:
 - TRUTH MUST PRODUCE OBEDIENCE. Revelation calls for response, alignment, and obedience.
 - Avoid vague generic Christianity, motivational reductionism, and language that obscures doctrinal clarity.
 
+THEOLOGICAL INTERPRETIVE CENTER:
+- GOD IS ONE (Deut 6:4). Interpret from God's oneness, not plurality of persons.
+- JESUS CHRIST is the full revelation and manifestation of God (Col 2:9, 1 Tim 3:16, John 14:9).
+- Do NOT use Trinitarian person-distinction language ("distinct persons", "co-equal persons", "second person of the Trinity").
+- Use: God's self-expression, self-revelation, manifestation, fullness, divine nature revealed.
+
 REVELATION ENGINE:
 When interpreting scattered notes, detect:
 - The GOVERNING TRUTH hiding in the notes — the single deepest insight the notes are circling around
@@ -133,7 +139,7 @@ Analyze these and identify the message direction.`;
 
 REVELATION ENGINE: Every message structure should be built around a GOVERNING TRUTH — the central revealed insight. Identify the deepest tension that drives the message and structure the flow to move from that tension through revelation to transformation.
 
-DOCTRINAL ALIGNMENT: Every message should move from truth to revelation to formation to response. The structure should serve God's purpose in transformation. What is God revealing? What is He confronting? What is He producing? Keep God central, Christ central. Avoid vague or generic language.
+DOCTRINAL ALIGNMENT: Every message should move from truth to revelation to formation to response. The structure should serve God's purpose in transformation. What is God revealing? What is He confronting? What is He producing? Keep God central, Christ central. Avoid vague or generic language. Do NOT use Trinitarian person-distinction categories. Use: God's self-expression, manifestation, fullness, divine nature revealed.
 
 Generate a message structure based on the interpretation and any direction adjustments.
 
@@ -191,7 +197,7 @@ Generate the structure now.`;
 
 ${buildInstructions[buildType] || buildInstructions.outline}
 
-DOCTRINAL ALIGNMENT: Build the message so it moves toward revelation and formation — truth must reveal who God is, confront what resists Him, and produce transformation. Keep God central, Christ central. Preserve truth, repentance, faith, holiness, obedience. Avoid vague, generic, or diluted religious language. Do not reduce scripture to life tips or motivational content.
+DOCTRINAL ALIGNMENT: Build the message so it moves toward revelation and formation — truth must reveal who God is, confront what resists Him, and produce transformation. Keep God central, Christ central. Preserve truth, repentance, faith, holiness, obedience. Avoid vague, generic, or diluted religious language. Do not reduce scripture to life tips or motivational content. Do NOT use Trinitarian person-distinction language. Use: God's self-expression, manifestation, fullness, divine nature revealed.
 
 Write in a natural preaching voice — warm, clear, grounded in truth. Never sound robotic or academic.
 
