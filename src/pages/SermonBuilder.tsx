@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { Sparkles, Lightbulb, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
