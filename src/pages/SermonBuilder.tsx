@@ -174,6 +174,7 @@ export default function SermonBuilder() {
         emphasis: adjustments.emphasis,
         direction: adjustments.direction,
         outputType: adjustments.outputType,
+        starterTemplate: getActiveTemplateProfile(),
       });
     } catch {
       setNaturalStep("adjust-direction");
