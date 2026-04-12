@@ -11,6 +11,7 @@ import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import InlineCTA from "@/components/marketing/InlineCTA";
 import HowItWorks from "@/components/marketing/HowItWorks";
+import LiveDemoSection from "@/components/marketing/LiveDemoSection";
 import heroAuditorium from "@/assets/hero-modern-auditorium.jpg";
 import imgBibleStudy from "@/assets/img-bible-study.jpg";
 import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
