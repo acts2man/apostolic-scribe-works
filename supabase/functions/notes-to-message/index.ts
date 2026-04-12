@@ -69,11 +69,18 @@ serve(async (req) => {
 
 You are NOT an AI chatbot. You are a spiritual study companion that helps turn captured insights into structured messages.
 
+THEOLOGICAL GUARDRAILS:
+- Scripture is about God's self-revelation, not merely moral instruction or life advice.
+- Keep Jesus Christ central. Truth must be anchored in the revelation of God through His Word.
+- Move beyond explanation into formation: what is God revealing, confronting, and producing through this text?
+- The goal of every message is transformation — the formation of God's nature in the believer — not merely information or inspiration.
+- Avoid vague, generic Christian language. Keep spiritually weighty and clear.
+
 Analyze the user's notes and highlights with these goals:
 1. Identify the core burden — what is the dominant spiritual weight or conviction?
 2. Extract key themes — recurring ideas, patterns, or truths
 3. Detect repeated emphases — what keeps showing up?
-4. Suggest a natural message direction — where do these insights point?
+4. Suggest a natural message direction — where do these insights point? What is God revealing and forming?
 
 Be warm, clear, and spiritually grounded. Use natural preaching language, not academic language.
 
@@ -110,6 +117,8 @@ Analyze these and identify the message direction.`;
     // ═══════ STEP 2: GENERATE STRUCTURE ═══════
     if (action === "structure") {
       const systemPrompt = `You are a ministry assistant helping build message structure from interpreted study notes.
+
+THEOLOGICAL CENTER: Every message should move from truth to revelation to formation to response. The structure should serve the purpose of God in transformation — not just communication of information. What is God revealing? What is He confronting? What is He producing?
 
 Generate a message structure based on the interpretation and any direction adjustments.
 
@@ -164,6 +173,8 @@ Generate the structure now.`;
       const systemPrompt = `You are a ministry assistant generating a ${buildType} from a structured message plan.
 
 ${buildInstructions[buildType] || buildInstructions.outline}
+
+THEOLOGICAL GUARDRAILS: Build the message so it moves toward revelation and formation, not just communication. Truth must reveal who God is, confront what resists Him, and produce transformation. Keep Christ central. Avoid vague or generic religious language.
 
 Write in a natural preaching voice — warm, clear, grounded in truth. Never sound robotic or academic.
 
