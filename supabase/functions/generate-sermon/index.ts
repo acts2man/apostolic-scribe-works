@@ -692,13 +692,15 @@ Return ONLY valid JSON:
 
   let pass1User = "";
   if (action === "generate") {
+    const toneInstruction = tone ? `- Tone: ${tone}` : "- Tone: INFER from the preacher's voice profile and burden analysis. Do not default to a generic tone.";
+    const goalInstruction = goal ? `- Goal: ${goal}` : "- Goal: INFER from the burden analysis. Let the burden determine the endpoint.";
     pass1User = `Generate a sermon:
 - Topic: ${topic || "Not specified"}
 - Scripture: ${scripture || "Not specified"}
 - Context: ${context || "None"}
 - Audience: ${audience || "General"}
-- Tone: ${tone || "Revelatory"}
-- Goal: ${goal || "Not specified"}
+${toneInstruction}
+${goalInstruction}
 
 CONTEXT LOCK: Classify (teaching/evangelistic/pastoral/revival/youth) and lock tone.
 Return ONLY valid JSON.`;
