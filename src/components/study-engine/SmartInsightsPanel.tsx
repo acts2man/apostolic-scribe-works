@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   BookOpen, Languages, Link2, Lightbulb, Loader2, ChevronDown, ChevronUp,
-  Sparkles, X, ArrowDown, Heart
+  Sparkles, X, Heart, Eye, FileText, Scale, Search
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -13,15 +13,24 @@ interface VerseInsight {
   key_words?: { word: string; meaning: string; original?: string }[];
   cross_references?: { reference: string; connection: string }[];
   context_summary?: string;
+  context_governs_meaning?: string;
   theological_insight?: string;
+  doctrinal_implication?: string;
+  revelatory_center?: string;
+  why_wording_matters?: string;
+  what_shallow_readings_miss?: string;
   formation_insight?: string;
   governing_truth?: string;
+  broader_scriptural_witness?: { reference: string; connection: string }[];
 }
 
 interface WordInsight {
   word?: string;
   simple_meaning?: string;
   original_language?: { term: string; transliteration: string; language: string; definition: string };
+  contextual_meaning?: string;
+  theological_weight?: string;
+  why_this_word_matters?: string;
   deeper_insight?: string;
   usage_examples?: { reference: string; how_used: string }[];
   what_it_produces?: string;
