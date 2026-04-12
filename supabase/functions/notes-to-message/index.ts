@@ -98,9 +98,11 @@ Be warm, clear, and spiritually grounded. Use natural preaching language, not ac
 Respond in JSON:
 {
   "core_burden": "string — one sentence capturing the dominant spiritual weight",
+  "governing_truth": "string — the single deepest insight these notes are circling around — the revealed center",
+  "deepest_tension": "string — the deepest tension or confrontation these notes are exposing",
   "key_themes": ["string array — 3-5 key themes"],
   "repeated_ideas": ["string array — patterns or recurring emphases"],
-  "message_direction": "string — a suggested direction for the message",
+  "message_direction": "string — a suggested direction for the message based on the governing truth",
   "tone_detected": "string — the emotional/spiritual tone (e.g. revelatory, pastoral, urgent, teaching)",
   "scripture_anchors": ["string array — key scriptures from the notes"],
   "summary": "string — 2-3 sentence natural language summary: 'Here's what I'm seeing in your notes...'"
