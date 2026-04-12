@@ -96,7 +96,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
               disabled={isDeepening}
               className="text-xs text-accent hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
             >
-              {isDeepeningThis ? (
+              {isDeepeningThis && isDeepening ? (
                 <>
                   <Loader2 className="h-3 w-3 animate-spin" /> Going deeper…
                 </>
