@@ -264,8 +264,6 @@ export default function SermonBuilder() {
               }}
               onLoadPrevious={() => setSearchParams({ view: "drafts" })}
             />
-          )}
-
       )}
 
       {/* Step 1 — Final options + generate */}
