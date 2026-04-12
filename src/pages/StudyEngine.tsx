@@ -12,7 +12,9 @@ import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
 import StudyResults from "@/components/study-engine/StudyResults";
 import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
 import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
+import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 const OUTPUT_STYLES: { id: OutputStyle; label: string }[] = [
   { id: "simple", label: "Simple" },
