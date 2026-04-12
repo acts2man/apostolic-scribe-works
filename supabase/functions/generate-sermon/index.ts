@@ -540,7 +540,7 @@ Return only valid JSON.
 Output schema:
 {
   "section_revelations": [
-    {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Write as a natural bridge sentence/thought — not a label or summary"}
+    {"section_title": "", "scripture_focus": "", "governing_truth": "The governing insight of this movement", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Natural bridge sentence"}
   ]
 }`;
 async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string, starterTemplate?: any): Promise<VoiceData | null> {
@@ -567,7 +567,7 @@ Burden: ${goal || "Not specified"}
 Audience: ${audience || "General"}
 Tone Goal: ${tone || "Not specified"}
 
-Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
+Interpret the real burden behind this message idea. Surface the GOVERNING TRUTH — the single deepest insight this message is built around. Identify the DEEPEST TENSION — what shallow reading, false assumption, or corruption the message must confront. Return ONLY valid JSON.`, MODEL_BURDEN);
       try { burdenAnalysis = safeParseJSON<BurdenAnalysis>(burdenRaw, "Burden"); } catch { console.error("Burden parse failed — continuing without burden"); }
       if (burdenAnalysis) console.log("PASS 0 complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Burden analysis error:", e); }
@@ -586,6 +586,8 @@ BURDEN ANALYSIS:
 - Problem to Address: ${burdenAnalysis.problem_to_address}
 - Audience Need: ${burdenAnalysis.audience_need}
 - Key Truth to Reveal: ${burdenAnalysis.key_truth_to_reveal}
+- Governing Truth: ${(burdenAnalysis as any).governing_truth || "Not yet identified — surface it now"}
+- Deepest Tension: ${(burdenAnalysis as any).deepest_tension || "Not yet identified — surface it now"}
 - Suggested Direction: ${burdenAnalysis.suggested_direction}
 - Tone: ${burdenAnalysis.tone_of_message}
 - Desired Outcome: ${burdenAnalysis.possible_outcome_for_listener}
@@ -615,6 +617,8 @@ BURDEN ANALYSIS:
 - Problem to Address: ${burdenAnalysis.problem_to_address}
 - Audience Need: ${burdenAnalysis.audience_need}
 - Key Truth to Reveal: ${burdenAnalysis.key_truth_to_reveal}
+- Governing Truth: ${(burdenAnalysis as any).governing_truth || "Surface through the revelations"}
+- Deepest Tension: ${(burdenAnalysis as any).deepest_tension || "Surface through the revelations"}
 - Suggested Direction: ${burdenAnalysis.suggested_direction}
 - Tone: ${burdenAnalysis.tone_of_message}
 - Desired Outcome: ${burdenAnalysis.possible_outcome_for_listener}
@@ -1191,6 +1195,13 @@ Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MO
 
 YOUR JOB: Write how this message BEGINS. Not the climax. Not the altar call. The entry point.
 
+REVELATION ENGINE (OPENING-SPECIFIC):
+The opening must begin moving toward the GOVERNING TRUTH of the message — the deepest spiritual insight holding the sermon together.
+Do NOT fully reveal it, but the opening should create a gravitational pull toward that insight.
+Identify the DEEPEST TENSION this message will expose and begin building toward it — without resolving it.
+The opening should make the listener feel something is being uncovered, not that something is being explained.
+Ask silently: What is the governing truth this message is built around? What tension is being surfaced? How does the opening CREATE the conditions for revelation?
+
 OPENING STRUCTURE (follow this order):
 
 1. CONTEXT / WORLD
@@ -1241,11 +1252,13 @@ ${voiceData?.voiceBlock || ""}`;
         const previewUser = `Burden forming: ${burden.burden_statement}
 Tension discovered: ${burden.problem_to_address}
 Truth unfolding: ${burden.key_truth_to_reveal}
+Governing Truth: ${(burden as any).governing_truth || "Not yet identified — surface it through the opening"}
+Deepest Tension: ${(burden as any).deepest_tension || "Not yet identified — begin exposing it"}
 Direction: ${burden.suggested_direction}
 Topic: ${body.topic || body.prompt || ""}
 Scripture: ${body.scripture || "Not specified"}
 
-Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers.`;
+Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers. Begin moving toward the governing truth without fully revealing it.`;
 
         try {
           openingPreview = await callAI(LOVABLE_API_KEY, previewSystem, previewUser, MODEL_VOICE);
