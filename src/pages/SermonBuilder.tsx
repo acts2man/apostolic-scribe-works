@@ -356,21 +356,16 @@ export default function SermonBuilder() {
         </Dialog>
       </div>
 
-      {/* Voice profile warning */}
-      {shouldShowVoiceProfileWarning && (
-        <div className="mb-8 rounded-2xl border border-accent/30 bg-accent/5 p-6 text-center space-y-3 animate-fade-in">
-          <p className="text-sm font-semibold text-foreground">Your preaching profile needs more content</p>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Upload sermon transcripts or manuscripts to your knowledge base so the system can learn your voice.
-          </p>
-          <Button
-            onClick={() => navigate("/knowledge-base")}
-            variant="outline"
-            size="sm"
-            className="gap-2 border-accent/30 text-accent hover:bg-accent/5"
-          >
-            Upload Sermons
-          </Button>
+      {/* Starter template selector for new users */}
+      {needsStarterTemplate && (
+        <div className="mb-8">
+          <StarterTemplateSelector
+            onSelect={(template) => {
+              setSelectedStarterTemplate(template);
+              toast.success(`Style set: ${template.label}. You can change this anytime.`);
+            }}
+            onSkip={() => navigate("/knowledge-base")}
+          />
         </div>
       )}
 
