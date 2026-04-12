@@ -54,9 +54,11 @@ const SUGGESTIONS = [
 ];
 
 export default function StudyEngine() {
+  const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
+  const [showFeatured, setShowFeatured] = useState(false);
   const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
 
   const {
