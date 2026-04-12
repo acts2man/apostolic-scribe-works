@@ -328,10 +328,47 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
               </InsightSection>
             )}
 
+            {/* Context Governs Meaning */}
+            {insight.context_governs_meaning && (
+              <InsightSection title="Context Governs Meaning" icon={Scale}>
+                <p className="text-sm text-foreground/85 leading-relaxed">{insight.context_governs_meaning}</p>
+              </InsightSection>
+            )}
+
             {/* Theological Insight */}
             {insight.theological_insight && (
               <InsightSection title="What God Is Revealing" icon={Lightbulb}>
                 <p className="text-sm text-foreground/85 leading-relaxed">{insight.theological_insight}</p>
+              </InsightSection>
+            )}
+
+            {/* Doctrinal Implication */}
+            {insight.doctrinal_implication && (
+              <InsightSection title="Doctrinal Implication" icon={FileText}>
+                <p className="text-sm text-foreground/85 leading-relaxed">{insight.doctrinal_implication}</p>
+              </InsightSection>
+            )}
+
+            {/* Revelatory Center */}
+            {insight.revelatory_center && (
+              <InsightSection title="Revelatory Center" icon={Sparkles}>
+                <div className="bg-accent/5 border border-accent/15 rounded-xl p-3">
+                  <p className="text-sm text-foreground font-medium leading-relaxed">{insight.revelatory_center}</p>
+                </div>
+              </InsightSection>
+            )}
+
+            {/* Why Wording Matters */}
+            {insight.why_wording_matters && (
+              <InsightSection title="Why This Wording Matters" icon={Languages} defaultOpen={false}>
+                <p className="text-sm text-foreground/85 leading-relaxed">{insight.why_wording_matters}</p>
+              </InsightSection>
+            )}
+
+            {/* What Shallow Readings Miss */}
+            {insight.what_shallow_readings_miss && (
+              <InsightSection title="What Shallow Readings Miss" icon={Eye} defaultOpen={false}>
+                <p className="text-sm text-foreground/85 leading-relaxed">{insight.what_shallow_readings_miss}</p>
               </InsightSection>
             )}
 
@@ -350,6 +387,24 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
                 </div>
               </InsightSection>
             )}
+
+            {/* Broader Scriptural Witness */}
+            {insight.broader_scriptural_witness?.length ? (
+              <InsightSection title="Broader Scriptural Witness" icon={Search} defaultOpen={false}>
+                <div className="space-y-1.5">
+                  {insight.broader_scriptural_witness.map((bw, i) => (
+                    <button
+                      key={i}
+                      onClick={() => onNavigateRef?.(bw.reference)}
+                      className="w-full text-left p-2.5 rounded-xl hover:bg-muted/30 transition-colors"
+                    >
+                      <span className="text-xs font-semibold text-accent">{bw.reference}</span>
+                      <p className="text-xs text-foreground/60 mt-0.5">{bw.connection}</p>
+                    </button>
+                  ))}
+                </div>
+              </InsightSection>
+            ) : null}
           </>
         )}
       </ScrollArea>
