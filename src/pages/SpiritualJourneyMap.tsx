@@ -35,7 +35,7 @@ export default function SpiritualJourneyMap() {
   const snapshot = formation.snapshot;
   const previousCategories = formation.previousCategories;
 
-  const categories = (snapshot?.categories ?? {}) as Record<string, number>;
+  const categories = (snapshot?.categories ?? {}) as unknown as Record<string, number>;
   const activeCategories = (Object.entries(categories) as [string, number][])
     .filter(([, v]) => v > 0)
     .sort((a, b) => b[1] - a[1]);
