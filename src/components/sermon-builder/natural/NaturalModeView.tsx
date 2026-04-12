@@ -185,9 +185,35 @@ export default function NaturalModeView({
                   )}
                 />
 
-                {/* Input type chips */}
+                {/* Mic + Input type chips */}
                 <div className="px-5 pb-4">
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {/* Mic button */}
+                    {recordingStatus === "idle" && (
+                      <button
+                        onClick={startRecording}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium transition-all duration-200 text-warm-white/30 border border-warm-white/[0.06] hover:text-accent hover:border-accent/30"
+                        title="Speak your message"
+                      >
+                        <Mic className="h-3 w-3" />
+                        Speak
+                      </button>
+                    )}
+                    {recordingStatus === "recording" && (
+                      <button
+                        onClick={stopRecording}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-destructive/20 text-destructive border border-destructive/30 animate-pulse"
+                      >
+                        <Square className="h-3 w-3" />
+                        Stop {formatTime(recordingDuration)}
+                      </button>
+                    )}
+                    {recordingStatus === "processing" && (
+                      <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium text-accent border border-accent/20">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Transcribing…
+                      </span>
+                    )
                     {inputTags.map((tag) => (
                       <button
                         key={tag.key}
