@@ -240,8 +240,6 @@ export default function SermonBuilder() {
       )}
 
       {/* Step 0 — Start */}
-        <>
-          {/* Step 0 — Guided start */}
 
       {step === 0 && (
             <GuidedStartView
