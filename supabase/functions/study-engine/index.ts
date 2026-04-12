@@ -572,7 +572,7 @@ Be direct, insightful, and thorough. Reference scripture where appropriate. Writ
       const systemPrompt = getVerseInsightPrompt();
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
       console.log(`Study engine: verse insight for "${verseRef}"`);
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_QUICK);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
