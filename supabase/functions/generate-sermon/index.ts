@@ -903,20 +903,63 @@ Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MO
       let openingPreview: string | undefined;
       if (body.previewOpening) {
         // Generate a brief opening preview using the burden + voice profile
-        const previewSystem = `You are generating ONLY the opening 6-10 lines of a sermon.
-Use the burden analysis and voice profile to write a spoken-style opening.
-Follow the context-first truth engine opening rules.
-Short lines, one thought per line, spoken delivery format.
-Do NOT write the full sermon — only the opening connection.
+        const previewSystem = `You are generating ONLY the opening of a sermon — the first 2-4 paragraphs.
+
+YOUR JOB: Write how this message BEGINS. Not the climax. Not the altar call. The entry point.
+
+OPENING STRUCTURE (follow this order):
+
+1. CONTEXT / WORLD
+   - Begin by describing a real or spiritual condition
+   - Set a scene, paint a shared understanding, or make an observation
+   - Do NOT jump into preaching phrases or declarations
+
+2. SUBTLE TENSION
+   - Introduce something that doesn't fully add up
+   - Challenge an assumption gently
+   - Create a sense of "wait… but…"
+
+3. QUESTION OR FRICTION
+   - Present a "what happens when…" or "how do you…" moment
+   - Create internal conflict in the listener WITHOUT resolving it
+
+4. DIRECTION HINT
+   - Begin pointing toward where the message is going
+   - Do NOT fully explain or conclude the message
+
+STRICT PROHIBITIONS:
+- Do NOT start with "I've come to tell somebody…", "Hear me this morning…", "The problem is…", or "The question is…"
+- Do NOT stack repeated phrases or use high-intensity declarations
+- Do NOT resolve the message in the opening
+- Do NOT sound like an altar call, climax, or mid-sermon peak
+- Do NOT write motivational speech language
+- Do NOT repeat the same phrase or sentence pattern more than once
+
+LANGUAGE STYLE:
+- Conversational but weighty
+- Observational — like thinking out loud with spiritual direction
+- Unfolding, not declaring
+- Natural and human — the way a preacher actually starts talking
+
+OUTPUT:
+- 2-4 flowing paragraphs (not bullet points, not numbered lines)
+- No JSON
+- No section headers
+- Natural prose that reads like spoken word
+
+The opening should make the preacher say: "That's how I would start."
+NOT: "That sounds like a sermon already halfway finished."
+
 ${voiceData?.voiceBlock || ""}`;
 
-        const previewUser = `Burden: ${burden.burden_statement}
-Key truth: ${burden.key_truth_to_reveal}
+        const previewUser = `Burden forming: ${burden.burden_statement}
+Tension discovered: ${burden.problem_to_address}
+Truth unfolding: ${burden.key_truth_to_reveal}
 Direction: ${burden.suggested_direction}
 Topic: ${body.topic || body.prompt || ""}
 Scripture: ${body.scripture || "Not specified"}
 
-Write ONLY the opening 6-10 lines. Spoken format. No JSON.`;
+Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers.`;
 
         try {
           openingPreview = await callAI(LOVABLE_API_KEY, previewSystem, previewUser, MODEL_VOICE);
