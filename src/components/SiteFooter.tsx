@@ -23,6 +23,7 @@ export default function SiteFooter() {
                 { n: "Home", p: "/" },
                 { n: "About", p: "/about" },
                 { n: "Features", p: "/features" },
+                { n: "How It Works", p: "/how-it-works" },
                 { n: "For Ministers", p: "/for-ministers" },
                 { n: "For Believers", p: "/for-believers" },
                 { n: "Victory Assistant", p: "/victory-assistant" },

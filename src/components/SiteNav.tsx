@@ -7,6 +7,7 @@ const navLinks = [
   { name: "Home", path: "/" },
   { name: "About", path: "/about" },
   { name: "Features", path: "/features" },
+  { name: "How It Works", path: "/how-it-works" },
   { name: "For Ministers", path: "/for-ministers" },
   { name: "For Believers", path: "/for-believers" },
   { name: "Victory Assistant", path: "/victory-assistant" },
