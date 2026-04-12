@@ -128,9 +128,8 @@ export default function SermonBuilder() {
         notes: data.notes,
         inputTag: data.inputTag,
         previewOpening: true,
+        starterTemplate: getActiveTemplateProfile(),
       });
-      setNaturalStep("burden-summary");
-    } catch {}
   };
 
   const handleContinueBuilding = async () => {
