@@ -142,6 +142,19 @@ export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDele
 
       <Separator className="bg-border/30" />
 
+      {/* Build Message button */}
+      {notes.length > 0 && onBuildMessage && (
+        <div className="px-4 py-3 border-b border-border/30">
+          <Button
+            size="sm"
+            onClick={onBuildMessage}
+            className="w-full rounded-xl gap-1.5 text-xs bg-accent hover:bg-accent/90 text-accent-foreground"
+          >
+            <MessageSquare className="h-3 w-3" /> Build Message From Notes
+          </Button>
+        </div>
+      )}
+
       <ScrollArea className="flex-1">
         <div className="p-3 space-y-4">
           {notes.length === 0 && (
