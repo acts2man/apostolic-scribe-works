@@ -15,24 +15,84 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<string> {
-  const response = await fetch(LOVABLE_AI_URL, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
-  });
-  if (!response.ok) {
-    const t = await response.text();
-    console.error("AI error:", response.status, t);
-    if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings > Workspace > Usage");
-    throw new Error("Failed to get AI response");
+// ═══════ RESILIENT AI CALL WITH RETRY + TIMEOUT ═══════
+
+function extractJSON(text: string): string {
+  let clean = text.trim();
+  // Strip markdown code fences
+  if (clean.startsWith("```")) clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  // Try to find JSON boundaries
+  const starts = [clean.indexOf("{"), clean.indexOf("[")].filter(i => i >= 0).sort((a, b) => a - b);
+  if (starts.length > 0) {
+    const start = starts[0];
+    const endBrace = clean.lastIndexOf("}");
+    const endBracket = clean.lastIndexOf("]");
+    const end = Math.max(endBrace, endBracket);
+    if (end > start) return clean.slice(start, end + 1);
   }
-  const result = await response.json();
-  let text = result.choices?.[0]?.message?.content || "";
-  text = text.trim();
-  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  return text;
+  return clean;
+}
+
+function safeParseJSON<T>(text: string, label: string): T {
+  const candidate = extractJSON(text);
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    // Try removing trailing commas (common AI mistake)
+    const fixed = candidate.replace(/,\s*([\]}])/g, "$1");
+    try {
+      return JSON.parse(fixed);
+    } catch {
+      console.error(`[${label}] JSON parse failed. Raw (first 800 chars):`, text.slice(0, 800));
+      throw new Error(`${label} returned an invalid response`);
+    }
+  }
+}
+
+async function callAIOnce(apiKey: string, systemPrompt: string, userPrompt: string, model: string): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 120_000); // 120s per call
+  try {
+    const response = await fetch(LOVABLE_AI_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const t = await response.text();
+      console.error("AI error:", response.status, t);
+      if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
+      if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings > Workspace > Usage");
+      throw new Error(`AI returned ${response.status}`);
+    }
+    const result = await response.json();
+    let text = result.choices?.[0]?.message?.content || "";
+    text = text.trim();
+    if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+    return text;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON, maxRetries = 2): Promise<string> {
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await callAIOnce(apiKey, systemPrompt, userPrompt, model);
+    } catch (e: any) {
+      lastError = e;
+      // Don't retry on billing/auth errors
+      if (e.message?.includes("Rate limited") || e.message?.includes("Usage limit")) throw e;
+      console.error(`AI call attempt ${attempt + 1}/${maxRetries + 1} failed:`, e.message);
+      if (attempt < maxRetries) {
+        const delay = 1000 * Math.pow(2, attempt); // 1s, 2s
+        await new Promise(r => setTimeout(r, delay));
+      }
+    }
+  }
+  throw lastError || new Error("AI call failed after retries");
 }
 
 function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<Response> {
@@ -333,7 +393,7 @@ Audience: ${audience || "General"}
 Tone Goal: ${tone || "Not specified"}
 
 Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
-      try { burdenAnalysis = JSON.parse(burdenRaw); } catch { console.error("Burden parse failed"); }
+      try { burdenAnalysis = safeParseJSON<BurdenAnalysis>(burdenRaw, "Burden"); } catch { console.error("Burden parse failed — continuing without burden"); }
       if (burdenAnalysis) console.log("PASS 0 complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Burden analysis error:", e); }
   }
@@ -362,7 +422,7 @@ INPUT CONTEXT:
 - Tone Goal: ${tone || "Not specified"}
 
 Build the architecture now. Return ONLY valid JSON.`, MODEL_BURDEN);
-      try { architecture = JSON.parse(archRaw); } catch { console.error("Architecture parse failed"); }
+      try { architecture = safeParseJSON<SermonArchitecture>(archRaw, "Architecture"); } catch { console.error("Architecture parse failed — continuing without"); }
       if (architecture) console.log("PASS 0b complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Sermon architect error:", e); }
   }
@@ -397,7 +457,7 @@ INPUT CONTEXT:
 - Scripture: ${scripture || "Not specified"}
 
 Produce the section revelations now. Return ONLY valid JSON.`, MODEL_BURDEN);
-      try { sectionRevelations = JSON.parse(revRaw); } catch { console.error("Revelations parse failed"); }
+      try { sectionRevelations = safeParseJSON<{ section_revelations: SectionRevelation[] }>(revRaw, "Revelations"); } catch { console.error("Revelations parse failed — continuing without"); }
       if (sectionRevelations) console.log("PASS 0c complete —", sectionRevelations.section_revelations?.length || 0, "sections");
     } catch (e) { console.error("Section revelations error:", e); }
   }
@@ -647,23 +707,18 @@ Return ONLY valid JSON.`;
 CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
   }
 
-  const pass1Raw = await callAI(apiKey, pass1System, pass1User, MODEL_SERMON);
-  let structureDraft;
-  try {
-    const normalizedPass1 = pass1Raw.trim();
-    const start = [normalizedPass1.indexOf("{"), normalizedPass1.indexOf("[")]
-      .filter((index) => index >= 0)
-      .sort((a, b) => a - b)[0];
-    const end = Math.max(normalizedPass1.lastIndexOf("}"), normalizedPass1.lastIndexOf("]"));
-    const candidate = start !== undefined && end > start
-      ? normalizedPass1.slice(start, end + 1)
-      : normalizedPass1;
-
-    structureDraft = JSON.parse(candidate);
-  }
-  catch {
-    console.error("Structure parse failed:", pass1Raw.slice(0, 600));
-    throw new Error("Structure generation returned an invalid response — please try again");
+  // Try up to 2 attempts for the critical structure pass
+  let structureDraft: any = null;
+  for (let structAttempt = 0; structAttempt < 2; structAttempt++) {
+    try {
+      const pass1Raw = await callAI(apiKey, pass1System, pass1User, MODEL_SERMON);
+      structureDraft = safeParseJSON(pass1Raw, "Structure Draft");
+      break;
+    } catch (e: any) {
+      console.error(`Structure attempt ${structAttempt + 1} failed:`, e.message);
+      if (structAttempt === 1) throw new Error("Message generation failed after multiple attempts — please try again");
+      await new Promise(r => setTimeout(r, 2000));
+    }
   }
   console.log("PASS 1 complete. Title:", structureDraft.title);
 
@@ -717,7 +772,7 @@ Return the COMPLETE refined sermon as valid JSON with same structure. Every fiel
   const pass2User = `Rewrite this sermon draft. Make every section sound like live spoken delivery.\n\nSERMON DRAFT:\n${JSON.stringify(structureDraft, null, 2)}`;
   const pass2Raw = await callAI(apiKey, pass2System, pass2User, MODEL_VOICE);
   let voiceAligned;
-  try { voiceAligned = JSON.parse(pass2Raw); }
+  try { voiceAligned = safeParseJSON(pass2Raw, "Voice Refinement"); }
   catch { console.error("Pass 2 parse failed, using structure draft"); voiceAligned = structureDraft; }
   console.log("PASS 2 complete.");
 
