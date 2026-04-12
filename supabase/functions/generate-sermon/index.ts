@@ -452,7 +452,9 @@ Output schema:
   "key_truth_to_reveal": "Write like a truth unfolding, not a definition — what does the preacher want people to see?",
   "suggested_direction": "Write like where the message naturally wants to go — not a category label",
   "tone_of_message": "One or two words — the emotional weight of the message",
-  "possible_outcome_for_listener": "What shift should happen in the listener — written as felt experience"
+  "possible_outcome_for_listener": "What shift should happen in the listener — written as felt experience",
+  "governing_truth": "The single governing insight holding this message together — what is God ultimately after?",
+  "deepest_tension": "The deepest tension or confrontation driving this message — what shallow reading or false assumption is being challenged?"
 }`;
 const ARCHITECT_SYSTEM_PROMPT = `You are the second stage of a sermon-building engine.
 
@@ -484,6 +486,8 @@ Output schema:
 {
   "title_options": ["", "", ""],
   "thesis": "",
+  "governing_truth": "The central revealed insight the entire sermon is built around",
+  "deepest_tension": "The deepest tension that drives the sermon forward",
   "opening_direction": "",
   "movements": [{"movement_number": 1, "title": "", "purpose": ""}],
   "climax_point": "",
