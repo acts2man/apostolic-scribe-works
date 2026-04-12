@@ -422,7 +422,7 @@ INPUT CONTEXT:
 - Tone Goal: ${tone || "Not specified"}
 
 Build the architecture now. Return ONLY valid JSON.`, MODEL_BURDEN);
-      try { architecture = JSON.parse(archRaw); } catch { console.error("Architecture parse failed"); }
+      try { architecture = safeParseJSON<SermonArchitecture>(archRaw, "Architecture"); } catch { console.error("Architecture parse failed — continuing without"); }
       if (architecture) console.log("PASS 0b complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Sermon architect error:", e); }
   }
@@ -457,7 +457,7 @@ INPUT CONTEXT:
 - Scripture: ${scripture || "Not specified"}
 
 Produce the section revelations now. Return ONLY valid JSON.`, MODEL_BURDEN);
-      try { sectionRevelations = JSON.parse(revRaw); } catch { console.error("Revelations parse failed"); }
+      try { sectionRevelations = safeParseJSON<{ section_revelations: SectionRevelation[] }>(revRaw, "Revelations"); } catch { console.error("Revelations parse failed — continuing without"); }
       if (sectionRevelations) console.log("PASS 0c complete —", sectionRevelations.section_revelations?.length || 0, "sections");
     } catch (e) { console.error("Section revelations error:", e); }
   }
