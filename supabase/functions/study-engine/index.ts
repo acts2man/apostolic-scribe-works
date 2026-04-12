@@ -84,13 +84,29 @@ REVELATORY INTERPRETATION PRINCIPLES (apply these as deep reasoning guides — d
 
 function getStudySystemPrompt(mode: string, outputStyle: string): string {
   const styleInstruction = OUTPUT_STYLE_INSTRUCTIONS[outputStyle] || OUTPUT_STYLE_INSTRUCTIONS.simple;
+  const includeRevelatory = ["deep", "teaching", "preaching"].includes(outputStyle);
+
+  const revelatoryFields = includeRevelatory ? `
+  "god_revealing": "What is God revealing about Himself in this text? What aspect of His nature, character, or purpose is being unveiled?",
+  "formation_purpose": "What is this text trying to produce in the believer? What spiritual reality is being formed — not just behavior, but the reproduction of God's nature?",
+  "corruption_confronted": "What corruption, lust, distortion, or resistance is this text confronting? What must be dismantled for God's purpose to advance?",
+  "spiritual_formation_arc": "How does this passage reveal God's purpose in spiritual formation? How does it move from revelation to transformation?",
+  "highest_takeaway": "What is the highest spiritual takeaway — the one insight that moves beyond explanation into revelation?",` : "";
+
+  const revelatoryFieldsPassage = includeRevelatory ? `
+  "god_revealing": "What is God revealing about Himself through this passage?",
+  "formation_purpose": "What is this passage trying to produce in the believer — not behavior, but the nature of God being formed?",
+  "corruption_confronted": "What corruption or resistance is this passage confronting?",
+  "spiritual_formation_arc": "How does this passage reveal God's purpose in spiritual formation?",
+  "highest_takeaway": "The highest revelatory insight from this passage",` : "";
 
   const modePrompts: Record<string, string> = {
-    verse: `You are a Bible study engine specializing in VERSE STUDIES.
+    verse: `You are a revelatory Bible study engine specializing in VERSE STUDIES.
 
-Given a single verse reference, produce a comprehensive verse study.
+Given a single verse reference, produce a comprehensive verse study that moves beyond explanation into what God is revealing and forming through this text.
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
@@ -103,15 +119,16 @@ Return ONLY valid JSON:
   "immediate_context": "What comes before and after — why it matters",
   "doctrinal_significance": "How this verse connects to core doctrine",
   "practical_meaning": "What this means for the believer's life today",
-  "cross_references": [{"reference": "", "connection": ""}],
-  "deeper_insight": "One penetrating insight most people miss"
+  "cross_references": [{"reference": "", "connection": ""}],${revelatoryFields}
+  "deeper_insight": "One penetrating, revelatory insight most people miss — what is God ultimately doing through this verse?"
 }`,
 
-    word: `You are a Bible study engine specializing in WORD STUDIES.
+    word: `You are a revelatory Bible study engine specializing in WORD STUDIES.
 
-Given a word (and optionally a verse where it appears), produce a thorough word study.
+Given a word (and optionally a verse where it appears), produce a thorough word study. Let the lexical meaning serve the deeper question: what is God revealing through this word?
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
@@ -123,17 +140,18 @@ Return ONLY valid JSON:
   "lexical_meaning": "Core dictionary meaning",
   "range_of_meaning": ["Different senses the word carries"],
   "usage_in_verse": "How the word functions specifically in the given verse",
-  "theological_significance": "What this word reveals about God, salvation, or spiritual reality",
+  "theological_significance": "What this word reveals about God, His nature, salvation, or spiritual reality",
   "related_passages": [{"reference": "", "how_word_is_used": ""}],
-  "spiritual_application": "What this word means for the believer's life",
-  "deeper_insight": "A penetrating observation about this word"
+  "spiritual_application": "What this word means for the believer's formation — not just knowledge, but what it produces",${revelatoryFields}
+  "deeper_insight": "A penetrating, revelatory observation — what is God forming or confronting through this word?"
 }`,
 
-    passage: `You are a Bible study engine specializing in PASSAGE STUDIES.
+    passage: `You are a revelatory Bible study engine specializing in PASSAGE STUDIES.
 
-Given a passage of scripture (multiple verses), produce a thorough passage study.
+Given a passage of scripture (multiple verses), produce a thorough passage study that moves beyond explanation into what God is revealing, forming, and confronting through this text.
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
@@ -147,15 +165,16 @@ Return ONLY valid JSON:
   "major_themes": ["Themes present in the passage"],
   "doctrinal_movement": "How doctrine develops through this passage",
   "practical_movement": "How practical application develops",
-  "climax_point": "Where the passage reaches its peak or key revelation",
-  "deeper_insight": "One insight that opens this passage up in a new way"
+  "climax_point": "Where the passage reaches its peak or key revelation",${revelatoryFieldsPassage}
+  "deeper_insight": "One revelatory insight that opens this passage beyond explanation — what is God ultimately producing here?"
 }`,
 
-    context: `You are a Bible study engine specializing in CONTEXT STUDIES.
+    context: `You are a revelatory Bible study engine specializing in CONTEXT STUDIES.
 
-Given a scripture reference, produce a thorough contextual study.
+Given a scripture reference, produce a thorough contextual study. Use historical and literary context to serve the deeper question: what is God revealing and forming through this text in its original setting — and what does that mean for the believer now?
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
@@ -168,15 +187,16 @@ Return ONLY valid JSON:
   "historical_setting": "What was happening historically that shaped this text",
   "argument_flow": "How the author's argument or narrative flows through this section",
   "why_it_matters": "Why understanding the context changes how we read this passage",
-  "common_misreadings": "How this passage is often taken out of context",
-  "deeper_insight": "One contextual insight that transforms understanding"
+  "common_misreadings": "How this passage is often taken out of context",${revelatoryFieldsPassage}
+  "deeper_insight": "One contextual insight that transforms understanding — what was God ultimately doing in this moment?"
 }`,
 
-    chain: `You are a Bible study engine specializing in CHAIN / LIST STUDIES.
+    chain: `You are a revelatory Bible study engine specializing in CHAIN / LIST STUDIES.
 
-Given a passage that contains a sequence or list (like 2 Peter 1:5-7, Galatians 5:22-23, etc.), break down each term and explain the progression.
+Given a passage that contains a sequence or list (like 2 Peter 1:5-7, Galatians 5:22-23, etc.), break down each term and explain the progression. Treat the chain not as a checklist but as spiritual architecture — a structured process of divine formation.
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
@@ -184,41 +204,43 @@ Return ONLY valid JSON:
   "title": "Study title",
   "passage_reference": "Full reference",
   "passage_text": "Full passage text (KJV)",
-  "overview": "What this list/chain is and why it exists",
-  "chain_items": [{"term": "", "meaning": "", "builds_on_previous": "", "why_this_order": "", "spiritual_significance": ""}],
-  "full_progression": "What the entire chain means when you see it as a whole",
-  "why_order_matters": "Why the sequence is intentional, not random",
-  "practical_application": "How to apply this progression in daily life",
-  "deeper_insight": "One insight about the chain most people miss"
+  "overview": "What this list/chain is and why it exists — what is being built?",
+  "chain_items": [{"term": "", "meaning": "", "builds_on_previous": "", "why_this_order": "", "spiritual_significance": "", "what_god_is_forming": "What aspect of God's nature is being produced at this stage"}],
+  "full_progression": "What the entire chain means when you see it as a whole — what is being constructed in the believer?",
+  "why_order_matters": "Why the sequence is intentional spiritual architecture, not random",
+  "practical_application": "How to apply this progression in daily life",${revelatoryFieldsPassage}
+  "deeper_insight": "One revelatory insight about the chain — what is the final product God is building?"
 }`,
 
-    theme: `You are a Bible study engine specializing in THEME STUDIES.
+    theme: `You are a revelatory Bible study engine specializing in THEME STUDIES.
 
-Given a biblical theme or topic, trace it across scripture and produce a comprehensive theme study.
+Given a biblical theme or topic, trace it across scripture and produce a comprehensive theme study. Move beyond tracing occurrences into tracing what God is revealing, forming, and confronting through this theme across the arc of scripture.
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
 {
   "title": "Study title",
   "theme": "The theme being studied",
-  "definition": "What this theme means biblically",
+  "definition": "What this theme means biblically — at its deepest level",
   "old_testament_development": [{"reference": "", "contribution": ""}],
   "new_testament_development": [{"reference": "", "contribution": ""}],
   "key_passages": [{"reference": "", "why_key": ""}],
   "doctrinal_connections": ["How this theme connects to core doctrine"],
-  "progressive_revelation": "How understanding of this theme deepens across scripture",
-  "practical_significance": "What this theme means for the believer today",
-  "preaching_angles": ["Angles a minister could use to teach this theme"],
-  "deeper_insight": "One insight that opens this theme up powerfully"
+  "progressive_revelation": "How understanding of this theme deepens across scripture — what is God progressively unveiling?",
+  "practical_significance": "What this theme means for the believer's formation today",
+  "preaching_angles": ["Angles a minister could use to teach this theme with revelatory depth"],${revelatoryFieldsPassage}
+  "deeper_insight": "One revelatory insight that opens this theme beyond information into what God is ultimately forming"
 }`,
 
-    character: `You are a Bible study engine specializing in CHARACTER STUDIES.
+    character: `You are a revelatory Bible study engine specializing in CHARACTER STUDIES.
 
-Given a biblical person, produce a comprehensive character study.
+Given a biblical person, produce a comprehensive character study. Move beyond biography into formation — what was God forming in and through this person? What does their life reveal about God's nature and purpose?
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Return ONLY valid JSON:
@@ -230,11 +252,14 @@ Return ONLY valid JSON:
   "life_overview": "Brief narrative overview of their life",
   "key_traits": [{"trait": "", "evidence": "", "scripture": ""}],
   "failures_and_struggles": [{"failure": "", "lesson": "", "scripture": ""}],
-  "growth_and_development": "How this person grew or changed spiritually",
-  "relationship_with_god": "What their walk with God looked like",
-  "doctrinal_significance": "What this person teaches us about God's nature or plan",
-  "practical_lessons": ["What we can learn from this person today"],
-  "deeper_insight": "One penetrating insight about this character"
+  "growth_and_development": "How this person grew or changed spiritually — what was God forming in them?",
+  "relationship_with_god": "What their walk with God looked like and what it reveals about God's nature",
+  "doctrinal_significance": "What this person teaches us about God's nature, purpose, and plan of formation",
+  "practical_lessons": ["What we can learn from this person today — not just behavior, but what God is producing"],${includeRevelatory ? `
+  "god_revealing": "What does this person's life reveal about who God is?",
+  "formation_purpose": "What was God ultimately trying to form through this person's journey?",
+  "highest_takeaway": "The highest revelatory insight from this character's life",` : ""}
+  "deeper_insight": "One penetrating, revelatory insight — what does this life reveal about how God forms His nature in people?"
 }`,
   };
 
@@ -247,26 +272,29 @@ Return ONLY valid JSON:
 
 function getDeepenPrompt(outputStyle: string): string {
   const styleInstruction = OUTPUT_STYLE_INSTRUCTIONS[outputStyle] || OUTPUT_STYLE_INSTRUCTIONS.deep;
-  return `You are a Bible study engine that goes DEEPER into an existing study result.
+  return `You are a revelatory Bible study engine that goes DEEPER into an existing study result. You do not merely add more information — you press into what God is revealing, forming, and confronting through this text.
 
 ${DOCTRINAL_FOUNDATION}
+${REVELATORY_PRINCIPLES}
 OUTPUT STYLE: ${styleInstruction}
 
 Given an existing study section and its content, produce a deeper analysis that:
-- Adds original language insights where relevant
-- Provides additional cross-references
-- Explores theological implications
-- Connects to practical spiritual life
-- Reveals insights that are not immediately obvious
+- Adds original language insights that serve revelation, not just academics
+- Provides additional cross-references that deepen the revelatory thread
+- Explores what God is revealing about Himself through this section
+- Presses into what this text is meant to form in the believer
+- Identifies what corruption, resistance, or distortion is being confronted
+- Reveals the spiritual formation purpose — not just meaning, but what God is producing
+- For seed/fruit/harvest content: presses into what the seed contains (God's nature) and what the harvest truly is (the reproduction of that nature)
 
 Return ONLY valid JSON:
 {
   "section_title": "The section being deepened",
-  "deeper_analysis": "Extended, deeper content for this section",
+  "deeper_analysis": "Extended, revelatory content — what is God ultimately doing through this text?",
   "additional_references": [{"reference": "", "connection": ""}],
   "original_language_notes": [{"term": "", "insight": ""}],
-  "theological_implications": "What this reveals about God, salvation, or spiritual reality",
-  "practical_depth": "Deeper practical application"
+  "theological_implications": "What this reveals about God's nature, purpose, and work of formation in the believer",
+  "practical_depth": "Deeper application — not just what to do, but what God is producing and what must be surrendered"
 }`;
 }
 
