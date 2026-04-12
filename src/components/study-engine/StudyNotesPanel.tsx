@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  StickyNote, Highlighter, Trash2, Pencil, Check, X, ChevronRight
+  StickyNote, Highlighter, Trash2, Pencil, Check, X, ChevronRight, MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -28,6 +28,7 @@ interface StudyNotesPanelProps {
   notes: StudyNote[];
   onUpdate: (id: string, content: string) => void;
   onDelete: (id: string) => void;
+  onBuildMessage?: () => void;
 }
 
 function NoteEntry({ note, onUpdate, onDelete }: { note: StudyNote; onUpdate: (id: string, content: string) => void; onDelete: (id: string) => void }) {
@@ -115,7 +116,7 @@ function NoteEntry({ note, onUpdate, onDelete }: { note: StudyNote; onUpdate: (i
   );
 }
 
-export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDelete }: StudyNotesPanelProps) {
+export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDelete, onBuildMessage }: StudyNotesPanelProps) {
   if (!open) return null;
 
   const highlights = notes.filter(n => n.note_type === "highlight");
@@ -140,6 +141,19 @@ export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDele
       </div>
 
       <Separator className="bg-border/30" />
+
+      {/* Build Message button */}
+      {notes.length > 0 && onBuildMessage && (
+        <div className="px-4 py-3 border-b border-border/30">
+          <Button
+            size="sm"
+            onClick={onBuildMessage}
+            className="w-full rounded-xl gap-1.5 text-xs bg-accent hover:bg-accent/90 text-accent-foreground"
+          >
+            <MessageSquare className="h-3 w-3" /> Build Message From Notes
+          </Button>
+        </div>
+      )}
 
       <ScrollArea className="flex-1">
         <div className="p-3 space-y-4">

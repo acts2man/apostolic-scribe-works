@@ -1,0 +1,209 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL_INTERPRET = "google/gemini-2.5-pro";
+const MODEL_STRUCTURE = "google/gemini-2.5-flash";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+function extractJSON(text: string): string {
+  let clean = text.trim();
+  if (clean.startsWith("```")) clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  const starts = [clean.indexOf("{"), clean.indexOf("[")].filter(i => i >= 0).sort((a, b) => a - b);
+  if (starts.length > 0) {
+    const start = starts[0];
+    const end = Math.max(clean.lastIndexOf("}"), clean.lastIndexOf("]"));
+    if (end > start) return clean.slice(start, end + 1);
+  }
+  return clean;
+}
+
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model: string): Promise<string> {
+  const res = await fetch(LOVABLE_AI_URL, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.7,
+    }),
+  });
+
+  if (!res.ok) {
+    if (res.status === 429) throw new Error("Rate limited — please try again in a moment.");
+    if (res.status === 402) throw new Error("Usage limit reached — please add credits.");
+    throw new Error(`AI call failed: ${res.status}`);
+  }
+
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || "";
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+
+    const { action, notes, highlights, scripture, direction, mode, structure } = await req.json();
+
+    // ═══════ STEP 1: INTERPRET NOTES ═══════
+    if (action === "interpret") {
+      const notesText = (notes || []).map((n: any) =>
+        `${n.content || ""} ${n.highlighted_text ? `[highlighted: "${n.highlighted_text}"]` : ""} ${n.source_verse ? `(${n.source_verse})` : ""}`
+      ).join("\n");
+
+      const highlightsText = (highlights || []).map((h: any) =>
+        `"${h.highlighted_text}" (${h.highlight_color}: ${h.source_verse || "no ref"})`
+      ).join("\n");
+
+      const systemPrompt = `You are a ministry assistant helping a preacher or teacher interpret their study notes into a message direction.
+
+You are NOT an AI chatbot. You are a spiritual study companion that helps turn captured insights into structured messages.
+
+Analyze the user's notes and highlights with these goals:
+1. Identify the core burden — what is the dominant spiritual weight or conviction?
+2. Extract key themes — recurring ideas, patterns, or truths
+3. Detect repeated emphases — what keeps showing up?
+4. Suggest a natural message direction — where do these insights point?
+
+Be warm, clear, and spiritually grounded. Use natural preaching language, not academic language.
+
+Respond in JSON:
+{
+  "core_burden": "string — one sentence capturing the dominant spiritual weight",
+  "key_themes": ["string array — 3-5 key themes"],
+  "repeated_ideas": ["string array — patterns or recurring emphases"],
+  "message_direction": "string — a suggested direction for the message",
+  "tone_detected": "string — the emotional/spiritual tone (e.g. revelatory, pastoral, urgent, teaching)",
+  "scripture_anchors": ["string array — key scriptures from the notes"],
+  "summary": "string — 2-3 sentence natural language summary: 'Here's what I'm seeing in your notes...'"
+}`;
+
+      const userPrompt = `Here are the study notes and highlights to interpret:
+
+NOTES:
+${notesText || "(none)"}
+
+HIGHLIGHTS:
+${highlightsText || "(none)"}
+
+SCRIPTURE CONTEXT: ${scripture || "(general study)"}
+
+Analyze these and identify the message direction.`;
+
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
+      const parsed = JSON.parse(extractJSON(raw));
+      return new Response(JSON.stringify({ results: parsed }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════ STEP 2: GENERATE STRUCTURE ═══════
+    if (action === "structure") {
+      const systemPrompt = `You are a ministry assistant helping build message structure from interpreted study notes.
+
+Generate a message structure based on the interpretation and any direction adjustments.
+
+The mode is "${mode || "refined"}" — ${mode === "raw" ? "stay closer to the original notes with minimal restructuring" : "develop the ideas into a fully structured, sermon-ready flow"}.
+
+Respond in JSON:
+{
+  "title_options": ["string array — 3 title suggestions"],
+  "thesis": "string — the central truth or proposition of the message",
+  "message_flow": ["string array — 4-6 movement descriptions showing how the message progresses"],
+  "sections": [
+    {
+      "heading": "string",
+      "focus": "string — what this section accomplishes",
+      "key_scripture": "string or null",
+      "notes_connection": "string — how this connects to the user's original notes"
+    }
+  ],
+  "opening_angle": "string — suggested way to open the message",
+  "closing_direction": "string — how the message should land"
+}`;
+
+      const userPrompt = `Build a message structure from this interpretation:
+
+CORE BURDEN: ${direction?.core_burden || ""}
+KEY THEMES: ${(direction?.key_themes || []).join(", ")}
+MESSAGE DIRECTION: ${direction?.message_direction || ""}
+TONE: ${direction?.tone_detected || ""}
+SCRIPTURES: ${(direction?.scripture_anchors || []).join(", ")}
+
+${direction?.adjustment ? `USER ADJUSTMENT: ${direction.adjustment}` : ""}
+
+Generate the structure now.`;
+
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STRUCTURE);
+      const parsed = JSON.parse(extractJSON(raw));
+      return new Response(JSON.stringify({ results: parsed }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════ STEP 3: BUILD MESSAGE ═══════
+    if (action === "build") {
+      const buildType = structure?.buildType || "outline";
+      const buildInstructions: Record<string, string> = {
+        outline: "Generate a clean message outline with headings, sub-points, and scripture references. Keep it concise and structured.",
+        opening: "Write only the opening of the message — the first 2-3 paragraphs that set the tone, context, and direction.",
+        skeleton: "Generate a message skeleton with section headings, key transitions, scripture placements, and brief direction notes for each section. Not a full manuscript.",
+        full: "Generate a complete message manuscript with full paragraphs, transitions, scripture integration, and a strong closing. This should be preachable.",
+      };
+
+      const systemPrompt = `You are a ministry assistant generating a ${buildType} from a structured message plan.
+
+${buildInstructions[buildType] || buildInstructions.outline}
+
+Write in a natural preaching voice — warm, clear, grounded in truth. Never sound robotic or academic.
+
+Respond in JSON:
+{
+  "title": "string",
+  "type": "${buildType}",
+  "content": "string — the generated content in markdown format",
+  "scripture_refs": ["string array — all scriptures referenced"]
+}`;
+
+      const userPrompt = `Build a ${buildType} from this structure:
+
+TITLE: ${structure?.title || structure?.title_options?.[0] || "Untitled"}
+THESIS: ${structure?.thesis || ""}
+SECTIONS:
+${(structure?.sections || []).map((s: any, i: number) => `${i + 1}. ${s.heading} — ${s.focus} (${s.key_scripture || "no scripture"})`).join("\n")}
+
+OPENING: ${structure?.opening_angle || ""}
+CLOSING: ${structure?.closing_direction || ""}
+
+Generate the ${buildType} now.`;
+
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
+      const parsed = JSON.parse(extractJSON(raw));
+      return new Response(JSON.stringify({ results: parsed }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    return new Response(JSON.stringify({ error: "Invalid action" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  } catch (e) {
+    console.error("notes-to-message error:", e);
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

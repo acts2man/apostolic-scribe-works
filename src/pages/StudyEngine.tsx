@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote
+  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote, MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +16,7 @@ import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
 import StudyNotesPanel from "@/components/study-engine/StudyNotesPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
+import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -63,6 +64,7 @@ export default function StudyEngine() {
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
   const [showFeatured, setShowFeatured] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
   const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
 
@@ -326,6 +328,15 @@ export default function StudyEngine() {
                     </div>
                   </div>
                   <div className="flex gap-2 shrink-0 flex-wrap">
+                    {notes.length > 0 && (
+                      <Button
+                        size="sm"
+                        onClick={() => setShowNotesToMessage(!showNotesToMessage)}
+                        className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground"
+                      >
+                        <MessageSquare className="h-3 w-3" /> Build Message From Notes
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
                       <StickyNote className="h-3 w-3" /> My Notes {notes.length > 0 && `(${notes.length})`}
                     </Button>
@@ -340,6 +351,18 @@ export default function StudyEngine() {
                     </Button>
                   </div>
                 </div>
+
+                {/* Notes to Message Flow */}
+                {showNotesToMessage && notes.length > 0 && (
+                  <NotesToMessageFlow
+                    notes={notes}
+                    scripture={input}
+                    onClose={() => setShowNotesToMessage(false)}
+                    onSendToBuilder={(msg) => {
+                      navigate("/sermon-builder", { state: { fromNotes: msg } });
+                    }}
+                  />
+                )}
 
                 <StudyResults
                   results={results}
@@ -370,6 +393,7 @@ export default function StudyEngine() {
             notes={notes}
             onUpdate={updateNote}
             onDelete={deleteNote}
+            onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
           />
         </div>
       </div>
