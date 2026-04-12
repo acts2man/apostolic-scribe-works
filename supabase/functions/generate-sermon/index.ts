@@ -540,7 +540,7 @@ Return only valid JSON.
 Output schema:
 {
   "section_revelations": [
-    {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Write as a natural bridge sentence/thought — not a label or summary"}
+    {"section_title": "", "scripture_focus": "", "governing_truth": "The governing insight of this movement", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Natural bridge sentence"}
   ]
 }`;
 async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string, starterTemplate?: any): Promise<VoiceData | null> {
