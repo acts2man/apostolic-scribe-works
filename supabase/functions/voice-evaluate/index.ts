@@ -100,6 +100,14 @@ DOCTRINAL CONSISTENCY CHECK: Beyond voice matching, evaluate whether the sermon:
 - Avoids vague, generic, or diluted theological language
 If the sermon is theologically shallow, generically motivational, or doctrinally inconsistent with the platform's center, note this in weaknesses.
 
+REVELATION ENGINE CHECK: Evaluate whether the sermon:
+- Is built around a GOVERNING TRUTH — a central revealed insight, not just good content
+- Contains a real DEEPEST TENSION that drives the message forward
+- Moves beyond explanation into revelation — what is God ultimately after?
+- Identifies and expresses the revelatory center of the passage, not just its surface meaning
+- Surfaces the kind of insight that ordinary tools would miss
+If the sermon stays at the level of explanation without reaching revelation, note this as a growth area.
+
 ═══ VOICE MATCHING PHILOSOPHY (CRITICAL — READ FIRST) ═══
 The speaker's voice is NOT defined by repeated phrases or signature expressions.
 It is defined by: HOW truth is built, HOW tension develops, HOW revelation is introduced, HOW application becomes personal, HOW intensity rises toward response.
