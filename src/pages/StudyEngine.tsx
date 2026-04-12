@@ -653,9 +653,12 @@ export default function StudyEngine() {
                         </div>
                       </div>
                       <div className="flex gap-2 shrink-0 flex-wrap">
+                        <Button size="sm" onClick={handleBuildFromStudy} className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
+                          <ArrowRight className="h-3 w-3" /> Build Message
+                        </Button>
                         {notes.length > 0 && (
-                          <Button size="sm" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
-                            <MessageSquare className="h-3 w-3" /> Build Message
+                          <Button size="sm" variant="outline" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="rounded-xl gap-1.5 text-xs h-8">
+                            <MessageSquare className="h-3 w-3" /> From Notes
                           </Button>
                         )}
                         <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
@@ -690,6 +693,7 @@ export default function StudyEngine() {
                       deepeningSection={deepeningSection}
                       deepenResult={deepenResult}
                       outputStyle={outputStyle}
+                      onBuildMessage={handleBuildFromStudy}
                     />
                   </div>
                 )}
