@@ -1,0 +1,203 @@
+import { useState } from "react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
+
+interface StudyResultsProps {
+  results: any;
+  studyMode: string;
+  onDeepen: (sectionTitle: string, sectionContent: any, outputStyle?: OutputStyle) => Promise<any>;
+  isDeepening: boolean;
+  deepeningSection: string | null;
+  deepenResult: DeepenResult | null;
+  outputStyle: OutputStyle;
+}
+
+interface SectionProps {
+  title: string;
+  content: any;
+  onDeepen: (title: string, content: any) => void;
+  isDeepening: boolean;
+  isDeepeningThis: boolean;
+  deepenResult: DeepenResult | null;
+}
+
+function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult }: SectionProps) {
+  const [expanded, setExpanded] = useState(true);
+
+  if (!content || (typeof content === "string" && !content.trim())) return null;
+
+  const renderContent = (data: any): React.ReactNode => {
+    if (typeof data === "string") return <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{data}</p>;
+    if (Array.isArray(data)) {
+      return (
+        <div className="space-y-2">
+          {data.map((item, i) => {
+            if (typeof item === "string") return <p key={i} className="text-sm text-foreground/85 leading-relaxed">• {item}</p>;
+            if (typeof item === "object" && item !== null) {
+              return (
+                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
+                  {Object.entries(item).map(([k, v]) => (
+                    <div key={k} className="flex gap-2">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium shrink-0 mt-0.5 min-w-[80px]">
+                        {k.replace(/_/g, " ")}
+                      </span>
+                      <span className="text-sm text-foreground/85">{String(v)}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            }
+            return null;
+          })}
+        </div>
+      );
+    }
+    if (typeof data === "object" && data !== null) {
+      return (
+        <div className="space-y-2">
+          {Object.entries(data).map(([k, v]) => (
+            <div key={k} className="flex gap-2">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium shrink-0 mt-0.5 min-w-[100px]">
+                {k.replace(/_/g, " ")}
+              </span>
+              <span className="text-sm text-foreground/85">{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <Card className="border-border/50 bg-card overflow-hidden">
+      <div
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/30 transition-colors"
+        onClick={() => setExpanded(!expanded)}
+      >
+        <h3 className="text-sm font-semibold text-foreground capitalize">
+          {title.replace(/_/g, " ")}
+        </h3>
+        {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+      </div>
+
+      {expanded && (
+        <CardContent className="px-4 pb-4 pt-0 space-y-3">
+          {renderContent(content)}
+
+          {/* Deepen button */}
+          <div className="pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => { e.stopPropagation(); onDeepen(title, content); }}
+              disabled={isDeepening}
+              className="text-xs text-accent hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
+            >
+              {isDeepeningThis ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" /> Going deeper…
+                </>
+              ) : (
+                <>
+                  <ArrowDown className="h-3 w-3" /> Take Me Deeper
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Deepen result */}
+          {isDeepeningThis && deepenResult && (
+            <div className="mt-3 p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
+              <div className="flex items-center gap-2 mb-2">
+                <BookOpen className="h-3.5 w-3.5 text-accent" />
+                <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
+              </div>
+              {deepenResult.deeper_analysis && (
+                <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>
+              )}
+              {deepenResult.additional_references?.length ? (
+                <div className="space-y-1.5">
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Additional References</span>
+                  {deepenResult.additional_references.map((ref, i) => (
+                    <p key={i} className="text-sm text-foreground/80">• <strong>{ref.reference}</strong> — {ref.connection}</p>
+                  ))}
+                </div>
+              ) : null}
+              {deepenResult.original_language_notes?.length ? (
+                <div className="space-y-1.5">
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Original Language</span>
+                  {deepenResult.original_language_notes.map((note, i) => (
+                    <p key={i} className="text-sm text-foreground/80">• <em>{note.term}</em> — {note.insight}</p>
+                  ))}
+                </div>
+              ) : null}
+              {deepenResult.theological_implications && (
+                <div className="space-y-1">
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Theological Implications</span>
+                  <p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.theological_implications}</p>
+                </div>
+              )}
+              {deepenResult.practical_depth && (
+                <div className="space-y-1">
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Practical Depth</span>
+                  <p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.practical_depth}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      )}
+    </Card>
+  );
+}
+
+// ═══════════════════════════════════════════
+// MAIN RESULTS RENDERER
+// ═══════════════════════════════════════════
+
+// Keys to skip in rendering (metadata, not content)
+const SKIP_KEYS = ["title"];
+
+// Priority ordering for different study modes
+const SECTION_ORDER: Record<string, string[]> = {
+  verse: ["verse_text", "plain_explanation", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", "deeper_insight"],
+  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", "deeper_insight"],
+  passage: ["passage_text", "passage_structure", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", "deeper_insight"],
+  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", "deeper_insight"],
+  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", "deeper_insight"],
+  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", "deeper_insight"],
+  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "deeper_insight"],
+};
+
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle }: StudyResultsProps) {
+  const handleDeepen = (sectionTitle: string, sectionContent: any) => {
+    onDeepen(sectionTitle, sectionContent, outputStyle);
+  };
+
+  // Get ordered keys
+  const orderedKeys = SECTION_ORDER[studyMode] || [];
+  const allKeys = Object.keys(results).filter(k => !SKIP_KEYS.includes(k));
+  const sortedKeys = [
+    ...orderedKeys.filter(k => allKeys.includes(k)),
+    ...allKeys.filter(k => !orderedKeys.includes(k)),
+  ];
+
+  return (
+    <div className="space-y-3">
+      {sortedKeys.map((key) => (
+        <StudySection
+          key={key}
+          title={key}
+          content={results[key]}
+          onDeepen={handleDeepen}
+          isDeepening={isDeepening}
+          isDeepeningThis={deepeningSection === key}
+          deepenResult={deepeningSection === key ? deepenResult : null}
+        />
+      ))}
+    </div>
+  );
+}
