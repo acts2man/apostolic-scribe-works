@@ -34,6 +34,25 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
   const [isAsking, setIsAsking] = useState(false);
   const [qaHistory, setQaHistory] = useState<{ q: string; a: string }[]>([]);
 
+  const handleAskQuestion = async () => {
+    if (!questionText.trim() || isAsking) return;
+    const q = questionText.trim();
+    setQuestionText("");
+    setIsAsking(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("study-engine", {
+        body: { action: "question", question: q, sectionTitle: title, sectionContext: content },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setQaHistory(prev => [...prev, { q, a: data.answer || "No response received." }]);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to get answer");
+    } finally {
+      setIsAsking(false);
+    }
+  };
+
   if (!content || (typeof content === "string" && !content.trim())) return null;
 
   const renderContent = (data: any): React.ReactNode => {
