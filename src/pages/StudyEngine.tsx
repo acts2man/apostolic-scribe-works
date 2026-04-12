@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef, useMemo } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu
+  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,10 +9,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
+import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
 import StudyResults from "@/components/study-engine/StudyResults";
 import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
 import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
+import StudyNotesPanel from "@/components/study-engine/StudyNotesPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
+import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
