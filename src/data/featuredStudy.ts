@@ -25,43 +25,137 @@ export const FEATURED_STUDY = {
 
   bigPicture: "This passage outlines the foundation of salvation, the provision of divine power, and the intentional growth required for spiritual maturity. It reveals that believers are not meant to remain stagnant, but to actively build a life that reflects the nature of God. Peter writes not to suggest that growth is optional — he insists that the believer who does not grow is spiritually blind, having forgotten the power of what God has already done.",
 
+  /* ─── NEW: Faith as Knowledge of God ─── */
+  faithAsKnowledge: {
+    title: "Faith as Knowledge of God",
+    summary: "Faith in this passage is not generic belief or mere trust. It is trust produced by revelation of who God is. Peter anchors every promise and every instruction to one source: the knowledge of Him.",
+    anchors: [
+      {
+        verse: "Verse 2",
+        text: "\"Grace and peace be multiplied unto you through the knowledge of God.\"",
+        insight: "Grace and peace are not abstract blessings — they are multiplied through knowing God. The deeper the knowledge, the greater the supply."
+      },
+      {
+        verse: "Verse 3",
+        text: "\"All things that pertain unto life and godliness, through the knowledge of him that hath called us.\"",
+        insight: "Everything needed for spiritual life flows from one channel: knowing Him. Not knowing about Him — knowing Him. This is not intellectual; it is transformational."
+      },
+    ],
+    conclusion: "Spiritual growth is directly and inseparably tied to knowing God. Every quality in the chain that follows is rooted in, and sustained by, this knowledge."
+  },
+
+  /* ─── NEW: Knowledge Distinction ─── */
+  knowledgeDistinction: {
+    title: "Two Kinds of Knowledge",
+    subtitle: "Peter uses two different Greek words for \"knowledge\" in this passage — and the distinction is critical.",
+    terms: [
+      {
+        greek: "ἐπίγνωσις (epignōsis)",
+        label: "Knowing Him",
+        verses: "Verses 2, 3, 8",
+        meaning: "Full, experiential, relational knowledge. Not facts about God, but direct encounter with Him. This is the knowledge that multiplies grace, supplies power, and produces fruit.",
+        role: "revelation"
+      },
+      {
+        greek: "γνῶσις (gnōsis)",
+        label: "Knowing How to Walk",
+        verses: "Verse 5",
+        meaning: "Practical, applied knowledge — spiritual discernment for daily life. This is the knowledge of how to live, how to respond, how to act wisely.",
+        role: "application"
+      },
+    ],
+    connection: "Epignōsis is the foundation — it comes first because you cannot walk with someone you do not know. Gnōsis follows — once you know Him, you learn how to walk with Him. Relationship produces function. Revelation produces application."
+  },
+
+  /* ─── NEW: Theological Through-line ─── */
+  theologicalThroughLine: {
+    title: "The Flow of the Passage",
+    subtitle: "Peter builds a single, connected argument from beginning to end.",
+    steps: [
+      {
+        label: "Faith comes from knowing Him",
+        detail: "The passage opens with faith that was received — not manufactured. And immediately ties grace and peace to the knowledge of God (vv. 1–2)."
+      },
+      {
+        label: "Everything needed comes from knowing Him",
+        detail: "Divine power has already provided all things for life and godliness — through the knowledge of Him (v. 3). The supply is not lacking; the knowledge is the channel."
+      },
+      {
+        label: "Promises are given to transform us",
+        detail: "The exceeding great and precious promises are not just comfort — they are given so that we might become partakers of the divine nature (v. 4)."
+      },
+      {
+        label: "Growth is becoming like Him",
+        detail: "The chain of virtues (vv. 5–7) is the process by which the divine nature is formed in the believer. This is not self-improvement — it is spiritual formation."
+      },
+    ],
+  },
+
+  /* ─── NEW: Core Goal ─── */
+  coreGoal: {
+    title: "The Goal: Partakers of the Divine Nature",
+    content: "Peter's language is extraordinary — 'that by these ye might be partakers of the divine nature' (v. 4). This is not behavior modification. This is not becoming a better version of yourself. This is transformation — God forming His own nature inside the believer. The chain of growth is not a self-help checklist. It is the architecture through which the nature of God is expressed in a human life.",
+  },
+
+  /* ─── NEW: Corruption vs Formation ─── */
+  corruptionVsFormation: {
+    title: "Corruption vs. Formation",
+    subtitle: "Two forces at work — and they directly oppose each other.",
+    corruption: {
+      label: "Corruption",
+      text: "\"Having escaped the corruption that is in the world through lust\" (v. 4). The world has a shaping force — and it corrupts. Lust is not just sexual desire; it is disordered desire of any kind. The world shapes through craving, selfishness, and distortion."
+    },
+    formation: {
+      label: "Formation",
+      text: "God's process is the opposite. Where corruption pulls apart, formation builds up. Where lust disorders, virtue orders. Spiritual growth is both a removal and a construction — escaping corruption while being formed into His image."
+    },
+    summary: "Growth is not just adding good things. It is simultaneously removing what deforms and building what reflects God. The believer is being un-corrupted and re-formed."
+  },
+
   keyThemes: [
     {
-      theme: "Faith as a Starting Point",
-      detail: "Faith is the foundation — not the finish line. Peter begins the entire progression here because everything that follows depends on it."
+      theme: "Faith Rooted in the Knowledge of God",
+      detail: "Faith in this passage is not generic belief — it is trust produced by knowing who God is. Grace, peace, and power all flow through this knowledge."
     },
     {
       theme: "Divine Provision vs. Human Responsibility",
       detail: "God has already given everything needed for life and godliness. But the believer must still give diligence. Provision without participation produces stagnation."
     },
     {
-      theme: "Growth Through Intentional Addition",
-      detail: "Peter uses the word 'add' — growth is not passive absorption. It requires deliberate, layered construction of character."
+      theme: "Transformation, Not Modification",
+      detail: "The goal is to become partakers of the divine nature — not to manage behavior, but to be fundamentally transformed from the inside."
     },
     {
-      theme: "Spiritual Maturity as a Process",
-      detail: "This is not a one-time event. Each quality builds on the previous, forming a progression that cannot be skipped."
+      theme: "Growth as Structured Architecture",
+      detail: "Peter uses the word 'add' — growth is not passive absorption. It requires deliberate, layered construction. This is not a list — it is architecture."
     },
     {
       theme: "Stability vs. Falling",
-      detail: "The promise is extraordinary — 'ye shall never fall.' But it is conditional on the active building of godly character."
+      detail: "The promise is extraordinary — 'ye shall never fall.' But it is conditional on the active building of godly character. This is structural stability, not emotional confidence."
     },
   ],
 
   wordStudies: [
     {
       word: "Obtained",
-      greek: "lanchanō (λαγχάνω)",
-      meaning: "To receive by lot or divine assignment — not earned, but allotted by God's sovereign choice.",
+      greek: "lachousin (λαχοῦσιν)",
+      meaning: "To receive by lot or divine allotment — something granted, not earned. This is the language of inheritance and sovereign assignment.",
       implication: "Faith is not something you manufactured. It was given to you. This removes boasting and establishes humility from the very first word.",
       contribution: "Sets the tone: everything begins with what God has done, not what we have achieved."
     },
     {
-      word: "Like Precious Faith",
-      greek: "isotimos (ἰσότιμος)",
-      meaning: "Of equal value, equally honored. The same quality of faith given to Peter is given to every believer.",
+      word: "Like Precious",
+      greek: "isotimon (ἰσότιμον)",
+      meaning: "Of equal value, equal honor. The same quality and standing of faith given to Peter is given to every believer.",
       implication: "There is no second-class faith. The new convert has access to the same faith as the apostles.",
       contribution: "Establishes equality among believers and removes the excuse that only 'special' people can grow."
+    },
+    {
+      word: "Knowledge (epignōsis)",
+      greek: "epignōsis (ἐπίγνωσις)",
+      meaning: "Full, experiential, relational knowledge of God — not information, but encounter. Knowing Him in a way that transforms.",
+      implication: "This is the knowledge that multiplies grace (v. 2), provides everything needed (v. 3), and produces fruit (v. 8). It is the master key of the passage.",
+      contribution: "Anchors the entire study: all provision, all growth, all stability flows from knowing Him."
     },
     {
       word: "Virtue",
@@ -71,11 +165,11 @@ export const FEATURED_STUDY = {
       contribution: "First step after faith — transforms belief into behavioral commitment."
     },
     {
-      word: "Knowledge",
+      word: "Knowledge (gnōsis)",
       greek: "gnōsis (γνῶσις)",
-      meaning: "Practical, experiential knowledge — not just facts, but spiritual discernment gained through living.",
-      implication: "Virtue without knowledge is blind courage. Knowledge brings direction and wisdom to moral action.",
-      contribution: "Adds discernment to courage — now the believer acts rightly and wisely."
+      meaning: "Practical, applied knowledge — spiritual discernment for how to walk, not merely who God is.",
+      implication: "Virtue without knowledge is blind courage. Gnōsis brings direction and wisdom to moral action. This is distinct from epignōsis — it is knowing how to walk with Him.",
+      contribution: "Adds discernment to courage — the believer now acts rightly and wisely."
     },
     {
       word: "Temperance",
@@ -117,53 +211,53 @@ export const FEATURED_STUDY = {
   passageFlow: [
     {
       reference: "Verses 1–2",
-      title: "Foundation of Faith and Grace",
-      explanation: "Peter establishes that every believer has received the same quality of faith — not through personal merit, but through the righteousness of God. Grace and peace are multiplied through knowledge.",
-      reveals: "The starting point is not effort — it is reception. God has already acted.",
-      matters: "This prevents both spiritual arrogance and spiritual inferiority. Everyone starts equal."
+      title: "Foundation: Faith and the Knowledge of God",
+      explanation: "Peter establishes that every believer has received the same quality of faith — not through personal merit, but through the righteousness of God. Grace and peace are multiplied through the knowledge of God — epignōsis — relational, transformational knowing.",
+      reveals: "The starting point is not effort — it is reception. And the multiplier of grace is knowledge of Him.",
+      matters: "This prevents both spiritual arrogance and spiritual inferiority. Everyone starts equal, and everyone grows through the same channel: knowing God."
     },
     {
       reference: "Verses 3–4",
-      title: "Divine Provision and Promises",
-      explanation: "God's divine power has already provided everything needed for life and godliness. Through His promises, believers can partake of the divine nature and escape worldly corruption.",
-      reveals: "The resources for growth are already given. The problem is never supply — it is participation.",
-      matters: "This removes the excuse of 'I don't have what it takes.' God says you already do."
+      title: "Provision: Power, Promises, and Divine Nature",
+      explanation: "God's divine power has already provided everything needed for life and godliness — through the knowledge of Him. Through His promises, believers can partake of the divine nature and escape worldly corruption.",
+      reveals: "The resources for growth are already given. The goal is not improvement — it is transformation into His nature.",
+      matters: "This removes the excuse of 'I don't have what it takes.' God says you already do. And the destination is not better behavior — it is His nature formed in you."
     },
     {
       reference: "Verses 5–7",
-      title: "The Growth Chain",
-      explanation: "With all diligence, believers are to actively build upon their faith: virtue, knowledge, temperance, patience, godliness, brotherly kindness, and charity. Each quality builds on the previous.",
-      reveals: "Growth is sequential, intentional, and progressive. It is not random character development.",
-      matters: "This is the practical center of the passage — the action plan for spiritual maturity."
+      title: "Construction: The Growth Chain",
+      explanation: "With all diligence, believers are to actively build upon their faith: virtue, knowledge, temperance, patience, godliness, brotherly kindness, and charity. Each quality builds on the previous in a deliberate sequence.",
+      reveals: "Growth is sequential, intentional, and progressive. This is not a list — it is architecture. Skipping steps causes instability.",
+      matters: "This is the practical center of the passage — the construction plan for spiritual maturity."
     },
     {
       reference: "Verses 8–10",
-      title: "The Result: Fruitfulness and Stability",
-      explanation: "If these qualities are present and growing, the believer will be neither barren nor unfruitful. But the one who lacks them is blind. Peter urges: make your calling sure — and you will never fall.",
-      reveals: "Growth produces stability. Stagnation produces blindness and forgetfulness.",
-      matters: "The promise is conditional but extraordinary: a life built on this progression cannot be shaken."
+      title: "The Result: Fruitfulness and Structural Stability",
+      explanation: "If these qualities are present and growing (abounding), the believer will be fruitful in the knowledge (epignōsis) of Christ. But the one who lacks them is blind and has forgotten their purging. Peter urges: make your calling sure — and you will never fall.",
+      reveals: "Growth produces structural stability. Stagnation produces blindness and forgetfulness of what God has already done.",
+      matters: "\"Never fall\" is not emotional confidence — it is structural stability. A life built on this progression cannot be shaken."
     },
   ],
 
   chainStudy: [
     {
       quality: "Faith",
-      definition: "Trust in God's word and character as the foundation for everything.",
-      buildsOn: "This is the starting point — it does not build on a previous quality, but on the grace of God.",
+      definition: "Trust in God's word and character — produced by the revelation of who He is.",
+      buildsOn: "This is the starting point — it does not build on a previous quality, but on the grace of God and the knowledge of Him.",
       ifMissing: "Without faith, nothing else in the chain can begin. There is no virtue, no knowledge, no growth.",
       produces: "A heart positioned to receive, believe, and respond to God."
     },
     {
       quality: "Virtue",
-      definition: "Moral excellence and the courage to act rightly.",
+      definition: "Moral excellence and the courage to act rightly — faith made active.",
       buildsOn: "Faith that remains internal and passive needs virtue to become active and behavioral.",
       ifMissing: "Faith without virtue is belief without backbone — it confesses but does not commit.",
       produces: "A believer who lives what they believe, regardless of cost."
     },
     {
-      quality: "Knowledge",
-      definition: "Practical, spiritual discernment — knowing what is right and why.",
-      buildsOn: "Virtue gives the will to act; knowledge gives the wisdom to act correctly.",
+      quality: "Knowledge (gnōsis)",
+      definition: "Practical, spiritual discernment — knowing how to walk with God, not just who He is.",
+      buildsOn: "Virtue gives the will to act; knowledge (gnōsis) gives the wisdom to act correctly. This is distinct from epignōsis — it is applied knowledge.",
       ifMissing: "Virtue without knowledge leads to misdirected zeal — passionate but uninformed action.",
       produces: "A believer who acts rightly and wisely."
     },
@@ -204,12 +298,32 @@ export const FEATURED_STUDY = {
     },
   ],
 
-  orderMatters: "This is not a random list of good qualities. Peter arranged them as a deliberate progression — each one depends on the one before it and enables the one after it. You cannot sustain patience without temperance. You cannot express godliness without patience. Skipping steps leads to collapse. The chain is both sequential and cumulative: the further you go, the stronger the whole structure becomes. And the promise at the end is not merely survival — it is a life that cannot fall.",
+  chainSummary: "This is not a list — it is architecture. Peter presents a deliberate construction process where each quality serves as a structural layer. Skipping steps does not just slow growth — it creates instability. A believer who pursues patience without first developing temperance will collapse under pressure. A believer who claims godliness without building knowledge will be sincere but unwise. The order is not arbitrary — it is load-bearing.",
+
+  orderMatters: "Peter arranged these qualities as a deliberate progression — each one depends on the one before it and enables the one after it. You cannot sustain patience without temperance. You cannot express godliness without patience. Skipping steps leads to collapse. The chain is both sequential and cumulative: the further you go, the stronger the whole structure becomes. And the promise at the end is not merely survival — it is a life that cannot fall.",
+
+  /* ─── NEW: Enhanced ending (vv. 8–10) ─── */
+  endingInsight: {
+    title: "The Promise and the Warning (Verses 8–10)",
+    fruitfulness: {
+      label: "If These Things Abound → Fruitfulness",
+      text: "\"If these things be in you, and abound\" — not just present, but growing — \"they make you that ye shall neither be barren nor unfruitful in the knowledge (epignōsis) of our Lord Jesus Christ.\" The circle closes: growth that began in the knowledge of Him produces fruitfulness in the knowledge of Him. Knowing Him produces growth. Growth deepens knowing Him."
+    },
+    blindness: {
+      label: "If Lacking → Blindness",
+      text: "\"He that lacketh these things is blind, and cannot see afar off, and hath forgotten that he was purged from his old sins.\" This is devastating. The one who does not grow does not just stall — they go blind. They forget what God has already done. Stagnation does not keep you where you are. It causes regression."
+    },
+    neverFall: {
+      label: "\"Ye Shall Never Fall\" → Structural Stability",
+      text: "\"If ye do these things, ye shall never fall.\" This is not emotional confidence or a feeling of security. This is structural stability — a life built on the right foundation, in the right order, with the right materials. It cannot be shaken because it was properly constructed."
+    },
+  },
 
   theologicalInsight: {
     provision: "God has already given everything needed (verse 3). The believer does not need to search for resources — they need to activate what has already been provided.",
     participation: "But growth still requires participation (verse 5: 'giving all diligence'). God's provision does not eliminate human responsibility — it empowers it.",
-    salvation: "Salvation is a starting point, not the finish line. Peter writes to believers — people who already have faith — and tells them to keep building. The absence of growth is not neutral — it is blindness and forgetfulness (verse 9)."
+    salvation: "Salvation is a starting point, not the finish line. Peter writes to believers — people who already have faith — and tells them to keep building. The absence of growth is not neutral — it is blindness and forgetfulness (verse 9).",
+    transformation: "The goal is not moral improvement — it is transformation. 'Partakers of the divine nature' means God is forming His character inside the believer. The chain is the process by which that formation happens."
   },
 
   practicalApplication: [
@@ -218,6 +332,7 @@ export const FEATURED_STUDY = {
     "Are you relying on knowledge without developing the character to sustain it?",
     "Are you adding, or are you stagnant? Growth requires deliberate, ongoing effort.",
     "Is your faith producing love — or stopping short at personal discipline?",
+    "Do you know about God, or do you know Him? Is your growth rooted in relationship or information?",
   ],
 
   preachingInsights: [
@@ -233,6 +348,10 @@ export const FEATURED_STUDY = {
       theme: "Spiritual Growth is Not Automatic",
       angle: "God provides the materials. You must do the building. Stagnation is not rest — it is regression."
     },
+    {
+      theme: "Knowing Him Changes Everything",
+      angle: "Grace, peace, power, promises — they all flow through one channel: the knowledge of God. Growth begins and ends in relationship."
+    },
   ],
 
   crossReferences: [
@@ -242,11 +361,14 @@ export const FEATURED_STUDY = {
     { reference: "Colossians 3:12-14", connection: "Put on charity, which is the bond of perfectness — charity as the culminating quality." },
     { reference: "Philippians 1:6", connection: "He who began a good work in you will complete it — God's faithfulness alongside human participation." },
     { reference: "Romans 5:3-5", connection: "Tribulation produces patience, patience experience, experience hope — another progressive chain." },
+    { reference: "John 17:3", connection: "And this is life eternal, that they might know thee — knowing God (epignōsis) as the essence of eternal life." },
+    { reference: "Romans 12:2", connection: "Be transformed by the renewing of your mind — transformation, not modification, as the goal." },
   ],
 
   doctrinalConnections: [
     "This passage reinforces the Apostolic understanding that salvation includes ongoing transformation — not just a moment of conversion.",
     "The phrase 'partakers of the divine nature' (verse 4) speaks to the holiness movement: believers are called to reflect the character of God, not merely be forgiven.",
     "'Make your calling and election sure' (verse 10) does not imply uncertainty of salvation, but rather the responsibility to walk in alignment with what God has called you to.",
+    "The distinction between epignōsis and gnōsis reveals that relationship with God is the source, and practical knowledge is the fruit. Doctrine without devotion is incomplete.",
   ],
 };
