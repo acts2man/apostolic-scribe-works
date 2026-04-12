@@ -193,6 +193,22 @@ export default function StudyEngine() {
             {/* Input Section - shown when no results */}
             {!results && !isStudying && !showFeatured && (
               <div className="space-y-6">
+                {/* Featured Study Card - shown first */}
+                <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group" onClick={() => setShowFeatured(true)}>
+                  <CardContent className="p-5 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                        <BookOpen className="h-5 w-5 text-accent" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study on faith, growth, and godly character.</p>
+                      </div>
+                    </div>
+                    <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
+                  </CardContent>
+                </Card>
+
                 {/* Current Mode Indicator */}
                 <div className="flex items-center gap-2">
                   <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
@@ -220,37 +236,15 @@ export default function StudyEngine() {
                   </div>
                 </div>
 
-                {/* Main Input Card */}
-                <Card className="border-border/50 bg-card shadow-card">
-                  <CardContent className="p-6">
-                    <Textarea
-                      value={input}
-                      onChange={(e) => setInput(e.target.value)}
-                      placeholder={PLACEHOLDERS[studyMode]}
-                      className="min-h-[110px] resize-none border-0 bg-transparent text-foreground placeholder:text-muted-foreground/40 focus-visible:ring-0 text-base p-0 leading-relaxed"
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleStudy();
-                      }}
-                    />
-                    <div className="flex items-center justify-between mt-5 pt-4 border-t border-border/30">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px] border-accent/20 text-accent/80">
-                          {MODE_LABELS[studyMode]}
-                        </Badge>
-                        <Badge variant="outline" className="text-[10px] text-muted-foreground/70">
-                          {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
-                        </Badge>
-                      </div>
-                      <Button
-                        onClick={handleStudy}
-                        disabled={!input.trim() || isStudying}
-                        className="rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2 px-5"
-                      >
-                        <Sparkles className="h-4 w-4" /> Begin Study
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
+                {/* Main Input with Voice */}
+                <PremiumPromptInput
+                  value={input}
+                  onChange={setInput}
+                  onSubmit={handleStudy}
+                  placeholder={PLACEHOLDERS[studyMode]}
+                  isLoading={isStudying}
+                  showMic={true}
+                />
 
                 {/* Quick Suggestions */}
                 <div className="space-y-2.5">
@@ -267,22 +261,6 @@ export default function StudyEngine() {
                     ))}
                   </div>
                 </div>
-
-                {/* Featured Study Card */}
-                <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group mt-4" onClick={() => setShowFeatured(true)}>
-                  <CardContent className="p-5 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-                        <BookOpen className="h-5 w-5 text-accent" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study on faith, growth, and godly character.</p>
-                      </div>
-                    </div>
-                    <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
-                  </CardContent>
-                </Card>
               </div>
             )}
 
