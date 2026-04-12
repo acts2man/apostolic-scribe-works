@@ -1238,15 +1238,11 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic, undefined, undefined, undefined, undefined);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic, undefined, undefined, undefined, undefined, body.starterTemplate);
       }
 
-      const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
-
-      if (!hasVoiceProfile) {
-        return new Response(JSON.stringify({ ok: false, error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!voiceData) {
+        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, architecture: null, sectionRevelations: null };
       }
 
       // Run the full multi-pass pipeline with the topic
