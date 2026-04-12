@@ -90,6 +90,14 @@ serve(async (req) => {
 
       const system = `You are a preaching voice evaluation expert. Score this sermon against the preacher's voice profile.
 
+THEOLOGICAL DEPTH CHECK: Beyond voice matching, evaluate whether the sermon:
+- Keeps Christ central and scripture as revelation (not mere illustration)
+- Moves toward transformation, not just information or motivation
+- Reveals something about God's nature and purpose
+- Confronts something specific rather than staying in safe generalities
+- Treats truth as having formative intent, not just communicative intent
+If the sermon is theologically shallow or generically motivational, note this in weaknesses.
+
 ═══ VOICE MATCHING PHILOSOPHY (CRITICAL — READ FIRST) ═══
 The speaker's voice is NOT defined by repeated phrases or signature expressions.
 It is defined by: HOW truth is built, HOW tension develops, HOW revelation is introduced, HOW application becomes personal, HOW intensity rises toward response.
