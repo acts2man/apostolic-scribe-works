@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import {
   Sprout, BookOpen, Mic2, Shield, Calendar, ArrowRight,
   TrendingUp, Compass, Clock, Swords, FileText, Heart,
-  ChevronRight
+  ChevronRight, Sparkles
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useJourneyMap, type JourneyEvent, type ActiveChallenge } from "@/hooks/useJourneyMap";
@@ -31,7 +31,7 @@ const eventIcons: Record<string, React.ElementType> = {
 
 export default function SpiritualJourneyMap() {
   const navigate = useNavigate();
-  const { formation, timeline, activeChallenges, currentFocus } = useJourneyMap();
+  const { formation, timeline, activeChallenges, currentFocus, emphasisThemes } = useJourneyMap();
   const snapshot = formation.snapshot;
   const previousCategories = formation.previousCategories;
 
@@ -64,6 +64,45 @@ export default function SpiritualJourneyMap() {
           </div>
         </div>
       </motion.div>
+
+      {/* ── What Has Been Emphasizing ── */}
+      <section>
+        <SectionHeader title="What Has Been Emphasizing" sub="Patterns that have been consistently showing up in your study, focus, and activity" />
+        {emphasisThemes.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-accent/10 p-6">
+            <p className="text-sm text-charcoal-black/40 leading-relaxed">
+              As you continue using Kingdom OS, patterns in your study and growth will begin to appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {emphasisThemes.map((theme, i) => (
+              <motion.div
+                key={theme.title}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.06 }}
+                className="bg-white rounded-2xl border border-accent/10 p-5 space-y-3 hover:border-accent/25 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                    <Sparkles className="h-4 w-4 text-accent" />
+                  </div>
+                  <h3 className="text-sm font-semibold text-charcoal-black">{theme.title}</h3>
+                </div>
+                <p className="text-xs text-charcoal-black/60 leading-relaxed">{theme.insight}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {theme.signals.map((sig, j) => (
+                    <span key={j} className="px-2.5 py-1 rounded-lg bg-accent/5 border border-accent/10 text-[10px] font-medium text-charcoal-black/50">
+                      {sig}
+                    </span>
+                  ))}
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* ── Growth Areas Grid ── */}
       <section>
