@@ -251,7 +251,20 @@ export default function SermonBuilder() {
               setContext={setContext}
               onProceed={() => setStep(1)}
               onQuickGenerate={async (transcript) => {
-                if (!canGenerate() || isVoiceProfileLoading || !hasVoiceProfile) return;
+                if (!canGenerate()) {
+                  toast.error("You've reached your generation limit for this period.");
+                  return;
+                }
+                if (isVoiceProfileLoading) {
+                  toast("Loading your voice profile…");
+                  return;
+                }
+                if (!hasVoiceProfile) {
+                  toast.error("Upload sermons to your knowledge base first so the system can learn your voice.", {
+                    action: { label: "Go to Knowledge Base", onClick: () => navigate("/knowledge-base") },
+                  });
+                  return;
+                }
                 try {
                   await quickGenerate(`Turn this spoken message idea into a structured sermon:\n\n${transcript}`);
                 } catch {}
