@@ -453,7 +453,7 @@ Output schema:
     {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Write as a natural bridge sentence/thought — not a label or summary"}
   ]
 }`;
-async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string): Promise<VoiceData | null> {
+async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string, starterTemplate?: any): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
   const [kbResult, vpResult, prefsResult] = await Promise.all([
     supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").order("created_at", { ascending: false }).limit(50),
