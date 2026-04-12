@@ -149,7 +149,7 @@ const Landing = () => {
       <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
 
       {/* §6 How It Works */}
-      <HowItWorksSection />
+      <HowItWorks />
 
       {/* §7 Transformation */}
       <TransformationSection />

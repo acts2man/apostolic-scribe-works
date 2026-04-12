@@ -39,6 +39,7 @@ import ForBelievers from "./pages/ForBelievers";
 import VictoryAssistantPage from "./pages/VictoryAssistantPage";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
+import HowItWorksPage from "./pages/HowItWorksPage";
 import ScrollToTop from "./components/ScrollToTop";
 
 const queryClient = new QueryClient();
@@ -59,6 +60,7 @@ const App = () => (
             <Route path="/for-believers" element={<ForBelievers />} />
             <Route path="/victory-assistant" element={<VictoryAssistantPage />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route element={<AppLayout />}>
