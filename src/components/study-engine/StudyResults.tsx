@@ -308,7 +308,7 @@ const SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage }: StudyResultsProps) {
   const { user } = useAuth();
 
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
@@ -340,9 +340,31 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ...allKeys.filter(k => !orderedKeys.includes(k)),
   ];
 
+  // Separate message directions for special rendering
+  const messageDirections = results.suggested_message_directions;
+  const displayKeys = sortedKeys.filter(k => k !== "suggested_message_directions");
+
   return (
     <div className="space-y-3">
-      {sortedKeys.map((key) => (
+      {/* Build Message From This Study — prominent CTA */}
+      {onBuildMessage && (
+        <Card className="border-accent/30 bg-accent/5 hover:border-accent/50 transition-all cursor-pointer group" onClick={onBuildMessage}>
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 group-hover:bg-accent/25 transition-colors">
+                <ArrowRight className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build Message From This Study</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights, notes, and revelatory depth into the Message Builder</p>
+              </div>
+            </div>
+            <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
+          </CardContent>
+        </Card>
+      )}
+
+      {displayKeys.map((key) => (
         <StudySection
           key={key}
           title={key}
@@ -354,6 +376,33 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           onSaveToKB={handleSaveToKB}
         />
       ))}
+
+      {/* Message Directions section */}
+      {messageDirections && Array.isArray(messageDirections) && messageDirections.length > 0 && (
+        <Card className="border-accent/20 bg-card overflow-hidden">
+          <div className="p-4">
+            <h3 className="text-sm font-semibold text-foreground mb-3">Suggested Message Directions</h3>
+            <div className="space-y-2">
+              {messageDirections.map((dir: any, i: number) => (
+                <div key={i} className="bg-muted/30 rounded-xl p-3 space-y-1 hover:bg-accent/5 transition-colors cursor-pointer" onClick={onBuildMessage}>
+                  <p className="text-sm font-medium text-foreground">{dir.direction}</p>
+                  {dir.angle && <p className="text-xs text-foreground/70">{dir.angle}</p>}
+                  {dir.key_scripture && (
+                    <Badge variant="outline" className="text-[9px] text-accent/70 border-accent/20 mt-1">{dir.key_scripture}</Badge>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+          {onBuildMessage && (
+            <div className="px-4 pb-4">
+              <Button onClick={onBuildMessage} className="w-full rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2 text-xs">
+                <ArrowRight className="h-3.5 w-3.5" /> Build Message From This Study
+              </Button>
+            </div>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
