@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote
+  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote, MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
