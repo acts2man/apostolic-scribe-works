@@ -550,6 +550,12 @@ Produce the section revelations now. Return ONLY valid JSON.`, MODEL_BURDEN);
   const kbContext = buildKBContext(kbEntries, topic, scripture);
 
   if (!vp || vp.overall_confidence < 10) {
+    // No established voice profile — use starter template if provided
+    if (starterTemplate) {
+      const { block: starterBlock, traitsUsed: starterTraits } = buildStarterVoiceBlock(starterTemplate);
+      return { profile: null, kbEntries, kbContext, voiceBlock: starterBlock, traitsUsed: starterTraits, burdenAnalysis, architecture, sectionRevelations, starterTemplate };
+    }
+    // No profile AND no starter template — still allow generation with universal engine only
     return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, burdenAnalysis, architecture, sectionRevelations };
   }
 
