@@ -252,7 +252,7 @@ async function computeFormation(
 }
 
 async function countRows(
-  table: string,
+  table: "study_entries" | "sermons" | "notes" | "daily_checkins" | "victory_battles" | "victory_checkins",
   uid: string,
   weekStart: string,
   weekEnd: string,
@@ -267,7 +267,7 @@ async function countRows(
   return count ?? 0;
 }
 
-async function totalCount(table: string, uid: string) {
+async function totalCount(table: "study_entries" | "sermons" | "notes", uid: string) {
   const { count } = await supabase
     .from(table)
     .select("id", { count: "exact", head: true })
