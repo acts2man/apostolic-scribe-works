@@ -3,6 +3,7 @@ import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
   Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote, MessageSquare
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
