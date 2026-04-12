@@ -265,14 +265,16 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
 const SKIP_KEYS = ["title"];
 
 // Priority ordering for different study modes
+const REVELATORY_KEYS = ["god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway"];
+
 const SECTION_ORDER: Record<string, string[]> = {
-  verse: ["verse_text", "plain_explanation", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", "deeper_insight"],
-  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", "deeper_insight"],
-  passage: ["passage_text", "passage_structure", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", "deeper_insight"],
-  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", "deeper_insight"],
-  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", "deeper_insight"],
-  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", "deeper_insight"],
-  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "deeper_insight"],
+  verse: ["verse_text", "plain_explanation", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", ...REVELATORY_KEYS, "deeper_insight"],
+  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", ...REVELATORY_KEYS, "deeper_insight"],
+  passage: ["passage_text", "passage_structure", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", ...REVELATORY_KEYS, "deeper_insight"],
+  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", ...REVELATORY_KEYS, "deeper_insight"],
+  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", ...REVELATORY_KEYS, "deeper_insight"],
+  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", ...REVELATORY_KEYS, "deeper_insight"],
+  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", ...REVELATORY_KEYS, "deeper_insight"],
 };
 
 export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle }: StudyResultsProps) {
