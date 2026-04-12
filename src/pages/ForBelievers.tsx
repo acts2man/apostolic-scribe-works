@@ -4,6 +4,7 @@ import { motion, useInView } from "framer-motion";
 import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Eye, Target, Heart, Shield, BarChart3, Sparkles, Layers, PenTool } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import InlineCTA from "@/components/marketing/InlineCTA";
 import imgBelieverStudy from "@/assets/img-believer-study.jpg";
 import imgPrayer from "@/assets/img-prayer.jpg";
 import imgGroupStudy from "@/assets/img-group-study.jpg";
@@ -81,6 +82,9 @@ export default function ForBelievers() {
         <p className="text-accent font-bold text-lg">Growth requires intention — and tools that support it.</p>
       </TwoCol>
 
+      {/* Early CTA */}
+      <InlineCTA variant="secondary" label="SEE HOW IT WORKS" to="/features" microcopy="No credit card required" />
+
       {/* §2 Not Just Bible Tool — image left */}
       <TwoCol bg="gray" reverse image={imgBibleStudy} imageAlt="Bible study materials">
         <SectionTitle>This Is Not Just a <span className="text-accent">Bible Tool</span></SectionTitle>
@@ -124,6 +128,9 @@ export default function ForBelievers() {
         <p className="text-accent font-bold text-lg">Because growth is intentional.</p>
       </TwoCol>
 
+      {/* Mid-page CTA */}
+      <InlineCTA label="START GROWING WITH CLARITY" microcopy="Start free in seconds" />
+
       {/* §5 Victory Assistant — image right */}
       <TwoCol image={imgVictoryWorship} imageAlt="Victory and worship">
         <SectionTitle>Victory <span className="text-accent">Assistant</span></SectionTitle>
@@ -152,7 +159,10 @@ export default function ForBelievers() {
         <p className="text-accent font-bold text-lg">Nothing gets lost. Growth becomes visible.</p>
       </TwoCol>
 
-      {/* §7 Transformation + Real Goal — image right */}
+      {/* Pre-footer CTA */}
+      <InlineCTA label="START GROWING WITH INTENTION" microcopy="Access immediately — no credit card required" />
+
+      {/* §7 Transformation — image right */}
       <TwoCol image={imgBelieverStudy} imageAlt="Personal study">
         <SectionTitle>From Truth to <span className="text-accent">Transformation</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">

@@ -4,6 +4,7 @@ import { motion, useInView } from "framer-motion";
 import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Mic, Brain, Shield, Sparkles, Target, Heart, Zap, Layers, BarChart3, FileText, Search, Languages } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import InlineCTA from "@/components/marketing/InlineCTA";
 import imgPreaching from "@/assets/img-preaching.jpg";
 import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
 import imgMinisterBible from "@/assets/img-minister-bible.jpg";
@@ -81,6 +82,9 @@ export default function ForMinisters() {
         <p className="text-accent font-bold text-lg">Structure. Clarity. Strength.</p>
       </TwoCol>
 
+      {/* Early CTA */}
+      <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" secondary={{ label: "SEE HOW IT WORKS", to: "/features" }} microcopy="No credit card required" />
+
       {/* §2 Not a Generator — image left */}
       <TwoCol bg="gray" reverse image={imgMinisterBible} imageAlt="Minister with Bible">
         <SectionTitle>This Is Not a <span className="text-accent">Sermon Generator</span></SectionTitle>
@@ -124,6 +128,9 @@ export default function ForMinisters() {
         <p className="text-accent font-bold text-lg">Because real messages transform.</p>
       </TwoCol>
 
+      {/* Mid-page CTA */}
+      <InlineCTA label="START BUILDING YOUR NEXT MESSAGE" microcopy="Start free in seconds" />
+
       {/* §5 Voice — image right */}
       <TwoCol image={imgMinisterPulpit} imageAlt="Minister at pulpit">
         <SectionTitle>Voice Intelligence <span className="text-accent">System</span></SectionTitle>
@@ -156,6 +163,9 @@ export default function ForMinisters() {
 
       {/* §7 From Burden to Pulpit */}
       <BurdenToPulpitSection />
+
+      {/* Pre-footer CTA */}
+      <InlineCTA label="START BUILDING WITH CLARITY" microcopy="Access immediately — no credit card required" />
 
       {/* §8 Real Goal — image right */}
       <TwoCol image={imgPreaching} imageAlt="Preaching with confidence">
