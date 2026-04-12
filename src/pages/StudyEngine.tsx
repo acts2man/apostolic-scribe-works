@@ -1,21 +1,18 @@
 import { useState } from "react";
-import { BookOpen, Search, Layers, Map, Link2, Palette, User, ChevronDown, Save, Loader2, ArrowRight, Sparkles } from "lucide-react";
+import {
+  BookOpen, Search, Layers, Map, Link2, Palette, User,
+  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
 import StudyResults from "@/components/study-engine/StudyResults";
-
-const STUDY_MODES: { id: StudyMode; label: string; icon: React.ComponentType<any>; description: string }[] = [
-  { id: "verse", label: "Verse Study", icon: BookOpen, description: "Deep dive into a single verse" },
-  { id: "word", label: "Word Study", icon: Search, description: "Explore a word's meaning and significance" },
-  { id: "passage", label: "Passage Study", icon: Layers, description: "Study a section of scripture" },
-  { id: "context", label: "Context Study", icon: Map, description: "Understand the setting and background" },
-  { id: "chain", label: "Chain Study", icon: Link2, description: "Break down a list or progression" },
-  { id: "theme", label: "Theme Study", icon: Palette, description: "Trace a theme across scripture" },
-  { id: "character", label: "Character Study", icon: User, description: "Study a biblical person's life" },
-];
+import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
+import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
+import { toast } from "sonner";
 
 const OUTPUT_STYLES: { id: OutputStyle; label: string }[] = [
   { id: "simple", label: "Simple" },
@@ -25,216 +22,262 @@ const OUTPUT_STYLES: { id: OutputStyle; label: string }[] = [
   { id: "devotional", label: "Devotional" },
 ];
 
+const MODE_LABELS: Record<StudyMode, string> = {
+  verse: "Verse Study",
+  word: "Word Study",
+  passage: "Passage Study",
+  context: "Context Study",
+  chain: "Chain / List Study",
+  theme: "Theme Study",
+  character: "Character Study",
+};
+
+const PLACEHOLDERS: Record<StudyMode, string> = {
+  verse: "Enter a verse reference… e.g. John 3:16, Acts 2:38",
+  word: 'Enter a word and optional verse… e.g. "grace" or "faith in Hebrews 11:1"',
+  passage: "Enter a passage range… e.g. Romans 8:28-39, 2 Peter 1:1-11",
+  context: "Enter a scripture reference… e.g. Philippians 2:5-11",
+  chain: "Enter a list passage… e.g. 2 Peter 1:5-7, Galatians 5:22-23",
+  theme: "Enter a biblical theme… e.g. Holiness, Faith, Identity in Christ",
+  character: "Enter a biblical person… e.g. David, Peter, Elijah",
+};
+
+const SUGGESTIONS = [
+  { text: "Acts 2:38", mode: "verse" as StudyMode },
+  { text: "grace in Ephesians 2:8", mode: "word" as StudyMode },
+  { text: "Romans 8:28-39", mode: "passage" as StudyMode },
+  { text: "2 Peter 1:5-7", mode: "chain" as StudyMode },
+  { text: "Holiness", mode: "theme" as StudyMode },
+  { text: "Peter", mode: "character" as StudyMode },
+];
+
 export default function StudyEngine() {
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
-  const { isStudying, isDeepening, results, deepenResult, deepeningSection, runStudy, deepenSection, saveStudy, clearResults } = useStudyEngine();
+  const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
+
+  const {
+    isStudying, isDeepening, results, deepenResult, deepeningSection,
+    runStudy, deepenSection, saveStudy, clearResults,
+  } = useStudyEngine();
 
   const handleStudy = async () => {
     if (!input.trim()) return;
+    setDetailPanel({ open: false });
     await runStudy(input.trim(), studyMode, outputStyle);
   };
 
   const handleSave = async () => {
-    if (results) {
-      await saveStudy(input.trim(), studyMode, outputStyle, results);
-    }
+    if (results) await saveStudy(input.trim(), studyMode, outputStyle, results);
   };
 
   const handleNewStudy = () => {
     setInput("");
+    setDetailPanel({ open: false });
     clearResults();
   };
 
-  const placeholders: Record<StudyMode, string> = {
-    verse: "Enter a verse reference… e.g. John 3:16, Acts 2:38",
-    word: 'Enter a word and optional verse… e.g. "grace" or "faith in Hebrews 11:1"',
-    passage: "Enter a passage range… e.g. Romans 8:28-39, 2 Peter 1:1-11",
-    context: "Enter a scripture reference… e.g. Philippians 2:5-11",
-    chain: "Enter a list passage… e.g. 2 Peter 1:5-7, Galatians 5:22-23",
-    theme: "Enter a biblical theme… e.g. Holiness, Faith, Identity in Christ",
-    character: "Enter a biblical person… e.g. David, Peter, Elijah",
+  const handleCopyResults = () => {
+    if (!results) return;
+    navigator.clipboard.writeText(JSON.stringify(results, null, 2));
+    toast.success("Study copied to clipboard");
   };
 
+  const sidebarContent = (
+    <StudyEngineSidebar
+      activeMode={studyMode}
+      onModeChange={(m) => { setStudyMode(m); if (results) handleNewStudy(); }}
+      onNewStudy={handleNewStudy}
+    />
+  );
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        {/* Header */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="h-10 w-10 rounded-2xl bg-accent/10 flex items-center justify-center">
-              <BookOpen className="h-5 w-5 text-accent" />
-            </div>
-            <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground">
-              Study Engine
-            </h1>
-          </div>
-          <p className="text-muted-foreground text-sm max-w-xl">
-            Go deeper into scripture with structured verse studies, word studies, passage analysis, and more.
-          </p>
+    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden">
+      {/* Desktop Sidebar */}
+      <div className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border">
+        {sidebarContent}
+      </div>
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        {/* Mobile Header */}
+        <div className="lg:hidden flex items-center gap-2 px-4 py-3 border-b border-border/50">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg">
+                <Menu className="h-4 w-4" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-72">
+              {sidebarContent}
+            </SheetContent>
+          </Sheet>
+          <span className="text-sm font-semibold text-foreground">Study Engine</span>
         </div>
 
-        {/* Study Mode Selector */}
-        {!results && (
-          <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-8">
-              {STUDY_MODES.map((mode) => {
-                const Icon = mode.icon;
-                const isActive = studyMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    onClick={() => setStudyMode(mode.id)}
-                    className={`group flex flex-col items-center gap-1.5 p-3 rounded-2xl border transition-all duration-200 text-center ${
-                      isActive
-                        ? "border-accent bg-accent/8 text-foreground"
-                        : "border-border bg-card hover:border-accent/40 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <Icon className={`h-4.5 w-4.5 ${isActive ? "text-accent" : "opacity-50 group-hover:opacity-80"}`} />
-                    <span className="text-xs font-medium leading-tight">{mode.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Output Style */}
-            <div className="flex items-center gap-2 mb-6">
-              <span className="text-xs text-muted-foreground font-medium">Output:</span>
-              <div className="flex gap-1.5">
-                {OUTPUT_STYLES.map((style) => (
-                  <button
-                    key={style.id}
-                    onClick={() => setOutputStyle(style.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                      outputStyle === style.id
-                        ? "bg-accent text-accent-foreground"
-                        : "bg-muted text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {style.label}
-                  </button>
-                ))}
+        <div className="flex-1 flex">
+          {/* Center workspace */}
+          <div className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full">
+            {/* Hero Header */}
+            {!results && !isStudying && (
+              <div className="mb-10">
+                <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground mb-2">
+                  Study Engine
+                </h1>
+                <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
+                  Go deeper into scripture with guided word studies, verse studies, passage flow, context, and thematic analysis.
+                </p>
+                <p className="text-xs text-muted-foreground/50 mt-1.5">
+                  Choose a study mode and begin with a verse, passage, word, topic, or biblical character.
+                </p>
               </div>
-            </div>
+            )}
 
-            {/* Input */}
-            <Card className="border-border/60 bg-card shadow-sm mb-6">
-              <CardContent className="p-5">
-                <Textarea
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder={placeholders[studyMode]}
-                  className="min-h-[100px] resize-none border-0 bg-transparent text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-0 text-base p-0"
-                />
-                <div className="flex items-center justify-between mt-4 pt-4 border-t border-border/40">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] border-accent/30 text-accent">
-                      {STUDY_MODES.find(m => m.id === studyMode)?.label}
-                    </Badge>
-                    <Badge variant="outline" className="text-[10px]">
-                      {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
-                    </Badge>
+            {/* Input Section - shown when no results */}
+            {!results && !isStudying && (
+              <div className="space-y-6">
+                {/* Current Mode Indicator */}
+                <div className="flex items-center gap-2">
+                  <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
+                    {MODE_LABELS[studyMode]}
+                  </Badge>
+                </div>
+
+                {/* Output Style Chips */}
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-medium">Output</span>
+                  <div className="flex gap-1.5 flex-wrap">
+                    {OUTPUT_STYLES.map((style) => (
+                      <button
+                        key={style.id}
+                        onClick={() => setOutputStyle(style.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 ${
+                          outputStyle === style.id
+                            ? "bg-accent text-accent-foreground shadow-sm"
+                            : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {style.label}
+                      </button>
+                    ))}
                   </div>
-                  <Button
-                    onClick={handleStudy}
-                    disabled={!input.trim() || isStudying}
-                    className="rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2"
-                  >
-                    {isStudying ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Studying…
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="h-4 w-4" />
-                        Begin Study
-                      </>
-                    )}
-                  </Button>
                 </div>
-              </CardContent>
-            </Card>
 
-            {/* Quick Suggestions */}
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground font-medium">Try these:</p>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { text: "Acts 2:38", mode: "verse" as StudyMode },
-                  { text: "grace in Ephesians 2:8", mode: "word" as StudyMode },
-                  { text: "Romans 8:28-39", mode: "passage" as StudyMode },
-                  { text: "2 Peter 1:5-7", mode: "chain" as StudyMode },
-                  { text: "Holiness", mode: "theme" as StudyMode },
-                  { text: "Peter", mode: "character" as StudyMode },
-                ].map((suggestion) => (
-                  <button
-                    key={suggestion.text}
-                    onClick={() => {
-                      setInput(suggestion.text);
-                      setStudyMode(suggestion.mode);
-                    }}
-                    className="px-3 py-1.5 rounded-xl border border-border bg-card text-xs text-muted-foreground hover:text-foreground hover:border-accent/40 transition-all"
-                  >
-                    {suggestion.text}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </>
-        )}
+                {/* Main Input Card */}
+                <Card className="border-border/50 bg-card shadow-card">
+                  <CardContent className="p-6">
+                    <Textarea
+                      value={input}
+                      onChange={(e) => setInput(e.target.value)}
+                      placeholder={PLACEHOLDERS[studyMode]}
+                      className="min-h-[110px] resize-none border-0 bg-transparent text-foreground placeholder:text-muted-foreground/40 focus-visible:ring-0 text-base p-0 leading-relaxed"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleStudy();
+                      }}
+                    />
+                    <div className="flex items-center justify-between mt-5 pt-4 border-t border-border/30">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[10px] border-accent/20 text-accent/80">
+                          {MODE_LABELS[studyMode]}
+                        </Badge>
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground/70">
+                          {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
+                        </Badge>
+                      </div>
+                      <Button
+                        onClick={handleStudy}
+                        disabled={!input.trim() || isStudying}
+                        className="rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2 px-5"
+                      >
+                        <Sparkles className="h-4 w-4" /> Begin Study
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
 
-        {/* Loading State */}
-        {isStudying && (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-accent/10 flex items-center justify-center animate-pulse">
-              <BookOpen className="h-6 w-6 text-accent" />
-            </div>
-            <p className="text-sm text-muted-foreground">Studying scripture…</p>
-            <p className="text-xs text-muted-foreground/60">This may take a moment for deeper analysis</p>
-          </div>
-        )}
-
-        {/* Results */}
-        {results && !isStudying && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="font-['Playfair_Display'] text-xl font-bold text-foreground">
-                  {results.title}
-                </h2>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <Badge variant="outline" className="text-[10px] border-accent/30 text-accent">
-                    {STUDY_MODES.find(m => m.id === studyMode)?.label}
-                  </Badge>
-                  <Badge variant="outline" className="text-[10px]">
-                    {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
-                  </Badge>
+                {/* Quick Suggestions */}
+                <div className="space-y-2.5">
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium">Try these</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SUGGESTIONS.map((s) => (
+                      <button
+                        key={s.text}
+                        onClick={() => { setInput(s.text); setStudyMode(s.mode); }}
+                        className="px-3.5 py-2 rounded-xl border border-border/50 bg-card text-xs text-muted-foreground hover:text-foreground hover:border-accent/30 hover:bg-accent/5 transition-all duration-150"
+                      >
+                        {s.text}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs">
-                  <Save className="h-3.5 w-3.5" /> Save
-                </Button>
-                <Button variant="outline" size="sm" onClick={handleNewStudy} className="rounded-xl gap-1.5 text-xs">
-                  <ArrowRight className="h-3.5 w-3.5" /> New Study
-                </Button>
-              </div>
-            </div>
+            )}
 
-            <StudyResults
-              results={results}
-              studyMode={studyMode}
-              onDeepen={deepenSection}
-              isDeepening={isDeepening}
-              deepeningSection={deepeningSection}
-              deepenResult={deepenResult}
-              outputStyle={outputStyle}
-            />
+            {/* Loading State */}
+            {isStudying && (
+              <div className="flex flex-col items-center justify-center py-24 gap-4">
+                <div className="h-14 w-14 rounded-2xl bg-accent/10 flex items-center justify-center animate-pulse">
+                  <BookOpen className="h-7 w-7 text-accent" />
+                </div>
+                <p className="text-sm text-muted-foreground font-medium">Studying scripture…</p>
+                <p className="text-xs text-muted-foreground/40">This may take a moment for deeper analysis</p>
+              </div>
+            )}
+
+            {/* Results */}
+            {results && !isStudying && (
+              <div className="space-y-6">
+                {/* Results Header */}
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div>
+                    <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground">
+                      {results.title}
+                    </h2>
+                    <div className="flex items-center gap-2 mt-2">
+                      <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
+                        {MODE_LABELS[studyMode]}
+                      </Badge>
+                      <Badge variant="outline" className="text-[10px] text-muted-foreground/70">
+                        {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
+                      </Badge>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs h-8">
+                      <Save className="h-3 w-3" /> Save
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleCopyResults} className="rounded-xl gap-1.5 text-xs h-8">
+                      <Copy className="h-3 w-3" /> Copy
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={handleNewStudy} className="rounded-xl gap-1.5 text-xs h-8">
+                      <ArrowRight className="h-3 w-3" /> New Study
+                    </Button>
+                  </div>
+                </div>
+
+                <StudyResults
+                  results={results}
+                  studyMode={studyMode}
+                  onDeepen={deepenSection}
+                  isDeepening={isDeepening}
+                  deepeningSection={deepeningSection}
+                  deepenResult={deepenResult}
+                  outputStyle={outputStyle}
+                />
+              </div>
+            )}
           </div>
-        )}
+
+          {/* Right Detail Panel */}
+          <StudyDetailPanel
+            open={detailPanel.open}
+            onClose={() => setDetailPanel({ open: false })}
+            title={detailPanel.title}
+            content={detailPanel.content}
+            type={detailPanel.type}
+          />
+        </div>
       </div>
     </div>
   );
