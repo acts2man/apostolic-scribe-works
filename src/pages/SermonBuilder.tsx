@@ -39,8 +39,13 @@ type NaturalStep = "input" | "burden-summary" | "adjust-direction" | "generating
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const view = searchParams.get("view");
   const initialScripture = searchParams.get("scripture");
+
+  // Incoming data from Study Engine or Notes flow
+  const fromStudy = (location.state as any)?.fromStudy;
+  const fromNotes = (location.state as any)?.fromNotes;
 
   const [builderMode, setBuilderMode] = useState<BuilderMode>("natural");
   const [topicKeyword, setTopicKeyword] = useState("");
