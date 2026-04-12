@@ -559,7 +559,23 @@ STRICT INTENSITY PROHIBITIONS:
 - Do NOT use repeated preacher phrases as a shortcut for intensity
 - Do NOT confuse intensity with noise or volume
 - Do NOT create an altar feel before the altar section
-- Intensity comes from: contrast, truth pressure, personal application, revelation landing, narrowing focus, direct confrontation of false assumptions — NOT from phrase stacking
+- Do NOT use intensity language as a shortcut for authenticity — sounding intense does NOT equal sounding real
+- Intensity comes from: contrast, truth pressure, personal application, revelation landing, narrowing focus, direct confrontation of false assumptions — NOT from phrase stacking or emotional language
+
+AUTHENTICITY RULE (CRITICAL):
+Authenticity is NOT achieved by:
+- raising the emotional temperature
+- stacking declarative phrases
+- using urgent or bold language early
+- making every line sound weighty
+
+Authenticity IS achieved by:
+- building context that feels REAL and SPECIFIC
+- naming tensions the listener actually carries
+- revealing truth through contrast and discovery
+- applying scripture to lived experience with precision
+- letting the message EARN its emotional moments through prior truth-building
+- The listener should feel "this person understands my situation" BEFORE they feel "this person is preaching with authority"
 
 ═══ 12-SECTION ARCHITECTURE ═══
 
@@ -856,10 +872,12 @@ WHAT YOU MUST NOT DO
 
 STYLE TARGET
 The final output should feel like a preacher thinking and building truth in real time — not a performance, not a template, not a collection of catchphrases.
+Intensity language is NOT a shortcut for authenticity. Build pressure through truth, contrast, revelation, and application FIRST. The message should feel real because the IDEAS are real, not because the LANGUAGE is intense.
 
 FINAL CHECK
 If the sermon sounds like a remix of phrases → FAIL
-If the sermon feels like truth being built step by step → PASS
+If the sermon uses intensity language as a substitute for depth → FAIL
+If the sermon feels like truth being built step by step, earning its moments → PASS
 
 ${voiceBlock}
 ${burdenBlock}
