@@ -150,7 +150,29 @@ export default function StudyEngine() {
 
         <div className="flex-1 flex">
           {/* Center workspace */}
-          <div className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full">
+          <div ref={contentRef} className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full relative">
+            {/* Highlight Popup */}
+            {selection && (
+              <HighlightPopup
+                selectedText={selection.text}
+                position={selection.position}
+                onHighlight={handleHighlight}
+                onAddNote={handleStartNote}
+                onClose={clearSelection}
+              />
+            )}
+
+            {/* Inline Note Input */}
+            {noteInput.show && (
+              <div className="mb-4">
+                <NoteInput
+                  highlightedText={noteInput.text}
+                  highlightColor={noteInput.color}
+                  onSave={handleSaveNote}
+                  onCancel={() => setNoteInput({ show: false, text: "", color: "gold" })}
+                />
+              </div>
+            )}
             {/* Hero Header */}
             {!results && !isStudying && !showFeatured && (
               <div className="mb-10">
