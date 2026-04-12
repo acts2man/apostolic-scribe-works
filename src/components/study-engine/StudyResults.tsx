@@ -194,8 +194,27 @@ const SECTION_ORDER: Record<string, string[]> = {
 };
 
 export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle }: StudyResultsProps) {
+  const { user } = useAuth();
+
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
     onDeepen(sectionTitle, sectionContent, outputStyle);
+  };
+
+  const handleSaveToKB = async (title: string, content: string) => {
+    if (!user) { toast.error("Sign in to save to Knowledge Base"); return; }
+    try {
+      const { error } = await supabase.from("knowledge_base_entries").insert({
+        user_id: user.id,
+        title,
+        content,
+        tags: [studyMode],
+        scripture_refs: [],
+      });
+      if (error) throw error;
+      toast.success("Saved to Knowledge Base");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to save");
+    }
   };
 
   // Get ordered keys
@@ -217,6 +236,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           isDeepening={isDeepening}
           isDeepeningThis={deepeningSection === key}
           deepenResult={deepeningSection === key ? deepenResult : null}
+          onSaveToKB={handleSaveToKB}
         />
       ))}
     </div>
