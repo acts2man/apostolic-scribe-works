@@ -321,6 +321,48 @@ export type Database = {
         }
         Relationships: []
       }
+      study_entries: {
+        Row: {
+          created_at: string
+          id: string
+          input_text: string
+          output_style: string
+          results: Json
+          scripture_refs: string[]
+          study_mode: string
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          input_text: string
+          output_style?: string
+          results?: Json
+          scripture_refs?: string[]
+          study_mode?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          input_text?: string
+          output_style?: string
+          results?: Json
+          scripture_refs?: string[]
+          study_mode?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string

@@ -20,3 +20,4 @@ Preaching dimensions are UNIVERSAL; expressions are USER-SPECIFIC. No single use
 - [Model routing](mem://features/model-routing) — AI model selection per task
 - [Victory assistant](mem://features/victory-assistant) — Spiritual battle support system
 - [Premium system](mem://design/premium-system) — Subscription and premium features
+- [Study engine](mem://features/study-engine) — 7-mode Bible study system with output styles and deepening
