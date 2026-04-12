@@ -139,7 +139,7 @@ export default function StudyEngine() {
             )}
 
             {/* Input Section - shown when no results */}
-            {!results && !isStudying && (
+            {!results && !isStudying && !showFeatured && (
               <div className="space-y-6">
                 {/* Current Mode Indicator */}
                 <div className="flex items-center gap-2">
