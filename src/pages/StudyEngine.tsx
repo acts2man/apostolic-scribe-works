@@ -393,6 +393,7 @@ export default function StudyEngine() {
             notes={notes}
             onUpdate={updateNote}
             onDelete={deleteNote}
+            onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
           />
         </div>
       </div>
