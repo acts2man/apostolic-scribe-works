@@ -104,8 +104,11 @@ function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, 
 }
 
 // ═══════════════════════════════════════════
-// VOICE PROFILE HELPERS
+// VOICE PROFILE HELPERS — LAYER 2 (USER ADAPTATION)
 // ═══════════════════════════════════════════
+// Layer 1 (Universal Sermon Engine) lives in the prompts: BURDEN, ARCHITECT, REVELATIONS, ARCHITECTURE_PROMPT.
+// Layer 2 (User Profile Adaptation) refines universal output per the user's preaching profile.
+// For new users without a profile, a starter template provides baseline adaptation.
 
 interface BurdenAnalysis {
   burden_statement: string;
@@ -144,6 +147,60 @@ interface VoiceData {
   burdenAnalysis?: BurdenAnalysis | null;
   architecture?: SermonArchitecture | null;
   sectionRevelations?: { section_revelations: SectionRevelation[] } | null;
+  starterTemplate?: any;
+}
+
+// ═══ STARTER TEMPLATE → VOICE BLOCK ═══
+// Converts a starter template into a lightweight voice adaptation block
+function buildStarterVoiceBlock(template: any): { block: string; traitsUsed: any } {
+  if (!template) return { block: "", traitsUsed: {} };
+
+  const traitsUsed = {
+    confidence: 0,
+    confidence_stage: "starter_template",
+    opening_style: template.opening_style || "context-first",
+    primary_burdens: template.burden_tendency || [],
+    revelation_method: template.revelation_style || "concept unfolding",
+    scripture_approach: template.scripture_handling || "one anchor text + support",
+    application_approach: template.application_posture || "direct",
+    intensity_pattern: template.intensity_curve || "slow progressive",
+    altar_style: template.closing_style || "direct altar call",
+    vocabulary: "mixed",
+    verified_phrases: [],
+    phrases_avoided: [],
+    tone: {},
+  };
+
+  const block = `
+═══════════════════════════════════════════
+PREACHING STYLE (Starter Template — no uploaded sermons yet)
+═══════════════════════════════════════════
+
+This user has not uploaded sermons yet. Use this starter template as a baseline style guide.
+Do NOT force specific phrases or catchphrases. This template only shapes HOW the message is structured and delivered.
+
+ADAPTATION WEIGHTING:
+  Structural movement: 25%
+  Revelation style: 20%
+  Scripture handling: 15%
+  Application posture: 15%
+  Opening style: 10%
+  Intensity curve: 10%
+  Signature language: 5% (NONE for starter — skip entirely)
+
+OPENING STYLE: ${template.opening_style || "context-first"}
+BURDEN TENDENCY: ${(template.burden_tendency || []).join(", ")}
+SCRIPTURE HANDLING: ${template.scripture_handling || "one anchor text + support"}
+REVELATION STYLE: ${template.revelation_style || "concept unfolding"}
+APPLICATION POSTURE: ${template.application_posture || "direct"}
+INTENSITY CURVE: ${template.intensity_curve || "slow progressive"}
+TRANSITION STYLE: ${template.transition_style || "smooth narrative"}
+CLOSING / ALTAR STYLE: ${template.closing_style || "direct altar call"}
+TONE FAMILY: ${template.tone_family || "revelatory"}
+
+DO NOT USE: generic AI language, seminary-speak, In conclusion, Furthermore, Indeed, Beloved`;
+
+  return { block, traitsUsed };
 }
 
 function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
