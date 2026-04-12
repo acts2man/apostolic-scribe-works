@@ -567,7 +567,7 @@ Burden: ${goal || "Not specified"}
 Audience: ${audience || "General"}
 Tone Goal: ${tone || "Not specified"}
 
-Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
+Interpret the real burden behind this message idea. Surface the GOVERNING TRUTH — the single deepest insight this message is built around. Identify the DEEPEST TENSION — what shallow reading, false assumption, or corruption the message must confront. Return ONLY valid JSON.`, MODEL_BURDEN);
       try { burdenAnalysis = safeParseJSON<BurdenAnalysis>(burdenRaw, "Burden"); } catch { console.error("Burden parse failed — continuing without burden"); }
       if (burdenAnalysis) console.log("PASS 0 complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Burden analysis error:", e); }
@@ -586,6 +586,8 @@ BURDEN ANALYSIS:
 - Problem to Address: ${burdenAnalysis.problem_to_address}
 - Audience Need: ${burdenAnalysis.audience_need}
 - Key Truth to Reveal: ${burdenAnalysis.key_truth_to_reveal}
+- Governing Truth: ${(burdenAnalysis as any).governing_truth || "Not yet identified — surface it now"}
+- Deepest Tension: ${(burdenAnalysis as any).deepest_tension || "Not yet identified — surface it now"}
 - Suggested Direction: ${burdenAnalysis.suggested_direction}
 - Tone: ${burdenAnalysis.tone_of_message}
 - Desired Outcome: ${burdenAnalysis.possible_outcome_for_listener}
