@@ -1,23 +1,30 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote, MessageSquare
+  Save, Loader2, Sparkles, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
+  ChevronLeft, ChevronRight, Highlighter, Bookmark, Columns, Minus, Plus,
+  ChevronDown, PanelRight, Check, PanelLeft,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import PremiumPromptInput from "@/components/ui/premium-prompt-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
+import { useBibleReader } from "@/hooks/useBibleReader";
+import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
 import StudyResults from "@/components/study-engine/StudyResults";
 import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
-import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
 import StudyNotesPanel from "@/components/study-engine/StudyNotesPanel";
+import SmartInsightsPanel from "@/components/study-engine/SmartInsightsPanel";
+import SmartSearchPanel from "@/components/study-engine/SmartSearchPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
-import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
+import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -40,23 +47,23 @@ const MODE_LABELS: Record<StudyMode, string> = {
 };
 
 const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
-  verse: "Take a single verse and uncover its meaning, key words, immediate context, and doctrinal significance. Best for focused meditation on one scripture.",
-  word: "Trace a biblical word back to its original language and explore how it's used across scripture. Great for understanding the depth behind familiar terms.",
-  passage: "Walk through a passage verse by verse, examining flow, themes, and how each part connects. Ideal for preparing teachings or understanding larger sections.",
-  context: "Understand why a passage was written — the audience, the book's purpose, the argument being made. Essential for avoiding misinterpretation.",
-  chain: "Break down a biblical list or progression step by step, showing how each element builds on the last. Perfect for passages like 2 Peter 1:5–7 or the fruit of the Spirit.",
-  theme: "Trace a theme across the whole of scripture — how it develops from Genesis to Revelation. Use this for topical study or sermon preparation.",
-  character: "Study a biblical person's life, calling, failures, growth, and legacy. Powerful for devotional study and preaching illustrations.",
+  verse: "Take a single verse and uncover its meaning, key words, immediate context, and doctrinal significance.",
+  word: "Trace a biblical word back to its original language and explore how it's used across scripture.",
+  passage: "Walk through a passage verse by verse, examining flow, themes, and connections.",
+  context: "Understand why a passage was written — the audience, the book's purpose, the argument being made.",
+  chain: "Break down a biblical list or progression step by step.",
+  theme: "Trace a theme across the whole of scripture — how it develops from Genesis to Revelation.",
+  character: "Study a biblical person's life, calling, failures, growth, and legacy.",
 };
 
 const PLACEHOLDERS: Record<StudyMode, string> = {
   verse: "Enter a verse reference… e.g. John 3:16, Acts 2:38",
   word: 'Enter a word and optional verse… e.g. "grace" or "faith in Hebrews 11:1"',
-  passage: "Enter a passage range… e.g. Romans 8:28-39, 2 Peter 1:1-11",
+  passage: "Enter a passage range… e.g. Romans 8:28-39",
   context: "Enter a scripture reference… e.g. Philippians 2:5-11",
-  chain: "Enter a list passage… e.g. 2 Peter 1:5-7, Galatians 5:22-23",
-  theme: "Enter a biblical theme… e.g. Holiness, Faith, Identity in Christ",
-  character: "Enter a biblical person… e.g. David, Peter, Elijah",
+  chain: "Enter a list passage… e.g. 2 Peter 1:5-7",
+  theme: "Enter a biblical theme… e.g. Holiness, Faith",
+  character: "Enter a biblical person… e.g. David, Peter",
 };
 
 const SUGGESTIONS = [
@@ -68,18 +75,40 @@ const SUGGESTIONS = [
   { text: "Peter", mode: "character" as StudyMode },
 ];
 
+const OT_BOOKS = BIBLE_BOOKS.filter(b => b.testament === "OT");
+const NT_BOOKS = BIBLE_BOOKS.filter(b => b.testament === "NT");
+
+const HIGHLIGHT_COLORS = [
+  { name: "Yellow", class: "bg-yellow-300/40 dark:bg-yellow-500/25" },
+  { name: "Blue", class: "bg-blue-300/40 dark:bg-blue-500/25" },
+  { name: "Green", class: "bg-green-300/40 dark:bg-green-500/25" },
+  { name: "Pink", class: "bg-pink-300/40 dark:bg-pink-500/25" },
+];
+
+type ViewMode = "reader" | "study" | "search";
+
 export default function StudyEngine() {
   const navigate = useNavigate();
+  const [viewMode, setViewMode] = useState<ViewMode>("reader");
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
   const [showFeatured, setShowFeatured] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
+  const [showInsightsPanel, setShowInsightsPanel] = useState(false);
+  const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
-  const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
+  const [showBookPicker, setShowBookPicker] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
+  const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
+  const [highlights, setHighlights] = useState<Record<number, number>>({});
+  const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
+  const [fontSize, setFontSize] = useState(16);
+  const [copied, setCopied] = useState<number | null>(null);
 
   const contentRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const sessionId = useMemo(() => crypto.randomUUID(), []);
 
   const {
@@ -88,11 +117,28 @@ export default function StudyEngine() {
   } = useStudyEngine();
 
   const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes(sessionId);
+
+  const {
+    book, chapter, translation, verses, isLoading: isChapterLoading, error: chapterError,
+    setBook, setChapter, setTranslation, navigateChapter,
+    compareTranslation, setCompareTranslation, compareVerses, isCompareLoading, loadCompare,
+  } = useBibleReader();
+
+  const currentBook = BIBLE_BOOKS.find(b => b.name === book);
+
+  useEffect(() => {
+    if (showCompare) loadCompare();
+  }, [showCompare, loadCompare]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  }, [book, chapter]);
+
   const { selection, clearSelection } = useTextSelection(contentRef);
 
   const handleStudy = async () => {
     if (!input.trim()) return;
-    setDetailPanel({ open: false });
+    setViewMode("study");
     setShowFeatured(false);
     await runStudy(input.trim(), studyMode, outputStyle);
   };
@@ -113,24 +159,20 @@ export default function StudyEngine() {
         setInput(data.input_text || study.input_text);
         setStudyMode((data.study_mode || study.study_mode) as StudyMode);
         if (data.output_style) setOutputStyle(data.output_style as OutputStyle);
+        setViewMode("study");
         setShowFeatured(false);
-        setDetailPanel({ open: false });
-        // Load results directly into state
         clearResults();
-        // Small delay to ensure state resets before loading
-        setTimeout(() => {
-          loadResults(data.results);
-        }, 50);
+        setTimeout(() => loadResults(data.results), 50);
       }
-    } catch (e: any) {
+    } catch {
       toast.error("Failed to load study");
     }
   };
 
   const handleNewStudy = () => {
     setInput("");
-    setDetailPanel({ open: false });
     clearResults();
+    setViewMode("reader");
   };
 
   const handleCopyResults = () => {
@@ -156,6 +198,54 @@ export default function StudyEngine() {
     setNoteInput({ show: false, text: "", color: "gold" });
   };
 
+  const selectVerse = (verseNum: number) => {
+    setSelectedVerse(prev => prev === verseNum ? null : verseNum);
+    if (!showInsightsPanel) setShowInsightsPanel(true);
+  };
+
+  const toggleHighlight = (idx: number) => {
+    setHighlights(prev => {
+      const next = { ...prev };
+      if (idx in next) {
+        const c = (next[idx] + 1) % (HIGHLIGHT_COLORS.length + 1);
+        if (c === HIGHLIGHT_COLORS.length) delete next[idx];
+        else next[idx] = c;
+      } else {
+        next[idx] = 0;
+      }
+      return next;
+    });
+  };
+
+  const copyVerse = (verse: BibleVerse) => {
+    const text = `${verse.text.trim()} — ${book} ${chapter}:${verse.verse} (${translation.toUpperCase()})`;
+    navigator.clipboard.writeText(text);
+    setCopied(verse.verse);
+    setTimeout(() => setCopied(null), 2000);
+    toast.success("Verse copied");
+  };
+
+  const handleNavigateRef = (ref: string) => {
+    const match = ref.match(/^(\d?\s?\w+(?:\s\w+)?)\s+(\d+)/);
+    if (match) {
+      setBook(match[1]);
+      setChapter(Number(match[2]));
+      setViewMode("reader");
+      setSelectedVerse(null);
+    }
+  };
+
+  const handleSmartStudy = (inputText: string, mode: StudyMode) => {
+    setInput(inputText);
+    setStudyMode(mode);
+    setViewMode("study");
+    runStudy(inputText, mode, outputStyle);
+  };
+
+  const selectedVerseText = selectedVerse
+    ? verses.find(v => v.verse === selectedVerse)?.text?.trim()
+    : undefined;
+
   const sidebarContent = (
     <StudyEngineSidebar
       activeMode={studyMode}
@@ -167,18 +257,21 @@ export default function StudyEngine() {
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden">
-      {/* Desktop Sidebar */}
-      <div className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border">
-        {sidebarContent}
-      </div>
+      {/* LEFT SIDEBAR — Scripture Nav + Study Modes + Notes */}
+      {showLeftSidebar && (
+        <div className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border">
+          {sidebarContent}
+        </div>
+      )}
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        {/* Mobile Header */}
-        <div className="lg:hidden flex items-center gap-2 px-4 py-3 border-b border-border/50">
+      {/* MAIN CONTENT */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Top toolbar */}
+        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50 backdrop-blur-sm shrink-0">
+          {/* Mobile sidebar trigger */}
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg">
+              <Button variant="ghost" size="sm" className="lg:hidden h-8 w-8 p-0 rounded-lg">
                 <Menu className="h-4 w-4" />
               </Button>
             </SheetTrigger>
@@ -186,229 +279,464 @@ export default function StudyEngine() {
               {sidebarContent}
             </SheetContent>
           </Sheet>
-          <span className="text-sm font-semibold text-foreground">Study Engine</span>
+
+          {/* Left sidebar toggle (desktop) */}
+          <Button variant="ghost" size="sm" onClick={() => setShowLeftSidebar(!showLeftSidebar)} className="hidden lg:flex h-8 w-8 p-0 rounded-lg">
+            <PanelLeft className="h-4 w-4" />
+          </Button>
+
+          {/* View mode tabs */}
+          <div className="flex items-center bg-muted/50 rounded-xl p-0.5">
+            <button
+              onClick={() => setViewMode("reader")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === "reader" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <BookOpen className="h-3.5 w-3.5 inline mr-1.5" />Reader
+            </button>
+            <button
+              onClick={() => setViewMode("study")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === "study" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Sparkles className="h-3.5 w-3.5 inline mr-1.5" />Study
+            </button>
+            <button
+              onClick={() => setViewMode("search")}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === "search" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <Search className="h-3.5 w-3.5 inline mr-1.5" />Search
+            </button>
+          </div>
+
+          {/* Reader controls */}
+          {viewMode === "reader" && (
+            <>
+              {/* Book picker */}
+              <div className="relative">
+                <Button variant="outline" size="sm" className="w-32 justify-between text-xs h-8" onClick={() => setShowBookPicker(!showBookPicker)}>
+                  {book}
+                  <ChevronDown className="h-3 w-3 ml-1 text-muted-foreground" />
+                </Button>
+                {showBookPicker && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setShowBookPicker(false)} />
+                    <div className="absolute top-full left-0 mt-1 z-50 w-[320px] bg-background border border-border rounded-xl shadow-xl p-3 max-h-[400px] overflow-auto">
+                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Old Testament</p>
+                      <div className="grid grid-cols-4 gap-1 mb-3">
+                        {OT_BOOKS.map(b => (
+                          <button key={b.name} onClick={() => { setBook(b.name); setShowBookPicker(false); }}
+                            className={`text-[10px] px-2 py-1.5 rounded-md text-left truncate transition-colors ${b.name === book ? "bg-accent text-accent-foreground font-medium" : "hover:bg-muted text-foreground"}`}>
+                            {b.abbr}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">New Testament</p>
+                      <div className="grid grid-cols-4 gap-1">
+                        {NT_BOOKS.map(b => (
+                          <button key={b.name} onClick={() => { setBook(b.name); setShowBookPicker(false); }}
+                            className={`text-[10px] px-2 py-1.5 rounded-md text-left truncate transition-colors ${b.name === book ? "bg-accent text-accent-foreground font-medium" : "hover:bg-muted text-foreground"}`}>
+                            {b.abbr}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <Select value={String(chapter)} onValueChange={v => setChapter(Number(v))}>
+                <SelectTrigger className="w-16 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent className="max-h-60">
+                  {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => (
+                    <SelectItem key={i + 1} value={String(i + 1)}>{i + 1}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={translation} onValueChange={v => setTranslation(v as TranslationId)}>
+                <SelectTrigger className="w-20 h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TRANSLATIONS.map(t => (
+                    <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <div className="flex-1" />
+
+              {/* Font size */}
+              <div className="hidden sm:flex items-center gap-1 border border-border rounded-lg px-1">
+                <button onClick={() => setFontSize(s => Math.max(12, s - 1))} className="p-1 hover:bg-muted rounded transition-colors">
+                  <Minus className="h-3 w-3 text-muted-foreground" />
+                </button>
+                <span className="text-[10px] text-muted-foreground w-5 text-center tabular-nums">{fontSize}</span>
+                <button onClick={() => setFontSize(s => Math.min(24, s + 1))} className="p-1 hover:bg-muted rounded transition-colors">
+                  <Plus className="h-3 w-3 text-muted-foreground" />
+                </button>
+              </div>
+
+              <Button variant={showCompare ? "secondary" : "ghost"} size="icon" className="h-8 w-8" onClick={() => setShowCompare(!showCompare)}>
+                <Columns className="h-3.5 w-3.5" />
+              </Button>
+            </>
+          )}
+
+          {/* Right panel toggle */}
+          <Button
+            variant={showInsightsPanel ? "secondary" : "ghost"}
+            size="icon"
+            className="h-8 w-8"
+            onClick={() => setShowInsightsPanel(!showInsightsPanel)}
+          >
+            <PanelRight className="h-3.5 w-3.5" />
+          </Button>
         </div>
 
-        <div className="flex-1 flex">
-          {/* Center workspace */}
-          <div ref={contentRef} className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full relative">
-            {/* Highlight Popup */}
-            {selection && (
-              <HighlightPopup
-                selectedText={selection.text}
-                position={selection.position}
-                onHighlight={handleHighlight}
-                onAddNote={handleStartNote}
-                onClose={clearSelection}
-              />
-            )}
+        {/* Compare selector */}
+        {viewMode === "reader" && showCompare && (
+          <div className="px-3 py-2 border-b border-border bg-muted/30 flex items-center gap-2 shrink-0">
+            <span className="text-xs text-muted-foreground">Compare with:</span>
+            <Select value={compareTranslation} onValueChange={v => setCompareTranslation(v as TranslationId)}>
+              <SelectTrigger className="w-24 h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {TRANSLATIONS.filter(t => t.id !== translation).map(t => (
+                  <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
-            {/* Inline Note Input */}
-            {noteInput.show && (
-              <div className="mb-4">
-                <NoteInput
-                  highlightedText={noteInput.text}
-                  highlightColor={noteInput.color}
-                  onSave={handleSaveNote}
-                  onCancel={() => setNoteInput({ show: false, text: "", color: "gold" })}
-                />
-              </div>
-            )}
-            {/* Hero Header */}
-            {!results && !isStudying && !showFeatured && (
-              <div className="mb-10">
-                <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                  Study Engine
-                </h1>
-                <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
-                  {MODE_DESCRIPTIONS[studyMode]}
-                </p>
-              </div>
-            )}
-
-            {/* Input Section - shown when no results */}
-            {!results && !isStudying && !showFeatured && (
-              <div className="space-y-6">
-                {/* Featured Study Card - shown first */}
-                <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group" onClick={() => setShowFeatured(true)}>
-                  <CardContent className="p-5 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-                        <BookOpen className="h-5 w-5 text-accent" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study on faith, growth, and godly character.</p>
-                      </div>
-                    </div>
-                    <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
-                  </CardContent>
-                </Card>
-
-                {/* Current Mode Indicator */}
-                <div className="flex items-center gap-2">
-                  <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
-                    {MODE_LABELS[studyMode]}
-                  </Badge>
-                </div>
-
-                {/* Output Style Chips */}
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-medium">Output</span>
-                  <div className="flex gap-1.5 flex-wrap">
-                    {OUTPUT_STYLES.map((style) => (
-                      <button
-                        key={style.id}
-                        onClick={() => setOutputStyle(style.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 ${
-                          outputStyle === style.id
-                            ? "bg-accent text-accent-foreground shadow-sm"
-                            : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-                        }`}
-                      >
-                        {style.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Main Input with Voice */}
-                <PremiumPromptInput
-                  value={input}
-                  onChange={setInput}
-                  onSubmit={handleStudy}
-                  placeholder={PLACEHOLDERS[studyMode]}
-                  isLoading={isStudying}
-                  showMic={true}
-                />
-
-                {/* Quick Suggestions */}
-                <div className="space-y-2.5">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium">Try these</p>
-                  <div className="flex flex-wrap gap-2">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s.text}
-                        onClick={() => { setInput(s.text); setStudyMode(s.mode); }}
-                        className="px-3.5 py-2 rounded-xl border border-border/50 bg-card text-xs text-muted-foreground hover:text-foreground hover:border-accent/30 hover:bg-accent/5 transition-all duration-150"
-                      >
-                        {s.text}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Featured Study View */}
-            {showFeatured && !results && !isStudying && (
-              <div className="space-y-6">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => setShowFeatured(false)} className="rounded-xl text-xs gap-1.5 text-muted-foreground hover:text-foreground">
-                    <ArrowRight className="h-3 w-3 rotate-180" /> Back
-                  </Button>
-                </div>
-                <FeaturedStudyView onBuildMessage={() => navigate("/sermon-builder")} />
-              </div>
-            )}
-
-            {/* Loading State */}
-            {isStudying && (
-              <div className="flex flex-col items-center justify-center py-24 gap-4">
-                <div className="h-14 w-14 rounded-2xl bg-accent/10 flex items-center justify-center animate-pulse">
-                  <BookOpen className="h-7 w-7 text-accent" />
-                </div>
-                <p className="text-sm text-muted-foreground font-medium">Studying scripture…</p>
-                <p className="text-xs text-muted-foreground/40">This may take a moment for deeper analysis</p>
-              </div>
-            )}
-
-            {/* Results */}
-            {results && !isStudying && (
-              <div className="space-y-6">
-                {/* Results Header */}
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div>
-                    <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground">
-                      {results.title}
+        {/* Main area */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* CENTER PANE */}
+          <div ref={contentRef} className="flex-1 overflow-y-auto" id="center-pane">
+            {/* ══════════ READER VIEW ══════════ */}
+            {viewMode === "reader" && (
+              <div ref={scrollRef} className={`h-full overflow-auto ${showCompare ? "grid grid-cols-2 divide-x divide-border" : ""}`}>
+                <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
+                  <div className="mb-6">
+                    <h2 className="font-['Playfair_Display'] text-2xl md:text-3xl font-bold text-foreground tracking-tight">
+                      {book} {chapter}
                     </h2>
-                    <div className="flex items-center gap-2 mt-2">
-                      <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
-                        {MODE_LABELS[studyMode]}
-                      </Badge>
-                      <Badge variant="outline" className="text-[10px] text-muted-foreground/70">
-                        {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
-                      </Badge>
-                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {TRANSLATIONS.find(t => t.id === translation)?.name}
+                    </p>
                   </div>
-                  <div className="flex gap-2 shrink-0 flex-wrap">
-                    {notes.length > 0 && (
-                      <Button
-                        size="sm"
-                        onClick={() => setShowNotesToMessage(!showNotesToMessage)}
-                        className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground"
-                      >
-                        <MessageSquare className="h-3 w-3" /> Build Message From Notes
-                      </Button>
-                    )}
-                    <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
-                      <StickyNote className="h-3 w-3" /> My Notes {notes.length > 0 && `(${notes.length})`}
+
+                  {isChapterLoading ? (
+                    <div className="space-y-3">
+                      {Array.from({ length: 12 }, (_, i) => (
+                        <div key={i} className="flex gap-3">
+                          <div className="w-5 h-4 rounded bg-muted animate-pulse shrink-0 mt-1" />
+                          <div className="flex-1 space-y-1.5">
+                            <div className="h-4 rounded bg-muted animate-pulse" style={{ width: `${60 + Math.random() * 40}%` }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : chapterError ? (
+                    <div className="text-center py-12 space-y-3">
+                      <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto" />
+                      <p className="text-sm text-muted-foreground">Could not load this chapter.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-0.5" style={{ fontSize: `${fontSize}px` }}>
+                      {verses.map((verse) => {
+                        const idx = verse.verse;
+                        const isSelected = selectedVerse === idx;
+                        const hasHighlight = idx in highlights;
+                        return (
+                          <div key={idx} className={`group relative py-0.5 rounded-sm transition-colors ${isSelected ? "bg-accent/8" : ""}`}>
+                            <span
+                              className={`inline rounded px-0.5 cursor-pointer ${hasHighlight ? HIGHLIGHT_COLORS[highlights[idx]].class : ""}`}
+                              onClick={() => selectVerse(idx)}
+                            >
+                              <sup className="text-[0.65em] font-bold text-accent mr-1 select-none">{idx}</sup>
+                              <span className="text-foreground leading-[1.9]">{verse.text.trim()}</span>
+                            </span>
+                            <span className="inline-flex ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-0.5 align-middle">
+                              <button onClick={() => toggleHighlight(idx)} className="p-1 hover:bg-muted rounded transition-colors" title="Highlight">
+                                <Highlighter className="h-3 w-3 text-muted-foreground" />
+                              </button>
+                              <button onClick={() => copyVerse(verse)} className="p-1 hover:bg-muted rounded transition-colors" title="Copy">
+                                {copied === idx ? <Check className="h-3 w-3 text-accent" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
+                              </button>
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Chapter navigation */}
+                  <div className="flex items-center justify-between mt-10 pt-6 border-t border-border">
+                    <Button variant="ghost" onClick={() => navigateChapter("prev", currentBook?.chapters || 1)} disabled={chapter <= 1} className="gap-1.5">
+                      <ChevronLeft className="h-4 w-4" /> Previous
                     </Button>
-                    <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs h-8">
-                      <Save className="h-3 w-3" /> Save
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={handleCopyResults} className="rounded-xl gap-1.5 text-xs h-8">
-                      <Copy className="h-3 w-3" /> Copy
-                    </Button>
-                    <Button variant="outline" size="sm" onClick={handleNewStudy} className="rounded-xl gap-1.5 text-xs h-8">
-                      <ArrowRight className="h-3 w-3" /> New Study
+                    <span className="text-sm text-muted-foreground font-medium tabular-nums">
+                      Chapter {chapter} of {currentBook?.chapters || "?"}
+                    </span>
+                    <Button variant="ghost" onClick={() => navigateChapter("next", currentBook?.chapters || 1)} disabled={chapter >= (currentBook?.chapters || 1)} className="gap-1.5">
+                      Next <ChevronRight className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
 
-                {/* Notes to Message Flow */}
-                {showNotesToMessage && notes.length > 0 && (
-                  <NotesToMessageFlow
-                    notes={notes}
-                    scripture={input}
-                    onClose={() => setShowNotesToMessage(false)}
-                    onSendToBuilder={(msg) => {
-                      navigate("/sermon-builder", { state: { fromNotes: msg } });
-                    }}
+                {/* Compare column */}
+                {showCompare && (
+                  <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
+                    <div className="mb-6">
+                      <h2 className="font-['Playfair_Display'] text-2xl font-bold text-foreground tracking-tight opacity-60">
+                        {book} {chapter}
+                      </h2>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {TRANSLATIONS.find(t => t.id === compareTranslation)?.name}
+                      </p>
+                    </div>
+                    {isCompareLoading ? (
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground mx-auto mt-12" />
+                    ) : (
+                      <div className="space-y-0.5" style={{ fontSize: `${fontSize}px` }}>
+                        {compareVerses.map(v => (
+                          <div key={v.verse} className="py-0.5">
+                            <sup className="text-[0.65em] font-bold text-muted-foreground mr-1">{v.verse}</sup>
+                            <span className="text-foreground/70 leading-[1.9]">{v.text.trim()}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ══════════ STUDY VIEW ══════════ */}
+            {viewMode === "study" && (
+              <div className="max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
+                {/* Highlight Popup */}
+                {selection && (
+                  <HighlightPopup
+                    selectedText={selection.text}
+                    position={selection.position}
+                    onHighlight={handleHighlight}
+                    onAddNote={handleStartNote}
+                    onClose={clearSelection}
                   />
                 )}
 
-                <StudyResults
-                  results={results}
-                  studyMode={studyMode}
-                  onDeepen={deepenSection}
-                  isDeepening={isDeepening}
-                  deepeningSection={deepeningSection}
-                  deepenResult={deepenResult}
-                  outputStyle={outputStyle}
+                {noteInput.show && (
+                  <div className="mb-4">
+                    <NoteInput
+                      highlightedText={noteInput.text}
+                      highlightColor={noteInput.color}
+                      onSave={handleSaveNote}
+                      onCancel={() => setNoteInput({ show: false, text: "", color: "gold" })}
+                    />
+                  </div>
+                )}
+
+                {/* Study input */}
+                {!results && !isStudying && !showFeatured && (
+                  <div className="space-y-6">
+                    <div className="mb-6">
+                      <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground mb-2">
+                        Study Engine
+                      </h1>
+                      <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
+                        {MODE_DESCRIPTIONS[studyMode]}
+                      </p>
+                    </div>
+
+                    {/* Featured Study */}
+                    <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group" onClick={() => setShowFeatured(true)}>
+                      <CardContent className="p-5 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                            <BookOpen className="h-5 w-5 text-accent" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study</p>
+                          </div>
+                        </div>
+                        <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
+                      </CardContent>
+                    </Card>
+
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
+                        {MODE_LABELS[studyMode]}
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-medium">Output</span>
+                      <div className="flex gap-1.5 flex-wrap">
+                        {OUTPUT_STYLES.map((style) => (
+                          <button
+                            key={style.id}
+                            onClick={() => setOutputStyle(style.id)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 ${
+                              outputStyle === style.id
+                                ? "bg-accent text-accent-foreground shadow-sm"
+                                : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
+                            }`}
+                          >
+                            {style.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <PremiumPromptInput
+                      value={input}
+                      onChange={setInput}
+                      onSubmit={handleStudy}
+                      placeholder={PLACEHOLDERS[studyMode]}
+                      isLoading={isStudying}
+                      showMic={true}
+                    />
+
+                    <div className="space-y-2.5">
+                      <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium">Try these</p>
+                      <div className="flex flex-wrap gap-2">
+                        {SUGGESTIONS.map((s) => (
+                          <button
+                            key={s.text}
+                            onClick={() => { setInput(s.text); setStudyMode(s.mode); }}
+                            className="px-3.5 py-2 rounded-xl border border-border/50 bg-card text-xs text-muted-foreground hover:text-foreground hover:border-accent/30 hover:bg-accent/5 transition-all duration-150"
+                          >
+                            {s.text}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Featured */}
+                {showFeatured && !results && !isStudying && (
+                  <div className="space-y-6">
+                    <Button variant="ghost" size="sm" onClick={() => setShowFeatured(false)} className="rounded-xl text-xs gap-1.5 text-muted-foreground hover:text-foreground">
+                      <ArrowRight className="h-3 w-3 rotate-180" /> Back
+                    </Button>
+                    <FeaturedStudyView onBuildMessage={() => navigate("/sermon-builder")} />
+                  </div>
+                )}
+
+                {/* Loading */}
+                {isStudying && (
+                  <div className="flex flex-col items-center justify-center py-24 gap-4">
+                    <div className="h-14 w-14 rounded-2xl bg-accent/10 flex items-center justify-center animate-pulse">
+                      <BookOpen className="h-7 w-7 text-accent" />
+                    </div>
+                    <p className="text-sm text-muted-foreground font-medium">Studying scripture…</p>
+                    <p className="text-xs text-muted-foreground/40">This may take a moment for deeper analysis</p>
+                  </div>
+                )}
+
+                {/* Results */}
+                {results && !isStudying && (
+                  <div className="space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                      <div>
+                        <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground">
+                          {results.title}
+                        </h2>
+                        <div className="flex items-center gap-2 mt-2">
+                          <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
+                            {MODE_LABELS[studyMode]}
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px] text-muted-foreground/70">
+                            {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
+                          </Badge>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 shrink-0 flex-wrap">
+                        {notes.length > 0 && (
+                          <Button size="sm" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
+                            <MessageSquare className="h-3 w-3" /> Build Message
+                          </Button>
+                        )}
+                        <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
+                          <StickyNote className="h-3 w-3" /> Notes {notes.length > 0 && `(${notes.length})`}
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs h-8">
+                          <Save className="h-3 w-3" /> Save
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleCopyResults} className="rounded-xl gap-1.5 text-xs h-8">
+                          <Copy className="h-3 w-3" /> Copy
+                        </Button>
+                        <Button variant="outline" size="sm" onClick={handleNewStudy} className="rounded-xl gap-1.5 text-xs h-8">
+                          <ArrowRight className="h-3 w-3" /> New
+                        </Button>
+                      </div>
+                    </div>
+
+                    {showNotesToMessage && notes.length > 0 && (
+                      <NotesToMessageFlow
+                        notes={notes}
+                        scripture={input}
+                        onClose={() => setShowNotesToMessage(false)}
+                        onSendToBuilder={(msg) => navigate("/sermon-builder", { state: { fromNotes: msg } })}
+                      />
+                    )}
+
+                    <StudyResults
+                      results={results}
+                      studyMode={studyMode}
+                      onDeepen={deepenSection}
+                      isDeepening={isDeepening}
+                      deepeningSection={deepeningSection}
+                      deepenResult={deepenResult}
+                      outputStyle={outputStyle}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ══════════ SEARCH VIEW ══════════ */}
+            {viewMode === "search" && (
+              <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
+                <div className="mb-8">
+                  <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground mb-2">
+                    Intelligent Search
+                  </h1>
+                  <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
+                    Ask any question about scripture. Get relevant passages, explanations, and suggested study paths.
+                  </p>
+                </div>
+                <SmartSearchPanel
+                  onNavigateRef={handleNavigateRef}
+                  onStartStudy={handleSmartStudy}
                 />
               </div>
             )}
           </div>
 
-          {/* Right Panels */}
-          {!notesOpen && (
-            <StudyDetailPanel
-              open={detailPanel.open}
-              onClose={() => setDetailPanel({ open: false })}
-              title={detailPanel.title}
-              content={detailPanel.content}
-              type={detailPanel.type}
+          {/* RIGHT PANEL — Smart Insights or Notes */}
+          {showInsightsPanel && viewMode === "reader" && (
+            <SmartInsightsPanel
+              book={book}
+              chapter={chapter}
+              selectedVerse={selectedVerse}
+              verseText={selectedVerseText}
+              onNavigateRef={handleNavigateRef}
+              onClose={() => setShowInsightsPanel(false)}
             />
           )}
-          <StudyNotesPanel
-            open={notesOpen}
-            onClose={() => setNotesOpen(false)}
-            notes={notes}
-            onUpdate={updateNote}
-            onDelete={deleteNote}
-            onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
-          />
+
+          {notesOpen && viewMode === "study" && (
+            <StudyNotesPanel
+              open={notesOpen}
+              onClose={() => setNotesOpen(false)}
+              notes={notes}
+              onUpdate={updateNote}
+              onDelete={deleteNote}
+              onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
+            />
+          )}
         </div>
       </div>
     </div>
