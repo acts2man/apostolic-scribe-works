@@ -79,8 +79,8 @@ const Landing = () => {
       <HeroSection />
 
       {/* §1 Welcome — image RIGHT */}
-      <TwoCol image={imgBibleStudy} imageAlt="Bible study with notepad and glasses">
-        <SectionTitle>Welcome to <span className="text-accent">Kingdom OS</span></SectionTitle>
+      <TwoCol image={imgBibleStudy} imageAlt="Bible study with notepad and glasses"
+        title={<SectionTitle>Welcome to <span className="text-accent">Kingdom OS</span></SectionTitle>}>
         <p className="text-lg font-medium text-charcoal-black mb-4">
           This is not just a tool. This is a system designed to help you build, grow, and walk in truth with clarity.
         </p>
@@ -102,8 +102,8 @@ const Landing = () => {
       <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" secondary={{ label: "SEE HOW IT WORKS", to: "/features" }} microcopy="No credit card required" />
 
       {/* §2 Not AI — image LEFT */}
-      <TwoCol bg="gray" reverse image={imgMinisterStudying} imageAlt="Minister studying at desk">
-        <SectionTitle>This Is Not <span className="text-accent">Preaching For You</span></SectionTitle>
+      <TwoCol bg="gray" reverse image={imgMinisterStudying} imageAlt="Minister studying at desk"
+        title={<SectionTitle>This Is Not <span className="text-accent">Preaching For You</span></SectionTitle>}>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           Let's be clear. This platform does not replace your relationship with God. It does not generate inspiration.
           It does not remove the need for prayer, study, or obedience. The burden to preach still comes from God.
@@ -140,8 +140,8 @@ const Landing = () => {
       <WhoSection />
 
       {/* §5 Study Engine — image RIGHT */}
-      <TwoCol image={imgGroupStudy} imageAlt="Group Bible study">
-        <SectionTitle>The Study <span className="text-accent">Engine</span></SectionTitle>
+      <TwoCol image={imgGroupStudy} imageAlt="Group Bible study"
+        title={<SectionTitle>The Study <span className="text-accent">Engine</span></SectionTitle>}>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           This is more than reading scripture. This is understanding it. The Study Engine gives you structured tools
           to break down passages, explore original language, and see connections across the Bible that traditional reading misses.
