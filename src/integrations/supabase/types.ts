@@ -53,6 +53,69 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_checkins: {
+        Row: {
+          checkin_date: string
+          created_at: string
+          id: string
+          mood: string
+          suggested_action: string | null
+          user_id: string
+        }
+        Insert: {
+          checkin_date?: string
+          created_at?: string
+          id?: string
+          mood?: string
+          suggested_action?: string | null
+          user_id: string
+        }
+        Update: {
+          checkin_date?: string
+          created_at?: string
+          id?: string
+          mood?: string
+          suggested_action?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      engagement_streaks: {
+        Row: {
+          created_at: string
+          current_streak: number
+          id: string
+          last_active_date: string | null
+          longest_streak: number
+          total_active_days: number
+          updated_at: string
+          user_id: string
+          weekly_focus: string | null
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_active_date?: string | null
+          longest_streak?: number
+          total_active_days?: number
+          updated_at?: string
+          user_id: string
+          weekly_focus?: string | null
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_active_date?: string | null
+          longest_streak?: number
+          total_active_days?: number
+          updated_at?: string
+          user_id?: string
+          weekly_focus?: string | null
+        }
+        Relationships: []
+      }
       knowledge_base_entries: {
         Row: {
           content: string | null
@@ -940,6 +1003,30 @@ export type Database = {
           updated_at?: string
           upload_guidance?: Json
           user_id?: string
+        }
+        Relationships: []
+      }
+      weekly_focus: {
+        Row: {
+          created_at: string
+          focus_area: string
+          id: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          created_at?: string
+          focus_area?: string
+          id?: string
+          user_id: string
+          week_start?: string
+        }
+        Update: {
+          created_at?: string
+          focus_area?: string
+          id?: string
+          user_id?: string
+          week_start?: string
         }
         Relationships: []
       }

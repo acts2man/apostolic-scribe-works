@@ -10,7 +10,13 @@ import { useSermons } from "@/hooks/useSermons";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
+import { useRetention } from "@/hooks/useRetention";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
+import DailyCheckin from "@/components/retention/DailyCheckin";
+import GrowthStats from "@/components/retention/GrowthStats";
+import ReEngagementPrompt from "@/components/retention/ReEngagementPrompt";
+import WeeklyReset from "@/components/retention/WeeklyReset";
+import ContextualSuggestions from "@/components/retention/ContextualSuggestions";
 import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
@@ -20,6 +26,7 @@ export default function Dashboard() {
   const { entries } = useKnowledgeBase();
   const { profile: userProfile, isLoading: profileLoading } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
+  const { stats, isLoading: retentionLoading, dailyCheckin, setWeeklyFocus } = useRetention();
 
   useEffect(() => {
     if (user && !profileLoading && userProfile && !userProfile.onboarding_completed) {
@@ -42,12 +49,38 @@ export default function Dashboard() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
 
+      {/* ── Re-engagement prompt (shown after inactivity) ── */}
+      {user && stats && <ReEngagementPrompt stats={stats} />}
+
       {/* ── Stat Cards Row ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {statCards.map((card) => (
           <StatCard key={card.label} {...card} />
         ))}
       </div>
+
+      {/* ── Retention Row: Check-in + Weekly Focus + Growth ── */}
+      {user && stats && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <DailyCheckin
+            onCheckin={(mood) => dailyCheckin.mutate(mood)}
+            isLoading={dailyCheckin.isPending}
+            completed={!!stats.todayCheckin}
+            completedMood={stats.todayCheckin?.mood}
+          />
+          <WeeklyReset
+            currentFocus={stats.weeklyFocus}
+            onSetFocus={(f) => setWeeklyFocus.mutate(f)}
+            isLoading={setWeeklyFocus.isPending}
+          />
+          <ContextualSuggestions stats={stats} />
+        </div>
+      )}
+
+      {/* ── Growth Stats ── */}
+      {user && stats && (
+        <GrowthStats stats={stats} />
+      )}
 
       {/* ── Two Column: Quick Actions + Recent Sermons ── */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
