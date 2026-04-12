@@ -59,8 +59,7 @@ export default function Dashboard() {
             Quick Actions
           </h2>
           <div className="space-y-1">
-            <QuickActionRow icon={<Mic className="h-4 w-4" />} title="New Sermon" sub="Start guided builder" onClick={() => navigate("/sermons")} />
-            <QuickActionRow icon={<Zap className="h-4 w-4" />} title="Quick Build" sub="One-step generation" onClick={() => navigate("/sermons?mode=quick")} />
+            <QuickActionRow icon={<Mic className="h-4 w-4" />} title="New Sermon" sub="Start message builder" onClick={() => navigate("/sermons")} />
             <QuickActionRow icon={<Brain className="h-4 w-4" />} title="Knowledge Base" sub="Upload & train your voice" onClick={() => navigate("/knowledge")} />
             <QuickActionRow icon={<BookOpen className="h-4 w-4" />} title="Bible Reader" sub="Study scripture" onClick={() => navigate("/bible")} />
             <QuickActionRow icon={<Heart className="h-4 w-4" />} title="Victory Check-In" sub="Spiritual growth" onClick={() => navigate("/victory/checkin")} />

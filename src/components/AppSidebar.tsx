@@ -29,8 +29,7 @@ const homeNav: NavItem[] = [
 ];
 
 const sermonWorkspace: NavItem[] = [
-  { title: "Guided Builder", url: "/sermons", icon: Mic, forceNavigate: true },
-  { title: "Quick Build", url: "/sermons?mode=quick", icon: Zap, forceNavigate: true },
+  { title: "Message Builder", url: "/sermons", icon: Mic, forceNavigate: true },
   { title: "My Sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true },
 ];
 
