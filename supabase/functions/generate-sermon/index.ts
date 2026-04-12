@@ -15,24 +15,84 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<string> {
-  const response = await fetch(LOVABLE_AI_URL, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
-  });
-  if (!response.ok) {
-    const t = await response.text();
-    console.error("AI error:", response.status, t);
-    if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings > Workspace > Usage");
-    throw new Error("Failed to get AI response");
+// ═══════ RESILIENT AI CALL WITH RETRY + TIMEOUT ═══════
+
+function extractJSON(text: string): string {
+  let clean = text.trim();
+  // Strip markdown code fences
+  if (clean.startsWith("```")) clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  // Try to find JSON boundaries
+  const starts = [clean.indexOf("{"), clean.indexOf("[")].filter(i => i >= 0).sort((a, b) => a - b);
+  if (starts.length > 0) {
+    const start = starts[0];
+    const endBrace = clean.lastIndexOf("}");
+    const endBracket = clean.lastIndexOf("]");
+    const end = Math.max(endBrace, endBracket);
+    if (end > start) return clean.slice(start, end + 1);
   }
-  const result = await response.json();
-  let text = result.choices?.[0]?.message?.content || "";
-  text = text.trim();
-  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  return text;
+  return clean;
+}
+
+function safeParseJSON<T>(text: string, label: string): T {
+  const candidate = extractJSON(text);
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    // Try removing trailing commas (common AI mistake)
+    const fixed = candidate.replace(/,\s*([\]}])/g, "$1");
+    try {
+      return JSON.parse(fixed);
+    } catch {
+      console.error(`[${label}] JSON parse failed. Raw (first 800 chars):`, text.slice(0, 800));
+      throw new Error(`${label} returned an invalid response`);
+    }
+  }
+}
+
+async function callAIOnce(apiKey: string, systemPrompt: string, userPrompt: string, model: string): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 120_000); // 120s per call
+  try {
+    const response = await fetch(LOVABLE_AI_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const t = await response.text();
+      console.error("AI error:", response.status, t);
+      if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
+      if (response.status === 402) throw new Error("Usage limit reached — please add credits in Settings > Workspace > Usage");
+      throw new Error(`AI returned ${response.status}`);
+    }
+    const result = await response.json();
+    let text = result.choices?.[0]?.message?.content || "";
+    text = text.trim();
+    if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+    return text;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON, maxRetries = 2): Promise<string> {
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await callAIOnce(apiKey, systemPrompt, userPrompt, model);
+    } catch (e: any) {
+      lastError = e;
+      // Don't retry on billing/auth errors
+      if (e.message?.includes("Rate limited") || e.message?.includes("Usage limit")) throw e;
+      console.error(`AI call attempt ${attempt + 1}/${maxRetries + 1} failed:`, e.message);
+      if (attempt < maxRetries) {
+        const delay = 1000 * Math.pow(2, attempt); // 1s, 2s
+        await new Promise(r => setTimeout(r, delay));
+      }
+    }
+  }
+  throw lastError || new Error("AI call failed after retries");
 }
 
 function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_SERMON): Promise<Response> {
