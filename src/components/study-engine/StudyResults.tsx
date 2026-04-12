@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 interface StudyResultsProps {
   results: any;
@@ -21,9 +24,10 @@ interface SectionProps {
   isDeepening: boolean;
   isDeepeningThis: boolean;
   deepenResult: DeepenResult | null;
+  onSaveToKB: (title: string, content: string) => void;
 }
 
-function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult }: SectionProps) {
+function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult, onSaveToKB }: SectionProps) {
   const [expanded, setExpanded] = useState(true);
 
   if (!content || (typeof content === "string" && !content.trim())) return null;
@@ -96,7 +100,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
               disabled={isDeepening}
               className="text-xs text-accent hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
             >
-              {isDeepeningThis ? (
+              {isDeepeningThis && isDeepening ? (
                 <>
                   <Loader2 className="h-3 w-3 animate-spin" /> Going deeper…
                 </>
@@ -111,9 +115,26 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
           {/* Deepen result */}
           {isDeepeningThis && deepenResult && (
             <div className="mt-3 p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
-              <div className="flex items-center gap-2 mb-2">
-                <BookOpen className="h-3.5 w-3.5 text-accent" />
-                <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-3.5 w-3.5 text-accent" />
+                  <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const text = [
+                      deepenResult.deeper_analysis,
+                      deepenResult.theological_implications,
+                      deepenResult.practical_depth,
+                    ].filter(Boolean).join("\n\n");
+                    onSaveToKB(`${title.replace(/_/g, " ")} — Deeper Analysis`, text);
+                  }}
+                  className="text-xs gap-1.5 h-7 px-2.5 text-muted-foreground hover:text-accent"
+                >
+                  <Database className="h-3 w-3" /> Save to Knowledge Base
+                </Button>
               </div>
               {deepenResult.deeper_analysis && (
                 <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>
@@ -173,8 +194,27 @@ const SECTION_ORDER: Record<string, string[]> = {
 };
 
 export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle }: StudyResultsProps) {
+  const { user } = useAuth();
+
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
     onDeepen(sectionTitle, sectionContent, outputStyle);
+  };
+
+  const handleSaveToKB = async (title: string, content: string) => {
+    if (!user) { toast.error("Sign in to save to Knowledge Base"); return; }
+    try {
+      const { error } = await supabase.from("knowledge_base_entries").insert({
+        user_id: user.id,
+        title,
+        content,
+        tags: [studyMode],
+        scripture_refs: [],
+      });
+      if (error) throw error;
+      toast.success("Saved to Knowledge Base");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to save");
+    }
   };
 
   // Get ordered keys
@@ -196,6 +236,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           isDeepening={isDeepening}
           isDeepeningThis={deepeningSection === key}
           deepenResult={deepeningSection === key ? deepenResult : null}
+          onSaveToKB={handleSaveToKB}
         />
       ))}
     </div>
