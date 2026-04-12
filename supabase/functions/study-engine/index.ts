@@ -398,6 +398,57 @@ Return ONLY valid JSON:
 }
 
 // ═══════════════════════════════════════════
+// VERSE INSIGHT PROMPT (quick auto-insights)
+// ═══════════════════════════════════════════
+
+function getVerseInsightPrompt(): string {
+  return `You are a revelatory Bible study assistant. Given a verse reference and its text, produce quick, meaningful insights.
+
+${DOCTRINAL_FOUNDATION}
+
+Return ONLY valid JSON:
+{
+  "simple_meaning": "What this verse is saying in one clear sentence",
+  "key_words": [{"word": "", "meaning": "", "original": ""}],
+  "cross_references": [{"reference": "", "connection": ""}],
+  "context_summary": "Brief historical/narrative context",
+  "theological_insight": "What this reveals about God",
+  "formation_insight": "What this verse produces in the believer",
+  "governing_truth": "The single deepest insight holding this verse together"
+}`;
+}
+
+function getWordInsightPrompt(): string {
+  return `You are a revelatory Bible word study assistant. Given a word and the verse where it appears, produce a layered word study.
+
+${DOCTRINAL_FOUNDATION}
+
+Return ONLY valid JSON:
+{
+  "word": "The word",
+  "simple_meaning": "Plain, clear meaning",
+  "original_language": {"term": "", "transliteration": "", "language": "Greek or Hebrew", "definition": ""},
+  "deeper_insight": "Spiritual weight and significance beyond the dictionary",
+  "usage_examples": [{"reference": "", "how_used": ""}],
+  "what_it_produces": "What understanding this word forms in the believer"
+}`;
+}
+
+function getSmartSearchPrompt(): string {
+  return `You are an intelligent Bible search assistant. Given a natural language question or topic, provide relevant scriptures and explanation.
+
+${DOCTRINAL_FOUNDATION}
+
+Return ONLY valid JSON:
+{
+  "query_understood": "What the user is asking about",
+  "relevant_scriptures": [{"reference": "", "text": "", "relevance": ""}],
+  "explanation": "A concise answer grounded in scripture",
+  "suggested_studies": [{"title": "", "description": "", "study_mode": "verse|word|passage|theme|context|chain|character", "input": ""}]
+}`;
+}
+
+// ═══════════════════════════════════════════
 // MAIN HANDLER
 // ═══════════════════════════════════════════
 
@@ -409,72 +460,72 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const body = await req.json();
-    const { action, input, studyMode, outputStyle, sectionTitle, sectionContent, question, sectionContext } = body;
+    const { action, input, studyMode, outputStyle, sectionTitle, sectionContent, question, sectionContext, verseRef, verseText, word } = body;
 
     if (action === "study") {
       if (!input || !studyMode) throw new Error("Input and study mode are required");
       const style = outputStyle || "simple";
       const systemPrompt = getStudySystemPrompt(studyMode, style);
-
-      // Use heavier model for deep/teaching/preaching, lighter for simple/devotional
       const model = ["deep", "teaching", "preaching"].includes(style) ? MODEL_STUDY : MODEL_QUICK;
-
       console.log(`Study engine: mode=${studyMode}, style=${style}, model=${model}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, `Study this: ${input}`, model);
       const results = extractJSON(raw);
-
-      return new Response(JSON.stringify({ results }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "deepen") {
       if (!sectionTitle || !sectionContent) throw new Error("Section title and content are required");
       const style = outputStyle || "deep";
       const systemPrompt = getDeepenPrompt(style);
-
       console.log(`Study engine: deepening section "${sectionTitle}"`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt,
         `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
       const results = extractJSON(raw);
-
-      return new Response(JSON.stringify({ results }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
       if (!question) throw new Error("Question is required");
       const systemPrompt = `You are a Bible study assistant continuing a conversation about scripture.
-
 ${DOCTRINAL_FOUNDATION}
-
 REVELATION ENGINE (QUESTION-SPECIFIC):
-When answering a follow-up question, do not merely provide more information. Press toward the GOVERNING TRUTH the question is circling.
-Ask silently: What is the deepest insight this question is reaching toward? What governing truth or tension has the user sensed but not yet articulated?
-Surface the revealed center. Move beyond explanation into what God is ultimately after. Keep answers text-rooted and scripturally coherent.
-
-The user is studying scripture and has a question about a specific section of their study results. They want you to build on the existing context and answer with greater depth, insight, and scriptural support.
-
-Be direct, insightful, and thorough. Reference scripture where appropriate. Write in clear paragraphs — do NOT return JSON. Keep your answer focused and spiritually rich.`;
-
-      const contextStr = sectionContext ? `\n\nContext from the study:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
-      const userPrompt = `${contextStr}\n\nThe user's question:\n${question}`;
-
+When answering a follow-up question, press toward the GOVERNING TRUTH the question is circling. Surface the revealed center. Move beyond explanation into what God is ultimately after. Keep answers text-rooted and scripturally coherent.
+Be direct, insightful, and thorough. Reference scripture where appropriate. Write in clear paragraphs — do NOT return JSON.`;
+      const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
+      const userPrompt = `${contextStr}\n\nQuestion:\n${question}`;
       console.log(`Study engine: answering question about "${sectionTitle || "study"}"`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
+      return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-      return new Response(JSON.stringify({ answer: raw }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    } else if (action === "verse-insight") {
+      if (!verseRef) throw new Error("Verse reference is required");
+      const systemPrompt = getVerseInsightPrompt();
+      const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
+      console.log(`Study engine: verse insight for "${verseRef}"`);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_QUICK);
+      const results = extractJSON(raw);
+      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    } else if (action === "word-insight") {
+      if (!word) throw new Error("Word is required");
+      const systemPrompt = getWordInsightPrompt();
+      const userPrompt = `Study this word: "${word}"${verseRef ? ` as it appears in ${verseRef}` : ""}${verseText ? `\nFull verse: "${verseText}"` : ""}`;
+      console.log(`Study engine: word insight for "${word}"`);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_QUICK);
+      const results = extractJSON(raw);
+      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    } else if (action === "smart-search") {
+      if (!input) throw new Error("Search query is required");
+      const systemPrompt = getSmartSearchPrompt();
+      console.log(`Study engine: smart search for "${input}"`);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, `Answer this: ${input}`, MODEL_QUICK);
+      const results = extractJSON(raw);
+      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else {
-      return new Response(JSON.stringify({ error: "Invalid action" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
   } catch (e) {
     console.error("Study engine error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });
