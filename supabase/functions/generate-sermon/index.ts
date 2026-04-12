@@ -1154,23 +1154,23 @@ Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers.`;
     } else if (action === "generate" || action === "quick-generate") {
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, body.tone, body.goal);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, body.tone, body.goal, body.starterTemplate);
       }
 
-      const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
+      // Layer 1 (Universal Engine) works for ALL users. Layer 2 (Voice Adaptation) uses profile OR starter template.
+      const adaptationSource = voiceData?.profile
+        ? "voice_profile"
+        : voiceData?.starterTemplate
+          ? "starter_template"
+          : "universal_only";
+      console.log(`Starting multi-pass generation... adaptation: ${adaptationSource}`);
 
-      if (!hasVoiceProfile) {
-        return new Response(JSON.stringify({
-          ok: false,
-          error: "Your preaching profile needs more content. Upload sermon transcripts to your knowledge base so the system can learn your voice."
-        }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!voiceData) {
+        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, architecture: null, sectionRevelations: null };
       }
 
-      console.log("Starting multi-pass voice-true generation...");
-      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
-      return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
+      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData);
+      return new Response(JSON.stringify({ ...sermon, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
