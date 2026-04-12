@@ -147,6 +147,7 @@ export default function SermonBuilder() {
         goal: "",
         useVoice: true,
         voiceProfile: voiceProfileData,
+        starterTemplate: getActiveTemplateProfile(),
       });
     } catch {
       setNaturalStep("burden-summary");
