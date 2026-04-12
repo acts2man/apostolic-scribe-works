@@ -192,10 +192,7 @@ export default function StudyEngine() {
                   Study Engine
                 </h1>
                 <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
-                  Go deeper into scripture with guided word studies, verse studies, passage flow, context, and thematic analysis.
-                </p>
-                <p className="text-xs text-muted-foreground/50 mt-1.5">
-                  Choose a study mode and begin with a verse, passage, word, topic, or biblical character.
+                  {MODE_DESCRIPTIONS[studyMode]}
                 </p>
               </div>
             )}
