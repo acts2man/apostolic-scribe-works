@@ -245,8 +245,15 @@ THIS PREACHER'S VOICE DNA (${vp.total_uploads_analyzed} sermons, ${vp.total_word
 
 ═══ VOICE PHILOSOPHY (CRITICAL — READ FIRST) ═══
 The speaker's voice is NOT primarily defined by repeated phrases.
-It is defined by: structure (30%), revelation logic (25%), scripture handling (15%), application style (15%), intensity curve (10%), signature language (5%).
-Match HOW this preacher builds truth — NOT their catchphrases.
+ADAPTATION WEIGHTING:
+  Structural movement: 25%
+  Revelation style: 20%
+  Scripture handling: 15%
+  Application posture: 15%
+  Opening style: 10%
+  Intensity curve: 10%
+  Signature language: 5%
+Do NOT let phrase frequency dominate output. Match HOW this preacher builds truth — NOT their catchphrases.
 
 OPENING STYLE: ${ci.dominant_opening || "unknown"}
 ${sp.opening_style?.observed_patterns?.slice(0, 2).map((p: any) => `  Pattern: ${p.pattern}`).join("\n") || ""}
