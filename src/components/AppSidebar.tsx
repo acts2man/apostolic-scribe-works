@@ -26,6 +26,7 @@ interface NavItem {
 
 const homeNav: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: Home },
+  { title: "Journey Map", url: "/journey", icon: Compass },
 ];
 
 const sermonWorkspace: NavItem[] = [
