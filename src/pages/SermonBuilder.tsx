@@ -264,7 +264,27 @@ export default function SermonBuilder() {
 
       {/* Step 0 — Start */}
 
-      {step === 0 && (
+      {step === 0 && isGenerating && (
+        <div className="rounded-2xl border border-border/20 bg-card/60 p-8 md:p-12 max-w-3xl mx-auto animate-fade-in">
+          <div className="flex flex-col items-center justify-center gap-6">
+            <div className="relative w-16 h-16">
+              <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
+              <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
+                <Sparkles className="h-6 w-6 text-accent" />
+              </div>
+            </div>
+            <div className="text-center space-y-1.5">
+              <p className="text-lg font-semibold text-foreground">Preparing your message…</p>
+              <p className="text-sm text-muted-foreground">{generationPhase || "Starting generation"}</p>
+            </div>
+            <div className="w-full max-w-sm">
+              <SermonProgress currentStep={generationStep} labels={PROGRESS_LABELS} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {step === 0 && !isGenerating && (
             <GuidedStartView
               topic={topic}
               setTopic={setTopic}
