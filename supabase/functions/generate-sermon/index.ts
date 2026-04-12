@@ -1044,6 +1044,8 @@ OUTPUT:
 The opening should make the preacher say: "That's how I would start."
 NOT: "That sounds like a sermon already halfway finished."
 
+INTENSITY: LEVEL 1 ONLY. Calm, measured, observational. No urgency, no declarations, no altar-style language. The opening is the quietest part of the message.
+
 ${voiceData?.voiceBlock || ""}`;
 
         const previewUser = `Burden forming: ${burden.burden_statement}
