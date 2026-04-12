@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database } from "lucide-react";
+import { useState, useCallback } from "react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
