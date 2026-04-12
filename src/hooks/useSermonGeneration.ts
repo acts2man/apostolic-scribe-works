@@ -136,6 +136,7 @@ export function useSermonGeneration() {
     emphasis?: string;
     direction?: string;
     outputType?: string;
+    starterTemplate?: any;
   }) => {
     setIsGenerating(true);
     startPhaseSimulation();
