@@ -57,6 +57,7 @@ export default function SermonBuilder() {
   // Natural mode state
   const [naturalStep, setNaturalStep] = useState<NaturalStep>("input");
   const [naturalData, setNaturalData] = useState<NaturalModeData | null>(null);
+  const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
 
   const {
     isGenerating, isAnalyzingBurden, generationPhase, generationStep,
@@ -71,7 +72,8 @@ export default function SermonBuilder() {
   }, [initialScripture]);
 
   const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
-  const shouldShowVoiceProfileWarning = !isVoiceProfileLoading && !hasVoiceProfile;
+  // New users can proceed with a starter template — no hard block
+  const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
 
   const validatePreGeneration = (): boolean => {
     if (!canGenerate()) {
@@ -82,13 +84,13 @@ export default function SermonBuilder() {
       toast("Still loading your voice profile… please wait a moment.");
       return false;
     }
-    if (!hasVoiceProfile) {
-      toast.error("Upload sermons to your knowledge base first so the system can learn your voice.", {
-        action: { label: "Go to Knowledge Base", onClick: () => navigate("/knowledge-base") },
-      });
-      return false;
-    }
     return true;
+  };
+
+  // Get the active template profile to pass to generation
+  const getActiveTemplateProfile = () => {
+    if (hasVoiceProfile) return undefined; // Use full voice profile instead
+    return selectedStarterTemplate?.profile || undefined;
   };
 
   // ─── Natural Mode Handlers ───
