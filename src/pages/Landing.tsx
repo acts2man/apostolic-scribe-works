@@ -329,35 +329,72 @@ function CoreSystemsSection() {
 
           {/* Victory — text left, warrior right */}
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.3 }}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center bg-medium-grey border-2 border-accent rounded-2xl p-8 md:p-12 gold-border-glow">
-              <div className="space-y-5">
+            <div className="bg-medium-grey border-2 border-accent rounded-2xl p-8 md:p-12 gold-border-glow">
+              {/* Mobile: title → warrior → content */}
+              <div className="flex flex-col gap-6 lg:hidden">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 luxury-gradient rounded-xl flex items-center justify-center">
                     <Shield className="w-6 h-6 text-charcoal-black" />
                   </div>
                   <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
                 </div>
-                <p className="text-warm-white/60 text-lg leading-relaxed">This is where transformation happens.</p>
-                <p className="text-warm-white/50 leading-relaxed">
-                  Everyone faces patterns, cycles, and struggles that don't seem to go away. The Victory Assistant
-                  helps you identify what you're dealing with, understand why it keeps happening, and apply scripture
-                  directly to your situation — not with generic advice, but with targeted, truth-based direction.
-                </p>
-                <ul className="space-y-3">
-                  {["Track real spiritual battles", "Identify patterns and cycles", "Receive scripture-based direction", "Build personalized pathways to victory"].map((item, i) => (
-                    <li key={i} className="flex items-start gap-3 text-warm-white/70">
-                      <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-4 border-t border-accent/30">
-                  <p className="text-warm-white/60 italic">Because what you preach matters —</p>
-                  <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                <div className="flex items-center justify-center">
+                  <WarriorVisual state="engaged" height="h-[300px]" opacity={0.95} brightness={1.15} scale={1.05} />
+                </div>
+                <div className="space-y-5">
+                  <p className="text-warm-white/60 text-lg leading-relaxed">This is where transformation happens.</p>
+                  <p className="text-warm-white/50 leading-relaxed">
+                    Everyone faces patterns, cycles, and struggles that don't seem to go away. The Victory Assistant
+                    helps you identify what you're dealing with, understand why it keeps happening, and apply scripture
+                    directly to your situation — not with generic advice, but with targeted, truth-based direction.
+                  </p>
+                  <ul className="space-y-3">
+                    {["Track real spiritual battles", "Identify patterns and cycles", "Receive scripture-based direction", "Build personalized pathways to victory"].map((item, i) => (
+                      <li key={i} className="flex items-start gap-3 text-warm-white/70">
+                        <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-4 border-t border-accent/30">
+                    <p className="text-warm-white/60 italic">Because what you preach matters —</p>
+                    <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                  </div>
                 </div>
               </div>
-              <div className="hidden lg:flex items-center justify-center">
-                <WarriorVisual state="engaged" height="h-[420px]" opacity={0.95} brightness={1.15} scale={1.05} />
+              {/* Desktop: two-column */}
+              <div className="hidden lg:grid grid-cols-2 gap-14 items-center">
+                <div className="space-y-5">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 luxury-gradient rounded-xl flex items-center justify-center">
+                      <Shield className="w-6 h-6 text-charcoal-black" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
+                  </div>
+                  <p className="text-warm-white/60 text-lg leading-relaxed">This is where transformation happens.</p>
+                  <p className="text-warm-white/50 leading-relaxed">
+                    Everyone faces patterns, cycles, and struggles that don't seem to go away. The Victory Assistant
+                    helps you identify what you're dealing with, understand why it keeps happening, and apply scripture
+                    directly to your situation — not with generic advice, but with targeted, truth-based direction.
+                  </p>
+                  <ul className="space-y-3">
+                    {["Track real spiritual battles", "Identify patterns and cycles", "Receive scripture-based direction", "Build personalized pathways to victory"].map((item, i) => (
+                      <li key={i} className="flex items-start gap-3 text-warm-white/70">
+                        <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-4 border-t border-accent/30">
+                    <p className="text-warm-white/60 italic">Because what you preach matters —</p>
+                    <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center">
+                  <WarriorVisual state="engaged" height="h-[420px]" opacity={0.95} brightness={1.15} scale={1.05} />
+                </div>
+              </div>
+            </div>
               </div>
             </div>
           </motion.div>
