@@ -215,6 +215,34 @@ export default function StudyEngine() {
                     ))}
                   </div>
                 </div>
+
+                {/* Featured Study Card */}
+                <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group mt-4" onClick={() => setShowFeatured(true)}>
+                  <CardContent className="p-5 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                        <BookOpen className="h-5 w-5 text-accent" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study on faith, growth, and godly character.</p>
+                      </div>
+                    </div>
+                    <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* Featured Study View */}
+            {showFeatured && !results && !isStudying && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="sm" onClick={() => setShowFeatured(false)} className="rounded-xl text-xs gap-1.5 text-muted-foreground hover:text-foreground">
+                    <ArrowRight className="h-3 w-3 rotate-180" /> Back
+                  </Button>
+                </div>
+                <FeaturedStudyView onBuildMessage={() => navigate("/sermon-builder")} />
               </div>
             )}
 
