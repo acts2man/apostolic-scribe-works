@@ -363,6 +363,54 @@ export type Database = {
         }
         Relationships: []
       }
+      study_notes: {
+        Row: {
+          content: string | null
+          created_at: string
+          highlight_color: string | null
+          highlighted_text: string | null
+          id: string
+          metadata: Json
+          note_type: string
+          session_id: string | null
+          source_study_id: string | null
+          source_study_mode: string | null
+          source_verse: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          highlight_color?: string | null
+          highlighted_text?: string | null
+          id?: string
+          metadata?: Json
+          note_type?: string
+          session_id?: string | null
+          source_study_id?: string | null
+          source_study_mode?: string | null
+          source_verse?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          highlight_color?: string | null
+          highlighted_text?: string | null
+          id?: string
+          metadata?: Json
+          note_type?: string
+          session_id?: string | null
+          source_study_id?: string | null
+          source_study_mode?: string | null
+          source_verse?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string

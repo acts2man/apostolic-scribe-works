@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef, useMemo } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu
+  Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -9,10 +9,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
+import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
 import StudyResults from "@/components/study-engine/StudyResults";
 import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
 import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
+import StudyNotesPanel from "@/components/study-engine/StudyNotesPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
+import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
@@ -59,12 +62,20 @@ export default function StudyEngine() {
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
   const [showFeatured, setShowFeatured] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
   const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
+
+  const contentRef = useRef<HTMLDivElement>(null);
+  const sessionId = useMemo(() => crypto.randomUUID(), []);
 
   const {
     isStudying, isDeepening, results, deepenResult, deepeningSection,
     runStudy, deepenSection, saveStudy, clearResults,
   } = useStudyEngine();
+
+  const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes(sessionId);
+  const { selection, clearSelection } = useTextSelection(contentRef);
 
   const handleStudy = async () => {
     if (!input.trim()) return;
@@ -86,6 +97,23 @@ export default function StudyEngine() {
     if (!results) return;
     navigator.clipboard.writeText(JSON.stringify(results, null, 2));
     toast.success("Study copied to clipboard");
+  };
+
+  const handleHighlight = (color: HighlightColor) => {
+    if (!selection) return;
+    addHighlight(selection.text, color, input || undefined, studyMode);
+    clearSelection();
+  };
+
+  const handleStartNote = (color: HighlightColor) => {
+    if (!selection) return;
+    setNoteInput({ show: true, text: selection.text, color });
+    clearSelection();
+  };
+
+  const handleSaveNote = (content: string, color: HighlightColor) => {
+    addHighlight(noteInput.text, color, input || undefined, studyMode, content);
+    setNoteInput({ show: false, text: "", color: "gold" });
   };
 
   const sidebarContent = (
@@ -122,7 +150,29 @@ export default function StudyEngine() {
 
         <div className="flex-1 flex">
           {/* Center workspace */}
-          <div className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full">
+          <div ref={contentRef} className="flex-1 max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10 w-full relative">
+            {/* Highlight Popup */}
+            {selection && (
+              <HighlightPopup
+                selectedText={selection.text}
+                position={selection.position}
+                onHighlight={handleHighlight}
+                onAddNote={handleStartNote}
+                onClose={clearSelection}
+              />
+            )}
+
+            {/* Inline Note Input */}
+            {noteInput.show && (
+              <div className="mb-4">
+                <NoteInput
+                  highlightedText={noteInput.text}
+                  highlightColor={noteInput.color}
+                  onSave={handleSaveNote}
+                  onCancel={() => setNoteInput({ show: false, text: "", color: "gold" })}
+                />
+              </div>
+            )}
             {/* Hero Header */}
             {!results && !isStudying && !showFeatured && (
               <div className="mb-10">
@@ -275,7 +325,10 @@ export default function StudyEngine() {
                       </Badge>
                     </div>
                   </div>
-                  <div className="flex gap-2 shrink-0">
+                  <div className="flex gap-2 shrink-0 flex-wrap">
+                    <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
+                      <StickyNote className="h-3 w-3" /> My Notes {notes.length > 0 && `(${notes.length})`}
+                    </Button>
                     <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs h-8">
                       <Save className="h-3 w-3" /> Save
                     </Button>
@@ -301,13 +354,22 @@ export default function StudyEngine() {
             )}
           </div>
 
-          {/* Right Detail Panel */}
-          <StudyDetailPanel
-            open={detailPanel.open}
-            onClose={() => setDetailPanel({ open: false })}
-            title={detailPanel.title}
-            content={detailPanel.content}
-            type={detailPanel.type}
+          {/* Right Panels */}
+          {!notesOpen && (
+            <StudyDetailPanel
+              open={detailPanel.open}
+              onClose={() => setDetailPanel({ open: false })}
+              title={detailPanel.title}
+              content={detailPanel.content}
+              type={detailPanel.type}
+            />
+          )}
+          <StudyNotesPanel
+            open={notesOpen}
+            onClose={() => setNotesOpen(false)}
+            notes={notes}
+            onUpdate={updateNote}
+            onDelete={deleteNote}
           />
         </div>
       </div>
