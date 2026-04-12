@@ -105,7 +105,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
         onClick={() => setExpanded(!expanded)}
       >
         <h3 className="text-sm font-semibold text-foreground capitalize">
-          {title.replace(/_/g, " ")}
+          {SECTION_DISPLAY_LABELS[title] || title.replace(/_/g, " ")}
         </h3>
         {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
       </div>
