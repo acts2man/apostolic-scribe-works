@@ -4,9 +4,9 @@ import {
   Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote, MessageSquare
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
