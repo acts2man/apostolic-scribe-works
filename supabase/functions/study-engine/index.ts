@@ -206,7 +206,10 @@ Return ONLY valid JSON:
   "doctrinal_significance": "How this verse connects to core doctrine",
   "practical_meaning": "What this means for the believer's life today",
   "cross_references": [{"reference": "", "connection": ""}],${revelatoryFields}
-  "deeper_insight": "One penetrating, revelatory insight most people miss — what is God ultimately doing through this verse?"
+  "deeper_insight": "One penetrating, revelatory insight most people miss — what is God ultimately doing through this verse?",
+  "big_picture_summary": "A single paragraph summary of the full study — what this text is about, what it reveals, and what it produces",
+  "formation_goal": "What spiritual formation is this text driving toward? What should the believer become through this text?",
+  "suggested_message_directions": [{"direction": "A possible message title or angle", "angle": "How to approach this as a message", "key_scripture": "The anchor verse"}]
 }`,
 
     word: `You are a revelatory Bible study engine specializing in WORD STUDIES.
@@ -229,7 +232,10 @@ Return ONLY valid JSON:
   "theological_significance": "What this word reveals about God, His nature, salvation, or spiritual reality",
   "related_passages": [{"reference": "", "how_word_is_used": ""}],
   "spiritual_application": "What this word means for the believer's formation — not just knowledge, but what it produces",${revelatoryFields}
-  "deeper_insight": "A penetrating, revelatory observation — what is God forming or confronting through this word?"
+  "deeper_insight": "A penetrating, revelatory observation — what is God forming or confronting through this word?",
+  "big_picture_summary": "A single paragraph summary of the full word study",
+  "formation_goal": "What spiritual formation does understanding this word drive toward?",
+  "suggested_message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
 }`,
 
     passage: `You are a revelatory Bible study engine specializing in PASSAGE STUDIES.
@@ -252,7 +258,10 @@ Return ONLY valid JSON:
   "doctrinal_movement": "How doctrine develops through this passage",
   "practical_movement": "How practical application develops",
   "climax_point": "Where the passage reaches its peak or key revelation",${revelatoryFieldsPassage}
-  "deeper_insight": "One revelatory insight that opens this passage beyond explanation — what is God ultimately producing here?"
+  "deeper_insight": "One revelatory insight that opens this passage beyond explanation — what is God ultimately producing here?",
+  "big_picture_summary": "A single paragraph summary of the full passage study",
+  "formation_goal": "What spiritual formation is this passage driving toward?",
+  "suggested_message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
 }`,
 
     context: `You are a revelatory Bible study engine specializing in CONTEXT STUDIES.
