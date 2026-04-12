@@ -72,7 +72,7 @@ export function useJourneyMap() {
   });
 
   // Derive current focus from formation
-  const currentFocus = deriveCurrentFocus(formation.snapshot?.categories ?? null);
+  const currentFocus = deriveCurrentFocus(formation.snapshot?.categories as Record<string, number> | null ?? null);
 
   return {
     formation,
