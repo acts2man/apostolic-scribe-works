@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronUp, ArrowDown, Sparkles, MessageSquare, Link2, Languages } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, ArrowDown, Sparkles, MessageSquare, Link2, Languages, Eye, Layers, Target, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +24,7 @@ function Section({ title, icon, defaultOpen = false, children }: { title: string
 }
 
 /* ─── Word Chip ─── */
-function WordChip({ word, study }: { word: typeof FEATURED_STUDY.wordStudies[0]; study?: boolean }) {
+function WordChip({ word }: { word: typeof FEATURED_STUDY.wordStudies[0] }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="border border-border/40 rounded-xl overflow-hidden bg-card">
@@ -51,7 +51,6 @@ function ChainItem({ item, index, isLast }: { item: typeof FEATURED_STUDY.chainS
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      {/* Connector line */}
       {!isLast && <div className="absolute left-5 top-12 bottom-0 w-px bg-accent/20" />}
       <div className="flex gap-3">
         <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0 z-10 text-sm font-semibold text-accent">{index + 1}</div>
@@ -114,6 +113,48 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
         </div>
       </Section>
 
+      {/* NEW: Faith as Knowledge of God */}
+      <Card className="border-accent/20 bg-card overflow-hidden ring-1 ring-accent/10">
+        <div className="p-5 bg-accent/5 border-b border-accent/10">
+          <div className="flex items-center gap-2.5">
+            <Eye className="h-4 w-4 text-accent" />
+            <h3 className="text-sm font-semibold text-foreground">{s.faithAsKnowledge.title}</h3>
+          </div>
+          <p className="text-sm text-muted-foreground mt-1.5">{s.faithAsKnowledge.summary}</p>
+        </div>
+        <CardContent className="p-5 space-y-4">
+          {s.faithAsKnowledge.anchors.map((a, i) => (
+            <div key={i} className="border-l-2 border-accent/30 pl-4 space-y-1">
+              <Badge variant="outline" className="text-[10px] text-accent border-accent/20">{a.verse}</Badge>
+              <p className="text-sm text-foreground/80 italic leading-relaxed">{a.text}</p>
+              <p className="text-sm text-foreground/85 leading-relaxed">{a.insight}</p>
+            </div>
+          ))}
+          <div className="bg-accent/5 rounded-xl p-4 border border-accent/10 mt-2">
+            <p className="text-sm text-foreground/85 leading-relaxed">{s.faithAsKnowledge.conclusion}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* NEW: Knowledge Distinction */}
+      <Section title={s.knowledgeDistinction.title} icon={<Languages className="h-4 w-4 text-accent" />} defaultOpen>
+        <p className="text-xs text-muted-foreground mb-4">{s.knowledgeDistinction.subtitle}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {s.knowledgeDistinction.terms.map((t, i) => (
+            <div key={i} className={`rounded-xl p-4 border ${t.role === 'revelation' ? 'bg-accent/5 border-accent/15' : 'bg-muted/30 border-border/30'}`}>
+              <span className="text-xs italic text-muted-foreground">{t.greek}</span>
+              <h4 className="text-sm font-semibold text-foreground mt-1">{t.label}</h4>
+              <Badge variant="outline" className="text-[9px] mt-1 text-muted-foreground border-border/30">{t.verses}</Badge>
+              <p className="text-sm text-foreground/80 leading-relaxed mt-2">{t.meaning}</p>
+            </div>
+          ))}
+        </div>
+        <div className="bg-accent/5 rounded-xl p-4 border border-accent/10 mt-4">
+          <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">The Connection</span>
+          <p className="text-sm text-foreground/85 leading-relaxed mt-1">{s.knowledgeDistinction.connection}</p>
+        </div>
+      </Section>
+
       {/* Key Themes */}
       <Section title="Key Themes" icon={<Sparkles className="h-4 w-4 text-accent" />} defaultOpen>
         <div className="space-y-3">
@@ -123,6 +164,53 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
               <p className="text-sm text-foreground/75 leading-relaxed mt-0.5">{t.detail}</p>
             </div>
           ))}
+        </div>
+      </Section>
+
+      {/* NEW: Theological Through-line */}
+      <Section title={s.theologicalThroughLine.title} icon={<Layers className="h-4 w-4 text-accent" />}>
+        <p className="text-xs text-muted-foreground mb-4">{s.theologicalThroughLine.subtitle}</p>
+        <div className="space-y-3">
+          {s.theologicalThroughLine.steps.map((step, i) => (
+            <div key={i} className="flex gap-3">
+              <div className="h-7 w-7 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 text-xs font-semibold text-accent">{i + 1}</div>
+              <div>
+                <span className="text-sm font-semibold text-foreground">{step.label}</span>
+                <p className="text-sm text-foreground/75 leading-relaxed mt-0.5">{step.detail}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* NEW: Core Goal */}
+      <Card className="border-accent/20 bg-card overflow-hidden ring-1 ring-accent/10">
+        <div className="p-5 bg-accent/5 border-b border-accent/10">
+          <div className="flex items-center gap-2.5">
+            <Target className="h-4 w-4 text-accent" />
+            <h3 className="text-sm font-semibold text-foreground">{s.coreGoal.title}</h3>
+          </div>
+        </div>
+        <CardContent className="p-5">
+          <p className="text-sm text-foreground/85 leading-[1.85]">{s.coreGoal.content}</p>
+        </CardContent>
+      </Card>
+
+      {/* NEW: Corruption vs Formation */}
+      <Section title={s.corruptionVsFormation.title} icon={<ShieldAlert className="h-4 w-4 text-accent" />}>
+        <p className="text-xs text-muted-foreground mb-4">{s.corruptionVsFormation.subtitle}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl p-4 border border-destructive/20 bg-destructive/5">
+            <span className="text-xs font-semibold text-destructive">{s.corruptionVsFormation.corruption.label}</span>
+            <p className="text-sm text-foreground/80 leading-relaxed mt-1.5">{s.corruptionVsFormation.corruption.text}</p>
+          </div>
+          <div className="rounded-xl p-4 border border-accent/20 bg-accent/5">
+            <span className="text-xs font-semibold text-accent">{s.corruptionVsFormation.formation.label}</span>
+            <p className="text-sm text-foreground/80 leading-relaxed mt-1.5">{s.corruptionVsFormation.formation.text}</p>
+          </div>
+        </div>
+        <div className="bg-muted/30 rounded-xl p-4 mt-3">
+          <p className="text-sm text-foreground/85 leading-relaxed">{s.corruptionVsFormation.summary}</p>
         </div>
       </Section>
 
@@ -164,9 +252,34 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
             <ChainItem key={i} item={item} index={i} isLast={i === s.chainStudy.length - 1} />
           ))}
           <Separator className="my-4 bg-border/30" />
-          <div className="bg-accent/5 rounded-xl p-4 border border-accent/10">
+          <div className="bg-muted/30 rounded-xl p-4 border border-border/30">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-semibold">Architecture, Not a List</span>
+            <p className="text-sm text-foreground/85 leading-relaxed mt-1">{s.chainSummary}</p>
+          </div>
+          <div className="bg-accent/5 rounded-xl p-4 border border-accent/10 mt-3">
             <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Why the Order Matters</span>
             <p className="text-sm text-foreground/85 leading-relaxed mt-1">{s.orderMatters}</p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* NEW: Ending Insight (vv. 8–10) */}
+      <Card className="border-border/40 bg-card overflow-hidden">
+        <div className="p-5 border-b border-border/30">
+          <h3 className="text-sm font-semibold text-foreground">{s.endingInsight.title}</h3>
+        </div>
+        <CardContent className="p-5 space-y-4">
+          <div className="bg-accent/5 rounded-xl p-4 border border-accent/10">
+            <span className="text-xs font-semibold text-accent">{s.endingInsight.fruitfulness.label}</span>
+            <p className="text-sm text-foreground/80 leading-relaxed mt-1.5">{s.endingInsight.fruitfulness.text}</p>
+          </div>
+          <div className="bg-destructive/5 rounded-xl p-4 border border-destructive/20">
+            <span className="text-xs font-semibold text-destructive">{s.endingInsight.blindness.label}</span>
+            <p className="text-sm text-foreground/80 leading-relaxed mt-1.5">{s.endingInsight.blindness.text}</p>
+          </div>
+          <div className="bg-muted/30 rounded-xl p-4 border border-border/30">
+            <span className="text-xs font-semibold text-foreground">{s.endingInsight.neverFall.label}</span>
+            <p className="text-sm text-foreground/80 leading-relaxed mt-1.5">{s.endingInsight.neverFall.text}</p>
           </div>
         </CardContent>
       </Card>
@@ -221,7 +334,6 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
 
       {deeperOpen && (
         <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          {/* Cross References */}
           <Section title="Cross References" icon={<Link2 className="h-4 w-4 text-accent" />} defaultOpen>
             <div className="space-y-2">
               {s.crossReferences.map((cr, i) => (
@@ -232,7 +344,6 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
             </div>
           </Section>
 
-          {/* Doctrinal Connections */}
           <Section title="Doctrinal Connections" defaultOpen>
             <div className="space-y-2">
               {s.doctrinalConnections.map((d, i) => (
