@@ -117,6 +117,9 @@ const Landing = () => {
       {/* §3 Core Systems */}
       <CoreSystemsSection />
 
+      {/* §3b Live Demo */}
+      <LiveDemoSection />
+
       {/* §4 Who — Ministers & Believers */}
       <WhoSection />
 
