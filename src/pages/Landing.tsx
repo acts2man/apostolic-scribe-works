@@ -10,6 +10,7 @@ import {
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import InlineCTA from "@/components/marketing/InlineCTA";
+import HowItWorks from "@/components/marketing/HowItWorks";
 import heroAuditorium from "@/assets/hero-modern-auditorium.jpg";
 import imgBibleStudy from "@/assets/img-bible-study.jpg";
 import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
@@ -402,43 +403,7 @@ function WhoSection() {
   );
 }
 
-/* ═══ HOW IT WORKS ═══ */
-function HowItWorksSection() {
-  const { ref, isInView } = useSection();
-  const steps = [
-    { number: "01", title: "Start with a burden, scripture, or topic", desc: "Begin with what God has placed on your heart — a passage, a theme, or a personal burden." },
-    { number: "02", title: "The system helps interpret direction", desc: "Clarify your intent, identify your audience, and structure your approach with guided assistance." },
-    { number: "03", title: "Build and refine your message or study", desc: "Develop full message flow, refine tone, and strengthen every section from opening to altar call." },
-    { number: "04", title: "Preach, teach, or apply it in real life", desc: "Step into the pulpit with confidence — or apply what you've learned to your daily walk with God." },
-  ];
-
-  return (
-    <section ref={ref} className="py-24 md:py-32 bg-stone-50">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold text-charcoal-black tracking-tight mb-4">
-            How It <span className="text-accent">Works</span>
-          </h2>
-          <p className="text-charcoal-black/60 max-w-2xl mx-auto">A simple flow from idea to impact:</p>
-        </motion.div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {steps.map((step, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 40 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: i * 0.12 }}
-              className="relative bg-white border border-stone-200 rounded-2xl p-8 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300">
-              <div className="absolute -top-5 left-8 w-10 h-10 luxury-gradient rounded-full flex items-center justify-center">
-                <span className="text-charcoal-black font-bold text-sm">{step.number}</span>
-              </div>
-              <div className="pt-6">
-                <p className="text-charcoal-black font-bold text-sm mb-2">{step.title}</p>
-                <p className="text-charcoal-black/50 text-xs leading-relaxed">{step.desc}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+/* ═══ HOW IT WORKS (uses shared component) ═══ */
 
 /* ═══ TRANSFORMATION ═══ */
 function TransformationSection() {
