@@ -401,11 +401,6 @@ function CoreSystemsSection() {
     </section>
   );
 }
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /* ═══ WHO ═══ */
 function WhoSection() {
