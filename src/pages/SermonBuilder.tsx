@@ -81,9 +81,20 @@ export default function SermonBuilder() {
   const shouldShowVoiceProfileWarning = !isVoiceProfileLoading && !hasVoiceProfile;
 
   const handleGenerate = async () => {
-    if (!canGenerate()) return;
-    if (isVoiceProfileLoading) return;
-    if (!hasVoiceProfile) return;
+    if (!canGenerate()) {
+      toast.error("You've reached your generation limit for this period.");
+      return;
+    }
+    if (isVoiceProfileLoading) {
+      toast("Still loading your voice profile… please wait a moment.");
+      return;
+    }
+    if (!hasVoiceProfile) {
+      toast.error("Upload sermons to your knowledge base first so the system can learn your voice.", {
+        action: { label: "Go to Knowledge Base", onClick: () => navigate("/knowledge-base") },
+      });
+      return;
+    }
     try {
       await generateSermon({
         topic,
@@ -99,9 +110,20 @@ export default function SermonBuilder() {
   };
 
   const handleQuickGenerate = async (prompt: string) => {
-    if (!canGenerate()) return;
-    if (isVoiceProfileLoading) return;
-    if (!hasVoiceProfile) return;
+    if (!canGenerate()) {
+      toast.error("You've reached your generation limit for this period.");
+      return;
+    }
+    if (isVoiceProfileLoading) {
+      toast("Still loading your voice profile… please wait a moment.");
+      return;
+    }
+    if (!hasVoiceProfile) {
+      toast.error("Upload sermons to your knowledge base first so the system can learn your voice.", {
+        action: { label: "Go to Knowledge Base", onClick: () => navigate("/knowledge-base") },
+      });
+      return;
+    }
     try {
       await quickGenerate(prompt);
     } catch {}
