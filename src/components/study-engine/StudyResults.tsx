@@ -265,7 +265,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
 const SKIP_KEYS = ["title"];
 
 // Priority ordering for different study modes
-const REVELATORY_KEYS = ["god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway"];
+const REVELATORY_KEYS = ["governing_truth", "deepest_tension", "god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway"];
 
 const SECTION_ORDER: Record<string, string[]> = {
   verse: ["verse_text", "plain_explanation", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", ...REVELATORY_KEYS, "deeper_insight"],
