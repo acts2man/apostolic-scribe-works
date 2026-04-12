@@ -92,11 +92,38 @@ export default function StudyEngine() {
   const handleStudy = async () => {
     if (!input.trim()) return;
     setDetailPanel({ open: false });
+    setShowFeatured(false);
     await runStudy(input.trim(), studyMode, outputStyle);
   };
 
   const handleSave = async () => {
     if (results) await saveStudy(input.trim(), studyMode, outputStyle, results);
+  };
+
+  const handleLoadStudy = async (study: { id: string; title: string; study_mode: string; input_text: string }) => {
+    try {
+      const { data, error } = await supabase
+        .from("study_entries" as any)
+        .select("*")
+        .eq("id", study.id)
+        .single() as any;
+      if (error) throw error;
+      if (data?.results) {
+        setInput(data.input_text || study.input_text);
+        setStudyMode((data.study_mode || study.study_mode) as StudyMode);
+        if (data.output_style) setOutputStyle(data.output_style as OutputStyle);
+        setShowFeatured(false);
+        setDetailPanel({ open: false });
+        // Load results directly into state
+        clearResults();
+        // Small delay to ensure state resets before loading
+        setTimeout(() => {
+          loadResults(data.results);
+        }, 50);
+      }
+    } catch (e: any) {
+      toast.error("Failed to load study");
+    }
   };
 
   const handleNewStudy = () => {
