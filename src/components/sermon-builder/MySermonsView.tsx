@@ -56,7 +56,7 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
         </div>
         <h2 className="font-display text-xl font-bold text-foreground">No sermons yet</h2>
         <p className="text-muted-foreground text-sm max-w-sm mx-auto leading-relaxed">
-          Use the Guided Builder or Quick Build to create your first message. It will appear here for easy access.
+          Use the Message Builder to create your first message. It will appear here for easy access.
         </p>
         <Button onClick={() => navigate("/sermons")} className="bg-accent text-accent-foreground gap-2">
           <Plus className="h-4 w-4" /> Start Building

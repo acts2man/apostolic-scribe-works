@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { Sparkles, Zap, ArrowRight, ArrowLeft, Lightbulb, Loader2 } from "lucide-react";
+import { Sparkles, ArrowLeft, Lightbulb, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
-import QuickBuildMode from "@/components/sermon-builder/QuickBuildMode";
+
 import MySermonsView from "@/components/sermon-builder/MySermonsView";
 import GuidedStartView from "@/components/sermon-builder/GuidedStartView";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
@@ -55,7 +55,6 @@ export default function SermonBuilder() {
   const startFrom = searchParams.get("start");
   const initialScripture = searchParams.get("scripture");
 
-  const [mode, setMode] = useState<"guided" | "quick">(queryMode === "quick" ? "quick" : "guided");
   const [step, setStep] = useState(0);
   const [topicKeyword, setTopicKeyword] = useState("");
   const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
@@ -72,10 +71,6 @@ export default function SermonBuilder() {
   const { sermons } = useSermons();
   const { canGenerate } = useSubscription();
 
-  useEffect(() => {
-    if (queryMode === "quick") setMode("quick");
-    else if (!view) setMode("guided");
-  }, [queryMode, view]);
 
   useEffect(() => {
     if (initialScripture) setScripture(initialScripture);
@@ -113,7 +108,7 @@ export default function SermonBuilder() {
 
   const handleBack = () => {
     setSermon(null);
-    if (mode === "guided") setStep(0);
+    setStep(0);
   };
 
   const handleTopicGenerate = async () => {
@@ -181,66 +176,48 @@ export default function SermonBuilder() {
 
   return (
     <div className="max-w-[1100px] mx-auto">
-      {/* Mode toggle */}
-      <div className="flex items-center justify-between mb-12">
-        <div />
-        <div className="flex items-center gap-2">
-          <div className="flex bg-muted/40 rounded-xl p-1">
-            <button
-              onClick={() => { setMode("guided"); setStep(0); setSearchParams({}); }}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${mode === "guided" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              Guided
-            </button>
-            <button
-              onClick={() => { setMode("quick"); setSearchParams({ mode: "quick" }); }}
-              className={`px-4 py-2 rounded-lg text-xs font-medium transition-all duration-200 ${mode === "quick" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              Quick Build
-            </button>
-          </div>
-
-          <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                <Lightbulb className="h-3.5 w-3.5" /> Ideas
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-lg">
-              <DialogHeader>
-                <DialogTitle>Generate Message Ideas</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="flex gap-2">
-                  <Input
-                    placeholder="Enter a theme or keyword..."
-                    value={topicKeyword}
-                    onChange={e => setTopicKeyword(e.target.value)}
-                    onKeyDown={e => e.key === "Enter" && handleTopicGenerate()}
-                  />
-                  <Button onClick={handleTopicGenerate} disabled={isGenerating} className="shrink-0 bg-accent text-accent-foreground hover:bg-accent/90">
-                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  </Button>
-                </div>
-                {topicIdeas.length > 0 && (
-                  <div className="space-y-2 max-h-80 overflow-y-auto">
-                    {topicIdeas.map((idea, i) => (
-                      <button
-                        key={i}
-                        onClick={() => handleTopicSelect(idea)}
-                        className="w-full text-left p-4 rounded-xl border border-border/40 hover:bg-muted/30 hover:border-accent/25 transition-all duration-200 space-y-1.5"
-                      >
-                        <div className="font-medium text-foreground text-sm">{idea.title}</div>
-                        <div className="text-xs text-muted-foreground">{idea.direction}</div>
-                        <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{idea.scripture}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+      {/* Ideas dialog */}
+      <div className="flex items-center justify-end mb-12">
+        <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+              <Lightbulb className="h-3.5 w-3.5" /> Ideas
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Generate Message Ideas</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Enter a theme or keyword..."
+                  value={topicKeyword}
+                  onChange={e => setTopicKeyword(e.target.value)}
+                  onKeyDown={e => e.key === "Enter" && handleTopicGenerate()}
+                />
+                <Button onClick={handleTopicGenerate} disabled={isGenerating} className="shrink-0 bg-accent text-accent-foreground hover:bg-accent/90">
+                  {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                </Button>
               </div>
-            </DialogContent>
-          </Dialog>
-        </div>
+              {topicIdeas.length > 0 && (
+                <div className="space-y-2 max-h-80 overflow-y-auto">
+                  {topicIdeas.map((idea, i) => (
+                    <button
+                      key={i}
+                      onClick={() => handleTopicSelect(idea)}
+                      className="w-full text-left p-4 rounded-xl border border-border/40 hover:bg-muted/30 hover:border-accent/25 transition-all duration-200 space-y-1.5"
+                    >
+                      <div className="font-medium text-foreground text-sm">{idea.title}</div>
+                      <div className="text-xs text-muted-foreground">{idea.direction}</div>
+                      <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{idea.scripture}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* No voice profile warning */}
@@ -262,17 +239,11 @@ export default function SermonBuilder() {
         </div>
       )}
 
-      {mode === "quick" ? (
-        <QuickBuildMode
-          onGenerate={handleQuickGenerate}
-          isGenerating={isGenerating}
-          hasVoiceProfile={hasVoiceProfile}
-          isVoiceProfileLoading={isVoiceProfileLoading}
-        />
-      ) : (
+      {/* Step 0 — Start */}
         <>
           {/* Step 0 — Guided start */}
-          {step === 0 && (
+
+      {step === 0 && (
             <GuidedStartView
               topic={topic}
               setTopic={setTopic}
@@ -295,8 +266,10 @@ export default function SermonBuilder() {
             />
           )}
 
-          {/* Step 1 — Final options + generate */}
-          {step === 1 && (
+      )}
+
+      {/* Step 1 — Final options + generate */}
+      {step === 1 && (
             <div className="space-y-10 animate-fade-in">
               {/* Generation loading overlay */}
               {isGenerating && (
@@ -400,9 +373,8 @@ export default function SermonBuilder() {
                 </div>
               )}
             </div>
-          )}
-        </>
       )}
+    </div>
     </div>
   );
 }
