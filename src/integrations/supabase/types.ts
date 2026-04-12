@@ -116,6 +116,45 @@ export type Database = {
         }
         Relationships: []
       }
+      formation_snapshots: {
+        Row: {
+          categories: Json
+          created_at: string
+          id: string
+          insights: string[]
+          signals: Json
+          suggested_next_step: string | null
+          summary_text: string | null
+          updated_at: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          categories?: Json
+          created_at?: string
+          id?: string
+          insights?: string[]
+          signals?: Json
+          suggested_next_step?: string | null
+          summary_text?: string | null
+          updated_at?: string
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          categories?: Json
+          created_at?: string
+          id?: string
+          insights?: string[]
+          signals?: Json
+          suggested_next_step?: string | null
+          summary_text?: string | null
+          updated_at?: string
+          user_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       knowledge_base_entries: {
         Row: {
           content: string | null
