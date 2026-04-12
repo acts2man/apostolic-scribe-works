@@ -1,43 +1,25 @@
 import { useState, useEffect } from "react";
 import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
 import { useSearchParams, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowLeft, Lightbulb, Loader2 } from "lucide-react";
+import { Sparkles, Lightbulb, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import SermonOutput from "@/components/sermon-builder/SermonOutput";
 import MySermonsView from "@/components/sermon-builder/MySermonsView";
 import GuidedStartView from "@/components/sermon-builder/GuidedStartView";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import BuilderModeToggle, { type BuilderMode } from "@/components/sermon-builder/BuilderModeToggle";
 import PostGenerationRefinements from "@/components/sermon-builder/PostGenerationRefinements";
-import { useSermonGeneration, type GeneratedSermon, type TopicIdea } from "@/hooks/useSermonGeneration";
+import NaturalModeView, { type NaturalModeData } from "@/components/sermon-builder/natural/NaturalModeView";
+import BurdenSummaryCard from "@/components/sermon-builder/natural/BurdenSummaryCard";
+import AdjustDirectionPanel, { type DirectionAdjustments } from "@/components/sermon-builder/natural/AdjustDirectionPanel";
+import { useSermonGeneration, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
-
-const goalOptions = [
-  { value: "conviction", label: "Conviction" },
-  { value: "restoration", label: "Restoration" },
-  { value: "identity", label: "Identity" },
-  { value: "deliverance", label: "Deliverance" },
-  { value: "faith-activation", label: "Faith Activation" },
-  { value: "spiritual-alignment", label: "Spiritual Alignment" },
-  { value: "encouragement", label: "Encouragement" },
-  { value: "repentance", label: "Repentance" },
-  { value: "holiness", label: "Holiness" },
-];
-
-const toneOptions = [
-  { value: "revelatory", label: "Revelatory" },
-  { value: "doctrinal-build", label: "Doctrinal Build" },
-  { value: "exhortation", label: "Exhortation" },
-  { value: "prophetic", label: "Prophetic" },
-];
 
 const PROGRESS_LABELS = [
   "Burden",
@@ -49,26 +31,36 @@ const PROGRESS_LABELS = [
   "Format",
 ];
 
+// Natural mode flow steps
+type NaturalStep = "input" | "burden-summary" | "adjust-direction" | "generating";
+
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const view = searchParams.get("view");
   const initialScripture = searchParams.get("scripture");
 
-  const [step, setStep] = useState(0);
   const [builderMode, setBuilderMode] = useState<BuilderMode>("natural");
   const [topicKeyword, setTopicKeyword] = useState("");
   const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
 
+  // Guided mode state
+  const [guidedStep, setGuidedStep] = useState(0);
   const [topic, setTopic] = useState("");
   const [scripture, setScripture] = useState("");
   const [context, setContext] = useState("");
-  const [tone, setTone] = useState("");
-  const [goal, setGoal] = useState("");
 
-  const { isGenerating, generationPhase, generationStep, sermon, setSermon, topicIdeas, generateSermon, quickGenerate, enhanceSection, generateTopics } = useSermonGeneration();
+  // Natural mode state
+  const [naturalStep, setNaturalStep] = useState<NaturalStep>("input");
+  const [naturalData, setNaturalData] = useState<NaturalModeData | null>(null);
+
+  const {
+    isGenerating, isAnalyzingBurden, generationPhase, generationStep,
+    sermon, setSermon, topicIdeas, burdenAnalysis, setBurdenAnalysis,
+    generateSermon, quickGenerate, analyzeBurden, enhanceSection, generateTopics,
+  } = useSermonGeneration();
   const { sermons } = useSermons();
   const { canGenerate } = useSubscription();
 
@@ -97,21 +89,91 @@ export default function SermonBuilder() {
     return true;
   };
 
-  const handleGenerate = async () => {
+  // ─── Natural Mode Handlers ───
+
+  const handleBuildFromThis = async (data: NaturalModeData) => {
     if (!validatePreGeneration()) return;
+    setNaturalData(data);
+    setNaturalStep("generating");
+    try {
+      // Run burden analysis first, then immediately continue to full generation
+      await analyzeBurden({
+        mainInput: data.mainInput,
+        title: data.title,
+        scripture: data.scripture,
+        audience: data.audience,
+        notes: data.notes,
+        inputTag: data.inputTag,
+      });
+      setNaturalStep("burden-summary");
+    } catch {
+      setNaturalStep("input");
+    }
+  };
+
+  const handlePreviewOpening = async (data: NaturalModeData) => {
+    if (!validatePreGeneration()) return;
+    setNaturalData(data);
+    try {
+      await analyzeBurden({
+        mainInput: data.mainInput,
+        title: data.title,
+        scripture: data.scripture,
+        audience: data.audience,
+        notes: data.notes,
+        inputTag: data.inputTag,
+        previewOpening: true,
+      });
+      setNaturalStep("burden-summary");
+    } catch {}
+  };
+
+  const handleContinueBuilding = async () => {
+    if (!validatePreGeneration() || !naturalData) return;
+    setNaturalStep("generating");
     try {
       await generateSermon({
-        topic,
-        scripture,
-        context,
-        audience: "",
-        tone: builderMode === "guided" ? tone : "", // Natural mode: let system infer
-        goal: builderMode === "guided" ? goal : "", // Natural mode: let system infer
+        topic: naturalData.title || naturalData.mainInput.slice(0, 100),
+        scripture: naturalData.scripture,
+        context: `${naturalData.mainInput}${naturalData.notes ? "\n\nNotes: " + naturalData.notes : ""}`,
+        audience: naturalData.audience,
+        tone: "",
+        goal: "",
         useVoice: true,
         voiceProfile: voiceProfileData,
       });
-    } catch {}
+    } catch {
+      setNaturalStep("burden-summary");
+    }
   };
+
+  const handleAdjustDirection = () => {
+    setNaturalStep("adjust-direction");
+  };
+
+  const handleApplyAdjustments = async (adjustments: DirectionAdjustments) => {
+    if (!validatePreGeneration() || !naturalData) return;
+    setNaturalStep("generating");
+    try {
+      await generateSermon({
+        topic: naturalData.title || naturalData.mainInput.slice(0, 100),
+        scripture: naturalData.scripture,
+        context: `${naturalData.mainInput}${naturalData.notes ? "\n\nNotes: " + naturalData.notes : ""}`,
+        audience: naturalData.audience,
+        tone: adjustments.emphasis || "",
+        goal: adjustments.direction || "",
+        useVoice: true,
+        voiceProfile: voiceProfileData,
+        emphasis: adjustments.emphasis,
+        direction: adjustments.direction,
+        outputType: adjustments.outputType,
+      });
+    } catch {
+      setNaturalStep("adjust-direction");
+    }
+  };
+
+  // ─── Guided Mode Handlers ───
 
   const handleQuickGenerate = async (prompt: string) => {
     if (!validatePreGeneration()) return;
@@ -120,31 +182,14 @@ export default function SermonBuilder() {
     } catch {}
   };
 
-  const handleNaturalProceed = async () => {
-    // In Natural mode, skip step 1 and generate directly
-    if (!validatePreGeneration()) return;
-    try {
-      await generateSermon({
-        topic,
-        scripture,
-        context,
-        audience: "",
-        tone: "",
-        goal: "",
-        useVoice: true,
-        voiceProfile: voiceProfileData,
-      });
-    } catch {}
-  };
-
   const handleRefine = async (refinementKey: string) => {
     if (!sermon) return;
     const refinementMap: Record<string, string> = {
-      doctrinal: "Increase doctrinal weight. Add more theological depth, scripture cross-references, and doctrinal grounding. Make the teaching heavier.",
+      doctrinal: "Increase doctrinal weight. Add more theological depth, scripture cross-references, and doctrinal grounding.",
       prophetic: "Increase prophetic intensity. Sharpen the urgency, add more directness, make the prophetic edge stronger.",
-      identity: "Strengthen identity emphasis. Focus more on who the listener is in Christ, identity declarations, and positioning language.",
-      conviction: "Strengthen conviction. Make the confrontation sharper, the challenge more direct, the weight heavier.",
-      restoration: "Soften toward restoration. Add more tenderness, healing language, and hope. Make it feel like a safe place to come back.",
+      identity: "Strengthen identity emphasis. Focus more on who the listener is in Christ, identity declarations.",
+      conviction: "Strengthen conviction. Make the confrontation sharper, the challenge more direct.",
+      restoration: "Soften toward restoration. Add more tenderness, healing language, and hope.",
     };
     const instruction = refinementMap[refinementKey];
     if (!instruction || !sermon.fullText) return;
@@ -159,7 +204,10 @@ export default function SermonBuilder() {
 
   const handleBack = () => {
     setSermon(null);
-    setStep(0);
+    setNaturalStep("input");
+    setNaturalData(null);
+    setBurdenAnalysis(null);
+    setGuidedStep(0);
   };
 
   const handleTopicGenerate = async () => {
@@ -179,11 +227,11 @@ export default function SermonBuilder() {
     setActiveSermonId(row.id);
     setTopic(row.topic || "");
     setScripture(row.scripture || "");
-    setGoal(row.goal || "");
     setSearchParams({});
   };
 
-  // Improvement view
+  // ─── Subviews ───
+
   if (view === "improvement") {
     return (
       <div className="max-w-[1100px] mx-auto space-y-8 animate-fade-in">
@@ -196,7 +244,6 @@ export default function SermonBuilder() {
     );
   }
 
-  // My Sermons view
   if (view === "drafts") {
     return (
       <div className="max-w-[1100px] mx-auto space-y-8 animate-fade-in">
@@ -209,7 +256,7 @@ export default function SermonBuilder() {
     );
   }
 
-  // Sermon output view
+  // Sermon output
   if (sermon) {
     return (
       <div className="max-w-[1200px] mx-auto space-y-8">
@@ -219,39 +266,50 @@ export default function SermonBuilder() {
           onBack={handleBack}
           onEnhance={enhanceSection}
           useVoice={true}
-          sermonMeta={{ topic, scripture, audience: "", tone, goal }}
+          sermonMeta={{ topic: naturalData?.title || topic, scripture: naturalData?.scripture || scripture, audience: naturalData?.audience || "", tone: "", goal: "" }}
           sermonId={activeSermonId}
         />
       </div>
     );
   }
 
-  // Generation progress overlay
+  // Generation progress
   const renderProgress = () => (
-    <div className="rounded-2xl border border-border/20 bg-card/60 p-8 md:p-12 max-w-3xl mx-auto animate-fade-in">
-      <div className="flex flex-col items-center justify-center gap-6">
-        <div className="relative w-16 h-16">
-          <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
-          <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
-            <Sparkles className="h-6 w-6 text-accent" />
+    <div className="max-w-[1100px] mx-auto">
+      <div className="rounded-2xl border border-border/20 bg-card/60 p-8 md:p-12 max-w-3xl mx-auto animate-fade-in">
+        <div className="flex flex-col items-center justify-center gap-6">
+          <div className="relative w-16 h-16">
+            <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
+            <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
+              <Sparkles className="h-6 w-6 text-accent" />
+            </div>
           </div>
-        </div>
-        <div className="text-center space-y-1.5">
-          <p className="text-lg font-semibold text-foreground">Preparing your message…</p>
-          <p className="text-sm text-muted-foreground">{generationPhase || "Starting generation"}</p>
-        </div>
-        <div className="w-full max-w-sm">
-          <SermonProgress currentStep={generationStep} labels={PROGRESS_LABELS} />
+          <div className="text-center space-y-1.5">
+            <p className="text-lg font-semibold text-foreground">Preparing your message…</p>
+            <p className="text-sm text-muted-foreground">{generationPhase || "Starting generation"}</p>
+          </div>
+          <div className="w-full max-w-sm">
+            <SermonProgress currentStep={generationStep} labels={PROGRESS_LABELS} />
+          </div>
         </div>
       </div>
     </div>
   );
 
+  // ─── MAIN RENDER ───
+
   return (
     <div className="max-w-[1100px] mx-auto">
-      {/* Top bar: mode toggle + ideas */}
-      <div className="flex items-center justify-between mb-12">
-        <BuilderModeToggle mode={builderMode} onChange={setBuilderMode} />
+      {/* Top bar */}
+      <div className="flex items-center justify-between mb-8">
+        <BuilderModeToggle mode={builderMode} onChange={(m) => {
+          setBuilderMode(m);
+          // Reset states when switching
+          setNaturalStep("input");
+          setNaturalData(null);
+          setBurdenAnalysis(null);
+          setGuidedStep(0);
+        }} />
         <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
           <DialogTrigger asChild>
             <Button variant="outline" size="sm" className="gap-1.5 text-xs">
@@ -294,13 +352,12 @@ export default function SermonBuilder() {
         </Dialog>
       </div>
 
-      {/* No voice profile warning */}
+      {/* Voice profile warning */}
       {shouldShowVoiceProfileWarning && (
         <div className="mb-8 rounded-2xl border border-accent/30 bg-accent/5 p-6 text-center space-y-3 animate-fade-in">
           <p className="text-sm font-semibold text-foreground">Your preaching profile needs more content</p>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Upload sermon transcripts or manuscripts to your knowledge base so the system can learn your voice. 
-            Every message is generated in your authentic preaching style — no generic fallbacks.
+            Upload sermon transcripts or manuscripts to your knowledge base so the system can learn your voice.
           </p>
           <Button
             onClick={() => navigate("/knowledge-base")}
@@ -313,104 +370,95 @@ export default function SermonBuilder() {
         </div>
       )}
 
-      {/* Generation progress */}
-      {isGenerating && renderProgress()}
+      {/* ═══ NATURAL MODE ═══ */}
+      {builderMode === "natural" && (
+        <>
+          {/* Generating state */}
+          {(isGenerating || naturalStep === "generating") && renderProgress()}
 
-      {/* Step 0 — Natural or Guided start */}
-      {step === 0 && !isGenerating && (
-        <GuidedStartView
-          topic={topic}
-          setTopic={setTopic}
-          scripture={scripture}
-          setScripture={setScripture}
-          context={context}
-          setContext={setContext}
-          onProceed={builderMode === "natural" ? handleNaturalProceed : () => setStep(1)}
-          onQuickGenerate={handleQuickGenerate}
-          onTranscriptReady={(transcript) => {
-            setTopic(transcript.slice(0, 100));
-            setContext(transcript);
-          }}
-          onLoadPrevious={() => setSearchParams({ view: "drafts" })}
-          isLoading={isGenerating}
-        />
+          {/* Analyzing burden state */}
+          {isAnalyzingBurden && !isGenerating && (
+            <div className="max-w-3xl mx-auto animate-fade-in">
+              <div className="rounded-2xl border border-border/20 bg-card/60 p-8 text-center space-y-4">
+                <div className="relative w-12 h-12 mx-auto">
+                  <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
+                  <div className="absolute inset-2 rounded-full bg-accent/10 flex items-center justify-center">
+                    <Sparkles className="h-5 w-5 text-accent" />
+                  </div>
+                </div>
+                <p className="text-sm font-semibold text-foreground">Interpreting your burden…</p>
+                <p className="text-xs text-muted-foreground">Analyzing direction from your voice profile and knowledge base</p>
+              </div>
+            </div>
+          )}
+
+          {/* Input step */}
+          {naturalStep === "input" && !isAnalyzingBurden && !isGenerating && (
+            <NaturalModeView
+              onBuildFromThis={handleBuildFromThis}
+              onPreviewOpening={handlePreviewOpening}
+              onLoadPrevious={() => setSearchParams({ view: "drafts" })}
+              isLoading={isAnalyzingBurden}
+              isPreviewLoading={isAnalyzingBurden}
+            />
+          )}
+
+          {/* Burden summary step */}
+          {naturalStep === "burden-summary" && burdenAnalysis && !isGenerating && !isAnalyzingBurden && (
+            <BurdenSummaryCard
+              burden={burdenAnalysis.burden}
+              openingPreview={burdenAnalysis.openingPreview}
+              onContinueBuilding={handleContinueBuilding}
+              onAdjustDirection={handleAdjustDirection}
+              isBuilding={isGenerating}
+            />
+          )}
+
+          {/* Adjust direction step */}
+          {naturalStep === "adjust-direction" && !isGenerating && (
+            <AdjustDirectionPanel
+              onApply={handleApplyAdjustments}
+              onCancel={() => setNaturalStep("burden-summary")}
+              isLoading={isGenerating}
+            />
+          )}
+        </>
       )}
 
-      {/* Step 1 — Guided mode: optional tone/goal refinement before generation */}
-      {step === 1 && !isGenerating && builderMode === "guided" && (
-        <div className="space-y-10 animate-fade-in">
-          <div className="max-w-2xl mx-auto space-y-8">
-            <div className="rounded-2xl border border-border/30 bg-card/50 p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight">Refine Before Generation</h2>
-              <p className="text-xs text-muted-foreground">These are optional. The system will infer direction from your voice profile if left empty.</p>
-              
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Topic or Title</label>
-                <Input value={topic} onChange={e => setTopic(e.target.value)} placeholder="e.g., Faith in the Fire" />
-              </div>
-              
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Anchor Scripture <span className="text-muted-foreground font-normal">(optional)</span></label>
-                <Input value={scripture} onChange={e => setScripture(e.target.value)} placeholder="e.g., Daniel 3:16-18" />
-              </div>
+      {/* ═══ GUIDED MODE ═══ */}
+      {builderMode === "guided" && (
+        <>
+          {isGenerating && renderProgress()}
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Burden / Context <span className="text-muted-foreground font-normal">(optional)</span></label>
-                <Textarea value={context} onChange={e => setContext(e.target.value)} placeholder="What's on your heart?" rows={3} />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-foreground">Tone <span className="text-muted-foreground font-normal">(optional)</span></label>
-                  <Select value={tone} onValueChange={setTone}>
-                    <SelectTrigger><SelectValue placeholder="System infers" /></SelectTrigger>
-                    <SelectContent>
-                      {toneOptions.map(o => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-foreground">Goal <span className="text-muted-foreground font-normal">(optional)</span></label>
-                  <Select value={goal} onValueChange={setGoal}>
-                    <SelectTrigger><SelectValue placeholder="System infers" /></SelectTrigger>
-                    <SelectContent>
-                      {goalOptions.map(o => (
-                        <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-
-            {hasVoiceProfile && (
-              <div className="flex items-center justify-center gap-3 text-xs text-muted-foreground">
-                <div className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-                <span>Generating in your voice · {voiceProfileData?.overall_confidence}% confidence</span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between">
-              <Button variant="ghost" onClick={() => setStep(0)} className="gap-1.5 text-muted-foreground hover:text-foreground">
-                <ArrowLeft className="h-4 w-4" /> Back
-              </Button>
-              {!canGenerate() ? (
-                <GenerationLimitPrompt remaining={0} />
-              ) : (
-                <Button
-                  onClick={handleGenerate}
-                  disabled={!topic.trim() || isGenerating || isVoiceProfileLoading || !hasVoiceProfile}
-                  size="lg"
-                  className="gap-2 bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm shadow-accent/20"
-                >
-                  <Sparkles className="h-4 w-4" /> Generate Message
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
+          {guidedStep === 0 && !isGenerating && (
+            <GuidedStartView
+              topic={topic}
+              setTopic={setTopic}
+              scripture={scripture}
+              setScripture={setScripture}
+              context={context}
+              setContext={setContext}
+              onProceed={async () => {
+                if (!validatePreGeneration()) return;
+                try {
+                  await generateSermon({
+                    topic, scripture, context,
+                    audience: "", tone: "", goal: "",
+                    useVoice: true,
+                    voiceProfile: voiceProfileData,
+                  });
+                } catch {}
+              }}
+              onQuickGenerate={handleQuickGenerate}
+              onTranscriptReady={(transcript) => {
+                setTopic(transcript.slice(0, 100));
+                setContext(transcript);
+              }}
+              onLoadPrevious={() => setSearchParams({ view: "drafts" })}
+              isLoading={isGenerating}
+            />
+          )}
+        </>
       )}
     </div>
   );

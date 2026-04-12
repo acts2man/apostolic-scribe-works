@@ -65,6 +65,21 @@ export interface TopicIdea {
   scripture: string;
 }
 
+export interface BurdenAnalysisResult {
+  burden_statement: string;
+  problem_to_address: string;
+  audience_need: string;
+  key_truth_to_reveal: string;
+  suggested_direction: string;
+  tone_of_message: string;
+  possible_outcome_for_listener: string;
+}
+
+export interface BurdenPreviewResult {
+  burden: BurdenAnalysisResult;
+  openingPreview?: string;
+}
+
 const PHASE_LABELS = [
   "Interpreting burden…",
   "Building structure…",
@@ -85,14 +100,15 @@ function parseJSON<T>(text: string): T {
 
 export function useSermonGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isAnalyzingBurden, setIsAnalyzingBurden] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
   const [generationStep, setGenerationStep] = useState(0);
   const [sermon, setSermon] = useState<GeneratedSermon | null>(null);
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
+  const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
 
-  // Simulate phase progression for multi-pass pipeline
   const startPhaseSimulation = useCallback(() => {
-    const durations = [3000, 5000, 5000, 8000, 6000, 4000, 3000]; // approximate ms per phase
+    const durations = [3000, 5000, 5000, 8000, 6000, 4000, 3000];
     let currentStep = 0;
     setGenerationStep(0);
     setGenerationPhase(PHASE_LABELS[0]);
@@ -117,6 +133,9 @@ export function useSermonGeneration() {
     goal: string;
     useVoice: boolean;
     voiceProfile?: any;
+    emphasis?: string;
+    direction?: string;
+    outputType?: string;
   }) => {
     setIsGenerating(true);
     startPhaseSimulation();
@@ -171,6 +190,47 @@ export function useSermonGeneration() {
     }
   }, [startPhaseSimulation]);
 
+  const analyzeBurden = useCallback(async (params: {
+    mainInput: string;
+    title?: string;
+    scripture?: string;
+    audience?: string;
+    notes?: string;
+    inputTag?: string | null;
+    previewOpening?: boolean;
+  }): Promise<BurdenPreviewResult | null> => {
+    setIsAnalyzingBurden(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-sermon", {
+        body: {
+          action: "analyze-burden",
+          prompt: params.mainInput,
+          topic: params.title || params.mainInput,
+          scripture: params.scripture || "",
+          audience: params.audience || "",
+          context: params.notes || "",
+          inputTag: params.inputTag || "",
+          previewOpening: params.previewOpening || false,
+        },
+      });
+
+      if (error) throw error;
+      if (data?.ok === false) throw new Error(data.error || "Analysis failed");
+
+      const result: BurdenPreviewResult = {
+        burden: data.burden,
+        openingPreview: data.openingPreview || undefined,
+      };
+      setBurdenAnalysis(result);
+      return result;
+    } catch (e: any) {
+      toast.error(e.message || "Failed to analyze burden");
+      throw e;
+    } finally {
+      setIsAnalyzingBurden(false);
+    }
+  }, []);
+
   const enhanceSection = useCallback(async (section: string, currentContent: string): Promise<string> => {
     try {
       const { data, error } = await supabase.functions.invoke("generate-sermon", {
@@ -205,13 +265,17 @@ export function useSermonGeneration() {
 
   return {
     isGenerating,
+    isAnalyzingBurden,
     generationPhase,
     generationStep,
     sermon,
     setSermon,
     topicIdeas,
+    burdenAnalysis,
+    setBurdenAnalysis,
     generateSermon,
     quickGenerate,
+    analyzeBurden,
     enhanceSection,
     generateTopics,
   };
