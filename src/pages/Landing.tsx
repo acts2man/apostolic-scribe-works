@@ -32,24 +32,40 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 /* Two-column section helper */
-function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
-  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; children: React.ReactNode;
+function TwoCol({ bg = "white", reverse = false, image, imageAlt, title, children }: {
+  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; title: React.ReactNode; children: React.ReactNode;
 }) {
   const { ref, isInView } = useSection();
+  const imgBlock = (
+    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}>
+      <div className="rounded-2xl overflow-hidden shadow-elevated">
+        <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
+      </div>
+    </motion.div>
+  );
   return (
     <section ref={ref} className={`py-24 md:py-32 ${bg === "gray" ? "bg-stone-50" : "bg-white"}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
+        {/* Mobile: title → image → content */}
+        <div className="flex flex-col gap-8 lg:hidden">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-charcoal-black">
+            {title}
+          </motion.div>
+          {imgBlock}
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 }} className="text-charcoal-black">
             {children}
           </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}
-            className={reverse ? "lg:order-1" : ""}>
-            <div className="rounded-2xl overflow-hidden shadow-elevated">
-              <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
-            </div>
+        </div>
+        {/* Desktop: two-column */}
+        <div className="hidden lg:grid grid-cols-2 gap-16 items-center">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
+            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
+            {title}
+            {children}
           </motion.div>
+          <div className={reverse ? "lg:order-1" : ""}>
+            {imgBlock}
+          </div>
         </div>
       </div>
     </section>
@@ -63,8 +79,8 @@ const Landing = () => {
       <HeroSection />
 
       {/* §1 Welcome — image RIGHT */}
-      <TwoCol image={imgBibleStudy} imageAlt="Bible study with notepad and glasses">
-        <SectionTitle>Welcome to <span className="text-accent">Kingdom OS</span></SectionTitle>
+      <TwoCol image={imgBibleStudy} imageAlt="Bible study with notepad and glasses"
+        title={<SectionTitle>Welcome to <span className="text-accent">Kingdom OS</span></SectionTitle>}>
         <p className="text-lg font-medium text-charcoal-black mb-4">
           This is not just a tool. This is a system designed to help you build, grow, and walk in truth with clarity.
         </p>
@@ -86,8 +102,8 @@ const Landing = () => {
       <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" secondary={{ label: "SEE HOW IT WORKS", to: "/features" }} microcopy="No credit card required" />
 
       {/* §2 Not AI — image LEFT */}
-      <TwoCol bg="gray" reverse image={imgMinisterStudying} imageAlt="Minister studying at desk">
-        <SectionTitle>This Is Not <span className="text-accent">Preaching For You</span></SectionTitle>
+      <TwoCol bg="gray" reverse image={imgMinisterStudying} imageAlt="Minister studying at desk"
+        title={<SectionTitle>This Is Not <span className="text-accent">Preaching For You</span></SectionTitle>}>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           Let's be clear. This platform does not replace your relationship with God. It does not generate inspiration.
           It does not remove the need for prayer, study, or obedience. The burden to preach still comes from God.
@@ -124,8 +140,8 @@ const Landing = () => {
       <WhoSection />
 
       {/* §5 Study Engine — image RIGHT */}
-      <TwoCol image={imgGroupStudy} imageAlt="Group Bible study">
-        <SectionTitle>The Study <span className="text-accent">Engine</span></SectionTitle>
+      <TwoCol image={imgGroupStudy} imageAlt="Group Bible study"
+        title={<SectionTitle>The Study <span className="text-accent">Engine</span></SectionTitle>}>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           This is more than reading scripture. This is understanding it. The Study Engine gives you structured tools
           to break down passages, explore original language, and see connections across the Bible that traditional reading misses.
@@ -313,35 +329,70 @@ function CoreSystemsSection() {
 
           {/* Victory — text left, warrior right */}
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.3 }}>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center bg-medium-grey border-2 border-accent rounded-2xl p-8 md:p-12 gold-border-glow">
-              <div className="space-y-5">
+            <div className="bg-medium-grey border-2 border-accent rounded-2xl p-8 md:p-12 gold-border-glow">
+              {/* Mobile: title → warrior → content */}
+              <div className="flex flex-col gap-6 lg:hidden">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 luxury-gradient rounded-xl flex items-center justify-center">
                     <Shield className="w-6 h-6 text-charcoal-black" />
                   </div>
                   <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
                 </div>
-                <p className="text-warm-white/60 text-lg leading-relaxed">This is where transformation happens.</p>
-                <p className="text-warm-white/50 leading-relaxed">
-                  Everyone faces patterns, cycles, and struggles that don't seem to go away. The Victory Assistant
-                  helps you identify what you're dealing with, understand why it keeps happening, and apply scripture
-                  directly to your situation — not with generic advice, but with targeted, truth-based direction.
-                </p>
-                <ul className="space-y-3">
-                  {["Track real spiritual battles", "Identify patterns and cycles", "Receive scripture-based direction", "Build personalized pathways to victory"].map((item, i) => (
-                    <li key={i} className="flex items-start gap-3 text-warm-white/70">
-                      <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-4 border-t border-accent/30">
-                  <p className="text-warm-white/60 italic">Because what you preach matters —</p>
-                  <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                <div className="flex items-center justify-center">
+                  <WarriorVisual state="engaged" height="h-[300px]" opacity={0.95} brightness={1.15} scale={1.05} />
+                </div>
+                <div className="space-y-5">
+                  <p className="text-warm-white/60 text-lg leading-relaxed">This is where transformation happens.</p>
+                  <p className="text-warm-white/50 leading-relaxed">
+                    Everyone faces patterns, cycles, and struggles that don't seem to go away. The Victory Assistant
+                    helps you identify what you're dealing with, understand why it keeps happening, and apply scripture
+                    directly to your situation — not with generic advice, but with targeted, truth-based direction.
+                  </p>
+                  <ul className="space-y-3">
+                    {["Track real spiritual battles", "Identify patterns and cycles", "Receive scripture-based direction", "Build personalized pathways to victory"].map((item, i) => (
+                      <li key={i} className="flex items-start gap-3 text-warm-white/70">
+                        <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-4 border-t border-accent/30">
+                    <p className="text-warm-white/60 italic">Because what you preach matters —</p>
+                    <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                  </div>
                 </div>
               </div>
-              <div className="hidden lg:flex items-center justify-center">
-                <WarriorVisual state="engaged" height="h-[420px]" opacity={0.95} brightness={1.15} scale={1.05} />
+              {/* Desktop: two-column */}
+              <div className="hidden lg:grid grid-cols-2 gap-14 items-center">
+                <div className="space-y-5">
+                  <div className="flex items-center gap-4">
+                    <div className="w-12 h-12 luxury-gradient rounded-xl flex items-center justify-center">
+                      <Shield className="w-6 h-6 text-charcoal-black" />
+                    </div>
+                    <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
+                  </div>
+                  <p className="text-warm-white/60 text-lg leading-relaxed">This is where transformation happens.</p>
+                  <p className="text-warm-white/50 leading-relaxed">
+                    Everyone faces patterns, cycles, and struggles that don't seem to go away. The Victory Assistant
+                    helps you identify what you're dealing with, understand why it keeps happening, and apply scripture
+                    directly to your situation — not with generic advice, but with targeted, truth-based direction.
+                  </p>
+                  <ul className="space-y-3">
+                    {["Track real spiritual battles", "Identify patterns and cycles", "Receive scripture-based direction", "Build personalized pathways to victory"].map((item, i) => (
+                      <li key={i} className="flex items-start gap-3 text-warm-white/70">
+                        <CheckCircle className="w-4 h-4 text-accent flex-shrink-0 mt-1" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="pt-4 border-t border-accent/30">
+                    <p className="text-warm-white/60 italic">Because what you preach matters —</p>
+                    <p className="text-accent font-bold text-lg">but who you become matters more.</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-center">
+                  <WarriorVisual state="engaged" height="h-[420px]" opacity={0.95} brightness={1.15} scale={1.05} />
+                </div>
               </div>
             </div>
           </motion.div>
@@ -415,7 +466,35 @@ function TransformationSection() {
   return (
     <section ref={ref} className="py-24 md:py-32 bg-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        {/* Mobile: title → image → content */}
+        <div className="flex flex-col gap-8 lg:hidden">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+            <SectionTitle>This Is About <span className="text-accent">Transformation</span></SectionTitle>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}>
+            <div className="rounded-2xl overflow-hidden shadow-elevated">
+              <img src={imgArmorOfGod} alt="Spiritual armor" className="w-full h-[420px] object-cover" loading="lazy" />
+            </div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 }} className="text-charcoal-black">
+            <p className="text-charcoal-black/70 leading-relaxed mb-4">
+              This platform is not built to help you produce more content. It's built to help you grow deeper,
+              build stronger, walk clearer, and live transformed. The goal is not just better sermons or more notes —
+              the goal is a life that reflects the nature of God.
+            </p>
+            <p className="text-charcoal-black/80 font-medium mb-6">The real goal is:</p>
+            <div className="space-y-3">
+              {["Stronger ministers", "Grounded believers", "Lives that reflect the nature of God"].map((item, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-accent flex-shrink-0" />
+                  <span className="text-charcoal-black/80 text-lg">{item}</span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+        {/* Desktop: two-column */}
+        <div className="hidden lg:grid grid-cols-2 gap-16 items-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
             <SectionTitle>This Is About <span className="text-accent">Transformation</span></SectionTitle>
             <p className="text-charcoal-black/70 leading-relaxed mb-4">
