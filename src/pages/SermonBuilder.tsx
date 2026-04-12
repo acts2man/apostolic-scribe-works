@@ -130,6 +130,8 @@ export default function SermonBuilder() {
         previewOpening: true,
         starterTemplate: getActiveTemplateProfile(),
       });
+      setNaturalStep("burden-summary");
+    } catch {}
   };
 
   const handleContinueBuilding = async () => {
