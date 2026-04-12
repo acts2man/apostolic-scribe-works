@@ -46,10 +46,10 @@ export default function BurdenSummaryCard({
         {/* Body */}
         <div className="px-6 py-5 space-y-5">
           <div className="space-y-4">
-            <SummaryRow label="Core Burden" value={burden.burden_statement} accent />
-            <SummaryRow label="Main Tension" value={burden.problem_to_address} />
-            <SummaryRow label="Key Truth" value={burden.key_truth_to_reveal} />
-            <SummaryRow label="Likely Direction" value={burden.suggested_direction} />
+            <SummaryRow label="What's Forming" value={burden.burden_statement} accent />
+            <SummaryRow label="The Tension" value={burden.problem_to_address} />
+            <SummaryRow label="The Truth" value={burden.key_truth_to_reveal} />
+            <SummaryRow label="Where This Is Going" value={burden.suggested_direction} />
           </div>
 
           {/* Additional context (collapsed feel) */}
