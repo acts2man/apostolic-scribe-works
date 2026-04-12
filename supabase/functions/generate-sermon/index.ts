@@ -439,7 +439,7 @@ const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12
 
 1. SCRIPTURE TEXT — Main text, read with weight.
 2. TITLE — Short, direct, weighty, memorable.
-3. OPENING CONNECTION — Spoken, tension-first. Sound like a preacher discovering truth live, not presenting a written paragraph. Address the listener directly within the first 1-2 sentences ("some of you", "there are people in this room"). Introduce tension or a spiritual problem immediately. No academic phrasing, no complete thought summaries, no polished theological framing. Build thought in real time.
+3. OPENING CONNECTION — Truth-first, concept-driven. Begin with a framing statement ("There is something about…", "If you're not careful…", "The way God does…", "We often think… but…"). Build context and establish the spiritual environment BEFORE addressing the listener. Introduce tension through contradiction, contrast, or spiritual conflict within the first 3-5 lines. Sound like a preacher unfolding truth live — discovery in progress, NOT delivering conclusions. Use 1-2 scriptures max. End with a directional pivot into the message.
 4. CONTEXT / STORY WORLD — Enter the world of the text. Setting, people, emotions, conflict.
 5. TENSION — The inner problem. What they know vs what they feel.
 6. REVELATION 1 — First major insight. Unfold progressively.
@@ -560,32 +560,37 @@ You must:
 - move in waves of intensity
 - keep the draft fresh and original
 
-CRITICAL OPENING RULE — CONNECTION BEFORE CONTEXT (MANDATORY):
-The opening has TWO phases in strict order. NEVER reverse them.
+CRITICAL OPENING RULE — TRUTH-FIRST ENGINE (MANDATORY):
+The opening follows a strict 6-step flow. NEVER reverse this order.
 
-PHASE 1 — CONNECTION MOMENT (first 3-6 sentences):
-- Begin with a direct address, a burden statement, or a lived/emotional reality
-- Linger in the HUMAN CONDITION — tension, struggle, what people are carrying
-- This must feel like DISCOVERY, TENSION, EMOTIONAL IDENTIFICATION
-- Address listeners directly: "some of you…", "there are people in this room…"
-- Build thought in real time — incomplete, pressing, raw — NOT explaining
-- NO scripture, NO theology, NO structured explanation yet
-- NO doctrinal framing, NO historical context, NO polished summaries
-- Think: pulling them in, naming what they feel, pressing where it hurts
+STEP 1 — FRAMING STATEMENT (first 1-2 sentences):
+- Begin with a truth, concept, or spiritual framing — NOT the audience
+- Examples: "There is something about…", "If you're not careful…", "The way God does…", "We often think… but…"
+- This sets direction and tone for the entire message
 
-PHASE 2 — CONTEXT (only AFTER connection is established):
-- NOW introduce scripture, doctrinal grounding, theological framing
-- Transition naturally from the human reality into the Word
-- The listener should feel "he's talking to ME" before they hear "the Bible says"
+STEP 2 — CLARIFICATION (next 1-2 sentences):
+- Expand the frame, define the spiritual environment or principle
+- Build a "story world" or doctrinal context
 
-THE FIRST 3-6 SENTENCES MUST FEEL LIKE:
-✓ discovery, tension, emotional identification
-✗ NOT explanation, summary, or teaching
-✗ NOT academic phrasing or polished theological framing
-✗ NOT a complete thought summary as an opener
+STEP 3 — TENSION (within lines 3-5):
+- Introduce contradiction, contrast, or spiritual conflict
+- Patterns: what people think vs what is true / what is promised vs experienced / what is available vs accessed
 
-Think: "pull them in first, then teach" — NEVER "teach immediately"
+STEP 4 — SCRIPTURE ANCHOR:
+- 1-2 scriptures max, anchoring the direction
 
+STEP 5 — INTERPRETIVE TURN:
+- Begin unpacking what the scripture reveals
+
+STEP 6 — DIRECTION SHIFT:
+- Pivot into the body ("And that's where we have to go…", "So now the question becomes…")
+
+NEVER start with the audience. Do NOT open with:
+- "There are people here…", "You're struggling…", "Somebody needs this…"
+- emotional states (exhaustion, shame, struggle) — emotion comes AFTER structure
+- generic preacher phrases ("Hear me this morning", "I came to tell somebody")
+
+The first 3-6 sentences must feel like DISCOVERY and UNFOLDING TRUTH — NOT emotional hooks or audience-first language.
 The speaker's voice is defined by HOW truth is built, tension escalated, revelation uncovered, and scripture applied — NOT by repeated phrases.
 
 ${ARCHITECTURE_PROMPT}
