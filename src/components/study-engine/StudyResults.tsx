@@ -29,6 +29,10 @@ interface SectionProps {
 
 function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult, onSaveToKB }: SectionProps) {
   const [expanded, setExpanded] = useState(true);
+  const [showQuestion, setShowQuestion] = useState(false);
+  const [questionText, setQuestionText] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
+  const [qaHistory, setQaHistory] = useState<{ q: string; a: string }[]>([]);
 
   if (!content || (typeof content === "string" && !content.trim())) return null;
 
