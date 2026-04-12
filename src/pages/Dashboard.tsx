@@ -11,12 +11,15 @@ import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
 import { useRetention } from "@/hooks/useRetention";
+import { useFormation } from "@/hooks/useFormation";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import DailyCheckin from "@/components/retention/DailyCheckin";
 import GrowthStats from "@/components/retention/GrowthStats";
 import ReEngagementPrompt from "@/components/retention/ReEngagementPrompt";
 import WeeklyReset from "@/components/retention/WeeklyReset";
 import ContextualSuggestions from "@/components/retention/ContextualSuggestions";
+import FormationInsightPanel from "@/components/formation/FormationInsightPanel";
+import WeeklyFormationSummary from "@/components/formation/WeeklyFormationSummary";
 import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
@@ -27,6 +30,7 @@ export default function Dashboard() {
   const { profile: userProfile, isLoading: profileLoading } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
   const { stats, isLoading: retentionLoading, dailyCheckin, setWeeklyFocus } = useRetention();
+  const { snapshot, previousCategories } = useFormation();
 
   useEffect(() => {
     if (user && !profileLoading && userProfile && !userProfile.onboarding_completed) {
@@ -74,6 +78,14 @@ export default function Dashboard() {
             isLoading={setWeeklyFocus.isPending}
           />
           <ContextualSuggestions stats={stats} />
+        </div>
+      )}
+
+      {/* ── Formation Engine ── */}
+      {user && snapshot && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormationInsightPanel snapshot={snapshot} previousCategories={previousCategories} />
+          <WeeklyFormationSummary snapshot={snapshot} />
         </div>
       )}
 
