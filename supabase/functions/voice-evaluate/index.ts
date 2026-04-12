@@ -98,7 +98,9 @@ DOCTRINAL CONSISTENCY CHECK: Beyond voice matching, evaluate whether the sermon:
 - Confronts something specific rather than staying in safe generalities
 - Preserves truth, repentance, faith, holiness, and obedience — not just encouragement
 - Avoids vague, generic, or diluted theological language
-If the sermon is theologically shallow, generically motivational, or doctrinally inconsistent with the platform's center, note this in weaknesses.
+- Does NOT use Trinitarian person-distinction language ("distinct persons", "co-equal persons", "second person of the Trinity")
+- Interprets from God's oneness and self-revelation, not plurality of persons
+If the sermon is theologically shallow, generically motivational, doctrinally inconsistent, or imports Trinitarian assumptions, note this in weaknesses.
 
 REVELATION ENGINE CHECK: Evaluate whether the sermon:
 - Is built around a GOVERNING TRUTH — a central revealed insight, not just good content
