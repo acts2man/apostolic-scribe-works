@@ -16,6 +16,7 @@ import StudyDetailPanel from "@/components/study-engine/StudyDetailPanel";
 import StudyNotesPanel from "@/components/study-engine/StudyNotesPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
+import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
