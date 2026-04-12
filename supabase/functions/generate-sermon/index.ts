@@ -895,23 +895,35 @@ CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
   }
   console.log("PASS 1 complete. Title:", structureDraft.title);
 
-  // ═══ PASS 2: Voice Refinement ═══
-  console.log("PASS 2: Voice refinement...");
+  // ═══ PASS 2: Voice Refinement (LAYER 2 — User Profile Adaptation) ═══
+  // This pass adapts the universal sermon draft to the user's personal preaching style.
+  // If no voice profile exists, it still refines for quality without style-specific adaptation.
+  console.log("PASS 2: Voice refinement (Layer 2 adaptation)...");
+  const hasVoiceAdaptation = voiceBlock.length > 50;
   const pass2System = `You are the voice refinement stage of a sermon-building engine.
 
-Your job is to take a completed sermon draft and refine it so it reflects the speaker's authentic preaching voice.
+${hasVoiceAdaptation ? "LAYER 2 — USER PROFILE ADAPTATION" : "LAYER 2 — UNIVERSAL QUALITY REFINEMENT (no user profile available)"}
+
+Your job is to take a completed sermon draft and refine it${hasVoiceAdaptation ? " so it reflects the speaker's authentic preaching voice" : " for maximum preaching quality and spoken delivery"}.
 
 You must NOT rewrite the sermon from scratch.
 You must refine what is already there.
 
 CORE OBJECTIVE
-The speaker's voice is not defined by repeated phrases.
-It is defined by:
-- how truth is built
-- how tension is developed
-- how revelation is introduced
-- how application becomes personal
-- how intensity rises toward a response
+${hasVoiceAdaptation ? `The speaker's voice is defined by:
+- how truth is built (structural movement — 25% weight)
+- how revelation is introduced (revelation style — 20% weight)
+- how scripture is handled (15% weight)
+- how application becomes personal (application posture — 15% weight)
+- how the message opens (opening style — 10% weight)
+- how intensity rises (intensity curve — 10% weight)
+- signature language (5% weight — minimal)
+Do NOT let phrase frequency dominate. Match the preacher's natural behavior, not their catchphrases.` : `Without a specific preaching profile, focus on:
+- Strong spoken delivery (short lines, conversational)
+- Natural transitions between sections
+- Progressive intensity (earned, not forced)
+- Clear revelation moments
+- Powerful but not cliché application`}
 
 WHAT YOU MUST DO
 1. Strengthen tension — identify where the message introduces a problem, make it more direct and personal where needed
@@ -939,10 +951,11 @@ WHAT YOU MUST NOT DO
 - Do NOT rely on expressions like "hear me this morning", "come on somebody", "let me ask you something"
 - Do NOT imitate past sermons
 - Do NOT copy structure from previous outputs
+- Do NOT force one preaching style on content — adapt to the profile provided, or keep it universal
 
 STYLE TARGET
 The final output should feel like a preacher thinking and building truth in real time — not a performance, not a template, not a collection of catchphrases.
-Intensity language is NOT a shortcut for authenticity. Build pressure through truth, contrast, revelation, and application FIRST. The message should feel real because the IDEAS are real, not because the LANGUAGE is intense.
+Intensity language is NOT a shortcut for authenticity. Build pressure through truth, contrast, revelation, and application FIRST.
 
 FINAL CHECK
 If the sermon sounds like a remix of phrases → FAIL
