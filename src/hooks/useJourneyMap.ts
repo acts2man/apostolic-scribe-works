@@ -80,12 +80,42 @@ export function useJourneyMap() {
   // Derive current focus from formation
   const currentFocus = deriveCurrentFocus(formation.snapshot?.categories as unknown as Record<string, number> ?? null);
 
+  // Detect emphasis themes from recent activity
+  const { data: emphasisThemes } = useQuery({
+    queryKey: ["journey-emphasis", user?.id],
+    enabled: !!user,
+    staleTime: 10 * 60 * 1000,
+    queryFn: async (): Promise<EmphasisTheme[]> => {
+      const uid = user!.id;
+      const since = new Date();
+      since.setDate(since.getDate() - 30);
+      const sinceStr = since.toISOString();
+
+      const [studies, sermons, notes, checkins, battles] = await Promise.all([
+        supabase.from("study_entries").select("title, tags, scripture_refs").eq("user_id", uid).gte("created_at", sinceStr).limit(50),
+        supabase.from("sermons").select("title, topic, scripture").eq("user_id", uid).gte("created_at", sinceStr).limit(30),
+        supabase.from("notes").select("title, scripture_ref").eq("user_id", uid).gte("created_at", sinceStr).limit(50),
+        supabase.from("victory_checkins").select("battle_category, emotion_tags, trigger_tags").eq("user_id", uid).gte("created_at", sinceStr).limit(30),
+        supabase.from("victory_battles").select("category").eq("user_id", uid).gte("created_at", sinceStr).limit(20),
+      ]);
+
+      return detectEmphasisThemes(
+        studies.data ?? [],
+        sermons.data ?? [],
+        notes.data ?? [],
+        checkins.data ?? [],
+        battles.data ?? [],
+      );
+    },
+  });
+
   return {
     formation,
     timeline: timeline ?? [],
     timelineLoading,
     activeChallenges: activeChallenges ?? [],
     currentFocus,
+    emphasisThemes: emphasisThemes ?? [],
   };
 }
 
