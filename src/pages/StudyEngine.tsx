@@ -62,12 +62,20 @@ export default function StudyEngine() {
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
   const [showFeatured, setShowFeatured] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
   const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
+
+  const contentRef = useRef<HTMLDivElement>(null);
+  const sessionId = useMemo(() => crypto.randomUUID(), []);
 
   const {
     isStudying, isDeepening, results, deepenResult, deepeningSection,
     runStudy, deepenSection, saveStudy, clearResults,
   } = useStudyEngine();
+
+  const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes(sessionId);
+  const { selection, clearSelection } = useTextSelection(contentRef);
 
   const handleStudy = async () => {
     if (!input.trim()) return;
@@ -89,6 +97,23 @@ export default function StudyEngine() {
     if (!results) return;
     navigator.clipboard.writeText(JSON.stringify(results, null, 2));
     toast.success("Study copied to clipboard");
+  };
+
+  const handleHighlight = (color: HighlightColor) => {
+    if (!selection) return;
+    addHighlight(selection.text, color, input || undefined, studyMode);
+    clearSelection();
+  };
+
+  const handleStartNote = (color: HighlightColor) => {
+    if (!selection) return;
+    setNoteInput({ show: true, text: selection.text, color });
+    clearSelection();
+  };
+
+  const handleSaveNote = (content: string, color: HighlightColor) => {
+    addHighlight(noteInput.text, color, input || undefined, studyMode, content);
+    setNoteInput({ show: false, text: "", color: "gold" });
   };
 
   const sidebarContent = (
