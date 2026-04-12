@@ -15,6 +15,12 @@ export interface ActiveChallenge {
   startedAt: string;
 }
 
+export interface EmphasisTheme {
+  title: string;
+  insight: string;
+  signals: string[];
+}
+
 export function useJourneyMap() {
   const { user } = useAuth();
   const formation = useFormation();
