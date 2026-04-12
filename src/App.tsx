@@ -12,6 +12,7 @@ import Onboarding from "./pages/Onboarding";
 import BibleReader from "./pages/BibleReader";
 import SermonBuilder from "./pages/SermonBuilder";
 import StudyTools from "./pages/StudyTools";
+import StudyEngine from "./pages/StudyEngine";
 import KnowledgeBase from "./pages/KnowledgeBase";
 import ApostolicLibrary from "./pages/ApostolicLibrary";
 import TopicsIdeas from "./pages/TopicsIdeas";
@@ -65,6 +66,7 @@ const App = () => (
               <Route path="/bible" element={<BibleReader />} />
               <Route path="/sermons" element={<SermonBuilder />} />
               <Route path="/study" element={<StudyTools />} />
+              <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
               <Route path="/library" element={<ApostolicLibrary />} />
               <Route path="/topics" element={<TopicsIdeas />} />
