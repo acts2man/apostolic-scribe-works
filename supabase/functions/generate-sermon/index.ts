@@ -1191,6 +1191,13 @@ Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MO
 
 YOUR JOB: Write how this message BEGINS. Not the climax. Not the altar call. The entry point.
 
+REVELATION ENGINE (OPENING-SPECIFIC):
+The opening must begin moving toward the GOVERNING TRUTH of the message — the deepest spiritual insight holding the sermon together.
+Do NOT fully reveal it, but the opening should create a gravitational pull toward that insight.
+Identify the DEEPEST TENSION this message will expose and begin building toward it — without resolving it.
+The opening should make the listener feel something is being uncovered, not that something is being explained.
+Ask silently: What is the governing truth this message is built around? What tension is being surfaced? How does the opening CREATE the conditions for revelation?
+
 OPENING STRUCTURE (follow this order):
 
 1. CONTEXT / WORLD
@@ -1241,11 +1248,13 @@ ${voiceData?.voiceBlock || ""}`;
         const previewUser = `Burden forming: ${burden.burden_statement}
 Tension discovered: ${burden.problem_to_address}
 Truth unfolding: ${burden.key_truth_to_reveal}
+Governing Truth: ${(burden as any).governing_truth || "Not yet identified — surface it through the opening"}
+Deepest Tension: ${(burden as any).deepest_tension || "Not yet identified — begin exposing it"}
 Direction: ${burden.suggested_direction}
 Topic: ${body.topic || body.prompt || ""}
 Scripture: ${body.scripture || "Not specified"}
 
-Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers.`;
+Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers. Begin moving toward the governing truth without fully revealing it.`;
 
         try {
           openingPreview = await callAI(LOVABLE_API_KEY, previewSystem, previewUser, MODEL_VOICE);
