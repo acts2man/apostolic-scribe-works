@@ -1,10 +1,15 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Mic, Layers, Target, Sparkles, PenTool, FileText, BarChart3, Headphones, Brain, Zap, Search, Languages, CrossIcon, Heart } from "lucide-react";
+import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Mic, Brain, Shield, Sparkles, Target, Heart, Zap, Layers, BarChart3, FileText, Search, Languages } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import imgPreaching from "@/assets/img-preaching.jpg";
+import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
+import imgMinisterBible from "@/assets/img-minister-bible.jpg";
+import imgMinisterStudying from "@/assets/img-minister-studying.jpg";
+import imgModernPreaching from "@/assets/img-modern-preaching.jpg";
+import imgMinisterPulpit from "@/assets/img-minister-pulpit.jpg";
 
 function useSection() {
   const ref = useRef(null);
@@ -12,387 +17,168 @@ function useSection() {
   return { ref, isInView };
 }
 
-function Heading({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-8" style={{ fontFamily: "'Playfair Display', serif" }}>{children}</h2>;
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold leading-tight tracking-tight mb-6">{children}</h2>;
 }
 
-function Fade({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
+function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
+  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; children: React.ReactNode;
+}) {
   const { ref, isInView } = useSection();
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay }} className={className}>
-      {children}
-    </motion.div>
-  );
-}
-
-function FeatureCard({ icon: Icon, label }: { icon: React.ElementType; label: string }) {
-  return (
-    <div className="flex items-start gap-4 bg-accent/5 border border-accent/15 rounded-lg p-5">
-      <Icon className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-      <span className="text-sm font-medium">{label}</span>
-    </div>
+    <section ref={ref} className={`py-24 md:py-32 ${bg === "gray" ? "bg-stone-50" : "bg-white"}`}>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
+            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
+            {children}
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}
+            className={reverse ? "lg:order-1" : ""}>
+            <div className="rounded-2xl overflow-hidden shadow-elevated">
+              <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function ForMinisters() {
   return (
-    <div className="min-h-screen bg-charcoal-black">
+    <div className="min-h-screen bg-white">
       <SiteNav />
 
       {/* Hero */}
       <section className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
         <div className="absolute inset-0">
           <img src={imgPreaching} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-charcoal-black/75" />
+          <div className="absolute inset-0 bg-charcoal-black/70" />
         </div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">Built for Ministers</p>
-            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5" style={{ fontFamily: "'Playfair Display', serif" }}>
-              Clarity in Preparation. <br className="hidden md:block" />
-              Strength in <span className="text-accent">Delivery</span>.
+            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5 tracking-tight">
+              Clarity in Preparation. <br className="hidden md:block" />Strength in <span className="text-accent">Delivery</span>.
             </h1>
-            <p className="text-lg text-warm-white/60 max-w-2xl mx-auto">
-              Depth in understanding.
-            </p>
+            <p className="text-lg text-warm-white/60 max-w-2xl mx-auto">Depth in understanding.</p>
           </motion.div>
         </div>
       </section>
 
-      {/* Ministry Requires More */}
-      <section className="py-20 md:py-24 bg-warm-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-charcoal-black">
-              <Heading>Ministry Requires More Than <span className="text-accent">Good Intentions</span></Heading>
-              <p className="text-base text-charcoal-black/80 mb-6 leading-relaxed">Every minister knows the reality.</p>
-              <div className="space-y-3 text-charcoal-black/70 text-base leading-relaxed mb-8">
-                <p>You can feel a burden… but not know how to structure it.</p>
-                <p>You can receive revelation… but struggle to communicate it clearly.</p>
-                <p>You can study… but still feel like there's more depth you're not reaching.</p>
-              </div>
-              <p className="text-base text-charcoal-black/80 mb-6">The challenge is not access to scripture. The challenge is:</p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-                {[
-                  { icon: Layers, label: "Organizing what you receive" },
-                  { icon: Target, label: "Building it with clarity" },
-                  { icon: Sparkles, label: "Delivering it with strength" },
-                ].map((item, i) => (
-                  <div key={i} className="bg-accent/5 border border-accent/20 rounded-lg p-6 text-center">
-                    <item.icon className="w-7 h-7 text-accent mx-auto mb-3" />
-                    <p className="text-sm font-bold text-charcoal-black/80">{item.label}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="text-accent font-bold text-lg">That's where Kingdom OS comes in.</p>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §1 Ministry Requires More — image right */}
+      <TwoCol image={imgSermonPrep} imageAlt="Sermon preparation">
+        <SectionTitle>Ministry Requires More Than <span className="text-accent">Good Intentions</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Every minister knows the reality. You can feel a burden but not know how to structure it. You can receive revelation
+          but struggle to communicate it clearly. You can study but still feel like there's more depth you're not reaching.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          The challenge is not access to scripture. The challenge is organizing what you receive, building it with clarity,
+          and delivering it with strength. That's where Kingdom OS comes in — providing the structure your preparation needs.
+        </p>
+        <p className="text-accent font-bold text-lg">Structure. Clarity. Strength.</p>
+      </TwoCol>
 
-      {/* Not a Sermon Generator */}
-      <section className="py-20 md:py-24 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-warm-white">
-              <Heading>This Is Not a <span className="text-accent">Sermon Generator</span></Heading>
-              <p className="text-base text-warm-white/70 mb-6">This system does not replace your calling.</p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-8">
-                <div className="bg-red-950/30 border border-red-500/20 rounded-lg p-8">
-                  <h3 className="text-lg font-bold text-red-400 mb-5">It does not:</h3>
-                  <ul className="space-y-3">
-                    {["Seek God for you", "Give you revelation", "Stand in the pulpit for you"].map((item, i) => (
-                      <li key={i} className="flex items-start gap-3 text-warm-white/80 text-base">
-                        <XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="bg-accent/5 border border-accent/20 rounded-lg p-8">
-                  <h3 className="text-lg font-bold text-accent mb-5">You still:</h3>
-                  <ul className="space-y-3">
-                    {["Pray", "Study", "Receive", "Preach"].map((item, i) => (
-                      <li key={i} className="flex items-start gap-3 text-warm-white/80 text-base">
-                        <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-              <p className="text-accent font-bold text-lg text-center">What this does is help you build with what you've received.</p>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §2 Not a Generator — image left */}
+      <TwoCol bg="gray" reverse image={imgMinisterBible} imageAlt="Minister with Bible">
+        <SectionTitle>This Is Not a <span className="text-accent">Sermon Generator</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          This system does not replace your calling. It does not seek God for you, give you revelation, or stand in the pulpit for you.
+          You still pray, study, receive, and preach. What this does is help you build with what you've received.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Think of it the way a concordance helps you find scripture — this platform helps you organize, structure, and refine what God has placed
+          in your heart so that when you stand before people, you're prepared, confident, and clear.
+        </p>
+        <p className="text-accent font-bold text-lg">It helps you build with what you've received.</p>
+      </TwoCol>
 
-      {/* Sermon Development Engine */}
-      <section className="py-20 md:py-24 bg-warm-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-charcoal-black">
-              <Heading>Sermon Development <span className="text-accent">Engine</span></Heading>
-              <p className="text-base text-charcoal-black/80 mb-8">Take what God gives you and build it with structure.</p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-                <div>
-                  <h3 className="text-lg font-bold mb-4 text-charcoal-black/90">Start from:</h3>
-                  <div className="grid grid-cols-2 gap-3 mb-8">
-                    {[
-                      { icon: Heart, label: "A burden" },
-                      { icon: BookOpen, label: "A scripture" },
-                      { icon: Brain, label: "A thought" },
-                      { icon: FileText, label: "A previous message" },
-                    ].map((item, i) => <FeatureCard key={i} icon={item.icon} label={item.label} />)}
-                  </div>
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold mb-4 text-charcoal-black/90">Develop:</h3>
-                  <div className="grid grid-cols-2 gap-3 mb-8">
-                    {[
-                      { icon: Layers, label: "Clear message flow" },
-                      { icon: BarChart3, label: "Structured progression" },
-                      { icon: Zap, label: "Strong transitions" },
-                      { icon: Target, label: "Intentional buildup" },
-                    ].map((item, i) => <FeatureCard key={i} icon={item.icon} label={item.label} />)}
-                  </div>
-                </div>
-              </div>
-              <p className="text-charcoal-black/70 text-base mb-2">From opening to altar call, everything becomes clearer.</p>
-              <p className="text-charcoal-black/70 text-base mb-2">Not artificial. Not templated.</p>
-              <p className="text-accent font-bold text-lg">Structured.</p>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §3 Sermon Dev — image right */}
+      <TwoCol image={imgMinisterStudying} imageAlt="Minister studying">
+        <SectionTitle>Sermon Development <span className="text-accent">Engine</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Take what God gives you and build it with structure. Whether you start from a burden, a scripture, a thought, or a previous message,
+          the Sermon Development Engine helps you develop clear message flow, structured progression, strong transitions, and intentional buildup.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          From opening to altar call, everything becomes clearer. Not artificial. Not templated. Structured — in a way that preserves
+          the authenticity of what God gave you while bringing clarity to how you deliver it.
+        </p>
+        <p className="text-accent font-bold text-lg">Structured, not generated.</p>
+      </TwoCol>
 
-      {/* Revelation-Driven */}
-      <section className="py-20 md:py-24 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-warm-white">
-              <Heading>Revelation-Driven <span className="text-accent">Message Building</span></Heading>
-              <div className="space-y-2 text-warm-white/70 text-base mb-8">
-                <p>Not just what the text says.</p>
-                <p>But what it <span className="text-warm-white font-semibold">means</span>.</p>
-                <p>And more importantly — what God is <span className="text-accent font-semibold">revealing</span> through it.</p>
-              </div>
-              <p className="text-base text-warm-white/70 mb-6">Kingdom OS helps you:</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-10">
-                {[
-                  "Identify the governing truth of a passage",
-                  "Uncover the tension inside the message",
-                  "Build around real spiritual insight",
-                  "Move beyond surface-level preaching",
-                ].map((item, i) => (
-                  <div key={i} className="flex items-start gap-3 bg-medium-grey border border-warm-white/10 rounded-lg p-5">
-                    <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                    <span className="text-warm-white/80 text-sm">{item}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="bg-medium-grey border border-accent/20 rounded-lg p-8 text-center">
-                <p className="text-warm-white/60 text-base mb-2">Because good messages inform.</p>
-                <p className="text-accent font-bold text-lg">But real messages transform.</p>
-              </div>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §4 Revelation-Driven — image left */}
+      <TwoCol bg="gray" reverse image={imgModernPreaching} imageAlt="Modern preaching">
+        <SectionTitle>Revelation-Driven <span className="text-accent">Message Building</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Not just what the text says. But what it means. And more importantly — what God is revealing through it.
+          Kingdom OS helps you identify the governing truth of a passage, uncover the tension inside the message,
+          build around real spiritual insight, and move beyond surface-level preaching.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Good messages inform. But real messages transform. This system helps you build the kind of messages
+          that don't just teach people something — they change them.
+        </p>
+        <p className="text-accent font-bold text-lg">Because real messages transform.</p>
+      </TwoCol>
 
-      {/* Voice Intelligence */}
-      <section className="py-20 md:py-24 bg-warm-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-charcoal-black">
-              <Heading>Voice Intelligence <span className="text-accent">System</span></Heading>
-              <p className="text-base text-charcoal-black/80 mb-4">Sound like you — not a system.</p>
-              <p className="text-base text-charcoal-black/70 mb-8">Upload your past sermons and teachings. The platform learns:</p>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                {[
-                  { icon: Mic, label: "Your cadence" },
-                  { icon: Zap, label: "Your flow" },
-                  { icon: Layers, label: "Your structure" },
-                  { icon: Target, label: "Your emphasis" },
-                ].map((item, i) => (
-                  <div key={i} className="bg-accent/5 border border-accent/15 rounded-lg p-5 text-center">
-                    <item.icon className="w-6 h-6 text-accent mx-auto mb-2" />
-                    <p className="text-sm font-medium text-charcoal-black/80">{item.label}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="text-base text-charcoal-black/70 mb-2">So when you build messages, they align with how you naturally think and preach.</p>
-              <p className="text-charcoal-black/70 text-base mb-2">This is not imitation.</p>
-              <p className="text-accent font-bold text-lg">It's refinement.</p>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §5 Voice — image right */}
+      <TwoCol image={imgMinisterPulpit} imageAlt="Minister at pulpit">
+        <SectionTitle>Voice Intelligence <span className="text-accent">System</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Sound like you — not a system. Upload your past sermons and teachings. The platform learns your cadence,
+          your flow, your structure, and your emphasis. So when you build messages, they align with how you naturally
+          think and preach.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          This is not imitation. It's refinement. Over time, the system understands your voice deeply enough to help you
+          maintain consistency while identifying areas where your delivery can grow even stronger.
+        </p>
+        <p className="text-accent font-bold text-lg">Refinement, not imitation.</p>
+      </TwoCol>
 
-      {/* Deep Study Engine */}
-      <section className="py-20 md:py-24 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-warm-white">
-              <Heading>Deep Study <span className="text-accent">Engine</span></Heading>
-              <p className="text-base text-warm-white/70 mb-8">Go beyond surface-level understanding. Study with:</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
-                {[
-                  { icon: Layers, label: "Context-driven breakdowns" },
-                  { icon: BarChart3, label: "Structured passage flow" },
-                  { icon: Search, label: "Word-level insight" },
-                  { icon: Languages, label: "Original language support" },
-                  { icon: Sparkles, label: "Revelation-focused interpretation" },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-start gap-3 bg-medium-grey border border-warm-white/10 rounded-lg p-5">
-                    <item.icon className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                    <span className="text-warm-white/80 text-sm">{item.label}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="bg-medium-grey border border-accent/20 rounded-lg p-8">
-                <div className="space-y-2 text-warm-white/60 text-base">
-                  <p>Not just: <span className="text-warm-white/80">"What does this say?"</span></p>
-                  <p>But: <span className="text-accent font-semibold">"What is God doing here?"</span></p>
-                  <p><span className="text-accent font-semibold">"What is He trying to produce?"</span></p>
-                  <p><span className="text-accent font-semibold">"What is the center of this text?"</span></p>
-                </div>
-              </div>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §6 Study Engine — image left */}
+      <TwoCol bg="gray" reverse image={imgSermonPrep} imageAlt="Deep study">
+        <SectionTitle>Deep Study <span className="text-accent">Engine</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Go beyond surface-level understanding. Study with context-driven breakdowns, structured passage flow,
+          word-level insight, original language support, and revelation-focused interpretation.
+        </p>
+        <p className="text-charcoal-black/80 font-medium mb-3">Not just: "What does this say?"</p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          But: "What is God doing here?" "What is He trying to produce?" "What is the center of this text?"
+          These are the questions that move preparation from adequate to anointed.
+        </p>
+        <p className="text-accent font-bold text-lg">Depth that changes how you preach.</p>
+      </TwoCol>
 
-      {/* Build From Your Own Revelation */}
-      <section className="py-20 md:py-24 bg-warm-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-charcoal-black">
-              <Heading>Build From Your Own <span className="text-accent">Revelation</span></Heading>
-              <p className="text-base text-charcoal-black/80 mb-6 leading-relaxed">
-                Your study doesn't stay separate from your preaching.
-              </p>
-              <p className="text-base text-charcoal-black/70 mb-6">Highlight. Take notes. Capture insight.</p>
-              <div className="bg-accent/5 border border-accent/20 rounded-lg p-8 mb-6">
-                <p className="text-accent font-bold text-lg mb-3">Then build a message directly from what you've discovered.</p>
-                <p className="text-charcoal-black/70 text-base">Not starting from scratch. Not pulling from templates.</p>
-                <p className="text-charcoal-black/80 font-semibold text-base mt-2">But building from your own understanding.</p>
-              </div>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §7 From Burden to Pulpit */}
+      <BurdenToPulpitSection />
 
-      {/* From Burden to Pulpit */}
-      <section className="py-20 md:py-24 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-warm-white">
-              <Heading>From Burden <span className="text-accent">to Pulpit</span></Heading>
-              <p className="text-base text-warm-white/70 mb-8">A simple, clear process:</p>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-5 mb-10">
-                {[
-                  { num: "01", label: "Start with what God gave you" },
-                  { num: "02", label: "Clarify direction and structure" },
-                  { num: "03", label: "Build and refine your message" },
-                  { num: "04", label: "Preach with confidence and clarity" },
-                ].map((step, i) => (
-                  <div key={i} className="bg-medium-grey border border-accent/20 rounded-lg p-6 text-center">
-                    <div className="w-10 h-10 luxury-gradient rounded-full flex items-center justify-center mx-auto mb-4">
-                      <span className="text-charcoal-black font-bold text-sm">{step.num}</span>
-                    </div>
-                    <p className="text-warm-white/80 text-sm">{step.label}</p>
-                  </div>
-                ))}
-              </div>
-              <p className="text-warm-white/60 text-base text-center mb-2">No confusion. No scattered thoughts.</p>
-              <p className="text-accent font-bold text-lg text-center">Just clarity.</p>
-            </div>
-          </Fade>
-        </div>
-      </section>
-
-      {/* More Than Messages + Real Goal */}
-      <section className="py-20 md:py-24 bg-warm-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-          <Fade>
-            <div className="text-charcoal-black">
-              <Heading>This Is About More Than <span className="text-accent">Messages</span></Heading>
-              <div className="space-y-2 text-charcoal-black/70 text-base mb-8">
-                <p>You don't just preach sermons. You shape lives. You carry responsibility.</p>
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-14">
-                <div className="bg-charcoal-black/5 rounded-lg p-8">
-                  <h3 className="text-lg font-bold text-charcoal-black/60 mb-4">This is not just about:</h3>
-                  <ul className="space-y-2 text-charcoal-black/60 text-base">
-                    <li>Writing better outlines</li>
-                    <li>Organizing thoughts</li>
-                  </ul>
-                </div>
-                <div className="bg-accent/5 border border-accent/20 rounded-lg p-8">
-                  <h3 className="text-lg font-bold text-accent mb-4">This is about:</h3>
-                  <ul className="space-y-2">
-                    {["Preaching with clarity", "Teaching with depth", "Communicating truth effectively"].map((item, i) => (
-                      <li key={i} className="flex items-center gap-2 text-charcoal-black/80 text-base">
-                        <CheckCircle className="w-4 h-4 text-accent" />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <Heading>The Real <span className="text-accent">Goal</span></Heading>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {[
-                  { before: "Not more messages.", after: "Better ones." },
-                  { before: "Not more content.", after: "Stronger impact." },
-                ].map((item, i) => (
-                  <div key={i} className="bg-charcoal-black/5 rounded-lg p-6">
-                    <p className="text-charcoal-black/50 text-base mb-1">{item.before}</p>
-                    <p className="text-accent font-bold text-lg">{item.after}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-8 bg-accent/5 border border-accent/20 rounded-lg p-8">
-                <p className="text-charcoal-black/70 text-base mb-2">Not just speaking. But communicating truth in a way that:</p>
-                <div className="flex flex-wrap gap-3 mt-4">
-                  {["Is clear", "Is structured", "Reaches people", "Produces response"].map((item, i) => (
-                    <span key={i} className="bg-accent/10 text-accent font-semibold text-sm px-4 py-2 rounded-full">{item}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Fade>
-        </div>
-      </section>
-
-      {/* If You're Serious */}
-      <section className="py-20 md:py-24 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl">
-          <Fade>
-            <div className="text-warm-white text-center">
-              <Heading>If You're Serious About <span className="text-accent">Ministry</span></Heading>
-              <p className="text-base text-warm-white/70 mb-4">This system was built for you.</p>
-              <p className="text-base text-warm-white/60 mb-8">Not to replace what you do. But to help you do it:</p>
-              <div className="space-y-3">
-                {["Clearer", "Stronger", "More effectively"].map((item, i) => (
-                  <p key={i} className="text-accent font-bold text-xl">{item}</p>
-                ))}
-              </div>
-            </div>
-          </Fade>
-        </div>
-      </section>
+      {/* §8 Real Goal — image right */}
+      <TwoCol image={imgPreaching} imageAlt="Preaching with confidence">
+        <SectionTitle>The Real <span className="text-accent">Goal</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Not more messages. Better ones. Not more content. Stronger impact. Not just speaking — but communicating truth in a way
+          that is clear, structured, reaches people, and produces response.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          If you're serious about ministry, this system was built for you. Not to replace what you do — but to help you do it
+          clearer, stronger, and more effectively than ever before.
+        </p>
+        <p className="text-accent font-bold text-lg">Clearer. Stronger. More effectively.</p>
+      </TwoCol>
 
       {/* CTA */}
-      <section className="py-24 bg-dark-grey">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="max-w-3xl mx-auto">
-            <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
+      <section className="py-24 md:py-32 bg-charcoal-black">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-3xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
+            <h2 className="text-3xl md:text-4xl font-bold text-warm-white tracking-tight mb-4">
               Start Building With <span className="text-accent">Clarity</span>
             </h2>
-            <p className="text-base text-warm-white/70 max-w-2xl mx-auto mb-12">Step into a better way to prepare, structure, and deliver.</p>
+            <p className="text-warm-white/60 max-w-2xl mx-auto mb-12">Step into a better way to prepare, structure, and deliver.</p>
             <Link to="/auth">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                 className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
@@ -405,5 +191,39 @@ export default function ForMinisters() {
 
       <SiteFooter />
     </div>
+  );
+}
+
+function BurdenToPulpitSection() {
+  const { ref, isInView } = useSection();
+  const steps = [
+    { num: "01", label: "Start with what God gave you", desc: "A burden, a scripture, a thought — whatever He placed on your heart." },
+    { num: "02", label: "Clarify direction and structure", desc: "Organize your approach, identify your audience, and set your intent." },
+    { num: "03", label: "Build and refine your message", desc: "Develop full flow, strengthen transitions, and refine every section." },
+    { num: "04", label: "Preach with confidence and clarity", desc: "Step into the pulpit prepared, organized, and ready to deliver." },
+  ];
+  return (
+    <section ref={ref} className="py-24 md:py-32 bg-white">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-16">
+          <SectionTitle>From Burden <span className="text-accent">to Pulpit</span></SectionTitle>
+          <p className="text-charcoal-black/60 max-w-2xl mx-auto">A simple, clear process:</p>
+        </motion.div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+          {steps.map((step, i) => (
+            <motion.div key={i} initial={{ opacity: 0, y: 40 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: i * 0.1 }}
+              className="relative bg-stone-50 border border-stone-200 rounded-2xl p-8 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300">
+              <div className="absolute -top-5 left-8 w-10 h-10 luxury-gradient rounded-full flex items-center justify-center">
+                <span className="text-charcoal-black font-bold text-sm">{step.num}</span>
+              </div>
+              <div className="pt-6">
+                <p className="text-charcoal-black font-bold text-sm mb-2">{step.label}</p>
+                <p className="text-charcoal-black/50 text-xs leading-relaxed">{step.desc}</p>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }

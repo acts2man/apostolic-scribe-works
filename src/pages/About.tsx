@@ -1,10 +1,16 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Layers, Target, Heart, Users, Crown, Sparkles } from "lucide-react";
+import { CheckCircle, X as XIcon, ArrowRight, BookOpen, Layers, Target, Heart, Sparkles, Crown, Users } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import aboutHeroChurch from "@/assets/about-hero-church.jpg";
+import imgMinisterDeskStudy from "@/assets/img-minister-desk-study.jpg";
+import imgGroupStudy from "@/assets/img-group-study.jpg";
+import imgModernChurchPreach from "@/assets/img-modern-church-preach.jpg";
+import imgPrayer from "@/assets/img-prayer.jpg";
+import imgBibleStudy from "@/assets/img-bible-study.jpg";
+import imgChurchInterior from "@/assets/img-church-interior.jpg";
 
 function useSection() {
   const ref = useRef(null);
@@ -12,34 +18,49 @@ function useSection() {
   return { ref, isInView };
 }
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-3xl md:text-4xl font-bold leading-tight mb-8" style={{ fontFamily: "'Playfair Display', serif" }}>{children}</h2>;
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold leading-tight tracking-tight mb-6">{children}</h2>;
 }
 
-function Fade({ children, delay = 0, className = "" }: { children: React.ReactNode; delay?: number; className?: string }) {
+function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
+  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; children: React.ReactNode;
+}) {
   const { ref, isInView } = useSection();
   return (
-    <motion.div ref={ref} initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay }} className={className}>
-      {children}
-    </motion.div>
+    <section ref={ref} className={`py-24 md:py-32 ${bg === "gray" ? "bg-stone-50" : "bg-white"}`}>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
+            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
+            {children}
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}
+            className={reverse ? "lg:order-1" : ""}>
+            <div className="rounded-2xl overflow-hidden shadow-elevated">
+              <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
+            </div>
+          </motion.div>
+        </div>
+      </div>
+    </section>
   );
 }
 
 export default function About() {
   return (
-    <div className="min-h-screen bg-charcoal-black">
+    <div className="min-h-screen bg-white">
       <SiteNav />
 
       {/* Hero */}
       <section className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
         <div className="absolute inset-0">
           <img src={aboutHeroChurch} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-charcoal-black/75" />
+          <div className="absolute inset-0 bg-charcoal-black/70" />
         </div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">About Kingdom OS</p>
-            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5" style={{ fontFamily: "'Playfair Display', serif" }}>
+            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5 tracking-tight">
               A System Built to <span className="text-accent">Assist</span>
             </h1>
             <p className="text-lg text-warm-white/60 max-w-2xl mx-auto">
@@ -49,38 +70,116 @@ export default function About() {
         </div>
       </section>
 
-      {/* Why Kingdom OS Exists */}
-      <WhyExistsSection />
+      {/* §1 Why Exists — image right */}
+      <TwoCol image={imgMinisterDeskStudy} imageAlt="Minister studying at desk">
+        <SectionTitle>Why <span className="text-accent">Kingdom OS</span> Exists</SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          There has always been a need in ministry and in the life of every believer — clarity in study, structure in preparation,
+          and consistency in spiritual growth. For generations, people relied on concordances, lexicons, commentaries, and handwritten notes.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Then came digital tools — Bible apps, search engines, and online resources. Each step made study more accessible.
+          But accessibility never guaranteed depth. And speed never guaranteed understanding.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Kingdom OS was built to solve that problem — to bridge the gap between access and true comprehension,
+          between information and transformation.
+        </p>
+        <p className="text-accent font-bold text-lg">Depth. Structure. Consistency.</p>
+      </TwoCol>
 
-      {/* What This Is — And What It Is Not */}
+      {/* §2 What This Is — image left */}
       <WhatThisIsSection />
 
-      {/* What This Platform Actually Does */}
-      <WhatItDoesSection />
+      {/* §3 What It Does — image right */}
+      <TwoCol image={imgGroupStudy} imageAlt="Group studying Bible together">
+        <SectionTitle>What This Platform <span className="text-accent">Actually Does</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Kingdom OS exists to assist you in the work you're already doing. It doesn't create the message —
+          it helps you build it. It doesn't replace your study — it deepens it.
+        </p>
+        <div className="space-y-3 mb-6">
+          {[
+            { icon: Layers, label: "Organizing what God gives you" },
+            { icon: Target, label: "Structuring what you are building" },
+            { icon: BookOpen, label: "Accessing deeper understanding of scripture" },
+            { icon: Sparkles, label: "Refining how you communicate truth" },
+            { icon: Heart, label: "Applying truth to your life consistently" },
+          ].map((c, i) => (
+            <div key={i} className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
+              <c.icon className="w-4 h-4 text-accent flex-shrink-0" />
+              <span className="text-charcoal-black/80 text-sm font-medium">{c.label}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-accent font-bold text-lg">It helps you build it.</p>
+      </TwoCol>
 
-      {/* The Real Problem This Solves */}
-      <RealProblemSection />
+      {/* §4 Real Problem — image left */}
+      <TwoCol bg="gray" reverse image={imgPrayer} imageAlt="Prayer and reflection">
+        <SectionTitle>The Real Problem <span className="text-accent">This Solves</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Most people don't struggle because they lack access to scripture. They struggle because they don't know
+          how to structure what they receive, how to go deeper in their study, how to apply truth consistently,
+          or how to see the patterns in their own spiritual life.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          So revelation gets lost, messages stay unrefined, growth becomes inconsistent, and cycles repeat.
+          Kingdom OS was built to bring structure, clarity, and intentionality to all of that.
+        </p>
+        <p className="text-accent font-bold text-lg">Structure where there was chaos. Clarity where there was confusion.</p>
+      </TwoCol>
 
-      {/* The Core + Foundation */}
-      <CoreFoundationSection />
+      {/* §5 Core + Foundation — image right */}
+      <TwoCol image={imgBibleStudy} imageAlt="Bible with study materials">
+        <SectionTitle>The Core of <span className="text-accent">the Platform</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Everything inside Kingdom OS is built around one central idea: truth is meant to be lived, not just understood.
+          That means study must lead to clarity, clarity must lead to structure, structure must lead to application,
+          and application must lead to transformation.
+        </p>
+        <p className="text-charcoal-black/80 font-medium mb-4">Our non-negotiable principles:</p>
+        <div className="space-y-3 mb-6">
+          {["Scripture is the authority", "Truth must remain clear", "Jesus Christ is central", "Revelation must lead to transformation"].map((item, i) => (
+            <div key={i} className="flex items-center gap-3">
+              <CheckCircle className="w-5 h-5 text-accent flex-shrink-0" />
+              <span className="text-charcoal-black/80 font-medium">{item}</span>
+            </div>
+          ))}
+        </div>
+        <p className="text-charcoal-black/60 mb-1">We do not aim to produce content.</p>
+        <p className="text-accent font-bold text-lg">We aim to help people grow.</p>
+      </TwoCol>
 
-      {/* Ministry and Technology */}
-      <MinistryTechSection />
+      {/* §6 Ministry & Tech — image left */}
+      <TwoCol bg="gray" reverse image={imgChurchInterior} imageAlt="Modern church interior">
+        <SectionTitle>Ministry and <span className="text-accent">Technology</span></SectionTitle>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          There will always be questions when new tools are introduced into ministry. But the reality is simple:
+          technology has always assisted ministry. From printed Bibles to study tools to digital platforms —
+          each advancement made preparation easier and study more accessible.
+        </p>
+        <p className="text-charcoal-black/70 leading-relaxed mb-4">
+          Kingdom OS is no different. The difference is that this system does not just give you information —
+          it helps you work with it. It organizes, structures, and refines what you already have.
+        </p>
+        <p className="text-accent font-bold text-lg">The next step in how ministry prepares.</p>
+      </TwoCol>
 
-      {/* The Real Goal + Who This Is For */}
-      <GoalAndAudienceSection />
+      {/* §7 Who + Goal */}
+      <GoalSection />
 
-      {/* Final Word */}
+      {/* §8 Final Word */}
       <FinalWordSection />
 
       {/* CTA */}
-      <section className="py-24 bg-dark-grey">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }} className="max-w-3xl mx-auto">
-            <h2 className="text-3xl md:text-4xl font-bold text-warm-white mb-4" style={{ fontFamily: "'Playfair Display', serif" }}>
+      <section className="py-24 md:py-32 bg-charcoal-black">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-3xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
+            <h2 className="text-3xl md:text-4xl font-bold text-warm-white tracking-tight mb-4">
               Start Your <span className="text-accent">Journey</span>
             </h2>
-            <p className="text-base text-warm-white/70 max-w-2xl mx-auto mb-12">Step into a better way to study, build, and grow.</p>
+            <p className="text-warm-white/60 max-w-2xl mx-auto mb-12">Step into a better way to study, build, and grow.</p>
             <Link to="/auth">
               <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
                 className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
@@ -96,347 +195,120 @@ export default function About() {
   );
 }
 
-/* ═══ WHY EXISTS ═══ */
-function WhyExistsSection() {
-  return (
-    <section className="py-20 md:py-24 bg-warm-white">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-charcoal-black">
-            <SectionHeading>Why <span className="text-accent">Kingdom OS</span> Exists</SectionHeading>
-            <p className="text-base text-charcoal-black/80 mb-6 leading-relaxed">
-              There has always been a need in ministry and in the life of every believer:
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-              {["Clarity in study", "Structure in preparation", "Consistency in spiritual growth"].map((item, i) => (
-                <div key={i} className="bg-accent/5 border border-accent/20 rounded-lg p-6 text-center">
-                  <p className="text-accent font-bold text-lg">{item}</p>
-                </div>
-              ))}
-            </div>
-
-            <p className="text-base text-charcoal-black/80 mb-4 leading-relaxed">For generations, people relied on concordances, lexicons, commentaries, and handwritten notes.</p>
-            <p className="text-base text-charcoal-black/80 mb-4 leading-relaxed">Then came digital tools — Bible apps, search engines, and online resources.</p>
-            <p className="text-base text-charcoal-black/80 mb-4 leading-relaxed">Each step made study more accessible.</p>
-
-            <div className="bg-charcoal-black/5 rounded-lg p-8 mt-8 space-y-3">
-              <p className="text-charcoal-black/70 text-base leading-relaxed">But accessibility never guaranteed <span className="font-bold text-charcoal-black">depth</span>.</p>
-              <p className="text-charcoal-black/70 text-base leading-relaxed">And speed never guaranteed <span className="font-bold text-charcoal-black">understanding</span>.</p>
-              <p className="text-accent font-bold text-lg mt-4">Kingdom OS was built to solve that problem.</p>
-            </div>
-          </div>
-        </Fade>
-      </div>
-    </section>
-  );
-}
-
-/* ═══ WHAT THIS IS ═══ */
 function WhatThisIsSection() {
-  const notItems = [
-    "A replacement for prayer",
-    "A replacement for study",
-    "A replacement for revelation",
-    "A replacement for preaching",
-  ];
-  const doesNotItems = [
-    "Seek God for you",
-    "Walk with God for you",
-    "Give you a relationship with God",
-  ];
-
+  const { ref, isInView } = useSection();
   return (
-    <section className="py-20 md:py-24 bg-charcoal-black">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-warm-white">
-            <SectionHeading>What This Is — <span className="text-accent">And What It Is Not</span></SectionHeading>
-            <p className="text-base text-warm-white/70 mb-8 leading-relaxed">Let's be clear.</p>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-10">
-              <div className="bg-red-950/30 border border-red-500/20 rounded-lg p-8">
-                <h3 className="text-xl font-bold text-red-400 mb-6">This platform is not:</h3>
-                <ul className="space-y-3">
-                  {notItems.map((item, i) => (
-                    <li key={i} className="flex items-start gap-3 text-base text-warm-white/80">
-                      <XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="bg-red-950/30 border border-red-500/20 rounded-lg p-8">
-                <h3 className="text-xl font-bold text-red-400 mb-6">It does not:</h3>
-                <ul className="space-y-3">
-                  {doesNotItems.map((item, i) => (
-                    <li key={i} className="flex items-start gap-3 text-base text-warm-white/80">
-                      <XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            <p className="text-warm-white/60 text-base text-center">
-              That responsibility remains where it has always been: <span className="text-accent font-bold">With you.</span>
+    <section ref={ref} className="py-24 md:py-32 bg-stone-50">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+          <div className="text-center mb-14">
+            <SectionTitle>What This Is — <span className="text-accent">And What It Is Not</span></SectionTitle>
+            <p className="text-charcoal-black/60 max-w-2xl mx-auto leading-relaxed">
+              We understand the hesitation. When people hear the word "technology" and "ministry" in the same sentence,
+              questions come up — and they should. So let us be clear.
             </p>
           </div>
-        </Fade>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+            <div className="bg-white border border-red-200 rounded-2xl p-8 shadow-card">
+              <h3 className="text-xl font-bold text-red-600 mb-6">This platform is not:</h3>
+              <ul className="space-y-3 mb-6">
+                {["A replacement for prayer", "A replacement for study", "A replacement for revelation", "A replacement for preaching"].map((item, i) => (
+                  <li key={i} className="flex items-start gap-3 text-charcoal-black/70">
+                    <XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-charcoal-black/50 text-sm leading-relaxed">
+                It does not seek God for you, walk with God for you, or give you a relationship with God.
+                That responsibility remains where it has always been — with you.
+              </p>
+            </div>
+            <div className="bg-white border border-accent/30 rounded-2xl p-8 shadow-card">
+              <h3 className="text-xl font-bold text-accent mb-6">This IS:</h3>
+              <ul className="space-y-3 mb-6">
+                {["A study tool that helps you dig deeper", "A preparation system that organizes your thoughts", "A way to structure and refine what God gives you", "A resource for consistent growth and application"].map((item, i) => (
+                  <li key={i} className="flex items-start gap-3 text-charcoal-black/70">
+                    <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-charcoal-black/50 text-sm leading-relaxed">
+                Just like a concordance helps you find scripture and a commentary gives context —
+                this platform helps you organize, prepare, and deliver with greater clarity.
+              </p>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
 }
 
-/* ═══ WHAT IT DOES ═══ */
-function WhatItDoesSection() {
-  const capabilities = [
-    { icon: Layers, label: "Organizing what God gives you" },
-    { icon: Target, label: "Structuring what you are building" },
-    { icon: BookOpen, label: "Accessing deeper understanding of scripture" },
-    { icon: Sparkles, label: "Refining how you communicate truth" },
-    { icon: Heart, label: "Applying truth to your life consistently" },
-  ];
-
+function GoalSection() {
+  const { ref, isInView } = useSection();
   return (
-    <section className="py-20 md:py-24 bg-warm-white">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-charcoal-black">
-            <SectionHeading>What This Platform <span className="text-accent">Actually Does</span></SectionHeading>
-            <p className="text-base text-charcoal-black/80 mb-8 leading-relaxed">Kingdom OS exists to assist you in:</p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
-              {capabilities.map((item, i) => (
-                <div key={i} className="flex items-start gap-4 bg-accent/5 border border-accent/15 rounded-lg p-5">
-                  <item.icon className="w-6 h-6 text-accent flex-shrink-0 mt-0.5" />
-                  <span className="text-base font-medium text-charcoal-black/90">{item.label}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="bg-charcoal-black/5 rounded-lg p-8">
-              <p className="text-charcoal-black/70 text-base leading-relaxed mb-2">It does not create the message.</p>
-              <p className="text-accent font-bold text-lg">It helps you build it.</p>
-            </div>
-          </div>
-        </Fade>
-      </div>
-    </section>
-  );
-}
-
-/* ═══ THE REAL PROBLEM ═══ */
-function RealProblemSection() {
-  const struggles = [
-    "They don't know how to structure what they receive",
-    "They don't know how to go deeper in their study",
-    "They don't know how to apply truth consistently",
-    "They don't see the patterns in their own spiritual life",
-  ];
-  const consequences = [
-    "Revelation gets lost",
-    "Messages stay unrefined",
-    "Growth becomes inconsistent",
-    "Cycles repeat",
-  ];
-
-  return (
-    <section className="py-20 md:py-24 bg-charcoal-black">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-warm-white">
-            <SectionHeading>The Real Problem <span className="text-accent">This Solves</span></SectionHeading>
-            <p className="text-base text-warm-white/70 mb-8 leading-relaxed">
-              Most people don't struggle because they lack access to scripture. They struggle because:
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-10">
-              {struggles.map((item, i) => (
-                <div key={i} className="flex items-start gap-3 bg-medium-grey border border-warm-white/10 rounded-lg p-5">
-                  <XIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                  <span className="text-warm-white/80 text-base">{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <p className="text-warm-white/60 text-base mb-6">So what happens?</p>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-              {consequences.map((item, i) => (
-                <div key={i} className="bg-red-950/20 border border-red-500/15 rounded-lg p-4 text-center">
-                  <p className="text-red-400/80 text-sm font-medium">{item}</p>
-                </div>
-              ))}
-            </div>
-
-            <p className="text-accent font-bold text-lg text-center">Kingdom OS was built to bring structure to all of that.</p>
-          </div>
-        </Fade>
-      </div>
-    </section>
-  );
-}
-
-/* ═══ CORE + FOUNDATION ═══ */
-function CoreFoundationSection() {
-  const flow = ["Study must lead to clarity", "Clarity must lead to structure", "Structure must lead to application", "Application must lead to transformation"];
-  const principles = [
-    "Scripture is the authority",
-    "Truth must remain clear",
-    "Jesus Christ is central",
-    "Revelation must lead to transformation",
-  ];
-
-  return (
-    <section className="py-20 md:py-24 bg-warm-white">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-charcoal-black">
-            <SectionHeading>The Core of <span className="text-accent">the Platform</span></SectionHeading>
-            <p className="text-base text-charcoal-black/80 mb-4 leading-relaxed">
-              Everything inside Kingdom OS is built around one central idea:
-            </p>
-            <p className="text-accent font-bold text-xl mb-8">Truth is meant to be lived, not just understood.</p>
-
-            <div className="flex flex-col md:flex-row gap-4 mb-14">
-              {flow.map((item, i) => (
-                <div key={i} className="flex-1 flex items-center gap-3">
-                  <div className="bg-accent/10 border border-accent/20 rounded-lg p-4 flex-1 text-center">
-                    <p className="text-sm font-medium text-charcoal-black/80">{item}</p>
+    <section ref={ref} className="py-24 md:py-32 bg-white">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
+            <div>
+              <SectionTitle>The Real <span className="text-accent">Goal</span></SectionTitle>
+              <p className="text-charcoal-black/70 leading-relaxed mb-6">
+                This platform is not about more sermons, more notes, or more content. The goal is stronger ministers,
+                grounded believers, clearer understanding, and consistent spiritual growth — lives that reflect the nature of God.
+              </p>
+              <div className="space-y-3">
+                {["Stronger ministers", "Grounded believers", "Clearer understanding", "Consistent spiritual growth"].map((item, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <CheckCircle className="w-5 h-5 text-accent flex-shrink-0" />
+                    <span className="text-charcoal-black/80 font-medium">{item}</span>
                   </div>
-                  {i < flow.length - 1 && <ArrowRight className="w-5 h-5 text-accent flex-shrink-0 hidden md:block" />}
-                </div>
-              ))}
-            </div>
-
-            <h3 className="text-2xl font-bold mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>Our <span className="text-accent">Foundation</span></h3>
-            <p className="text-base text-charcoal-black/80 mb-6">This platform is built on a few non-negotiable principles:</p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-              {principles.map((item, i) => (
-                <div key={i} className="flex items-start gap-3 bg-accent/5 border border-accent/15 rounded-lg p-5">
-                  <CheckCircle className="w-5 h-5 text-accent flex-shrink-0 mt-0.5" />
-                  <span className="text-base font-medium text-charcoal-black/90">{item}</span>
-                </div>
-              ))}
-            </div>
-
-            <div className="bg-charcoal-black/5 rounded-lg p-8">
-              <p className="text-charcoal-black/70 text-base mb-2">We do not aim to produce content.</p>
-              <p className="text-accent font-bold text-lg">We aim to help people grow.</p>
-            </div>
-          </div>
-        </Fade>
-      </div>
-    </section>
-  );
-}
-
-/* ═══ MINISTRY + TECH ═══ */
-function MinistryTechSection() {
-  return (
-    <section className="py-20 md:py-24 bg-charcoal-black">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-warm-white text-center max-w-3xl mx-auto">
-            <SectionHeading>Ministry and <span className="text-accent">Technology</span></SectionHeading>
-            <p className="text-base text-warm-white/70 mb-6 leading-relaxed">
-              There will always be questions when new tools are introduced.
-              But the reality is simple:
-            </p>
-            <p className="text-accent font-bold text-xl mb-8">Technology has always assisted ministry.</p>
-            <p className="text-base text-warm-white/60 mb-6 leading-relaxed">
-              From printed Bibles to study tools to digital platforms — each advancement made preparation easier.
-            </p>
-            <p className="text-base text-warm-white/60 mb-4 leading-relaxed">Kingdom OS is no different.</p>
-            <div className="bg-medium-grey border border-accent/20 rounded-lg p-8 mt-8">
-              <p className="text-warm-white/70 text-base mb-2">This system does not just give information.</p>
-              <p className="text-accent font-bold text-lg">It helps you work with it.</p>
-            </div>
-          </div>
-        </Fade>
-      </div>
-    </section>
-  );
-}
-
-/* ═══ GOAL + AUDIENCE ═══ */
-function GoalAndAudienceSection() {
-  return (
-    <section className="py-20 md:py-24 bg-warm-white">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl">
-        <Fade>
-          <div className="text-charcoal-black">
-            <SectionHeading>The Real <span className="text-accent">Goal</span></SectionHeading>
-
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-14">
-              <div className="bg-red-50 border border-red-200 rounded-lg p-8">
-                <h3 className="text-lg font-bold text-red-600 mb-4">This platform is not about:</h3>
-                <ul className="space-y-2 text-charcoal-black/70">
-                  <li>More sermons</li>
-                  <li>More notes</li>
-                  <li>More content</li>
-                </ul>
-              </div>
-              <div className="bg-accent/5 border border-accent/20 rounded-lg p-8">
-                <h3 className="text-lg font-bold text-accent mb-4">The goal is:</h3>
-                <ul className="space-y-2">
-                  {["Stronger ministers", "Grounded believers", "Clearer understanding", "Consistent spiritual growth"].map((item, i) => (
-                    <li key={i} className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-accent" />
-                      <span className="text-charcoal-black/80 font-medium">{item}</span>
-                    </li>
-                  ))}
-                </ul>
+                ))}
               </div>
             </div>
-
-            <p className="text-accent font-bold text-lg text-center mb-14">Lives that reflect the nature of God.</p>
-
-            <h3 className="text-2xl font-bold mb-6" style={{ fontFamily: "'Playfair Display', serif" }}>Who This Is <span className="text-accent">For</span></h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {[
-                { icon: Crown, label: "Ministers who want clarity and structure in their preparation" },
-                { icon: Heart, label: "Believers who want to grow deeper in their walk with God" },
-                { icon: Users, label: "Anyone who desires to move beyond surface-level understanding" },
-              ].map((item, i) => (
-                <div key={i} className="bg-accent/5 border border-accent/15 rounded-lg p-6 text-center">
-                  <item.icon className="w-8 h-8 text-accent mx-auto mb-3" />
-                  <p className="text-sm text-charcoal-black/80 font-medium">{item.label}</p>
-                </div>
-              ))}
+            <div>
+              <h3 className="text-2xl font-bold tracking-tight mb-6">Who This Is <span className="text-accent">For</span></h3>
+              <div className="space-y-5">
+                {[
+                  { icon: Crown, label: "Ministers who want clarity and structure in their preparation" },
+                  { icon: Heart, label: "Believers who want to grow deeper in their walk with God" },
+                  { icon: Users, label: "Anyone who desires to move beyond surface-level understanding" },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-start gap-4 bg-stone-50 border border-stone-200 rounded-xl p-5">
+                    <item.icon className="w-6 h-6 text-accent flex-shrink-0 mt-0.5" />
+                    <span className="text-charcoal-black/70 text-sm leading-relaxed">{item.label}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-        </Fade>
+        </motion.div>
       </div>
     </section>
   );
 }
 
-/* ═══ FINAL WORD ═══ */
 function FinalWordSection() {
+  const { ref, isInView } = useSection();
   return (
-    <section className="py-20 md:py-24 bg-charcoal-black">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl">
-        <Fade>
-          <div className="text-warm-white text-center">
-            <SectionHeading>Final <span className="text-accent">Word</span></SectionHeading>
-            <p className="text-base text-warm-white/70 mb-4">Kingdom OS is a tool. Nothing more. Nothing less.</p>
-            <div className="space-y-2 text-warm-white/50 text-base mb-8">
-              <p>It will not replace your relationship with God.</p>
-              <p>It will not replace the leading of His Spirit.</p>
-              <p>It will not replace the work that must happen in your life.</p>
-            </div>
-            <p className="text-warm-white/70 text-base mb-6">But if used correctly —</p>
-            <div className="space-y-3">
-              {["See clearer", "Build stronger", "Grow deeper"].map((item, i) => (
-                <p key={i} className="text-accent font-bold text-xl">{item}</p>
-              ))}
-            </div>
-            <p className="text-warm-white/60 text-base mt-8">And walk with greater consistency in truth.</p>
+    <section ref={ref} className="py-24 md:py-32 bg-stone-50">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl text-center">
+        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+          <SectionTitle>Final <span className="text-accent">Word</span></SectionTitle>
+          <p className="text-charcoal-black/70 leading-relaxed mb-4">
+            Kingdom OS is a tool. Nothing more. Nothing less. It will not replace your relationship with God.
+            It will not replace the leading of His Spirit. It will not replace the work that must happen in your life.
+          </p>
+          <p className="text-charcoal-black/60 mb-6">But if used correctly —</p>
+          <div className="space-y-2 mb-6">
+            {["See clearer", "Build stronger", "Grow deeper"].map((item, i) => (
+              <p key={i} className="text-accent font-bold text-xl">{item}</p>
+            ))}
           </div>
-        </Fade>
+          <p className="text-charcoal-black/60">And walk with greater consistency in truth.</p>
+        </motion.div>
       </div>
     </section>
   );
