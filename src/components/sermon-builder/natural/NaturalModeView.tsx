@@ -211,7 +211,7 @@ export default function NaturalModeView({
                 onClick={() => onPreviewOpening(getData())}
                 disabled={isPreviewLoading || isLoading}
                 variant="outline"
-                className="gap-2 border-warm-white/[0.1] text-warm-white/60 hover:text-warm-white/80 hover:border-warm-white/[0.2] hover:bg-warm-white/[0.04] px-6 h-12 rounded-xl text-sm font-medium"
+                className="gap-2 border-warm-white/[0.2] text-warm-white/80 bg-warm-white/[0.04] hover:text-warm-white hover:border-warm-white/[0.3] hover:bg-warm-white/[0.08] px-6 h-12 rounded-xl text-sm font-medium"
               >
                 {isPreviewLoading ? (
                   <div className="h-4 w-4 border-2 border-warm-white/30 border-t-warm-white/70 rounded-full animate-spin" />
