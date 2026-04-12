@@ -373,6 +373,5 @@ export default function SermonBuilder() {
             </div>
       )}
     </div>
-    </div>
   );
 }
