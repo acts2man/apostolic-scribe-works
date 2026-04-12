@@ -38,6 +38,16 @@ const MODE_LABELS: Record<StudyMode, string> = {
   character: "Character Study",
 };
 
+const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
+  verse: "Take a single verse and uncover its meaning, key words, immediate context, and doctrinal significance. Best for focused meditation on one scripture.",
+  word: "Trace a biblical word back to its original language and explore how it's used across scripture. Great for understanding the depth behind familiar terms.",
+  passage: "Walk through a passage verse by verse, examining flow, themes, and how each part connects. Ideal for preparing teachings or understanding larger sections.",
+  context: "Understand why a passage was written — the audience, the book's purpose, the argument being made. Essential for avoiding misinterpretation.",
+  chain: "Break down a biblical list or progression step by step, showing how each element builds on the last. Perfect for passages like 2 Peter 1:5–7 or the fruit of the Spirit.",
+  theme: "Trace a theme across the whole of scripture — how it develops from Genesis to Revelation. Use this for topical study or sermon preparation.",
+  character: "Study a biblical person's life, calling, failures, growth, and legacy. Powerful for devotional study and preaching illustrations.",
+};
+
 const PLACEHOLDERS: Record<StudyMode, string> = {
   verse: "Enter a verse reference… e.g. John 3:16, Acts 2:38",
   word: 'Enter a word and optional verse… e.g. "grace" or "faith in Hebrews 11:1"',
@@ -182,10 +192,7 @@ export default function StudyEngine() {
                   Study Engine
                 </h1>
                 <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
-                  Go deeper into scripture with guided word studies, verse studies, passage flow, context, and thematic analysis.
-                </p>
-                <p className="text-xs text-muted-foreground/50 mt-1.5">
-                  Choose a study mode and begin with a verse, passage, word, topic, or biblical character.
+                  {MODE_DESCRIPTIONS[studyMode]}
                 </p>
               </div>
             )}
