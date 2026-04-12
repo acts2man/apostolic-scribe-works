@@ -57,6 +57,74 @@ export default function NaturalModeView({
   const [showOptional, setShowOptional] = useState(false);
   const [placeholderIdx] = useState(() => Math.floor(Math.random() * placeholderExamples.length));
 
+  // Voice recording state
+  const [recordingStatus, setRecordingStatus] = useState<"idle" | "recording" | "processing">("idle");
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+  }, []);
+
+  const startRecording = useCallback(async () => {
+    setRecordingDuration(0);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const preferredMime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(
+        (m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)
+      );
+      const recorder = new MediaRecorder(stream, preferredMime ? { mimeType: preferredMime } : undefined);
+      mediaRecorderRef.current = recorder;
+      chunksRef.current = [];
+
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+        setRecordingStatus("processing");
+
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+
+          const { data, error } = await supabase.functions.invoke("transcribe-audio", {
+            body: { audioBase64: base64, mimeType },
+          });
+
+          if (error) throw error;
+          if (data?.transcript) {
+            setMainInput((prev) => prev ? prev + "\n\n" + data.transcript : data.transcript);
+          }
+        } catch (err) {
+          console.error("[VoiceCapture] Transcription failed:", err);
+        }
+        setRecordingStatus("idle");
+      };
+
+      recorder.start(1000);
+      setRecordingStatus("recording");
+      timerRef.current = setInterval(() => setRecordingDuration((p) => p + 1), 1000);
+    } catch (err: any) {
+      console.error("[VoiceCapture] Mic error:", err);
+      setRecordingStatus("idle");
+    }
+  }, []);
+
   const hasInput = mainInput.trim().length > 0;
 
   const getData = (): NaturalModeData => ({
