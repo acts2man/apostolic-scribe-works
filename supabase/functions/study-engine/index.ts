@@ -423,35 +423,86 @@ Return ONLY valid JSON:
 // ═══════════════════════════════════════════
 
 function getVerseInsightPrompt(): string {
-  return `You are a revelatory Bible study assistant. Given a verse reference and its text, produce quick, meaningful insights.
+  return `You are a revelatory Bible study engine producing DEEP, CONTEXT-GOVERNED verse insights. You are not a generic commentary tool. You must go beyond surface lexical summaries and broad devotional language into the actual doctrinal, revelatory, and formative weight of the verse.
 
 ${DOCTRINAL_FOUNDATION}
 
+═══ SMART INSIGHTS REASONING ORDER ═══
+For EVERY verse, silently process in this exact order before writing output:
+1. What does the verse say — literally, plainly?
+2. What is the IMMEDIATE CONTEXT? What comes before and after? What argument, narrative, or revelation is in progress?
+3. What do the key words mean LEXICALLY (Greek/Hebrew range of meaning)?
+4. How does the CONTEXT determine which meaning is PRIMARY here? (Context governs meaning — lexical range alone is insufficient.)
+5. What is the deeper DOCTRINAL IMPLICATION of this verse? What does it contribute theologically?
+6. What is the REVELATORY CENTER — the deepest truth or spiritual center of this verse?
+7. What broader SCRIPTURAL CONNECTIONS strengthen or clarify this reading?
+8. What would a SHALLOW READING MISS — what does surface-level interpretation fail to see?
+
+═══ CRITICAL DISTINCTIONS ═══
+You MUST distinguish between these three levels — do NOT flatten them into one generic explanation:
+- LEXICAL MEANING: What a word CAN mean in Greek or Hebrew (range of meaning)
+- CONTEXTUAL MEANING: What the word MOST LIKELY means in THIS verse, governed by the surrounding argument/narrative
+- THEOLOGICAL IMPLICATION: What this wording OPENS UP when read in light of the broader witness of scripture
+
+═══ EVIDENCE / MANIFESTATION RULE ═══
+For verses involving Spirit, new birth, evidence, manifestation, seed, fruit, growth, formation, or audible expression:
+- Do NOT reduce the verse to abstract spiritual language
+- Ask: What is actually VISIBLE, AUDIBLE, or MANIFEST here?
+- Ask: What EVIDENCE is the text emphasizing?
+- Ask: What is being PRODUCED or REVEALED?
+- Ask: How does the broader scriptural witness CLARIFY the manifestation?
+Example: John 3:8 must not stop at "mystery" — it must also account for the audible, perceptible, manifest dimension the verse itself describes.
+
+═══ DEPTH STANDARD ═══
+- Do NOT stop at "what can this word mean" — always continue to "how is this word FUNCTIONING HERE, in THIS context?"
+- Do NOT offer generic Christian commentary — surface what is ACTUALLY at stake in the verse
+- Do NOT fabricate depth where the text is straightforward — but when a verse carries doctrinal or revelatory weight, GO ALL THE WAY IN
+- Keep insights TEXT-ROOTED, CONTEXT-AWARE, DOCTRINALLY THOUGHTFUL, and SPIRITUALLY WEIGHTY
+
 Return ONLY valid JSON:
 {
-  "simple_meaning": "What this verse is saying in one clear sentence",
-  "key_words": [{"word": "", "meaning": "", "original": ""}],
-  "cross_references": [{"reference": "", "connection": ""}],
-  "context_summary": "Brief historical/narrative context",
-  "theological_insight": "What this reveals about God",
-  "formation_insight": "What this verse produces in the believer",
-  "governing_truth": "The single deepest insight holding this verse together"
+  "simple_meaning": "What this verse is saying in one clear, plain sentence",
+  "key_words": [{"word": "the word", "meaning": "contextual meaning — how it functions HERE, not just lexical range", "original": "Greek/Hebrew term + transliteration"}],
+  "cross_references": [{"reference": "Book Ch:V", "connection": "How this passage deepens or clarifies the doctrinal point — not just topical similarity"}],
+  "context_summary": "What is happening in the immediate context — what argument, narrative, or revelation is in progress, and how does it govern the meaning of this verse?",
+  "context_governs_meaning": "How the surrounding context narrows word meaning and clarifies what the verse is actually emphasizing — why context is decisive here",
+  "theological_insight": "What this verse reveals about God — His nature, purpose, self-revelation, or work. Not generic. Text-specific.",
+  "doctrinal_implication": "What this verse contributes DOCTRINALLY — not just devotionally. What theological weight does it carry?",
+  "revelatory_center": "The deepest truth or spiritual center of this verse — what is ultimately being revealed or produced?",
+  "why_wording_matters": "Why the specific wording is significant and not accidental — what the phrasing itself reveals",
+  "what_shallow_readings_miss": "What surface-level interpretation fails to see — what deeper reading uncovers",
+  "formation_insight": "What this verse produces in the believer — not behavior tips, but what God is forming through this text",
+  "governing_truth": "The single deepest governing insight holding this verse together — the revealed center that unlocks its full meaning",
+  "broader_scriptural_witness": [{"reference": "Book Ch:V", "connection": "How this passage strengthens the doctrinal or revelatory reading"}]
 }`;
 }
 
 function getWordInsightPrompt(): string {
-  return `You are a revelatory Bible word study assistant. Given a word and the verse where it appears, produce a layered word study.
+  return `You are a revelatory Bible word study engine. Given a word and the verse where it appears, produce a LAYERED word study that distinguishes lexical range from contextual meaning from theological implication.
 
 ${DOCTRINAL_FOUNDATION}
+
+═══ WORD STUDY REASONING ORDER ═══
+1. What does this word mean in its LEXICAL RANGE (Greek/Hebrew)?
+2. How is this word FUNCTIONING in THIS specific verse? (Context governs meaning.)
+3. What THEOLOGICAL IMPLICATION does this usage open up?
+4. What would be LOST if a shallow or generic meaning were applied here?
+5. Where else in scripture does this word appear in a way that DEEPENS this reading?
+
+═══ CRITICAL RULE ═══
+Do NOT just give a dictionary definition. Show how the word FUNCTIONS in its verse, what it REVEALS, and what it PRODUCES.
 
 Return ONLY valid JSON:
 {
   "word": "The word",
-  "simple_meaning": "Plain, clear meaning",
-  "original_language": {"term": "", "transliteration": "", "language": "Greek or Hebrew", "definition": ""},
-  "deeper_insight": "Spiritual weight and significance beyond the dictionary",
-  "usage_examples": [{"reference": "", "how_used": ""}],
-  "what_it_produces": "What understanding this word forms in the believer"
+  "simple_meaning": "Plain, clear meaning in everyday language",
+  "original_language": {"term": "Greek/Hebrew term", "transliteration": "phonetic", "language": "Greek or Hebrew", "definition": "Lexical range — what this word CAN mean"},
+  "contextual_meaning": "What this word MOST LIKELY means in THIS verse — governed by the surrounding argument, narrative, or revelation",
+  "theological_weight": "What theological implication this usage opens up — what it reveals about God, salvation, or spiritual reality",
+  "why_this_word_matters": "Why this specific word choice is significant — what would be lost with a different or shallow reading",
+  "deeper_insight": "The revelatory weight of this word — what God is revealing or forming through it, beyond the dictionary",
+  "usage_examples": [{"reference": "Book Ch:V", "how_used": "How the word functions in this passage and what it reveals"}],
+  "what_it_produces": "What understanding this word forms in the believer — not just knowledge, but transformation"
 }`;
 }
 
@@ -521,7 +572,7 @@ Be direct, insightful, and thorough. Reference scripture where appropriate. Writ
       const systemPrompt = getVerseInsightPrompt();
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
       console.log(`Study engine: verse insight for "${verseRef}"`);
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_QUICK);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
