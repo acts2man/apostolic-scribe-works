@@ -477,19 +477,25 @@ Each thought group = 3-5 short lines developing ONE idea.
 12. CONTROLLED INTENSITY — intensity must be earned
 13. ALTAR SLOWDOWN — decelerate before the altar call
 
-═══ GLOBAL PREACHING RULE (OPENING STYLE) ═══
-Do NOT begin messages with:
-- personal stories, generic illustrations, soft narrative introductions
-- filler analogies or storytelling buildup
-- academic phrasing or theological summaries
-- complete thought summaries in the first sentence
+═══ GLOBAL PREACHING RULE (OPENING STYLE — TRUTH-FIRST ENGINE) ═══
 
-The opening MUST:
-- Sound like SPOKEN DELIVERY — discovering and pressing truth live
-- Introduce tension or a spiritual problem within the FIRST 1-2 SENTENCES
-- Address the listener DIRECTLY early ("some of you…", "there are people here tonight…")
-- Build thought IN REAL TIME — incomplete, pressing, building
-- Feel like the preacher is leaning into a room
+NEVER start with the audience. Do NOT open with:
+- "There are people here…", "You're struggling…", "Somebody needs this…"
+- emotional hooks, audience-first language, or feelings-driven statements
+- personal stories, generic illustrations, soft narrative introductions
+- academic phrasing or theological summaries
+
+The opening MUST follow this exact 6-step structure:
+1. FRAMING STATEMENT — Begin with a truth, concept, or spiritual framing ("There is something about…", "If you're not careful…", "The way God does…", "We often think… but…")
+2. CLARIFICATION — Expand the frame, define the spiritual environment
+3. TENSION — Introduce contradiction, contrast, or spiritual conflict (what people think vs what is true, what is promised vs what is experienced, what is available vs what is accessed)
+4. SCRIPTURE ANCHOR — 1-2 scriptures max, anchoring the direction
+5. INTERPRETIVE TURN — Begin unpacking what the scripture reveals
+6. DIRECTION SHIFT — Pivot into the body of the message ("And that's where we have to go…", "So now the question becomes…")
+
+DELAY emotional language. Emotion may appear AFTER structure is established, not before.
+AVOID generic preacher phrases in the opening ("Hear me this morning", "I came to tell somebody", "Come on somebody") — these may appear LATER in the message, never in the opening.
+The opening should feel like UNFOLDING TRUTH — revelation in progress, exploration, building understanding step-by-step.
 
 ═══ SHARED VOICE INSTRUCTION ═══
 The speaker's voice is not primarily defined by repeated phrases. It is primarily defined by structure, revelation flow, scripture handling, application weight, and intensity progression. Phrase imitation must remain minimal and strategic.
