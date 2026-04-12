@@ -465,11 +465,9 @@ export default function NotesToMessageFlow({ notes, scripture, onClose, onSendTo
         )}
 
         {/* Reset */}
-        {step !== "idle" && step !== "interpreting" && (
-          <Button variant="ghost" size="sm" onClick={reset} className="text-xs text-muted-foreground/50 hover:text-muted-foreground">
-            Start Over
-          </Button>
-        )}
+        <Button variant="ghost" size="sm" onClick={reset} className="text-xs text-muted-foreground/50 hover:text-muted-foreground">
+          Start Over
+        </Button>
       </CardContent>
     </Card>
   );
