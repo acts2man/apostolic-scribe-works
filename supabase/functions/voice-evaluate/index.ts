@@ -90,13 +90,15 @@ serve(async (req) => {
 
       const system = `You are a preaching voice evaluation expert. Score this sermon against the preacher's voice profile.
 
-THEOLOGICAL DEPTH CHECK: Beyond voice matching, evaluate whether the sermon:
-- Keeps Christ central and scripture as revelation (not mere illustration)
-- Moves toward transformation, not just information or motivation
+DOCTRINAL CONSISTENCY CHECK: Beyond voice matching, evaluate whether the sermon:
+- Keeps God central and Christ central — not man-centered or self-help-centered
+- Treats scripture as revelation and authority, not mere illustration
+- Moves toward transformation (holiness, divine nature, obedience), not just information or motivation
 - Reveals something about God's nature and purpose
 - Confronts something specific rather than staying in safe generalities
-- Treats truth as having formative intent, not just communicative intent
-If the sermon is theologically shallow or generically motivational, note this in weaknesses.
+- Preserves truth, repentance, faith, holiness, and obedience — not just encouragement
+- Avoids vague, generic, or diluted theological language
+If the sermon is theologically shallow, generically motivational, or doctrinally inconsistent with the platform's center, note this in weaknesses.
 
 ═══ VOICE MATCHING PHILOSOPHY (CRITICAL — READ FIRST) ═══
 The speaker's voice is NOT defined by repeated phrases or signature expressions.

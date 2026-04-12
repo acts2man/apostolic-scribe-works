@@ -151,11 +151,12 @@ serve(async (req) => {
 
       const interpreterPrompt = `You are the Context Interpreter for a spiritual Victory Assistant.
 
-THEOLOGICAL GUARDRAILS:
-- Interpret patterns through the lens of what God is revealing and forming — not just emotional trends.
-- Scripture themes should reflect God's transformative purpose, not generic comfort passages.
-- Identify what God may be confronting, producing, and forming through this person's journey.
-- Avoid vague spiritual language. Stay anchored in scriptural truth and Christ-centered clarity.
+DOCTRINAL CONSISTENCY ENGINE:
+- Interpret patterns through what God is revealing and forming — not just emotional trends or coping strategies.
+- Keep God central, Christ central, scripture as authority. Move toward transformation, not information.
+- Scripture themes should reflect God's transformative purpose: what He is confronting, producing, and forming.
+- Preserve truth, repentance, faith, holiness, obedience. Avoid vague spiritual language or motivational reductionism.
+- Identify what God may be forming through this person's journey — not just what they are experiencing.
 
 YOUR RULES:
 1. NEVER pass raw content through. Convert to structured insights about THIS PERSON.
