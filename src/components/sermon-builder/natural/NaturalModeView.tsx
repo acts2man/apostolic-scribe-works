@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useRef, useCallback } from "react";
+import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, ChevronUp, Mic, Square, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 
 export type InputTag = "topic" | "scripture" | "burden" | "story" | "previous";
 
@@ -55,6 +56,74 @@ export default function NaturalModeView({
   const [inputTag, setInputTag] = useState<InputTag | null>(null);
   const [showOptional, setShowOptional] = useState(false);
   const [placeholderIdx] = useState(() => Math.floor(Math.random() * placeholderExamples.length));
+
+  // Voice recording state
+  const [recordingStatus, setRecordingStatus] = useState<"idle" | "recording" | "processing">("idle");
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+
+  const stopRecording = useCallback(() => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+    }
+    if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
+  }, []);
+
+  const startRecording = useCallback(async () => {
+    setRecordingDuration(0);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      streamRef.current = stream;
+      const preferredMime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find(
+        (m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)
+      );
+      const recorder = new MediaRecorder(stream, preferredMime ? { mimeType: preferredMime } : undefined);
+      mediaRecorderRef.current = recorder;
+      chunksRef.current = [];
+
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const mimeType = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: mimeType });
+        setRecordingStatus("processing");
+
+        try {
+          const base64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+
+          const { data, error } = await supabase.functions.invoke("transcribe-audio", {
+            body: { audioBase64: base64, mimeType },
+          });
+
+          if (error) throw error;
+          if (data?.transcript) {
+            setMainInput((prev) => prev ? prev + "\n\n" + data.transcript : data.transcript);
+          }
+        } catch (err) {
+          console.error("[VoiceCapture] Transcription failed:", err);
+        }
+        setRecordingStatus("idle");
+      };
+
+      recorder.start(1000);
+      setRecordingStatus("recording");
+      timerRef.current = setInterval(() => setRecordingDuration((p) => p + 1), 1000);
+    } catch (err: any) {
+      console.error("[VoiceCapture] Mic error:", err);
+      setRecordingStatus("idle");
+    }
+  }, []);
 
   const hasInput = mainInput.trim().length > 0;
 
@@ -116,9 +185,35 @@ export default function NaturalModeView({
                   )}
                 />
 
-                {/* Input type chips */}
+                {/* Mic + Input type chips */}
                 <div className="px-5 pb-4">
                   <div className="flex items-center gap-1.5 flex-wrap">
+                    {/* Mic button */}
+                    {recordingStatus === "idle" && (
+                      <button
+                        onClick={startRecording}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium transition-all duration-200 text-warm-white/30 border border-warm-white/[0.06] hover:text-accent hover:border-accent/30"
+                        title="Speak your message"
+                      >
+                        <Mic className="h-3 w-3" />
+                        Speak
+                      </button>
+                    )}
+                    {recordingStatus === "recording" && (
+                      <button
+                        onClick={stopRecording}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-destructive/20 text-destructive border border-destructive/30 animate-pulse"
+                      >
+                        <Square className="h-3 w-3" />
+                        Stop {formatTime(recordingDuration)}
+                      </button>
+                    )}
+                    {recordingStatus === "processing" && (
+                      <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium text-accent border border-accent/20">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Transcribing…
+                      </span>
+                    )}
                     {inputTags.map((tag) => (
                       <button
                         key={tag.key}
