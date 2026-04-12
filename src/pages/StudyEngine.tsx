@@ -3,6 +3,7 @@ import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
   Save, Loader2, Sparkles, ArrowRight, Copy, FileText, Menu, StickyNote, MessageSquare
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +84,7 @@ export default function StudyEngine() {
 
   const {
     isStudying, isDeepening, results, deepenResult, deepeningSection,
-    runStudy, deepenSection, saveStudy, clearResults,
+    runStudy, deepenSection, saveStudy, loadResults, clearResults,
   } = useStudyEngine();
 
   const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes(sessionId);
@@ -92,11 +93,38 @@ export default function StudyEngine() {
   const handleStudy = async () => {
     if (!input.trim()) return;
     setDetailPanel({ open: false });
+    setShowFeatured(false);
     await runStudy(input.trim(), studyMode, outputStyle);
   };
 
   const handleSave = async () => {
     if (results) await saveStudy(input.trim(), studyMode, outputStyle, results);
+  };
+
+  const handleLoadStudy = async (study: { id: string; title: string; study_mode: string; input_text: string }) => {
+    try {
+      const { data, error } = await supabase
+        .from("study_entries" as any)
+        .select("*")
+        .eq("id", study.id)
+        .single() as any;
+      if (error) throw error;
+      if (data?.results) {
+        setInput(data.input_text || study.input_text);
+        setStudyMode((data.study_mode || study.study_mode) as StudyMode);
+        if (data.output_style) setOutputStyle(data.output_style as OutputStyle);
+        setShowFeatured(false);
+        setDetailPanel({ open: false });
+        // Load results directly into state
+        clearResults();
+        // Small delay to ensure state resets before loading
+        setTimeout(() => {
+          loadResults(data.results);
+        }, 50);
+      }
+    } catch (e: any) {
+      toast.error("Failed to load study");
+    }
   };
 
   const handleNewStudy = () => {
@@ -133,6 +161,7 @@ export default function StudyEngine() {
       activeMode={studyMode}
       onModeChange={(m) => { setStudyMode(m); if (results) handleNewStudy(); }}
       onNewStudy={handleNewStudy}
+      onLoadStudy={handleLoadStudy}
     />
   );
 

@@ -90,6 +90,12 @@ export function useStudyEngine() {
     }
   }, [user]);
 
+  const loadResults = useCallback((studyResults: StudyResult) => {
+    setResults(studyResults);
+    setDeepenResult(null);
+    setDeepeningSection(null);
+  }, []);
+
   const clearResults = useCallback(() => {
     setResults(null);
     setDeepenResult(null);
@@ -105,6 +111,7 @@ export function useStudyEngine() {
     runStudy,
     deepenSection,
     saveStudy,
+    loadResults,
     clearResults,
   };
 }
