@@ -32,24 +32,40 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 }
 
 /* Two-column section helper */
-function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
-  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; children: React.ReactNode;
+function TwoCol({ bg = "white", reverse = false, image, imageAlt, title, children }: {
+  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; title: React.ReactNode; children: React.ReactNode;
 }) {
   const { ref, isInView } = useSection();
+  const imgBlock = (
+    <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}>
+      <div className="rounded-2xl overflow-hidden shadow-elevated">
+        <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
+      </div>
+    </motion.div>
+  );
   return (
     <section ref={ref} className={`py-24 md:py-32 ${bg === "gray" ? "bg-stone-50" : "bg-white"}`}>
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
+        {/* Mobile: title → image → content */}
+        <div className="flex flex-col gap-8 lg:hidden">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-charcoal-black">
+            {title}
+          </motion.div>
+          {imgBlock}
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 }} className="text-charcoal-black">
             {children}
           </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}
-            className={reverse ? "lg:order-1" : ""}>
-            <div className="rounded-2xl overflow-hidden shadow-elevated">
-              <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
-            </div>
+        </div>
+        {/* Desktop: two-column */}
+        <div className="hidden lg:grid grid-cols-2 gap-16 items-center">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
+            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
+            {title}
+            {children}
           </motion.div>
+          <div className={reverse ? "lg:order-1" : ""}>
+            {imgBlock}
+          </div>
         </div>
       </div>
     </section>
