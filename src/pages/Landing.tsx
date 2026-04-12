@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import InlineCTA from "@/components/marketing/InlineCTA";
 import heroAuditorium from "@/assets/hero-modern-auditorium.jpg";
 import imgBibleStudy from "@/assets/img-bible-study.jpg";
 import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
@@ -79,6 +80,9 @@ const Landing = () => {
         </p>
       </TwoCol>
 
+      {/* Early CTA */}
+      <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" secondary={{ label: "SEE HOW IT WORKS", to: "/features" }} microcopy="No credit card required" />
+
       {/* §2 Not AI — image LEFT */}
       <TwoCol bg="gray" reverse image={imgMinisterStudying} imageAlt="Minister studying at desk">
         <SectionTitle>This Is Not <span className="text-accent">Preaching For You</span></SectionTitle>
@@ -140,11 +144,17 @@ const Landing = () => {
         <p className="text-accent font-bold">but what God is revealing, producing, and forming.</p>
       </TwoCol>
 
+      {/* Mid-page CTA */}
+      <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
+
       {/* §6 How It Works */}
       <HowItWorksSection />
 
       {/* §7 Transformation */}
       <TransformationSection />
+
+      {/* Pre-footer CTA */}
+      <InlineCTA label="START GROWING WITH INTENTION" microcopy="Access immediately — no credit card required" />
 
       {/* §8 Final CTA */}
       <FinalCTASection />

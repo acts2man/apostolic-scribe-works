@@ -4,6 +4,7 @@ import { motion, useInView } from "framer-motion";
 import { ArrowRight, CheckCircle, BookOpen, Mic, Brain, Shield, Sparkles, PenTool, Layers, Target, Eye, BarChart3, FileText, Heart, Zap, Search, Languages } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import InlineCTA from "@/components/marketing/InlineCTA";
 import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
 import imgPreaching from "@/assets/img-preaching.jpg";
 import imgBibleStudy from "@/assets/img-bible-study.jpg";
@@ -101,6 +102,9 @@ export default function FeaturesPage() {
         <p className="text-accent font-bold text-lg">Every feature is connected.</p>
       </TwoCol>
 
+      {/* Early CTA */}
+      <InlineCTA variant="secondary" label="GET STARTED FREE" secondary={{ label: "VIEW ALL TOOLS", to: "/features" }} microcopy="No credit card required" />
+
       {/* §2 Sermon Development — image left */}
       <TwoCol bg="gray" reverse image={imgSermonPrep} imageAlt="Sermon preparation">
         <SectionTitle>Sermon Development <span className="text-accent">Engine</span></SectionTitle>
@@ -143,6 +147,9 @@ export default function FeaturesPage() {
         <p className="text-accent font-bold text-lg">Your voice. Sharper.</p>
       </TwoCol>
 
+      {/* Mid-page CTA */}
+      <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
+
       {/* §5 Study Engine — cards grid */}
       <StudyEngineGrid />
 
@@ -175,6 +182,9 @@ export default function FeaturesPage() {
         </p>
         <p className="text-accent font-bold text-lg">Truth applied. Growth visible.</p>
       </TwoCol>
+
+      {/* Pre-footer CTA */}
+      <InlineCTA label="BEGIN NOW" microcopy="Access immediately — no credit card required" />
 
       {/* §8 Seamless Workflow */}
       <WorkflowSection />

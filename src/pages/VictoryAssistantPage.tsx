@@ -4,6 +4,7 @@ import { motion, useInView } from "framer-motion";
 import { ArrowRight, CheckCircle, X as XIcon, Eye, Target, BookOpen, Shield, BarChart3, Layers, Sparkles } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import InlineCTA from "@/components/marketing/InlineCTA";
 import WarriorVisual from "@/components/victory/WarriorVisual";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import imgArmorOfGod from "@/assets/img-armor-of-god.jpg";
@@ -97,6 +98,9 @@ export default function VictoryAssistantPage() {
         <p className="text-accent font-bold text-lg">Structure replaces chaos. Direction replaces confusion.</p>
       </TwoCol>
 
+      {/* Early CTA */}
+      <InlineCTA variant="secondary" label="SEE HOW IT WORKS" to="/features" microcopy="No credit card required" />
+
       {/* §2 Not Motivation — image left */}
       <TwoCol bg="gray" reverse image={imgPrayer} imageAlt="Prayer and scripture">
         <SectionTitle>This Is Not <span className="text-accent">Motivation</span></SectionTitle>
@@ -139,6 +143,9 @@ export default function VictoryAssistantPage() {
         <p className="text-accent font-bold text-lg">Victory comes from truth — lived out.</p>
       </TwoCol>
 
+      {/* Mid-page CTA */}
+      <InlineCTA label="START BUILDING REAL VICTORY" microcopy="Start free in seconds" />
+
       {/* §5 Build Pathway — image right */}
       <TwoCol image={imgArmorOfGod} imageAlt="Building victory">
         <SectionTitle>Build Your Pathway to <span className="text-accent">Victory</span></SectionTitle>
@@ -167,6 +174,9 @@ export default function VictoryAssistantPage() {
         </p>
         <p className="text-accent font-bold text-lg">Patterns broken. New ones built.</p>
       </TwoCol>
+
+      {/* Pre-footer CTA */}
+      <InlineCTA label="START WALKING IN VICTORY" microcopy="Access immediately — no credit card required" />
 
       {/* CTA */}
       <section className="py-24 md:py-32 bg-charcoal-black">

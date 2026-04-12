@@ -4,6 +4,7 @@ import { motion, useInView } from "framer-motion";
 import { CheckCircle, X as XIcon, ArrowRight, BookOpen, Layers, Target, Heart, Sparkles, Crown, Users } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
+import InlineCTA from "@/components/marketing/InlineCTA";
 import aboutHeroChurch from "@/assets/about-hero-church.jpg";
 import imgMinisterDeskStudy from "@/assets/img-minister-desk-study.jpg";
 import imgGroupStudy from "@/assets/img-group-study.jpg";
@@ -88,7 +89,10 @@ export default function About() {
         <p className="text-accent font-bold text-lg">Depth. Structure. Consistency.</p>
       </TwoCol>
 
-      {/* §2 What This Is — image left */}
+      {/* Early CTA */}
+      <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" microcopy="See what Kingdom OS can do" />
+
+      {/* §2 What This Is */}
       <WhatThisIsSection />
 
       {/* §3 What It Does — image right */}
@@ -130,7 +134,10 @@ export default function About() {
         <p className="text-accent font-bold text-lg">Structure where there was chaos. Clarity where there was confusion.</p>
       </TwoCol>
 
-      {/* §5 Core + Foundation — image right */}
+      {/* Mid-page CTA */}
+      <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
+
+      {/* §5 Core — image right */}
       <TwoCol image={imgBibleStudy} imageAlt="Bible with study materials">
         <SectionTitle>The Core of <span className="text-accent">the Platform</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
@@ -168,6 +175,9 @@ export default function About() {
 
       {/* §7 Who + Goal */}
       <GoalSection />
+
+      {/* Pre-footer CTA */}
+      <InlineCTA label="BEGIN YOUR JOURNEY" microcopy="Access immediately — no credit card required" />
 
       {/* §8 Final Word */}
       <FinalWordSection />
