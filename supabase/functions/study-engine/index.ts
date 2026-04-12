@@ -55,14 +55,32 @@ function extractJSON(text: string): any {
 // ═══════════════════════════════════════════
 
 const OUTPUT_STYLE_INSTRUCTIONS: Record<string, string> = {
-  simple: "Write at a clear, accessible level. Avoid heavy theological jargon. Be concise and practical.",
-  deep: "Go deep into the text. Include original language insights, cross-references, and theological depth. Be thorough.",
-  teaching: "Write as if preparing to teach a Bible class. Include clear structure, transitions, and teaching points that can be communicated to others.",
-  preaching: "Write with preaching energy. Include application hooks, illustrative angles, and directional insights a preacher could use in a message.",
-  devotional: "Write with warmth and personal application. Help the reader connect the text to their spiritual life and walk with God.",
+  simple: "Write at a clear, accessible level. Avoid heavy theological jargon. Be concise and practical. Still move beyond explanation into what God is revealing and forming.",
+  deep: "Go deep into the text. Include original language insights, cross-references, and theological depth. Be thorough. Move beyond lexical meaning and context into revelatory interpretation: what is God revealing about Himself? What is this text meant to form in the believer? What corruption does it confront? What aspect of God's nature is being reproduced?",
+  teaching: "Write as if preparing to teach a Bible class. Include clear structure, transitions, and teaching points. Go beyond information into formation — help the teacher communicate not just what the text says, but what God is producing through it, what it confronts, and what spiritual reality it unveils.",
+  preaching: "Write with preaching energy. Include application hooks, illustrative angles, and directional insights. Push past explanation into revelation — what is God unveiling about Himself? What is He forming? What resistance or corruption is being confronted? Let the study carry prophetic weight, not just homiletical structure.",
+  devotional: "Write with warmth and personal application. Help the reader connect the text to their spiritual life. Go beyond comfort into transformation — what is God revealing about His nature? What is He trying to produce in the reader? What must be confronted or surrendered?",
 };
 
 const DOCTRINAL_FOUNDATION = `DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation of God (Col 2:9), salvation through Acts 2:38 (repentance, baptism in Jesus' name, Holy Ghost), holiness lifestyle. Ground all study in this framework.`;
+
+const REVELATORY_PRINCIPLES = `
+REVELATORY INTERPRETATION PRINCIPLES (apply these as deep reasoning guides — do not flatten every study into identical wording):
+
+1. SCRIPTURE IS ULTIMATELY ABOUT GOD. Every serious study must ask: What does this reveal about who God is? About His nature? About His purpose?
+
+2. THE GOAL OF TRUTH IS TRANSFORMATION, NOT INFORMATION. Move beyond lexical meaning, context, and doctrinal summary into: What is this text meant to form in the believer? What corruption does it confront? What aspect of God is it reproducing?
+
+3. FORMATION IS A MAJOR INTERPRETIVE CATEGORY. When a passage involves seed, growth, fruit, maturity, transformation, holiness, or divine nature — ask: What is being produced? What does the fruit represent? How does this reflect God's nature being reproduced in the believer?
+
+4. CHRIST FORMED IN THE BELIEVER IS THE THEOLOGICAL CENTER. The end goal of spiritual growth is not behavior improvement but the formation of the nature and character of God in the believer (Gal 4:19, 2 Pet 1:4, Col 1:27).
+
+5. SEED/FRUIT INTERPRETATION: If the seed is the Word of God and the Word reveals God's nature, then the harvest is the reproduction of God's character in the believer. Never stop at generic ideas like "receiving the Word" or "bearing fruit" — press into what the seed contains and what the fruit actually is.
+
+6. KEEP INTERPRETATION CENTERED ON JESUS CHRIST and the revelation of God. Avoid vague, generic theological language. Stay anchored in the God revealed in His Word.
+
+7. KEEP THE STUDY REVELATORY, NOT MERELY ACADEMIC. Let lexical and contextual tools support revelation, not replace it. The language should be spiritually weighty and clear, never dry or overly technical.
+`;
 
 function getStudySystemPrompt(mode: string, outputStyle: string): string {
   const styleInstruction = OUTPUT_STYLE_INSTRUCTIONS[outputStyle] || OUTPUT_STYLE_INSTRUCTIONS.simple;
