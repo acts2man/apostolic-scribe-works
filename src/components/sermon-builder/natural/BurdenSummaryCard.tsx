@@ -37,8 +37,8 @@ export default function BurdenSummaryCard({
               <Sparkles className="h-4 w-4 text-accent" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-foreground">Burden Interpreted</h3>
-              <p className="text-[11px] text-muted-foreground">Here's what the system heard from your input</p>
+              <h3 className="text-sm font-semibold text-foreground">Here's What's Forming</h3>
+              <p className="text-[11px] text-muted-foreground">This is what the system is starting to see from what you shared</p>
             </div>
           </div>
         </div>
@@ -46,10 +46,10 @@ export default function BurdenSummaryCard({
         {/* Body */}
         <div className="px-6 py-5 space-y-5">
           <div className="space-y-4">
-            <SummaryRow label="Core Burden" value={burden.burden_statement} accent />
-            <SummaryRow label="Main Tension" value={burden.problem_to_address} />
-            <SummaryRow label="Key Truth" value={burden.key_truth_to_reveal} />
-            <SummaryRow label="Likely Direction" value={burden.suggested_direction} />
+            <SummaryRow label="What's Forming" value={burden.burden_statement} accent />
+            <SummaryRow label="The Tension" value={burden.problem_to_address} />
+            <SummaryRow label="The Truth" value={burden.key_truth_to_reveal} />
+            <SummaryRow label="Where This Is Going" value={burden.suggested_direction} />
           </div>
 
           {/* Additional context (collapsed feel) */}
