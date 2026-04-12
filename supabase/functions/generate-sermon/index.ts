@@ -772,7 +772,7 @@ Return the COMPLETE refined sermon as valid JSON with same structure. Every fiel
   const pass2User = `Rewrite this sermon draft. Make every section sound like live spoken delivery.\n\nSERMON DRAFT:\n${JSON.stringify(structureDraft, null, 2)}`;
   const pass2Raw = await callAI(apiKey, pass2System, pass2User, MODEL_VOICE);
   let voiceAligned;
-  try { voiceAligned = JSON.parse(pass2Raw); }
+  try { voiceAligned = safeParseJSON(pass2Raw, "Voice Refinement"); }
   catch { console.error("Pass 2 parse failed, using structure draft"); voiceAligned = structureDraft; }
   console.log("PASS 2 complete.");
 
