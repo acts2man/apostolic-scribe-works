@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
 const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL_SERMON = "google/gemini-2.5-pro";
-const MODEL_VOICE  = "openai/gpt-5";
+const MODEL_VOICE  = "google/gemini-2.5-flash";
 const MODEL_EVAL   = "google/gemini-2.5-flash";
 const MODEL_LIGHT  = "google/gemini-2.5-flash-lite";
 const MODEL_BURDEN = "google/gemini-3-flash-preview";
@@ -701,161 +701,9 @@ Return the COMPLETE refined sermon as valid JSON with same structure. Every fiel
   catch { console.error("Pass 2 parse failed, using structure draft"); voiceAligned = structureDraft; }
   console.log("PASS 2 complete.");
 
-  // ═══ PASS 3: Authenticity Check ═══
-  console.log("PASS 3: Authenticity check...");
-  const pass3System = `You are a preaching voice authenticity auditor.
-
-${voiceBlock}
-
-═══ VOICE MATCHING WEIGHTS (use these exact weights) ═══
-- Structural movement: 30%
-- Revelation logic: 25%
-- Scripture handling: 15%
-- Application style: 15%
-- Intensity curve: 10%
-- Signature language: 5%
-
-A sermon with zero signature phrases but perfect structure/revelation/application should score 95%.
-
-EVALUATE:
-STRUCTURE (30%): Does it move tension→revelation→application→response? Matches this preacher's architecture?
-REVELATION (25%): Feels discovered, not announced? Built progressively? Matches preacher's revelation style?
-SCRIPTURE (15%): Handled like this preacher? Explained before applied? Right placement?
-APPLICATION (15%): Matches approach (${traitsUsed.application_approach || "unknown"})? Personal, not generic?
-INTENSITY (10%): Curve matches? Opening energy right? Peak placement right? Deceleration authentic?
-PHRASES (5%): Used sparingly (max 1-2)? No non-native phrases?
-
-FLOW CHECK: Phrase stacking? Single-idea paragraphs? Revelation timing? Breathing room? Natural transitions? Thought discovery?
-
-Return ONLY valid JSON:
-{
-  "structure_score": <0-100>,
-  "revelation_score": <0-100>,
-  "scripture_score": <0-100>,
-  "application_score": <0-100>,
-  "intensity_score": <0-100>,
-  "phrase_score": <0-100>,
-  "spoken_quality_score": <0-100>,
-  "flow_integrity_score": <0-100>,
-  "overall_voice_match": <weighted average>,
-  "strengths": [],
-  "weaknesses": [],
-  "non_native_phrases_found": [],
-  "traits_applied": [],
-  "traits_missing": [],
-  "needs_rewrite": <true|false>,
-  "rewrite_notes": ""
-}`;
-
-  const pass3User = `Audit this sermon:\n${JSON.stringify(voiceAligned, null, 2)}`;
-  const pass3Raw = await callAI(apiKey, pass3System, pass3User, MODEL_EVAL);
-  let authenticityResult;
-  try { authenticityResult = JSON.parse(pass3Raw); }
-  catch { authenticityResult = { overall_voice_match: 50, needs_rewrite: false, strengths: [], weaknesses: [], traits_applied: [], traits_missing: [] }; }
-  console.log("PASS 3 complete. Voice match:", authenticityResult.overall_voice_match);
-
-  // Conditional rewrite if scores too low
-  let finalSermon = voiceAligned;
-  const flowScore = authenticityResult.flow_integrity_score || 100;
-  const shouldRewrite = authenticityResult.needs_rewrite && (authenticityResult.overall_voice_match < 40 || flowScore < 50);
-  if (shouldRewrite) {
-    console.log(`PASS 3b: Rewrite triggered (voice: ${authenticityResult.overall_voice_match}, flow: ${flowScore})...`);
-    const rewriteSystem = `You are rewriting a sermon because the authenticity check found problems.
-${voiceBlock}
-ISSUES: ${authenticityResult.rewrite_notes || "Make it more natural"}
-${authenticityResult.non_native_phrases_found?.length ? `REMOVE: ${authenticityResult.non_native_phrases_found.map((p: string) => `"${p}"`).join(", ")}` : ""}
-Return the FULL rewritten sermon as valid JSON.`;
-    const rewriteRaw = await callAI(apiKey, rewriteSystem, `Fix:\n${JSON.stringify(voiceAligned, null, 2)}`, MODEL_VOICE);
-    try { finalSermon = JSON.parse(rewriteRaw); } catch { /* keep voiceAligned */ }
-    console.log("PASS 3b complete.");
-  }
-
-  // ═══ PASS 3c: Final Voice Validation ═══
-  console.log("PASS 3c: Final voice validation...");
-  const pass3cSystem = `You are the final voice validation layer.
-
-Your job is to ensure the sermon output fully aligns with the speaker's authentic preaching voice and does not drift into generic or artificial patterns.
-
-═══ OPENING VALIDATION (MANDATORY — NO EXCEPTIONS) ═══
-The opening MUST follow CONNECTION → CONTEXT order. NEVER reverse it.
-
-STEP 1: Check — does the opening BEGIN with a CONNECTION MOMENT?
-A connection moment is:
-- A direct address to the audience ("some of you…", "there are people in this room…")
-- A burden statement (naming what people are carrying, feeling, avoiding)
-- A lived/emotional reality (the human condition — struggle, tension, weight)
-
-The FIRST 3-6 sentences must LINGER in the human condition BEFORE any:
-- scripture reference
-- theological explanation
-- doctrinal framing
-- historical context
-- structured teaching
-
-STEP 2: REJECT and REWRITE the opening if it:
-- Starts with scripture, theology, or doctrinal framing BEFORE connection
-- Opens with a polished summary, thesis statement, or structured explanation
-- Leads with academic phrasing or complete theological thought
-- Uses storytelling, analogies, illustrations, or narrative buildup
-- Feels like "teaching immediately" instead of "pulling them in first"
-- Reads like a written essay instead of spoken delivery
-
-STEP 3: Verify the opening FEELS like:
-✓ A preacher leaning forward, discovering tension in real time
-✓ Emotional identification — naming what the room is feeling
-✓ Raw, pressing, incomplete thought building toward something
-✓ "He's talking to ME" before "the Bible says"
-
-✗ NOT a written teaching paragraph
-✗ NOT an explanation or summary
-✗ NOT polished or resolved in the first sentences
-
-TEST: Read the first 3 sentences aloud. If they contain ANY scripture, doctrine, or structured explanation — the opening FAILS. Connection must come FIRST. Always.
-
-If the opening fails, REWRITE it entirely. Do not adjust — replace it.
-
-═══ GENERAL VALIDATION ═══
-CHECK FOR THESE PROBLEMS:
-- openings that skip connection and jump straight to context/teaching
-- soft or slow openings without clear tension
-- overuse of analogies anywhere in the message
-- lack of direct confrontation or application
-- overly polished or "written" tone instead of preached tone
-
-ENFORCE THESE CORRECTIONS:
-- opening must begin with CONNECTION (human reality), then move to CONTEXT (scripture/doctrine)
-- message must establish tension early through emotional identification
-- truth must be doctrinally grounded — but AFTER connection is made
-- application must feel direct and personal
-- language must feel spoken, not written
-- remove anything that feels generic or artificial
-
-IMPORTANT RULE:
-- Do NOT add catchphrases
-- Do NOT imitate voice using repeated expressions
-- Voice must come through: structure, pressure, clarity, progression
-
-${voiceBlock}
-
-If the opening violates the opening rule, rewrite it entirely.
-For all other sections, rewrite ONLY the necessary parts to bring them into alignment.
-Keep all sections that already work.
-
-Return the COMPLETE sermon as valid JSON with same structure. Every field present.`;
-
-  const pass3cUser = `Validate and correct this sermon:\n${JSON.stringify(finalSermon, null, 2)}`;
-  try {
-    const pass3cRaw = await callAI(apiKey, pass3cSystem, pass3cUser, MODEL_EVAL);
-    const validated = JSON.parse(pass3cRaw);
-    finalSermon = validated;
-    console.log("PASS 3c complete — voice validated.");
-  } catch (e) {
-    console.error("PASS 3c parse failed, keeping current version");
-  }
-
-  // ═══ PASS 5: Clean Text Assembly ═══
-  console.log("PASS 5: Clean text assembly...");
-  const pass5System = `You are the final output stage of a sermon engine.
+  // ═══ PASS 3: Clean Text Assembly ═══
+  console.log("PASS 3: Clean text assembly...");
+  const pass3System = `You are the final output stage of a sermon engine.
 
 Return ONLY the final sermon content as clean, readable text.
 
@@ -878,13 +726,13 @@ Do NOT include section labels like "Opening Connection" or "Revelation 1" — ju
 
 The result should read like a sermon manuscript ready to preach from — not a structured document.`;
 
-  const pass5User = `Convert this sermon into clean flowing text:\n${JSON.stringify(finalSermon, null, 2)}`;
+  const pass3User = `Convert this sermon into clean flowing text:\n${JSON.stringify(voiceAligned, null, 2)}`;
   let fullText = "";
   try {
-    fullText = await callAI(apiKey, pass5System, pass5User, MODEL_LIGHT);
+    fullText = await callAI(apiKey, pass3System, pass3User, MODEL_LIGHT);
   } catch (e) {
-    console.error("Pass 5 failed, assembling manually");
-    const s = finalSermon;
+    console.error("Pass 3 failed, assembling manually");
+    const s = voiceAligned;
     const parts = [
       s.title || "", "", s.scriptureText || "", s.supportingScripture || "", "",
       s.openingConnection || "", "", s.context || "", "", s.tension || "", "",
@@ -894,28 +742,29 @@ The result should read like a sermon manuscript ready to preach from — not a s
     ];
     fullText = parts.filter(Boolean).join("\n");
   }
-  console.log("PASS 5 complete.");
+  console.log("PASS 3 complete.");
 
+  const finalSermon = voiceAligned;
   finalSermon.fullText = fullText;
 
   const voiceMatch = {
-    overall_score: authenticityResult.overall_voice_match || 0,
-    structure_score: authenticityResult.structure_score || 0,
-    revelation_score: authenticityResult.revelation_score || 0,
-    scripture_score: authenticityResult.scripture_score || 0,
-    application_score: authenticityResult.application_score || 0,
-    intensity_score: authenticityResult.intensity_score || 0,
-    phrase_score: authenticityResult.phrase_score || 0,
-    spoken_quality: authenticityResult.spoken_quality_score || 0,
-    voice_match: authenticityResult.overall_voice_match || 0,
-    pacing: authenticityResult.revelation_score || 0,
-    authenticity: authenticityResult.structure_score || 0,
-    strengths: authenticityResult.strengths || [],
-    weaknesses: authenticityResult.weaknesses || [],
-    non_native_found: authenticityResult.non_native_phrases_found || [],
-    traits_applied: authenticityResult.traits_applied || [],
-    traits_missing: authenticityResult.traits_missing || [],
-    passes_run: shouldRewrite ? 6 : 5,
+    overall_score: 0,
+    structure_score: 0,
+    revelation_score: 0,
+    scripture_score: 0,
+    application_score: 0,
+    intensity_score: 0,
+    phrase_score: 0,
+    spoken_quality: 0,
+    voice_match: 0,
+    pacing: 0,
+    authenticity: 0,
+    strengths: [],
+    weaknesses: [],
+    non_native_found: [],
+    traits_applied: traitsUsed.verified_phrases || [],
+    traits_missing: [],
+    passes_run: 3,
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
