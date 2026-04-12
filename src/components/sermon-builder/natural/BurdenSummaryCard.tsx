@@ -37,8 +37,8 @@ export default function BurdenSummaryCard({
               <Sparkles className="h-4 w-4 text-accent" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-foreground">Burden Interpreted</h3>
-              <p className="text-[11px] text-muted-foreground">Here's what the system heard from your input</p>
+              <h3 className="text-sm font-semibold text-foreground">Here's What's Forming</h3>
+              <p className="text-[11px] text-muted-foreground">This is what the system is starting to see from what you shared</p>
             </div>
           </div>
         </div>
