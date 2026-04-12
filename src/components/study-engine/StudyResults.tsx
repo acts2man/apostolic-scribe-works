@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database } from "lucide-react";
+import { useState, useCallback } from "react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
@@ -29,6 +29,29 @@ interface SectionProps {
 
 function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult, onSaveToKB }: SectionProps) {
   const [expanded, setExpanded] = useState(true);
+  const [showQuestion, setShowQuestion] = useState(false);
+  const [questionText, setQuestionText] = useState("");
+  const [isAsking, setIsAsking] = useState(false);
+  const [qaHistory, setQaHistory] = useState<{ q: string; a: string }[]>([]);
+
+  const handleAskQuestion = async () => {
+    if (!questionText.trim() || isAsking) return;
+    const q = questionText.trim();
+    setQuestionText("");
+    setIsAsking(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("study-engine", {
+        body: { action: "question", question: q, sectionTitle: title, sectionContext: content },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setQaHistory(prev => [...prev, { q, a: data.answer || "No response received." }]);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to get answer");
+    } finally {
+      setIsAsking(false);
+    }
+  };
 
   if (!content || (typeof content === "string" && !content.trim())) return null;
 
@@ -111,6 +134,65 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
               )}
             </Button>
           </div>
+
+          {/* Ask a Question button */}
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={(e) => { e.stopPropagation(); setShowQuestion(!showQuestion); }}
+              className="text-xs text-muted-foreground hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
+            >
+              <MessageCircleQuestion className="h-3 w-3" />
+              {showQuestion ? "Close" : "Ask a Question"}
+            </Button>
+          </div>
+
+          {/* Q&A Panel */}
+          {showQuestion && (
+            <div className="mt-2 p-4 rounded-xl bg-muted/30 border border-border/50 space-y-3">
+              {/* Previous Q&A */}
+              {qaHistory.map((qa, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="flex gap-2 items-start">
+                    <span className="text-[10px] uppercase tracking-wider text-accent font-semibold mt-0.5 shrink-0">Q:</span>
+                    <p className="text-sm text-foreground/90 font-medium">{qa.q}</p>
+                  </div>
+                  <div className="flex gap-2 items-start">
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mt-0.5 shrink-0">A:</span>
+                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">{qa.a}</p>
+                  </div>
+                  {i < qaHistory.length - 1 && <div className="border-b border-border/30" />}
+                </div>
+              ))}
+
+              {/* Input */}
+              <div className="flex gap-2 items-end">
+                <textarea
+                  value={questionText}
+                  onChange={(e) => setQuestionText(e.target.value)}
+                  placeholder="Ask about this section…"
+                  rows={2}
+                  className="flex-1 text-sm bg-background border border-border/50 rounded-xl px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder:text-muted-foreground/40"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      if (!questionText.trim() || isAsking) return;
+                      handleAskQuestion();
+                    }
+                  }}
+                />
+                <Button
+                  size="sm"
+                  disabled={!questionText.trim() || isAsking}
+                  onClick={handleAskQuestion}
+                  className="rounded-xl h-9 w-9 p-0 bg-accent hover:bg-accent/90 text-accent-foreground shrink-0"
+                >
+                  {isAsking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Deepen result */}
           {isDeepeningThis && deepenResult && (

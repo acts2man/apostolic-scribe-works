@@ -264,7 +264,7 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const body = await req.json();
-    const { action, input, studyMode, outputStyle, sectionTitle, sectionContent } = body;
+    const { action, input, studyMode, outputStyle, sectionTitle, sectionContent, question, sectionContext } = body;
 
     if (action === "study") {
       if (!input || !studyMode) throw new Error("Input and study mode are required");
@@ -293,6 +293,26 @@ serve(async (req) => {
       const results = extractJSON(raw);
 
       return new Response(JSON.stringify({ results }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
+    } else if (action === "question") {
+      if (!question) throw new Error("Question is required");
+      const systemPrompt = `You are a Bible study assistant continuing a conversation about scripture.
+
+${DOCTRINAL_FOUNDATION}
+
+The user is studying scripture and has a question about a specific section of their study results. They want you to build on the existing context and answer with greater depth, insight, and scriptural support.
+
+Be direct, insightful, and thorough. Reference scripture where appropriate. Write in clear paragraphs — do NOT return JSON. Keep your answer focused and spiritually rich.`;
+
+      const contextStr = sectionContext ? `\n\nContext from the study:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
+      const userPrompt = `${contextStr}\n\nThe user's question:\n${question}`;
+
+      console.log(`Study engine: answering question about "${sectionTitle || "study"}"`);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
+
+      return new Response(JSON.stringify({ answer: raw }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
