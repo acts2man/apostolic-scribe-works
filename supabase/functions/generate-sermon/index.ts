@@ -837,7 +837,15 @@ WHAT YOU MUST DO
    - Remove ANY instance of "My next point…", "Now let's look at…", "Secondly…", or similar structural transitions
    - Each paragraph should PULL the next one forward — the reader should never feel a section break
 3. Sharpen application — make sections speak directly to the listener, move from general statements to personal confrontation
-4. Adjust intensity — ensure the message builds in waves, do not make everything intense at once, save strongest pressure for later sections
+4. ENFORCE INTENSITY CURVE — This is critical. Check each section against its assigned intensity level:
+   - Opening Connection, Context: LEVEL 1 (calm, measured, observational — NO urgency, NO preacher phrases, NO declarations)
+   - Tension, Revelation 1: LEVEL 2 (sharper, more direct, controlled pressure — NOT explosive)
+   - Revelation 2, Revelation 3: LEVEL 3 (stronger authority, truth landing with weight — strategic repetition OK)
+   - Anchor, Application, Prophetic Build: LEVEL 4 (urgent, bold, rhythmic — ONLY because prior sections earned it)
+   - Altar Call: LEVEL 5 (decisive, personal, begins quiet then finishes strong)
+   If ANY early section (opening, context) sounds like Level 3+ → REWRITE IT CALMER
+   If the prophetic build sounds flat like Level 1-2 → RAISE IT
+   The message must build in WAVES: measured → rise → surge → brief settle → stronger rise → response
 5. Clarify revelation — make key truths land more clearly, remove vague or generic language
 
 WHAT YOU MUST NOT DO
