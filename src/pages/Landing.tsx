@@ -395,9 +395,12 @@ function CoreSystemsSection() {
                 </div>
               </div>
             </div>
-              </div>
-            </div>
           </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
         </div>
       </div>
     </section>
