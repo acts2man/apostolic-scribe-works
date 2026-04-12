@@ -12,7 +12,7 @@ import GuidedStartView from "@/components/sermon-builder/GuidedStartView";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import BuilderModeToggle, { type BuilderMode } from "@/components/sermon-builder/BuilderModeToggle";
 import PostGenerationRefinements from "@/components/sermon-builder/PostGenerationRefinements";
-import NaturalModeView, { type NaturalModeData } from "@/components/sermon-builder/natural/NaturalModeView";
+import NaturalModeView, { type NaturalModeData, type InputTag } from "@/components/sermon-builder/natural/NaturalModeView";
 import BurdenSummaryCard from "@/components/sermon-builder/natural/BurdenSummaryCard";
 import AdjustDirectionPanel, { type DirectionAdjustments } from "@/components/sermon-builder/natural/AdjustDirectionPanel";
 import StarterTemplateSelector from "@/components/sermon-builder/StarterTemplateSelector";
