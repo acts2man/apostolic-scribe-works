@@ -11,6 +11,13 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function jsonResponse(payload: unknown, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 function getSupabase(authHeader: string) {
   return createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -43,10 +50,34 @@ serve(async (req) => {
     const body = await req.json();
     const { action } = body;
     const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
-    const authHeader = req.headers.get("authorization") || "";
-    const supabase = getSupabase(authHeader);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error("Unauthorized");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+
+    if (!authHeader.startsWith("Bearer ")) {
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    }
+
+    const token = authHeader.replace("Bearer ", "").trim();
+    const adminSupabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false },
+    });
+    const {
+      data: { user },
+      error: userError,
+    } = await adminSupabase.auth.getUser(token);
+
+    if (userError || !user) {
+      console.error("voice-evaluate auth error:", userError?.message || "Missing user");
+      return jsonResponse({ error: "Unauthorized" }, 401);
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { authorization: authHeader } },
+    });
+
+    console.log(`[VOICE-EVALUATE] action=${action} user=${user.id}`);
 
     // ═══════ SCORECARD: Detailed section-level evaluation ═══════
     if (action === "scorecard") {
@@ -181,9 +212,7 @@ Return ONLY valid JSON:
         .order("created_at", { ascending: false }).limit(5);
 
       if (!kbEntries?.length) {
-        return new Response(JSON.stringify({ error: "No uploaded sermons to benchmark against. Upload sermon transcripts first." }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse({ error: "No uploaded sermons to benchmark against. Upload sermon transcripts first." }, 400);
       }
 
       const realSermons = kbEntries.map(e => `"${e.title}": ${(e.content || "").slice(0, 2000)}`).join("\n---\n");
@@ -222,9 +251,7 @@ Return ONLY valid JSON:
       let result;
       try { result = JSON.parse(raw); } catch { throw new Error("Benchmark failed — retry"); }
 
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(result);
     }
 
     // ═══════ COMPARE: A/B comparison of two versions ═══════
@@ -265,9 +292,7 @@ Return ONLY valid JSON:
       let result;
       try { result = JSON.parse(raw); } catch { throw new Error("Comparison failed — retry"); }
 
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(result);
     }
 
     // ═══════ TRENDS: Improvement over time ═══════
@@ -279,9 +304,7 @@ Return ONLY valid JSON:
         .limit(50);
 
       if (!evals?.length) {
-        return new Response(JSON.stringify({ datapoints: [], summary: "No evaluations yet. Generate and evaluate sermons to start tracking improvement." }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse({ datapoints: [], summary: "No evaluations yet. Generate and evaluate sermons to start tracking improvement." });
       }
 
       const datapoints = evals.map((ev: any) => ({
@@ -304,16 +327,12 @@ Return ONLY valid JSON:
         ? "Only one evaluation so far. Generate more sermons and evaluate them to see trends."
         : `Over ${datapoints.length} evaluations: authenticity ${delta("overall") >= 0 ? "+" : ""}${delta("overall")}%, tone ${delta("tone") >= 0 ? "+" : ""}${delta("tone")}%, spoken quality ${delta("spoken") >= 0 ? "+" : ""}${delta("spoken")}%, non-native phrases ${delta("non_native_count") <= 0 ? "decreased" : "increased"}.`;
 
-      return new Response(JSON.stringify({ datapoints, summary }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse({ datapoints, summary });
     }
 
     throw new Error("Invalid action");
   } catch (e) {
     console.error("voice-evaluate error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
   }
 });

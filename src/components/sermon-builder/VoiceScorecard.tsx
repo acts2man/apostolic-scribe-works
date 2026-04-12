@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -53,11 +54,22 @@ function ScoreBar({ value, label }: { value: number; label: string }) {
 }
 
 export default function VoiceScorecard({ sermon, sermonId }: Props) {
+  const { user, loading: authLoading } = useAuth();
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<ScorecardResult | null>(null);
 
   const runEvaluation = useCallback(async () => {
+    if (authLoading) {
+      toast.info("Still loading your session — try again in a moment");
+      return;
+    }
+
+    if (!user) {
+      toast.error("Please sign in to run the scorecard");
+      return;
+    }
+
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("voice-evaluate", {
@@ -72,7 +84,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [sermon, sermonId]);
+  }, [authLoading, sermon, sermonId, user]);
 
   return (
     <div className="glass-card overflow-hidden">
@@ -97,7 +109,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
             </span>
           )}
           {!loading && !result && (
-            <Button size="sm" variant="outline" className="text-xs" onClick={(e) => { e.stopPropagation(); runEvaluation(); }}>
+            <Button size="sm" variant="outline" className="text-xs" disabled={loading || authLoading || !user} onClick={(e) => { e.stopPropagation(); runEvaluation(); }}>
               Evaluate
             </Button>
           )}
