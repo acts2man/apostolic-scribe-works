@@ -354,13 +354,22 @@ export default function StudyEngine() {
             )}
           </div>
 
-          {/* Right Detail Panel */}
-          <StudyDetailPanel
-            open={detailPanel.open}
-            onClose={() => setDetailPanel({ open: false })}
-            title={detailPanel.title}
-            content={detailPanel.content}
-            type={detailPanel.type}
+          {/* Right Panels */}
+          {!notesOpen && (
+            <StudyDetailPanel
+              open={detailPanel.open}
+              onClose={() => setDetailPanel({ open: false })}
+              title={detailPanel.title}
+              content={detailPanel.content}
+              type={detailPanel.type}
+            />
+          )}
+          <StudyNotesPanel
+            open={notesOpen}
+            onClose={() => setNotesOpen(false)}
+            notes={notes}
+            onUpdate={updateNote}
+            onDelete={deleteNote}
           />
         </div>
       </div>
