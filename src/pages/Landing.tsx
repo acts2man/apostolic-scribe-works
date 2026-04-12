@@ -466,7 +466,35 @@ function TransformationSection() {
   return (
     <section ref={ref} className="py-24 md:py-32 bg-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        {/* Mobile: title → image → content */}
+        <div className="flex flex-col gap-8 lg:hidden">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
+            <SectionTitle>This Is About <span className="text-accent">Transformation</span></SectionTitle>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}>
+            <div className="rounded-2xl overflow-hidden shadow-elevated">
+              <img src={imgArmorOfGod} alt="Spiritual armor" className="w-full h-[420px] object-cover" loading="lazy" />
+            </div>
+          </motion.div>
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6, delay: 0.2 }} className="text-charcoal-black">
+            <p className="text-charcoal-black/70 leading-relaxed mb-4">
+              This platform is not built to help you produce more content. It's built to help you grow deeper,
+              build stronger, walk clearer, and live transformed. The goal is not just better sermons or more notes —
+              the goal is a life that reflects the nature of God.
+            </p>
+            <p className="text-charcoal-black/80 font-medium mb-6">The real goal is:</p>
+            <div className="space-y-3">
+              {["Stronger ministers", "Grounded believers", "Lives that reflect the nature of God"].map((item, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <CheckCircle className="w-5 h-5 text-accent flex-shrink-0" />
+                  <span className="text-charcoal-black/80 text-lg">{item}</span>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+        {/* Desktop: two-column */}
+        <div className="hidden lg:grid grid-cols-2 gap-16 items-center">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
             <SectionTitle>This Is About <span className="text-accent">Transformation</span></SectionTitle>
             <p className="text-charcoal-black/70 leading-relaxed mb-4">
