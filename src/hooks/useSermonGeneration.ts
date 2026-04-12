@@ -130,6 +130,7 @@ export function useSermonGeneration() {
       });
 
       if (error) throw error;
+      if (data?.ok === false) throw new Error(data.error || "Generation failed");
       if (data?.error) throw new Error(data.error);
 
       const parsed = data as GeneratedSermon;
@@ -154,6 +155,7 @@ export function useSermonGeneration() {
       });
 
       if (error) throw error;
+      if (data?.ok === false) throw new Error(data.error || "Generation failed");
       if (data?.error) throw new Error(data.error);
 
       const parsed = data as GeneratedSermon;
