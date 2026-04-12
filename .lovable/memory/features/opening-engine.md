@@ -1,28 +1,29 @@
 ---
-name: Truth-First Opening Engine
-description: Sermon openings must be truth-first/concept-driven, NOT audience-first/emotional. 6-step structure: Framing → Clarification → Tension → Scripture → Interpretive Turn → Direction Shift.
+name: Context-First Opening Engine
+description: Sermon openings must be context-first/truth-driven. Build a conceptual world BEFORE explaining. Flow: Frame → Build Environment → Delay Explanation → Scripture Entry → Reveal → Expose Tension.
 type: feature
 ---
 ## Opening Engine Rules
 - NEVER start with the audience ("There are people here…", "You're struggling…")
-- ALWAYS begin with a framing statement: truth, concept, or spiritual principle
-- Examples: "There is something about…", "If you're not careful…", "The way God does…", "We often think… but…"
-- Build context/spiritual environment BEFORE addressing listener
-- Introduce tension early (lines 3-5) via contradiction, contrast, spiritual conflict
-- Delay emotional language — emotion comes AFTER structure
+- NEVER start with early analytical language ("There's a flaw in how we think", "Many people approach this incorrectly")
+- ALWAYS begin by building a conceptual or situational world the listener enters
+- Let the concept SIT before explaining — delay teaching
+- Introduce scripture naturally as a turn, not a citation
+- Reveal what scripture shows THEN expose the internal tension
 - No generic preacher phrases in opening ("Hear me this morning", "Come on somebody")
 - 1-2 scriptures max in opening
 - End with directional pivot into message body
 
-## 6-Step Opening Flow
-1. Framing Statement
-2. Clarification
-3. Tension
-4. Scripture Anchor
-5. Interpretive Turn
-6. Direction Shift
+## 6-Step Context-First Flow
+1. Conceptual/Situational Frame — spiritual concept or situational reality
+2. Build the Environment — how the issue behaves in real life or scripture (stacked short lines)
+3. Delay Explanation — let the concept sit, no analysis yet
+4. Scripture Entry — introduce naturally as a turn ("But when you go to the Word of God…")
+5. Reveal What Scripture Shows — interpretive moment
+6. Expose the Internal Tension — the real issue underneath
 
 ## Tone
-- Discovery, not delivery
-- Revelation in progress
-- Building understanding step-by-step
+- Unfolding, discovery, realization
+- NOT: explanation, analysis, teaching-first delivery
+- Listener should feel like they are ENTERING a reality, not being TOLD about one
+- Building a conceptual world, then uncovering what's really happening inside it
