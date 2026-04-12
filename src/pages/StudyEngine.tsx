@@ -64,6 +64,7 @@ export default function StudyEngine() {
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
   const [showFeatured, setShowFeatured] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
   const [detailPanel, setDetailPanel] = useState<{ open: boolean; title?: string; content?: any; type?: "word" | "verse" | "cross_reference" | "note" }>({ open: false });
 
