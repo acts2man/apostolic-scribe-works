@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useRef, useCallback } from "react";
+import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, ChevronUp, Mic, Square, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
 
 export type InputTag = "topic" | "scripture" | "burden" | "story" | "previous";
 
