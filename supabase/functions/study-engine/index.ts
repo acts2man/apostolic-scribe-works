@@ -474,7 +474,7 @@ Return ONLY valid JSON:
   "formation_insight": "What this verse produces in the believer — not behavior tips, but what God is forming through this text",
   "governing_truth": "The single deepest governing insight holding this verse together — the revealed center that unlocks its full meaning",
   "broader_scriptural_witness": [{"reference": "Book Ch:V", "connection": "How this passage strengthens the doctrinal or revelatory reading"}]
-}`;}
+}`;
 }
 
 function getWordInsightPrompt(): string {
