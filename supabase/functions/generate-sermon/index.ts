@@ -649,8 +649,22 @@ CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
 
   const pass1Raw = await callAI(apiKey, pass1System, pass1User, MODEL_SERMON);
   let structureDraft;
-  try { structureDraft = JSON.parse(pass1Raw); }
-  catch { throw new Error("Structure generation failed — please try again"); }
+  try {
+    const normalizedPass1 = pass1Raw.trim();
+    const start = [normalizedPass1.indexOf("{"), normalizedPass1.indexOf("[")]
+      .filter((index) => index >= 0)
+      .sort((a, b) => a - b)[0];
+    const end = Math.max(normalizedPass1.lastIndexOf("}"), normalizedPass1.lastIndexOf("]"));
+    const candidate = start !== undefined && end > start
+      ? normalizedPass1.slice(start, end + 1)
+      : normalizedPass1;
+
+    structureDraft = JSON.parse(candidate);
+  }
+  catch {
+    console.error("Structure parse failed:", pass1Raw.slice(0, 600));
+    throw new Error("Structure generation returned an invalid response — please try again");
+  }
   console.log("PASS 1 complete. Title:", structureDraft.title);
 
   // ═══ PASS 2: Voice Refinement ═══

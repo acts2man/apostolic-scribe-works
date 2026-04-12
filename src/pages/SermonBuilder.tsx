@@ -297,6 +297,7 @@ export default function SermonBuilder() {
                 setContext(transcript);
               }}
               onLoadPrevious={() => setSearchParams({ view: "drafts" })}
+              isLoading={isGenerating}
             />
       )}
 
