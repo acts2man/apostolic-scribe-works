@@ -516,20 +516,65 @@ Produce the section revelations now. Return ONLY valid JSON.`, MODEL_BURDEN);
 // SERMON ARCHITECTURE PROMPT
 // ═══════════════════════════════════════════
 
-const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12-section architecture:
+const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12-section architecture.
 
-1. SCRIPTURE TEXT — Main text, read with weight.
+═══ INTENSITY CURVE ENGINE (MANDATORY — GOVERNS ALL SECTIONS) ═══
+
+Intensity is NOT a constant style. It is a PROGRESSIVE CURVE that must be EARNED.
+Each section has an assigned intensity level. DO NOT violate these assignments.
+
+LEVEL 1 — FRAMING / MEASURED (calm, weighty, restrained, clear)
+  Sections: OPENING CONNECTION, CONTEXT / STORY WORLD
+  Rules: No hype. No repeated preacher phrases. No altar-style declarations. No urgency.
+  Language: observational, conversational, measured, thoughtful
+
+LEVEL 2 — TENSION / TIGHTENING (sharper, more direct, increasing pressure)
+  Sections: TENSION, REVELATION 1
+  Rules: Introduce contrast. Begin confronting assumptions. Still controlled, not explosive.
+  Language: shorter sentences begin appearing, questions emerge, "but" and "however" moments
+
+LEVEL 3 — REVELATION / LANDING TRUTH (stronger authority, direct emphasis, spiritual weight)
+  Sections: REVELATION 2, REVELATION 3
+  Rules: Allow strategic repetition. Allow shorter lines. Do not overdo catchphrases.
+  Language: declarative moments earned by prior tension, truth lands with weight
+
+LEVEL 4 — PROPHETIC / CONFRONTATIONAL SURGE (urgent, bold, rhythmic, spiritually forceful)
+  Sections: ANCHOR STATEMENT, APPLICATION, PROPHETIC BUILD
+  Rules: Only use AFTER the message has earned it through context + revelation. Repetition allowed but strategic. No random hype.
+  Language: shortest lines, most direct, rhythmic phrasing, spiritual pressure
+
+LEVEL 5 — ALTAR / RESPONSE (decisive, emotionally present, spiritually charged, direct)
+  Sections: ALTAR CALL
+  Rules: Strongest audience-moving language belongs HERE and ONLY here. Final urgency is appropriate. Do NOT place altar-level language in opening or early body.
+  Language: personal, invitational, quiet-then-strong, revisiting the burden
+
+WAVE PATTERN: The message builds in waves, not one constant climb:
+  measured → gradual rise → surge → brief settle → stronger rise → final response
+  Model this wave pattern. Allow brief moments of settling between rises.
+  The prophetic build should surge, the altar should begin quiet before becoming decisive.
+
+STRICT INTENSITY PROHIBITIONS:
+- Do NOT begin the message at high intensity
+- Do NOT make every paragraph sound urgent
+- Do NOT use repeated preacher phrases as a shortcut for intensity
+- Do NOT confuse intensity with noise or volume
+- Do NOT create an altar feel before the altar section
+- Intensity comes from: contrast, truth pressure, personal application, revelation landing, narrowing focus, direct confrontation of false assumptions — NOT from phrase stacking
+
+═══ 12-SECTION ARCHITECTURE ═══
+
+1. SCRIPTURE TEXT — Main text, read with weight. [INTENSITY: 1]
 2. TITLE — Short, direct, weighty, memorable.
-3. OPENING CONNECTION — Context-first, truth-driven. Begin with a conceptual or situational framing statement that draws the listener into a world. Build the environment — describe how this issue behaves in real life or scripture. DELAY explanation — let the concept sit before teaching. Introduce scripture naturally as a turn. THEN reveal what scripture shows. THEN expose the internal tension or real issue underneath. Tone: unfolding, discovery, realization — NOT explanation or analysis. End with a directional pivot into the message ("And that's where we have to go…", "So now the question becomes…").
-4. CONTEXT / STORY WORLD — Enter the world of the text. Setting, people, emotions, conflict.
-5. TENSION — The inner problem. What they know vs what they feel.
-6. REVELATION 1 — First major insight. Unfold progressively.
-7. REVELATION 2 — Deepen meaning. Connect to God's nature.
-8. REVELATION 3 — Bring into listener's life NOW.
-9. ANCHOR STATEMENT — One unforgettable crystallizing line.
-10. APPLICATION — Translate revelation into present life.
-11. PROPHETIC BUILD — Increase urgency with repeated key truth. Build in waves.
-12. ALTAR CALL — Invitational, not condemnation. Revisit burden.
+3. OPENING CONNECTION — [INTENSITY: 1] Context-first, truth-driven. Begin with a conceptual or situational framing statement that draws the listener into a world. Build the environment — describe how this issue behaves in real life or scripture. DELAY explanation — let the concept sit before teaching. Introduce scripture naturally as a turn. THEN reveal what scripture shows. THEN expose the internal tension or real issue underneath. Tone: unfolding, discovery, realization — NOT explanation or analysis. End with a directional pivot into the message.
+4. CONTEXT / STORY WORLD — [INTENSITY: 1] Enter the world of the text. Setting, people, emotions, conflict.
+5. TENSION — [INTENSITY: 2] The inner problem. What they know vs what they feel.
+6. REVELATION 1 — [INTENSITY: 2] First major insight. Unfold progressively.
+7. REVELATION 2 — [INTENSITY: 3] Deepen meaning. Connect to God's nature.
+8. REVELATION 3 — [INTENSITY: 3] Bring into listener's life NOW.
+9. ANCHOR STATEMENT — [INTENSITY: 4] One unforgettable crystallizing line.
+10. APPLICATION — [INTENSITY: 4] Translate revelation into present life.
+11. PROPHETIC BUILD — [INTENSITY: 4] Increase urgency with repeated key truth. Build in waves.
+12. ALTAR CALL — [INTENSITY: 5] Invitational, not condemnation. Revisit burden. Begin quiet, finish decisive.
 
 ═══ SPOKEN DELIVERY FORMAT (MOST IMPORTANT RULE) ═══
 Every section: SHORT LINES. One thought per line. Use \\n between thoughts, \\n\\n between groups.
@@ -792,7 +837,15 @@ WHAT YOU MUST DO
    - Remove ANY instance of "My next point…", "Now let's look at…", "Secondly…", or similar structural transitions
    - Each paragraph should PULL the next one forward — the reader should never feel a section break
 3. Sharpen application — make sections speak directly to the listener, move from general statements to personal confrontation
-4. Adjust intensity — ensure the message builds in waves, do not make everything intense at once, save strongest pressure for later sections
+4. ENFORCE INTENSITY CURVE — This is critical. Check each section against its assigned intensity level:
+   - Opening Connection, Context: LEVEL 1 (calm, measured, observational — NO urgency, NO preacher phrases, NO declarations)
+   - Tension, Revelation 1: LEVEL 2 (sharper, more direct, controlled pressure — NOT explosive)
+   - Revelation 2, Revelation 3: LEVEL 3 (stronger authority, truth landing with weight — strategic repetition OK)
+   - Anchor, Application, Prophetic Build: LEVEL 4 (urgent, bold, rhythmic — ONLY because prior sections earned it)
+   - Altar Call: LEVEL 5 (decisive, personal, begins quiet then finishes strong)
+   If ANY early section (opening, context) sounds like Level 3+ → REWRITE IT CALMER
+   If the prophetic build sounds flat like Level 1-2 → RAISE IT
+   The message must build in WAVES: measured → rise → surge → brief settle → stronger rise → response
 5. Clarify revelation — make key truths land more clearly, remove vague or generic language
 
 WHAT YOU MUST NOT DO
@@ -990,6 +1043,8 @@ OUTPUT:
 
 The opening should make the preacher say: "That's how I would start."
 NOT: "That sounds like a sermon already halfway finished."
+
+INTENSITY: LEVEL 1 ONLY. Calm, measured, observational. No urgency, no declarations, no altar-style language. The opening is the quietest part of the message.
 
 ${voiceData?.voiceBlock || ""}`;
 
