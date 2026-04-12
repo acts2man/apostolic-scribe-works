@@ -115,9 +115,26 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
           {/* Deepen result */}
           {isDeepeningThis && deepenResult && (
             <div className="mt-3 p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
-              <div className="flex items-center gap-2 mb-2">
-                <BookOpen className="h-3.5 w-3.5 text-accent" />
-                <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-3.5 w-3.5 text-accent" />
+                  <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const text = [
+                      deepenResult.deeper_analysis,
+                      deepenResult.theological_implications,
+                      deepenResult.practical_depth,
+                    ].filter(Boolean).join("\n\n");
+                    onSaveToKB(`${title.replace(/_/g, " ")} — Deeper Analysis`, text);
+                  }}
+                  className="text-xs gap-1.5 h-7 px-2.5 text-muted-foreground hover:text-accent"
+                >
+                  <Database className="h-3 w-3" /> Save to Knowledge Base
+                </Button>
               </div>
               {deepenResult.deeper_analysis && (
                 <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>
