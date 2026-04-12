@@ -264,6 +264,32 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
 // Keys to skip in rendering (metadata, not content)
 const SKIP_KEYS = ["title"];
 
+const SECTION_DISPLAY_LABELS: Record<string, string> = {
+  governing_truth: "Governing Truth",
+  deepest_tension: "Deepest Tension",
+  god_revealing: "What God Is Revealing Here",
+  formation_purpose: "What This Text Is Producing",
+  corruption_confronted: "What Is Being Confronted",
+  spiritual_formation_arc: "Spiritual Formation Arc",
+  highest_takeaway: "Highest Spiritual Takeaway",
+  deeper_insight: "Deeper Insight",
+  plain_explanation: "Plain Explanation",
+  key_words: "Key Words",
+  immediate_context: "Immediate Context",
+  doctrinal_significance: "Doctrinal Significance",
+  practical_meaning: "Practical Meaning",
+  cross_references: "Cross References",
+  verse_text: "Verse Text",
+  passage_text: "Passage Text",
+  flow_of_thought: "Flow of Thought",
+  verse_by_verse: "Verse by Verse",
+  major_themes: "Major Themes",
+  climax_point: "Climax Point",
+  chain_items: "Chain Items",
+  full_progression: "Full Progression",
+  progressive_revelation: "Progressive Revelation",
+};
+
 // Priority ordering for different study modes
 const REVELATORY_KEYS = ["governing_truth", "deepest_tension", "god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway"];
 
