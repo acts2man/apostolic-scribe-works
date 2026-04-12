@@ -617,6 +617,8 @@ BURDEN ANALYSIS:
 - Problem to Address: ${burdenAnalysis.problem_to_address}
 - Audience Need: ${burdenAnalysis.audience_need}
 - Key Truth to Reveal: ${burdenAnalysis.key_truth_to_reveal}
+- Governing Truth: ${(burdenAnalysis as any).governing_truth || "Surface through the revelations"}
+- Deepest Tension: ${(burdenAnalysis as any).deepest_tension || "Surface through the revelations"}
 - Suggested Direction: ${burdenAnalysis.suggested_direction}
 - Tone: ${burdenAnalysis.tone_of_message}
 - Desired Outcome: ${burdenAnalysis.possible_outcome_for_listener}
