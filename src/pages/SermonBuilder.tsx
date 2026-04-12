@@ -15,11 +15,13 @@ import PostGenerationRefinements from "@/components/sermon-builder/PostGeneratio
 import NaturalModeView, { type NaturalModeData } from "@/components/sermon-builder/natural/NaturalModeView";
 import BurdenSummaryCard from "@/components/sermon-builder/natural/BurdenSummaryCard";
 import AdjustDirectionPanel, { type DirectionAdjustments } from "@/components/sermon-builder/natural/AdjustDirectionPanel";
+import StarterTemplateSelector from "@/components/sermon-builder/StarterTemplateSelector";
 import { useSermonGeneration, type TopicIdea } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
+import type { StarterTemplate } from "@/data/starterTemplates";
 
 const PROGRESS_LABELS = [
   "Burden",
@@ -55,6 +57,7 @@ export default function SermonBuilder() {
   // Natural mode state
   const [naturalStep, setNaturalStep] = useState<NaturalStep>("input");
   const [naturalData, setNaturalData] = useState<NaturalModeData | null>(null);
+  const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
 
   const {
     isGenerating, isAnalyzingBurden, generationPhase, generationStep,
@@ -69,7 +72,8 @@ export default function SermonBuilder() {
   }, [initialScripture]);
 
   const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
-  const shouldShowVoiceProfileWarning = !isVoiceProfileLoading && !hasVoiceProfile;
+  // New users can proceed with a starter template — no hard block
+  const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
 
   const validatePreGeneration = (): boolean => {
     if (!canGenerate()) {
@@ -80,13 +84,13 @@ export default function SermonBuilder() {
       toast("Still loading your voice profile… please wait a moment.");
       return false;
     }
-    if (!hasVoiceProfile) {
-      toast.error("Upload sermons to your knowledge base first so the system can learn your voice.", {
-        action: { label: "Go to Knowledge Base", onClick: () => navigate("/knowledge-base") },
-      });
-      return false;
-    }
     return true;
+  };
+
+  // Get the active template profile to pass to generation
+  const getActiveTemplateProfile = () => {
+    if (hasVoiceProfile) return undefined; // Use full voice profile instead
+    return selectedStarterTemplate?.profile || undefined;
   };
 
   // ─── Natural Mode Handlers ───
@@ -104,6 +108,7 @@ export default function SermonBuilder() {
         audience: data.audience,
         notes: data.notes,
         inputTag: data.inputTag,
+        starterTemplate: getActiveTemplateProfile(),
       });
       setNaturalStep("burden-summary");
     } catch {
@@ -123,6 +128,7 @@ export default function SermonBuilder() {
         notes: data.notes,
         inputTag: data.inputTag,
         previewOpening: true,
+        starterTemplate: getActiveTemplateProfile(),
       });
       setNaturalStep("burden-summary");
     } catch {}
@@ -141,6 +147,7 @@ export default function SermonBuilder() {
         goal: "",
         useVoice: true,
         voiceProfile: voiceProfileData,
+        starterTemplate: getActiveTemplateProfile(),
       });
     } catch {
       setNaturalStep("burden-summary");
@@ -167,6 +174,7 @@ export default function SermonBuilder() {
         emphasis: adjustments.emphasis,
         direction: adjustments.direction,
         outputType: adjustments.outputType,
+        starterTemplate: getActiveTemplateProfile(),
       });
     } catch {
       setNaturalStep("adjust-direction");
@@ -352,21 +360,16 @@ export default function SermonBuilder() {
         </Dialog>
       </div>
 
-      {/* Voice profile warning */}
-      {shouldShowVoiceProfileWarning && (
-        <div className="mb-8 rounded-2xl border border-accent/30 bg-accent/5 p-6 text-center space-y-3 animate-fade-in">
-          <p className="text-sm font-semibold text-foreground">Your preaching profile needs more content</p>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Upload sermon transcripts or manuscripts to your knowledge base so the system can learn your voice.
-          </p>
-          <Button
-            onClick={() => navigate("/knowledge-base")}
-            variant="outline"
-            size="sm"
-            className="gap-2 border-accent/30 text-accent hover:bg-accent/5"
-          >
-            Upload Sermons
-          </Button>
+      {/* Starter template selector for new users */}
+      {needsStarterTemplate && (
+        <div className="mb-8">
+          <StarterTemplateSelector
+            onSelect={(template) => {
+              setSelectedStarterTemplate(template);
+              toast.success(`Style set: ${template.label}. You can change this anytime.`);
+            }}
+            onSkip={() => navigate("/knowledge-base")}
+          />
         </div>
       )}
 

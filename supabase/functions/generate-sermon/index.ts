@@ -104,8 +104,11 @@ function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, 
 }
 
 // ═══════════════════════════════════════════
-// VOICE PROFILE HELPERS
+// VOICE PROFILE HELPERS — LAYER 2 (USER ADAPTATION)
 // ═══════════════════════════════════════════
+// Layer 1 (Universal Sermon Engine) lives in the prompts: BURDEN, ARCHITECT, REVELATIONS, ARCHITECTURE_PROMPT.
+// Layer 2 (User Profile Adaptation) refines universal output per the user's preaching profile.
+// For new users without a profile, a starter template provides baseline adaptation.
 
 interface BurdenAnalysis {
   burden_statement: string;
@@ -144,6 +147,60 @@ interface VoiceData {
   burdenAnalysis?: BurdenAnalysis | null;
   architecture?: SermonArchitecture | null;
   sectionRevelations?: { section_revelations: SectionRevelation[] } | null;
+  starterTemplate?: any;
+}
+
+// ═══ STARTER TEMPLATE → VOICE BLOCK ═══
+// Converts a starter template into a lightweight voice adaptation block
+function buildStarterVoiceBlock(template: any): { block: string; traitsUsed: any } {
+  if (!template) return { block: "", traitsUsed: {} };
+
+  const traitsUsed = {
+    confidence: 0,
+    confidence_stage: "starter_template",
+    opening_style: template.opening_style || "context-first",
+    primary_burdens: template.burden_tendency || [],
+    revelation_method: template.revelation_style || "concept unfolding",
+    scripture_approach: template.scripture_handling || "one anchor text + support",
+    application_approach: template.application_posture || "direct",
+    intensity_pattern: template.intensity_curve || "slow progressive",
+    altar_style: template.closing_style || "direct altar call",
+    vocabulary: "mixed",
+    verified_phrases: [],
+    phrases_avoided: [],
+    tone: {},
+  };
+
+  const block = `
+═══════════════════════════════════════════
+PREACHING STYLE (Starter Template — no uploaded sermons yet)
+═══════════════════════════════════════════
+
+This user has not uploaded sermons yet. Use this starter template as a baseline style guide.
+Do NOT force specific phrases or catchphrases. This template only shapes HOW the message is structured and delivered.
+
+ADAPTATION WEIGHTING:
+  Structural movement: 25%
+  Revelation style: 20%
+  Scripture handling: 15%
+  Application posture: 15%
+  Opening style: 10%
+  Intensity curve: 10%
+  Signature language: 5% (NONE for starter — skip entirely)
+
+OPENING STYLE: ${template.opening_style || "context-first"}
+BURDEN TENDENCY: ${(template.burden_tendency || []).join(", ")}
+SCRIPTURE HANDLING: ${template.scripture_handling || "one anchor text + support"}
+REVELATION STYLE: ${template.revelation_style || "concept unfolding"}
+APPLICATION POSTURE: ${template.application_posture || "direct"}
+INTENSITY CURVE: ${template.intensity_curve || "slow progressive"}
+TRANSITION STYLE: ${template.transition_style || "smooth narrative"}
+CLOSING / ALTAR STYLE: ${template.closing_style || "direct altar call"}
+TONE FAMILY: ${template.tone_family || "revelatory"}
+
+DO NOT USE: generic AI language, seminary-speak, In conclusion, Furthermore, Indeed, Beloved`;
+
+  return { block, traitsUsed };
 }
 
 function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
@@ -188,8 +245,15 @@ THIS PREACHER'S VOICE DNA (${vp.total_uploads_analyzed} sermons, ${vp.total_word
 
 ═══ VOICE PHILOSOPHY (CRITICAL — READ FIRST) ═══
 The speaker's voice is NOT primarily defined by repeated phrases.
-It is defined by: structure (30%), revelation logic (25%), scripture handling (15%), application style (15%), intensity curve (10%), signature language (5%).
-Match HOW this preacher builds truth — NOT their catchphrases.
+ADAPTATION WEIGHTING:
+  Structural movement: 25%
+  Revelation style: 20%
+  Scripture handling: 15%
+  Application posture: 15%
+  Opening style: 10%
+  Intensity curve: 10%
+  Signature language: 5%
+Do NOT let phrase frequency dominate output. Match HOW this preacher builds truth — NOT their catchphrases.
 
 OPENING STYLE: ${ci.dominant_opening || "unknown"}
 ${sp.opening_style?.observed_patterns?.slice(0, 2).map((p: any) => `  Pattern: ${p.pattern}`).join("\n") || ""}
@@ -389,7 +453,7 @@ Output schema:
     {"section_title": "", "scripture_focus": "", "tension": "", "revelation": "", "application_direction": "", "transition_to_next": "Write as a natural bridge sentence/thought — not a label or summary"}
   ]
 }`;
-async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string): Promise<VoiceData | null> {
+async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string, starterTemplate?: any): Promise<VoiceData | null> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
   const [kbResult, vpResult, prefsResult] = await Promise.all([
     supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").order("created_at", { ascending: false }).limit(50),
@@ -486,6 +550,12 @@ Produce the section revelations now. Return ONLY valid JSON.`, MODEL_BURDEN);
   const kbContext = buildKBContext(kbEntries, topic, scripture);
 
   if (!vp || vp.overall_confidence < 10) {
+    // No established voice profile — use starter template if provided
+    if (starterTemplate) {
+      const { block: starterBlock, traitsUsed: starterTraits } = buildStarterVoiceBlock(starterTemplate);
+      return { profile: null, kbEntries, kbContext, voiceBlock: starterBlock, traitsUsed: starterTraits, burdenAnalysis, architecture, sectionRevelations, starterTemplate };
+    }
+    // No profile AND no starter template — still allow generation with universal engine only
     return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, burdenAnalysis, architecture, sectionRevelations };
   }
 
@@ -825,23 +895,35 @@ CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
   }
   console.log("PASS 1 complete. Title:", structureDraft.title);
 
-  // ═══ PASS 2: Voice Refinement ═══
-  console.log("PASS 2: Voice refinement...");
+  // ═══ PASS 2: Voice Refinement (LAYER 2 — User Profile Adaptation) ═══
+  // This pass adapts the universal sermon draft to the user's personal preaching style.
+  // If no voice profile exists, it still refines for quality without style-specific adaptation.
+  console.log("PASS 2: Voice refinement (Layer 2 adaptation)...");
+  const hasVoiceAdaptation = voiceBlock.length > 50;
   const pass2System = `You are the voice refinement stage of a sermon-building engine.
 
-Your job is to take a completed sermon draft and refine it so it reflects the speaker's authentic preaching voice.
+${hasVoiceAdaptation ? "LAYER 2 — USER PROFILE ADAPTATION" : "LAYER 2 — UNIVERSAL QUALITY REFINEMENT (no user profile available)"}
+
+Your job is to take a completed sermon draft and refine it${hasVoiceAdaptation ? " so it reflects the speaker's authentic preaching voice" : " for maximum preaching quality and spoken delivery"}.
 
 You must NOT rewrite the sermon from scratch.
 You must refine what is already there.
 
 CORE OBJECTIVE
-The speaker's voice is not defined by repeated phrases.
-It is defined by:
-- how truth is built
-- how tension is developed
-- how revelation is introduced
-- how application becomes personal
-- how intensity rises toward a response
+${hasVoiceAdaptation ? `The speaker's voice is defined by:
+- how truth is built (structural movement — 25% weight)
+- how revelation is introduced (revelation style — 20% weight)
+- how scripture is handled (15% weight)
+- how application becomes personal (application posture — 15% weight)
+- how the message opens (opening style — 10% weight)
+- how intensity rises (intensity curve — 10% weight)
+- signature language (5% weight — minimal)
+Do NOT let phrase frequency dominate. Match the preacher's natural behavior, not their catchphrases.` : `Without a specific preaching profile, focus on:
+- Strong spoken delivery (short lines, conversational)
+- Natural transitions between sections
+- Progressive intensity (earned, not forced)
+- Clear revelation moments
+- Powerful but not cliché application`}
 
 WHAT YOU MUST DO
 1. Strengthen tension — identify where the message introduces a problem, make it more direct and personal where needed
@@ -869,10 +951,11 @@ WHAT YOU MUST NOT DO
 - Do NOT rely on expressions like "hear me this morning", "come on somebody", "let me ask you something"
 - Do NOT imitate past sermons
 - Do NOT copy structure from previous outputs
+- Do NOT force one preaching style on content — adapt to the profile provided, or keep it universal
 
 STYLE TARGET
 The final output should feel like a preacher thinking and building truth in real time — not a performance, not a template, not a collection of catchphrases.
-Intensity language is NOT a shortcut for authenticity. Build pressure through truth, contrast, revelation, and application FIRST. The message should feel real because the IDEAS are real, not because the LANGUAGE is intense.
+Intensity language is NOT a shortcut for authenticity. Build pressure through truth, contrast, revelation, and application FIRST.
 
 FINAL CHECK
 If the sermon sounds like a remix of phrases → FAIL
@@ -988,15 +1071,10 @@ serve(async (req) => {
       console.log("Action: analyze-burden");
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, undefined, undefined, body.starterTemplate);
       }
 
-      const hasVP = voiceData?.profile && voiceData.profile.overall_confidence > 15;
-      if (!hasVP) {
-        return new Response(JSON.stringify({ ok: false, error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
+      // Universal engine runs burden analysis regardless of voice profile
 
       // Run burden analysis
       const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
@@ -1089,23 +1167,23 @@ Write ONLY the opening 2-4 paragraphs. Flowing prose. No JSON. No headers.`;
     } else if (action === "generate" || action === "quick-generate") {
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, body.tone, body.goal);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, body.tone, body.goal, body.starterTemplate);
       }
 
-      const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
+      // Layer 1 (Universal Engine) works for ALL users. Layer 2 (Voice Adaptation) uses profile OR starter template.
+      const adaptationSource = voiceData?.profile
+        ? "voice_profile"
+        : voiceData?.starterTemplate
+          ? "starter_template"
+          : "universal_only";
+      console.log(`Starting multi-pass generation... adaptation: ${adaptationSource}`);
 
-      if (!hasVoiceProfile) {
-        return new Response(JSON.stringify({
-          ok: false,
-          error: "Your preaching profile needs more content. Upload sermon transcripts to your knowledge base so the system can learn your voice."
-        }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!voiceData) {
+        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, architecture: null, sectionRevelations: null };
       }
 
-      console.log("Starting multi-pass voice-true generation...");
-      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData!);
-      return new Response(JSON.stringify({ ...sermon, _voiceMatch: voiceMatch }), {
+      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData);
+      return new Response(JSON.stringify({ ...sermon, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
@@ -1173,15 +1251,11 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
       let voiceData: VoiceData | null = null;
       if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic, undefined, undefined, undefined, undefined);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL, SUPABASE_ANON_KEY, LOVABLE_API_KEY, body.topic, undefined, undefined, undefined, undefined, body.starterTemplate);
       }
 
-      const hasVoiceProfile = voiceData?.profile && voiceData.profile.overall_confidence > 15;
-
-      if (!hasVoiceProfile) {
-        return new Response(JSON.stringify({ ok: false, error: "Your preaching profile needs more content. Upload sermon transcripts first." }), {
-          status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      if (!voiceData) {
+        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, architecture: null, sectionRevelations: null };
       }
 
       // Run the full multi-pass pipeline with the topic
