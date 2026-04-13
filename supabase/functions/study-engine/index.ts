@@ -669,6 +669,38 @@ Formation: ${revelation.formation_purpose}\n`;
   return block;
 }
 
+// ═══════════════════════════════════════════
+// SERVICE 12: BENCHMARK LIBRARY — gold-standard reference retrieval
+// ═══════════════════════════════════════════
+
+interface BenchmarkEntry {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  scripture_refs: string[];
+}
+
+function buildStudyBenchmarkBlock(benchmarks: BenchmarkEntry[], input: string): string {
+  if (!benchmarks || benchmarks.length === 0) return "";
+  const inputLower = input.toLowerCase();
+  const relevant = benchmarks.filter(b => {
+    const content = `${b.title} ${b.content}`.toLowerCase();
+    // Match by scripture refs
+    if (b.scripture_refs.some(r => inputLower.includes(r.toLowerCase()))) return true;
+    // Match by keyword overlap
+    const words = inputLower.split(/\s+/).filter(w => w.length > 3);
+    return words.some(w => content.includes(w));
+  }).slice(0, 3);
+  if (relevant.length === 0) return "";
+  let block = `\n═══ BENCHMARK LIBRARY (gold-standard reference — match this quality and doctrinal precision) ═══\n`;
+  for (const b of relevant) {
+    block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 1500)}\n`;
+  }
+  block += `\n═══ END BENCHMARKS — Use these as quality/doctrinal reference, not for copying ═══\n`;
+  return block;
+}
+
 async function generateStudyTabs(
   apiKey: string,
   input: NormalizedStudyInput,
@@ -678,6 +710,7 @@ async function generateStudyTabs(
   revelation: RevelationResult | null,
   sensitivity: { isSensitive: boolean; category: string | null },
   model: string,
+  benchmarkBlock: string = "",
 ): Promise<any> {
   const priorBlock = buildPriorAnalysisBlock(context, lexical, cgm, revelation);
   const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
