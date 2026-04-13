@@ -271,7 +271,7 @@ export default function StudyEngine() {
   const sidebarContent = (
     <StudyEngineSidebar
       activeMode={studyMode}
-      onModeChange={(m) => { setStudyMode(m); if (results) handleNewStudy(); }}
+      onModeChange={(m) => { setStudyMode(m); setViewMode("study"); clearResults(); }}
       onNewStudy={handleNewStudy}
       onLoadStudy={handleLoadStudy}
     />
