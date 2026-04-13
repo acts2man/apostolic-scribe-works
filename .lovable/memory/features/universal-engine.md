@@ -1,6 +1,6 @@
 ---
 name: Universal Sermon Engine Architecture
-description: Universal preaching dimensions with per-user expression mapping. 2-layer architecture + starter templates.
+description: Universal preaching dimensions with per-user expression mapping. Now part of the 14-layer multi-engine system.
 type: feature
 ---
 
@@ -8,7 +8,6 @@ type: feature
 Preaching dimensions are UNIVERSAL. The expression of those dimensions is USER-SPECIFIC.
 - "Opening style" is universal → "context-first opening" is one user's expression
 - No single user's profile is the platform default
-- Troy's profile is one high-resolution example, not the norm for all users
 
 ## Universal Dimensions (exist for every user)
 1. Opening Style
@@ -19,9 +18,11 @@ Preaching dimensions are UNIVERSAL. The expression of those dimensions is USER-S
 6. Application Posture
 7. Closing / Altar Style
 
-## Architecture
-- **Layer 1 (Universal Engine)**: Burden detection, structure, revelation, scripture integration, transitions, intensity curve, altar movement. Style-agnostic.
-- **Layer 2 (User Adaptation)**: Maps each user's specific expression within universal dimensions. Shapes opening, burden, scripture handling, revelation, application, transitions, intensity, closing, signature language.
+## Integration with 14-Layer Architecture
+- Layer 1 (Input Normalizer) + Layer 2 (Meaning Extraction) = style-agnostic burden detection
+- Layer 3 (Preaching Mind) = user-specific cognitive patterns
+- Layer 11 (Voice Realization) = user-specific expression within universal dimensions
+- Starter templates used when no voice profile exists (Layer 11 fallback)
 
 ## Weighting Model
 - Structural movement: 25%
@@ -39,9 +40,3 @@ Preaching dimensions are UNIVERSAL. The expression of those dimensions is USER-S
 - Evangelistic / Direct
 - Prophetic / High-Intensity
 - Narrative / Story-Driven
-
-## Flow
-1. Build sermon using universal engine (Layer 1)
-2. Refine using user profile or starter template (Layer 2)
-3. Never force one house style on all users
-4. Never treat any single user's expressions as platform defaults
