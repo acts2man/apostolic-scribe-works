@@ -2745,7 +2745,7 @@ CONTEXT:
     non_native_found: [],
     traits_applied: preachingMind.traitsUsed.verified_phrases || [],
     traits_missing: [],
-    passes_run: 7,
+    passes_run: 7 + recursion_count,
     layers_run: 14,
     phases_run: 7,
     profile_confidence: data.voiceProfile?.overall_confidence || 0,
@@ -2757,6 +2757,11 @@ CONTEXT:
     guardrails_applied: true,
     integrity_filter_applied: true,
     sensitivity_active: sensitivity.isSensitive,
+    // Recursive reasoning metadata
+    recursion_count,
+    recursion_log,
+    self_challenge: (payload as any).self_challenge || null,
+    stress_test_results: (payload as any).stress_test_results || [],
   };
 
   payload.output_evaluation = evaluation;
