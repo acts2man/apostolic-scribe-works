@@ -2199,6 +2199,23 @@ serve(async (req) => {
       }
     }
 
+    // ─── META-REASONING: Governance Layer ───
+    const governance = runGovernance(payload, context, body);
+    applyGovernance(payload, governance);
+    console.log(`[ORCHESTRATOR] Governance: depth=${governance.reasoning_depth_mode}, classes=[${governance.request_classes}], engines=${governance.selected_engines.length}, recursion=${governance.recursion_allowed}`);
+
+    // Pass governance into orchestrator payload for downstream flows
+    body._governance = {
+      depth: governance.reasoning_depth_mode,
+      selected_engines: governance.selected_engines,
+      challenge_intensity: governance.self_challenge_intensity,
+      benchmark_required: governance.benchmark_required,
+      high_sensitivity: governance.high_sensitivity_required,
+      session_priority: governance.session_priority,
+      model_override: governance.model_override,
+      risk_scores: governance.risk_scores,
+    };
+
     // ─── Execute Flow ───
     let result: any;
 
@@ -2255,6 +2272,20 @@ serve(async (req) => {
         total_time_ms: totalTime,
         sensitivity_active: payload.doctrinal_review?.high_sensitivity_triggered || false,
         evaluation_score: payload.output_evaluation?.overall || null,
+        // Governance metadata
+        governance: {
+          depth: payload.governance?.reasoning_depth_mode || null,
+          request_classes: payload.governance?.request_classes || [],
+          selected_engines: payload.governance?.selected_engines || [],
+          skipped_engines: payload.governance?.skipped_engines || [],
+          recursion_allowed: payload.governance?.recursion_allowed || false,
+          recursion_intensity: payload.governance?.recursion_intensity || 0,
+          self_challenge_intensity: payload.governance?.self_challenge_intensity || "standard",
+          session_priority: payload.governance?.session_priority || "balanced",
+          risk_scores: payload.governance?.risk_scores || null,
+          execution_path: payload.governance?.execution_path || [],
+          benchmark_required: payload.governance?.benchmark_required || false,
+        },
         // Recursive reasoning metadata
         recursion_count: payload.recursion_count,
         recursion_history: payload.recursion_history,
