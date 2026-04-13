@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   RefreshCw, ChevronDown, BarChart3, BookOpen, Flame, Lightbulb,
   BookMarked, ArrowRight, Target, TrendingUp, Heart, Quote,
+  Brain, Puzzle, Layers, Compass, Scale, Network,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
@@ -124,6 +125,7 @@ export default function VoiceProfileTab({
   const ac = profile?.altar_call_profile || {};
   const pb = profile?.phrasebook || {};
   const dv = profile?.delivery_variation || {};
+  const pm = profile?.preaching_mind || {} as any;
 
   // Derive quick traits from profile data
   const quickTraits: string[] = [];
@@ -271,8 +273,59 @@ export default function VoiceProfileTab({
       )}
 
       {/* ═══════════════════════════════════════════════
-          SECTION C — DEEPER INSIGHT ACCORDIONS
+          SECTION B2 — PREACHING MIND ENGINE
           ═══════════════════════════════════════════════ */}
+      {profile && (pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method || pm.governing_metaphors?.dominant_framework) && (
+        <section className="space-y-5">
+          <div className="space-y-1">
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+              <Brain className="h-3.5 w-3.5 text-accent" />
+              Preaching Mind Engine
+            </h3>
+            <p className="text-xs text-muted-foreground/70">How you think, reason, and build truth — deeper than how you sound.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <IntelCard
+              icon={Compass}
+              title="Entry Pattern"
+              summary={pm.entry_pattern?.how_burden_enters || extractSummary(pm.entry_pattern?.dominant_pattern, "dominant_pattern")}
+              chips={extractChips(pm.entry_pattern, ["observed_patterns"])}
+            />
+            <IntelCard
+              icon={Layers}
+              title="Revelation Development"
+              summary={pm.revelation_development?.how_truth_unfolds || extractSummary(pm.revelation_development?.dominant_method, "dominant_method")}
+              chips={extractChips(pm.revelation_development, ["observed_methods"])}
+            />
+            <IntelCard
+              icon={Puzzle}
+              title="Concept Expansion"
+              summary={pm.concept_expansion?.expansion_method || extractSummary(pm.concept_expansion?.dominant_style, "dominant_style")}
+              chips={[pm.concept_expansion?.dwell_time && `Dwell: ${pm.concept_expansion.dwell_time}`, ...(extractChips(pm.concept_expansion, ["observed_styles"]))].filter(Boolean)}
+            />
+            <IntelCard
+              icon={BookMarked}
+              title="Interpretive Habit"
+              summary={pm.interpretive_habit?.scripture_reasoning || extractSummary(pm.interpretive_habit?.dominant_approach, "dominant_approach")}
+              chips={extractChips(pm.interpretive_habit, ["observed_approaches"])}
+            />
+            <IntelCard
+              icon={Scale}
+              title="Burden Framing"
+              summary={pm.burden_framing?.how_burden_crystallizes || extractSummary(pm.burden_framing?.dominant_frame, "dominant_frame")}
+              chips={extractChips(pm.burden_framing, ["observed_frames"])}
+            />
+            <IntelCard
+              icon={Network}
+              title="Governing Metaphors"
+              summary={pm.governing_metaphors?.how_systems_are_used || extractSummary(pm.governing_metaphors?.dominant_framework, "dominant_framework")}
+              chips={pm.governing_metaphors?.recurring_frameworks?.slice(0, 4).map((f: any) => f.framework?.replace(/_/g, " ")) || []}
+            />
+          </div>
+        </section>
+      )}
+
+
       {profile && (
         <section className="space-y-3">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">

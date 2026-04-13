@@ -15,6 +15,16 @@ export interface CategoryConfidence {
   overall: string;
 }
 
+export interface PreachingMind {
+  entry_pattern: any;
+  revelation_development: any;
+  concept_expansion: any;
+  interpretive_habit: any;
+  burden_framing: any;
+  application_logic: any;
+  governing_metaphors: any;
+}
+
 export interface VoiceProfile {
   exists: boolean;
   core_identity: any;
@@ -28,6 +38,7 @@ export interface VoiceProfile {
   altar_call_profile: any;
   delivery_variation: any;
   context_coverage: any;
+  preaching_mind: PreachingMind;
   category_confidence: CategoryConfidence;
   overall_confidence: number;
   confidence_stage: string;
