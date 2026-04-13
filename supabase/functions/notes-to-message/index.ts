@@ -6,10 +6,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════════════════════════════════════════
 // Pipeline: Normalize → Interpret → Preaching Mind → Structure → Build → Theological Review → Format
 
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_INTERPRET = "google/gemini-2.5-pro";
-const MODEL_STRUCTURE = "google/gemini-2.5-flash";
-const MODEL_LIGHT = "google/gemini-2.5-flash-lite";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_INTERPRET = "gpt-4o";
+const MODEL_STRUCTURE = "gpt-4o-mini";
+const MODEL_LIGHT = "gpt-4o-mini";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

@@ -1,9 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_SERMON = "google/gemini-2.5-pro";
+// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_SERMON = "gpt-4o";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

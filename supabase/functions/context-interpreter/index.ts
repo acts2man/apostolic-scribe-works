@@ -1,8 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_INTERPRET = "google/gemini-2.5-flash";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_INTERPRET = "gpt-4o-mini";
 
 // ═══════════════════════════════════════════════════════════
 // DOCTRINAL INTEGRITY FILTER — SERVICE 9

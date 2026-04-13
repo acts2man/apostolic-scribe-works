@@ -1,14 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_DEEP    = "google/gemini-2.5-pro";
-const MODEL_MID     = "google/gemini-2.5-flash";
-const MODEL_LIGHT   = "google/gemini-2.5-flash-lite";
-const MODEL_FAST    = "google/gemini-3-flash-preview";
-const RESPONSE_TIME_BUDGET_MS = 75_000;
-const FORMATTER_TIME_BUDGET_MS = 55_000;
+// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_DEEP    = "gpt-4o";
+const MODEL_MID     = "gpt-4o-mini";
+const MODEL_LIGHT   = "gpt-4o-mini";
+const MODEL_FAST    = "gpt-4o";
+const RESPONSE_TIME_BUDGET_MS = 90_000;
+const FORMATTER_TIME_BUDGET_MS = 65_000;
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
