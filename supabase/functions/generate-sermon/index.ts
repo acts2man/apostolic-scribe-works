@@ -407,6 +407,10 @@ interface CorrectionRecord {
   correction_text: string;
   context: string | null;
   applied_count: number;
+  artifact_type: string;
+  preferred_pattern: string | null;
+  applicable_engines: string[];
+  confidence_level: number;
 }
 
 // ── SERVICE 14: OUTPUT EVALUATOR ──
