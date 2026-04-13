@@ -281,6 +281,8 @@ interface MessageArchitectureOutput {
 
 // ── SERVICE 7: DRAFT ENGINE ──
 
+type DraftOutputType = "full_sermon" | "opening_only" | "outline" | "message_skeleton" | "teaching_lesson" | "altar_call";
+
 interface DraftEngineInput {
   normalized: InputNormalizerOutput;
   burden: MeaningExtractorOutput | null;
@@ -292,6 +294,7 @@ interface DraftEngineInput {
   benchmarks: BenchmarkEntry[];
   kbContext: string;
   apiKey: string;
+  outputType?: DraftOutputType;
 }
 
 interface DraftEngineOutput {
