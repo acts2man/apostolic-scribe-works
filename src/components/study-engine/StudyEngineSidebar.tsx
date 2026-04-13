@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Clock, Bookmark, Plus, FileText, Download
+  Clock, Bookmark, Plus, Trash2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 import type { StudyMode } from "@/hooks/useStudyEngine";
 
 const MODE_ICONS: Record<StudyMode, React.ComponentType<any>> = {
@@ -50,24 +51,59 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
   const [recentStudies, setRecentStudies] = useState<SavedStudy[]>([]);
   const [savedStudies, setSavedStudies] = useState<SavedStudy[]>([]);
 
-  useEffect(() => {
+  const fetchStudies = async () => {
     if (!user) return;
-    const fetchStudies = async () => {
-      const { data } = await supabase
-        .from("study_entries" as any)
-        .select("id, title, study_mode, created_at, input_text")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(10) as any;
-      if (data) {
-        setRecentStudies(data.slice(0, 5));
-        setSavedStudies(data);
-      }
-    };
+    const { data } = await supabase
+      .from("study_entries" as any)
+      .select("id, title, study_mode, created_at, input_text")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(10) as any;
+    if (data) {
+      setRecentStudies(data.slice(0, 5));
+      setSavedStudies(data);
+    }
+  };
+
+  useEffect(() => {
     fetchStudies();
   }, [user]);
 
+  const handleDelete = async (e: React.MouseEvent, studyId: string) => {
+    e.stopPropagation();
+    try {
+      const { error } = await supabase
+        .from("study_entries" as any)
+        .delete()
+        .eq("id", studyId) as any;
+      if (error) throw error;
+      setRecentStudies(prev => prev.filter(s => s.id !== studyId));
+      setSavedStudies(prev => prev.filter(s => s.id !== studyId));
+      toast.success("Study deleted");
+    } catch {
+      toast.error("Failed to delete study");
+    }
+  };
+
   const modes = Object.keys(MODE_LABELS) as StudyMode[];
+
+  const StudyItem = ({ study }: { study: SavedStudy }) => (
+    <div className="group flex items-start gap-1 px-2">
+      <button
+        onClick={() => onLoadStudy?.(study)}
+        className="flex-1 text-left px-2 py-1.5 rounded-xl text-xs text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all leading-snug break-words whitespace-normal"
+      >
+        {study.title || study.input_text}
+      </button>
+      <button
+        onClick={(e) => handleDelete(e, study.id)}
+        className="shrink-0 mt-1.5 p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all"
+        title="Delete study"
+      >
+        <Trash2 className="h-3 w-3" />
+      </button>
+    </div>
+  );
 
   return (
     <aside className="w-full h-full flex flex-col bg-sidebar text-sidebar-foreground">
@@ -139,13 +175,7 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
             ) : (
               <div className="space-y-0.5">
                 {recentStudies.map((study) => (
-                  <button
-                    key={study.id}
-                    onClick={() => onLoadStudy?.(study)}
-                    className="w-full text-left px-4 py-1.5 rounded-xl text-xs text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all truncate"
-                  >
-                    {study.title || study.input_text}
-                  </button>
+                  <StudyItem key={study.id} study={study} />
                 ))}
               </div>
             )}
@@ -159,13 +189,7 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
               </p>
               <div className="space-y-0.5">
                 {savedStudies.slice(5).map((study) => (
-                  <button
-                    key={study.id}
-                    onClick={() => onLoadStudy?.(study)}
-                    className="w-full text-left px-4 py-1.5 rounded-xl text-xs text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all truncate"
-                  >
-                    {study.title || study.input_text}
-                  </button>
+                  <StudyItem key={study.id} study={study} />
                 ))}
               </div>
             </div>
