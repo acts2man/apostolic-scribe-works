@@ -2415,7 +2415,6 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
 
   let recursion_count = 0;
   const MAX_RECURSION = 2;
-  const orchestratorPayload = (normalized as any)._orchestrator_payload || body._orchestrator_payload;
   const recursion_log: { cycle: number; trigger: string; target: string; reason: string }[] = [];
 
   // Only run self-challenge if we have time budget remaining
