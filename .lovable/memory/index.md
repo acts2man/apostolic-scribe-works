@@ -13,3 +13,4 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 - [Adaptive Profile](mem://features/adaptive-profile) — Living intelligence layer adapting per user across all engines
 - [Correction Memory](mem://features/correction-memory) — Structured ingestion of user corrections, approvals, and revisions
 - [Recursive Reasoning](mem://features/recursive-reasoning) — Self-challenge, stress tests, and controlled engine reruns before final output
+- [Session Awareness](mem://features/session-awareness) — Live session tracking: burden, corrections, drift detection, accepted/rejected patterns across turns
