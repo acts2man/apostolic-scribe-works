@@ -596,6 +596,7 @@ interface LoadedContext {
   benchmarkBlock: string;
   contrastivePairs: any[];
   contrastiveBlock: string;
+  cadenceBlock: string;
   kbEntries: any[];
   preferences: any[];
   spiritualProfile: any | null;
@@ -709,13 +710,83 @@ function buildContrastiveBlock(pairs: any[]): string {
 
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
   const flowToSessionType: Record<string, string> = {
     sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
     smart_insight: "smart_insight_refinement", victory: "victory_guidance", refinement: "doctrinal_refinement",
     unknown: "sermon_build",
   };
+// ═══════════════════════════════════════════════════════════════
+// CADENCE + DELIVERY MODELING — Block Builder
+// ═══════════════════════════════════════════════════════════════
+
+function buildCadenceBlock(voiceProfile: any): string {
+  const cp = voiceProfile?.cadence_profile;
+  if (!cp || (!cp.sentence_rhythm && !cp.pressure_curve && !cp.repetition_mechanics)) return "";
+
+  const parts: string[] = ["\n═══ CADENCE + DELIVERY MODEL ═══"];
+  parts.push("Apply these delivery mechanics to match how this user's voice MOVES — rhythm, pacing, pressure, repetition, emphasis.");
+
+  const sr = cp.sentence_rhythm;
+  if (sr?.dominant_rhythm) {
+    parts.push(`SENTENCE RHYTHM: ${sr.dominant_rhythm} (${sr.avg_sentence_length || "varied"} avg length, variation: ${sr.variation_frequency || "moderate"})`);
+    if (sr.impact_shortening) parts.push("  → Uses SHORT sentences for IMPACT");
+    if (sr.flowing_layered) parts.push("  → Uses flowing multi-clause sentences for explanation");
+    if (sr.micro_patterns?.length) parts.push(`  → Micro-patterns: ${sr.micro_patterns.filter((p: any) => p.status === "verified" || p.status === "emerging").map((p: any) => p.pattern).join(", ")}`);
+  }
+
+  const rm = cp.repetition_mechanics;
+  if (rm?.repetition_frequency && rm.repetition_frequency !== "rare") {
+    parts.push(`REPETITION: ${rm.repetition_frequency} frequency, type: ${rm.repetition_type || "mixed"}, purpose: ${rm.repetition_purpose || "emphasis"}`);
+    if (rm.escalation_pattern && rm.escalation_pattern !== "none") parts.push(`  → Escalation: ${rm.escalation_pattern}`);
+    parts.push(`  → Spacing: ${rm.spacing || "moderate"}`);
+  }
+
+  const cs = cp.clause_stacking;
+  if (cs?.uses_multi_clause) {
+    parts.push(`CLAUSE STACKING: ${cs.stacking_style || "layered"} style, depth: ${cs.typical_stack_depth || "moderate"}`);
+    if (cs.long_to_short_shift) parts.push("  → Moves from layered thought to short striking statements");
+  }
+
+  const ep = cp.emphasis_placement;
+  if (ep?.declarative_frequency) {
+    parts.push(`EMPHASIS: ${ep.declarative_frequency} declarative frequency, position: ${ep.emphasis_position || "distributed"}, style: ${ep.emphasis_style || "mixed"}`);
+  }
+
+  const pc = cp.pressure_curve;
+  if (pc?.section_pattern) {
+    parts.push(`PRESSURE CURVE: ${pc.section_pattern}`);
+    parts.push(`  → Paragraph build: ${pc.paragraph_build || "escalating"}`);
+    parts.push(`  → Build method: ${pc.build_method || "mixed"}`);
+    parts.push(`  → Release: ${pc.release_style || "gradual"}`);
+  }
+
+  const tc = cp.transition_cadence;
+  if (tc?.transition_feel) {
+    parts.push(`TRANSITION CADENCE: ${tc.transition_feel} feel, shift type: ${tc.dominant_shift_type || "mixed"}, pacing: ${tc.pacing_at_transitions || "varies"}`);
+  }
+
+  const dms = cp.delivery_mode_shifts;
+  if (dms?.detected_modes?.length) {
+    parts.push(`DELIVERY MODES: dominant=${dms.dominant_mode || "teaching"}, shifts: ${dms.shift_frequency || "moderate"}`);
+    if (dms.observed_sequences?.length) {
+      const seqs = dms.observed_sequences.slice(0, 3).map((s: any) => `${s.from}→${s.to}`).join(", ");
+      parts.push(`  → Observed sequences: ${seqs}`);
+    }
+  }
+
+  const pac = cp.pacing_control;
+  if (pac?.dwell_tendency) {
+    parts.push(`PACING: ${pac.dwell_tendency} dwell, payoff: ${pac.payoff_delay || "moderate"}`);
+    if (pac.slowdown_triggers) parts.push(`  → Slows for: ${pac.slowdown_triggers}`);
+    if (pac.speedup_triggers) parts.push(`  → Speeds for: ${pac.speedup_triggers}`);
+  }
+
+  parts.push("RULE: Reproduce MOVEMENT and FEEL, not mimicry. Do not let cadence override doctrine. Match the user's authentic delivery mechanics.");
+
+  return parts.length > 3 ? parts.join("\n") : "";
+}
 
 
   const promises: Promise<any>[] = [
@@ -784,6 +855,7 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     benchmarkBlock: buildBenchmarkBlock(benchmarks),
     contrastivePairs,
     contrastiveBlock: buildContrastiveBlock(contrastivePairs),
+    cadenceBlock: buildCadenceBlock(results[0]?.data),
     kbEntries: results[6]?.data || [],
     preferences: results[7]?.data || [],
     spiritualProfile: results[8]?.data || null,
@@ -1824,6 +1896,7 @@ async function flowSermon(
         contrastiveBlock: context.contrastiveBlock,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
+        cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
         corrections_count: context.corrections.length,
@@ -2008,6 +2081,7 @@ async function flowNotesToMessage(
         correctionBlock: buildCorrectionBlock(context.corrections),
         contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
+        cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
       },
@@ -2158,6 +2232,7 @@ async function flowVictory(
         correctionBlock: buildCorrectionBlock(context.corrections),
         contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
+        cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
       },
@@ -2278,7 +2353,7 @@ serve(async (req) => {
     // ─── Load Context (including live session) ───
     let supabase: any = null;
     const inputSensitivity = detectHighSensitivity(canonical.raw_text);
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -2398,6 +2473,7 @@ serve(async (req) => {
         // Contrastive learning metadata
         contrastive_pairs_loaded: context.contrastivePairs.length,
         contrastive_categories: [...new Set(context.contrastivePairs.map((p: any) => p.category))],
+        cadence_loaded: !!context.cadenceBlock,
       },
     };
 

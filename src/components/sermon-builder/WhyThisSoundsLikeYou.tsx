@@ -23,8 +23,10 @@ function deriveTraits(voiceMatch?: VoiceMatchData, pipelineMeta?: any): AppliedT
         traits.push({ category: "Structure", detail: clean });
       } else if (clean.toLowerCase().includes("application") || clean.toLowerCase().includes("diagnostic")) {
         traits.push({ category: "Application Style", detail: clean });
-      } else if (clean.toLowerCase().includes("intensity") || clean.toLowerCase().includes("build")) {
+      } else if (clean.toLowerCase().includes("intensity") || clean.toLowerCase().includes("build") || clean.toLowerCase().includes("pressure")) {
         traits.push({ category: "Intensity", detail: clean });
+      } else if (clean.toLowerCase().includes("cadence") || clean.toLowerCase().includes("rhythm") || clean.toLowerCase().includes("pacing") || clean.toLowerCase().includes("repetition")) {
+        traits.push({ category: "Cadence", detail: clean });
       } else if (clean.toLowerCase().includes("doctrine") || clean.toLowerCase().includes("theological")) {
         traits.push({ category: "Doctrinal Safeguard", detail: clean });
       } else {
@@ -41,6 +43,9 @@ function deriveTraits(voiceMatch?: VoiceMatchData, pipelineMeta?: any): AppliedT
   }
   if (pipelineMeta?.preaching_mind_loaded) {
     traits.push({ category: "Preaching Mind", detail: "Your cognitive patterns shaped how truth was built and expanded" });
+  }
+  if (pipelineMeta?.cadence_loaded) {
+    traits.push({ category: "Cadence", detail: "Your delivery rhythm, pressure curve, and pacing patterns shaped this output's movement" });
   }
   if (pipelineMeta?.session_active) {
     traits.push({ category: "Session Awareness", detail: "Current session direction and corrections were preserved" });
@@ -84,6 +89,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   "Revelation Style": "text-purple-500",
   "Structure": "text-emerald-500",
   "Application Style": "text-amber-500",
+  "Cadence": "text-teal-500",
   "Intensity": "text-orange-500",
   "Doctrinal Safeguard": "text-red-400",
   "Voice Profile": "text-accent",

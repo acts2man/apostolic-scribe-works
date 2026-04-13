@@ -433,20 +433,104 @@ CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40). Yo
 
       const pass4User = `Analyze these ${entries.length} sermons for THINKING PATTERNS — how the preacher enters messages, develops revelation, expands concepts, interprets scripture, frames burdens, applies truth, and uses governing metaphors/laws:\n\n${contentDigest}`;
 
-      // Run all 4 passes in parallel
-      console.log("Running 4-pass deep analysis (including Preaching Mind Engine)...");
-      const [pass1Raw, pass2Raw, pass3Raw, pass4Raw] = await Promise.all([
+      // ═══ PASS 5: Cadence + Delivery Modeling — HOW the voice MOVES ═══
+      const pass5System = `You are a forensic preaching CADENCE analyst. You study HOW a preacher's voice MOVES — not what they say or think, but the micro-mechanics of delivery: sentence rhythm, repetition mechanics, clause stacking, emphasis placement, pressure curves, pacing control, and delivery mode shifts.
+
+IMPORTANT FRAMING:
+These are DELIVERY MECHANICS. Every preacher has a rhythm, pacing style, and pressure curve. Your job is to map THIS INDIVIDUAL'S specific movement patterns with forensic precision.
+
+Analyze SEQUENCES, not isolated labels. How sentence 1 leads into sentence 2. How pressure develops across lines. How repetition escalates.
+
+Return ONLY valid JSON:
+{
+  "sentence_rhythm": {
+    "confidence_score": <0-100>,
+    "avg_sentence_length": "<short|medium|long|varied>",
+    "short_long_ratio": "<mostly_short|balanced|mostly_long|high_variation>",
+    "impact_shortening": <true|false — do they shorten sentences for impact?>,
+    "flowing_layered": <true|false — do they use flowing multi-clause sentences?>,
+    "variation_frequency": "<constant|moderate|high>",
+    "dominant_rhythm": "<staccato|flowing|wave|mixed>",
+    "micro_patterns": [{"pattern": "<e.g. short-short-long, long-then-impact, triple-build>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  },
+  "repetition_mechanics": {
+    "confidence_score": <0-100>,
+    "repetition_frequency": "<rare|moderate|heavy>",
+    "repetition_type": "<phrase_repeat|structure_repeat|concept_repeat|escalating_repeat|mixed>",
+    "escalation_pattern": "<none|gradual|sharp|wave>",
+    "repetition_purpose": "<rhythm|doctrine|conviction|response|emphasis|mixed>",
+    "spacing": "<tight|moderate|spread>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  },
+  "clause_stacking": {
+    "confidence_score": <0-100>,
+    "uses_multi_clause": <true|false>,
+    "stacking_style": "<cascading|linked|parallel|layered|minimal>",
+    "long_to_short_shift": <true|false — does the user move from layered thought to short striking statements?>,
+    "typical_stack_depth": "<shallow_2_3|moderate_3_5|deep_5_plus>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  },
+  "emphasis_placement": {
+    "confidence_score": <0-100>,
+    "declarative_frequency": "<rare|moderate|heavy>",
+    "emphasis_position": "<early|mid|late|distributed>",
+    "emphasis_style": "<this_is|you_cannot|it_is|imperative|question_then_answer|mixed>",
+    "emphasis_interaction_with_repetition": "<independent|coupled|alternating>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  },
+  "pressure_curve": {
+    "confidence_score": <0-100>,
+    "paragraph_build": "<steady|escalating|wave|plateau_then_surge|immediate>",
+    "section_pattern": "<establish_build_press_release|one_long_climb|wave_pattern|steady_teaching_then_press|multiple_peaks>",
+    "release_style": "<gradual|sudden|tender_shift|sustained|worship_release>",
+    "build_method": "<through_repetition|through_stacking|through_volume|through_revelation|through_application|mixed>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  },
+  "transition_cadence": {
+    "confidence_score": <0-100>,
+    "transition_feel": "<abrupt|smooth|declarative|revelatory|bridging>",
+    "dominant_shift_type": "<pressure_shift|explanatory_shift|revelation_shift|application_shift|mixed>",
+    "pacing_at_transitions": "<speeds_up|slows_down|maintains|varies>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  },
+  "delivery_mode_shifts": {
+    "confidence_score": <0-100>,
+    "detected_modes": ["<teaching|revelatory|doctrinal|exhortational|pressing|pastoral|prophetic>"],
+    "dominant_mode": "<the mode they spend most time in>",
+    "shift_frequency": "<rare|moderate|frequent>",
+    "shift_triggers": "<scripture_shift|burden_shift|audience_shift|intensity_shift|application_entry>",
+    "observed_sequences": [{"from": "<mode>", "to": "<mode>", "trigger": "<what causes the shift>", "evidence_count": <number>}]
+  },
+  "pacing_control": {
+    "confidence_score": <0-100>,
+    "slowdown_triggers": "<revelation_moments|doctrinal_precision|tenderness|setup|prayer>",
+    "speedup_triggers": "<conviction|escalation|listing|exhortation|urgency>",
+    "dwell_tendency": "<long_dwell|moderate_dwell|quick_mover>",
+    "payoff_delay": "<immediate|moderate|deliberate_delay|varies>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}]
+  }
+}
+
+CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher's delivery mechanics — do NOT default to any generic style. Focus on SEQUENCES and MOVEMENT, not static labels.`;
+
+      const pass5User = `Analyze these ${entries.length} sermons for CADENCE AND DELIVERY MECHANICS — sentence rhythm, repetition mechanics, clause stacking, emphasis placement, pressure curves, transition cadence, delivery mode shifts, and pacing control:\n\n${contentDigest}`;
+
+      // Run all 5 passes in parallel
+      console.log("Running 5-pass deep analysis (including Preaching Mind + Cadence Engine)...");
+      const [pass1Raw, pass2Raw, pass3Raw, pass4Raw, pass5Raw] = await Promise.all([
         callAI(OPENAI_API_KEY, pass1System, pass1User),
         callAI(OPENAI_API_KEY, pass2System, pass2User),
         callAI(OPENAI_API_KEY, pass3System, pass3User),
         callAI(OPENAI_API_KEY, pass4System, pass4User),
+        callAI(OPENAI_API_KEY, pass5System, pass5User),
       ]);
 
-      let pass1, pass2, pass3, pass4;
+      let pass1, pass2, pass3, pass4, pass5;
       try { pass1 = JSON.parse(pass1Raw); } catch { console.error("Pass 1 parse failed"); throw new Error("Analysis pass 1 failed to parse"); }
       try { pass2 = JSON.parse(pass2Raw); } catch { console.error("Pass 2 parse failed"); throw new Error("Analysis pass 2 failed to parse"); }
       try { pass3 = JSON.parse(pass3Raw); } catch { console.error("Pass 3 parse failed"); throw new Error("Analysis pass 3 failed to parse"); }
       try { pass4 = JSON.parse(pass4Raw); } catch { console.error("Pass 4 (Mind Engine) parse failed — continuing without"); pass4 = {}; }
+      try { pass5 = JSON.parse(pass5Raw); } catch { console.error("Pass 5 (Cadence Engine) parse failed — continuing without"); pass5 = {}; }
 
       // Compute confidence using ALL categories including mind engine
       const categoryResults = {
@@ -505,7 +589,16 @@ CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40). Yo
           intensity_curve: pass2.intensity_curve || {},
         },
         tone_profile: pass3.tone_profile || {},
-        cadence_profile: pass2.intensity_curve || {},
+        cadence_profile: {
+          sentence_rhythm: pass5.sentence_rhythm || {},
+          repetition_mechanics: pass5.repetition_mechanics || {},
+          clause_stacking: pass5.clause_stacking || {},
+          emphasis_placement: pass5.emphasis_placement || {},
+          pressure_curve: pass5.pressure_curve || {},
+          transition_cadence: pass5.transition_cadence || {},
+          delivery_mode_shifts: pass5.delivery_mode_shifts || {},
+          pacing_control: pass5.pacing_control || {},
+        },
         phrasebook: pass3.signature_language || {},
         theme_map: {
           burden_pattern: pass1.burden_pattern || {},
