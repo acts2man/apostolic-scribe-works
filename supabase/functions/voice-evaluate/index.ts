@@ -1,9 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_SERMON = "google/gemini-2.5-pro";
+// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_SERMON = "gpt-4o";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +27,7 @@ function getSupabase(authHeader: string) {
 }
 
 async function callAI(apiKey: string, system: string, user: string, model = MODEL_SERMON): Promise<string> {
-  const res = await fetch(LOVABLE_AI_URL, {
+  const res = await fetch(OPENAI_API_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
@@ -49,7 +49,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

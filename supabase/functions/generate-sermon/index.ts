@@ -1,14 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_DEEP    = "google/gemini-2.5-pro";
-const MODEL_MID     = "google/gemini-2.5-flash";
-const MODEL_LIGHT   = "google/gemini-2.5-flash-lite";
-const MODEL_FAST    = "google/gemini-3-flash-preview";
-const RESPONSE_TIME_BUDGET_MS = 75_000;
-const FORMATTER_TIME_BUDGET_MS = 55_000;
+// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_DEEP    = "gpt-4o";
+const MODEL_MID     = "gpt-4o-mini";
+const MODEL_LIGHT   = "gpt-4o-mini";
+const MODEL_FAST    = "gpt-4o";
+const RESPONSE_TIME_BUDGET_MS = 90_000;
+const FORMATTER_TIME_BUDGET_MS = 65_000;
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
@@ -125,7 +125,7 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
       try {
         const payload: any = { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
         if (maxTokens) payload.max_tokens = maxTokens;
-        const r = await fetch(LOVABLE_AI_URL, {
+        const r = await fetch(OPENAI_API_URL, {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify(payload),
@@ -157,7 +157,7 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
 }
 
 function callAIStream(apiKey: string, system: string, user: string, model = MODEL_DEEP): Promise<Response> {
-  return fetch(LOVABLE_AI_URL, {
+  return fetch(OPENAI_API_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }], stream: true }),
@@ -1890,6 +1890,24 @@ ${correctionBlock}
 FORMAT: Spoken delivery — short lines, \\n between thoughts, \\n\\n between groups.
 Return the COMPLETE refined sermon as valid JSON with the same structure as the input draft.`;
 
+  // Build a COMPACT draft representation to avoid token overflow
+  const compactDraft: Record<string, string> = {};
+  if (draft.scriptureText) compactDraft.scriptureText = draft.scriptureText;
+  if (draft.title) compactDraft.title = draft.title;
+  if (draft.openingConnection) compactDraft.openingConnection = draft.openingConnection;
+  if (draft.context) compactDraft.context = draft.context;
+  if (draft.tension) compactDraft.tension = draft.tension;
+  if (draft.revelation1) compactDraft.revelation1_heading = draft.revelation1.heading;
+  if (draft.revelation1) compactDraft.revelation1_content = draft.revelation1.content;
+  if (draft.revelation2) compactDraft.revelation2_heading = draft.revelation2.heading;
+  if (draft.revelation2) compactDraft.revelation2_content = draft.revelation2.content;
+  if (draft.revelation3) compactDraft.revelation3_heading = draft.revelation3.heading;
+  if (draft.revelation3) compactDraft.revelation3_content = draft.revelation3.content;
+  if (draft.anchorStatement) compactDraft.anchorStatement = draft.anchorStatement;
+  if (draft.application) compactDraft.application = draft.application;
+  if (draft.propheticBuild) compactDraft.propheticBuild = draft.propheticBuild;
+  if (draft.altarCall) compactDraft.altarCall = draft.altarCall;
+
   const user = `Apply voice realization to this completed, doctrinally verified sermon draft.
 
 CRITICAL REMINDER:
@@ -1898,14 +1916,38 @@ CRITICAL REMINDER:
 - The structure is already correct from Services 2-9.
 - Your job is to make it sound like THIS preacher delivered it.
 
-SERMON DRAFT:
-${JSON.stringify(draft, null, 2)}`;
+IMPORTANT: Return the result as valid JSON with these EXACT keys:
+scriptureText, title, openingConnection, context, tension,
+revelation1 (object with heading + content), revelation2 (object with heading + content), revelation3 (object with heading + content),
+anchorStatement, application, propheticBuild, altarCall.
+
+SERMON DRAFT SECTIONS:
+${JSON.stringify(compactDraft, null, 1)}`;
 
   console.log(`[VOICE REALIZATION] hasVoice=${hasVoice}, hasCognitive=${!!cd}, corrections=${corrections.length}`);
 
-  const raw = await callAI(apiKey, system, user, MODEL_FAST);
+  const raw = await callAI(apiKey, system, user, MODEL_FAST, 2, 16384);
   try {
-    return { sermon: safeParseJSON<DraftEngineOutput>(raw, "Voice Realization") };
+    const parsed = safeParseJSON<any>(raw, "Voice Realization");
+    // Reconstruct proper DraftEngineOutput from potentially flat response
+    const realized: DraftEngineOutput = {
+      scriptureText: parsed.scriptureText || draft.scriptureText,
+      supportingScripture: draft.supportingScripture,
+      title: parsed.title || draft.title,
+      titleAlternatives: draft.titleAlternatives,
+      openingConnection: parsed.openingConnection || draft.openingConnection,
+      context: parsed.context || draft.context,
+      tension: parsed.tension || draft.tension,
+      revelation1: parsed.revelation1 || { heading: parsed.revelation1_heading || draft.revelation1.heading, content: parsed.revelation1_content || draft.revelation1.content },
+      revelation2: parsed.revelation2 || { heading: parsed.revelation2_heading || draft.revelation2.heading, content: parsed.revelation2_content || draft.revelation2.content },
+      revelation3: parsed.revelation3 || { heading: parsed.revelation3_heading || draft.revelation3.heading, content: parsed.revelation3_content || draft.revelation3.content },
+      anchorStatement: parsed.anchorStatement || draft.anchorStatement,
+      anchorSupports: draft.anchorSupports,
+      application: parsed.application || draft.application,
+      propheticBuild: parsed.propheticBuild || draft.propheticBuild,
+      altarCall: parsed.altarCall || draft.altarCall,
+    };
+    return { sermon: realized };
   } catch {
     console.error("Voice realization parse failed, using draft as fallback");
     return { sermon: draft };
@@ -2477,10 +2519,10 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
     const authHeader = req.headers.get("authorization") || "";
 
     // SERVICE 1: Input Normalizer
@@ -2499,12 +2541,12 @@ serve(async (req) => {
       let data: LoadedData | null = null;
       if (supabase) data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
 
-      const burden = await meaningExtractor({ normalized, apiKey: LOVABLE_API_KEY });
+      const burden = await meaningExtractor({ normalized, apiKey: OPENAI_API_KEY });
       console.log("Burden analyzed:", burden.burden_statement?.slice(0, 80));
 
       let openingPreview: string | undefined;
       if (normalized.metadata.previewOpening) {
-        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: LOVABLE_API_KEY }) : null;
+        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: OPENAI_API_KEY }) : null;
         const correctionBlock = data ? buildCorrectionBlock(data.corrections) : "";
 
         const previewSystem = `You are generating ONLY the opening of a sermon — the first 2-4 paragraphs.
@@ -2537,7 +2579,7 @@ Scripture: ${normalized.scripture || "Not specified"}
 
 Write ONLY the opening 2-4 paragraphs.`;
 
-        try { openingPreview = await callAI(LOVABLE_API_KEY, previewSystem, previewUser, MODEL_MID); }
+        try { openingPreview = await callAI(OPENAI_API_KEY, previewSystem, previewUser, MODEL_MID); }
         catch (e) { console.error("Opening preview failed:", e); }
       }
 
@@ -2552,7 +2594,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       const adaptationSource = data.voiceProfile ? "voice_profile" : normalized.metadata.starterTemplate ? "starter_template" : "universal_only";
       console.log(`Starting 14-service orchestration... adaptation: ${adaptationSource}`);
 
-      const { sermon, voiceMatch, savedSermonId } = await orchestrate(LOVABLE_API_KEY, normalized, data, supabase, Date.now());
+      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now());
       return new Response(JSON.stringify({ ...sermon, _savedSermonId: savedSermonId, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -2562,7 +2604,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       let correctionBlock = "";
       if (supabase) {
         const data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
-        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: LOVABLE_API_KEY });
+        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: OPENAI_API_KEY });
         voiceBlock = pm.voiceBlock;
         correctionBlock = buildCorrectionBlock(data.corrections);
       }
@@ -2585,7 +2627,7 @@ ${DOCTRINAL_ENGINE}
 ${voiceBlock ? `\n${voiceBlock}` : ""}
 ${correctionBlock}
 Return ONLY the enhanced text. No JSON, no markdown.`;
-      const response = await callAIStream(LOVABLE_API_KEY, sys,
+      const response = await callAIStream(OPENAI_API_KEY, sys,
         `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`, MODEL_MID);
       if (!response.ok) throw new Error("Enhancement failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -2601,7 +2643,7 @@ Ground in Oneness Pentecostal theology.
 ${DOCTRINAL_ENGINE}
 ${kbContext ? "\nReference the preacher's theological emphasis." : ""}
 Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
-      const response = await callAIStream(LOVABLE_API_KEY, sys,
+      const response = await callAIStream(OPENAI_API_KEY, sys,
         `Apostolic insight for: "${body.prompt}"\nReturn ONLY valid JSON.`, MODEL_MID);
       if (!response.ok) throw new Error("Insight generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -2615,7 +2657,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
       const sys = `You are a sermon topic generator for Apostolic ministers. Never say AI.
 Titles: short, direct, weighty.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
-      const response = await callAIStream(LOVABLE_API_KEY, sys,
+      const response = await callAIStream(OPENAI_API_KEY, sys,
         `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`, MODEL_MID);
       if (!response.ok) throw new Error("Topic generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -2638,7 +2680,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         goal: "",
       };
 
-      const { sermon, voiceMatch } = await orchestrate(LOVABLE_API_KEY, previewNormalized, data, supabase);
+      const { sermon, voiceMatch } = await orchestrate(OPENAI_API_KEY, previewNormalized, data, supabase);
 
       const sectionMap: Record<string, string> = {
         opening: sermon.openingConnection || sermon.context || "",

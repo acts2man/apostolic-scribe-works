@@ -1,9 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — LOVABLE AI GATEWAY ═══════
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_GUIDANCE = "google/gemini-2.5-flash";
+// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_GUIDANCE = "gpt-4o-mini";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,7 +20,7 @@ function getSupabase(authHeader: string) {
 }
 
 async function callAI(apiKey: string, system: string, user: string): Promise<string> {
-  const resp = await fetch(LOVABLE_AI_URL, {
+  const resp = await fetch(OPENAI_API_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -67,7 +67,7 @@ serve(async (req) => {
     const { action } = body;
     const authHeader = req.headers.get("authorization") || "";
     const supabase = getSupabase(authHeader);
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 
     // ═══════ SUBMIT FEEDBACK ═══════
     if (action === "submit") {
@@ -179,7 +179,7 @@ serve(async (req) => {
       }
 
       // Use AI to interpret patterns and suggest profile adjustments
-      if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+      if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
 
       const analysisPrompt = `Analyze this user feedback on generated sermons and suggest specific voice profile adjustments.
 
@@ -209,7 +209,7 @@ Return JSON:
   "summary": "human-readable summary of what the system learned"
 }`;
 
-      const analysisRaw = await callAI(LOVABLE_API_KEY, "You are a voice profile adjustment engine. Analyze feedback patterns and suggest precise, conservative adjustments. Do not overreact to single feedback items — look for patterns. Return ONLY valid JSON.", analysisPrompt);
+      const analysisRaw = await callAI(OPENAI_API_KEY, "You are a voice profile adjustment engine. Analyze feedback patterns and suggest precise, conservative adjustments. Do not overreact to single feedback items — look for patterns. Return ONLY valid JSON.", analysisPrompt);
 
       let analysis;
       try { analysis = JSON.parse(analysisRaw); }
@@ -315,7 +315,7 @@ Return JSON:
     // ═══════ GET REVISION SUGGESTIONS ═══════
     } else if (action === "suggest_revisions") {
       const { sermon_content, feedback_types } = body;
-      if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+      if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
 
       const suggestions = [];
       for (const ft of (feedback_types || [])) {

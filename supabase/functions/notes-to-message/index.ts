@@ -6,10 +6,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════════════════════════════════════════
 // Pipeline: Normalize → Interpret → Preaching Mind → Structure → Build → Theological Review → Format
 
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_INTERPRET = "google/gemini-2.5-pro";
-const MODEL_STRUCTURE = "google/gemini-2.5-flash";
-const MODEL_LIGHT = "google/gemini-2.5-flash-lite";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_INTERPRET = "gpt-4o";
+const MODEL_STRUCTURE = "gpt-4o-mini";
+const MODEL_LIGHT = "gpt-4o-mini";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,7 +33,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
   try {
-    const res = await fetch(LOVABLE_AI_URL, {
+    const res = await fetch(OPENAI_API_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -181,8 +181,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
 
     const body = await req.json();
     const { action, notes, highlights, scripture, direction, mode, structure } = body;
@@ -266,7 +266,7 @@ THINKING PATTERN: ${directionData?.detected_thinking_pattern || "Not detected"}
 
 How would THIS preacher naturally think through this? Return ONLY valid JSON.`;
 
-              const mindRaw = await callAI(LOVABLE_API_KEY, mindSystem, mindUser, "google/gemini-3-flash-preview");
+              const mindRaw = await callAI(OPENAI_API_KEY, mindSystem, mindUser, "gpt-4o");
               const directives = JSON.parse(extractJSON(mindRaw));
               cognitiveDirectivesBlock = `
 
@@ -375,7 +375,7 @@ This engine operates BEFORE any structuring or drafting.
 
 Analyze these and extract the real burden and meaning.`;
 
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
+      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
       const parsed = JSON.parse(extractJSON(raw));
       return new Response(JSON.stringify({ results: parsed }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -448,7 +448,7 @@ ${direction?.adjustment ? `USER ADJUSTMENT: ${direction.adjustment}` : ""}
 
 Generate the structure now.`;
 
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STRUCTURE);
+      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STRUCTURE);
       const parsed = JSON.parse(extractJSON(raw));
       return new Response(JSON.stringify({ results: parsed }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -497,7 +497,7 @@ CLOSING: ${structure?.closing_direction || ""}
 
 Generate the ${buildType} now.`;
 
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
+      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
       const parsed = JSON.parse(extractJSON(raw));
       return new Response(JSON.stringify({ results: parsed }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

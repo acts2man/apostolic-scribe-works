@@ -1,8 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL_INTERPRET = "google/gemini-2.5-flash";
+const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const MODEL_INTERPRET = "gpt-4o-mini";
 
 // ═══════════════════════════════════════════════════════════
 // DOCTRINAL INTEGRITY FILTER — SERVICE 9
@@ -27,7 +27,7 @@ const corsHeaders = {
 };
 
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_INTERPRET): Promise<string> {
-  const response = await fetch(LOVABLE_AI_URL, {
+  const response = await fetch(OPENAI_API_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
@@ -82,8 +82,8 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const lovableKey = Deno.env.get("LOVABLE_API_KEY")!;
-    if (!lovableKey) throw new Error("LOVABLE_API_KEY is not configured");
+    const openaiKey = Deno.env.get("OPENAI_API_KEY")!;
+    if (!openaiKey) throw new Error("OPENAI_API_KEY is not configured");
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },
@@ -214,7 +214,7 @@ Return ONLY valid JSON:
   "pattern_frequency": [{"pattern":"","count":0,"first_seen":"","last_seen":""}]
 }`;
 
-      const interpreted = await callAI(lovableKey, interpreterPrompt, "Interpret the victory context. Return ONLY valid JSON.");
+      const interpreted = await callAI(openaiKey, interpreterPrompt, "Interpret the victory context. Return ONLY valid JSON.");
 
       let victoryContext;
       try {
