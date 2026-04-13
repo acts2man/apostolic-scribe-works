@@ -239,8 +239,8 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     // ACTION: ANALYZE — Deep 3-pass voice analysis
     // ═══════════════════════════════════════════
-    if (action === "analyze") {
-      console.log(`Starting deep voice analysis: ${entries.length} uploads, ~${totalWords} total words`);
+    if (action === "analyze" || action === "recalibrate") {
+      console.log(`Starting ${action === "recalibrate" ? "RECALIBRATION" : "deep"} voice analysis: ${entries.length} uploads, ~${totalWords} total words`);
 
       // ═══ PASS 1: Opening Style + Burden Pattern + Revelation Style + Scripture Handling ═══
       const pass1System = `You are a forensic preaching analyst studying UNIVERSAL PREACHING DIMENSIONS and mapping THIS SPECIFIC PREACHER'S expression within each dimension.
