@@ -447,7 +447,35 @@ export interface OutputEvaluation {
   recommended_revisions: string[];
 }
 
-// ─── Schema 14 — EnginePayload (Master Pipeline State) ─────────
+// ─── Schema 14 — Recursive Reasoning Types ────────────────────
+
+export type SelfChallengeOutcome = 'APPROVE' | 'DEEPEN' | 'RECHECK' | 'RED_FLAG';
+
+export interface SelfChallengeResult {
+  outcome: SelfChallengeOutcome;
+  reason: string;
+  target_engine: string | null;
+  details: string;
+}
+
+export interface StressTestResult {
+  test_type: 'structural' | 'revelation' | 'doctrinal' | 'thinking_pattern';
+  passed: boolean;
+  score: number;
+  issues: string[];
+  rerun_engine: string | null;
+}
+
+export interface RecursionHistoryEntry {
+  cycle: number;
+  trigger_engine: string;
+  target_engine: string;
+  reason: string;
+  outcome: SelfChallengeOutcome;
+  timestamp: number;
+}
+
+// ─── Schema 15 — EnginePayload (Master Pipeline State) ─────────
 
 export interface EnginePayload {
   schema_name: 'EnginePayload';
@@ -463,6 +491,14 @@ export interface EnginePayload {
   doctrinal_review: DoctrinalReview | null;
   voice_realization: VoiceRealization | null;
   output_evaluation: OutputEvaluation | null;
+  // Recursive reasoning metadata
+  recursion_count: number;
+  recursion_history: RecursionHistoryEntry[];
+  self_challenge_results: SelfChallengeResult[];
+  stress_test_results: StressTestResult[];
+  rerun_flags: string[];
+  blocked_output_reasons: string[];
+  max_recursion_threshold: number;
 }
 
 // ─── Factory Helpers ───────────────────────────────────────────
@@ -484,6 +520,13 @@ export function createEnginePayload(): EnginePayload {
     doctrinal_review: null,
     voice_realization: null,
     output_evaluation: null,
+    recursion_count: 0,
+    recursion_history: [],
+    self_challenge_results: [],
+    stress_test_results: [],
+    rerun_flags: [],
+    blocked_output_reasons: [],
+    max_recursion_threshold: 3,
   };
 }
 
