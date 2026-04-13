@@ -1774,28 +1774,30 @@ async function flowSermon(
   // Extract text for challenge/stress testing
   const outputText = result.sermon?.manuscript || result.sermon?.sections?.map((s: any) => s.content).join("\n") || JSON.stringify(result).slice(0, 5000);
 
-  if (outputText.length > 50) {
-    // Phase 4: Self-Challenge
+  if (outputText.length > 50 && payload.governance?.self_challenge_intensity !== "light") {
+    // Phase 4: Self-Challenge (skip for "light" governance)
     const challenge = await runSelfChallenge(payload, outputText, apiKey);
 
-    // Phase 5: Stress Tests
-    const stressResults = await runStressTests(payload, outputText, apiKey);
+    // Phase 5: Stress Tests (only for "standard" or "aggressive")
+    let stressResults: StressTestResult[] = [];
+    if (payload.governance?.self_challenge_intensity === "aggressive" || payload.governance?.reasoning_depth_mode === "deep" || payload.governance?.reasoning_depth_mode === "high_integrity") {
+      stressResults = await runStressTests(payload, outputText, apiKey);
+    }
 
-    // Phase 6: Handle recursive reruns if needed
-    const didRerun = await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
-
-    if (didRerun) {
-      payload.debug_log.push("♻️ Recursive reruns completed — enriched context available for refinement");
-      // Note: The recursive reruns enrich meaning/revelation/scripture context.
-      // For a full re-generation, we would call generate-sermon again,
-      // but to stay within time budget, we inject the deepened context
-      // as refinement metadata for the next user interaction.
+    // Phase 6: Handle recursive reruns if governance allows
+    if (payload.governance?.recursion_allowed) {
+      const didRerun = await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
+      if (didRerun) {
+        payload.debug_log.push("♻️ Recursive reruns completed — enriched context available for refinement");
+      }
     }
 
     // Phase 7: Evaluator-triggered recursion check
-    if (payload.output_evaluation) {
+    if (payload.output_evaluation && payload.governance?.recursion_allowed) {
       await handleEvaluatorRecursion(payload, apiKey);
     }
+  } else if (outputText.length > 50) {
+    payload.debug_log.push("⚡ Governance: light challenge — skipping self-challenge and stress tests for fast processing");
   }
 
   return result;
