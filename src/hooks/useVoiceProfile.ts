@@ -128,6 +128,29 @@ export function useVoiceProfile() {
     }
   }, [user]);
 
+  const recalibrateFromKB = useCallback(async () => {
+    if (!user) return;
+    setIsAnalyzing(true);
+    try {
+      toast.info("Recalibrating voice from your Knowledge Base — this may take a minute...");
+      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+        body: { action: "recalibrate" },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      setProfile({ exists: true, ...data } as VoiceProfile);
+      toast.success(`Recalibration complete — ${data.confidence_stage.replace(/_/g, " ")}`);
+      return data;
+    } catch (e: any) {
+      toast.error(e.message || "Failed to recalibrate voice");
+      return null;
+    } finally {
+      setIsAnalyzing(false);
+    }
+  }, [user]);
+
   const previewVoice = useCallback(async (topic: string) => {
     if (!user) return;
     setIsPreviewing(true);
@@ -161,6 +184,7 @@ export function useVoiceProfile() {
     isLoading,
     isAnalyzing,
     analyzeVoice,
+    recalibrateFromKB,
     previewText,
     previewProvenance,
     isPreviewing,
