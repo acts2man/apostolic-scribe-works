@@ -581,6 +581,43 @@ export interface LiveSessionState {
   turn_count: number;
 }
 
+// ─── Schema 17 — ContrastivePair ──────────────────────────────
+
+export type ContrastiveCategory =
+  | 'opening'
+  | 'reasoning'
+  | 'revelation_depth'
+  | 'doctrine'
+  | 'user_fit'
+  | 'study_output'
+  | 'structure'
+  | 'application'
+  | 'voice_alignment';
+
+export type ContrastiveSourceType =
+  | 'user_corrected'
+  | 'benchmark_derived'
+  | 'evaluator_derived'
+  | 'admin_curated'
+  | 'correction_memory_derived';
+
+export interface ContrastivePair {
+  schema_name: 'ContrastivePair';
+  version: string;
+  contrast_id: string;
+  category: ContrastiveCategory;
+  title: string;
+  scripture_refs: string[];
+  positive_example: string;
+  negative_example: string;
+  why_positive_is_better: string;
+  why_negative_fails: string;
+  key_difference_tags: string[];
+  applies_to_engines: string[];
+  confidence: number;
+  source_type: ContrastiveSourceType;
+}
+
 // ─── Factory Helpers ───────────────────────────────────────────
 
 export const SCHEMA_VERSION = '1.0.0';
