@@ -1444,14 +1444,24 @@ ${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_t
   return block;
 }
 
-function buildCorrectionBlock(corrections: CorrectionRecord[]): string {
+function buildCorrectionBlock(corrections: CorrectionRecord[], engineFilter?: string): string {
   if (!corrections || corrections.length === 0) return "";
-  let block = `\n═══ SERVICE 13: CORRECTION MEMORY (${corrections.length} active — APPLY ALL) ═══\n`;
+  // Filter to engine-specific corrections if an engine is specified
+  const filtered = engineFilter 
+    ? corrections.filter(c => c.applicable_engines.length === 0 || c.applicable_engines.includes(engineFilter))
+    : corrections;
+  if (filtered.length === 0) return "";
+  // Sort by confidence_level descending, then applied_count descending
+  const sorted = [...filtered].sort((a, b) => (b.confidence_level - a.confidence_level) || (b.applied_count - a.applied_count));
+  let block = `\n═══ SERVICE 13: CORRECTION MEMORY (${sorted.length} active — APPLY ALL) ═══\n`;
   block += `These are REAL corrections from this user. NEVER repeat the corrected behavior.\n\n`;
-  for (const c of corrections.slice(0, 20)) {
-    block += `- [${c.correction_type}] "${c.correction_text}" (applied ${c.applied_count}×)${c.context ? ` — context: ${c.context}` : ""}\n`;
+  for (const c of sorted.slice(0, 20)) {
+    block += `- [${c.correction_type}] "${c.correction_text}" (confidence: ${(c.confidence_level * 100).toFixed(0)}%, applied ${c.applied_count}×)`;
+    if (c.preferred_pattern) block += `\n  → PREFERRED: "${c.preferred_pattern}"`;
+    if (c.context) block += `\n  → context: ${c.context}`;
+    block += `\n`;
   }
-  block += `\nCRITICAL: If "too generic" — be MORE specific. If "not my opening" — follow preaching mind. If "too Trinitarian" — strict doctrinal filter. If "moved too quickly" — dwell longer.\n`;
+  block += `\nCRITICAL: If "too generic" — be MORE specific. If "not my opening" — follow preaching mind. If "too Trinitarian" — strict doctrinal filter. If "moved too quickly" — dwell longer. If a PREFERRED PATTERN is given, follow it.\n`;
   return block;
 }
 
