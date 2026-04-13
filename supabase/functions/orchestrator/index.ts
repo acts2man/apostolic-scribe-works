@@ -1474,9 +1474,12 @@ async function flowSermon(
         benchmarkBlock: context.benchmarkBlock,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
+        sessionBlock: context.sessionBlock,
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
         corrections_count: context.corrections.length,
         recursion_count: payload.recursion_count,
+        session_active: !!context.liveSession,
+        session_turn: context.liveSession?.turn_count || 0,
       },
     }),
   });
