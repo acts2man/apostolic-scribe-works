@@ -2321,6 +2321,28 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
           },
         });
         console.log("PHASE 7 — Evaluation stored.");
+
+        // AUTO-CORRECTION LOOP: Store evaluator-suggested corrections for future improvement
+        if (evaluation.auto_corrections?.length > 0) {
+          const userId = (await supabase.auth.getUser()).data?.user?.id;
+          if (userId) {
+            for (const ac of evaluation.auto_corrections.slice(0, 3)) {
+              try {
+                await supabase.from("correction_memory").insert({
+                  user_id: userId,
+                  correction_type: ac.correction_type || "auto_detected",
+                  correction_text: ac.correction_text,
+                  preferred_pattern: ac.preferred_pattern || null,
+                  applicable_engines: ac.applicable_engines || ["draft_engine"],
+                  confidence_level: 0.6,
+                  source_type: "auto_evaluator",
+                  artifact_type: "sermon",
+                });
+              } catch (e) { console.error("Auto-correction storage failed:", e); }
+            }
+            console.log(`PHASE 7 — ${evaluation.auto_corrections.length} auto-corrections stored.`);
+          }
+        }
       } catch (e) { console.error("Evaluation storage failed:", e); }
     }
   } catch (e) { console.error("Output evaluation failed:", e); }
