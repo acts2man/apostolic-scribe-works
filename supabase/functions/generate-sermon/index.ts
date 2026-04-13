@@ -1523,7 +1523,7 @@ async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> 
   const outputType: DraftOutputType = (rawOutputType || metadata?.outputType || "full_sermon") as DraftOutputType;
 
   const structuredContext = buildStructuredContext(burden, scriptureContext, architecture, revelations);
-  const correctionBlock = buildCorrectionBlock(corrections);
+  const correctionBlock = buildCorrectionBlock(corrections, "draft_engine");
   const benchmarkBlock = buildBenchmarkBlock(benchmarks, topic, scripture);
   const draftModeInstructions = draftMode === "manuscript"
     ? "\nGenerate FULL manuscript-length content for each section (4-6 paragraphs each)."
@@ -1745,7 +1745,7 @@ async function voiceRealizationEngine(input: VoiceRealizationInput): Promise<Voi
   const hasVoice = preachingMind.voiceBlock.length > 50;
   const cd = preachingMind.cognitiveDirectives;
 
-  const correctionBlock = buildCorrectionBlock(corrections);
+  const correctionBlock = buildCorrectionBlock(corrections, "voice_realization");
   const burdenBlock = burden ? `
 ═══ BURDEN CONTEXT (for tone calibration only — do NOT alter doctrine) ═══
 BURDEN: ${burden.burden_statement}
