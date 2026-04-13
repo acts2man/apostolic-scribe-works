@@ -455,7 +455,7 @@ Generate the structure now.`;
       });
     }
 
-    // ═══════ ENGINE 7: BUILD MESSAGE ═══════
+    // ═══════ ENGINE 7: BUILD MESSAGE (with recursive self-challenge) ═══════
     if (action === "build") {
       const buildType = structure?.buildType || "outline";
       const buildInstructions: Record<string, string> = {
@@ -498,8 +498,47 @@ CLOSING: ${structure?.closing_direction || ""}
 Generate the ${buildType} now.`;
 
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
-      const parsed = JSON.parse(extractJSON(raw));
-      return new Response(JSON.stringify({ results: parsed }), {
+      let parsed = JSON.parse(extractJSON(raw));
+
+      // ═══ SELF-CHALLENGE for build output ═══
+      let recursion_count = 0;
+      try {
+        if (buildType === "full" || buildType === "skeleton") {
+          const challengeSystem = `You are the Self-Challenge Layer. Challenge this notes-to-message output before the user sees it.
+
+Ask:
+1. Does the opening match the burden from the original notes?
+2. Is the structure carrying the governing truth or drifting to generic content?
+3. Did it preserve the preacher's reasoning pattern from their notes?
+4. Is the application earned or tacked on?
+5. Has any doctrinal drift occurred?
+
+Return ONLY valid JSON:
+{
+  "outcome": "APPROVE|DEEPEN|RECHECK",
+  "reason": "Why",
+  "depth_score": 0.0-1.0,
+  "thinking_pattern_fidelity": 0.0-1.0
+}`;
+
+          const challengeRaw = await callAI(OPENAI_API_KEY, challengeSystem, `CHALLENGE:\n${parsed.content?.slice(0, 2000) || JSON.stringify(parsed).slice(0, 2000)}`, "gpt-4o-mini");
+          const challenge = JSON.parse(extractJSON(challengeRaw));
+          console.log(`[Notes-to-Message] Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 60)}`);
+
+          if (challenge.outcome === "DEEPEN" && challenge.depth_score < 0.7) {
+            console.log("♻️ Notes-to-Message RECURSION: Deepening build output...");
+            const deepenSystem = `${systemPrompt}\n\nCRITICAL REVISION INSTRUCTION: The previous draft was challenged for being too shallow. Deepen the revelation and governing truth. Challenge reason: "${challenge.reason}". Make the output more revelatory, not just informational.`;
+            const deeperRaw = await callAI(OPENAI_API_KEY, deepenSystem, userPrompt, MODEL_INTERPRET);
+            parsed = JSON.parse(extractJSON(deeperRaw));
+            recursion_count++;
+            console.log("♻️ Deepened build output generated.");
+          }
+        }
+      } catch (e) {
+        console.error("Notes-to-message self-challenge failed:", e);
+      }
+
+      return new Response(JSON.stringify({ results: parsed, recursion_count }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
