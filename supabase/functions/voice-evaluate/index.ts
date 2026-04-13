@@ -102,6 +102,8 @@ DOCTRINAL CONSISTENCY CHECK: Beyond voice matching, evaluate whether the sermon:
 - Interprets from God's oneness and self-revelation, not plurality of persons
 If the sermon is theologically shallow, generically motivational, doctrinally inconsistent, or imports Trinitarian assumptions, note this in weaknesses.
 
+DOCTRINAL INTEGRITY FILTER: Before finalizing evaluation, scan sermon content for prohibited phrases ("distinct persons," "co-equal," "co-eternal," "second person of the Trinity," "eternal self-expression"). If found, flag as doctrinal weakness. Verify all scripture interpretation aligns with God's oneness and self-revelation in Christ.
+
 REVELATION ENGINE CHECK: Evaluate whether the sermon:
 - Is built around a GOVERNING TRUTH — a central revealed insight, not just good content
 - Contains a real DEEPEST TENSION that drives the message forward
