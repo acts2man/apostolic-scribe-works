@@ -1350,11 +1350,15 @@ CRITICAL: Context governs meaning. Do NOT override contextual reading with exter
 TITLES: ${architecture.title_options?.join(" | ") || "None"}
 THESIS: ${architecture.thesis}
 ${architecture.governing_truth ? `GOVERNING TRUTH: ${architecture.governing_truth}` : ""}
-OPENING: ${architecture.opening_direction}
+${architecture.deepest_tension ? `DEEPEST TENSION: ${architecture.deepest_tension}` : ""}
+OPENING STRATEGY: ${architecture.opening_strategy || architecture.opening_direction}
 MOVEMENTS:
-${architecture.movements?.map(m => `  ${m.movement_number}. ${m.title} — ${m.purpose}`).join("\n") || "None"}
+${architecture.movements?.map(m => `  ${m.movement_number}. ${m.title} — ${m.purpose}
+    Revelation goal: ${m.revelation_goal || "not specified"}
+    Application goal: ${m.application_goal || "not specified"}`).join("\n") || "None"}
 CLIMAX: ${architecture.climax_point}
-RESPONSE: ${architecture.response_direction}`;
+RESPONSE: ${architecture.response_direction}
+CRITICAL: Follow this architecture. Each movement has a revelation goal AND application goal.`;
   }
 
   if (revelations?.passage_revelation) {
