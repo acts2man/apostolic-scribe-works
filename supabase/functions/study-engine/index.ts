@@ -1096,7 +1096,7 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     } else if (action === "store-correction") {
       if (!supabase) throw new Error("Authentication required");
-      const { correction_type, correction_text, context: corrContext } = body;
+      const { correction_type, correction_text, context: corrContext, artifact_type, preferred_pattern, applicable_engines, confidence_level } = body;
       if (!correction_text) throw new Error("Correction text is required");
 
       const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -1108,6 +1108,10 @@ serve(async (req) => {
         correction_text,
         context: corrContext || null,
         source_type: "study",
+        artifact_type: artifact_type || "study",
+        preferred_pattern: preferred_pattern || null,
+        applicable_engines: applicable_engines || ["study_engine"],
+        confidence_level: confidence_level ?? 0.8,
       });
 
       return new Response(JSON.stringify({ ok: true, message: "Correction stored" }), {
