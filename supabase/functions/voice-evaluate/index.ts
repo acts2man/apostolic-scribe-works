@@ -194,6 +194,52 @@ Return ONLY valid JSON:
       let result;
       try { result = JSON.parse(raw); } catch { throw new Error("Evaluation failed — please retry"); }
 
+      // ═══ SELF-CHALLENGE for Preview My Voice evaluation ═══
+      // Challenge the evaluation itself: is it too generous? Did it miss doctrinal issues?
+      let self_challenge_applied = false;
+      try {
+        const challengeSystem = `You are a quality-check layer for voice evaluation results. Challenge this evaluation.
+
+Ask:
+1. Is the overall score inflated? Voice evaluation should be STRICT.
+2. Did it miss any doctrinal drift in the sermon content?
+3. Are phrase scores properly capped at 5% weight?
+4. Is "sounds_like_me" justified by structural evidence, not just style?
+5. Did it properly identify non-native (AI-sounding) phrases?
+
+Return ONLY valid JSON:
+{
+  "score_adjustment": 0 (or negative number if inflated),
+  "missed_issues": ["any issues the evaluation missed"],
+  "inflated_categories": ["categories that are scored too high"],
+  "additional_non_native": ["AI phrases the eval missed"]
+}`;
+
+        const challengeRaw = await callAI(apiKey, challengeSystem, `EVALUATION:\n${JSON.stringify(result).slice(0, 3000)}\n\nSERMON EXCERPT:\n${JSON.stringify(sermon_content).slice(0, 2000)}`, "gpt-4o-mini");
+        const challenge = JSON.parse(challengeRaw);
+
+        // Apply score adjustment if evaluation was inflated
+        if (challenge.score_adjustment && challenge.score_adjustment < 0 && result.overall) {
+          result.overall.overall_authenticity = Math.max(0, (result.overall.overall_authenticity || 0) + challenge.score_adjustment);
+          self_challenge_applied = true;
+          console.log(`[VOICE-EVALUATE] Self-challenge adjusted score by ${challenge.score_adjustment}`);
+        }
+
+        // Add any missed non-native phrases
+        if (challenge.additional_non_native?.length) {
+          result.non_native_phrases = [...(result.non_native_phrases || []), ...challenge.additional_non_native];
+        }
+
+        // Add missed issues to weaknesses
+        if (challenge.missed_issues?.length) {
+          result.weaknesses = [...(result.weaknesses || []), ...challenge.missed_issues];
+        }
+
+        result._self_challenge = { applied: true, adjustment: challenge.score_adjustment || 0, inflated: challenge.inflated_categories || [] };
+      } catch (e) {
+        console.error("Voice-evaluate self-challenge failed:", e);
+      }
+
       // Build confidence warnings
       const warnings: string[] = [];
       for (const [cat, level] of Object.entries(cc)) {
@@ -216,6 +262,7 @@ Return ONLY valid JSON:
         metadata: {
           human_review: result.human_review_answers,
           spoken_issues: result.spoken_issues,
+          self_challenge_applied,
         },
       });
 
