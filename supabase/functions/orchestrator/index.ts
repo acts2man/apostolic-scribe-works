@@ -855,6 +855,7 @@ function buildCadenceBlock(voiceProfile: any): string {
     benchmarkBlock: buildBenchmarkBlock(benchmarks),
     contrastivePairs,
     contrastiveBlock: buildContrastiveBlock(contrastivePairs),
+    cadenceBlock: buildCadenceBlock(results[0]?.data),
     kbEntries: results[6]?.data || [],
     preferences: results[7]?.data || [],
     spiritualProfile: results[8]?.data || null,
