@@ -677,8 +677,8 @@ Return valid JSON:
     throw new Error(`Unknown action: ${action}`);
   } catch (error: any) {
     console.error("Victory assist error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 400,
+    return new Response(JSON.stringify({ error: error.message, ok: false }), {
+      status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

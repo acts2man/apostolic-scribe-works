@@ -2489,7 +2489,7 @@ serve(async (req) => {
         ok: false,
         _pipeline: { total_time_ms: Date.now() - startedAt },
       }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });
