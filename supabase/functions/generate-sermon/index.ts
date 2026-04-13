@@ -78,12 +78,39 @@ function extractJSON(text: string): string {
   return clean;
 }
 
+function repairTruncatedJSON(text: string): string {
+  let s = text.trim();
+  let braces = 0, brackets = 0, inString = false, escape = false;
+  for (const c of s) {
+    if (escape) { escape = false; continue; }
+    if (c === '\\') { escape = true; continue; }
+    if (c === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (c === '{') braces++; else if (c === '}') braces--;
+    else if (c === '[') brackets++; else if (c === ']') brackets--;
+  }
+  if (inString) s += '"';
+  s = s.replace(/,\s*$/, '');
+  while (brackets > 0) { s += ']'; brackets--; }
+  while (braces > 0) { s += '}'; braces--; }
+  return s;
+}
+
 function safeParseJSON<T>(text: string, label: string): T {
   const candidate = extractJSON(text);
   try { return JSON.parse(candidate); }
   catch {
     try { return JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1")); }
-    catch { console.error(`[${label}] JSON parse failed. Raw (first 800):`, text.slice(0, 800)); throw new Error(`${label} returned invalid JSON`); }
+    catch {
+      try {
+        const repaired = repairTruncatedJSON(candidate);
+        console.warn(`[${label}] Repaired truncated JSON successfully`);
+        return JSON.parse(repaired);
+      } catch {
+        console.error(`[${label}] JSON parse failed. Raw (first 800):`, text.slice(0, 800));
+        throw new Error(`${label} returned invalid JSON`);
+      }
+    }
   }
 }
 
