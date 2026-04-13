@@ -14,6 +14,8 @@ import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
 import VoiceScorecard from "./VoiceScorecard";
 import ComparisonView from "./ComparisonView";
 import SermonEditor from "./editor/SermonEditor";
+import CorrectionFeedbackBar from "./CorrectionFeedbackBar";
+import { useCorrectionMemory } from "@/hooks/useCorrectionMemory";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -86,8 +88,10 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const [showPreaching, setShowPreaching] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const autosaveRef = useRef<ReturnType<typeof setTimeout>>();
+  const originalHTMLRef = useRef<string>(sermonToHTML(sermon));
   const { user } = useAuth();
   const { saveSermon, updateSermon, silentUpdateSermon } = useSermons();
+  const { submitRevisionComparison } = useCorrectionMemory();
 
   /** Extract title from editor H1 if present */
   const extractTitleFromHTML = (html: string): string | null => {
@@ -137,6 +141,21 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
     setIsSaving(true);
     try {
       const contentToSave = { ...localSermon, _manuscriptHTML: manuscriptHTML } as any;
+      
+      // Check for revision comparison — if user edited significantly
+      const currentHTML = manuscriptHTML;
+      const originalHTML = originalHTMLRef.current;
+      if (currentHTML && originalHTML && currentHTML !== originalHTML && currentHTML.length > 100) {
+        // Submit revision comparison in background (don't block save)
+        submitRevisionComparison(originalHTML, currentHTML, {
+          sermonId: savedId,
+          scriptureRefs: sermonMeta?.scripture ? [sermonMeta.scripture] : [],
+          sourceFeature: "sermon_editor",
+        }).catch(() => {});
+        // Update the original ref so we don't re-compare
+        originalHTMLRef.current = currentHTML;
+      }
+      
       if (savedId) {
         await updateSermon.mutateAsync({ id: savedId, title: getTitle(localSermon), content: contentToSave, status: currentStatus });
       } else {
@@ -290,6 +309,13 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
             toast.success("Revision applied");
           }).catch(() => {});
         }}
+      />
+
+      {/* Correction Memory Feedback */}
+      <CorrectionFeedbackBar
+        sermonId={savedId}
+        scriptureRefs={sermonMeta?.scripture ? [sermonMeta.scripture] : []}
+        sourceFeature="sermon_builder"
       />
 
       {/* Version Comparison — Phase 4 */}

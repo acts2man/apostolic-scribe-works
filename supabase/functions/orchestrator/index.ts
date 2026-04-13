@@ -853,10 +853,30 @@ Return ONLY valid JSON:
 
 function buildCorrectionBlock(corrections: any[]): string {
   if (!corrections?.length) return "";
-  let block = `\n═══ CORRECTION MEMORY (${corrections.length} active — APPLY ALL) ═══\n`;
-  for (const c of corrections.slice(0, 15)) {
-    block += `- [${c.correction_type}] "${c.correction_text}"${c.context ? ` — ${c.context}` : ""}\n`;
+  const negatives = corrections.filter((c: any) => !c.is_approval);
+  const approvals = corrections.filter((c: any) => c.is_approval);
+  
+  let block = "";
+  
+  if (negatives.length) {
+    block += `\n═══ CORRECTION MEMORY — AVOID THESE PATTERNS (${negatives.length} active) ═══\n`;
+    for (const c of negatives.slice(0, 12)) {
+      block += `- [${c.correction_type}] "${c.correction_text}"`;
+      if (c.preferred_pattern) block += ` → INSTEAD: "${c.preferred_pattern}"`;
+      if (c.context) block += ` (section: ${c.context})`;
+      block += "\n";
+    }
   }
+  
+  if (approvals.length) {
+    block += `\n═══ APPROVED PATTERNS — PRESERVE THESE (${approvals.length} active) ═══\n`;
+    for (const c of approvals.slice(0, 8)) {
+      block += `- [${c.artifact_type}] "${c.correction_text}"`;
+      if (c.preferred_pattern) block += ` → PATTERN: "${c.preferred_pattern.slice(0, 100)}"`;
+      block += "\n";
+    }
+  }
+  
   return block;
 }
 
@@ -918,7 +938,9 @@ async function flowSermon(
         meaning_extraction: payload.meaning_extraction,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
+        correctionBlock: buildCorrectionBlock(context.corrections),
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
+        corrections_count: context.corrections.length,
       },
     }),
   });
@@ -1051,6 +1073,7 @@ async function flowNotesToMessage(
       ...body,
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
+        correctionBlock: buildCorrectionBlock(context.corrections),
       },
     }),
   });
@@ -1185,6 +1208,7 @@ async function flowVictory(
         meaning_extraction: payload.meaning_extraction,
         scripture_context: payload.scripture_context,
         revelation_profile: payload.revelation_profile,
+        correctionBlock: buildCorrectionBlock(context.corrections),
       },
     }),
   });
