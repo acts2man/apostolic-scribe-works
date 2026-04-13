@@ -176,7 +176,7 @@ interface CognitiveDirectives {
   confidence_level: string;
 }
 
-// ── SERVICE 4: SCRIPTURE CONTEXT ENGINE ──
+// ── SERVICE 4: SCRIPTURE / CONTEXT ENGINE ──
 
 interface ScriptureContextInput {
   scripture: string;
@@ -186,13 +186,18 @@ interface ScriptureContextInput {
 }
 
 interface ScriptureContextOutput {
-  passage_context: string;
+  immediate_context: string;
   chapter_flow: string;
-  key_terms: { term: string; meaning: string; significance: string }[];
+  book_purpose_relevance: string;
+  key_terms: { term: string; original: string; language: string; lexical_range: string; contextual_meaning: string; significance: string }[];
+  contextual_meaning_notes: string;
+  supporting_scriptures: { reference: string; connection: string; strengthens_what: string }[];
   argument_progression: string;
   governing_truth: string;
   what_god_reveals: string;
   common_misreadings: string;
+  // Legacy compat
+  passage_context: string;
   cross_references: { reference: string; connection: string }[];
 }
 
