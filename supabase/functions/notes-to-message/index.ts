@@ -386,6 +386,7 @@ REVELATION ENGINE: Build around a GOVERNING TRUTH. Identify the deepest tension.
 
 ${DOCTRINAL_ENGINE}
 ${preachingMindBlock}
+${cognitiveDirectivesBlock}
 ${correctionBlock}
 
 Generate a message structure based on the interpretation.
@@ -449,6 +450,7 @@ ${buildInstructions[buildType] || buildInstructions.outline}
 
 ${DOCTRINAL_ENGINE}
 ${preachingMindBlock}
+${cognitiveDirectivesBlock}
 ${correctionBlock}
 
 Write in a natural preaching voice — warm, clear, grounded in truth.
