@@ -2510,6 +2510,7 @@ Return ONLY the enhanced text. No JSON, no markdown.`;
       }
       const sys = `You are a doctrinal study assistant for Apostolic ministers. Never say AI.
 Ground in Oneness Pentecostal theology.
+${DOCTRINAL_ENGINE}
 ${kbContext ? "\nReference the preacher's theological emphasis." : ""}
 Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
       const response = await callAIStream(LOVABLE_API_KEY, sys,
