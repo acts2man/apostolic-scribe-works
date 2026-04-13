@@ -49,8 +49,8 @@ export function useNotesToMessage() {
       const userNotes = notes.filter(n => n.note_type === "note");
       const highlights = notes.filter(n => n.note_type === "highlight");
 
-      const { data, error } = await supabase.functions.invoke("notes-to-message", {
-        body: { action: "interpret", notes: userNotes, highlights, scripture },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "interpret", source_feature: "notes-to-message", notes: userNotes, highlights, scripture },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -70,8 +70,8 @@ export function useNotesToMessage() {
     setBuiltMessage(null);
     try {
       const adjustedDirection = adjustment ? { ...direction, adjustment } : direction;
-      const { data, error } = await supabase.functions.invoke("notes-to-message", {
-        body: { action: "structure", direction: adjustedDirection, mode },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "structure", source_feature: "notes-to-message", direction: adjustedDirection, mode },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -89,8 +89,8 @@ export function useNotesToMessage() {
     setStep("building");
     setBuiltMessage(null);
     try {
-      const { data, error } = await supabase.functions.invoke("notes-to-message", {
-        body: { action: "build", structure: { ...struct, buildType } },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "build", source_feature: "notes-to-message", structure: { ...struct, buildType } },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

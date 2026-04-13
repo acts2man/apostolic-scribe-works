@@ -34,8 +34,8 @@ export function useStudyEngine() {
     setDeepenResult(null);
     setDeepeningSection(null);
     try {
-      const { data, error } = await supabase.functions.invoke("study-engine", {
-        body: { action: "study", input, studyMode, outputStyle },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "study", source_feature: "study-engine", input, studyMode, outputStyle },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

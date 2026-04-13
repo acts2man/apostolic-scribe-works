@@ -141,9 +141,10 @@ export function useSermonGeneration() {
     setIsGenerating(true);
     startPhaseSimulation();
     try {
-      const { data, error } = await supabase.functions.invoke("generate-sermon", {
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
         body: {
           action: "generate",
+          source_feature: "sermon-builder",
           ...params,
           useVoice: true,
         },
@@ -170,8 +171,8 @@ export function useSermonGeneration() {
     setIsGenerating(true);
     startPhaseSimulation();
     try {
-      const { data, error } = await supabase.functions.invoke("generate-sermon", {
-        body: { action: "quick-generate", prompt, useVoice: true },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "quick-generate", source_feature: "sermon-builder", prompt, useVoice: true },
       });
 
       if (error) throw error;
