@@ -30,16 +30,12 @@ export function useStudyNotes(sessionId?: string) {
     if (!user) return;
     setLoading(true);
     try {
-      let query = supabase
+      const query = supabase
         .from("study_notes" as any)
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (sessionId) {
-        query = query.eq("session_id", sessionId);
-      }
+        .limit(100);
 
       const { data, error } = await query as any;
       if (error) throw error;
@@ -49,7 +45,7 @@ export function useStudyNotes(sessionId?: string) {
     } finally {
       setLoading(false);
     }
-  }, [user, sessionId]);
+  }, [user]);
 
   useEffect(() => {
     fetchNotes();
