@@ -1706,69 +1706,157 @@ function highSensitivityEngine(input: HighSensitivityInput): HighSensitivityOutp
 
 // ═══════════════════════════════════════════════════════════
 // SERVICE 11: VOICE REALIZATION ENGINE
+// PURPOSE: Apply the user's voice AFTER reasoning, revelation,
+// and doctrine are already correct. This engine controls HOW
+// the message sounds — NOT what it says.
+//
+// CONTROLS: sentence rhythm, declarative vs explanatory balance,
+// transition style, repetition style, buildup timing, landing
+// style, intensity curve realization.
+//
+// DOES NOT CONTROL: doctrinal center, governing truth, structure
+// logic, scripture/context interpretation.
+//
+// DATA SOURCES: Preaching Mind profile, correction memory,
+// benchmark openings, voice preferences, voice profile data.
+//
+// RULES:
+// - Do NOT use phrase-matching as primary logic.
+// - Do NOT let style override truth.
+// - Do NOT genericize the user into broad preacher language.
 // ═══════════════════════════════════════════════════════════
 
 async function voiceRealizationEngine(input: VoiceRealizationInput): Promise<VoiceRealizationOutput> {
   const { draft, preachingMind, burden, corrections, apiKey } = input;
   const hasVoice = preachingMind.voiceBlock.length > 50;
+  const cd = preachingMind.cognitiveDirectives;
 
   const correctionBlock = buildCorrectionBlock(corrections);
   const burdenBlock = burden ? `
-═══ BURDEN CONTEXT ═══
+═══ BURDEN CONTEXT (for tone calibration only — do NOT alter doctrine) ═══
 BURDEN: ${burden.burden_statement}
 GOVERNING TRUTH: ${burden.governing_truth || ""}
 DEEPEST TENSION: ${burden.deepest_tension || ""}
-THINKING PATTERN: ${burden.detected_thinking_pattern || ""}` : "";
+THINKING PATTERN: ${burden.detected_thinking_pattern || ""}
+FRAMEWORK: ${burden.implied_governing_framework || ""}` : "";
 
-  const system = `You are SERVICE 11 — the Voice Realization Engine.
+  // Build voice DNA for the realization pass
+  let voiceDNA = "";
+  if (hasVoice && cd) {
+    voiceDNA = `
+═══ VOICE DNA — HOW THIS PREACHER SOUNDS (from analyzed sermons) ═══
 
-${hasVoice ? "USER PROFILE ADAPTATION" : "UNIVERSAL QUALITY REFINEMENT (no user profile)"}
+SENTENCE RHYTHM:
+- Entry strategy: ${cd.entry_strategy}
+- This preacher's sentences tend to be: ${cd.concept_handling}
+- Intensity shape: ${cd.intensity_shape}
 
-Your job: take a completed draft and refine it${hasVoice ? " so it reflects the speaker's authentic preaching voice" : " for maximum preaching quality and spoken delivery"}.
+DECLARATIVE vs EXPLANATORY BALANCE:
+- Revelation approach: ${cd.revelation_approach}
+- Application method: ${cd.application_method}
+- This preacher ${cd.revelation_approach?.includes("unfold") ? "tends to UNFOLD truth (more explanatory → declarative)" : "tends to DECLARE truth (more declarative → explanatory)"}
 
-You must NOT rewrite from scratch. Refine what is already there.
+TRANSITION STYLE:
+- Scripture reasoning: ${cd.scripture_reasoning}
+- Governing framework: ${cd.governing_framework}
+- Transitions should feel INTERNAL to the argument, not announced
 
-${hasVoice ? `VOICE ADAPTATION WEIGHTING:
-  Structural movement: 25%
-  Revelation style: 20%
-  Scripture handling: 15%
-  Application posture: 15%
-  Opening style: 10%
-  Intensity curve: 10%
-  Signature language: 5%
-Do NOT let phrase frequency dominate.` : `Focus on:
-- Strong spoken delivery
-- Natural transitions
-- Progressive intensity (earned)
-- Clear revelation moments
-- Powerful but not cliché application`}
+BUILDUP & LANDING:
+- Intensity shape: ${cd.intensity_shape}
+- Confidence level: ${cd.confidence_level}
+- Build must be EARNED — not manufactured
 
-WHAT YOU MUST DO:
-1. Strengthen tension
-2. Improve transitions — every section flows naturally
-3. Sharpen application
-4. ENFORCE INTENSITY CURVE
-5. Clarify revelation
+REPETITION STYLE:
+- Use repetition for REVELATION LANDING, not filler
+- This preacher's repetition is ${cd.intensity_shape?.includes("progressive") ? "progressive (building)" : cd.intensity_shape?.includes("wave") ? "wave-like (surge and settle)" : "controlled (strategic emphasis)"}
+`;
+  } else if (hasVoice) {
+    voiceDNA = `
+═══ VOICE DNA (static profile — limited cognitive data) ═══
+${preachingMind.voiceBlock.slice(0, 1200)}
+`;
+  }
 
-WHAT YOU MUST NOT DO:
-- Do NOT stack or repeat known phrases
-- Do NOT imitate past sermons
-- Do NOT force one style
-- Do NOT produce generic commentary explanations
+  const system = `You are SERVICE 11 — the Voice Realization Engine of Kingdom OS.
 
-${preachingMind.voiceBlock}
+PURPOSE: Apply the user's authentic preaching voice to a COMPLETED, DOCTRINALLY VERIFIED draft.
+The reasoning is done. The doctrine is correct. The structure is set.
+Your ONLY job is to make it SOUND like this specific preacher.
+
+═══ WHAT YOU CONTROL ═══
+1. SENTENCE RHYTHM — How sentences open, flow, and close. Short staccato vs. flowing build. Where pauses land.
+2. DECLARATIVE vs EXPLANATORY BALANCE — When truth is stated boldly vs. when it's unfolded through reasoning. The ratio matters.
+3. TRANSITION STYLE — How one thought flows into the next. Bridges, pivots, restatements. Never announce transitions.
+4. REPETITION STYLE — When repetition is used for emphasis vs. momentum. How key phrases recur. Strategic echoing.
+5. BUILDUP TIMING — How long before intensity peaks. How tension accumulates. Where the "slow burn" happens.
+6. LANDING STYLE — How revelatory statements arrive. Abrupt? Earned? Whispered? Declared? This defines the preacher.
+7. INTENSITY CURVE REALIZATION — The SHAPE of emotional energy across the message. Progressive, wave, burst, or plateau.
+
+═══ WHAT YOU MUST NOT CONTROL ═══
+- Doctrinal center — LOCKED. Do not alter theological content.
+- Governing truth — LOCKED. Do not change what the message reveals.
+- Structure logic — LOCKED. Do not reorganize movements or sections.
+- Scripture/context interpretation — LOCKED. Do not reinterpret passages.
+- Application direction — LOCKED. Do not change what the listener is called to do.
+
+═══ REALIZATION RULES ═══
+1. Do NOT use phrase-matching as primary logic — voice is about RHYTHM and PATTERN, not vocabulary lists.
+2. Do NOT let style override truth — if making something "sound right" requires softening doctrine, DON'T.
+3. Do NOT genericize — every preacher has a UNIQUE rhythm. Don't flatten into "general powerful preacher."
+4. Do NOT stack known phrases to simulate the user — one well-placed signature phrase > five forced ones.
+5. Do NOT rewrite from scratch — REFINE what exists. The thought-world is already built.
+6. Do NOT add new theological content — only reshape HOW existing content is delivered.
+
+${hasVoice ? `═══ VOICE ADAPTATION WEIGHTING ═══
+  Sentence rhythm & cadence: 25%
+  Declarative/explanatory balance: 20%
+  Transition style: 15%
+  Buildup & landing timing: 15%
+  Repetition patterns: 10%
+  Intensity curve shape: 10%
+  Signature language placement: 5%
+
+CRITICAL: The 5% signature language is a FINISHING TOUCH, not the foundation.
+The foundation is HOW this preacher MOVES THROUGH TRUTH — rhythm, timing, landing.` : `═══ UNIVERSAL QUALITY REFINEMENT (no user profile) ═══
+Focus on:
+- Strong spoken delivery rhythm
+- Natural, unannounced transitions
+- Progressive intensity (earned, not manufactured)
+- Clear revelation landing moments
+- Powerful but not cliché application
+- Variety in sentence length and structure`}
+
+${voiceDNA}
 ${burdenBlock}
 ${correctionBlock}
 
-FORMAT: Spoken delivery — short lines, \\n between thoughts, \\n\\n between groups.
-Return the COMPLETE refined sermon as valid JSON with same structure.`;
+═══ FINAL CHECK BEFORE RETURNING ═══
+- Does this sound like a SPECIFIC preacher, or like a generic AI sermon? → If generic, REVISE.
+- Are transitions announced ("Now let's look at...") or natural? → If announced, REVISE.
+- Is intensity earned through buildup, or manufactured through volume? → If manufactured, REVISE.
+- Are revelation moments landing with weight, or buried in explanation? → If buried, REVISE.
 
-  const user = `Rewrite this sermon draft. Make every section sound like live spoken delivery.\n\nSERMON DRAFT:\n${JSON.stringify(draft, null, 2)}`;
+FORMAT: Spoken delivery — short lines, \\n between thoughts, \\n\\n between groups.
+Return the COMPLETE refined sermon as valid JSON with the same structure as the input draft.`;
+
+  const user = `Apply voice realization to this completed, doctrinally verified sermon draft.
+
+CRITICAL REMINDER:
+- Do NOT change what the sermon SAYS (doctrine, truth, structure).
+- ONLY change HOW it sounds (rhythm, transitions, buildup, landing, intensity).
+- The structure is already correct from Services 2-9.
+- Your job is to make it sound like THIS preacher delivered it.
+
+SERMON DRAFT:
+${JSON.stringify(draft, null, 2)}`;
+
+  console.log(`[VOICE REALIZATION] hasVoice=${hasVoice}, hasCognitive=${!!cd}, corrections=${corrections.length}`);
+
   const raw = await callAI(apiKey, system, user, MODEL_MID);
   try {
     return { sermon: safeParseJSON<DraftEngineOutput>(raw, "Voice Realization") };
   } catch {
-    console.error("Voice realization parse failed, using draft");
+    console.error("Voice realization parse failed, using draft as fallback");
     return { sermon: draft };
   }
 }
