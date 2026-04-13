@@ -915,6 +915,51 @@ export type Database = {
         }
         Relationships: []
       }
+      system_audits: {
+        Row: {
+          audit_categories: Json
+          created_at: string
+          critical_failures: string[]
+          engines_executed: string[]
+          engines_skipped: string[]
+          id: string
+          output_id: string | null
+          output_type: string
+          raw_output_snapshot: string | null
+          root_causes: Json
+          user_id: string
+          verdict: Json
+        }
+        Insert: {
+          audit_categories?: Json
+          created_at?: string
+          critical_failures?: string[]
+          engines_executed?: string[]
+          engines_skipped?: string[]
+          id?: string
+          output_id?: string | null
+          output_type?: string
+          raw_output_snapshot?: string | null
+          root_causes?: Json
+          user_id: string
+          verdict?: Json
+        }
+        Update: {
+          audit_categories?: Json
+          created_at?: string
+          critical_failures?: string[]
+          engines_executed?: string[]
+          engines_skipped?: string[]
+          id?: string
+          output_id?: string | null
+          output_type?: string
+          raw_output_snapshot?: string | null
+          root_causes?: Json
+          user_id?: string
+          verdict?: Json
+        }
+        Relationships: []
+      }
       victory_battles: {
         Row: {
           category: string
