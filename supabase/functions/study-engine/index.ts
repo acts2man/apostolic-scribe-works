@@ -669,6 +669,38 @@ Formation: ${revelation.formation_purpose}\n`;
   return block;
 }
 
+// ═══════════════════════════════════════════
+// SERVICE 12: BENCHMARK LIBRARY — gold-standard reference retrieval
+// ═══════════════════════════════════════════
+
+interface BenchmarkEntry {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  scripture_refs: string[];
+}
+
+function buildStudyBenchmarkBlock(benchmarks: BenchmarkEntry[], input: string): string {
+  if (!benchmarks || benchmarks.length === 0) return "";
+  const inputLower = input.toLowerCase();
+  const relevant = benchmarks.filter(b => {
+    const content = `${b.title} ${b.content}`.toLowerCase();
+    // Match by scripture refs
+    if (b.scripture_refs.some(r => inputLower.includes(r.toLowerCase()))) return true;
+    // Match by keyword overlap
+    const words = inputLower.split(/\s+/).filter(w => w.length > 3);
+    return words.some(w => content.includes(w));
+  }).slice(0, 3);
+  if (relevant.length === 0) return "";
+  let block = `\n═══ BENCHMARK LIBRARY (gold-standard reference — match this quality and doctrinal precision) ═══\n`;
+  for (const b of relevant) {
+    block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 1500)}\n`;
+  }
+  block += `\n═══ END BENCHMARKS — Use these as quality/doctrinal reference, not for copying ═══\n`;
+  return block;
+}
+
 async function generateStudyTabs(
   apiKey: string,
   input: NormalizedStudyInput,
@@ -678,6 +710,7 @@ async function generateStudyTabs(
   revelation: RevelationResult | null,
   sensitivity: { isSensitive: boolean; category: string | null },
   model: string,
+  benchmarkBlock: string = "",
 ): Promise<any> {
   const priorBlock = buildPriorAnalysisBlock(context, lexical, cgm, revelation);
   const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
@@ -692,7 +725,7 @@ async function generateStudyTabs(
   };
   const styleInstruction = styleMap[input.output_style] || styleMap.simple;
 
-  console.log("STEP 8: Generating 5 study tabs...");
+  console.log(`STEP 8: Generating 5 study tabs...${benchmarkBlock ? " (with benchmark reference)" : ""}`);
 
   // Generate all 5 tabs in parallel for speed
   const [commentaryRaw, greekHebrewRaw, crossRefsRaw, doctrinalRaw, topicalRaw] = await Promise.all([
@@ -704,6 +737,7 @@ Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
+${benchmarkBlock}
 
 INTEGRITY FILTER: Before returning, silently check for prohibited phrases, Trinitarian drift, generic language. Revise if found.
 
@@ -995,10 +1029,18 @@ serve(async (req) => {
       const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
       const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
+      // SERVICE 12: Load benchmarks for gold-standard reference
+      let benchmarkBlock = "";
+      if (supabase) {
+        const { data: benchmarks } = await supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20);
+        benchmarkBlock = buildStudyBenchmarkBlock((benchmarks || []) as BenchmarkEntry[], input);
+        if (benchmarkBlock) console.log("SERVICE 12: Benchmark reference loaded for study");
+      }
+
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel);
+      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock);
 
       // Build unified result with prior analysis accessible
       const results = {
