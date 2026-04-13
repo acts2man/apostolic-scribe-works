@@ -7,6 +7,8 @@ const MODEL_DEEP    = "google/gemini-2.5-pro";
 const MODEL_MID     = "google/gemini-2.5-flash";
 const MODEL_LIGHT   = "google/gemini-2.5-flash-lite";
 const MODEL_FAST    = "google/gemini-3-flash-preview";
+const RESPONSE_TIME_BUDGET_MS = 75_000;
+const FORMATTER_TIME_BUDGET_MS = 55_000;
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
@@ -1507,10 +1509,10 @@ function buildBenchmarkBlock(benchmarks: BenchmarkEntry[], topic?: string, scrip
     const content = `${b.title} ${b.content}`.toLowerCase();
     return (topic && topic.toLowerCase().split(/\s+/).some(w => w.length > 2 && content.includes(w))) ||
            (scripture && b.scripture_refs.some(r => r.toLowerCase().includes(scripture.toLowerCase())));
-  }).slice(0, 3);
+  }).slice(0, 2);
   if (relevant.length === 0) return "";
   let block = `\n═══ SERVICE 12: BENCHMARK LIBRARY (gold-standard reference) ═══\n`;
-  for (const b of relevant) block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 1500)}\n`;
+  for (const b of relevant) block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 600)}\n`;
   return block;
 }
 
@@ -1538,13 +1540,13 @@ function buildKBContext(entries: any[], topic?: string, scripture?: string): str
     return { ...e, relevance: score };
   });
   scored.sort((a, b) => b.relevance - a.relevance);
-  const relevant = scored.filter(e => e.relevance > 0).slice(0, 5);
-  const general = relevant.length < 2 ? scored.slice(0, 3) : [];
-  const selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 5);
+  const relevant = scored.filter(e => e.relevance > 0).slice(0, 3);
+  const general = relevant.length < 2 ? scored.slice(0, 2) : [];
+  const selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 3);
   if (selected.length === 0) return "";
   let block = `\nPREACHER'S OWN SERMONS (reference for voice patterns, NOT for phrase copying)\n\n`;
   for (const entry of selected) {
-    const snippet = entry.content?.slice(0, 3000) || "";
+    const snippet = entry.content?.slice(0, 900) || "";
     block += `--- "${entry.title}" ${entry.tone ? `(${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}\n\n`;
   }
   return block;
@@ -1703,7 +1705,7 @@ Return ONLY valid JSON.`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP, 2, 16384);
+      const raw = await callAI(apiKey, system, userPrompt, MODEL_MID, 2, 12288);
       return safeParseJSON<DraftEngineOutput>(raw, "Draft Engine");
     } catch (e: any) {
       console.error(`Draft attempt ${attempt + 1} failed:`, e.message);
@@ -1901,7 +1903,7 @@ ${JSON.stringify(draft, null, 2)}`;
 
   console.log(`[VOICE REALIZATION] hasVoice=${hasVoice}, hasCognitive=${!!cd}, corrections=${corrections.length}`);
 
-  const raw = await callAI(apiKey, system, user, MODEL_MID);
+  const raw = await callAI(apiKey, system, user, MODEL_FAST);
   try {
     return { sermon: safeParseJSON<DraftEngineOutput>(raw, "Voice Realization") };
   } catch {
@@ -1973,7 +1975,7 @@ You MUST return the COMPLETE sermon structure — same JSON schema as input.`;
   const user = `Review this sermon draft for theological alignment. Apply all guardrail checks to every section:\n\n${JSON.stringify(draft, null, 2)}`;
 
   try {
-    const raw = await callAI(apiKey, system, user, MODEL_MID);
+    const raw = await callAI(apiKey, system, user, MODEL_FAST);
     return safeParseJSON<DraftEngineOutput>(raw, "Theological Guardrails");
   } catch (e) {
     console.error("SERVICE 8 parse failed, passing draft through:", e);
@@ -2027,7 +2029,7 @@ If nothing needs correction, return unchanged.`;
   const user = `Perform deep doctrinal integrity scan:\n\n${JSON.stringify(draft, null, 2)}`;
 
   try {
-    const raw = await callAI(apiKey, system, user, MODEL_MID);
+    const raw = await callAI(apiKey, system, user, MODEL_FAST);
     return safeParseJSON<DraftEngineOutput>(raw, "Doctrinal Integrity Filter");
   } catch (e) {
     console.error("SERVICE 9 parse failed, passing draft through:", e);
@@ -2194,8 +2196,9 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 // No voice before doctrine. No fallback to old analyzer logic.
 // ═══════════════════════════════════════════════════════════
 
-async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null }> {
+async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null }> {
   const { topic, scripture, prompt } = normalized;
+  const elapsed = () => Date.now() - startedAt;
 
   // ═══════════════════════════════════════════
   // PHASE 1 — FOUNDATION
@@ -2316,6 +2319,9 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   console.log("Text assembly...");
   let fullText = "";
   try {
+    if (elapsed() > FORMATTER_TIME_BUDGET_MS) {
+      throw new Error("Skipping formatter to preserve response time budget");
+    }
     fullText = await callAI(apiKey,
       `You are the final formatting layer. Return ONLY the final sermon as clean, readable text. No JSON, no labels, no code blocks. Use the title as heading. Flow sections together naturally. Spoken delivery format.`,
       `Convert to clean flowing text:\n${JSON.stringify(voiceResult.sermon, null, 2)}`, MODEL_LIGHT);
@@ -2325,71 +2331,109 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   }
 
   const finalSermon = { ...voiceResult.sermon, fullText };
+  let savedSermonId: string | null = null;
+
+  if (supabase) {
+    try {
+      const userId = (await supabase.auth.getUser()).data?.user?.id;
+      if (userId) {
+        const { data: savedRow, error: saveError } = await supabase
+          .from("sermons")
+          .insert({
+            user_id: userId,
+            title: finalSermon.title || topic || "Untitled Sermon",
+            topic: topic || null,
+            scripture: scripture || null,
+            audience: normalized.audience || null,
+            tone: normalized.tone || null,
+            goal: normalized.goal || null,
+            content: finalSermon,
+            use_voice: true,
+          })
+          .select("id")
+          .single();
+
+        if (saveError) {
+          console.error("Auto-save failed:", saveError);
+        } else {
+          savedSermonId = savedRow?.id || null;
+          console.log(`Auto-saved sermon draft: ${savedSermonId}`);
+        }
+      }
+    } catch (e) {
+      console.error("Auto-save error:", e);
+    }
+  }
 
   // SERVICE 14: Output Evaluator
-  console.log("PHASE 6 — SERVICE 14: Output Evaluator...");
   let evaluation: OutputEvaluatorOutput | null = null;
-  try {
-    evaluation = await outputEvaluator({
-      sermon: finalSermon,
-      hasProfile: preachingMind.hasProfile,
-      profileData: data.voiceProfile?.core_identity || null,
-      correctionsCount: data.corrections.length,
-      apiKey,
-    });
-    console.log(`SERVICE 14 complete. Overall: ${evaluation.overall}`);
+  if (elapsed() < RESPONSE_TIME_BUDGET_MS) {
+    console.log("PHASE 6 — SERVICE 14: Output Evaluator...");
+    try {
+      evaluation = await outputEvaluator({
+        sermon: finalSermon,
+        hasProfile: preachingMind.hasProfile,
+        profileData: data.voiceProfile?.core_identity || null,
+        correctionsCount: data.corrections.length,
+        apiKey,
+      });
+      console.log(`SERVICE 14 complete. Overall: ${evaluation.overall}`);
 
-    // ═══════════════════════════════════════════
-    // PHASE 7 — LEARNING SYSTEM (store evaluation + corrections)
-    // ═══════════════════════════════════════════
+      // ═══════════════════════════════════════════
+      // PHASE 7 — LEARNING SYSTEM (store evaluation + corrections)
+      // ═══════════════════════════════════════════
 
-    if (supabase && evaluation.overall > 0) {
-      try {
-        await supabase.from("output_evaluations").insert({
-          user_id: (await supabase.auth.getUser()).data?.user?.id,
-          output_type: "sermon",
-          scores: evaluation,
-          weaknesses: evaluation.weaknesses,
-          strengths: evaluation.strengths,
-          overall_score: evaluation.overall,
-          auto_evaluated: true,
-          engine_versions: {
-            version: "5.0",
-            services_run: 14,
-            passes: 7,
-            phases: 7,
-            has_scripture_context: !!scriptureContext,
-            has_guardrails_pass: true,
-            has_integrity_pass: true,
-            sensitivity_active: sensitivity.isSensitive,
-          },
-        });
-        console.log("PHASE 7 — Evaluation stored.");
+      if (supabase && evaluation.overall > 0) {
+        try {
+          await supabase.from("output_evaluations").insert({
+            user_id: (await supabase.auth.getUser()).data?.user?.id,
+            output_type: "sermon",
+            scores: evaluation,
+            weaknesses: evaluation.weaknesses,
+            strengths: evaluation.strengths,
+            overall_score: evaluation.overall,
+            auto_evaluated: true,
+            engine_versions: {
+              version: "5.1",
+              services_run: 14,
+              passes: 7,
+              phases: 7,
+              has_scripture_context: !!scriptureContext,
+              has_guardrails_pass: true,
+              has_integrity_pass: true,
+              sensitivity_active: sensitivity.isSensitive,
+              response_budget_guarded: true,
+            },
+          });
+          console.log("PHASE 7 — Evaluation stored.");
 
-        // AUTO-CORRECTION LOOP: Store evaluator-suggested corrections for future improvement
-        if (evaluation.auto_corrections?.length > 0) {
-          const userId = (await supabase.auth.getUser()).data?.user?.id;
-          if (userId) {
-            for (const ac of evaluation.auto_corrections.slice(0, 3)) {
-              try {
-                await supabase.from("correction_memory").insert({
-                  user_id: userId,
-                  correction_type: ac.correction_type || "auto_detected",
-                  correction_text: ac.correction_text,
-                  preferred_pattern: ac.preferred_pattern || null,
-                  applicable_engines: ac.applicable_engines || ["draft_engine"],
-                  confidence_level: 0.6,
-                  source_type: "auto_evaluator",
-                  artifact_type: "sermon",
-                });
-              } catch (e) { console.error("Auto-correction storage failed:", e); }
+          // AUTO-CORRECTION LOOP: Store evaluator-suggested corrections for future improvement
+          if (evaluation.auto_corrections?.length > 0) {
+            const userId = (await supabase.auth.getUser()).data?.user?.id;
+            if (userId) {
+              for (const ac of evaluation.auto_corrections.slice(0, 3)) {
+                try {
+                  await supabase.from("correction_memory").insert({
+                    user_id: userId,
+                    correction_type: ac.correction_type || "auto_detected",
+                    correction_text: ac.correction_text,
+                    preferred_pattern: ac.preferred_pattern || null,
+                    applicable_engines: ac.applicable_engines || ["draft_engine"],
+                    confidence_level: 0.6,
+                    source_type: "auto_evaluator",
+                    artifact_type: "sermon",
+                  });
+                } catch (e) { console.error("Auto-correction storage failed:", e); }
+              }
+              console.log(`PHASE 7 — ${evaluation.auto_corrections.length} auto-corrections stored.`);
             }
-            console.log(`PHASE 7 — ${evaluation.auto_corrections.length} auto-corrections stored.`);
           }
-        }
-      } catch (e) { console.error("Evaluation storage failed:", e); }
-    }
-  } catch (e) { console.error("Output evaluation failed:", e); }
+        } catch (e) { console.error("Evaluation storage failed:", e); }
+      }
+    } catch (e) { console.error("Output evaluation failed:", e); }
+  } else {
+    console.warn(`Skipping synchronous evaluation to preserve response time budget (${elapsed()}ms)`);
+  }
 
   const voiceMatch = {
     overall_score: evaluation?.overall || 0,
@@ -2420,7 +2464,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     sensitivity_active: sensitivity.isSensitive,
   };
 
-  return { sermon: finalSermon, voiceMatch, evaluation };
+  return { sermon: finalSermon, voiceMatch, evaluation, savedSermonId };
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -2508,8 +2552,8 @@ Write ONLY the opening 2-4 paragraphs.`;
       const adaptationSource = data.voiceProfile ? "voice_profile" : normalized.metadata.starterTemplate ? "starter_template" : "universal_only";
       console.log(`Starting 14-service orchestration... adaptation: ${adaptationSource}`);
 
-      const { sermon, voiceMatch } = await orchestrate(LOVABLE_API_KEY, normalized, data, supabase);
-      return new Response(JSON.stringify({ ...sermon, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
+      const { sermon, voiceMatch, savedSermonId } = await orchestrate(LOVABLE_API_KEY, normalized, data, supabase, Date.now());
+      return new Response(JSON.stringify({ ...sermon, _savedSermonId: savedSermonId, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
 
