@@ -137,6 +137,27 @@ type OrchestratorFlow =
   | "refinement"
   | "unknown";
 
+// ─── Live Session State ───
+interface LiveSessionState {
+  session_id: string;
+  session_type: string;
+  active_burden: string | null;
+  active_scripture_refs: string[];
+  current_goal: string | null;
+  established_governing_truth: string | null;
+  established_main_tension: string | null;
+  established_doctrinal_center: string | null;
+  established_formation_goal: string | null;
+  accepted_patterns: any[];
+  rejected_patterns: any[];
+  current_message_direction: any;
+  current_study_direction: any;
+  correction_history: any[];
+  session_confidence: Record<string, number>;
+  drift_flags: any[];
+  turn_count: number;
+}
+
 // ─── Payload Factory ───
 function createPayload(flow: OrchestratorFlow): EnginePayload {
   return {
@@ -167,6 +188,9 @@ function createPayload(flow: OrchestratorFlow): EnginePayload {
     rerun_flags: [],
     blocked_output_reasons: [],
     max_recursion_threshold: MAX_RECURSION_DEFAULT,
+    live_session_state: null,
+    session_drift_flags: [],
+    session_correction_priority: [],
   };
 }
 
