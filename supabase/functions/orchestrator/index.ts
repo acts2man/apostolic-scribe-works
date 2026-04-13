@@ -1746,6 +1746,7 @@ async function flowSermon(
         recursion_count: payload.recursion_count,
         session_active: !!context.liveSession,
         session_turn: context.liveSession?.turn_count || 0,
+        governance: payload.governance,
       },
     }),
   });
