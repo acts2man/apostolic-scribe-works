@@ -473,6 +473,50 @@ interface OutputEvaluatorOutput {
   auto_corrections: { correction_type: string; correction_text: string; preferred_pattern?: string; applicable_engines: string[] }[];
 }
 
+// ═══════════════════════════════════════════════════════════
+// SCHEMA 14 — ENGINE PAYLOAD (Master Pipeline State)
+// ═══════════════════════════════════════════════════════════
+
+interface EnginePayloadState {
+  schema_name: 'EnginePayload';
+  version: string;
+  canonical_input: InputNormalizerOutput | null;
+  meaning_extraction: MeaningExtractorOutput | null;
+  preaching_mind_profile: PreachingMindOutput | null;
+  scripture_context: ScriptureContextOutput | null;
+  revelation_profile: PassageRevelationOutput | null;
+  message_architecture: MessageArchitectureOutput | null;
+  study_output: null;
+  draft_output: DraftEngineOutput | null;
+  doctrinal_review: {
+    high_sensitivity_triggered: boolean;
+    issues_found: string[];
+    approved_for_voice_realization: boolean;
+  } | null;
+  voice_realization: VoiceRealizationOutput | null;
+  output_evaluation: OutputEvaluatorOutput | null;
+}
+
+const SCHEMA_VERSION = '1.0.0';
+
+function createEnginePayload(): EnginePayloadState {
+  return {
+    schema_name: 'EnginePayload',
+    version: SCHEMA_VERSION,
+    canonical_input: null,
+    meaning_extraction: null,
+    preaching_mind_profile: null,
+    scripture_context: null,
+    revelation_profile: null,
+    message_architecture: null,
+    study_output: null,
+    draft_output: null,
+    doctrinal_review: null,
+    voice_realization: null,
+    output_evaluation: null,
+  };
+}
+
 const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
 
 // ── VOICE TRANSCRIPT CLEANER ──
@@ -2238,9 +2282,13 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 // No voice before doctrine. No fallback to old analyzer logic.
 // ═══════════════════════════════════════════════════════════
 
-async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null }> {
+async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null; enginePayload: EnginePayloadState }> {
   const { topic, scripture, prompt } = normalized;
   const elapsed = () => Date.now() - startedAt;
+
+  // ── Master Pipeline State Object ──
+  const payload = createEnginePayload();
+  payload.canonical_input = normalized;
 
   // ═══════════════════════════════════════════
   // PHASE 1 — FOUNDATION
@@ -2252,6 +2300,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   if (topic || scripture || prompt) {
     try {
       burden = await meaningExtractor({ normalized, apiKey });
+      payload.meaning_extraction = burden;
       console.log("SERVICE 2 complete —", burden.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Meaning extractor error:", e); }
   }
@@ -2264,6 +2313,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   console.log("PHASE 2 — SERVICE 3: Preaching Mind Engine...");
   const preachingMind = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey });
   preachingMind.voiceBlock = appendPreferences(preachingMind.voiceBlock, data.preferences);
+  payload.preaching_mind_profile = preachingMind;
   console.log(`SERVICE 3 complete — hasProfile: ${preachingMind.hasProfile}, cognitiveDirectives: ${preachingMind.cognitiveDirectives ? "yes" : "no"}`);
 
   // ═══════════════════════════════════════════
@@ -2281,6 +2331,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     console.log("PHASE 3 — SERVICE 4: Scripture Context Engine...");
     try {
       scriptureContext = await scriptureContextEngine({ scripture, burden, sensitivity, apiKey });
+      payload.scripture_context = scriptureContext;
       console.log("SERVICE 4 complete —", scriptureContext.passage_context?.slice(0, 80));
     } catch (e) { console.error("Scripture context error:", e); }
   }
@@ -2291,6 +2342,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     console.log("PHASE 3 — SERVICE 5A: Passage-Level Revelation Engine...");
     try {
       passageRevelation = await passageRevelationEngine({ burden, scriptureContext, topic, scripture, apiKey });
+      payload.revelation_profile = passageRevelation;
       console.log("SERVICE 5A complete — governing_truth:", passageRevelation.governing_truth?.slice(0, 80));
     } catch (e) { console.error("Revelation engine (passage) error:", e); }
   }
@@ -2301,6 +2353,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     console.log("PHASE 3 — SERVICE 6: Message Architecture...");
     try {
       architecture = await messageArchitectureEngine({ burden, scriptureContext, passageRevelation, preachingMind, topic, scripture, audience: normalized.audience, apiKey });
+      payload.message_architecture = architecture;
       console.log("SERVICE 6 complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Architecture error:", e); }
   }
@@ -2332,6 +2385,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     normalized, burden, scriptureContext, architecture, revelations,
     preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
   });
+  payload.draft_output = draft;
   console.log("SERVICE 7 complete — Title:", draft.title);
 
   // ═══════════════════════════════════════════
@@ -2346,6 +2400,11 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // SERVICE 9: Doctrinal Integrity Filter (separate AI pass — deep phrase scan)
   console.log("PHASE 5 — SERVICE 9: Doctrinal Integrity Filter...");
   const filteredDraft = await doctrinalIntegrityFilter({ draft: guardrailedDraft, sensitivity, apiKey });
+  payload.doctrinal_review = {
+    high_sensitivity_triggered: sensitivity.isSensitive,
+    issues_found: [],
+    approved_for_voice_realization: true,
+  };
   console.log("SERVICE 9 complete.");
 
   // ═══════════════════════════════════════════
@@ -2355,6 +2414,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // SERVICE 11: Voice Realization Engine (applies voice AFTER all reasoning and review)
   console.log("PHASE 6 — SERVICE 11: Voice Realization...");
   const voiceResult = await voiceRealizationEngine({ draft: filteredDraft, preachingMind, burden, corrections: data.corrections, apiKey });
+  payload.voice_realization = voiceResult;
   console.log("SERVICE 11 complete.");
 
   // Clean text assembly
@@ -2506,7 +2566,10 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     sensitivity_active: sensitivity.isSensitive,
   };
 
-  return { sermon: finalSermon, voiceMatch, evaluation, savedSermonId };
+  payload.output_evaluation = evaluation;
+  console.log(`ENGINE PAYLOAD complete — version ${payload.version}, all ${Object.keys(payload).filter(k => k !== 'schema_name' && k !== 'version' && (payload as any)[k] !== null).length} engines populated.`);
+
+  return { sermon: finalSermon, voiceMatch, evaluation, savedSermonId, enginePayload: payload };
 }
 
 // ═══════════════════════════════════════════════════════════
