@@ -1150,6 +1150,7 @@ async function flowSmartInsight(
   const scripture = input.scripture || input.cleaned_text || "";
   const correctionBlock = buildCorrectionBlock(context.corrections);
   const benchmarkBlock = context.benchmarkBlock;
+  const adaptiveBlock = context.adaptiveBlock;
 
   // Phase 1: Scripture Context
   await runScriptureContext(payload, apiKey);
@@ -1163,6 +1164,7 @@ async function flowSmartInsight(
 ${DOCTRINAL_ENGINE}
 ${correctionBlock}
 ${benchmarkBlock}
+${adaptiveBlock}
 
 ${payload.doctrinal_review?.high_sensitivity_triggered ? "⚠️ HIGH-SENSITIVITY — Apply maximum theological scrutiny." : ""}
 
