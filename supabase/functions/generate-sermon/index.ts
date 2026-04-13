@@ -838,7 +838,11 @@ ${mindBlock}`;
 }
 
 // ═══════════════════════════════════════════════════════════
-// SERVICE 4: SCRIPTURE CONTEXT ENGINE
+// SERVICE 4: SCRIPTURE / CONTEXT ENGINE
+// PURPOSE: Interpret biblical passages with context, lexical support,
+// and scriptural coherence BEFORE deeper revelation or generation.
+// CORE RULE: Lexical range is never enough by itself. Context GOVERNS meaning.
+// MUST DISTINGUISH: Lexical meaning vs Contextual meaning vs Doctrinal implication.
 // ═══════════════════════════════════════════════════════════
 
 async function scriptureContextEngine(input: ScriptureContextInput): Promise<ScriptureContextOutput> {
@@ -848,48 +852,109 @@ async function scriptureContextEngine(input: ScriptureContextInput): Promise<Scr
 ═══ HIGH-SENSITIVITY VERSE MODE — ACTIVE (${sensitivity.category}) ═══
 Apply MAXIMUM theological scrutiny. Do NOT default to inherited commentary phrasing.
 Separate lexical meaning from theological conclusion.
+For every key term: provide FULL lexical range, then show how CONTEXT narrows to the governing meaning.
 ═══════════════════════════════════════════
 ` : "";
 
   const system = `${sensitivityPrefix}You are SERVICE 4 — the Scripture / Context Engine.
 
-Your job is to perform proper biblical interpretation BEFORE any message generation occurs.
+PURPOSE: Interpret biblical passages with context, lexical support, and scriptural coherence
+BEFORE any deeper revelation or sermon generation begins.
 
-Must perform:
-1. CONTEXT ANALYSIS — immediate and broader context, speaker, audience, occasion, argument
-2. CHAPTER FLOW DETECTION — how this passage fits the chapter's progression
-3. LEXICAL SUPPORT — key words in original language shaping meaning
-4. SCRIPTURE COMPARISON — other passages that illuminate this text
+MUST PERFORM:
+1. IMMEDIATE CONTEXT ANALYSIS — What is happening in the verses immediately surrounding this text? Who is speaking? To whom? What occasion? What argument is being made?
+2. CHAPTER FLOW ANALYSIS — How does the chapter's argument or narrative progress? Where does this passage sit in that flow?
+3. BOOK PURPOSE RELEVANCE — What is the overall purpose of this book, and how does this passage serve that purpose?
+4. KEY TERM DETECTION WITH LEXICAL SUPPORT — Identify key words. For each: provide the original language term, its FULL lexical range, and then show how the CONTEXT narrows meaning.
+5. CONTEXTUAL MEANING NOTES — What does this passage MEAN when context governs interpretation? What meanings are eliminated by context?
+6. BROADER SCRIPTURAL WITNESS — Other passages that illuminate, support, or develop the same truth. Not just "related verses" — passages that strengthen the CONTEXTUAL reading.
+7. CONTEXT-GOVERNS-MEANING REASONING — Explicitly show how context eliminates alternative meanings and narrows to the governing interpretation.
 
-CRITICAL RULES:
-- Context GOVERNS meaning. Do NOT impose meaning the context does not support.
-- Separate what the text SAYS from what has been ASSUMED about it.
-- Identify common misreadings and why they fail the context test.
-- Do NOT produce generic commentary explanations. Reason through the text as a preacher with theological precision.
+CORE RULE: Lexical range is NEVER enough by itself. Context must GOVERN meaning.
+A word may have 5 possible meanings — the context selects which one applies HERE.
+
+MUST DISTINGUISH:
+- LEXICAL MEANING: What the word CAN mean across all usages
+- CONTEXTUAL MEANING: What the word DOES mean in THIS passage based on context
+- DOCTRINAL IMPLICATION: What theological truth emerges from the contextual reading
+
+RULES:
+- Do NOT generate devotional fluff
+- Do NOT generate final Smart Insights here
+- Do NOT impose external theology BEFORE context has been weighed
+- Do NOT interpret isolated verses without immediate context
+- Do NOT produce generic commentary explanations
+- Reason through the text as a preacher with theological precision
 
 ${DOCTRINAL_ENGINE}
 
 Return ONLY valid JSON:
 {
-  "passage_context": "What is happening in and around this text",
-  "chapter_flow": "How the chapter's argument/narrative progresses",
-  "key_terms": [{"term": "", "meaning": "", "significance": ""}],
-  "argument_progression": "The logical or narrative movement",
-  "governing_truth": "What the text itself is driving toward",
+  "immediate_context": "What is happening in and around this text — speaker, audience, occasion, argument being made",
+  "chapter_flow": "How the chapter's argument/narrative progresses and where this passage sits",
+  "book_purpose_relevance": "The book's overall purpose and how this passage serves it",
+  "key_terms": [
+    {
+      "term": "English word",
+      "original": "Greek/Hebrew term",
+      "language": "Greek or Hebrew",
+      "lexical_range": "Full range of possible meanings across all usages",
+      "contextual_meaning": "What the context DEMANDS this word means HERE",
+      "significance": "Why this word choice matters for interpretation"
+    }
+  ],
+  "contextual_meaning_notes": "What this passage MEANS when context governs — what meanings are eliminated, what the text is actually driving at",
+  "supporting_scriptures": [
+    {
+      "reference": "Book chapter:verse",
+      "connection": "How this passage illuminates the study text",
+      "strengthens_what": "What aspect of the contextual reading this strengthens"
+    }
+  ],
+  "argument_progression": "The logical or narrative movement of the passage",
+  "governing_truth": "What the text itself is driving toward — the central revealed truth",
   "what_god_reveals": "What God is revealing about Himself in this passage",
-  "common_misreadings": "How this is often misread and why those readings fail",
+  "common_misreadings": "How this is often misread and WHY those readings fail the context test",
+  "passage_context": "Same as immediate_context — legacy compat",
   "cross_references": [{"reference": "", "connection": ""}]
 }`;
 
-  const user = `Analyze this scripture passage for sermon preparation:
+  const burdenContext = burden ? `
+BURDEN CONTEXT (from Meaning Extraction Engine):
+- Explicit burden: ${burden.explicit_burden || burden.burden_statement || ""}
+- Governing concept: ${burden.governing_concept || burden.governing_truth || ""}
+- Doctrinal center: ${burden.doctrinal_center || ""}
+- Main tension: ${burden.main_tension || burden.deepest_tension || ""}
+- Detected thinking pattern: ${burden.detected_thinking_pattern || "Not detected"}
+NOTE: The burden provides direction but must NOT override what the text actually says. Context governs.` : "";
+
+  const user = `Analyze this scripture passage with full contextual interpretation:
 
 Scripture: ${scripture}
-${burden ? `Burden context: ${burden.burden_statement}` : ""}
+${burdenContext}
+
+CRITICAL INSTRUCTIONS:
+1. Start with IMMEDIATE CONTEXT — what is happening around this text
+2. Map the CHAPTER FLOW — where does this sit in the argument
+3. For EVERY key term: provide full lexical range FIRST, then show how context narrows
+4. Show explicitly which meanings are ELIMINATED by context
+5. Gather supporting scriptures that STRENGTHEN the contextual reading
+6. Do NOT impose theology before weighing context
 
 Return ONLY valid JSON.`;
 
   const raw = await callAI(apiKey, system, user, sensitivity.isSensitive ? MODEL_DEEP : MODEL_FAST);
-  return safeParseJSON<ScriptureContextOutput>(raw, "Scripture Context");
+  const parsed = safeParseJSON<ScriptureContextOutput>(raw, "Scripture Context");
+  
+  // Ensure legacy compat fields
+  if (!parsed.passage_context && parsed.immediate_context) {
+    parsed.passage_context = parsed.immediate_context;
+  }
+  if (!parsed.cross_references && parsed.supporting_scriptures) {
+    parsed.cross_references = parsed.supporting_scriptures.map(s => ({ reference: s.reference, connection: s.connection }));
+  }
+  
+  return parsed;
 }
 
 // ═══════════════════════════════════════════════════════════
