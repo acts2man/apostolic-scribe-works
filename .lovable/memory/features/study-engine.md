@@ -1,25 +1,28 @@
 ---
-name: Study Engine
-description: Unified 3-column Bible study workspace with reader, AI study modes, smart insights panel, word study, intelligent search, and parallel translations
+name: Study Engine — 9-Step Multi-Engine Pipeline
+description: 3-column Bible study workspace with 9-step AI pipeline: normalize → context → lexical → context-governs-meaning → revelation → sensitivity → output → integrity filter → format
 type: feature
 ---
-
 ## Architecture
 - **3-column layout**: Left sidebar (study modes, saved studies), Center (reader or study results or search), Right (Smart Insights panel)
-- **3 view modes**: Reader (scripture text), Study (7 AI study modes), Search (intent-based intelligent search)
 - Edge function: `study-engine` with actions: study, deepen, question, verse-insight, word-insight, smart-search
 - Database: `study_entries` table with RLS
-- Hook: `useStudyEngine` + `useBibleReader`
-- Page: `/study-engine`
+
+## 9-Step Pipeline
+1. **Passage Normalization** — clean input, identify references
+2. **Context Extraction** — chapter flow, surrounding context
+3. **Lexical Analysis** — key word meanings, original language
+4. **Context-Governs-Meaning** — meaning determined by context, not imported theology
+5. **Revelation Extraction** — governing truth, deepest tension, what God reveals
+6. **Doctrinal Sensitivity Review** — high-sensitivity mode for key verses (pro model)
+7. **Study Output by Tab** — generate per study mode (verse, word, passage, context, chain, theme, character)
+8. **Doctrinal Integrity Filter** — scan for drift, prohibited phrases, shallow interpretation
+9. **Final Formatting** — clean output structure
 
 ## Smart Insights Panel
-- Auto-fetches verse insights when user clicks a verse in Reader mode
-- Surfaces: simple meaning, key words, cross references, context, theological insight, formation insight, governing truth
-- Click any word in verse text to get layered word study (simple → original language → deeper insight)
-
-## Intelligent Search
-- Intent-based: "What does the Bible say about faith?" returns scriptures, explanation, suggested study paths
-- Uses `smart-search` action on edge function
+- Auto-fetches verse insights on click
+- Surfaces: meaning, key words, cross refs, context, theological insight, formation insight, governing truth
+- Word study on click: simple → original language → deeper insight
 
 ## Study Modes
 1. Verse, 2. Word, 3. Passage, 4. Context, 5. Chain, 6. Theme, 7. Character
@@ -30,8 +33,5 @@ type: feature
 ## Key Features
 - "Take Me Deeper" on any section
 - Ask a Question per section
-- Parallel translation view
-- Inline highlights and notes
 - Notes → Message flow to Sermon Builder
-- Save studies to database
 - Doctrinal foundation: Apostolic/Oneness Pentecostal

@@ -1,17 +1,21 @@
 ---
-name: OpenAI Model Routing Strategy
-description: Edge functions use tiered OpenAI models — gpt-5.2 for sermon/voice, gpt-5-mini for guidance, gpt-5-nano for classification
+name: Lovable AI Gateway Model Routing
+description: All edge functions use Lovable AI Gateway with tiered model selection — pro for deep reasoning, flash for guidance, flash-lite for formatting
 type: feature
 ---
 ## Model Routing (April 2026)
-Each edge function declares model constants at the top of the file.
+All calls go through **Lovable AI Gateway** (`https://ai.gateway.lovable.dev/v1/chat/completions`) using LOVABLE_API_KEY.
 
-| Model | Tier | Functions |
+| Model | Tier | Usage |
 |---|---|---|
-| gpt-5.2 | High-depth (sermon, analysis, voice) | generate-sermon, analyze-voice, voice-evaluate |
-| gpt-5-mini | Mid-weight (spiritual guidance) | victory-assist, voice-feedback, context-interpreter |
-| gpt-5-nano | Lightweight (classification) | Used inside generate-sermon (pass 3 audit), analyze-voice (tone classify) |
-| text-embedding-3-small | Embeddings | generate-embedding (unchanged) |
-| whisper-1 | Transcription | transcribe-audio (unchanged) |
+| google/gemini-2.5-pro | Deep reasoning | High-sensitivity verses, complex study, sermon architecture |
+| google/gemini-2.5-flash | Balanced | Burden analysis, voice evaluation, feedback processing |
+| google/gemini-2.5-flash-lite | Lightweight | Clean text formatting, classification |
+| google/gemini-3-flash-preview | Fast preview | Sermon passes (burden, architect, revelations) |
+| openai/gpt-5 | High-quality draft | Sermon drafting, voice refinement |
 
-All calls go through OpenAI API directly using OPENAI_API_KEY secret. No Lovable AI Gateway.
+## Key Rules
+- NO direct OpenAI API calls — all through Lovable AI Gateway
+- High-sensitivity verses force pro model regardless of default
+- Embeddings use generate-embedding edge function
+- Transcription uses transcribe-audio edge function
