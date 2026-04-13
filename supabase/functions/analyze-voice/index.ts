@@ -174,8 +174,33 @@ function generateUploadGuidance(
   return guidance;
 }
 
+function hasUsableFallback(value: unknown): boolean {
+  if (value == null) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value as Record<string, unknown>).length > 0;
+  if (typeof value === "string") return value.trim().length > 0;
+  return true;
+}
+
+function isTransientAnalysisError(message: string): boolean {
+  const normalized = message.toLowerCase();
+  return (
+    normalized.includes("rate limited") ||
+    normalized.includes("network") ||
+    normalized.includes("abort") ||
+    normalized.includes("invalid json") ||
+    normalized.includes("timed out") ||
+    normalized.includes("failed after retries") ||
+    normalized.includes("request failed (5")
+  );
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_DEEP): Promise<string> {
-  const maxAttempts = 3;
+  const maxAttempts = 4;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
@@ -201,11 +226,17 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
       });
 
       const responseText = await response.text();
+      const retryAfterSeconds = Number.parseFloat(response.headers.get("retry-after") || "");
+      const retryAfterMs = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds * 1000 : 0;
 
       if (!response.ok) {
         console.error("AI error:", response.status, responseText);
-        if ((response.status === 429 || response.status >= 500) && attempt < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+        if (response.status === 429 && attempt < maxAttempts) {
+          await wait(Math.max(retryAfterMs, attempt * 2500));
+          continue;
+        }
+        if (response.status >= 500 && attempt < maxAttempts) {
+          await wait(attempt * 2000);
           continue;
         }
         if (response.status === 429) throw new Error("OpenAI rate limited this analysis. Please try again in a moment.");
@@ -228,7 +259,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
       );
 
       if (retryable) {
-        await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+        await wait(message.includes("rate limited") ? attempt * 2500 : attempt * 1500);
         continue;
       }
 
@@ -345,15 +376,20 @@ serve(async (req) => {
       });
     }
 
-    // Build content digest
+    // Build compact content digest to stay well under OpenAI TPM limits
+    const MAX_ENTRY_CHARS = 2800;
+    const MAX_DIGEST_CHARS = 18000;
     let wordCount = 0;
+    let digestChars = 0;
     const digest: string[] = [];
     for (const entry of entries) {
-      const snippet = entry.content?.slice(0, 12000) || "";
+      const snippet = entry.content?.slice(0, MAX_ENTRY_CHARS) || "";
       const words = snippet.split(/\s+/).length;
-      if (wordCount + words > 40000) break;
+      const block = `--- SERMON: "${entry.title}" ${entry.tone ? `(tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`;
+      if (digestChars + block.length > MAX_DIGEST_CHARS) break;
       wordCount += words;
-      digest.push(`--- SERMON: "${entry.title}" ${entry.tone ? `(tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`);
+      digestChars += block.length;
+      digest.push(block);
     }
     const contentDigest = digest.join("\n\n");
     const totalWords = entries.reduce((sum: number, e: any) => sum + (e.content?.split(/\s+/).length || 0), 0);
@@ -637,44 +673,119 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
 
       const pass5User = `Analyze these ${entries.length} sermons for CADENCE AND DELIVERY MECHANICS — sentence rhythm, repetition mechanics, clause stacking, emphasis placement, pressure curves, transition cadence, delivery mode shifts, and pacing control:\n\n${contentDigest}`;
 
-      // Run all 5 passes in parallel
-      console.log("Running 5-pass deep analysis (including Preaching Mind + Cadence Engine)...");
-      const [pass1Result, pass2Result, pass3Result, pass4Result, pass5Result] = await Promise.allSettled([
-        callAI(OPENAI_API_KEY, pass1System, pass1User),
-        callAI(OPENAI_API_KEY, pass2System, pass2User),
-        callAI(OPENAI_API_KEY, pass3System, pass3User),
-        callAI(OPENAI_API_KEY, pass4System, pass4User),
-        callAI(OPENAI_API_KEY, pass5System, pass5User),
+      const { data: existingProfile, error: existingProfileError } = await adminSupabase
+        .from("voice_profiles")
+        .select("*")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (existingProfileError) throw existingProfileError;
+
+      const analysisWarnings: string[] = [];
+      const usedFallbackSections: string[] = [];
+
+      const fallbackPasses = {
+        pass1: {
+          opening_style: existingProfile?.structural_profile?.opening_style || {},
+          burden_pattern: existingProfile?.theme_map?.burden_pattern || {},
+          revelation_style: existingProfile?.theme_map?.revelation_style || {},
+          scripture_handling: existingProfile?.delivery_variation?.scripture_handling || {},
+        },
+        pass2: {
+          transition_style: existingProfile?.structural_profile?.transition_style || {},
+          application_style: existingProfile?.application_style || {},
+          intensity_curve: hasUsableFallback(existingProfile?.emotional_arc)
+            ? existingProfile.emotional_arc
+            : existingProfile?.structural_profile?.intensity_curve || {},
+        },
+        pass3: {
+          altar_call_pattern: existingProfile?.altar_call_profile || {},
+          tone_profile: existingProfile?.tone_profile || {},
+          signature_language: existingProfile?.phrasebook || {},
+        },
+        pass4: existingProfile?.preaching_mind || {},
+        pass5: existingProfile?.cadence_profile || {},
+      };
+
+      const runAnalysisPass = async <T extends Record<string, any>>({
+        label,
+        systemPrompt,
+        userPrompt,
+        model = MODEL_DEEP,
+        fallback,
+        allowEmpty = false,
+      }: {
+        label: string;
+        systemPrompt: string;
+        userPrompt: string;
+        model?: string;
+        fallback: T;
+        allowEmpty?: boolean;
+      }): Promise<T> => {
+        try {
+          const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
+          return safeParseJSON<T>(raw, label);
+        } catch (error) {
+          const message = getErrorMessage(error);
+
+          if (isTransientAnalysisError(message) && hasUsableFallback(fallback)) {
+            console.warn(`${label} failed — reusing existing profile data`, message);
+            analysisWarnings.push(`${label} was preserved from your last successful analysis while OpenAI cooled down.`);
+            usedFallbackSections.push(label);
+            return fallback;
+          }
+
+          if (allowEmpty) {
+            console.error(`${label} failed — continuing without it`, message);
+            analysisWarnings.push(`${label} could not be refreshed this time.`);
+            return {} as T;
+          }
+
+          throw new Error(`${label} failed: ${message}`);
+        }
+      };
+
+      console.log("Running staged 5-pass deep analysis (core passes first, optional passes after)...");
+      const pass1 = await runAnalysisPass({
+        label: "Analysis pass 1",
+        systemPrompt: pass1System,
+        userPrompt: pass1User,
+        fallback: fallbackPasses.pass1,
+      });
+      await wait(250);
+
+      const pass2 = await runAnalysisPass({
+        label: "Analysis pass 2",
+        systemPrompt: pass2System,
+        userPrompt: pass2User,
+        fallback: fallbackPasses.pass2,
+      });
+      await wait(250);
+
+      const pass3 = await runAnalysisPass({
+        label: "Analysis pass 3",
+        systemPrompt: pass3System,
+        userPrompt: pass3User,
+        fallback: fallbackPasses.pass3,
+      });
+      await wait(250);
+
+      const [pass4, pass5] = await Promise.all([
+        runAnalysisPass({
+          label: "Preaching Mind Engine",
+          systemPrompt: pass4System,
+          userPrompt: pass4User,
+          fallback: fallbackPasses.pass4,
+          allowEmpty: true,
+        }),
+        runAnalysisPass({
+          label: "Cadence Engine",
+          systemPrompt: pass5System,
+          userPrompt: pass5User,
+          fallback: fallbackPasses.pass5,
+          allowEmpty: true,
+        }),
       ]);
-
-      const pass1Raw = pass1Result.status === "fulfilled"
-        ? pass1Result.value
-        : (() => { throw new Error(`Analysis pass 1 failed: ${getErrorMessage(pass1Result.reason)}`); })();
-      const pass2Raw = pass2Result.status === "fulfilled"
-        ? pass2Result.value
-        : (() => { throw new Error(`Analysis pass 2 failed: ${getErrorMessage(pass2Result.reason)}`); })();
-      const pass3Raw = pass3Result.status === "fulfilled"
-        ? pass3Result.value
-        : (() => { throw new Error(`Analysis pass 3 failed: ${getErrorMessage(pass3Result.reason)}`); })();
-      const pass4Raw = pass4Result.status === "fulfilled" ? pass4Result.value : "{}";
-      const pass5Raw = pass5Result.status === "fulfilled" ? pass5Result.value : "{}";
-
-      const pass1 = safeParseJSON<any>(pass1Raw, "Analysis pass 1");
-      const pass2 = safeParseJSON<any>(pass2Raw, "Analysis pass 2");
-      const pass3 = safeParseJSON<any>(pass3Raw, "Analysis pass 3");
-
-      let pass4 = {};
-      let pass5 = {};
-      try {
-        pass4 = safeParseJSON<any>(pass4Raw, "Preaching Mind Engine");
-      } catch (error) {
-        console.error("Pass 4 (Mind Engine) parse failed — continuing without", getErrorMessage(error));
-      }
-      try {
-        pass5 = safeParseJSON<any>(pass5Raw, "Cadence Engine");
-      } catch (error) {
-        console.error("Pass 5 (Cadence Engine) parse failed — continuing without", getErrorMessage(error));
-      }
 
       // Compute confidence using ALL categories including mind engine
       const categoryResults = {
@@ -705,6 +816,12 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         vocabulary_level: pass3.signature_language?.vocabulary_level || "mixed",
       };
 
+      const analysisMode = analysisWarnings.length === 0
+        ? "fresh"
+        : usedFallbackSections.length > 0
+          ? "hybrid"
+          : "partial";
+
       const logEntry = {
         timestamp: new Date().toISOString(),
         uploads_analyzed: entries.length,
@@ -712,6 +829,9 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         entries_analyzed: entries.map((e: any) => ({ id: e.id, title: e.title })),
         result_stage: stage,
         result_score: score,
+        analysis_mode: analysisMode,
+        used_fallback_sections: usedFallbackSections,
+        warnings: analysisWarnings,
       };
 
       // Store in NEW structure including Preaching Mind Engine
@@ -765,29 +885,32 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         upload_guidance: uploadGuidance,
       };
 
-      // Upsert
-      const { data: existing } = await supabase
-        .from("voice_profiles")
-        .select("id, analysis_log")
-        .maybeSingle();
+      const existingLog = Array.isArray(existingProfile?.analysis_log) ? existingProfile.analysis_log : [];
+      const nextAnalysisLog = [...existingLog, logEntry];
 
-      if (existing) {
-        const existingLog = Array.isArray(existing.analysis_log) ? existing.analysis_log : [];
-        await supabase
+      if (existingProfile?.id) {
+        const { error: updateError } = await adminSupabase
           .from("voice_profiles")
-          .update({ ...profileData, analysis_log: [...existingLog, logEntry] })
-          .eq("id", existing.id);
+          .update({ ...profileData, analysis_log: nextAnalysisLog })
+          .eq("id", existingProfile.id);
+
+        if (updateError) throw updateError;
       } else {
-        await supabase
+        const { error: insertError } = await adminSupabase
           .from("voice_profiles")
-          .insert({ user_id: userId, ...profileData, analysis_log: [logEntry] });
+          .insert({ user_id: userId, ...profileData, analysis_log: nextAnalysisLog });
+
+        if (insertError) throw insertError;
       }
 
-      console.log(`Analysis complete. Stage: ${stage}, Score: ${score}`);
+      console.log(`Analysis complete. Stage: ${stage}, Score: ${score}, mode: ${analysisMode}`);
 
       return respond(true, {
         ...profileData,
-        analysis_log: existing ? [...(existing.analysis_log || []), logEntry] : [logEntry],
+        analysis_log: nextAnalysisLog,
+        analysis_mode: analysisMode,
+        analysis_warnings: analysisWarnings,
+        used_fallback_sections: usedFallbackSections,
       });
 
     // ═══════════════════════════════════════════
