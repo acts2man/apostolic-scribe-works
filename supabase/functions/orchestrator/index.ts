@@ -836,6 +836,241 @@ async function updateSessionAfterGeneration(supabase: any, payload: EnginePayloa
 }
 
 // ═══════════════════════════════════════════════════════════════
+// META-REASONING + ENGINE GOVERNANCE LAYER
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * The Governance Layer sits ABOVE the orchestrator flow execution.
+ * It classifies each request, determines reasoning depth, selects
+ * engines dynamically, assesses risk, and controls recursion/
+ * self-challenge intensity — all BEFORE any engine runs.
+ */
+function runGovernance(
+  payload: EnginePayload,
+  context: LoadedContext,
+  body: Record<string, any>,
+): GovernanceDecision {
+  const canonical = payload.canonical_input!;
+  const flow = payload.flow;
+  const session = context.liveSession;
+  const corrections = context.corrections || [];
+  const adaptive = context.adaptiveProfile;
+
+  // ═══ REQUEST CLASSIFICATION ═══
+  const classes: string[] = [];
+  const inputText = canonical.raw_text || "";
+  const action = canonical.action || body.action || "generate";
+
+  // Doctrinal sensitivity
+  const sensitivity = detectHighSensitivity(inputText);
+  if (sensitivity.isSensitive) classes.push("doctrinally_sensitive");
+
+  // Session continuation
+  if (session && session.turn_count > 0) classes.push("session_continuation");
+
+  // Correction-heavy (lots of active corrections or session corrections)
+  if (corrections.length > 8 || (session?.correction_history?.length || 0) > 2) classes.push("correction_heavy");
+
+  // Voice-sensitive
+  if (body.useVoice || context.voiceProfile) classes.push("voice_sensitive");
+
+  // Low confidence input
+  if (inputText.length < 20 && !canonical.scripture_refs?.length) classes.push("low_confidence_input");
+
+  // Simple vs deep
+  const isRefinement = action === "rewrite" || action === "refine" || action === "enhance";
+  const isSimple = isRefinement || flow === "victory" || (inputText.length < 40 && !sensitivity.isSensitive && !classes.includes("session_continuation"));
+  const isDeep = flow === "sermon" || flow === "notes_to_message" || (flow === "study" && inputText.length > 80);
+
+  if (isSimple && !classes.includes("doctrinally_sensitive")) {
+    classes.push("simple_generation");
+  } else if (isDeep || classes.includes("doctrinally_sensitive")) {
+    classes.push("deep_reasoning");
+  } else {
+    classes.push("simple_generation");
+  }
+
+  // ═══ REASONING DEPTH MODE ═══
+  let depthMode: "fast" | "standard" | "deep" | "high_integrity" = "standard";
+
+  if (classes.includes("doctrinally_sensitive")) {
+    depthMode = "high_integrity";
+  } else if (classes.includes("deep_reasoning") && !isRefinement) {
+    depthMode = "deep";
+  } else if (classes.includes("simple_generation") && !classes.includes("correction_heavy")) {
+    depthMode = "fast";
+  }
+
+  // Upgrade depth if repeated failures exist
+  const recentEvalWeaknesses = (context.adaptiveProfile as any)?.correction_preference_profile?.avoided_patterns?.length || 0;
+  if (recentEvalWeaknesses > 5 && depthMode === "standard") depthMode = "deep";
+
+  // ═══ ENGINE SELECTION ═══
+  const allEngines = [
+    "input_normalizer", "meaning_extraction", "preaching_mind", "scripture_context",
+    "revelation_engine", "message_architecture", "draft_engine", "doctrinal_filter",
+    "high_sensitivity_mode", "voice_realization", "output_evaluator", "benchmark_compare",
+  ];
+
+  let selected: string[] = [];
+  let skipped: string[] = [];
+
+  if (depthMode === "fast") {
+    selected = ["input_normalizer", "meaning_extraction", "draft_engine", "voice_realization", "output_evaluator"];
+    skipped = allEngines.filter(e => !selected.includes(e));
+  } else if (depthMode === "standard") {
+    selected = ["input_normalizer", "meaning_extraction", "scripture_context", "revelation_engine", "draft_engine", "doctrinal_filter", "voice_realization", "output_evaluator"];
+    skipped = allEngines.filter(e => !selected.includes(e));
+  } else if (depthMode === "deep") {
+    selected = ["input_normalizer", "meaning_extraction", "preaching_mind", "scripture_context", "revelation_engine", "message_architecture", "draft_engine", "doctrinal_filter", "voice_realization", "output_evaluator"];
+    skipped = allEngines.filter(e => !selected.includes(e));
+  } else {
+    // high_integrity — everything
+    selected = [...allEngines];
+    skipped = [];
+  }
+
+  // Refinement: partial rerun only
+  if (isRefinement) {
+    const refinementAction = action;
+    if (refinementAction === "rewrite") {
+      selected = ["input_normalizer", "draft_engine", "doctrinal_filter", "voice_realization", "output_evaluator"];
+    } else if (refinementAction === "refine") {
+      selected = ["input_normalizer", "meaning_extraction", "draft_engine", "voice_realization", "output_evaluator"];
+    } else {
+      selected = ["input_normalizer", "draft_engine", "voice_realization", "output_evaluator"];
+    }
+    skipped = allEngines.filter(e => !selected.includes(e));
+  }
+
+  // Flow-specific overrides
+  if (flow === "study") {
+    if (!selected.includes("scripture_context")) selected.push("scripture_context");
+    if (!selected.includes("revelation_engine")) selected.push("revelation_engine");
+  }
+  if (flow === "victory") {
+    selected = selected.filter(e => !["preaching_mind", "message_architecture", "voice_realization"].includes(e));
+    skipped = allEngines.filter(e => !selected.includes(e));
+  }
+
+  // ═══ BENCHMARK USAGE ═══
+  const benchmarkRequired = sensitivity.isSensitive
+    || classes.includes("correction_heavy")
+    || depthMode === "high_integrity"
+    || (context.benchmarks?.length || 0) > 0;
+
+  // ═══ RECURSION GOVERNANCE ═══
+  const recursionAllowed = depthMode !== "fast" && !isRefinement;
+  let recursionIntensity = 0;
+  if (depthMode === "high_integrity") recursionIntensity = 2;
+  else if (depthMode === "deep") recursionIntensity = 1;
+  else if (classes.includes("correction_heavy")) recursionIntensity = 1;
+
+  // ═══ SELF-CHALLENGE INTENSITY ═══
+  let challengeIntensity: "light" | "standard" | "aggressive" = "standard";
+  if (depthMode === "high_integrity" || classes.includes("correction_heavy")) {
+    challengeIntensity = "aggressive";
+  } else if (depthMode === "fast") {
+    challengeIntensity = "light";
+  }
+
+  // ═══ RISK SCORING ═══
+  const risks: GovernanceRiskScores = {
+    doctrinal_drift_risk: sensitivity.isSensitive ? 0.8 : (classes.includes("correction_heavy") ? 0.5 : 0.2),
+    shallow_reading_risk: inputText.length < 30 ? 0.6 : (depthMode === "fast" ? 0.4 : 0.15),
+    genericity_risk: (!canonical.scripture_refs?.length && inputText.length < 50) ? 0.7 : 0.2,
+    opening_mismatch_risk: (adaptive?.preaching_mind_profile as any)?.entry_pattern ? 0.2 : 0.5,
+    thinking_pattern_mismatch: adaptive ? 0.2 : 0.6,
+    session_drift_risk: session && session.turn_count > 3 ? 0.4 : 0.1,
+  };
+
+  // Elevate depth if any risk is high
+  const maxRisk = Math.max(...Object.values(risks));
+  if (maxRisk > 0.7 && depthMode === "standard") {
+    depthMode = "deep";
+  }
+
+  // ═══ CLARIFICATION RULES ═══
+  let clarificationNeeded = false;
+  let clarificationReason: string | null = null;
+  if (classes.includes("low_confidence_input") && !session && canonical.scripture_refs.length === 0 && inputText.length < 10) {
+    clarificationNeeded = true;
+    clarificationReason = "Input too short to determine safe reasoning path";
+  }
+
+  // ═══ SESSION VS PROFILE PRIORITY ═══
+  let sessionPriority: "session" | "profile" | "balanced" = "balanced";
+  if (session && session.turn_count > 0) {
+    sessionPriority = session.correction_history?.length > 0 ? "session" : "balanced";
+  } else {
+    sessionPriority = "profile";
+  }
+
+  // ═══ EXECUTION PATH ═══
+  const executionPath = [
+    "governance",
+    ...selected.filter(e => e !== "input_normalizer"),
+    ...(recursionAllowed ? ["self_challenge", "stress_tests"] : []),
+    "finalize",
+  ];
+
+  // ═══ MODEL OVERRIDE ═══
+  let modelOverride: string | null = null;
+  if (depthMode === "fast") modelOverride = MODEL_MID;
+  else if (depthMode === "high_integrity") modelOverride = MODEL_DEEP;
+
+  const decision: GovernanceDecision = {
+    request_classes: classes,
+    reasoning_depth_mode: depthMode,
+    selected_engines: selected,
+    skipped_engines: skipped,
+    benchmark_required: benchmarkRequired,
+    high_sensitivity_required: sensitivity.isSensitive,
+    recursion_allowed: recursionAllowed,
+    recursion_intensity: recursionIntensity,
+    self_challenge_intensity: challengeIntensity,
+    clarification_needed: clarificationNeeded,
+    clarification_reason: clarificationReason,
+    session_priority: sessionPriority,
+    risk_scores: risks,
+    execution_path: executionPath,
+    model_override: modelOverride,
+  };
+
+  return decision;
+}
+
+/**
+ * Applies governance decisions to the payload, adjusting thresholds
+ * and informing downstream engines.
+ */
+function applyGovernance(payload: EnginePayload, gov: GovernanceDecision): void {
+  payload.governance = gov;
+  payload.max_recursion_threshold = gov.recursion_allowed ? Math.max(gov.recursion_intensity, 1) : 0;
+  payload.engines_executed.push("governance_layer");
+
+  // Pre-set doctrinal review state if governance flagged sensitivity
+  if (gov.high_sensitivity_required) {
+    const inputText = payload.canonical_input?.raw_text || "";
+    const sensitivity = detectHighSensitivity(inputText);
+    payload.doctrinal_review = {
+      high_sensitivity_triggered: true,
+      sensitivity_category: sensitivity.category,
+      issues_found: [],
+      approved_for_voice_realization: true,
+    };
+  }
+
+  payload.debug_log.push(
+    `🧠 GOVERNANCE: depth=${gov.reasoning_depth_mode}, classes=[${gov.request_classes.join(",")}], ` +
+    `engines=${gov.selected_engines.length}/${gov.selected_engines.length + gov.skipped_engines.length}, ` +
+    `recursion=${gov.recursion_allowed ? gov.recursion_intensity : "off"}, ` +
+    `challenge=${gov.self_challenge_intensity}, session=${gov.session_priority}, ` +
+    `risks=[doctrinal:${gov.risk_scores.doctrinal_drift_risk.toFixed(1)},shallow:${gov.risk_scores.shallow_reading_risk.toFixed(1)},generic:${gov.risk_scores.genericity_risk.toFixed(1)}]`
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════
 // MEANING EXTRACTION ENGINE (Service 2)
 // ═══════════════════════════════════════════════════════════════
 
