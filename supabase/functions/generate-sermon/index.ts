@@ -250,10 +250,20 @@ interface SectionRevelation {
 interface MessageArchitectureInput {
   burden: MeaningExtractorOutput;
   scriptureContext: ScriptureContextOutput | null;
+  passageRevelation: PassageRevelationOutput | null;
+  preachingMind: PreachingMindOutput | null;
   topic: string;
   scripture: string;
   audience: string;
   apiKey: string;
+}
+
+interface ArchitectureMovement {
+  movement_number: number;
+  title: string;
+  purpose: string;
+  revelation_goal: string;
+  application_goal: string;
 }
 
 interface MessageArchitectureOutput {
@@ -261,10 +271,12 @@ interface MessageArchitectureOutput {
   thesis: string;
   governing_truth: string;
   deepest_tension: string;
-  opening_direction: string;
-  movements: { movement_number: number; title: string; purpose: string }[];
+  opening_strategy: string;
+  movements: ArchitectureMovement[];
   climax_point: string;
   response_direction: string;
+  // Legacy compat
+  opening_direction: string;
 }
 
 // ── SERVICE 7: DRAFT ENGINE ──
@@ -1131,70 +1143,158 @@ Return ONLY valid JSON.`;
 
 // ═══════════════════════════════════════════════════════════
 // SERVICE 6: MESSAGE ARCHITECTURE ENGINE
+// PURPOSE: Build the structure of the message BEFORE any sermon
+// prose is written. Preserves the user's Preaching Mind profile.
+// No polished paragraphs. No altar call prose. No generic
+// "point 1 / point 2" unless the user actually builds that way.
+// INPUTS: Meaning Extraction, Preaching Mind, Scripture/Context, Revelation
+// RULE: No Draft Engine call happens until this object exists.
 // ═══════════════════════════════════════════════════════════
 
 async function messageArchitectureEngine(input: MessageArchitectureInput): Promise<MessageArchitectureOutput> {
-  const { burden, scriptureContext, topic, scripture, audience, apiKey } = input;
+  const { burden, scriptureContext, passageRevelation, preachingMind, topic, scripture, audience, apiKey } = input;
 
-  const system = `You are SERVICE 6 — the Message Architecture Engine.
+  // Build cognitive profile block if available
+  let mindBlock = "";
+  if (preachingMind?.cognitiveDirectives) {
+    const cd = preachingMind.cognitiveDirectives;
+    mindBlock = `
+═══ PREACHING MIND PROFILE (MUST PRESERVE IN STRUCTURE) ═══
+This preacher's cognitive pattern MUST shape the architecture:
+- ENTRY STRATEGY: ${cd.entry_strategy}
+- REVELATION APPROACH: ${cd.revelation_approach}
+- CONCEPT HANDLING: ${cd.concept_handling}
+- SCRIPTURE REASONING: ${cd.scripture_reasoning}
+- APPLICATION METHOD: ${cd.application_method}
+- GOVERNING FRAMEWORK: ${cd.governing_framework}
+- INTENSITY SHAPE: ${cd.intensity_shape}
 
-Your job is to build sermon architecture BEFORE any drafting begins.
-Build around a GOVERNING TRUTH. Identify the deepest tension and the truth that resolves it.
+CRITICAL: Build the movement structure around HOW THIS PREACHER THINKS.
+Do NOT default to a generic 3-point sermon form.
+If this preacher deepens one concept before moving — build for that.
+If this preacher uses parallel systems — structure around that.
+If this preacher builds through progressive unveiling — design the movements accordingly.`;
+  } else if (preachingMind?.hasProfile) {
+    mindBlock = `
+═══ PREACHING MIND (static profile) ═══
+${preachingMind.voiceBlock.slice(0, 600)}
+CRITICAL: Let the preacher's natural structure emerge. Do NOT flatten into generic form.`;
+  }
 
-Must output:
-- thesis (the central revealed truth)
-- opening strategy (how to enter the message)
-- message flow (progression of movements)
-- key movements (each movement's purpose)
-- response direction (how the message lands)
+  // Build revelation block if available
+  let revelationBlock = "";
+  if (passageRevelation) {
+    revelationBlock = `
+═══ REVELATION ENGINE OUTPUT (Service 5 — the deepest center) ═══
+GOVERNING TRUTH: ${passageRevelation.governing_truth}
+DEEPEST TENSION: ${passageRevelation.deepest_tension}
+WHAT GOD IS REVEALING: ${passageRevelation.what_god_is_revealing}
+WHAT THIS PRODUCES: ${passageRevelation.what_this_produces}
+WHAT SHALLOW READINGS MISS: ${passageRevelation.what_shallow_readings_miss}
+BROADER SCRIPTURAL WITNESS: ${passageRevelation.broader_scriptural_witness}
 
-Rules:
-- Do not write the full sermon
-- Do not use filler preaching phrases
-- Build a message that progresses logically and spiritually toward transformation
-- Do NOT classify into categories (teaching/evangelistic/pastoral) — let the burden govern
-- Do NOT let tone or goal labels drive architecture decisions
+CRITICAL: The architecture MUST serve this revelation. Every movement must contribute to uncovering or applying this governing truth.`;
+  }
 
-Return only valid JSON:
+  const system = `You are SERVICE 6 — the Message Architecture Engine of Kingdom OS.
+
+PURPOSE: Build the STRUCTURE of the message BEFORE any sermon prose is written.
+You are a structural architect, not a writer.
+
+${mindBlock}
+${revelationBlock}
+
+WHAT YOU MUST OUTPUT:
+1. TITLE OPTIONS — 3 titles that capture the governing truth (not clickbait, not generic)
+2. THESIS — The central revealed truth in one sentence
+3. OPENING STRATEGY — HOW to enter the message (not the opening itself — the STRATEGY)
+   Specify: What enters first? What tension opens it? What question hangs?
+4. MOVEMENTS — Each movement must define:
+   - title: What this section is called
+   - purpose: What this section accomplishes in the listener
+   - revelation_goal: What truth is being uncovered here
+   - application_goal: How this truth becomes personal
+5. CLIMAX POINT — Where the message reaches maximum intensity
+6. RESPONSE DIRECTION — How the message lands. What the listener does.
+
+STRUCTURE RULES:
+- PRESERVE the user's Preaching Mind profile. Do NOT default to generic sermon form.
+- No polished sermon paragraphs here.
+- No altar call prose here.
+- No generic "Point 1 / Point 2 / Point 3" unless the user actually builds that way.
+- Build from: Meaning Extraction → Scripture Context → Revelation Engine → Preaching Mind
+- Movements should PROGRESS — each one builds on the previous, not just adds a new topic.
+- The governing truth should be EARNED through the movements, not stated upfront and repeated.
+
+MOVEMENT DESIGN:
+- 3-5 movements (not more unless the burden demands it)
+- Each movement must have a revelation_goal (what truth is uncovered) AND an application_goal (how it becomes personal)
+- Transitions between movements should be LOGICAL — one leads to the next
+
+Return ONLY valid JSON:
 {
-  "title_options": ["", "", ""],
-  "thesis": "",
-  "governing_truth": "",
-  "deepest_tension": "",
-  "opening_direction": "",
-  "movements": [{"movement_number": 1, "title": "", "purpose": ""}],
-  "climax_point": "",
-  "response_direction": ""
+  "title_options": ["title1", "title2", "title3"],
+  "thesis": "The central revealed truth",
+  "governing_truth": "The governing truth driving the entire message",
+  "deepest_tension": "The deepest tension the message confronts",
+  "opening_strategy": "HOW to enter the message — what enters first, what tension opens it, what question hangs",
+  "movements": [
+    {
+      "movement_number": 1,
+      "title": "Section title",
+      "purpose": "What this section accomplishes in the listener",
+      "revelation_goal": "What truth is being uncovered in this movement",
+      "application_goal": "How this truth becomes personal"
+    }
+  ],
+  "climax_point": "Where maximum intensity is reached and why",
+  "response_direction": "How the message lands — what the listener does",
+  "opening_direction": "Same as opening_strategy — legacy compat"
 }`;
 
-  const user = `Based on the burden analysis and scripture context below, build the sermon architecture.
+  const user = `Build the sermon architecture from the structured reasoning below.
 
-BURDEN ANALYSIS:
-- Burden Statement: ${burden.burden_statement}
-- Problem: ${burden.problem_to_address}
-- Audience Need: ${burden.audience_need}
-- Key Truth: ${burden.key_truth_to_reveal}
-- Governing Truth: ${burden.governing_truth || "Surface it now"}
-- Deepest Tension: ${burden.deepest_tension || "Surface it now"}
-- Direction: ${burden.suggested_direction}
-- Tone: ${burden.tone_of_message}
-- Outcome: ${burden.possible_outcome_for_listener}
+BURDEN ANALYSIS (Service 2 — Meaning Extraction):
+- Explicit Burden: ${burden.explicit_burden || burden.burden_statement || ""}
+- Implicit Burden: ${burden.implicit_burden || ""}
+- Governing Concept: ${burden.governing_concept || burden.governing_truth || ""}
+- Main Tension: ${burden.main_tension || burden.deepest_tension || ""}
+- Doctrinal Center: ${burden.doctrinal_center || ""}
+- Formation Goal: ${burden.formation_goal || ""}
+- Audience Need: ${burden.audience_need || ""}
+- Direction: ${burden.suggested_direction || ""}
 - Thinking Pattern: ${burden.detected_thinking_pattern || "Not detected"}
 - Governing Framework: ${burden.implied_governing_framework || "Not detected"}
+- Message Skeleton: ${burden.message_skeleton_detected || "Not detected"}
 
-${scriptureContext ? `SCRIPTURE CONTEXT:
-- Context: ${scriptureContext.passage_context}
+${scriptureContext ? `SCRIPTURE CONTEXT (Service 4):
+- Immediate Context: ${scriptureContext.immediate_context || scriptureContext.passage_context}
 - Chapter Flow: ${scriptureContext.chapter_flow}
-- Governing Truth: ${scriptureContext.governing_truth}
+- Book Purpose: ${scriptureContext.book_purpose_relevance || ""}
+- Governing Truth (text-level): ${scriptureContext.governing_truth}
 - God Reveals: ${scriptureContext.what_god_reveals}
-- Key Terms: ${scriptureContext.key_terms?.map(t => `${t.term}: ${t.meaning}`).join("; ") || "none"}` : ""}
+- Contextual Meaning: ${scriptureContext.contextual_meaning_notes || ""}
+- Key Terms: ${scriptureContext.key_terms?.map(t => `${t.term}: ${t.contextual_meaning}`).join("; ") || "none"}
+- Common Misreadings: ${scriptureContext.common_misreadings || "none"}` : ""}
 
 INPUT: Topic: ${topic || "Not specified"}, Scripture: ${scripture || "Not specified"}, Audience: ${audience || "General"}
 
-Build the architecture now. Return ONLY valid JSON.`;
+CRITICAL: Build the architecture around the GOVERNING TRUTH from the Revelation Engine.
+Let the preacher's thinking pattern shape the movement design.
+Do NOT flatten into generic form. Return ONLY valid JSON.`;
 
   const raw = await callAI(apiKey, system, user, MODEL_FAST);
-  return safeParseJSON<MessageArchitectureOutput>(raw, "Architecture");
+  const parsed = safeParseJSON<MessageArchitectureOutput>(raw, "Architecture");
+
+  // Ensure legacy compat
+  if (!parsed.opening_direction && parsed.opening_strategy) {
+    parsed.opening_direction = parsed.opening_strategy;
+  }
+  if (!parsed.opening_strategy && parsed.opening_direction) {
+    parsed.opening_strategy = parsed.opening_direction;
+  }
+
+  return parsed;
 }
 
 // ═══════════════════════════════════════════════════════════
