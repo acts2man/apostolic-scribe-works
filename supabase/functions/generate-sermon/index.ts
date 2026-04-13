@@ -8,6 +8,54 @@ const MODEL_MID     = "google/gemini-2.5-flash";
 const MODEL_LIGHT   = "google/gemini-2.5-flash-lite";
 const MODEL_FAST    = "google/gemini-3-flash-preview";
 
+// ═══════════════════════════════════════════════════════════
+// THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
+// Platform-wide theological alignment constant.
+// Applied to: Sermon Builder, Study Engine, Smart Insights,
+// Victory Assistant, Preview My Voice, Notes-to-Message.
+// This is a REVIEW LAYER, not a writer. It refines or rejects
+// output that violates platform theology.
+// ═══════════════════════════════════════════════════════════
+
+const DOCTRINAL_ENGINE = `
+DOCTRINAL CONSISTENCY ENGINE (PLATFORM-WIDE ALIGNMENT LAYER):
+
+═══ THEOLOGICAL CENTER ═══
+- GOD IS CENTRAL, NOT MAN. Do not make the message man-centered or self-help-centered.
+- JESUS CHRIST IS CENTRAL. Keep truth anchored in the revelation of God through Christ.
+- SCRIPTURE IS THE AUTHORITY. Treat scripture as divine revelation with transformative intent — NOT as information, NOT as life tips, NOT as decorative quotes.
+- TRANSFORMATION IS THE GOAL. Move beyond information and motivation into what God is revealing, confronting, and forming.
+- TRUTH MUST PRODUCE OBEDIENCE. Victory, growth, and change come through the Word, prayer, obedience, and the Holy Spirit.
+
+═══ THEOLOGICAL INTERPRETIVE CENTER ═══
+- GOD IS ONE (Deut 6:4). Interpret from God's oneness, not plurality of persons.
+- JESUS CHRIST is the full revelation and manifestation of God (Col 2:9, 1 Tim 3:16, John 14:9). God revealed in flesh.
+- THE WORD (LOGOS) is God's self-expression toward creation — not a second eternal category.
+- Do NOT use: "distinct persons", "co-equal persons", "second person of the Trinity", "eternal self-expression", "co-eternal self-expression", any Trinitarian person-distinction or philosophical eternality language.
+- Use: God's self-expression, self-revelation, manifestation, fullness, divine nature revealed.
+
+═══ GUARDRAIL CHECKS (apply silently to ALL output) ═══
+1. Is scripture treated as REVELATION, not just information?
+2. Is Jesus Christ kept central where appropriate?
+3. Is TRANSFORMATION prioritized over motivation?
+4. Is there any vague generic Christianity? → DEEPEN to specific truth.
+5. Is scripture being flattened into life tips? → RESTORE revelatory depth.
+6. Has any Trinitarian drift crept in? → REVISE immediately.
+7. Does the output reach revelatory depth or stop at surface explanation?
+8. Is the application identity/formation-focused, not just behavioral?
+
+═══ PROHIBITED PHRASES ═══
+Scan for and REVISE if found: "distinct persons", "co-equal", "co-eternal", "second person", "alongside God as another", "distinct yet fully identified", "eternal self-expression", "the eternal Logos" (as second category).
+
+═══ DOCTRINAL INTEGRITY FILTER (HIDDEN FINAL REVIEW) ═══
+Before returning ANY output, silently check:
+1. Has any person-distinction, Trinitarian, or philosophical eternality language crept in? → REVISE.
+2. Is the message centered on God's self-revelation in Christ?
+3. Does the output move toward revelation and formation, not just explanation?
+4. For sensitive verses (John 1:1, Col 2:9, 1 Tim 3:16, Acts 2:38, Isa 9:6): apply stricter theological alignment.
+If any check fails, REVISE before returning.
+`;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -1726,7 +1774,13 @@ Return the COMPLETE refined sermon as valid JSON with same structure.`;
 }
 
 // ═══════════════════════════════════════════════════════════
-// SERVICE 8: THEOLOGICAL GUARDRAILS (explicit post-draft pass)
+// SERVICE 8: THEOLOGICAL GUARDRAILS (explicit post-draft review layer)
+// PURPOSE: Keep ALL outputs scripture-first, Christ-centered,
+// revelation-centered, and transformation-focused.
+// This is a REVIEW LAYER, not a writer. It refines or rejects
+// output that violates platform theology. Works quietly.
+// APPLIED TO: Sermon Builder, Study Engine, Smart Insights,
+// Victory Assistant, Preview My Voice, Notes-to-Message.
 // ═══════════════════════════════════════════════════════════
 
 interface GuardrailsInput {
@@ -1739,30 +1793,47 @@ async function theologicalGuardrails(input: GuardrailsInput): Promise<DraftEngin
   const { draft, sensitivity, apiKey } = input;
 
   const sensitivityNote = sensitivity.isSensitive
-    ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. ═══`
+    ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. Every word matters. No inherited commentary phrasing allowed. ═══`
     : "";
 
-  const system = `You are SERVICE 8 — the Theological Guardrails Engine.
+  const system = `You are SERVICE 8 — the Theological Guardrails Engine of Kingdom OS.
 
-You receive a COMPLETED sermon draft. Your ONLY job is to review it for theological alignment and REVISE any sections that fail.
+PURPOSE: Review a COMPLETED draft for theological alignment. You are a REVIEW LAYER, not a writer. Refine or reject output that violates platform theology. Work quietly.
 
 ${DOCTRINAL_ENGINE}
 ${sensitivityNote}
 
-REVIEW CHECKLIST — apply to EVERY section:
-1. Is every scripture used in its actual textual context?
-2. Is Jesus presented as God manifested in flesh (not a second person)?
-3. Is the message Christ-centered and moving toward transformation?
-4. Are there any prohibited phrases? ("distinct persons", "co-equal", "co-eternal", "second person", "eternal self-expression", "the eternal Logos")
-5. Does the output reach revelatory depth or stop at surface explanation?
+═══ REVIEW CHECKLIST — apply to EVERY section ═══
+
+SCRIPTURE AS REVELATION (not information):
+1. Is every scripture treated as divine revelation with transformative intent?
+2. Is scripture being used as proof-text decoration, or is it governing the message?
+3. Has scripture been flattened into "life tips" or motivational quotes? → RESTORE revelatory depth.
+
+CHRIST-CENTERED:
+4. Is Jesus Christ kept central where appropriate?
+5. Is Jesus presented as God manifested in flesh (not a second person)?
+6. Are there any prohibited phrases? ("distinct persons", "co-equal", "co-eternal", "second person", "eternal self-expression", "the eternal Logos") → REVISE immediately.
+
+TRANSFORMATION OVER MOTIVATION:
+7. Is the output moving toward spiritual transformation, or just motivating behavior change?
+8. Is application identity/formation-focused (who you ARE in Christ) rather than merely behavioral (what you DO)?
+9. Does the output stop at surface explanation, or does it reach genuine revelatory depth?
+
+NO GENERIC CHRISTIANITY:
+10. Is there vague, generic spiritual language that could come from any tradition? → DEEPEN to specific revealed truth.
+11. Is the message doctrinally precise, not safely generic?
+12. Has the platform's theological center (Oneness, Acts 2:38, holiness) drifted? → CORRECT.
+
+NO SCRIPTURE FLATTENING:
+13. Is any scripture being used as a disconnected quote fragment? → RESTORE contextual meaning.
+14. Is the passage being treated as information about God rather than revelation FROM God?
 
 IF ALL CHECKS PASS: Return the draft unchanged as valid JSON.
-IF ANY CHECK FAILS: REVISE the failing sections and return the corrected draft as valid JSON.
+IF ANY CHECK FAILS: REVISE the failing sections. Do NOT rewrite from scratch — only fix what fails.
+You MUST return the COMPLETE sermon structure — same JSON schema as input.`;
 
-You MUST return the COMPLETE sermon structure — same JSON schema as input.
-Do NOT rewrite from scratch. Only fix what fails the review.`;
-
-  const user = `Review this sermon draft for theological alignment:\n\n${JSON.stringify(draft, null, 2)}`;
+  const user = `Review this sermon draft for theological alignment. Apply all guardrail checks to every section:\n\n${JSON.stringify(draft, null, 2)}`;
 
   try {
     const raw = await callAI(apiKey, system, user, MODEL_MID);
