@@ -295,6 +295,104 @@ export default function VoiceProfileTab({
         </section>
       )}
 
+      {/* ═══ SECTION C2 — CADENCE + DELIVERY MODELING ═══ */}
+      {profile && !isAnalyzing && profile.cadence_profile?.sentence_rhythm && (
+        <section className="space-y-5">
+          <div className="space-y-1">
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+              <Waves className="h-3.5 w-3.5 text-accent" />
+              Cadence + Delivery
+            </h3>
+            <p className="text-xs text-muted-foreground/70">How your voice moves — rhythm, pacing, pressure, repetition, and delivery shifts.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <AnalysisCard
+              icon={Activity}
+              title="Sentence Rhythm"
+              narrative={
+                profile.cadence_profile.sentence_rhythm?.dominant_rhythm
+                  ? `Your delivery moves with a ${String(profile.cadence_profile.sentence_rhythm.dominant_rhythm).replace(/_/g, " ")} rhythm, ${profile.cadence_profile.sentence_rhythm.impact_shortening ? "shortening sentences for impact" : "maintaining consistent flow"}.`
+                  : "How your sentences move — length variation, impact patterns, and flow."
+              }
+              traits={[
+                profile.cadence_profile.sentence_rhythm?.avg_sentence_length,
+                profile.cadence_profile.sentence_rhythm?.short_long_ratio,
+                profile.cadence_profile.sentence_rhythm?.impact_shortening && "impact shortening",
+                profile.cadence_profile.sentence_rhythm?.flowing_layered && "flowing layers",
+              ].filter(Boolean)}
+              confidenceNote={confidenceNote(
+                profile.cadence_profile.sentence_rhythm?.confidence_score >= 50 ? "moderate" : profile.cadence_profile.sentence_rhythm?.confidence_score >= 25 ? "early_pattern" : "insufficient_evidence"
+              )}
+            />
+            <AnalysisCard
+              icon={Repeat}
+              title="Repetition Mechanics"
+              narrative={
+                profile.cadence_profile.repetition_mechanics?.repetition_frequency
+                  ? `You use ${String(profile.cadence_profile.repetition_mechanics.repetition_frequency).replace(/_/g, " ")} repetition for ${String(profile.cadence_profile.repetition_mechanics.repetition_purpose || "emphasis").replace(/_/g, " ")}.`
+                  : "How and why you repeat — for rhythm, doctrine, conviction, or response."
+              }
+              traits={[
+                profile.cadence_profile.repetition_mechanics?.repetition_type,
+                profile.cadence_profile.repetition_mechanics?.escalation_pattern && profile.cadence_profile.repetition_mechanics.escalation_pattern !== "none" && `${profile.cadence_profile.repetition_mechanics.escalation_pattern} escalation`,
+                profile.cadence_profile.repetition_mechanics?.spacing,
+              ].filter(Boolean)}
+            />
+            <AnalysisCard
+              icon={AlignLeft}
+              title="Clause Stacking"
+              narrative={
+                profile.cadence_profile.clause_stacking?.uses_multi_clause
+                  ? `You build through ${String(profile.cadence_profile.clause_stacking.stacking_style || "layered").replace(/_/g, " ")} clause stacking${profile.cadence_profile.clause_stacking.long_to_short_shift ? ", moving from layered thought to short striking statements" : ""}.`
+                  : "Whether you stack linked statements and cascade explanations."
+              }
+              traits={[
+                profile.cadence_profile.clause_stacking?.stacking_style,
+                profile.cadence_profile.clause_stacking?.typical_stack_depth,
+                profile.cadence_profile.clause_stacking?.long_to_short_shift && "long-to-short shifts",
+              ].filter(Boolean)}
+            />
+            <AnalysisCard
+              icon={Zap}
+              title="Emphasis Placement"
+              narrative={
+                profile.cadence_profile.emphasis_placement?.emphasis_position
+                  ? `Strong declarative emphasis tends to land ${String(profile.cadence_profile.emphasis_placement.emphasis_position).replace(/_/g, " ")} in your sections, with ${String(profile.cadence_profile.emphasis_placement.declarative_frequency || "moderate").replace(/_/g, " ")} frequency.`
+                  : "Where your strong declarations land and how they interact with repetition."
+              }
+              traits={[
+                profile.cadence_profile.emphasis_placement?.emphasis_style,
+                profile.cadence_profile.emphasis_placement?.emphasis_position,
+              ].filter(Boolean)}
+            />
+            <AnalysisCard
+              icon={TrendingUp}
+              title="Pressure Curve"
+              narrative={
+                profile.cadence_profile.pressure_curve?.section_pattern
+                  ? `Your messages follow a ${String(profile.cadence_profile.pressure_curve.section_pattern).replace(/_/g, " ")} pressure pattern with ${String(profile.cadence_profile.pressure_curve.release_style || "gradual").replace(/_/g, " ")} release.`
+                  : "How intensity builds and releases across your sections."
+              }
+              traits={[
+                profile.cadence_profile.pressure_curve?.paragraph_build,
+                profile.cadence_profile.pressure_curve?.build_method,
+                profile.cadence_profile.pressure_curve?.release_style,
+              ].filter(Boolean)}
+            />
+            <AnalysisCard
+              icon={ToggleRight}
+              title="Delivery Mode Shifts"
+              narrative={
+                profile.cadence_profile.delivery_mode_shifts?.dominant_mode
+                  ? `You operate primarily in ${String(profile.cadence_profile.delivery_mode_shifts.dominant_mode).replace(/_/g, " ")} mode, shifting ${String(profile.cadence_profile.delivery_mode_shifts.shift_frequency || "moderately").replace(/_/g, " ")}.`
+                  : "How you shift between teaching, pressing, revelatory, and pastoral modes."
+              }
+              traits={profile.cadence_profile.delivery_mode_shifts?.detected_modes?.slice(0, 4) || []}
+            />
+          </div>
+        </section>
+      )}
+
       {/* ═══ SECTION D — STRENGTHS + GROWTH ═══ */}
       {profile && !isAnalyzing && <StrengthsGrowth profile={profile} />}
 
