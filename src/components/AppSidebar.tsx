@@ -35,9 +35,12 @@ const sermonWorkspace: NavItem[] = [
 ];
 
 const voiceWorkspace: NavItem[] = [
-  { title: "Knowledge Base", url: "/knowledge", icon: Brain },
-  { title: "Voice Profile", url: "/knowledge?tab=voice", icon: Mic, forceNavigate: true },
+  { title: "Voice Profile", url: "/voice-profile", icon: Mic },
   { title: "Improvement", url: "/sermons?view=improvement", icon: TrendingUp, forceNavigate: true },
+];
+
+const knowledgeNav: NavItem[] = [
+  { title: "Knowledge Base", url: "/knowledge", icon: Brain },
 ];
 
 const studyWorkspace: NavItem[] = [
@@ -162,6 +165,7 @@ export function AppSidebar() {
         {renderGroup("Home", homeNav)}
         {renderGroup("Sermon Builder", sermonWorkspace)}
         {renderGroup("Voice & Training", voiceWorkspace)}
+        {renderGroup("Knowledge", knowledgeNav)}
         {renderGroup("Study", studyWorkspace)}
         {renderGroup("Victory Assistant", victoryNav)}
         {renderGroup("Resources", libraryNav)}

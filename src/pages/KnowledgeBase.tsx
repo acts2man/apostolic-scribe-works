@@ -1,11 +1,9 @@
 import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Brain, Upload, FileText, Mic2, Search, Calendar,
-  BookOpen, Plus, Edit3, Trash2, Eye, Mic, Sparkles,
+  Brain, Upload, FileText, Mic, Search, Calendar,
+  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles,
 } from "lucide-react";
-import { useVoiceProfile } from "@/hooks/useVoiceProfile";
-import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import { Button } from "@/components/ui/button";
@@ -21,12 +19,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
-  const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, previewProvenance, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "library";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [previewTopic, setPreviewTopic] = useState("");
-  const [showProvenance, setShowProvenance] = useState(false);
   const [recordIdea, setRecordIdea] = useState("");
 
   // Upload form state
@@ -215,10 +210,6 @@ export default function KnowledgeBase() {
   };
 
 
-  const handleAnalyze = async () => {
-    await analyzeVoice();
-  };
-
   const handleAnalyzeTone = async () => {
     if (!content || content.trim().length < 50) {
       toast.error("Add more content first — need at least a paragraph to detect tone.");
@@ -238,14 +229,6 @@ export default function KnowledgeBase() {
     } finally {
       setIsAnalyzingTone(false);
     }
-  };
-
-  const handlePreview = async () => {
-    if (!previewTopic.trim()) {
-      toast.error("Enter a topic to preview your voice.");
-      return;
-    }
-    await previewVoice(previewTopic.trim());
   };
 
   return (
@@ -269,9 +252,6 @@ export default function KnowledgeBase() {
           </TabsTrigger>
           <TabsTrigger value="record" className="gap-1.5 data-[state=active]:bg-background">
             <Mic className="h-4 w-4" /> Record
-          </TabsTrigger>
-          <TabsTrigger value="voice" className="gap-1.5 data-[state=active]:bg-background">
-            <Mic2 className="h-4 w-4" /> Your Voice
           </TabsTrigger>
         </TabsList>
 
@@ -586,22 +566,6 @@ export default function KnowledgeBase() {
           </div>
         </TabsContent>
 
-        {/* ====== VOICE TAB ====== */}
-        <TabsContent value="voice" className="mt-8">
-          <VoiceProfileTab
-            profile={profile}
-            entries={entries}
-            isAnalyzing={isAnalyzing}
-            isPreviewing={isPreviewing}
-            previewText={previewText}
-            previewProvenance={previewProvenance}
-            previewTopic={previewTopic}
-            setPreviewTopic={setPreviewTopic}
-            onAnalyze={handleAnalyze}
-            onPreview={handlePreview}
-            onUpload={() => setActiveTab("upload-new")}
-          />
-        </TabsContent>
       </Tabs>
 
       {/* ====== VIEW DIALOG ====== */}

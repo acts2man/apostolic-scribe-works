@@ -42,6 +42,7 @@ import NotFound from "./pages/NotFound";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import ScrollToTop from "./components/ScrollToTop";
 import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
+import VoiceProfilePage from "./pages/VoiceProfilePage";
 
 const queryClient = new QueryClient();
 
@@ -72,6 +73,7 @@ const App = () => (
               <Route path="/study" element={<StudyTools />} />
               <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
+              <Route path="/voice-profile" element={<VoiceProfilePage />} />
               <Route path="/library" element={<ApostolicLibrary />} />
               <Route path="/topics" element={<TopicsIdeas />} />
               <Route path="/illustrations" element={<Illustrations />} />
