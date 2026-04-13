@@ -2147,7 +2147,17 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 }
 
 // ═══════════════════════════════════════════════════════════
-// ORCHESTRATOR — wires all 14 services together
+// ORCHESTRATOR — KINGDOM OS MULTI-ENGINE THINKING SYSTEM
+// Sermon/Message Flow (14 services, 7 phases):
+//   S1: Input Normalizer → S2: Meaning Extraction → S3: Preaching Mind →
+//   S10: Sensitivity Detection → S4: Scripture/Context → S5A: Passage Revelation →
+//   S6: Message Architecture → S5B: Section Revelation →
+//   S7: Draft Engine (with S12 Benchmarks + S13 Corrections) →
+//   S8: Theological Guardrails → S9: Doctrinal Integrity Filter →
+//   S11: Voice Realization → S14: Output Evaluator →
+//   Final Output → S13: Correction Writeback
+// MANDATORY: No one-pass generation. No draft before structure.
+// No voice before doctrine. No fallback to old analyzer logic.
 // ═══════════════════════════════════════════════════════════
 
 async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null }> {
