@@ -230,6 +230,95 @@ FINAL RULE: The output must feel text-rooted, context-governed, doctrinally prec
 const DOCTRINAL_FOUNDATION = DOCTRINAL_CONSISTENCY_ENGINE;
 const REVELATORY_PRINCIPLES = DOCTRINAL_CONSISTENCY_ENGINE;
 
+// ═══════════════════════════════════════════
+// HIGH-SENSITIVITY VERSE MODE
+// ═══════════════════════════════════════════
+
+const HIGH_SENSITIVITY_VERSES: Record<string, string[]> = {
+  // Identity of God / Christology
+  christology: [
+    "john 1:1", "john 1:14", "john 1:18", "john 10:30", "john 14:7", "john 14:8", "john 14:9", "john 14:10", "john 14:11",
+    "isaiah 9:6", "isaiah 44:6", "isaiah 45:5", "isaiah 45:21", "isaiah 45:22",
+    "colossians 1:15", "colossians 1:16", "colossians 1:17", "colossians 1:18", "colossians 1:19",
+    "colossians 2:9", "1 timothy 3:16", "hebrews 1:1", "hebrews 1:2", "hebrews 1:3",
+    "philippians 2:5", "philippians 2:6", "philippians 2:7", "philippians 2:8", "philippians 2:9", "philippians 2:10", "philippians 2:11",
+    "revelation 1:8", "revelation 1:17", "revelation 1:18",
+    "john 8:58", "john 10:33", "john 20:28",
+  ],
+  // New Birth / Spirit / Manifestation
+  new_birth: [
+    "john 3:3", "john 3:4", "john 3:5", "john 3:6", "john 3:7", "john 3:8",
+    "acts 2:1", "acts 2:2", "acts 2:3", "acts 2:4", "acts 2:38", "acts 2:39",
+    "acts 8:12", "acts 8:14", "acts 8:15", "acts 8:16", "acts 8:17",
+    "acts 10:44", "acts 10:45", "acts 10:46", "acts 10:47", "acts 10:48",
+    "acts 19:1", "acts 19:2", "acts 19:3", "acts 19:4", "acts 19:5", "acts 19:6",
+    "mark 16:17", "mark 16:18",
+    "romans 6:3", "romans 6:4",
+    "titus 3:5",
+  ],
+  // Oneness / Revelation / Name
+  oneness: [
+    "deuteronomy 6:4", "zechariah 14:9",
+    "matthew 28:19", "acts 4:12",
+    "colossians 3:17",
+    "ephesians 4:4", "ephesians 4:5", "ephesians 4:6",
+    "1 corinthians 8:6",
+    "james 2:19",
+  ],
+  // Formation / Divine Nature / Maturity
+  formation: [
+    "2 peter 1:1", "2 peter 1:2", "2 peter 1:3", "2 peter 1:4", "2 peter 1:5", "2 peter 1:6", "2 peter 1:7", "2 peter 1:8", "2 peter 1:9", "2 peter 1:10",
+    "galatians 5:22", "galatians 5:23",
+    "romans 8:28", "romans 8:29", "romans 8:30",
+    "hebrews 12:1", "hebrews 12:2",
+    "galatians 4:19",
+    "colossians 1:27",
+  ],
+};
+
+function detectHighSensitivity(input: string): { isSensitive: boolean; category: string | null } {
+  if (!input) return { isSensitive: false, category: null };
+  const normalized = input.toLowerCase().replace(/\s+/g, " ").trim();
+  for (const [category, verses] of Object.entries(HIGH_SENSITIVITY_VERSES)) {
+    for (const v of verses) {
+      if (normalized.includes(v)) return { isSensitive: true, category };
+    }
+  }
+  return { isSensitive: false, category: null };
+}
+
+const HIGH_SENSITIVITY_PROMPT = `
+═══ HIGH-SENSITIVITY VERSE MODE — ACTIVE ═══
+
+This passage has been identified as doctrinally central, lexically sensitive, or commonly misinterpreted. Apply MAXIMUM theological precision.
+
+MANDATORY REASONING ORDER (process silently before writing):
+1. What does the TEXT ACTUALLY SAY — literally, precisely?
+2. What does the IMMEDIATE CONTEXT require? What argument, narrative, or revelation is in progress?
+3. What do the key words mean LEXICALLY (full Greek/Hebrew range)?
+4. Which meaning is PRIMARY IN THIS CONTEXT? (Context governs — lexical range alone is insufficient.)
+5. What ASSUMPTIONS MUST BE REJECTED because they are imported from outside the text?
+6. What DOCTRINAL IMPLICATIONS emerge from the text itself — not from commentary tradition?
+7. What BROADER SCRIPTURAL WITNESS confirms or clarifies this reading?
+8. What is the REVELATORY CENTER of this passage?
+
+STRICTER STANDARDS:
+- Do NOT default to inherited commentary phrasing — reason from the text itself
+- Do NOT flatten doctrinally weighted verses into generic devotional language
+- Do NOT import person-distinction, co-equality, or philosophical eternality assumptions unless the text explicitly demands them
+- SEPARATE lexical meaning from theological conclusion — show how context determines meaning
+- Include "Context Governs Meaning" reasoning where applicable
+- Include "Why This Wording Matters" where the phrasing itself carries doctrinal weight
+- Include "What Shallow Readings Miss" where surface interpretation obscures the text's actual significance
+- Apply the Doctrinal Integrity Filter at MAXIMUM sensitivity — zero tolerance for drift
+- Match or exceed the depth and precision of the John 1:1 Gold Standard
+
+OUTPUT QUALITY:
+Precise. Scriptural. Careful. Revelatory. Doctrinally weighty.
+NOT vague. NOT argumentative. NOT label-heavy. NOT defensive.
+═══════════════════════════════════════════
+`;
+
 function getStudySystemPrompt(mode: string, outputStyle: string): string {
   const styleInstruction = OUTPUT_STYLE_INSTRUCTIONS[outputStyle] || OUTPUT_STYLE_INSTRUCTIONS.simple;
   const includeRevelatory = ["deep", "teaching", "preaching"].includes(outputStyle);
