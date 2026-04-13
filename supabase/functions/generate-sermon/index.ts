@@ -560,11 +560,6 @@ This engine operates BEFORE any tone selection or drafting.
 
 Interpret the real burden. Return ONLY valid JSON.`;
 
-Do NOT use tone or goal categories to drive meaning extraction.
-Detect the burden from the preacher's own reasoning, not from external labels.
-
-Interpret the real burden. Return ONLY valid JSON.`;
-
   const raw = await callAI(apiKey, system, user, MODEL_FAST);
   return safeParseJSON<MeaningExtractorOutput>(raw, "Meaning Extractor");
 }
