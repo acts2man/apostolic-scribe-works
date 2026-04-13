@@ -638,9 +638,78 @@ function buildAdaptiveBlock(ap: any): string {
   return parts.length > 2 ? parts.join("\n") : "";
 }
 
+// ═══════════════════════════════════════════════════════════════
+// CONTRASTIVE LEARNING LAYER — Paired Opposites for Quality Sharpening
+// ═══════════════════════════════════════════════════════════════
+
+async function loadContrastivePairs(
+  supabase: any,
+  scriptureRefs: string[],
+  flow: OrchestratorFlow,
+  limit = 8,
+): Promise<any[]> {
+  const engineMap: Record<string, string[]> = {
+    sermon: ["revelation_engine", "draft_engine", "message_architecture_engine", "preaching_mind_engine", "voice_realization_engine", "doctrinal_integrity_filter"],
+    study: ["study_engine", "revelation_engine", "doctrinal_integrity_filter"],
+    notes_to_message: ["revelation_engine", "message_architecture_engine", "draft_engine", "meaning_extraction_engine"],
+    smart_insight: ["revelation_engine", "doctrinal_integrity_filter", "study_engine"],
+    victory: ["doctrinal_integrity_filter", "revelation_engine"],
+    refinement: ["draft_engine", "voice_realization_engine", "doctrinal_integrity_filter"],
+    unknown: [],
+  };
+  const relevantEngines = engineMap[flow] || [];
+  let pairs: any[] = [];
+
+  // Match by scripture
+  if (scriptureRefs.length > 0) {
+    const { data: scriptureMatched } = await supabase
+      .from("contrastive_pairs")
+      .select("*")
+      .or(scriptureRefs.map(r => `scripture_refs.cs.{${r}}`).join(","))
+      .order("confidence", { ascending: false })
+      .limit(limit);
+    if (scriptureMatched?.length) pairs.push(...scriptureMatched);
+  }
+
+  // Fill with engine-relevant pairs
+  if (pairs.length < limit) {
+    const { data: engineMatched } = await supabase
+      .from("contrastive_pairs")
+      .select("*")
+      .overlaps("applies_to_engines", relevantEngines)
+      .order("confidence", { ascending: false })
+      .limit(limit - pairs.length);
+    if (engineMatched?.length) {
+      const existingIds = new Set(pairs.map((p: any) => p.id));
+      pairs.push(...engineMatched.filter((p: any) => !existingIds.has(p.id)));
+    }
+  }
+
+  return pairs.slice(0, limit);
+}
+
+function buildContrastiveBlock(pairs: any[]): string {
+  if (!pairs?.length) return "";
+  const parts: string[] = ["\n═══ CONTRASTIVE LEARNING — PAIRED OPPOSITES ═══"];
+  parts.push("Use these to sharpen quality. Prefer the POSITIVE pattern. Avoid the NEGATIVE pattern.\n");
+
+  for (const p of pairs) {
+    parts.push(`### [${p.category}] ${p.title}`);
+    if (p.scripture_refs?.length) parts.push(`Scripture: ${p.scripture_refs.join(", ")}`);
+    parts.push(`✅ POSITIVE: ${p.positive_example}`);
+    parts.push(`❌ NEGATIVE: ${p.negative_example}`);
+    parts.push(`WHY POSITIVE WINS: ${p.why_positive_is_better}`);
+    parts.push(`WHY NEGATIVE FAILS: ${p.why_negative_fails}`);
+    if (p.key_difference_tags?.length) parts.push(`KEY TAGS: ${p.key_difference_tags.join(", ")}`);
+    parts.push("");
+  }
+
+  return parts.join("\n");
+}
+
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
   const flowToSessionType: Record<string, string> = {
     sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
