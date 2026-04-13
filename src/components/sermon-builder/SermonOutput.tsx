@@ -141,6 +141,21 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
     setIsSaving(true);
     try {
       const contentToSave = { ...localSermon, _manuscriptHTML: manuscriptHTML } as any;
+      
+      // Check for revision comparison — if user edited significantly
+      const currentHTML = manuscriptHTML;
+      const originalHTML = originalHTMLRef.current;
+      if (currentHTML && originalHTML && currentHTML !== originalHTML && currentHTML.length > 100) {
+        // Submit revision comparison in background (don't block save)
+        submitRevisionComparison(originalHTML, currentHTML, {
+          sermonId: savedId,
+          scriptureRefs: sermonMeta?.scripture ? [sermonMeta.scripture] : [],
+          sourceFeature: "sermon_editor",
+        }).catch(() => {});
+        // Update the original ref so we don't re-compare
+        originalHTMLRef.current = currentHTML;
+      }
+      
       if (savedId) {
         await updateSermon.mutateAsync({ id: savedId, title: getTitle(localSermon), content: contentToSave, status: currentStatus });
       } else {
