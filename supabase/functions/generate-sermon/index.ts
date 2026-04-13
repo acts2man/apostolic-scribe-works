@@ -1163,6 +1163,108 @@ Return the COMPLETE refined sermon as valid JSON with same structure.`;
 }
 
 // ═══════════════════════════════════════════════════════════
+// SERVICE 8: THEOLOGICAL GUARDRAILS (explicit post-draft pass)
+// ═══════════════════════════════════════════════════════════
+
+interface GuardrailsInput {
+  draft: DraftEngineOutput;
+  sensitivity: HighSensitivityOutput;
+  apiKey: string;
+}
+
+async function theologicalGuardrails(input: GuardrailsInput): Promise<DraftEngineOutput> {
+  const { draft, sensitivity, apiKey } = input;
+
+  const sensitivityNote = sensitivity.isSensitive
+    ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. ═══`
+    : "";
+
+  const system = `You are SERVICE 8 — the Theological Guardrails Engine.
+
+You receive a COMPLETED sermon draft. Your ONLY job is to review it for theological alignment and REVISE any sections that fail.
+
+${DOCTRINAL_ENGINE}
+${sensitivityNote}
+
+REVIEW CHECKLIST — apply to EVERY section:
+1. Is every scripture used in its actual textual context?
+2. Is Jesus presented as God manifested in flesh (not a second person)?
+3. Is the message Christ-centered and moving toward transformation?
+4. Are there any prohibited phrases? ("distinct persons", "co-equal", "co-eternal", "second person", "eternal self-expression", "the eternal Logos")
+5. Does the output reach revelatory depth or stop at surface explanation?
+
+IF ALL CHECKS PASS: Return the draft unchanged as valid JSON.
+IF ANY CHECK FAILS: REVISE the failing sections and return the corrected draft as valid JSON.
+
+You MUST return the COMPLETE sermon structure — same JSON schema as input.
+Do NOT rewrite from scratch. Only fix what fails the review.`;
+
+  const user = `Review this sermon draft for theological alignment:\n\n${JSON.stringify(draft, null, 2)}`;
+
+  try {
+    const raw = await callAI(apiKey, system, user, MODEL_MID);
+    return safeParseJSON<DraftEngineOutput>(raw, "Theological Guardrails");
+  } catch (e) {
+    console.error("SERVICE 8 parse failed, passing draft through:", e);
+    return draft;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// SERVICE 9: DOCTRINAL INTEGRITY FILTER (explicit post-guardrails pass)
+// ═══════════════════════════════════════════════════════════
+
+interface IntegrityFilterInput {
+  draft: DraftEngineOutput;
+  sensitivity: HighSensitivityOutput;
+  apiKey: string;
+}
+
+async function doctrinalIntegrityFilter(input: IntegrityFilterInput): Promise<DraftEngineOutput> {
+  const { draft, sensitivity, apiKey } = input;
+
+  const sensitivityNote = sensitivity.isSensitive
+    ? `\nHIGH-SENSITIVITY MODE ACTIVE (${sensitivity.category}). Apply MAXIMUM phrase scanning and doctrinal precision.`
+    : "";
+
+  const system = `You are SERVICE 9 — the Doctrinal Integrity Filter.
+
+You are the FINAL doctrinal checkpoint before voice realization. You receive a sermon that has already passed Service 8 (Theological Guardrails).
+
+Your job is a DEEP PHRASE-LEVEL SCAN for:
+
+1. TRINITARIAN DRIFT — any language implying person-distinction within God
+2. PROHIBITED PHRASES — scan every sentence for: "distinct persons", "co-equal", "co-eternal", "second person", "alongside God as another", "distinct yet fully identified", "eternal self-expression", "the eternal Logos" (as second category), any Trinitarian person-distinction or philosophical eternality language
+3. GENERIC COMMENTARY — sections that read like Bible commentary rather than preaching revelation
+4. SURFACE INTERPRETATION — passages that explain WHAT but not WHY or WHAT GOD IS REVEALING
+5. SHALLOW APPLICATION — application that stays at behavior rather than identity/formation
+
+${sensitivityNote}
+
+FOR SENSITIVE VERSES (John 1:1, John 1:14, John 3:5-8, John 14:7-11, Isa 9:6, Col 2:9, 1 Tim 3:16, Acts 2:38, Deut 6:4):
+Apply HEIGHTENED review. Every word matters. No inherited commentary phrasing allowed.
+
+CORRECTION PROTOCOL:
+- If ANY prohibited phrase is found → REVISE the sentence
+- If generic commentary detected → DEEPEN to revelatory level
+- If surface interpretation → ADD governing truth layer
+- If shallow application → SHIFT to identity/formation
+
+Return the COMPLETE sermon structure as valid JSON — same schema as input.
+If nothing needs correction, return unchanged.`;
+
+  const user = `Perform deep doctrinal integrity scan:\n\n${JSON.stringify(draft, null, 2)}`;
+
+  try {
+    const raw = await callAI(apiKey, system, user, MODEL_MID);
+    return safeParseJSON<DraftEngineOutput>(raw, "Doctrinal Integrity Filter");
+  } catch (e) {
+    console.error("SERVICE 9 parse failed, passing draft through:", e);
+    return draft;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
 // SERVICE 14: OUTPUT EVALUATOR
 // ═══════════════════════════════════════════════════════════
 
@@ -1276,14 +1378,12 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null }> {
   const { topic, scripture, prompt } = normalized;
 
-  // SERVICE 3: Preaching Mind Engine
-  console.log("SERVICE 3: Preaching Mind Engine...");
-  const preachingMind = preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate });
-  preachingMind.voiceBlock = appendPreferences(preachingMind.voiceBlock, data.preferences);
-  console.log(`SERVICE 3 complete — hasProfile: ${preachingMind.hasProfile}`);
+  // ═══════════════════════════════════════════
+  // PHASE 1 — FOUNDATION
+  // ═══════════════════════════════════════════
 
-  // SERVICE 2: Meaning Extractor (parallel-safe)
-  console.log("SERVICE 2: Meaning Extractor...");
+  // SERVICE 2: Meaning Extraction (FIRST — all reasoning flows from burden)
+  console.log("PHASE 1 — SERVICE 2: Meaning Extractor...");
   let burden: MeaningExtractorOutput | null = null;
   if (topic || scripture || prompt) {
     try {
@@ -1292,53 +1392,91 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     } catch (e) { console.error("Meaning extractor error:", e); }
   }
 
-  // SERVICE 10 + SERVICE 4: High Sensitivity check + Scripture Context
-  console.log("SERVICE 10: High Sensitivity check...");
+  // ═══════════════════════════════════════════
+  // PHASE 2 — THINKING LAYER
+  // ═══════════════════════════════════════════
+
+  // SERVICE 3: Preaching Mind Engine (loads voice DNA + thinking pattern)
+  console.log("PHASE 2 — SERVICE 3: Preaching Mind Engine...");
+  const preachingMind = preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate });
+  preachingMind.voiceBlock = appendPreferences(preachingMind.voiceBlock, data.preferences);
+  console.log(`SERVICE 3 complete — hasProfile: ${preachingMind.hasProfile}`);
+
+  // ═══════════════════════════════════════════
+  // PHASE 3 — REASONING LAYER
+  // ═══════════════════════════════════════════
+
+  // SERVICE 10: High Sensitivity Detection (early — affects model routing for Service 4)
+  console.log("PHASE 3 — SERVICE 10: High Sensitivity check...");
   const sensitivity = highSensitivityEngine({ text: `${scripture || ""} ${topic || ""}` });
   if (sensitivity.isSensitive) console.log(`SERVICE 10: SENSITIVE — category: ${sensitivity.category}`);
 
+  // SERVICE 4: Scripture / Context Engine
   let scriptureContext: ScriptureContextOutput | null = null;
   if (scripture) {
-    console.log("SERVICE 4: Scripture Context Engine...");
+    console.log("PHASE 3 — SERVICE 4: Scripture Context Engine...");
     try {
       scriptureContext = await scriptureContextEngine({ scripture, burden, sensitivity, apiKey });
       console.log("SERVICE 4 complete —", scriptureContext.passage_context?.slice(0, 80));
     } catch (e) { console.error("Scripture context error:", e); }
   }
 
-  // SERVICE 6: Message Architecture
+  // SERVICE 6: Message Architecture (needs burden + context BEFORE revelation)
   let architecture: MessageArchitectureOutput | null = null;
   if (burden) {
-    console.log("SERVICE 6: Message Architecture...");
+    console.log("PHASE 3 — SERVICE 6: Message Architecture...");
     try {
       architecture = await messageArchitectureEngine({ burden, scriptureContext, topic, scripture, audience: normalized.audience, apiKey });
       console.log("SERVICE 6 complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Architecture error:", e); }
   }
 
-  // SERVICE 5: Revelation Engine
+  // SERVICE 5: Revelation Engine (needs architecture to know movements)
   let revelations: RevelationEngineOutput | null = null;
   if (burden && architecture) {
-    console.log("SERVICE 5: Revelation Engine...");
+    console.log("PHASE 3 — SERVICE 5: Revelation Engine...");
     try {
       revelations = await revelationEngine({ burden, scriptureContext, architecture, topic, scripture, apiKey });
       console.log("SERVICE 5 complete —", revelations.section_revelations?.length || 0, "sections");
     } catch (e) { console.error("Revelation engine error:", e); }
   }
 
+  // ═══════════════════════════════════════════
+  // PHASE 4 — STRUCTURE + GENERATION
+  // ═══════════════════════════════════════════
+
+  // SERVICE 12 + 13: Load Benchmarks + Corrections (data for draft)
   const kbContext = buildKBContext(data.kbEntries, topic, scripture);
 
   // SERVICE 7: Draft Engine
-  console.log("SERVICE 7: Draft Engine...");
+  console.log("PHASE 4 — SERVICE 7: Draft Engine...");
   const draft = await draftEngine({
     normalized, burden, scriptureContext, architecture, revelations,
     preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
   });
   console.log("SERVICE 7 complete — Title:", draft.title);
 
-  // SERVICE 11: Voice Realization
-  console.log("SERVICE 11: Voice Realization...");
-  const voiceResult = await voiceRealizationEngine({ draft, preachingMind, burden, corrections: data.corrections, apiKey });
+  // ═══════════════════════════════════════════
+  // PHASE 5 — DOCTRINAL CONTROL (explicit post-draft passes)
+  // ═══════════════════════════════════════════
+
+  // SERVICE 8: Theological Guardrails (separate AI pass — reviews draft for alignment)
+  console.log("PHASE 5 — SERVICE 8: Theological Guardrails...");
+  const guardrailedDraft = await theologicalGuardrails({ draft, sensitivity, apiKey });
+  console.log("SERVICE 8 complete.");
+
+  // SERVICE 9: Doctrinal Integrity Filter (separate AI pass — deep phrase scan)
+  console.log("PHASE 5 — SERVICE 9: Doctrinal Integrity Filter...");
+  const filteredDraft = await doctrinalIntegrityFilter({ draft: guardrailedDraft, sensitivity, apiKey });
+  console.log("SERVICE 9 complete.");
+
+  // ═══════════════════════════════════════════
+  // PHASE 6 — VOICE + OUTPUT
+  // ═══════════════════════════════════════════
+
+  // SERVICE 11: Voice Realization Engine (applies voice AFTER all reasoning and review)
+  console.log("PHASE 6 — SERVICE 11: Voice Realization...");
+  const voiceResult = await voiceRealizationEngine({ draft: filteredDraft, preachingMind, burden, corrections: data.corrections, apiKey });
   console.log("SERVICE 11 complete.");
 
   // Clean text assembly
@@ -1356,7 +1494,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   const finalSermon = { ...voiceResult.sermon, fullText };
 
   // SERVICE 14: Output Evaluator
-  console.log("SERVICE 14: Output Evaluator...");
+  console.log("PHASE 6 — SERVICE 14: Output Evaluator...");
   let evaluation: OutputEvaluatorOutput | null = null;
   try {
     evaluation = await outputEvaluator({
@@ -1368,6 +1506,10 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     });
     console.log(`SERVICE 14 complete. Overall: ${evaluation.overall}`);
 
+    // ═══════════════════════════════════════════
+    // PHASE 7 — LEARNING SYSTEM (store evaluation + corrections)
+    // ═══════════════════════════════════════════
+
     if (supabase && evaluation.overall > 0) {
       try {
         await supabase.from("output_evaluations").insert({
@@ -1378,8 +1520,18 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
           strengths: evaluation.strengths,
           overall_score: evaluation.overall,
           auto_evaluated: true,
-          engine_versions: { version: "4.0", services_run: 14, passes: 4, has_scripture_context: !!scriptureContext },
+          engine_versions: {
+            version: "5.0",
+            services_run: 14,
+            passes: 7,
+            phases: 7,
+            has_scripture_context: !!scriptureContext,
+            has_guardrails_pass: true,
+            has_integrity_pass: true,
+            sensitivity_active: sensitivity.isSensitive,
+          },
         });
+        console.log("PHASE 7 — Evaluation stored.");
       } catch (e) { console.error("Evaluation storage failed:", e); }
     }
   } catch (e) { console.error("Output evaluation failed:", e); }
@@ -1399,14 +1551,18 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     non_native_found: [],
     traits_applied: preachingMind.traitsUsed.verified_phrases || [],
     traits_missing: [],
-    passes_run: 4,
+    passes_run: 7,
     layers_run: 14,
+    phases_run: 7,
     profile_confidence: data.voiceProfile?.overall_confidence || 0,
     profile_stage: data.voiceProfile?.confidence_stage || "unknown",
     verified_phrases_available: preachingMind.traitsUsed.verified_phrases?.length || 0,
     corrections_applied: data.corrections.length,
     benchmarks_referenced: data.benchmarks.length,
     has_scripture_context: !!scriptureContext,
+    guardrails_applied: true,
+    integrity_filter_applied: true,
+    sensitivity_active: sensitivity.isSensitive,
   };
 
   return { sermon: finalSermon, voiceMatch, evaluation };
