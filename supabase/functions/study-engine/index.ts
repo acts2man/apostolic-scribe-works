@@ -751,6 +751,9 @@ serve(async (req) => {
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
+      // STEP 1B: Meaning Extraction (before any context analysis)
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
+
       // STEPS 2-5: Multi-pass reasoning (run sequentially — each feeds the next)
       const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
       const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
@@ -767,6 +770,7 @@ serve(async (req) => {
         title: tabs.commentary?.title || `Study: ${input.slice(0, 50)}`,
         tabs,
         prior_analysis: {
+          meaning_extraction: studyMeaning,
           context: contextResult,
           lexical: lexicalResult,
           context_governs_meaning: cgmResult,
