@@ -10,6 +10,6 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 
 ## Memories
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
-- [Contrastive learning](mem://features/contrastive-learning) — Paired-opposites layer for quality sharpening across all engines
-- [Engine governance](mem://features/engine-governance) — Pre-orchestrator decision layer for depth/engine/recursion control
-- [Session awareness](mem://features/session-awareness) — Live session state tracking across turns
+- [Adaptive Profile](mem://features/adaptive-profile) — Per-user adaptive intelligence layer
+- [Contrastive Learning](mem://features/contrastive-learning) — Paired opposites for quality sharpening
+- [Cadence + Delivery](mem://features/cadence-delivery) — Models how a user's voice moves — rhythm, repetition, pressure, pacing
