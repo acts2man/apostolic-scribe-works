@@ -154,13 +154,18 @@ function normalizeStudyInput(body: any): NormalizedStudyInput {
 }
 
 interface ContextAnalysis {
-  passage_context: string;
+  immediate_context: string;
   chapter_flow: string;
-  book_purpose: string;
+  book_purpose_relevance: string;
   argument_progression: string;
   audience_and_occasion: string;
   what_precedes: string;
   what_follows: string;
+  contextual_meaning_notes: string;
+  supporting_scriptures: { reference: string; connection: string; strengthens_what: string }[];
+  // Legacy compat
+  passage_context: string;
+  book_purpose: string;
 }
 
 interface LexicalAnalysis {
