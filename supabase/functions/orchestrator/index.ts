@@ -3,15 +3,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 // ═══════════════════════════════════════════════════════════════
 //  KINGDOM OS — CENTRAL AI ORCHESTRATOR
+//  With Meta-Reasoning + Engine Governance Layer
 //  With Recursive Reasoning + Self-Challenge Layer
 //
 //  Every major AI output flows through this orchestrator.
-//  No single-pass generation is allowed.
-//  The system can now revisit, challenge, and deepen its own
+//  The Governance Layer decides HOW to think per request.
+//  The system can revisit, challenge, and deepen its own
 //  reasoning before final output.
 // ═══════════════════════════════════════════════════════════════
 
-const SCHEMA_VERSION = "1.1.0";
+const SCHEMA_VERSION = "1.2.0";
 
 // ─── Model Routing (OpenAI Direct) ───
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
