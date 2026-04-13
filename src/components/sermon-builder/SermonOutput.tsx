@@ -88,8 +88,10 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const [showPreaching, setShowPreaching] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const autosaveRef = useRef<ReturnType<typeof setTimeout>>();
+  const originalHTMLRef = useRef<string>(sermonToHTML(sermon));
   const { user } = useAuth();
   const { saveSermon, updateSermon, silentUpdateSermon } = useSermons();
+  const { submitRevisionComparison } = useCorrectionMemory();
 
   /** Extract title from editor H1 if present */
   const extractTitleFromHTML = (html: string): string | null => {
