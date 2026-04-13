@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       benchmark_library: {
         Row: {
+          applies_to_engines: string[]
           category: string
           confidence_score: number
           content: string
@@ -23,12 +24,15 @@ export type Database = {
           id: string
           is_system: boolean
           scripture_refs: string[]
+          sensitivity_level: string
+          source_type: string
           tags: string[]
           title: string
           updated_at: string
           user_id: string | null
         }
         Insert: {
+          applies_to_engines?: string[]
           category?: string
           confidence_score?: number
           content?: string
@@ -36,12 +40,15 @@ export type Database = {
           id?: string
           is_system?: boolean
           scripture_refs?: string[]
+          sensitivity_level?: string
+          source_type?: string
           tags?: string[]
           title: string
           updated_at?: string
           user_id?: string | null
         }
         Update: {
+          applies_to_engines?: string[]
           category?: string
           confidence_score?: number
           content?: string
@@ -49,6 +56,8 @@ export type Database = {
           id?: string
           is_system?: boolean
           scripture_refs?: string[]
+          sensitivity_level?: string
+          source_type?: string
           tags?: string[]
           title?: string
           updated_at?: string
