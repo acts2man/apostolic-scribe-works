@@ -1163,6 +1163,108 @@ Return the COMPLETE refined sermon as valid JSON with same structure.`;
 }
 
 // ═══════════════════════════════════════════════════════════
+// SERVICE 8: THEOLOGICAL GUARDRAILS (explicit post-draft pass)
+// ═══════════════════════════════════════════════════════════
+
+interface GuardrailsInput {
+  draft: DraftEngineOutput;
+  sensitivity: HighSensitivityOutput;
+  apiKey: string;
+}
+
+async function theologicalGuardrails(input: GuardrailsInput): Promise<DraftEngineOutput> {
+  const { draft, sensitivity, apiKey } = input;
+
+  const sensitivityNote = sensitivity.isSensitive
+    ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. ═══`
+    : "";
+
+  const system = `You are SERVICE 8 — the Theological Guardrails Engine.
+
+You receive a COMPLETED sermon draft. Your ONLY job is to review it for theological alignment and REVISE any sections that fail.
+
+${DOCTRINAL_ENGINE}
+${sensitivityNote}
+
+REVIEW CHECKLIST — apply to EVERY section:
+1. Is every scripture used in its actual textual context?
+2. Is Jesus presented as God manifested in flesh (not a second person)?
+3. Is the message Christ-centered and moving toward transformation?
+4. Are there any prohibited phrases? ("distinct persons", "co-equal", "co-eternal", "second person", "eternal self-expression", "the eternal Logos")
+5. Does the output reach revelatory depth or stop at surface explanation?
+
+IF ALL CHECKS PASS: Return the draft unchanged as valid JSON.
+IF ANY CHECK FAILS: REVISE the failing sections and return the corrected draft as valid JSON.
+
+You MUST return the COMPLETE sermon structure — same JSON schema as input.
+Do NOT rewrite from scratch. Only fix what fails the review.`;
+
+  const user = `Review this sermon draft for theological alignment:\n\n${JSON.stringify(draft, null, 2)}`;
+
+  try {
+    const raw = await callAI(apiKey, system, user, MODEL_MID);
+    return safeParseJSON<DraftEngineOutput>(raw, "Theological Guardrails");
+  } catch (e) {
+    console.error("SERVICE 8 parse failed, passing draft through:", e);
+    return draft;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// SERVICE 9: DOCTRINAL INTEGRITY FILTER (explicit post-guardrails pass)
+// ═══════════════════════════════════════════════════════════
+
+interface IntegrityFilterInput {
+  draft: DraftEngineOutput;
+  sensitivity: HighSensitivityOutput;
+  apiKey: string;
+}
+
+async function doctrinalIntegrityFilter(input: IntegrityFilterInput): Promise<DraftEngineOutput> {
+  const { draft, sensitivity, apiKey } = input;
+
+  const sensitivityNote = sensitivity.isSensitive
+    ? `\nHIGH-SENSITIVITY MODE ACTIVE (${sensitivity.category}). Apply MAXIMUM phrase scanning and doctrinal precision.`
+    : "";
+
+  const system = `You are SERVICE 9 — the Doctrinal Integrity Filter.
+
+You are the FINAL doctrinal checkpoint before voice realization. You receive a sermon that has already passed Service 8 (Theological Guardrails).
+
+Your job is a DEEP PHRASE-LEVEL SCAN for:
+
+1. TRINITARIAN DRIFT — any language implying person-distinction within God
+2. PROHIBITED PHRASES — scan every sentence for: "distinct persons", "co-equal", "co-eternal", "second person", "alongside God as another", "distinct yet fully identified", "eternal self-expression", "the eternal Logos" (as second category), any Trinitarian person-distinction or philosophical eternality language
+3. GENERIC COMMENTARY — sections that read like Bible commentary rather than preaching revelation
+4. SURFACE INTERPRETATION — passages that explain WHAT but not WHY or WHAT GOD IS REVEALING
+5. SHALLOW APPLICATION — application that stays at behavior rather than identity/formation
+
+${sensitivityNote}
+
+FOR SENSITIVE VERSES (John 1:1, John 1:14, John 3:5-8, John 14:7-11, Isa 9:6, Col 2:9, 1 Tim 3:16, Acts 2:38, Deut 6:4):
+Apply HEIGHTENED review. Every word matters. No inherited commentary phrasing allowed.
+
+CORRECTION PROTOCOL:
+- If ANY prohibited phrase is found → REVISE the sentence
+- If generic commentary detected → DEEPEN to revelatory level
+- If surface interpretation → ADD governing truth layer
+- If shallow application → SHIFT to identity/formation
+
+Return the COMPLETE sermon structure as valid JSON — same schema as input.
+If nothing needs correction, return unchanged.`;
+
+  const user = `Perform deep doctrinal integrity scan:\n\n${JSON.stringify(draft, null, 2)}`;
+
+  try {
+    const raw = await callAI(apiKey, system, user, MODEL_MID);
+    return safeParseJSON<DraftEngineOutput>(raw, "Doctrinal Integrity Filter");
+  } catch (e) {
+    console.error("SERVICE 9 parse failed, passing draft through:", e);
+    return draft;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
 // SERVICE 14: OUTPUT EVALUATOR
 // ═══════════════════════════════════════════════════════════
 
