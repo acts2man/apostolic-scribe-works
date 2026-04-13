@@ -12,6 +12,7 @@ import VersionHistory from "./VersionHistory";
 import PreachingMode from "./PreachingMode";
 import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
 import VoiceScorecard from "./VoiceScorecard";
+import WhyThisSoundsLikeYou from "./WhyThisSoundsLikeYou";
 import ComparisonView from "./ComparisonView";
 import SermonEditor from "./editor/SermonEditor";
 import CorrectionFeedbackBar from "./CorrectionFeedbackBar";
@@ -295,6 +296,15 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
           onChange={handleManuscriptChange}
           onEnhanceSelection={handleEnhanceSelection}
           placeholder="Start writing your sermon..."
+        />
+      )}
+
+      {/* Why This Sounds Like You — voice explanation panel */}
+      {useVoice && (
+        <WhyThisSoundsLikeYou
+          voiceMatch={localSermon._voiceMatch}
+          pipelineMeta={(localSermon as any)._pipeline}
+          outputType="sermon"
         />
       )}
 
