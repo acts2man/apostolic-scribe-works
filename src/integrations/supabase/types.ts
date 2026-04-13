@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      adaptive_profiles: {
+        Row: {
+          confidence_scores: Json
+          correction_preference_profile: Json
+          created_at: string
+          doctrinal_sensitivity_profile: Json
+          formation_profile: Json
+          id: string
+          input_preference_profile: Json
+          message_build_profile: Json
+          preaching_mind_profile: Json
+          profile_version: number
+          role_profile: Json
+          starter_template: string | null
+          study_profile: Json
+          total_interactions: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          confidence_scores?: Json
+          correction_preference_profile?: Json
+          created_at?: string
+          doctrinal_sensitivity_profile?: Json
+          formation_profile?: Json
+          id?: string
+          input_preference_profile?: Json
+          message_build_profile?: Json
+          preaching_mind_profile?: Json
+          profile_version?: number
+          role_profile?: Json
+          starter_template?: string | null
+          study_profile?: Json
+          total_interactions?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          confidence_scores?: Json
+          correction_preference_profile?: Json
+          created_at?: string
+          doctrinal_sensitivity_profile?: Json
+          formation_profile?: Json
+          id?: string
+          input_preference_profile?: Json
+          message_build_profile?: Json
+          preaching_mind_profile?: Json
+          profile_version?: number
+          role_profile?: Json
+          starter_template?: string | null
+          study_profile?: Json
+          total_interactions?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       benchmark_library: {
         Row: {
           applies_to_engines: string[]
