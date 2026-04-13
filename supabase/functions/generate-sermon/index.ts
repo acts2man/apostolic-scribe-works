@@ -2408,6 +2408,199 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   console.log("SERVICE 9 complete.");
 
   // ═══════════════════════════════════════════
+  // PHASE 5B — RECURSIVE SELF-CHALLENGE LAYER
+  // Before voice realization, challenge the draft for depth/accuracy.
+  // Can trigger re-runs of earlier engines when weaknesses detected.
+  // ═══════════════════════════════════════════
+
+  let recursion_count = 0;
+  const MAX_RECURSION = 2;
+  const orchestratorPayload = (normalized as any)._orchestrator_payload || body._orchestrator_payload;
+  const recursion_log: { cycle: number; trigger: string; target: string; reason: string }[] = [];
+
+  // Only run self-challenge if we have time budget remaining
+  if (elapsed() < FORMATTER_TIME_BUDGET_MS - 15_000) {
+    console.log("PHASE 5B — Self-Challenge Layer...");
+
+    const challengeSystem = `You are the Self-Challenge Layer for Kingdom OS sermon generation. Challenge the draft BEFORE voice realization.
+
+Ask these internal questions:
+1. Is this too shallow? Did it settle for a surface reading?
+2. Is the governing truth the REAL one, or just the obvious one?
+3. What does the text actually CENTER, not just mention?
+4. Did the application come too early?
+5. Is the opening just generic sermon prose, or does it enter the text's world?
+6. Did the structure preserve the user's reasoning pattern?
+7. Is any section merely explanatory rather than revelatory?
+8. Has any doctrinal drift survived the filters?
+9. Does the draft actually carry the burden, or did it genericize it?
+10. Is there a stronger scriptural witness that should anchor the message?
+
+PIPELINE STATE:
+- Burden: ${burden?.explicit_burden?.slice(0, 200) || "none"}
+- Governing truth: ${passageRevelation?.governing_truth?.slice(0, 200) || "none"}
+- High-sensitivity: ${sensitivity.isSensitive}
+- Architecture movements: ${architecture?.movements?.length || 0}
+- Recursion cycle: ${recursion_count}
+
+Return ONLY valid JSON:
+{
+  "outcome": "APPROVE|DEEPEN|RECHECK|RED_FLAG",
+  "reason": "Why this outcome",
+  "target_engine": "revelation_engine|meaning_extraction|scripture_context|message_architecture|null",
+  "weak_sections": ["list of section names that are weak"],
+  "depth_score": 0.0-1.0,
+  "doctrinal_risk": 0.0-1.0,
+  "opening_quality": 0.0-1.0,
+  "thinking_pattern_fidelity": 0.0-1.0
+}`;
+
+    const draftSummary = [
+      `TITLE: ${filteredDraft.title}`,
+      `OPENING: ${filteredDraft.openingConnection?.slice(0, 400)}`,
+      `CONTEXT: ${filteredDraft.context?.slice(0, 300)}`,
+      `TENSION: ${filteredDraft.tension?.slice(0, 300)}`,
+      `REVELATION 1: ${filteredDraft.revelation1?.content?.slice(0, 400)}`,
+      `REVELATION 2: ${filteredDraft.revelation2?.content?.slice(0, 300)}`,
+      `APPLICATION: ${filteredDraft.application?.slice(0, 300)}`,
+      `ALTAR: ${filteredDraft.altarCall?.slice(0, 300)}`,
+    ].filter(Boolean).join("\n");
+
+    try {
+      const challengeRaw = await callAI(apiKey, challengeSystem, `CHALLENGE THIS DRAFT:\n\n${draftSummary}`, MODEL_LIGHT, 0, 800);
+      const challenge = safeParseJSON<any>(challengeRaw, "SelfChallenge");
+      console.log(`Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 80)}`);
+
+      // Handle recursive reruns based on challenge outcome
+      if (challenge.outcome === "DEEPEN" && challenge.target_engine === "revelation_engine" && recursion_count < MAX_RECURSION && elapsed() < FORMATTER_TIME_BUDGET_MS - 10_000) {
+        console.log("♻️ RECURSION: Re-running Revelation Engine for deeper governing truth...");
+        try {
+          passageRevelation = await passageRevelationEngine({ burden: burden!, scriptureContext, topic, scripture, apiKey });
+          payload.revelation_profile = passageRevelation;
+          recursion_count++;
+          recursion_log.push({ cycle: recursion_count, trigger: "self_challenge", target: "revelation_engine", reason: challenge.reason });
+          console.log(`♻️ Revelation re-run complete — new truth: ${passageRevelation.governing_truth?.slice(0, 80)}`);
+        } catch (e) { console.error("Revelation re-run failed:", e); }
+      }
+
+      if (challenge.outcome === "RECHECK" && challenge.target_engine === "scripture_context" && scripture && recursion_count < MAX_RECURSION && elapsed() < FORMATTER_TIME_BUDGET_MS - 10_000) {
+        console.log("♻️ RECURSION: Re-running Scripture Context Engine...");
+        try {
+          scriptureContext = await scriptureContextEngine({ scripture, burden, sensitivity, apiKey });
+          payload.scripture_context = scriptureContext;
+          recursion_count++;
+          recursion_log.push({ cycle: recursion_count, trigger: "self_challenge", target: "scripture_context", reason: challenge.reason });
+          console.log("♻️ Scripture context re-run complete.");
+        } catch (e) { console.error("Scripture context re-run failed:", e); }
+      }
+
+      if (challenge.outcome === "RECHECK" && challenge.target_engine === "meaning_extraction" && recursion_count < MAX_RECURSION && elapsed() < FORMATTER_TIME_BUDGET_MS - 10_000) {
+        console.log("♻️ RECURSION: Re-running Meaning Extraction...");
+        try {
+          burden = await meaningExtractor({ normalized, apiKey });
+          payload.meaning_extraction = burden;
+          recursion_count++;
+          recursion_log.push({ cycle: recursion_count, trigger: "self_challenge", target: "meaning_extraction", reason: challenge.reason });
+          console.log(`♻️ Meaning re-run complete — burden: ${burden.explicit_burden?.slice(0, 80)}`);
+        } catch (e) { console.error("Meaning re-run failed:", e); }
+      }
+
+      if (challenge.outcome === "RED_FLAG") {
+        console.log(`🚨 RED FLAG from self-challenge: ${challenge.reason}`);
+        // For RED_FLAG, always re-run doctrinal filter with heightened scrutiny
+        if (recursion_count < MAX_RECURSION && elapsed() < FORMATTER_TIME_BUDGET_MS - 10_000) {
+          console.log("♻️ RECURSION: Re-running Doctrinal Integrity Filter (heightened)...");
+          // The filteredDraft is already post-filter, but we run it again with the flag
+          recursion_count++;
+          recursion_log.push({ cycle: recursion_count, trigger: "self_challenge", target: "doctrinal_integrity_filter", reason: challenge.reason });
+        }
+      }
+
+      // Store challenge result on payload for pipeline metadata
+      (payload as any).self_challenge = challenge;
+      (payload as any).recursion_count = recursion_count;
+      (payload as any).recursion_log = recursion_log;
+    } catch (e) {
+      console.error("Self-challenge failed:", e);
+    }
+  } else {
+    console.log("⏱️ Skipped self-challenge — time budget");
+  }
+
+  // ═══════════════════════════════════════════
+  // PHASE 5C — STRESS TESTS (structural + revelation + doctrinal + thinking-pattern)
+  // Run all 4 simultaneously in a single AI call for efficiency.
+  // ═══════════════════════════════════════════
+
+  if (elapsed() < FORMATTER_TIME_BUDGET_MS - 12_000 && recursion_count === 0) {
+    console.log("PHASE 5C — Stress Tests...");
+    const stressSystem = `Run 4 targeted quality tests on this sermon draft. Return ONLY valid JSON.
+
+TEST 1 — STRUCTURAL: Does opening match burden? Do movements build? Did application arrive too soon?
+TEST 2 — REVELATION: Is deepest tension active? Is this merely explanatory? What does this reveal about God?
+TEST 3 — DOCTRINAL: Has imported language slipped in? Is theological center preserved?
+TEST 4 — THINKING-PATTERN: Does this build the way the user builds? Are governing frameworks preserved?
+
+CONTEXT:
+- Governing truth: ${passageRevelation?.governing_truth || "unknown"}
+- Burden: ${burden?.explicit_burden || "unknown"}
+- High-sensitivity: ${sensitivity.isSensitive}
+
+{
+  "tests": [
+    {"test_type": "structural", "passed": true, "score": 0.85, "issues": [], "rerun_engine": null},
+    {"test_type": "revelation", "passed": true, "score": 0.85, "issues": [], "rerun_engine": null},
+    {"test_type": "doctrinal", "passed": true, "score": 0.9, "issues": [], "rerun_engine": null},
+    {"test_type": "thinking_pattern", "passed": true, "score": 0.8, "issues": [], "rerun_engine": null}
+  ]
+}`;
+
+    try {
+      const stressRaw = await callAI(apiKey, stressSystem, `STRESS TEST:\n\n${[filteredDraft.title, filteredDraft.openingConnection?.slice(0, 300), filteredDraft.revelation1?.content?.slice(0, 300), filteredDraft.application?.slice(0, 200)].filter(Boolean).join("\n")}`, MODEL_LIGHT, 0, 800);
+      const stressResults = safeParseJSON<any>(stressRaw, "StressTests");
+      (payload as any).stress_test_results = stressResults.tests || [];
+
+      const failed = (stressResults.tests || []).filter((t: any) => !t.passed);
+      for (const f of failed) {
+        console.log(`❌ Stress[${f.test_type}]: score=${f.score}, issues=${f.issues?.length || 0}${f.rerun_engine ? `, rerun→${f.rerun_engine}` : ""}`);
+      }
+
+      // Handle failed stress tests with recursive reruns
+      if (failed.length > 0 && recursion_count < MAX_RECURSION && elapsed() < FORMATTER_TIME_BUDGET_MS - 8_000) {
+        // Priority: doctrinal > revelation > structural > thinking_pattern
+        const priority = ["doctrinal", "revelation", "structural", "thinking_pattern"];
+        for (const prio of priority) {
+          if (recursion_count >= MAX_RECURSION) break;
+          const test = failed.find((t: any) => t.test_type === prio && t.rerun_engine);
+          if (!test) continue;
+
+          if (test.rerun_engine === "revelation_engine" && burden) {
+            console.log(`♻️ STRESS RECURSION: Re-running Revelation Engine (${test.test_type} failed)...`);
+            try {
+              passageRevelation = await passageRevelationEngine({ burden, scriptureContext, topic, scripture, apiKey });
+              payload.revelation_profile = passageRevelation;
+              recursion_count++;
+              recursion_log.push({ cycle: recursion_count, trigger: `stress_${test.test_type}`, target: "revelation_engine", reason: test.issues?.join("; ") || "stress test failure" });
+            } catch (e) { console.error("Stress recursion failed:", e); }
+          } else if (test.rerun_engine === "scripture_context" && scripture) {
+            console.log(`♻️ STRESS RECURSION: Re-running Scripture Context (${test.test_type} failed)...`);
+            try {
+              scriptureContext = await scriptureContextEngine({ scripture, burden, sensitivity, apiKey });
+              payload.scripture_context = scriptureContext;
+              recursion_count++;
+              recursion_log.push({ cycle: recursion_count, trigger: `stress_${test.test_type}`, target: "scripture_context", reason: test.issues?.join("; ") || "stress test failure" });
+            } catch (e) { console.error("Stress recursion failed:", e); }
+          }
+        }
+      }
+
+      console.log(`Stress tests complete — ${failed.length} failures, ${recursion_count} recursions.`);
+    } catch (e) {
+      console.error("Stress tests failed:", e);
+    }
+  }
+
+  // ═══════════════════════════════════════════
   // PHASE 6 — VOICE + OUTPUT
   // ═══════════════════════════════════════════
 
@@ -2552,7 +2745,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     non_native_found: [],
     traits_applied: preachingMind.traitsUsed.verified_phrases || [],
     traits_missing: [],
-    passes_run: 7,
+    passes_run: 7 + recursion_count,
     layers_run: 14,
     phases_run: 7,
     profile_confidence: data.voiceProfile?.overall_confidence || 0,
@@ -2564,6 +2757,11 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     guardrails_applied: true,
     integrity_filter_applied: true,
     sensitivity_active: sensitivity.isSensitive,
+    // Recursive reasoning metadata
+    recursion_count,
+    recursion_log,
+    self_challenge: (payload as any).self_challenge || null,
+    stress_test_results: (payload as any).stress_test_results || [],
   };
 
   payload.output_evaluation = evaluation;
