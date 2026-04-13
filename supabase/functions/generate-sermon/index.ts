@@ -2282,9 +2282,13 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 // No voice before doctrine. No fallback to old analyzer logic.
 // ═══════════════════════════════════════════════════════════
 
-async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null }> {
+async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null; enginePayload: EnginePayloadState }> {
   const { topic, scripture, prompt } = normalized;
   const elapsed = () => Date.now() - startedAt;
+
+  // ── Master Pipeline State Object ──
+  const payload = createEnginePayload();
+  payload.canonical_input = normalized;
 
   // ═══════════════════════════════════════════
   // PHASE 1 — FOUNDATION
