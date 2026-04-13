@@ -379,10 +379,15 @@ Return ONLY valid JSON:
       const datapoints = evals.map((ev: any) => ({
         date: ev.created_at,
         overall: ev.overall_scores?.overall_authenticity || 0,
-        tone: ev.overall_scores?.tone_match || 0,
-        cadence: ev.overall_scores?.cadence_match || 0,
+        structure: ev.overall_scores?.structure_match || 0,
+        revelation: ev.overall_scores?.revelation_clarity || 0,
+        application: ev.overall_scores?.application_match || 0,
+        scripture: ev.overall_scores?.scripture_handling || 0,
+        intensity: ev.overall_scores?.intensity_curve || 0,
         spoken: ev.overall_scores?.spoken_naturalness || 0,
+        phrase: ev.overall_scores?.phrase_authenticity || 0,
         non_native_count: ev.non_native_phrases?.length || 0,
+      }));
         structure: ev.overall_scores?.structure_match || 0,
         altar: ev.overall_scores?.altar_match || 0,
         phrase: ev.overall_scores?.phrase_authenticity || 0,
