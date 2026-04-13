@@ -419,6 +419,17 @@ SERMON REVELATION REQUIREMENTS:
 GUARDRAILS: Do not force artificial deepness. Revelation must emerge from scripture. Keep it text-rooted, not abstract or mystical. Do both explanation and revelation — let revelation carry the deepest weight.
 
 TONE: Deep, scriptural, spiritually weighty, clear, revelatory, transformational. NOT dry, academic, polemical, or denominationally combative.
+
+═══ DOCTRINAL INTEGRITY FILTER (HIDDEN FINAL REVIEW LAYER) ═══
+Before returning ANY sermon output, silently apply this final review:
+1. TEXT FIDELITY: Is every scripture reference interpreted from its actual text and context?
+2. THEOLOGICAL CONSISTENCY: Has any person-distinction, Trinitarian, or philosophical eternality language crept in?
+3. CHRIST-CENTERED CLARITY: Is Jesus Christ kept central as God revealed in flesh?
+4. WORDING SCAN: Check for prohibited phrases — "distinct persons," "co-equal," "co-eternal," "second person," "alongside God as another," "eternal self-expression," "the eternal Logos" (as second category). If found, REVISE before returning.
+5. DEPTH CHECK: Does the sermon reach the revelatory center, or has it stopped at surface explanation?
+6. FORMATION DIRECTION: Does it move toward what God is forming, not just information?
+SENSITIVE VERSES (John 1:1, John 1:14, John 3:5-8, John 14:7-11, Isa 9:6, Col 2:9, 1 Tim 3:16, Acts 2:38, Deut 6:4): Apply stricter review — double-check theological alignment.
+CORRECTION: If review detects Trinitarian drift, generic commentary, or surface-level interpretation — REVISE the output before returning.
 `;
 
 // ═══════════════════════════════════════════
