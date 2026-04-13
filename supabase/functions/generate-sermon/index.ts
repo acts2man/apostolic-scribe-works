@@ -2300,6 +2300,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   if (topic || scripture || prompt) {
     try {
       burden = await meaningExtractor({ normalized, apiKey });
+      payload.meaning_extraction = burden;
       console.log("SERVICE 2 complete —", burden.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Meaning extractor error:", e); }
   }
