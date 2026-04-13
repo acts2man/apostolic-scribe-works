@@ -1493,6 +1493,7 @@ async function runSelfChallenge(
   payload: EnginePayload,
   outputText: string,
   apiKey: string,
+  contrastiveBlock = "",
 ): Promise<SelfChallengeResult> {
   const elapsed = Date.now() - payload.started_at;
   if (elapsed > TOTAL_TIME_BUDGET_MS - 15_000) {
@@ -1514,6 +1515,11 @@ You must ask these internal questions about the output AND check against known c
 8. Does this sound like the user's MIND, or just the user's STYLE?
 9. Is there a stronger scriptural witness that should be included?
 10. Has any doctrinal drift occurred?
+11. Does this output resemble any known NEGATIVE contrastive pattern below?
+12. Did the opening drift toward a known weak form?
+13. Did the reasoning flatten into a generic form?
+
+${contrastiveBlock}
 
 PIPELINE STATE:
 - Meaning: ${payload.meaning_extraction ? JSON.stringify(payload.meaning_extraction).slice(0, 500) : "none"}
@@ -1528,6 +1534,7 @@ Return ONLY valid JSON:
   "target_engine": "engine_name or null",
   "details": "Specific observations",
   "shallow_indicators": ["list of shallow signals found"],
+  "contrastive_matches": ["negative patterns matched, if any"],
   "depth_score": 0.0-1.0,
   "doctrinal_risk": 0.0-1.0
 }`;
