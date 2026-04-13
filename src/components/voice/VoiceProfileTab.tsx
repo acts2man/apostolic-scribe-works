@@ -3,6 +3,7 @@ import {
   RefreshCw, ChevronDown, BarChart3, BookOpen, Flame, Lightbulb,
   BookMarked, ArrowRight, Target, TrendingUp, Heart, Quote,
   Brain, Puzzle, Layers, Compass, Scale, Network,
+  Waves, Repeat, AlignLeft, Zap, Activity, ToggleRight, Timer, Volume2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
