@@ -1,8 +1,9 @@
 import { useState, useCallback } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, X, ArrowRight } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -116,8 +117,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
         <CardContent className="px-4 pb-4 pt-0 space-y-3">
           {renderContent(content)}
 
-          {/* Deepen button */}
-          <div className="pt-2">
+          <div className="pt-2 flex gap-2 flex-wrap">
             <Button
               variant="ghost"
               size="sm"
@@ -126,19 +126,11 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
               className="text-xs text-accent hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
             >
               {isDeepeningThis && isDeepening ? (
-                <>
-                  <Loader2 className="h-3 w-3 animate-spin" /> Going deeper…
-                </>
+                <><Loader2 className="h-3 w-3 animate-spin" /> Going deeper…</>
               ) : (
-                <>
-                  <ArrowDown className="h-3 w-3" /> Take Me Deeper
-                </>
+                <><ArrowDown className="h-3 w-3" /> Take Me Deeper</>
               )}
             </Button>
-          </div>
-
-          {/* Ask a Question button */}
-          <div className="flex gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -150,10 +142,8 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
             </Button>
           </div>
 
-          {/* Q&A Panel */}
           {showQuestion && (
             <div className="mt-2 p-4 rounded-xl bg-muted/30 border border-border/50 space-y-3">
-              {/* Previous Q&A */}
               {qaHistory.map((qa, i) => (
                 <div key={i} className="space-y-2">
                   <div className="flex gap-2 items-start">
@@ -167,8 +157,6 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
                   {i < qaHistory.length - 1 && <div className="border-b border-border/30" />}
                 </div>
               ))}
-
-              {/* Input */}
               <div className="flex gap-2 items-end">
                 <textarea
                   value={questionText}
@@ -196,7 +184,6 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
             </div>
           )}
 
-          {/* Deepen result */}
           {isDeepeningThis && deepenResult && (
             <div className="mt-3 p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
               <div className="flex items-center justify-between mb-2">
@@ -208,11 +195,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    const text = [
-                      deepenResult.deeper_analysis,
-                      deepenResult.theological_implications,
-                      deepenResult.practical_depth,
-                    ].filter(Boolean).join("\n\n");
+                    const text = [deepenResult.deeper_analysis, deepenResult.theological_implications, deepenResult.practical_depth].filter(Boolean).join("\n\n");
                     onSaveToKB(`${title.replace(/_/g, " ")} — Deeper Analysis`, text);
                   }}
                   className="text-xs gap-1.5 h-7 px-2.5 text-muted-foreground hover:text-accent"
@@ -220,9 +203,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
                   <Database className="h-3 w-3" /> Save to Knowledge Base
                 </Button>
               </div>
-              {deepenResult.deeper_analysis && (
-                <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>
-              )}
+              {deepenResult.deeper_analysis && <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>}
               {deepenResult.additional_references?.length ? (
                 <div className="space-y-1.5">
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Additional References</span>
@@ -240,16 +221,10 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
                 </div>
               ) : null}
               {deepenResult.theological_implications && (
-                <div className="space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Theological Implications</span>
-                  <p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.theological_implications}</p>
-                </div>
+                <div className="space-y-1"><span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Theological Implications</span><p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.theological_implications}</p></div>
               )}
               {deepenResult.practical_depth && (
-                <div className="space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Practical Depth</span>
-                  <p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.practical_depth}</p>
-                </div>
+                <div className="space-y-1"><span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Practical Depth</span><p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.practical_depth}</p></div>
               )}
             </div>
           )}
@@ -260,16 +235,14 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
 }
 
 // ═══════════════════════════════════════════
-// MAIN RESULTS RENDERER
+// SECTION DISPLAY LABELS
 // ═══════════════════════════════════════════
-
-// Keys to skip in rendering (metadata, not content)
-const SKIP_KEYS = ["title"];
 
 const SECTION_DISPLAY_LABELS: Record<string, string> = {
   governing_truth: "Governing Truth",
   deepest_tension: "Deepest Tension",
   god_revealing: "What God Is Revealing Here",
+  what_god_reveals: "What God Is Revealing",
   formation_purpose: "What This Text Is Producing",
   corruption_confronted: "What Is Being Confronted",
   spiritual_formation_arc: "Spiritual Formation Arc",
@@ -277,6 +250,7 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
   deeper_insight: "Deeper Insight",
   plain_explanation: "Plain Explanation",
   key_words: "Key Words",
+  key_terms: "Key Terms",
   immediate_context: "Immediate Context",
   doctrinal_significance: "Doctrinal Significance",
   practical_meaning: "Practical Meaning",
@@ -293,23 +267,98 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
   big_picture_summary: "Big Picture Summary",
   formation_goal: "Formation Goal",
   suggested_message_directions: "Message Directions",
+  what_shallow_readings_miss: "What Shallow Readings Miss",
+  overview: "Overview",
+  grammatical_insights: "Grammatical Insights",
+  translation_notes: "Translation Notes",
+  word_connections: "Word Connections",
+  original_language_reveals: "What the Original Language Reveals",
+  primary_references: "Primary References",
+  thematic_parallels: "Thematic Parallels",
+  contrast_passages: "Contrast Passages",
+  scripture_chain: "Scripture Chain",
+  doctrinal_center: "Doctrinal Center",
+  what_this_teaches_about_god: "What This Teaches About God",
+  what_this_teaches_about_man: "What This Teaches About Man",
+  doctrinal_connections: "Doctrinal Connections",
+  common_doctrinal_errors: "Common Doctrinal Errors",
+  apostolic_distinctives: "Apostolic Distinctives",
+  formation_implications: "Formation Implications",
+  preaching_angles: "Preaching Angles",
+  primary_theme: "Primary Theme",
+  theme_chains: "Theme Chains",
+  related_topics: "Related Topics",
+  suggested_deep_studies: "Suggested Deep Studies",
+  message_directions: "Message Directions",
+  what_this_produces: "What This Produces",
+  context_governs_meaning: "Context Governs Meaning",
+  governing_meaning: "Governing Meaning",
+  rejected_meanings: "Rejected Meanings",
+  why_context_narrows: "Why Context Narrows Meaning",
+  common_misreadings: "Common Misreadings",
+  passage_context: "Passage Context",
+  chapter_flow: "Chapter Flow",
+  book_purpose: "Book Purpose",
+  argument_progression: "Argument Progression",
+  audience_and_occasion: "Audience & Occasion",
+  what_precedes: "What Precedes",
+  what_follows: "What Follows",
 };
 
-// Priority ordering for different study modes
-const REVELATORY_KEYS = ["governing_truth", "deepest_tension", "god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway"];
+const TAB_SKIP_KEYS = ["title", "error"];
 
-const SECTION_ORDER: Record<string, string[]> = {
-  verse: ["verse_text", "plain_explanation", "big_picture_summary", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
-  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
-  passage: ["passage_text", "passage_structure", "big_picture_summary", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
-  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
-  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
-  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
-  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", ...REVELATORY_KEYS, "formation_goal", "deeper_insight", "suggested_message_directions"],
+// ═══════════════════════════════════════════
+// TAB CONTENT RENDERER
+// ═══════════════════════════════════════════
+
+function TabContent({ tabData, onDeepen, isDeepening, deepeningSection, deepenResult, onSaveToKB }: {
+  tabData: any;
+  onDeepen: (title: string, content: any) => void;
+  isDeepening: boolean;
+  deepeningSection: string | null;
+  deepenResult: DeepenResult | null;
+  onSaveToKB: (title: string, content: string) => void;
+}) {
+  if (!tabData) return <p className="text-sm text-muted-foreground p-4">No data available for this tab.</p>;
+  if (tabData.error) return <p className="text-sm text-destructive p-4">{tabData.error}</p>;
+
+  const keys = Object.keys(tabData).filter(k => !TAB_SKIP_KEYS.includes(k));
+
+  return (
+    <div className="space-y-3">
+      {keys.map((key) => (
+        <StudySection
+          key={key}
+          title={key}
+          content={tabData[key]}
+          onDeepen={onDeepen}
+          isDeepening={isDeepening}
+          isDeepeningThis={deepeningSection === key}
+          deepenResult={deepeningSection === key ? deepenResult : null}
+          onSaveToKB={onSaveToKB}
+        />
+      ))}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// MAIN RESULTS RENDERER
+// ═══════════════════════════════════════════
+
+const LEGACY_SECTION_ORDER: Record<string, string[]> = {
+  verse: ["verse_text", "plain_explanation", "big_picture_summary", "key_words", "immediate_context", "doctrinal_significance", "practical_meaning", "cross_references", "governing_truth", "deepest_tension", "god_revealing", "formation_purpose", "corruption_confronted", "spiritual_formation_arc", "highest_takeaway", "formation_goal", "deeper_insight", "suggested_message_directions"],
+  word: ["verse_context", "original_language", "lexical_meaning", "range_of_meaning", "usage_in_verse", "theological_significance", "related_passages", "spiritual_application", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
+  passage: ["passage_text", "passage_structure", "big_picture_summary", "flow_of_thought", "verse_by_verse", "major_themes", "doctrinal_movement", "practical_movement", "climax_point", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
+  context: ["book_context", "chapter_context", "audience", "historical_setting", "argument_flow", "why_it_matters", "common_misreadings", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
+  chain: ["passage_text", "overview", "chain_items", "full_progression", "why_order_matters", "practical_application", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
+  theme: ["definition", "old_testament_development", "new_testament_development", "key_passages", "doctrinal_connections", "progressive_revelation", "practical_significance", "preaching_angles", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
+  character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
 export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage }: StudyResultsProps) {
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState("commentary");
 
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
     onDeepen(sectionTitle, sectionContent, outputStyle);
@@ -332,21 +381,115 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     }
   };
 
-  // Get ordered keys
-  const orderedKeys = SECTION_ORDER[studyMode] || [];
-  const allKeys = Object.keys(results).filter(k => !SKIP_KEYS.includes(k));
+  // Detect if results have the new 5-tab format
+  const hasTabs = results?.tabs && typeof results.tabs === "object";
+
+  // ═══ NEW 5-TAB LAYOUT ═══
+  if (hasTabs) {
+    const tabs = results.tabs;
+
+    const TAB_CONFIG = [
+      { id: "commentary", label: "Commentary", icon: BookOpenCheck, data: tabs.commentary },
+      { id: "greek_hebrew", label: "Greek / Hebrew", icon: Languages, data: tabs.greek_hebrew },
+      { id: "cross_references", label: "Cross References", icon: Link2, data: tabs.cross_references },
+      { id: "doctrinal", label: "Doctrinal", icon: Shield, data: tabs.doctrinal },
+      { id: "topical_chains", label: "Topical Chains", icon: GitBranch, data: tabs.topical_chains },
+    ];
+
+    return (
+      <div className="space-y-4">
+        {/* Build Message CTA */}
+        {onBuildMessage && (
+          <Card className="border-accent/30 bg-accent/5 hover:border-accent/50 transition-all cursor-pointer group" onClick={onBuildMessage}>
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 group-hover:bg-accent/25 transition-colors">
+                  <ArrowRight className="h-5 w-5 text-accent" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build Message From This Study</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights into the Message Builder</p>
+                </div>
+              </div>
+              <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Prior Analysis Summary */}
+        {results.governing_truth && (
+          <Card className="border-accent/20 bg-accent/5">
+            <CardContent className="p-4 space-y-2">
+              <div className="flex items-center gap-2 mb-1">
+                <Shield className="h-4 w-4 text-accent" />
+                <span className="text-xs font-semibold text-accent uppercase tracking-wider">Revelation Summary</span>
+              </div>
+              {results.governing_truth && (
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Governing Truth</span>
+                  <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.governing_truth}</p>
+                </div>
+              )}
+              {results.deepest_tension && (
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Deepest Tension</span>
+                  <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.deepest_tension}</p>
+                </div>
+              )}
+              {results.formation_purpose && (
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Formation Purpose</span>
+                  <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.formation_purpose}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* 5-Tab Study Output */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="w-full grid grid-cols-5 h-auto bg-muted/50 rounded-xl p-1">
+            {TAB_CONFIG.map(tab => (
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                className="flex flex-col items-center gap-1 py-2 px-1 text-[10px] data-[state=active]:bg-background data-[state=active]:text-accent rounded-lg"
+              >
+                <tab.icon className="h-4 w-4" />
+                <span className="leading-tight text-center">{tab.label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          {TAB_CONFIG.map(tab => (
+            <TabsContent key={tab.id} value={tab.id} className="mt-3">
+              <TabContent
+                tabData={tab.data}
+                onDeepen={handleDeepen}
+                isDeepening={isDeepening}
+                deepeningSection={deepeningSection}
+                deepenResult={deepenResult}
+                onSaveToKB={handleSaveToKB}
+              />
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+    );
+  }
+
+  // ═══ LEGACY FLAT LAYOUT (backward compatibility) ═══
+  const orderedKeys = LEGACY_SECTION_ORDER[studyMode] || [];
+  const allKeys = Object.keys(results).filter(k => k !== "title" && k !== "tabs" && k !== "prior_analysis");
   const sortedKeys = [
     ...orderedKeys.filter(k => allKeys.includes(k)),
     ...allKeys.filter(k => !orderedKeys.includes(k)),
   ];
-
-  // Separate message directions for special rendering
   const messageDirections = results.suggested_message_directions;
   const displayKeys = sortedKeys.filter(k => k !== "suggested_message_directions");
 
   return (
     <div className="space-y-3">
-      {/* Build Message From This Study — prominent CTA */}
       {onBuildMessage && (
         <Card className="border-accent/30 bg-accent/5 hover:border-accent/50 transition-all cursor-pointer group" onClick={onBuildMessage}>
           <CardContent className="p-4 flex items-center justify-between">
@@ -356,7 +499,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build Message From This Study</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights, notes, and revelatory depth into the Message Builder</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights into the Message Builder</p>
               </div>
             </div>
             <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
@@ -377,30 +520,20 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         />
       ))}
 
-      {/* Message Directions section */}
-      {messageDirections && Array.isArray(messageDirections) && messageDirections.length > 0 && (
-        <Card className="border-accent/20 bg-card overflow-hidden">
-          <div className="p-4">
-            <h3 className="text-sm font-semibold text-foreground mb-3">Suggested Message Directions</h3>
+      {messageDirections?.length > 0 && (
+        <Card className="border-border/50 bg-card">
+          <CardContent className="p-4 space-y-3">
+            <h3 className="text-sm font-semibold text-foreground">Message Directions</h3>
             <div className="space-y-2">
               {messageDirections.map((dir: any, i: number) => (
-                <div key={i} className="bg-muted/30 rounded-xl p-3 space-y-1 hover:bg-accent/5 transition-colors cursor-pointer" onClick={onBuildMessage}>
+                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
                   <p className="text-sm font-medium text-foreground">{dir.direction}</p>
-                  {dir.angle && <p className="text-xs text-foreground/70">{dir.angle}</p>}
-                  {dir.key_scripture && (
-                    <Badge variant="outline" className="text-[9px] text-accent/70 border-accent/20 mt-1">{dir.key_scripture}</Badge>
-                  )}
+                  {dir.angle && <p className="text-xs text-muted-foreground">{dir.angle}</p>}
+                  {dir.key_scripture && <Badge variant="outline" className="text-[10px]">{dir.key_scripture}</Badge>}
                 </div>
               ))}
             </div>
-          </div>
-          {onBuildMessage && (
-            <div className="px-4 pb-4">
-              <Button onClick={onBuildMessage} className="w-full rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2 text-xs">
-                <ArrowRight className="h-3.5 w-3.5" /> Build Message From This Study
-              </Button>
-            </div>
-          )}
+          </CardContent>
         </Card>
       )}
     </div>
