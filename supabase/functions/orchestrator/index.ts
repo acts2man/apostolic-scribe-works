@@ -2006,6 +2006,7 @@ async function flowNotesToMessage(
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2155,6 +2156,7 @@ async function flowVictory(
         scripture_context: payload.scripture_context,
         revelation_profile: payload.revelation_profile,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2223,6 +2225,7 @@ async function flowRefinement(
       useVoice: true,
       _orchestrator_payload: {
         corrections: context.corrections,
+        contrastiveBlock: context.contrastiveBlock,
         is_refinement: true,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
