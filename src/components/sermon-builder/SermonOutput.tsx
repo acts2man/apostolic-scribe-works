@@ -311,6 +311,13 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         }}
       />
 
+      {/* Correction Memory Feedback */}
+      <CorrectionFeedbackBar
+        sermonId={savedId}
+        scriptureRefs={sermonMeta?.scripture ? [sermonMeta.scripture] : []}
+        sourceFeature="sermon_builder"
+      />
+
       {/* Version Comparison — Phase 4 */}
       <ComparisonView
         currentSermon={localSermon}
