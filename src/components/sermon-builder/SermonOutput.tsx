@@ -14,6 +14,8 @@ import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
 import VoiceScorecard from "./VoiceScorecard";
 import ComparisonView from "./ComparisonView";
 import SermonEditor from "./editor/SermonEditor";
+import CorrectionFeedbackBar from "./CorrectionFeedbackBar";
+import { useCorrectionMemory } from "@/hooks/useCorrectionMemory";
 
 interface Props {
   sermon: GeneratedSermon;
