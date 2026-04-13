@@ -860,19 +860,7 @@ function buildCorrectionBlock(corrections: any[]): string {
   return block;
 }
 
-function buildBenchmarkBlock(benchmarks: any[], scripture: string): string {
-  if (!benchmarks?.length) return "";
-  const relevant = benchmarks.filter(b =>
-    b.scripture_refs?.some((r: string) => scripture.toLowerCase().includes(r.toLowerCase())) ||
-    b.tags?.some((t: string) => scripture.toLowerCase().includes(t.toLowerCase()))
-  ).slice(0, 2);
-  if (!relevant.length) return "";
-  let block = `\n═══ BENCHMARK LIBRARY (gold-standard reference) ═══\n`;
-  for (const b of relevant) {
-    block += `[${b.category}] ${b.title}: ${b.content.slice(0, 300)}\n`;
-  }
-  return block;
-}
+// (buildBenchmarkBlock is now defined above with intelligent matching)
 
 // ═══════════════════════════════════════════════════════════════
 // FLOW 1: SERMON / MESSAGE ORCHESTRATION
@@ -1096,7 +1084,7 @@ async function flowSmartInsight(
   const input = payload.canonical_input!;
   const scripture = input.scripture || input.cleaned_text || "";
   const correctionBlock = buildCorrectionBlock(context.corrections);
-  const benchmarkBlock = buildBenchmarkBlock(context.benchmarks, scripture);
+  const benchmarkBlock = context.benchmarkBlock;
 
   // Phase 1: Scripture Context
   await runScriptureContext(payload, apiKey);
@@ -1313,13 +1301,14 @@ serve(async (req) => {
 
     // ─── Load Context ───
     let supabase: any = null;
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [] };
+    const inputSensitivity = detectHighSensitivity(canonical.raw_text);
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [] };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
         global: { headers: { authorization: authHeader } },
       });
-      context = await loadContext(supabase, flow);
+      context = await loadContext(supabase, flow, canonical.scripture_refs, inputSensitivity.isSensitive);
       payload.engines_executed.push("context_loader");
       payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, voice: ${context.voiceProfile ? "yes" : "no"}`);
     }
