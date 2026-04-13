@@ -917,6 +917,8 @@ async function flowSermon(
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
         sensitivity: payload.doctrinal_review,
+        benchmarkBlock: context.benchmarkBlock,
+        benchmarks_used: context.benchmarks.map((b: any) => b.id),
       },
     }),
   });
@@ -992,6 +994,7 @@ async function flowStudy(
         scripture_context: payload.scripture_context,
         revelation_profile: payload.revelation_profile,
         sensitivity: payload.doctrinal_review,
+        benchmarkBlock: context.benchmarkBlock,
       },
     }),
   });
