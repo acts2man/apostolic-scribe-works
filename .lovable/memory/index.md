@@ -1,3 +1,6 @@
+# Memory: index.md
+Updated: now
+
 # Project Memory
 
 ## Core
@@ -7,8 +10,6 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 
 ## Memories
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
-- [Adaptive Profile](mem://features/adaptive-profile) — Per-user adaptive intelligence: voice, thinking, study habits, ministry style
-- [Orchestrator](mem://features/orchestrator) — Central multi-engine reasoning orchestrator with 6 flows
-- [Benchmark Library](mem://features/benchmark-library) — Gold-standard doctrinal/reasoning reference layer
-- [Correction Memory](mem://features/correction-memory) — Structured ingestion of user feedback for continuous learning
-- [Schema Layer](mem://features/schema-layer) — Internal data-contract types for engine-to-engine communication
+- [Adaptive Profile](mem://features/adaptive-profile) — Living intelligence layer adapting per user across all engines
+- [Correction Memory](mem://features/correction-memory) — Structured ingestion of user corrections, approvals, and revisions
+- [Recursive Reasoning](mem://features/recursive-reasoning) — Self-challenge, stress tests, and controlled engine reruns before final output
