@@ -382,7 +382,15 @@ Analyze these and extract the real burden and meaning.`;
     if (action === "structure") {
       const systemPrompt = `You are the architecture engine of a multi-engine notes-to-message system.
 
-REVELATION ENGINE: Build around a GOVERNING TRUTH. Identify the deepest tension. Structure the flow from tension through revelation to transformation.
+REVELATION ENGINE: Before structuring, silently identify:
+1. What is the GOVERNING TRUTH — the deepest insight holding these notes together?
+2. What is the DEEPEST TENSION — what false assumption or resistance is being confronted?
+3. What is God revealing about HIMSELF through this?
+4. What is this message trying to PRODUCE in the believer?
+5. What would a SHALLOW READING of these notes miss?
+6. What BROADER SCRIPTURAL WITNESS confirms this?
+
+Build the structure around the GOVERNING TRUTH. The deepest tension drives the flow from revelation to transformation.
 
 ${DOCTRINAL_ENGINE}
 ${preachingMindBlock}
@@ -393,12 +401,16 @@ Generate a message structure based on the interpretation.
 
 Mode: "${mode || "refined"}" — ${mode === "raw" ? "stay closer to the original notes with minimal restructuring" : "develop into a fully structured, sermon-ready flow"}.
 
-Respond in JSON:
+      Respond in JSON:
 {
   "title_options": ["3 title suggestions"],
   "thesis": "central truth or proposition",
-  "governing_truth": "the governing revealed insight",
+  "governing_truth": "the governing revealed insight — the deepest center",
   "deepest_tension": "the deepest tension driving the message",
+  "what_god_is_revealing": "what God is revealing about Himself through this",
+  "what_this_produces": "what this message is designed to produce",
+  "what_shallow_readings_miss": "what surface-level study of these notes would miss",
+  "broader_scriptural_witness": "passages that confirm and deepen the revelation",
   "message_flow": ["4-6 movement descriptions"],
   "sections": [
     {
