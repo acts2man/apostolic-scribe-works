@@ -266,7 +266,7 @@ THINKING PATTERN: ${directionData?.detected_thinking_pattern || "Not detected"}
 
 How would THIS preacher naturally think through this? Return ONLY valid JSON.`;
 
-              const mindRaw = await callAI(OPENAI_API_KEY, mindSystem, mindUser, "google/gemini-3-flash-preview");
+              const mindRaw = await callAI(OPENAI_API_KEY, mindSystem, mindUser, "gpt-4o");
               const directives = JSON.parse(extractJSON(mindRaw));
               cognitiveDirectivesBlock = `
 
