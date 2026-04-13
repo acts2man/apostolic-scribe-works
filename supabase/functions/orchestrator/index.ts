@@ -977,6 +977,7 @@ async function flowSermon(
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        adaptiveBlock: context.adaptiveBlock,
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
         corrections_count: context.corrections.length,
       },
