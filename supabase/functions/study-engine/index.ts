@@ -261,22 +261,44 @@ async function runContextEngine(apiKey: string, input: NormalizedStudyInput, mod
   try {
     console.log("STEP 2: Scripture / Context Engine...");
     const system = `You are STEP 2 — the Scripture / Context Engine of a multi-pass study system.
-Your job: Extract the full context of this passage BEFORE any interpretation.
+
+PURPOSE: Interpret this passage with context, lexical grounding, and scriptural coherence
+BEFORE any deeper revelation or content generation begins.
+
+MUST PERFORM:
+1. IMMEDIATE CONTEXT — What is happening in the verses surrounding this text? Speaker, audience, occasion, argument.
+2. CHAPTER FLOW — How the chapter's argument/narrative progresses and where this passage sits.
+3. BOOK PURPOSE RELEVANCE — The book's overall purpose and how this passage serves it.
+4. CONTEXTUAL MEANING NOTES — What this passage MEANS when context governs. What meanings are eliminated by context.
+5. SUPPORTING SCRIPTURES — Other passages that strengthen the contextual reading (not just "related" — passages that illuminate).
+6. What precedes and follows — immediate literary surroundings.
+
+CORE RULE: Lexical range is NEVER enough by itself. Context must GOVERN meaning.
+Do NOT impose external theology before context has been weighed.
+Do NOT generate devotional fluff or final insights here.
+Do NOT interpret isolated verses without immediate context.
 
 ${DOCTRINAL_ENGINE}
 
 Return ONLY valid JSON:
 {
-  "passage_context": "What is happening in and around this text",
+  "immediate_context": "What is happening in and around this text — speaker, audience, occasion, argument",
   "chapter_flow": "How the chapter's argument/narrative progresses",
-  "book_purpose": "The overall purpose of this book",
+  "book_purpose_relevance": "The book's purpose and how this passage serves it",
   "argument_progression": "The logical or narrative movement",
   "audience_and_occasion": "Who this was written to and why",
   "what_precedes": "What comes immediately before",
-  "what_follows": "What comes immediately after"
+  "what_follows": "What comes immediately after",
+  "contextual_meaning_notes": "What this passage MEANS when context governs — what meanings are eliminated",
+  "supporting_scriptures": [{"reference": "", "connection": "", "strengthens_what": "What aspect of the contextual reading this strengthens"}],
+  "passage_context": "Same as immediate_context — legacy compat",
+  "book_purpose": "Same as book_purpose_relevance — legacy compat"
 }`;
     const raw = await callAI(apiKey, system, `Analyze the context of: ${input.raw_text}`, model);
     const result = extractJSON(raw);
+    // Ensure legacy compat
+    if (!result.passage_context && result.immediate_context) result.passage_context = result.immediate_context;
+    if (!result.book_purpose && result.book_purpose_relevance) result.book_purpose = result.book_purpose_relevance;
     console.log("STEP 2 complete.");
     return result;
   } catch (e) {
