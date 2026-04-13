@@ -372,20 +372,82 @@ CRITICAL: Only mark phrases as "verified" if in MULTIPLE sermons. If no altar co
 
       const pass3User = `Analyze these ${entries.length} sermons for altar call patterns, tone profile, and signature language:\n\n${contentDigest}`;
 
-      // Run all 3 passes in parallel
-      console.log("Running 3-pass deep analysis...");
-      const [pass1Raw, pass2Raw, pass3Raw] = await Promise.all([
+      // ═══ PASS 4: Preaching Mind Engine — HOW the user THINKS and BUILDS truth ═══
+      const pass4System = `You are a forensic preaching COGNITION analyst. You study HOW a preacher THINKS and BUILDS truth — not just how they sound.
+
+IMPORTANT FRAMING:
+These are COGNITIVE DIMENSIONS — every preacher has an entry pattern, revelation development style, concept expansion habit, interpretive habit, burden framing pattern, application logic, and governing metaphor system.
+Your job is to discover HOW THIS INDIVIDUAL thinks through truth. This is deeper than voice — this is the preacher's MIND.
+
+Be skeptical and evidence-based. Only claim patterns you see repeated. Mark anything seen once as "observed_once".
+
+Return ONLY valid JSON:
+{
+  "entry_pattern": {
+    "confidence_score": <0-100>,
+    "dominant_pattern": "<context_first|revelation_first|doctrine_first|story_first|tension_first|question_first|observation_first>",
+    "observed_patterns": [{"pattern": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "how_burden_enters": "<description of how the preacher's thinking enters a message — what kind of thought comes first?>"
+  },
+  "revelation_development": {
+    "confidence_score": <0-100>,
+    "dominant_method": "<parallel_systems|law_principle|contrast|doctrinal_synthesis|progressive_unveiling|analogy_chains|redefines_concepts|cause_effect_logic>",
+    "observed_methods": [{"method": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "how_truth_unfolds": "<description of the natural rhythm — does the preacher build one layer at a time, or jump between parallels, or use law/principle logic?>"
+  },
+  "concept_expansion": {
+    "confidence_score": <0-100>,
+    "dominant_style": "<deepens_one_idea|moves_quickly_multiple|repeats_reinforces|expands_by_structure|expands_by_law_logic|circles_and_deepens>",
+    "observed_styles": [{"style": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "dwell_time": "<long|moderate|short — how long does the preacher stay inside one concept before moving?>",
+    "expansion_method": "<description of HOW concepts grow — by structure, by repetition, by analogy, by scripture layering?>"
+  },
+  "interpretive_habit": {
+    "confidence_score": <0-100>,
+    "dominant_approach": "<defines_terms|connects_verses|context_to_doctrine|doctrine_to_formation|identifies_governing_laws|word_study_driven|narrative_immersion>",
+    "observed_approaches": [{"approach": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "scripture_reasoning": "<description of how the preacher reasons FROM scripture — do they define words first? Connect references? Build doctrinal chains?>"
+  },
+  "burden_framing": {
+    "confidence_score": <0-100>,
+    "dominant_frame": "<by_revelation|by_problem|by_structure|by_tension|by_formation_goal|by_question|by_principle>",
+    "observed_frames": [{"frame": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "how_burden_crystallizes": "<description of how the preacher moves from raw input to a clear message direction>"
+  },
+  "application_logic": {
+    "confidence_score": <0-100>,
+    "dominant_method": "<confrontation|diagnosis|identity_shift|exhortation|invitation|practical_structure|exposure|conviction_then_invitation>",
+    "observed_methods": [{"method": "<description>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "how_truth_becomes_personal": "<description of how the preacher bridges from revelation to the listener's life>"
+  },
+  "governing_metaphors": {
+    "confidence_score": <0-100>,
+    "recurring_frameworks": [{"framework": "<seed_harvest|source_flow|root_fruit|architecture_structure|cause_effect|connection_production|pressure_exposure|corruption_formation|promise_participation|other>", "description": "<how this framework appears in sermons>", "evidence_count": <number>, "status": "verified|emerging|observed_once"}],
+    "dominant_framework": "<the most frequent governing metaphor or law pattern>",
+    "how_systems_are_used": "<description of how the preacher uses systems/laws/metaphors to organize truth>"
+  }
+}
+
+CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40). You are mapping THIS preacher's cognitive patterns — do NOT default to any generic preaching style.`;
+
+      const pass4User = `Analyze these ${entries.length} sermons for THINKING PATTERNS — how the preacher enters messages, develops revelation, expands concepts, interprets scripture, frames burdens, applies truth, and uses governing metaphors/laws:\n\n${contentDigest}`;
+
+      // Run all 4 passes in parallel
+      console.log("Running 4-pass deep analysis (including Preaching Mind Engine)...");
+      const [pass1Raw, pass2Raw, pass3Raw, pass4Raw] = await Promise.all([
         callAI(LOVABLE_API_KEY, pass1System, pass1User),
         callAI(LOVABLE_API_KEY, pass2System, pass2User),
         callAI(LOVABLE_API_KEY, pass3System, pass3User),
+        callAI(LOVABLE_API_KEY, pass4System, pass4User),
       ]);
 
-      let pass1, pass2, pass3;
+      let pass1, pass2, pass3, pass4;
       try { pass1 = JSON.parse(pass1Raw); } catch { console.error("Pass 1 parse failed"); throw new Error("Analysis pass 1 failed to parse"); }
       try { pass2 = JSON.parse(pass2Raw); } catch { console.error("Pass 2 parse failed"); throw new Error("Analysis pass 2 failed to parse"); }
       try { pass3 = JSON.parse(pass3Raw); } catch { console.error("Pass 3 parse failed"); throw new Error("Analysis pass 3 failed to parse"); }
+      try { pass4 = JSON.parse(pass4Raw); } catch { console.error("Pass 4 (Mind Engine) parse failed — continuing without"); pass4 = {}; }
 
-      // Compute confidence using NEW categories
+      // Compute confidence using ALL categories including mind engine
       const categoryResults = {
         opening_style: pass1.opening_style,
         burden_pattern: pass1.burden_pattern,
@@ -423,7 +485,17 @@ CRITICAL: Only mark phrases as "verified" if in MULTIPLE sermons. If no altar co
         result_score: score,
       };
 
-      // Store in NEW structure
+      // Store in NEW structure including Preaching Mind Engine
+      const preachingMind = {
+        entry_pattern: pass4.entry_pattern || {},
+        revelation_development: pass4.revelation_development || {},
+        concept_expansion: pass4.concept_expansion || {},
+        interpretive_habit: pass4.interpretive_habit || {},
+        burden_framing: pass4.burden_framing || {},
+        application_logic: pass4.application_logic || {},
+        governing_metaphors: pass4.governing_metaphors || {},
+      };
+
       const profileData = {
         core_identity: coreIdentity,
         structural_profile: {
@@ -446,6 +518,7 @@ CRITICAL: Only mark phrases as "verified" if in MULTIPLE sermons. If no altar co
           opening_style: pass1.opening_style || {},
           burden_pattern: pass1.burden_pattern || {},
         },
+        preaching_mind: preachingMind,
         category_confidence: categoryConfidence,
         overall_confidence: score,
         confidence_stage: stage,
