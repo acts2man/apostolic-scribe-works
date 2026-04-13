@@ -186,35 +186,102 @@ serve(async (req) => {
     // Normalize input FIRST — no raw text passes downstream
     const normalized = normalizeNotesInput(body);
 
-    // Load preaching mind and corrections if authenticated
-    const authHeader = req.headers.get("authorization") || "";
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-
+    // ═══ SERVICE 3: PREACHING MIND ENGINE (active cognitive reasoning) ═══
     let preachingMindBlock = "";
     let correctionBlock = "";
+    let cognitiveDirectivesBlock = "";
     if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
       const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
       const [vpResult, corrResult] = await Promise.all([
-        supabase.from("voice_profiles").select("preaching_mind, core_identity").maybeSingle(),
+        supabase.from("voice_profiles").select("preaching_mind, core_identity, overall_confidence, total_uploads_analyzed").maybeSingle(),
         supabase.from("correction_memory").select("correction_type, correction_text, context").eq("active", true).order("applied_count", { ascending: false }).limit(15),
       ]);
 
       const vp = vpResult.data;
       const pm = vp?.preaching_mind || {};
-      if (pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method) {
+      const hasMindData = pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method;
+
+      if (hasMindData) {
         preachingMindBlock = `
 
 ═══ PREACHING MIND ENGINE (HOW THIS PREACHER THINKS) ═══
-ENTRY PATTERN: ${pm.entry_pattern?.dominant_pattern || "unknown"}
-REVELATION DEVELOPMENT: ${pm.revelation_development?.dominant_method || "unknown"}
-CONCEPT EXPANSION: ${pm.concept_expansion?.dominant_style || "unknown"} (dwell: ${pm.concept_expansion?.dwell_time || "moderate"})
-INTERPRETIVE HABIT: ${pm.interpretive_habit?.dominant_approach || "unknown"}
-BURDEN FRAMING: ${pm.burden_framing?.dominant_frame || "unknown"}
-APPLICATION LOGIC: ${pm.application_logic?.dominant_method || "unknown"}
-GOVERNING METAPHORS: ${pm.governing_metaphors?.dominant_framework || "unknown"}
+COGNITIVE PROFILE (from ${vp?.total_uploads_analyzed || 0} analyzed sermons):
+  ENTRY PATTERN: ${pm.entry_pattern?.dominant_pattern || "unknown"}
+${pm.entry_pattern?.how_burden_enters ? `    How burden enters: ${pm.entry_pattern.how_burden_enters}` : ""}
+  REVELATION DEVELOPMENT: ${pm.revelation_development?.dominant_method || "unknown"}
+${pm.revelation_development?.how_truth_unfolds ? `    How truth unfolds: ${pm.revelation_development.how_truth_unfolds}` : ""}
+  CONCEPT EXPANSION: ${pm.concept_expansion?.dominant_style || "unknown"} (dwell: ${pm.concept_expansion?.dwell_time || "moderate"})
+${pm.concept_expansion?.expansion_method ? `    Expansion method: ${pm.concept_expansion.expansion_method}` : ""}
+  INTERPRETIVE HABIT: ${pm.interpretive_habit?.dominant_approach || "unknown"}
+${pm.interpretive_habit?.scripture_reasoning ? `    Scripture reasoning: ${pm.interpretive_habit.scripture_reasoning}` : ""}
+  BURDEN FRAMING: ${pm.burden_framing?.dominant_frame || "unknown"}
+  APPLICATION LOGIC: ${pm.application_logic?.dominant_method || "unknown"}
+  GOVERNING METAPHORS: ${pm.governing_metaphors?.dominant_framework || "unknown"}
+${pm.governing_metaphors?.recurring_frameworks?.slice(0, 3).map((f: any) => `    - ${f.framework}: ${f.description}`).join("\n") || ""}
 
 CRITICAL: Preserve this preacher's thinking pattern in the message structure and content. Do NOT flatten into a generic sermon pattern.`;
+
+        // Active cognitive reasoning for notes-to-message
+        // We'll run this after interpretation to get burden-specific directives
+        if (action === "structure" || action === "build") {
+          try {
+            console.log("[PREACHING MIND ENGINE] Running active cognitive reasoning for notes-to-message...");
+            const directionData = action === "structure" ? body.direction : body.structure;
+            const currentBurden = directionData?.core_burden || directionData?.explicit_burden || "";
+            const currentTension = directionData?.deepest_tension || directionData?.main_tension || "";
+            const currentFramework = directionData?.implied_framework || directionData?.governing_truth || "";
+
+            if (currentBurden) {
+              const mindSystem = `You are the Preaching Mind Engine for a notes-to-message pipeline.
+You model HOW a preacher THINKS — not how they sound. Given the cognitive profile and current burden, generate specific directives.
+
+COGNITIVE PROFILE:
+- Entry: ${pm.entry_pattern?.dominant_pattern || "unknown"}
+- Revelation: ${pm.revelation_development?.dominant_method || "unknown"}
+- Expansion: ${pm.concept_expansion?.dominant_style || "unknown"} (dwell: ${pm.concept_expansion?.dwell_time || "moderate"})
+- Interpretive: ${pm.interpretive_habit?.dominant_approach || "unknown"}
+- Burden Framing: ${pm.burden_framing?.dominant_frame || "unknown"}
+- Application: ${pm.application_logic?.dominant_method || "unknown"}
+- Governing: ${pm.governing_metaphors?.dominant_framework || "unknown"}
+
+Return ONLY valid JSON:
+{
+  "entry_strategy": "How this preacher would enter THIS message",
+  "revelation_approach": "How this preacher would develop revelation for THIS burden",
+  "concept_handling": "How to handle the core concept — deep or wide?",
+  "scripture_reasoning": "How to reason from scripture for THIS topic",
+  "application_method": "How to bridge truth to listener",
+  "governing_framework": "What system/metaphor fits THIS burden",
+  "intensity_shape": "How intensity should build"
+}`;
+
+              const mindUser = `BURDEN: ${currentBurden}
+TENSION: ${currentTension}
+FRAMEWORK: ${currentFramework}
+THINKING PATTERN: ${directionData?.detected_thinking_pattern || "Not detected"}
+
+How would THIS preacher naturally think through this? Return ONLY valid JSON.`;
+
+              const mindRaw = await callAI(LOVABLE_API_KEY, mindSystem, mindUser, "google/gemini-3-flash-preview");
+              const directives = JSON.parse(extractJSON(mindRaw));
+              cognitiveDirectivesBlock = `
+
+═══ ACTIVE COGNITIVE DIRECTIVES FOR THIS MESSAGE ═══
+  ENTRY STRATEGY: ${directives.entry_strategy}
+  REVELATION APPROACH: ${directives.revelation_approach}
+  CONCEPT HANDLING: ${directives.concept_handling}
+  SCRIPTURE REASONING: ${directives.scripture_reasoning}
+  APPLICATION METHOD: ${directives.application_method}
+  GOVERNING FRAMEWORK: ${directives.governing_framework}
+  INTENSITY SHAPE: ${directives.intensity_shape}
+
+CRITICAL: Follow these directives. Generate INSIDE this preacher's thinking pattern.`;
+              console.log("[PREACHING MIND ENGINE] Active directives generated for notes-to-message.");
+            }
+          } catch (e) {
+            console.error("[PREACHING MIND ENGINE] Active reasoning failed for notes-to-message:", e);
+          }
+        }
       }
 
       const corrections = corrResult.data || [];
@@ -319,6 +386,7 @@ REVELATION ENGINE: Build around a GOVERNING TRUTH. Identify the deepest tension.
 
 ${DOCTRINAL_ENGINE}
 ${preachingMindBlock}
+${cognitiveDirectivesBlock}
 ${correctionBlock}
 
 Generate a message structure based on the interpretation.
@@ -382,6 +450,7 @@ ${buildInstructions[buildType] || buildInstructions.outline}
 
 ${DOCTRINAL_ENGINE}
 ${preachingMindBlock}
+${cognitiveDirectivesBlock}
 ${correctionBlock}
 
 Write in a natural preaching voice — warm, clear, grounded in truth.
