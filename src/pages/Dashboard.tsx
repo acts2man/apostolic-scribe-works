@@ -62,8 +62,32 @@ export default function Dashboard() {
     { label: "Sermons Analyzed", value: totalUploads, sub: "Voice model training", icon: <TrendingUp className="h-4 w-4" />, variant: "gold" as const },
   ];
 
+  if (!showDashboard) {
+    return (
+      <div className="max-w-[1200px] mx-auto space-y-8">
+        {/* Skeleton stat cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="rounded-[1.75rem] border border-accent/15 p-5 h-[120px] animate-pulse bg-muted/30" />
+          ))}
+        </div>
+        {/* Skeleton retention row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="rounded-2xl border border-accent/15 p-6 h-[140px] animate-pulse bg-muted/30" />
+          ))}
+        </div>
+        {/* Skeleton two-column */}
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div className="lg:col-span-2 rounded-2xl border border-accent/15 p-6 h-[260px] animate-pulse bg-muted/30" />
+          <div className="lg:col-span-3 rounded-2xl border border-accent/15 p-6 h-[260px] animate-pulse bg-muted/30" />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-[1200px] mx-auto space-y-8">
+    <div className="max-w-[1200px] mx-auto space-y-8 animate-in fade-in duration-300">
 
       {/* ── Re-engagement prompt (shown after inactivity) ── */}
       {user && stats && <ReEngagementPrompt stats={stats} />}
