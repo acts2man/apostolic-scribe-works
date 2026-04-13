@@ -621,6 +621,8 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     supabase.from("correction_memory").select("*").eq("active", true).order("applied_count", { ascending: false }).limit(20),
     loadRelevantBenchmarks(supabase, scriptureRefs, isSensitive, flow),
     supabase.from("adaptive_profiles").select("*").eq("user_id", userId).maybeSingle(),
+    // [4] Load active live session
+    supabase.from("live_sessions").select("*").eq("user_id", userId).eq("active", true).eq("session_type", flowToSessionType[flow] || "sermon_build").order("updated_at", { ascending: false }).limit(1),
   ];
 
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
@@ -644,19 +646,162 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
   const results = await Promise.all(promises);
   const benchmarks = results[2] || [];
   const adaptiveProfile = results[3]?.data || null;
+  const sessionRow = results[4]?.data?.[0] || null;
+
+  // Build live session state from DB row
+  let liveSession: LiveSessionState | null = null;
+  if (sessionRow) {
+    liveSession = {
+      session_id: sessionRow.id,
+      session_type: sessionRow.session_type,
+      active_burden: sessionRow.active_burden,
+      active_scripture_refs: sessionRow.active_scripture_refs || [],
+      current_goal: sessionRow.current_goal,
+      established_governing_truth: sessionRow.established_governing_truth,
+      established_main_tension: sessionRow.established_main_tension,
+      established_doctrinal_center: sessionRow.established_doctrinal_center,
+      established_formation_goal: sessionRow.established_formation_goal,
+      accepted_patterns: sessionRow.accepted_patterns || [],
+      rejected_patterns: sessionRow.rejected_patterns || [],
+      current_message_direction: sessionRow.current_message_direction || {},
+      current_study_direction: sessionRow.current_study_direction || {},
+      correction_history: sessionRow.correction_history || [],
+      session_confidence: sessionRow.session_confidence || {},
+      drift_flags: sessionRow.drift_flags || [],
+      turn_count: sessionRow.turn_count || 0,
+    };
+  }
 
   return {
     voiceProfile: results[0]?.data || null,
     corrections: results[1]?.data || [],
     benchmarks,
     benchmarkBlock: buildBenchmarkBlock(benchmarks),
-    kbEntries: results[4]?.data || [],
-    preferences: results[5]?.data || [],
-    spiritualProfile: results[6]?.data || null,
-    victoryKB: results[7]?.data || [],
+    kbEntries: results[5]?.data || [],
+    preferences: results[6]?.data || [],
+    spiritualProfile: results[7]?.data || null,
+    victoryKB: results[8]?.data || [],
     adaptiveProfile,
     adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
+    liveSession,
+    sessionBlock: buildSessionBlock(liveSession),
   };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SESSION AWARENESS — Block Builder + Drift Detection + Update
+// ═══════════════════════════════════════════════════════════════
+
+function buildSessionBlock(session: LiveSessionState | null): string {
+  if (!session || session.turn_count === 0) return "";
+  const parts: string[] = ["\n═══ LIVE SESSION AWARENESS ═══"];
+  parts.push(`Session turn: ${session.turn_count + 1} | Type: ${session.session_type}`);
+  if (session.active_burden) parts.push(`ACTIVE BURDEN (preserve this): ${session.active_burden}`);
+  if (session.established_governing_truth) parts.push(`ESTABLISHED GOVERNING TRUTH (already accepted): ${session.established_governing_truth}`);
+  if (session.established_main_tension) parts.push(`ESTABLISHED TENSION: ${session.established_main_tension}`);
+  if (session.established_doctrinal_center) parts.push(`DOCTRINAL CENTER: ${session.established_doctrinal_center}`);
+  if (session.established_formation_goal) parts.push(`FORMATION GOAL: ${session.established_formation_goal}`);
+  if (session.active_scripture_refs?.length) parts.push(`ACTIVE SCRIPTURES: ${session.active_scripture_refs.join(", ")}`);
+  if (session.current_goal) parts.push(`CURRENT GOAL: ${session.current_goal}`);
+  if (session.accepted_patterns?.length) parts.push(`USER ACCEPTED (preserve): ${session.accepted_patterns.slice(-5).map((p: any) => typeof p === "string" ? p : p.pattern || p.description).join("; ")}`);
+  if (session.rejected_patterns?.length) parts.push(`USER REJECTED (avoid): ${session.rejected_patterns.slice(-5).map((p: any) => typeof p === "string" ? p : p.pattern || p.description).join("; ")}`);
+  if (session.correction_history?.length) {
+    const recent = session.correction_history.slice(-3);
+    parts.push(`SESSION CORRECTIONS (highest priority — override older patterns):`);
+    for (const c of recent) parts.push(`  → ${typeof c === "string" ? c : c.correction || c.text || JSON.stringify(c)}`);
+  }
+  parts.push("RULE: Current-session corrections > older profile preferences. Preserve established truths. Do not drift from the active burden.");
+  return parts.join("\n");
+}
+
+function detectSessionDrift(payload: EnginePayload): string[] {
+  const session = payload.live_session_state;
+  if (!session || session.turn_count < 1) return [];
+  const flags: string[] = [];
+  const me = payload.meaning_extraction;
+  if (me && session.established_governing_truth) {
+    const currentTruth = (me.governing_concept || me.governing_truth || "").toLowerCase();
+    const established = session.established_governing_truth.toLowerCase();
+    if (currentTruth && established && !currentTruth.includes(established.slice(0, 20)) && !established.includes(currentTruth.slice(0, 20))) {
+      flags.push(`governing_truth_drift: established="${established.slice(0, 50)}" vs current="${currentTruth.slice(0, 50)}"`);
+    }
+  }
+  if (me && session.active_burden) {
+    const currentBurden = (me.explicit_burden || "").toLowerCase();
+    const activeBurden = session.active_burden.toLowerCase();
+    if (currentBurden && activeBurden && !currentBurden.includes(activeBurden.slice(0, 20)) && !activeBurden.includes(currentBurden.slice(0, 20))) {
+      flags.push(`burden_drift: active="${activeBurden.slice(0, 50)}" vs current="${currentBurden.slice(0, 50)}"`);
+    }
+  }
+  return flags;
+}
+
+async function updateSessionAfterGeneration(supabase: any, payload: EnginePayload, body: Record<string, any>): Promise<void> {
+  if (!supabase) return;
+  try {
+    const userId = (await supabase.auth.getUser()).data?.user?.id;
+    if (!userId) return;
+
+    const me = payload.meaning_extraction;
+    const session = payload.live_session_state;
+    const flowToType: Record<string, string> = {
+      sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
+      smart_insight: "smart_insight_refinement", victory: "victory_guidance", refinement: "doctrinal_refinement",
+      unknown: "sermon_build",
+    };
+
+    const newCorrections: any[] = [];
+    if (body._session_correction) newCorrections.push({ text: body._session_correction, turn: (session?.turn_count || 0) + 1, timestamp: Date.now() });
+    if (body._rejected_pattern) newCorrections.push({ type: "rejection", pattern: body._rejected_pattern, turn: (session?.turn_count || 0) + 1 });
+
+    if (session?.session_id) {
+      const updates: Record<string, any> = { turn_count: (session.turn_count || 0) + 1 };
+      if (me?.explicit_burden && !session.active_burden) updates.active_burden = me.explicit_burden;
+      if (me?.governing_concept && !session.established_governing_truth) updates.established_governing_truth = me.governing_concept;
+      if (me?.main_tension && !session.established_main_tension) updates.established_main_tension = me.main_tension;
+      if (me?.doctrinal_center && !session.established_doctrinal_center) updates.established_doctrinal_center = me.doctrinal_center;
+      if (me?.formation_goal && !session.established_formation_goal) updates.established_formation_goal = me.formation_goal;
+      if (payload.canonical_input?.scripture_refs?.length) {
+        updates.active_scripture_refs = [...new Set([...session.active_scripture_refs, ...payload.canonical_input.scripture_refs])];
+      }
+      if (body.goal || body.action) updates.current_goal = body.goal || body.action;
+      if (payload.session_drift_flags?.length) {
+        updates.drift_flags = [...session.drift_flags, ...payload.session_drift_flags.map((f: string) => ({ flag: f, turn: session.turn_count + 1, timestamp: Date.now() }))];
+      }
+      if (newCorrections.length) updates.correction_history = [...session.correction_history, ...newCorrections];
+      if (body._accepted_pattern) updates.accepted_patterns = [...session.accepted_patterns, { pattern: body._accepted_pattern, turn: session.turn_count + 1 }];
+      if (body._rejected_pattern) updates.rejected_patterns = [...session.rejected_patterns, { pattern: body._rejected_pattern, turn: session.turn_count + 1 }];
+
+      const conf = { ...session.session_confidence };
+      if (updates.active_burden || session.active_burden) conf.burden = Math.min(1, (conf.burden || 0) + 0.15);
+      if (updates.established_governing_truth || session.established_governing_truth) conf.governing_truth = Math.min(1, (conf.governing_truth || 0) + 0.15);
+      if (updates.current_goal) conf.direction = Math.min(1, (conf.direction || 0) + 0.1);
+      updates.session_confidence = conf;
+
+      await supabase.from("live_sessions").update(updates).eq("id", session.session_id);
+      console.log(`[SESSION] Updated session ${session.session_id} — turn ${updates.turn_count}`);
+    } else {
+      const newSession: Record<string, any> = {
+        user_id: userId,
+        session_type: flowToType[payload.flow] || "sermon_build",
+        active_burden: me?.explicit_burden || null,
+        active_scripture_refs: payload.canonical_input?.scripture_refs || [],
+        current_goal: body.goal || body.action || null,
+        established_governing_truth: me?.governing_concept || null,
+        established_main_tension: me?.main_tension || null,
+        established_doctrinal_center: me?.doctrinal_center || null,
+        established_formation_goal: me?.formation_goal || null,
+        correction_history: newCorrections,
+        turn_count: 1,
+        sermon_id: body.sermonId || null,
+        study_entry_id: body.studyId || null,
+      };
+      const { data } = await supabase.from("live_sessions").insert(newSession).select("id").single();
+      console.log(`[SESSION] Created new session ${data?.id}`);
+    }
+  } catch (e: any) {
+    console.error("[SESSION] Update failed:", e.message);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
