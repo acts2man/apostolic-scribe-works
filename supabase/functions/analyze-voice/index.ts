@@ -178,6 +178,7 @@ serve(async (req) => {
         altar_call_profile: vp.altar_call_profile,
         delivery_variation: vp.delivery_variation,
         context_coverage: vp.context_coverage,
+        preaching_mind: vp.preaching_mind || {},
         category_confidence: vp.category_confidence,
         overall_confidence: vp.overall_confidence,
         confidence_stage: vp.confidence_stage,

@@ -224,6 +224,7 @@ function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
   const pb = vp.phrasebook || {};
   const dv = vp.delivery_variation || {};
   const sh = dv.scripture_handling || {};
+  const pm = vp.preaching_mind || {};
 
   const verifiedPhrases = pb.verified_phrases?.slice(0, 5) || [];
   const avoidPhrases = pb.phrases_to_avoid || [];
@@ -246,6 +247,51 @@ function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
       directness: tp.directness, confrontation: tp.confrontation,
     },
   };
+
+  // ═══ BUILD PREACHING MIND ENGINE BLOCK ═══
+  let mindBlock = "";
+  if (pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method) {
+    mindBlock = `
+
+═══ PREACHING MIND ENGINE (HOW THIS PREACHER THINKS) ═══
+This section describes HOW this preacher's mind works — how they enter messages, develop revelation, expand concepts, and apply truth. This is MORE IMPORTANT than surface voice traits. Generate content that THINKS like this preacher, not just sounds like them.
+
+ENTRY PATTERN: ${pm.entry_pattern?.dominant_pattern || "unknown"}
+${pm.entry_pattern?.how_burden_enters ? `  How burden enters: ${pm.entry_pattern.how_burden_enters}` : ""}
+
+REVELATION DEVELOPMENT: ${pm.revelation_development?.dominant_method || "unknown"}
+${pm.revelation_development?.how_truth_unfolds ? `  How truth unfolds: ${pm.revelation_development.how_truth_unfolds}` : ""}
+
+CONCEPT EXPANSION: ${pm.concept_expansion?.dominant_style || "unknown"}
+${pm.concept_expansion?.dwell_time ? `  Dwell time: ${pm.concept_expansion.dwell_time}` : ""}
+${pm.concept_expansion?.expansion_method ? `  Expansion method: ${pm.concept_expansion.expansion_method}` : ""}
+
+INTERPRETIVE HABIT: ${pm.interpretive_habit?.dominant_approach || "unknown"}
+${pm.interpretive_habit?.scripture_reasoning ? `  Scripture reasoning: ${pm.interpretive_habit.scripture_reasoning}` : ""}
+
+BURDEN FRAMING: ${pm.burden_framing?.dominant_frame || "unknown"}
+${pm.burden_framing?.how_burden_crystallizes ? `  How burden crystallizes: ${pm.burden_framing.how_burden_crystallizes}` : ""}
+
+APPLICATION LOGIC: ${pm.application_logic?.dominant_method || "unknown"}
+${pm.application_logic?.how_truth_becomes_personal ? `  How truth becomes personal: ${pm.application_logic.how_truth_becomes_personal}` : ""}
+
+GOVERNING METAPHORS/LAWS: ${pm.governing_metaphors?.dominant_framework || "unknown"}
+${pm.governing_metaphors?.recurring_frameworks?.slice(0, 3).map((f: any) => `  - ${f.framework}: ${f.description}`).join("\n") || ""}
+${pm.governing_metaphors?.how_systems_are_used ? `  How systems are used: ${pm.governing_metaphors.how_systems_are_used}` : ""}
+
+CRITICAL GENERATION INSTRUCTIONS (PREACHING MIND):
+Before writing ANY section, ask internally:
+1. How would THIS preacher naturally frame this burden? (${pm.burden_framing?.dominant_frame || "detect from context"})
+2. What systems or scriptural parallels would THIS preacher build? (${pm.governing_metaphors?.dominant_framework || "detect from context"})
+3. Would THIS preacher start inside the text, inside a concept, inside a story, or inside a tension? (${pm.entry_pattern?.dominant_pattern || "detect from context"})
+4. Would THIS preacher stay in one concept longer before moving? (dwell: ${pm.concept_expansion?.dwell_time || "moderate"})
+5. What laws, structures, or governing principles would THIS preacher emphasize? (${pm.governing_metaphors?.dominant_framework || "detect from context"})
+6. How does THIS preacher reason FROM scripture? (${pm.interpretive_habit?.dominant_approach || "detect from context"})
+
+Generate the message INSIDE this preacher's thinking pattern, then refine language afterward.
+Do NOT convert the preacher's input into a generalized "good sermon" pattern.
+Do NOT rely on generic sermon language ("We tend to...", "It's possible to...", "We imagine...") unless strongly supported by this preacher's actual thinking.`;
+  }
 
   const block = `
 ═══════════════════════════════════════════
@@ -307,7 +353,8 @@ ${ac.deceleration_before_call ? "  Decelerates before call." : ""} ${ac.burden_r
 SIGNATURE LANGUAGE (5% weight — max 1-2 per entire sermon, only at peak moments):
 ${verifiedPhrases.map((p: any) => `- "${p.phrase}" (${p.occurrences}×)`).join("\n") || "None verified yet"}
 
-DO NOT USE: ${avoidPhrases.join(", ") || "generic AI language, seminary-speak, In conclusion, Furthermore, Indeed, Beloved"}`;
+DO NOT USE: ${avoidPhrases.join(", ") || "generic AI language, seminary-speak, In conclusion, Furthermore, Indeed, Beloved"}
+${mindBlock}`;
 
   return { block, traitsUsed };
 }
