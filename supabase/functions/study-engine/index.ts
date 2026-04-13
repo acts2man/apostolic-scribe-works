@@ -1029,18 +1029,30 @@ serve(async (req) => {
       const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
       const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
-      // SERVICE 12: Load benchmarks for gold-standard reference
+      // SERVICE 12 + 13: Load benchmarks and corrections in parallel
       let benchmarkBlock = "";
+      let correctionBlock = "";
       if (supabase) {
-        const { data: benchmarks } = await supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20);
-        benchmarkBlock = buildStudyBenchmarkBlock((benchmarks || []) as BenchmarkEntry[], input);
+        const [benchResult, corrResult] = await Promise.all([
+          supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20),
+          supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count, artifact_type, preferred_pattern, applicable_engines, confidence_level").eq("active", true).order("applied_count", { ascending: false }).limit(30),
+        ]);
+        benchmarkBlock = buildStudyBenchmarkBlock((benchResult.data || []) as BenchmarkEntry[], input);
         if (benchmarkBlock) console.log("SERVICE 12: Benchmark reference loaded for study");
+        
+        // Filter corrections to study-engine-applicable ones
+        const allCorrections = (corrResult.data || []) as CorrectionRecord[];
+        const studyCorrections = allCorrections.filter(c => c.applicable_engines.length === 0 || c.applicable_engines.includes("study_engine"));
+        if (studyCorrections.length > 0) {
+          correctionBlock = buildStudyCorrectionBlock(studyCorrections);
+          console.log(`SERVICE 13: ${studyCorrections.length} corrections loaded for study engine`);
+        }
       }
 
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock);
+      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
 
       // Build unified result with prior analysis accessible
       const results = {
