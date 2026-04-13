@@ -1503,7 +1503,7 @@ async function runSelfChallenge(
 
   const system = `You are the Self-Challenge Layer for Kingdom OS. Your job is to challenge the system's own reasoning BEFORE final output.
 
-You must ask these internal questions about the output:
+You must ask these internal questions about the output AND check against known contrastive patterns:
 1. Is this too shallow? Did it settle for a surface reading?
 2. Is this the REAL governing truth, or just an obvious one?
 3. What does the text actually CENTER, not just mention?
