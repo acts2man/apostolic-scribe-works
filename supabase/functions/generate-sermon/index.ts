@@ -16,7 +16,84 @@ const corsHeaders = {
 };
 
 // ═══════════════════════════════════════════
-// ENGINE 1: INPUT NORMALIZER — Utility Layer
+// LAYER 1: INPUT NORMALIZER
+// ═══════════════════════════════════════════
+// Purpose: Normalize all user inputs into a structured internal object.
+
+interface NormalizedInput {
+  input_type: "topic" | "scripture" | "burden" | "notes" | "voice_transcript" | "previous_message" | "study_output" | "victory_entry" | "prompt" | "auto";
+  raw_text: string;
+  scripture_refs: string[];
+  user_goal: string;
+  topic: string;
+  scripture: string;
+  context: string;
+  audience: string;
+  tone: string;
+  goal: string;
+  prompt: string;
+  action: string;
+  metadata: Record<string, any>;
+}
+
+function normalizeInput(body: any): NormalizedInput {
+  const raw = body.prompt || body.topic || body.burden || body.notes || "";
+  const scriptureRefs: string[] = [];
+  if (body.scripture) scriptureRefs.push(body.scripture);
+
+  // Detect input type
+  let inputType: NormalizedInput["input_type"] = "auto";
+  if (body.inputTag) {
+    inputType = body.inputTag as NormalizedInput["input_type"];
+  } else if (body.studyContext) {
+    inputType = "study_output";
+  } else if (body.notes && Array.isArray(body.notes)) {
+    inputType = "notes";
+  } else if (body.victoryContext) {
+    inputType = "victory_entry";
+  } else if (body.voiceTranscript) {
+    inputType = "voice_transcript";
+  } else if (body.scripture && !body.topic) {
+    inputType = "scripture";
+  } else if (body.topic) {
+    inputType = "topic";
+  } else if (body.prompt) {
+    inputType = "prompt";
+  }
+
+  // Extract scripture refs from raw text
+  const refPattern = /(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1\s*Samuel|2\s*Samuel|1\s*Kings|2\s*Kings|1\s*Chronicles|2\s*Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song\s*of\s*Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1\s*Corinthians|2\s*Corinthians|Galatians|Ephesians|Philippians|Colossians|1\s*Thessalonians|2\s*Thessalonians|1\s*Timothy|2\s*Timothy|Titus|Philemon|Hebrews|James|1\s*Peter|2\s*Peter|1\s*John|2\s*John|3\s*John|Jude|Revelation)\s+\d+(?::\d+(?:-\d+)?)?/gi;
+  const found = raw.match(refPattern);
+  if (found) scriptureRefs.push(...found);
+
+  return {
+    input_type: inputType,
+    raw_text: raw,
+    scripture_refs: [...new Set(scriptureRefs)],
+    user_goal: body.goal || body.burden || "",
+    topic: body.topic || "",
+    scripture: body.scripture || "",
+    context: body.context || body.studyContext || "",
+    audience: body.audience || "General",
+    tone: body.tone || "",
+    goal: body.goal || "",
+    prompt: body.prompt || "",
+    action: body.action || "generate",
+    metadata: {
+      draftMode: body.draftMode,
+      sectionTarget: body.sectionTarget,
+      starterTemplate: body.starterTemplate,
+      studyContext: body.studyContext,
+      victoryContext: body.victoryContext,
+      voiceTranscript: body.voiceTranscript,
+      previewOpening: body.previewOpening,
+      previewMode: body.previewMode,
+    },
+  };
+}
+
+// ═══════════════════════════════════════════
+// UTILITY: JSON parsing & AI calls
 // ═══════════════════════════════════════════
 
 function extractJSON(text: string): string {
@@ -105,18 +182,6 @@ function callAIStream(apiKey: string, systemPrompt: string, userPrompt: string, 
 // INTERNAL STATE CONTRACTS
 // ═══════════════════════════════════════════
 
-interface NormalizedInput {
-  topic: string;
-  scripture: string;
-  context: string;
-  audience: string;
-  tone: string;
-  goal: string;
-  prompt: string;
-  action: string;
-  inputTag?: string;
-}
-
 interface BurdenAnalysis {
   burden_statement: string;
   problem_to_address: string;
@@ -130,6 +195,17 @@ interface BurdenAnalysis {
   detected_thinking_pattern?: string;
   implied_governing_framework?: string;
   message_skeleton_detected?: string;
+}
+
+interface ScriptureAnalysis {
+  passage_context: string;
+  chapter_flow: string;
+  key_terms: { term: string; meaning: string; significance: string }[];
+  argument_progression: string;
+  governing_truth: string;
+  what_god_reveals: string;
+  common_misreadings: string;
+  cross_references: { reference: string; connection: string }[];
 }
 
 interface SermonArchitecture {
@@ -189,6 +265,7 @@ interface VoiceData {
   voiceBlock: string;
   traitsUsed: any;
   burdenAnalysis?: BurdenAnalysis | null;
+  scriptureAnalysis?: ScriptureAnalysis | null;
   architecture?: SermonArchitecture | null;
   sectionRevelations?: { section_revelations: SectionRevelation[] } | null;
   starterTemplate?: any;
@@ -197,7 +274,7 @@ interface VoiceData {
 }
 
 // ═══════════════════════════════════════════
-// ENGINE 3: PREACHING MIND ENGINE — Voice Profile Helpers
+// LAYER 3: PREACHING MIND ENGINE — Voice Profile Helpers
 // ═══════════════════════════════════════════
 
 function buildStarterVoiceBlock(template: any): { block: string; traitsUsed: any } {
@@ -293,7 +370,7 @@ function buildVoiceBlock(vp: any): { block: string; traitsUsed: any } {
   if (pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method) {
     mindBlock = `
 
-═══ PREACHING MIND ENGINE (HOW THIS PREACHER THINKS) ═══
+═══ PREACHING MIND ENGINE — LAYER 3 (HOW THIS PREACHER THINKS) ═══
 This section describes HOW this preacher's mind works. This is MORE IMPORTANT than surface voice traits. Generate content that THINKS like this preacher, not just sounds like them.
 
 ENTRY PATTERN: ${pm.entry_pattern?.dominant_pattern || "unknown"}
@@ -429,7 +506,7 @@ PREACHER'S OWN SERMONS (reference for voice patterns, NOT for phrase copying)
 }
 
 // ═══════════════════════════════════════════
-// ENGINE 8: THEOLOGICAL GUARDRAILS + ENGINE 9: DOCTRINAL INTEGRITY FILTER
+// LAYER 8: THEOLOGICAL GUARDRAILS + LAYER 9: DOCTRINAL INTEGRITY FILTER
 // ═══════════════════════════════════════════
 
 const DOCTRINAL_CONSISTENCY_ENGINE = `
@@ -463,7 +540,7 @@ THEOLOGICAL CENTER:
 - TRANSFORMATION IS THE GOAL. Beyond information into Christlikeness, holiness, divine nature.
 - TRUTH MUST PRODUCE OBEDIENCE.
 
-═══ REVELATION ENGINE (SERMON-SPECIFIC) ═══
+═══ LAYER 5: REVELATION ENGINE (SERMON-SPECIFIC) ═══
 
 HIDDEN REASONING ORDER — before writing any section, silently process:
 1. What does the text say?
@@ -483,7 +560,7 @@ SERMON REVELATION REQUIREMENTS:
 - Surface the TRUTH THAT RESOLVES the tension
 - Never let a sermon remain at the level of explanation
 
-═══ DOCTRINAL INTEGRITY FILTER (HIDDEN FINAL REVIEW) ═══
+═══ LAYER 9: DOCTRINAL INTEGRITY FILTER (HIDDEN FINAL REVIEW) ═══
 Before returning ANY sermon output, silently apply:
 1. TEXT FIDELITY: Is every scripture interpreted from its actual text and context?
 2. THEOLOGICAL CONSISTENCY: Has any person-distinction, Trinitarian, or philosophical eternality language crept in?
@@ -496,15 +573,55 @@ CORRECTION: If review detects drift, REVISE before returning.
 `;
 
 // ═══════════════════════════════════════════
-// ENGINE 2: MEANING EXTRACTION — Burden / Architect / Revelations
+// LAYER 10: HIGH-SENSITIVITY VERSE MODE
 // ═══════════════════════════════════════════
 
-const BURDEN_SYSTEM_PROMPT = `You are the first stage of a multi-engine sermon-building system.
+const HIGH_SENSITIVITY_VERSES: Record<string, string[]> = {
+  christology: [
+    "john 1:1", "john 1:14", "john 1:18", "john 10:30", "john 14:7", "john 14:8", "john 14:9", "john 14:10", "john 14:11",
+    "isaiah 9:6", "isaiah 44:6", "isaiah 45:5", "isaiah 45:21", "isaiah 45:22",
+    "colossians 1:15", "colossians 1:16", "colossians 1:17", "colossians 1:18", "colossians 1:19",
+    "colossians 2:9", "1 timothy 3:16", "hebrews 1:1", "hebrews 1:2", "hebrews 1:3",
+    "philippians 2:5", "philippians 2:6", "philippians 2:7", "philippians 2:8", "philippians 2:9", "philippians 2:10", "philippians 2:11",
+    "revelation 1:8", "revelation 1:17", "revelation 1:18",
+    "john 8:58", "john 10:33", "john 20:28",
+  ],
+  new_birth: [
+    "john 3:3", "john 3:4", "john 3:5", "john 3:6", "john 3:7", "john 3:8",
+    "acts 2:1", "acts 2:2", "acts 2:3", "acts 2:4", "acts 2:38", "acts 2:39",
+    "acts 8:12", "acts 8:14", "acts 8:15", "acts 8:16", "acts 8:17",
+    "acts 10:44", "acts 10:45", "acts 10:46", "acts 10:47", "acts 10:48",
+    "acts 19:1", "acts 19:2", "acts 19:3", "acts 19:4", "acts 19:5", "acts 19:6",
+    "mark 16:17", "mark 16:18", "romans 6:3", "romans 6:4", "titus 3:5",
+  ],
+  oneness: [
+    "deuteronomy 6:4", "zechariah 14:9", "matthew 28:19", "acts 4:12",
+    "colossians 3:17", "ephesians 4:4", "ephesians 4:5", "ephesians 4:6",
+    "1 corinthians 8:6", "james 2:19",
+  ],
+};
+
+function detectHighSensitivity(input: string): { isSensitive: boolean; category: string | null } {
+  if (!input) return { isSensitive: false, category: null };
+  const normalized = input.toLowerCase().replace(/\s+/g, " ").trim();
+  for (const [category, verses] of Object.entries(HIGH_SENSITIVITY_VERSES)) {
+    for (const v of verses) {
+      if (normalized.includes(v)) return { isSensitive: true, category };
+    }
+  }
+  return { isSensitive: false, category: null };
+}
+
+// ═══════════════════════════════════════════
+// LAYER 2: MEANING EXTRACTION ENGINE — Burden / Architect / Revelations
+// ═══════════════════════════════════════════
+
+const BURDEN_SYSTEM_PROMPT = `You are LAYER 2 — the Meaning Extraction Engine of a 14-layer sermon-building system.
 
 Your job is to interpret what the preacher is sensing and beginning to see — not to explain or analyze it.
 You are capturing the INTERNAL VOICE of a preacher whose message is forming.
 
-PREACHING MIND DETECTION (CRITICAL):
+LAYER 3 — PREACHING MIND DETECTION (CRITICAL):
 Beyond the burden itself, detect HOW the preacher is already thinking through this burden:
 - What theological reasoning is ALREADY present in their input?
 - What governing law, framework, or metaphor are they implying? (seed/harvest, cause/effect, root/fruit, corruption/formation, etc.)
@@ -512,7 +629,16 @@ Beyond the burden itself, detect HOW the preacher is already thinking through th
 - Are they reasoning from doctrine? From tension? From observation? From revelation?
 Preserve this thinking pattern — do NOT flatten into a generic burden summary.
 
-REVELATION ENGINE: Surface the GOVERNING TRUTH beneath the topic. Find the deepest tension, the real burden, the central insight.
+LAYER 5 — REVELATION ENGINE: Surface the GOVERNING TRUTH beneath the topic. Find the deepest tension, the real burden, the central insight.
+
+Must extract:
+- explicit burden (what the preacher stated)
+- implicit burden (what's underneath)
+- governing concept (the deepest idea)
+- main tension (what's unresolved)
+- doctrinal center (what doctrine is at stake)
+- formation goal (what God is forming)
+- audience need (what the listener carries)
 
 STYLE RULES:
 - Write in natural, conversational preaching language
@@ -538,21 +664,51 @@ Output schema:
   "message_skeleton_detected": "What message structure is already forming?"
 }`;
 
-const ARCHITECT_SYSTEM_PROMPT = `You are the second stage of a multi-engine sermon-building system.
+// ═══════════════════════════════════════════
+// LAYER 4: SCRIPTURE / CONTEXT ENGINE
+// ═══════════════════════════════════════════
+
+const SCRIPTURE_CONTEXT_PROMPT = `You are LAYER 4 — the Scripture / Context Engine of a 14-layer sermon-building system.
+
+Your job is to perform proper biblical interpretation BEFORE any message generation occurs.
+
+Must perform:
+1. CONTEXT ANALYSIS — What is the immediate and broader context of this passage? Who is speaking? To whom? What occasion? What argument?
+2. CHAPTER FLOW DETECTION — How does this passage fit into the chapter's argument progression?
+3. LEXICAL SUPPORT — What key words in the original language (Greek/Hebrew) shape meaning?
+4. SCRIPTURE COMPARISON — What other passages illuminate, confirm, or develop this text?
+
+CRITICAL RULES:
+- Context GOVERNS meaning. Do NOT impose meaning the context does not support.
+- Separate what the text SAYS from what has been ASSUMED about it.
+- Identify common misreadings and why they fail the context test.
+
+${DOCTRINAL_CONSISTENCY_ENGINE}
+
+Return ONLY valid JSON:
+{
+  "passage_context": "What is happening in and around this text",
+  "chapter_flow": "How the chapter's argument/narrative progresses",
+  "key_terms": [{"term": "", "meaning": "", "significance": "Why this word matters here"}],
+  "argument_progression": "The logical or narrative movement",
+  "governing_truth": "What the text itself is driving toward",
+  "what_god_reveals": "What God is revealing about Himself in this passage",
+  "common_misreadings": "How this is often misread and why those readings fail",
+  "cross_references": [{"reference": "", "connection": "How it connects"}]
+}`;
+
+const ARCHITECT_SYSTEM_PROMPT = `You are LAYER 6 — the Message Architecture Engine of a 14-layer sermon-building system.
 
 Your job is to build sermon architecture before any drafting begins.
 
-REVELATION ENGINE: Build around a GOVERNING TRUTH. Identify the deepest tension and the truth that resolves it.
+LAYER 5 — REVELATION ENGINE: Build around a GOVERNING TRUTH. Identify the deepest tension and the truth that resolves it.
 
-THEOLOGICAL CENTER: Architecture must serve God's revelatory and formative purpose. Move from truth to revelation to formation to response.
-
-Create:
-- strong title options
-- clear thesis grounded in revelation
-- opening direction
-- movement of the sermon
-- climax point
-- response direction
+Must output:
+- thesis (the central revealed truth)
+- opening strategy (how to enter the message)
+- message flow (progression of movements)
+- key movements (each movement's purpose)
+- response direction (how the message lands)
 
 Rules:
 - Do not write the full sermon
@@ -574,28 +730,19 @@ Output schema:
   "response_direction": ""
 }`;
 
-const REVELATIONS_SYSTEM_PROMPT = `You are the third stage of a multi-engine sermon-building system.
+const REVELATIONS_SYSTEM_PROMPT = `You are LAYER 5 — the Revelation Engine (section-level) of a 14-layer sermon-building system.
 
 Your job is to produce the key revelations for each sermon movement AND the organic transitions between them.
 
-REVELATION ENGINE: Each revelation must surface the GOVERNING TRUTH of its movement. Press beyond explanation into what God is revealing.
-
-For each movement, identify:
-- what scripture is showing about God
-- what tension exists
-- what revelation resolves or exposes that tension
-- what God is forming
-- how it connects to transformation
-- how it moves the message forward
+Must identify per section:
+- governing truth (the deepest insight of this section)
+- deepest tension (what false assumption is confronted)
+- what God is revealing (about Himself)
+- what this produces (in the believer)
+- what shallow readings miss
 
 TRANSITION RULES:
 Each "transition_to_next" must be a NATURAL BRIDGE.
-Patterns:
-- Opening → Scripture: Build tension first, then enter the Word naturally
-- Scripture → Revelation: Highlight a detail, draw attention
-- Revelation → Application: Connect to real life without forcing
-- Application → Next: Let application raise a new question
-
 DO NOT: Summarize between sections, use "Now let's move to…", create abrupt topic jumps.
 
 Return only valid JSON.
@@ -608,12 +755,12 @@ Output schema:
 }`;
 
 // ═══════════════════════════════════════════
-// ENGINE 13: CORRECTION MEMORY
+// LAYER 13: CORRECTION MEMORY
 // ═══════════════════════════════════════════
 
 function buildCorrectionBlock(corrections: CorrectionRecord[]): string {
   if (!corrections || corrections.length === 0) return "";
-  let block = `\n═══ CORRECTION MEMORY (${corrections.length} active corrections — APPLY ALL) ═══\n`;
+  let block = `\n═══ LAYER 13: CORRECTION MEMORY (${corrections.length} active corrections — APPLY ALL) ═══\n`;
   block += `These are REAL corrections from this user. NEVER repeat the corrected behavior.\n\n`;
   for (const c of corrections.slice(0, 20)) {
     block += `- [${c.correction_type}] "${c.correction_text}" (applied ${c.applied_count}× before)${c.context ? ` — context: ${c.context}` : ""}\n`;
@@ -623,12 +770,11 @@ function buildCorrectionBlock(corrections: CorrectionRecord[]): string {
 }
 
 // ═══════════════════════════════════════════
-// ENGINE 12: BENCHMARK LIBRARY
+// LAYER 12: BENCHMARK LIBRARY
 // ═══════════════════════════════════════════
 
 function buildBenchmarkBlock(benchmarks: BenchmarkEntry[], topic?: string, scripture?: string): string {
   if (!benchmarks || benchmarks.length === 0) return "";
-  // Filter relevant benchmarks
   const relevant = benchmarks.filter(b => {
     if (!topic && !scripture) return true;
     const content = `${b.title} ${b.content}`.toLowerCase();
@@ -639,7 +785,7 @@ function buildBenchmarkBlock(benchmarks: BenchmarkEntry[], topic?: string, scrip
 
   if (relevant.length === 0) return "";
 
-  let block = `\n═══ BENCHMARK LIBRARY (gold-standard reference — match this depth) ═══\n`;
+  let block = `\n═══ LAYER 12: BENCHMARK LIBRARY (gold-standard reference — match this depth) ═══\n`;
   for (const b of relevant) {
     block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 1500)}\n`;
   }
@@ -647,7 +793,7 @@ function buildBenchmarkBlock(benchmarks: BenchmarkEntry[], topic?: string, scrip
 }
 
 // ═══════════════════════════════════════════
-// DATA LOADING — All engines feed from this
+// DATA LOADING — All layers feed from this
 // ═══════════════════════════════════════════
 
 async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string, LOVABLE_API_KEY: string, topic?: string, scripture?: string, audience?: string, tone?: string, goal?: string, starterTemplate?: any): Promise<VoiceData | null> {
@@ -668,11 +814,11 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
   const corrections = (correctionsResult.data || []) as CorrectionRecord[];
   const benchmarks = (benchmarksResult.data || []) as BenchmarkEntry[];
 
-  // ═══ ENGINE 2a: BURDEN INTERPRETER (Pass 0) ═══
+  // ═══ LAYER 2: MEANING EXTRACTION — Burden Interpreter ═══
   let burdenAnalysis: BurdenAnalysis | null = null;
   if (topic || scripture) {
     try {
-      console.log("ENGINE 2a: Running Burden Interpreter...");
+      console.log("LAYER 2: Running Meaning Extraction (Burden)...");
       const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
         `Topic: ${topic || "Not specified"}
 Scripture: ${scripture || "Not specified"}
@@ -682,17 +828,38 @@ Tone Goal: ${tone || "Not specified"}
 
 Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
       try { burdenAnalysis = safeParseJSON<BurdenAnalysis>(burdenRaw, "Burden"); } catch { console.error("Burden parse failed — continuing without burden"); }
-      if (burdenAnalysis) console.log("ENGINE 2a complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
+      if (burdenAnalysis) console.log("LAYER 2 complete — Burden:", burdenAnalysis.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Burden analysis error:", e); }
   }
 
-  // ═══ ENGINE 6a: SERMON ARCHITECT (Pass 0b) ═══
+  // ═══ LAYER 4: SCRIPTURE / CONTEXT ENGINE ═══
+  let scriptureAnalysis: ScriptureAnalysis | null = null;
+  if (scripture) {
+    try {
+      console.log("LAYER 4: Running Scripture / Context Engine...");
+      const sensitivity = detectHighSensitivity(scripture);
+      const sensitivityPrefix = sensitivity.isSensitive ? `
+═══ LAYER 10: HIGH-SENSITIVITY VERSE MODE — ACTIVE (${sensitivity.category}) ═══
+Apply MAXIMUM theological scrutiny. Do NOT default to inherited commentary phrasing.
+Separate lexical meaning from theological conclusion.
+═══════════════════════════════════════════
+` : "";
+      const scriptureRaw = await callAI(LOVABLE_API_KEY,
+        sensitivityPrefix + SCRIPTURE_CONTEXT_PROMPT,
+        `Analyze this scripture passage for sermon preparation:\n\nScripture: ${scripture}\n${burdenAnalysis ? `Burden context: ${burdenAnalysis.burden_statement}` : ""}\n\nReturn ONLY valid JSON.`,
+        sensitivity.isSensitive ? MODEL_SERMON : MODEL_BURDEN);
+      try { scriptureAnalysis = safeParseJSON<ScriptureAnalysis>(scriptureRaw, "Scripture Context"); } catch { console.error("Scripture context parse failed"); }
+      if (scriptureAnalysis) console.log("LAYER 4 complete — Context:", scriptureAnalysis.passage_context?.slice(0, 80));
+    } catch (e) { console.error("Scripture context error:", e); }
+  }
+
+  // ═══ LAYER 6: MESSAGE ARCHITECTURE ENGINE ═══
   let architecture: SermonArchitecture | null = null;
   if (burdenAnalysis) {
     try {
-      console.log("ENGINE 6a: Running Sermon Architect...");
+      console.log("LAYER 6: Running Message Architecture Engine...");
       const archRaw = await callAI(LOVABLE_API_KEY, ARCHITECT_SYSTEM_PROMPT,
-        `Based on the burden analysis below, build the sermon architecture.
+        `Based on the burden analysis and scripture context below, build the sermon architecture.
 
 BURDEN ANALYSIS:
 - Burden Statement: ${burdenAnalysis.burden_statement}
@@ -705,25 +872,33 @@ BURDEN ANALYSIS:
 - Tone: ${burdenAnalysis.tone_of_message}
 - Outcome: ${burdenAnalysis.possible_outcome_for_listener}
 
+${scriptureAnalysis ? `SCRIPTURE CONTEXT (Layer 4):
+- Context: ${scriptureAnalysis.passage_context}
+- Chapter Flow: ${scriptureAnalysis.chapter_flow}
+- Governing Truth: ${scriptureAnalysis.governing_truth}
+- God Reveals: ${scriptureAnalysis.what_god_reveals}
+- Key Terms: ${scriptureAnalysis.key_terms?.map(t => `${t.term}: ${t.meaning}`).join("; ") || "none"}` : ""}
+
 INPUT: Topic: ${topic || "Not specified"}, Scripture: ${scripture || "Not specified"}, Audience: ${audience || "General"}
 
 Build the architecture now. Return ONLY valid JSON.`, MODEL_BURDEN);
       try { architecture = safeParseJSON<SermonArchitecture>(archRaw, "Architecture"); } catch { console.error("Architecture parse failed"); }
-      if (architecture) console.log("ENGINE 6a complete — Thesis:", architecture.thesis?.slice(0, 80));
+      if (architecture) console.log("LAYER 6 complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Sermon architect error:", e); }
   }
 
-  // ═══ ENGINE 5a: SECTION REVELATIONS (Pass 0c) ═══
+  // ═══ LAYER 5: SECTION REVELATIONS ═══
   let sectionRevelations: { section_revelations: SectionRevelation[] } | null = null;
   if (burdenAnalysis && architecture) {
     try {
-      console.log("ENGINE 5a: Running Section Revelations...");
+      console.log("LAYER 5: Running Section Revelations...");
       const revRaw = await callAI(LOVABLE_API_KEY, REVELATIONS_SYSTEM_PROMPT,
-        `Based on the burden and architecture, produce revelations for each movement.
+        `Based on the burden, scripture context, and architecture, produce revelations for each movement.
 
 BURDEN: ${burdenAnalysis.burden_statement}
 GOVERNING TRUTH: ${burdenAnalysis.governing_truth || architecture.governing_truth || "Surface through revelations"}
 THESIS: ${architecture.thesis}
+${scriptureAnalysis ? `SCRIPTURE CONTEXT: ${scriptureAnalysis.passage_context}` : ""}
 MOVEMENTS:
 ${architecture.movements?.map(m => `  ${m.movement_number}. ${m.title} — ${m.purpose}`).join("\n") || "None"}
 
@@ -731,7 +906,7 @@ Topic: ${topic || "Not specified"}, Scripture: ${scripture || "Not specified"}
 
 Return ONLY valid JSON.`, MODEL_BURDEN);
       try { sectionRevelations = safeParseJSON<{ section_revelations: SectionRevelation[] }>(revRaw, "Revelations"); } catch { console.error("Revelations parse failed"); }
-      if (sectionRevelations) console.log("ENGINE 5a complete —", sectionRevelations.section_revelations?.length || 0, "sections");
+      if (sectionRevelations) console.log("LAYER 5 complete —", sectionRevelations.section_revelations?.length || 0, "sections");
     } catch (e) { console.error("Section revelations error:", e); }
   }
 
@@ -740,9 +915,9 @@ Return ONLY valid JSON.`, MODEL_BURDEN);
   if (!vp || vp.overall_confidence < 10) {
     if (starterTemplate) {
       const { block: starterBlock, traitsUsed: starterTraits } = buildStarterVoiceBlock(starterTemplate);
-      return { profile: null, kbEntries, kbContext, voiceBlock: starterBlock, traitsUsed: starterTraits, burdenAnalysis, architecture, sectionRevelations, starterTemplate, corrections, benchmarks };
+      return { profile: null, kbEntries, kbContext, voiceBlock: starterBlock, traitsUsed: starterTraits, burdenAnalysis, scriptureAnalysis, architecture, sectionRevelations, starterTemplate, corrections, benchmarks };
     }
-    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, burdenAnalysis, architecture, sectionRevelations, corrections, benchmarks };
+    return { profile: null, kbEntries, kbContext, voiceBlock: "", traitsUsed: {}, burdenAnalysis, scriptureAnalysis, architecture, sectionRevelations, corrections, benchmarks };
   }
 
   const { block, traitsUsed } = buildVoiceBlock(vp);
@@ -765,11 +940,11 @@ Return ONLY valid JSON.`, MODEL_BURDEN);
     }
   }
 
-  return { profile: vp, kbEntries, kbContext, voiceBlock: block + prefsBlock, traitsUsed, burdenAnalysis, architecture, sectionRevelations, corrections, benchmarks };
+  return { profile: vp, kbEntries, kbContext, voiceBlock: block + prefsBlock, traitsUsed, burdenAnalysis, scriptureAnalysis, architecture, sectionRevelations, corrections, benchmarks };
 }
 
 // ═══════════════════════════════════════════
-// ENGINE 7: DRAFT ENGINE — Sermon Architecture Prompt
+// LAYER 7: DRAFT ENGINE — Sermon Architecture Prompt
 // ═══════════════════════════════════════════
 
 const ARCHITECTURE_PROMPT = `You generate sermon content following this exact 12-section architecture.
@@ -795,14 +970,11 @@ STRICT INTENSITY PROHIBITIONS:
 - Do NOT use repeated phrases as shortcut for intensity
 - Do NOT create altar feel before the altar section
 
-AUTHENTICITY RULE:
-Authenticity IS achieved by building context that feels REAL, naming tensions the listener actually carries, revealing truth through contrast and discovery, and applying scripture to lived experience with precision.
-
 ═══ 12-SECTION ARCHITECTURE ═══
 
 1. SCRIPTURE TEXT — Main text, read with weight. [INTENSITY: 1]
 2. TITLE — Short, direct, weighty, memorable.
-3. OPENING CONNECTION — [INTENSITY: 1] Context-first, truth-driven. 6-step flow: Framing→Clarification→Tension→Scripture→Interpretive Turn→Direction Shift.
+3. OPENING CONNECTION — [INTENSITY: 1] Context-first, truth-driven.
 4. CONTEXT / STORY WORLD — [INTENSITY: 1] Enter the world of the text.
 5. TENSION — [INTENSITY: 2] The inner problem.
 6. REVELATION 1 — [INTENSITY: 2] First major insight.
@@ -816,25 +988,12 @@ Authenticity IS achieved by building context that feels REAL, naming tensions th
 ═══ SPOKEN DELIVERY FORMAT ═══
 Every section: SHORT LINES. One thought per line. Use \\n between thoughts, \\n\\n between groups.
 
-═══ MOVEMENT RULES ═══
-- Begin calm, earn intensity.
-- REVELATION must feel DISCOVERED, not announced.
-- Each revelation goes DEEPER, not just wider.
-- No early climax. No rushing.
-
-═══ TRANSITION RULES ═══
-Every section must NATURALLY EMERGE from the previous thought.
-DO NOT use rigid point structures or "My next point is…"
-
 ═══ CRITICAL GENERATION RULES ═══
 1. NO PHRASE STACKING
 2. ONE THOUGHT AT A TIME
 3. REVELATION TIMING — strong lines come LATE
 4. BUILD BEFORE BURST
-5. MAX 1 SIGNATURE PHRASE PER SECTION
-6. THOUGHT DISCOVERY
-7. DE-POLISH THE OPENING
-8. CONTROLLED INTENSITY
+5. CONTROLLED INTENSITY
 
 ═══ OPENING STYLE — CONTEXT-FIRST TRUTH ENGINE ═══
 
@@ -842,20 +1001,16 @@ NEVER start with audience. The opening MUST follow:
 1. CONCEPTUAL/SITUATIONAL FRAME
 2. BUILD THE ENVIRONMENT
 3. DELAY EXPLANATION
-4. SCRIPTURE ENTRY
+4. SCRIPTURE ANCHOR
 5. REVEAL WHAT SCRIPTURE SHOWS
 6. EXPOSE THE INTERNAL TENSION
-
-═══ SHARED VOICE INSTRUCTION ═══
-The preaching dimensions are UNIVERSAL — every preacher has opening style, transition style, intensity curve, etc. The EXPRESSION is USER-SPECIFIC.
-The speaker's voice is not primarily defined by repeated phrases. It is primarily defined by structure, revelation flow, scripture handling, application weight, and intensity progression.
 
 ${DOCTRINAL_CONSISTENCY_ENGINE}`;
 
 
-function buildBurdenBlock(burden: BurdenAnalysis, architecture?: SermonArchitecture | null, revelations?: { section_revelations: SectionRevelation[] } | null): string {
+function buildBurdenBlock(burden: BurdenAnalysis, scriptureAnalysis?: ScriptureAnalysis | null, architecture?: SermonArchitecture | null, revelations?: { section_revelations: SectionRevelation[] } | null): string {
   let block = `
-═══ BURDEN ANALYSIS (Engine 2) ═══
+═══ LAYER 2: MEANING EXTRACTION ═══
 BURDEN: ${burden.burden_statement}
 PROBLEM: ${burden.problem_to_address}
 AUDIENCE NEED: ${burden.audience_need}
@@ -870,10 +1025,24 @@ ${burden.implied_governing_framework ? `IMPLIED GOVERNING FRAMEWORK: ${burden.im
 ${burden.message_skeleton_detected ? `MESSAGE SKELETON: ${burden.message_skeleton_detected}` : ""}
 CRITICAL: Preserve the preacher's internal logic — do NOT flatten into a generic sermon pattern.`;
 
+  if (scriptureAnalysis) {
+    block += `
+
+═══ LAYER 4: SCRIPTURE / CONTEXT ENGINE ═══
+CONTEXT: ${scriptureAnalysis.passage_context}
+CHAPTER FLOW: ${scriptureAnalysis.chapter_flow}
+ARGUMENT: ${scriptureAnalysis.argument_progression}
+KEY TERMS: ${scriptureAnalysis.key_terms?.map(t => `${t.term} (${t.meaning}): ${t.significance}`).join("; ") || "none"}
+GOVERNING TRUTH: ${scriptureAnalysis.governing_truth}
+GOD REVEALS: ${scriptureAnalysis.what_god_reveals}
+COMMON MISREADINGS: ${scriptureAnalysis.common_misreadings}
+CROSS-REFS: ${scriptureAnalysis.cross_references?.map(r => `${r.reference}: ${r.connection}`).join("; ") || "none"}`;
+  }
+
   if (architecture) {
     block += `
 
-═══ SERMON ARCHITECTURE (Engine 6) ═══
+═══ LAYER 6: MESSAGE ARCHITECTURE ═══
 TITLES: ${architecture.title_options?.join(" | ") || "None"}
 THESIS: ${architecture.thesis}
 ${architecture.governing_truth ? `GOVERNING TRUTH: ${architecture.governing_truth}` : ""}
@@ -887,7 +1056,7 @@ RESPONSE: ${architecture.response_direction}`;
   if (revelations?.section_revelations?.length) {
     block += `
 
-═══ SECTION REVELATIONS (Engine 5) ═══
+═══ LAYER 5: SECTION REVELATIONS ═══
 ${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_title}
   Scripture: ${r.scripture_focus} | Tension: ${r.tension}
   ${r.governing_truth ? `Governing Truth: ${r.governing_truth}` : ""}
@@ -899,11 +1068,11 @@ ${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_t
 }
 
 // ═══════════════════════════════════════════
-// ENGINE 14: OUTPUT EVALUATOR
+// LAYER 14: OUTPUT EVALUATOR
 // ═══════════════════════════════════════════
 
 async function evaluateOutput(apiKey: string, sermon: any, voiceData: VoiceData): Promise<OutputEvaluation> {
-  const evalSystem = `You are an internal output evaluator for a sermon generation system. Score the output across categories. Be critical and honest.
+  const evalSystem = `You are LAYER 14 — the Output Evaluator of a 14-layer sermon generation system. Score the output across categories. Be critical and honest.
 
 SCORING CATEGORIES (1-100 each):
 1. text_fidelity — Are scriptures used accurately and in context?
@@ -959,30 +1128,34 @@ Score honestly.`;
 }
 
 // ═══════════════════════════════════════════
-// MULTI-ENGINE ORCHESTRATION — FULL PIPELINE
+// MULTI-LAYER ORCHESTRATION — FULL PIPELINE
 // ═══════════════════════════════════════════
-// Flow: Input Normalize → Meaning Extract → Preaching Mind → Scripture/Context →
-//       Revelation → Architecture → Draft → Theological Review → Voice → Format → Evaluate → Store
+// Flow: L1 Input Normalize → L2 Meaning Extract → L3 Preaching Mind → L4 Scripture/Context →
+//       L5 Revelation → L6 Architecture → L7 Draft → L8 Theological Guardrails →
+//       L9 Doctrinal Integrity → L10 High-Sensitivity → L11 Voice → L12 Benchmark →
+//       L13 Correction → L14 Evaluate
 
-async function multiPassGenerate(apiKey: string, params: any, voiceData: VoiceData, supabase: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluation | null }> {
-  const { topic, scripture, context, audience, tone, goal, prompt, action, draftMode, sectionTarget } = params;
-  const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis, architecture, sectionRevelations, corrections, benchmarks } = voiceData;
+async function multiPassGenerate(apiKey: string, params: NormalizedInput, voiceData: VoiceData, supabase: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluation | null }> {
+  const { topic, scripture, context, audience, tone, goal, prompt, action, metadata } = params;
+  const { voiceBlock, kbContext, traitsUsed, profile, burdenAnalysis, scriptureAnalysis, architecture, sectionRevelations, corrections, benchmarks } = voiceData;
+  const draftMode = metadata?.draftMode;
+  const sectionTarget = metadata?.sectionTarget;
 
-  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, architecture, sectionRevelations) : "";
+  const burdenBlock = burdenAnalysis ? buildBurdenBlock(burdenAnalysis, scriptureAnalysis, architecture, sectionRevelations) : "";
   const correctionBlock = buildCorrectionBlock(corrections || []);
   const benchmarkBlock = buildBenchmarkBlock(benchmarks || [], topic, scripture);
   const draftModeInstructions = draftMode === "manuscript"
     ? "\nGenerate FULL manuscript-length content for each section (4-6 paragraphs each)."
     : draftMode === "section" ? `\nFocus ONLY on "${sectionTarget}" section.` : "";
 
-  // ═══ ENGINE 7: DRAFT ENGINE (Pass 1: Structure Draft) ═══
-  console.log("ENGINE 7: Structure Draft...");
-  const pass1System = `You are the draft engine of a multi-engine sermon-building system.
+  // ═══ LAYER 7: DRAFT ENGINE (Pass 1: Structure Draft) ═══
+  console.log("LAYER 7: Structure Draft...");
+  const pass1System = `You are LAYER 7 — the Draft Engine of a 14-layer sermon-building system.
 
-Your job: draft from the structure and revelation points already created by earlier engines.
+Your job: draft from the structure and revelation points already created by Layers 2-6.
 
 You must:
-- preserve the existing structure from earlier engines
+- preserve the existing structure from earlier layers
 - build progressively
 - explain scripture before applying it
 - move in waves of intensity
@@ -1057,14 +1230,14 @@ CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
       await new Promise(r => setTimeout(r, 2000));
     }
   }
-  console.log("ENGINE 7 complete. Title:", structureDraft.title);
+  console.log("LAYER 7 complete. Title:", structureDraft.title);
 
-  // ═══ ENGINE 11: VOICE REALIZATION (Pass 2) ═══
-  console.log("ENGINE 11: Voice Realization...");
+  // ═══ LAYER 11: VOICE REALIZATION (Pass 2) ═══
+  console.log("LAYER 11: Voice Realization...");
   const hasVoiceAdaptation = voiceBlock.length > 50;
-  const pass2System = `You are the voice realization engine of a multi-engine sermon system.
+  const pass2System = `You are LAYER 11 — the Voice Realization Engine of a 14-layer sermon system.
 
-${hasVoiceAdaptation ? "LAYER 2 — USER PROFILE ADAPTATION" : "LAYER 2 — UNIVERSAL QUALITY REFINEMENT (no user profile)"}
+${hasVoiceAdaptation ? "USER PROFILE ADAPTATION" : "UNIVERSAL QUALITY REFINEMENT (no user profile)"}
 
 Your job is to take a completed sermon draft and refine it${hasVoiceAdaptation ? " so it reflects the speaker's authentic preaching voice" : " for maximum preaching quality and spoken delivery"}.
 
@@ -1109,11 +1282,11 @@ Return the COMPLETE refined sermon as valid JSON with same structure.`;
   let voiceAligned;
   try { voiceAligned = safeParseJSON(pass2Raw, "Voice Realization"); }
   catch { console.error("Pass 2 parse failed, using structure draft"); voiceAligned = structureDraft; }
-  console.log("ENGINE 11 complete.");
+  console.log("LAYER 11 complete.");
 
-  // ═══ ENGINE 7b: CLEAN TEXT ASSEMBLY (Pass 3) ═══
-  console.log("ENGINE 7b: Clean text assembly...");
-  const pass3System = `You are the final formatting engine of a multi-engine sermon system.
+  // ═══ LAYER 7b: CLEAN TEXT ASSEMBLY (Pass 3) ═══
+  console.log("LAYER 7b: Clean text assembly...");
+  const pass3System = `You are the final formatting layer of a 14-layer sermon system.
 
 Return ONLY the final sermon content as clean, readable text.
 
@@ -1143,17 +1316,17 @@ The result should read like a sermon manuscript ready to preach from.`;
     ];
     fullText = parts.filter(Boolean).join("\n");
   }
-  console.log("ENGINE 7b complete.");
+  console.log("LAYER 7b complete.");
 
   const finalSermon = voiceAligned;
   finalSermon.fullText = fullText;
 
-  // ═══ ENGINE 14: OUTPUT EVALUATOR (Pass 4) ═══
-  console.log("ENGINE 14: Output Evaluator...");
+  // ═══ LAYER 14: OUTPUT EVALUATOR (Pass 4) ═══
+  console.log("LAYER 14: Output Evaluator...");
   let evaluation: OutputEvaluation | null = null;
   try {
     evaluation = await evaluateOutput(apiKey, finalSermon, voiceData);
-    console.log(`ENGINE 14 complete. Overall: ${evaluation.overall}, Strengths: ${evaluation.strengths.length}, Weaknesses: ${evaluation.weaknesses.length}`);
+    console.log(`LAYER 14 complete. Overall: ${evaluation.overall}, Strengths: ${evaluation.strengths.length}, Weaknesses: ${evaluation.weaknesses.length}`);
 
     // Store evaluation in database if supabase client is available
     if (supabase && evaluation.overall > 0) {
@@ -1166,7 +1339,7 @@ The result should read like a sermon manuscript ready to preach from.`;
           strengths: evaluation.strengths,
           overall_score: evaluation.overall,
           auto_evaluated: true,
-          engine_versions: { version: "2.0", engines_run: 14, passes: 4 },
+          engine_versions: { version: "3.0", layers_run: 14, passes: 4, has_scripture_context: !!voiceData.scriptureAnalysis },
         });
       } catch (e) { console.error("Evaluation storage failed:", e); }
     }
@@ -1188,11 +1361,13 @@ The result should read like a sermon manuscript ready to preach from.`;
     traits_applied: traitsUsed.verified_phrases || [],
     traits_missing: [],
     passes_run: 4,
+    layers_run: 14,
     profile_confidence: profile?.overall_confidence || 0,
     profile_stage: profile?.confidence_stage || "unknown",
     verified_phrases_available: traitsUsed.verified_phrases?.length || 0,
     corrections_applied: corrections?.length || 0,
     benchmarks_referenced: benchmarks?.length || 0,
+    has_scripture_context: !!voiceData.scriptureAnalysis,
   };
 
   return { sermon: finalSermon, voiceMatch, evaluation };
@@ -1214,6 +1389,10 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
     const authHeader = req.headers.get("authorization") || "";
 
+    // ═══ LAYER 1: INPUT NORMALIZER ═══
+    const normalized = normalizeInput(body);
+    console.log(`LAYER 1: Input normalized — type: ${normalized.input_type}, action: ${normalized.action}`);
+
     // Create supabase client for data operations
     let supabase: any = null;
     if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
@@ -1224,17 +1403,17 @@ serve(async (req) => {
       console.log("Action: analyze-burden");
       let voiceData: VoiceData | null = null;
       if (supabase) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, undefined, undefined, body.starterTemplate);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!, LOVABLE_API_KEY, normalized.topic || normalized.prompt, normalized.scripture, normalized.audience, undefined, undefined, normalized.metadata.starterTemplate);
       }
 
       // Run burden analysis
       const burdenRaw = await callAI(LOVABLE_API_KEY, BURDEN_SYSTEM_PROMPT,
-        `User input: "${body.prompt || body.topic || ""}"
-Topic: ${body.topic || "Not specified"}
-Scripture: ${body.scripture || "Not specified"}
-Audience: ${body.audience || "General"}
-Context/Notes: ${body.context || "None"}
-Input type: ${body.inputTag || "auto-detect"}
+        `User input: "${normalized.prompt || normalized.topic || ""}"
+Topic: ${normalized.topic || "Not specified"}
+Scripture: ${normalized.scripture || "Not specified"}
+Audience: ${normalized.audience || "General"}
+Context/Notes: ${normalized.context || "None"}
+Input type: ${normalized.input_type}
 
 Interpret the real burden. Return ONLY valid JSON.`, MODEL_BURDEN);
 
@@ -1242,15 +1421,14 @@ Interpret the real burden. Return ONLY valid JSON.`, MODEL_BURDEN);
       console.log("Burden analyzed:", burden.burden_statement?.slice(0, 80));
 
       let openingPreview: string | undefined;
-      if (body.previewOpening) {
+      if (normalized.metadata.previewOpening) {
         const previewSystem = `You are generating ONLY the opening of a sermon — the first 2-4 paragraphs.
 
 YOUR JOB: Write how this message BEGINS. Not the climax. Not the altar call.
 
-REVELATION ENGINE (OPENING-SPECIFIC):
+LAYER 5 — REVELATION ENGINE (OPENING-SPECIFIC):
 Begin moving toward the GOVERNING TRUTH. Do NOT fully reveal it.
 Create gravitational pull toward the governing insight.
-Make the listener feel something is being uncovered, not explained.
 
 OPENING STRUCTURE:
 1. CONTEXT / WORLD — describe a real or spiritual condition
@@ -1276,8 +1454,8 @@ Truth: ${burden.key_truth_to_reveal}
 Governing Truth: ${burden.governing_truth || "Surface through the opening"}
 Deepest Tension: ${burden.deepest_tension || "Begin exposing it"}
 Direction: ${burden.suggested_direction}
-Topic: ${body.topic || body.prompt || ""}
-Scripture: ${body.scripture || "Not specified"}
+Topic: ${normalized.topic || normalized.prompt || ""}
+Scripture: ${normalized.scripture || "Not specified"}
 
 Write ONLY the opening 2-4 paragraphs.`;
 
@@ -1295,7 +1473,7 @@ Write ONLY the opening 2-4 paragraphs.`;
     } else if (action === "generate" || action === "quick-generate") {
       let voiceData: VoiceData | null = null;
       if (supabase) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!, LOVABLE_API_KEY, body.topic || body.prompt, body.scripture, body.audience, body.tone, body.goal, body.starterTemplate);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!, LOVABLE_API_KEY, normalized.topic || normalized.prompt, normalized.scripture, normalized.audience, normalized.tone, normalized.goal, normalized.metadata.starterTemplate);
       }
 
       const adaptationSource = voiceData?.profile
@@ -1303,13 +1481,13 @@ Write ONLY the opening 2-4 paragraphs.`;
         : voiceData?.starterTemplate
           ? "starter_template"
           : "universal_only";
-      console.log(`Starting multi-engine generation... adaptation: ${adaptationSource}`);
+      console.log(`Starting 14-layer generation... adaptation: ${adaptationSource}`);
 
       if (!voiceData) {
-        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, architecture: null, sectionRevelations: null, corrections: [], benchmarks: [] };
+        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, scriptureAnalysis: null, architecture: null, sectionRevelations: null, corrections: [], benchmarks: [] };
       }
 
-      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, body, voiceData, supabase);
+      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, normalized, voiceData, supabase);
       return new Response(JSON.stringify({ ...sermon, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -1375,23 +1553,22 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
 
     } else if (action === "preview") {
-      const previewMode = body.previewMode || "opening";
-      console.log(`Preview generation (${previewMode}) — running full pipeline...`);
+      const previewMode = normalized.metadata.previewMode || "opening";
+      console.log(`Preview generation (${previewMode}) — running 14-layer pipeline...`);
 
       let voiceData: VoiceData | null = null;
       if (supabase) {
-        voiceData = await loadVoiceData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!, LOVABLE_API_KEY, body.topic, undefined, undefined, undefined, undefined, body.starterTemplate);
+        voiceData = await loadVoiceData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!, LOVABLE_API_KEY, normalized.topic, undefined, undefined, undefined, undefined, normalized.metadata.starterTemplate);
       }
 
       if (!voiceData) {
-        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, architecture: null, sectionRevelations: null, corrections: [], benchmarks: [] };
+        voiceData = { profile: null, kbEntries: [], kbContext: "", voiceBlock: "", traitsUsed: {}, burdenAnalysis: null, scriptureAnalysis: null, architecture: null, sectionRevelations: null, corrections: [], benchmarks: [] };
       }
 
-      const previewParams = {
-        ...body,
+      const previewNormalized: NormalizedInput = {
+        ...normalized,
         action: "quick-generate",
-        prompt: body.topic,
-        topic: body.topic,
+        prompt: normalized.topic,
         scripture: "",
         context: "",
         audience: "General",
@@ -1399,7 +1576,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         goal: "",
       };
 
-      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, previewParams, voiceData!, supabase);
+      const { sermon, voiceMatch } = await multiPassGenerate(LOVABLE_API_KEY, previewNormalized, voiceData!, supabase);
 
       const sectionMap: Record<string, string> = {
         opening: sermon.openingConnection || sermon.context || "",
@@ -1415,11 +1592,13 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         profile_confidence: voiceData?.profile?.overall_confidence || 0,
         confidence_stage: voiceData?.profile?.confidence_stage || "no_profile",
         mode: previewMode,
-        pipeline: "multi-engine-v2",
+        pipeline: "14-layer-v3",
         passes_run: voiceMatch?.passes_run || 4,
+        layers_run: 14,
         voice_match_score: voiceMatch?.overall_score || null,
         corrections_applied: voiceData?.corrections?.length || 0,
         benchmarks_referenced: voiceData?.benchmarks?.length || 0,
+        has_scripture_context: !!voiceData?.scriptureAnalysis,
       };
 
       console.log(`Preview complete (${previewMode}).`);
@@ -1428,7 +1607,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
       });
 
     } else if (action === "store-correction") {
-      // ═══ ENGINE 13: Store user correction ═══
+      // ═══ LAYER 13: Store user correction ═══
       if (!supabase) throw new Error("Authentication required");
       const { correction_type, correction_text, context: corrContext, source_output_id } = body;
       if (!correction_text) throw new Error("Correction text is required");
