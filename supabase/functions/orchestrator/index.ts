@@ -1113,6 +1113,7 @@ async function flowNotesToMessage(
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        adaptiveBlock: context.adaptiveBlock,
       },
     }),
   });
@@ -1250,6 +1251,7 @@ async function flowVictory(
         scripture_context: payload.scripture_context,
         revelation_profile: payload.revelation_profile,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        adaptiveBlock: context.adaptiveBlock,
       },
     }),
   });
