@@ -770,6 +770,7 @@ ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
 ${benchmarkBlock}
+${correctionBlock}
 
 INTEGRITY FILTER: Before returning, silently check for prohibited phrases, Trinitarian drift, generic language. Revise if found.
 
