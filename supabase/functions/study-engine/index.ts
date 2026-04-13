@@ -488,6 +488,7 @@ Deepest Tension: ${revelation.deepest_tension}
 God Reveals: ${revelation.what_god_reveals}
 Produces: ${revelation.what_this_produces}
 Shallow Miss: ${revelation.what_shallow_readings_miss}
+Broader Scriptural Witness: ${revelation.broader_scriptural_witness || "Not provided"}
 Formation: ${revelation.formation_purpose}\n`;
   }
   return block;
