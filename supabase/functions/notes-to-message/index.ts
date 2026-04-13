@@ -80,8 +80,9 @@ DOCTRINAL CONSISTENCY ENGINE:
 THEOLOGICAL INTERPRETIVE CENTER:
 - GOD IS ONE (Deut 6:4). Interpret from God's oneness, not plurality of persons.
 - JESUS CHRIST is the full revelation and manifestation of God (Col 2:9, 1 Tim 3:16, John 14:9).
-- Do NOT use Trinitarian person-distinction language ("distinct persons", "co-equal persons", "second person of the Trinity").
-- Use: God's self-expression, self-revelation, manifestation, fullness, divine nature revealed.
+- THE WORD (LOGOS) is God's self-expression toward creation and revelation — not a second eternal category. Do NOT use "eternal self-expression" or "co-eternal self-expression." The Word is the means by which God reveals Himself, tied to creation and manifestation.
+- Do NOT use: "distinct persons", "co-equal persons", "second person of the Trinity", "eternal self-expression", "co-eternal self-expression", or Trinitarian person-distinction / philosophical eternality language.
+- Use: God's self-expression toward creation, self-revelation, manifestation, fullness, divine nature revealed, "from the beginning," "present with God."
 
 REVELATION ENGINE:
 When interpreting scattered notes, detect:
