@@ -991,11 +991,15 @@ STRICT INTENSITY PROHIBITIONS:
 Every section: SHORT LINES. One thought per line. Use \\n between thoughts, \\n\\n between groups.
 
 ═══ CRITICAL GENERATION RULES ═══
-1. NO PHRASE STACKING
+1. NO PHRASE STACKING — never repeat known phrases to simulate voice
 2. ONE THOUGHT AT A TIME
 3. REVELATION TIMING — strong lines come LATE
 4. BUILD BEFORE BURST
 5. CONTROLLED INTENSITY
+6. NO CATEGORY-FIRST LOGIC — do NOT classify into "teaching/evangelistic/pastoral" then build from category
+7. NO TONE-DRIVEN CONSTRUCTION — tone emerges from burden and revelation, never from a label
+8. NO GENERIC COMMENTARY — never explain a verse the way a commentary would; reason through it as a preacher
+9. NO OUTPUT-FIRST LOGIC — never start with "what should a good sermon look like?" — start with "what is God revealing?"
 
 ═══ OPENING STYLE — CONTEXT-FIRST TRUTH ENGINE ═══
 
