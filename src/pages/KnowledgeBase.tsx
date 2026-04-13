@@ -566,22 +566,6 @@ export default function KnowledgeBase() {
           </div>
         </TabsContent>
 
-        {/* ====== VOICE TAB ====== */}
-        <TabsContent value="voice" className="mt-8">
-          <VoiceProfileTab
-            profile={profile}
-            entries={entries}
-            isAnalyzing={isAnalyzing}
-            isPreviewing={isPreviewing}
-            previewText={previewText}
-            previewProvenance={previewProvenance}
-            previewTopic={previewTopic}
-            setPreviewTopic={setPreviewTopic}
-            onAnalyze={handleAnalyze}
-            onPreview={handlePreview}
-            onUpload={() => setActiveTab("upload-new")}
-          />
-        </TabsContent>
       </Tabs>
 
       {/* ====== VIEW DIALOG ====== */}
