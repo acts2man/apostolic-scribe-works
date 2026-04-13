@@ -388,7 +388,7 @@ function determineFlow(canonical: CanonicalInput, body: Record<string, any>): Or
 
   // Explicit flow markers
   if (action === "study" || body.studyMode || feature === "study-engine") return "study";
-  if (action === "victory-assist" || body.struggle || body.battleCategory || feature === "victory") return "victory";
+  if (action === "victory-assist" || action === "victory-response" || action === "generate-prayer" || action === "scripture-search" || action === "detect-patterns" || body.struggle || body.battleCategory || feature === "victory") return "victory";
   if (action === "interpret" || action === "structure" || action === "build" || feature === "notes-to-message") return "notes_to_message";
   if (action === "smart-insight" || feature === "smart-insight") return "smart_insight";
   if (action === "rewrite" || action === "refine" || action === "enhance") return "refinement";
