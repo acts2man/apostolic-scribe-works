@@ -117,6 +117,145 @@ interface InputNormalizerOutput {
   prompt: string;
 }
 
+// ── SCRIPTURE REFERENCE PATTERN (shared) ──
+const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
+
+// ── VOICE TRANSCRIPT CLEANER ──
+function cleanTranscript(text: string): string {
+  if (!text) return "";
+  let cleaned = text
+    .replace(/\b(um+|uh+|ah+|er+|like,?\s+|you know,?\s+|I mean,?\s+|basically,?\s+|actually,?\s+|so,?\s+|well,?\s+|right,?\s+|okay,?\s+)\b/gi, " ")
+    .replace(/\b(\w+)\s+\1\b/gi, "$1")
+    .replace(/\b((\w+\s+){1,3})\1+/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/([,.])([A-Z])/g, "$1 $2")
+    .trim();
+  if (cleaned.length > 0) cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cleaned;
+}
+
+// ── INPUT TYPE DETECTOR ──
+function detectInputType(body: Record<string, any>): NormalizedInputType {
+  if (body.inputTag) return body.inputTag as NormalizedInputType;
+  if (body.action === "enhance" || body.action === "rewrite" || body.action === "refine" || (body.previousMessage && body.action !== "generate")) return "refinement_request";
+  if (body.studyContext || body.studyResults) return "study_output";
+  if (body.victoryContext || body.struggle || body.battleCategory) return "victory_entry";
+  if (body.voiceTranscript) return "voice_transcript";
+  if (body.notes && Array.isArray(body.notes)) return "notes";
+  if (body.previousMessage) return "previous_message";
+  if (body.burden || body.mainInput) return "burden";
+  if (body.scripture && !body.topic && !body.prompt) return "scripture";
+  if (body.topic) return "topic";
+  if (body.prompt) return "prompt";
+  return "auto";
+}
+
+// ── USER GOAL DETECTOR ──
+function detectUserGoal(body: Record<string, any>, inputType: NormalizedInputType): UserGoal {
+  const g = (body.goal || "").toLowerCase();
+  if (g.includes("sermon") || g.includes("message")) return "sermon";
+  if (g.includes("outline")) return "outline";
+  if (g.includes("study")) return "study";
+  if (g.includes("insight")) return "insight";
+  if (g.includes("victory") || g.includes("guidance")) return "victory_guidance";
+  const a = (body.action || "").toLowerCase();
+  if (a === "enhance" || a === "rewrite" || a === "refine") return "refine";
+  if (a === "generate" || a === "quick-generate" || a === "analyze-burden") return "sermon";
+  if (a === "study") return "study";
+  if (a === "victory-response" || a === "victory-checkin") return "victory_guidance";
+  if (a === "interpret" || a === "build") return "sermon";
+  if (a === "generate-topics") return "insight";
+  if (inputType === "victory_entry") return "victory_guidance";
+  if (inputType === "study_output") return "study";
+  if (inputType === "refinement_request") return "refine";
+  return "unknown";
+}
+
+// ── EXTRACT RAW TEXT FROM ANY INPUT SHAPE ──
+function extractRawText(body: Record<string, any>): string {
+  if (body.voiceTranscript) return body.voiceTranscript;
+  if (body.burden) return body.burden;
+  if (body.mainInput) return body.mainInput;
+  if (body.prompt) return body.prompt;
+  if (body.input) return body.input;
+  if (body.query) return body.query;
+  if (body.struggle) return body.struggle;
+  if (body.topic) return body.topic;
+  if (body.notes && Array.isArray(body.notes)) {
+    return body.notes.map((n: any) => {
+      return [n.content || "", n.highlighted_text || "", n.source_verse || ""].filter(Boolean).join(" ");
+    }).join("\n");
+  }
+  if (body.notes && typeof body.notes === "string") return body.notes;
+  if (body.previousMessage) return body.previousMessage;
+  if (body.currentContent) return body.currentContent;
+  return "";
+}
+
+// ═══════════════════════════════════════════════════════════
+// SERVICE 1: INPUT NORMALIZER — UNIVERSAL
+// No downstream engine receives raw text. All receive this object.
+// Rules: No interpretation. No generation. No summarization.
+// Only classification, cleanup, and structuring.
+// ═══════════════════════════════════════════════════════════
+
+function inputNormalizer(input: InputNormalizerInput): InputNormalizerOutput {
+  const body = input.body;
+  const rawText = extractRawText(body);
+  const inputType = detectInputType(body);
+
+  let cleanedText = rawText;
+  if (inputType === "voice_transcript") {
+    cleanedText = cleanTranscript(rawText);
+  } else {
+    cleanedText = rawText.replace(/\s{2,}/g, " ").trim();
+  }
+
+  const scriptureRefs: string[] = [];
+  if (body.scripture) scriptureRefs.push(body.scripture);
+  const found = rawText.match(SCRIPTURE_REF_PATTERN);
+  if (found) scriptureRefs.push(...found.map((r: string) => r.trim()));
+  const ctxText = body.context || body.studyContext || "";
+  const ctxRefs = ctxText.match?.(SCRIPTURE_REF_PATTERN);
+  if (ctxRefs) scriptureRefs.push(...ctxRefs.map((r: string) => r.trim()));
+
+  const userGoal = detectUserGoal(body, inputType);
+
+  console.log(`[INPUT NORMALIZER] type=${inputType}, goal=${userGoal}, refs=${[...new Set(scriptureRefs)].length}, raw_len=${rawText.length}, cleaned_len=${cleanedText.length}`);
+
+  return {
+    input_type: inputType,
+    raw_text: rawText,
+    cleaned_text: cleanedText,
+    scripture_refs: [...new Set(scriptureRefs)],
+    user_goal: userGoal,
+    source_context: {
+      topic: body.topic || "",
+      scripture: body.scripture || "",
+      audience: body.audience || "General",
+      context: body.context || body.studyContext || body.notes || "",
+    },
+    metadata: {
+      draftMode: body.draftMode, sectionTarget: body.sectionTarget,
+      starterTemplate: body.starterTemplate, studyContext: body.studyContext,
+      victoryContext: body.victoryContext, voiceTranscript: body.voiceTranscript,
+      previousMessage: body.previousMessage, previewOpening: body.previewOpening,
+      previewMode: body.previewMode, section: body.section,
+      currentContent: body.currentContent, direction: body.direction,
+      emphasis: body.emphasis, outputType: body.outputType, useVoice: body.useVoice,
+    },
+    action: body.action || "generate",
+    topic: body.topic || "",
+    scripture: body.scripture || "",
+    context: body.context || body.studyContext || "",
+    audience: body.audience || "General",
+    tone: body.tone || "",
+    goal: body.goal || "",
+    prompt: body.prompt || cleanedText,
+  };
+}
+
 // ═══════════════════════════════════════════════════════════
 // SERVICE 2: MEANING EXTRACTOR
 // ═══════════════════════════════════════════════════════════
