@@ -90,6 +90,10 @@ interface EnginePayload {
   rerun_flags: string[];
   blocked_output_reasons: string[];
   max_recursion_threshold: number;
+  // Live Session Awareness
+  live_session_state: LiveSessionState | null;
+  session_drift_flags: string[];
+  session_correction_priority: any[];
 }
 
 interface DoctrinalReviewState {
