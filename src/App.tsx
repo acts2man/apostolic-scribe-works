@@ -43,6 +43,7 @@ import HowItWorksPage from "./pages/HowItWorksPage";
 import ScrollToTop from "./components/ScrollToTop";
 import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
 import VoiceProfilePage from "./pages/VoiceProfilePage";
+import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 
 const queryClient = new QueryClient();
 
@@ -79,6 +80,7 @@ const App = () => (
               <Route path="/illustrations" element={<Illustrations />} />
               <Route path="/notes" element={<NotesWorkspace />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/audit" element={<SystemAuditDashboard />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/victory" element={<VictoryDashboard />} />
               <Route path="/victory/checkin" element={<VictoryCheckin />} />
