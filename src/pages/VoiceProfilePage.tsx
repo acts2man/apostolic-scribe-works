@@ -2,9 +2,78 @@ import { useState } from "react";
 import { Mic2 } from "lucide-react";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
+import { useAuth } from "@/contexts/AuthContext";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
+import { Skeleton } from "@/components/ui/skeleton";
+
+function VoiceProfileSkeleton() {
+  return (
+    <div className="max-w-[1200px] mx-auto space-y-8 animate-in fade-in duration-300">
+      {/* Header */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="h-5 w-5 rounded-full" />
+          <Skeleton className="h-8 w-48" />
+        </div>
+        <Skeleton className="h-4 w-80" />
+      </div>
+
+      {/* Hero card */}
+      <div className="rounded-2xl border border-border/40 bg-card/50 p-8 space-y-5">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-6 w-56" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+          <Skeleton className="h-10 w-10 rounded-full" />
+        </div>
+        <Skeleton className="h-4 w-full max-w-lg" />
+        <Skeleton className="h-4 w-full max-w-md" />
+        <div className="flex gap-3 pt-2">
+          <Skeleton className="h-6 w-20 rounded-full" />
+          <Skeleton className="h-6 w-24 rounded-full" />
+          <Skeleton className="h-6 w-16 rounded-full" />
+        </div>
+      </div>
+
+      {/* Analysis grid */}
+      <div className="space-y-4">
+        <Skeleton className="h-3 w-28" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="rounded-2xl border border-border/40 bg-card/30 p-6 space-y-3">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-4 w-4 rounded" />
+                <Skeleton className="h-4 w-28" />
+              </div>
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-3/4" />
+              <div className="flex gap-1.5 pt-1">
+                <Skeleton className="h-5 w-16 rounded-full" />
+                <Skeleton className="h-5 w-20 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Strengths */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <div key={i} className="rounded-2xl border border-border/40 bg-card/30 p-6 space-y-3">
+            <Skeleton className="h-4 w-32" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-5/6" />
+            <Skeleton className="h-3 w-2/3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function VoiceProfilePage() {
+  const { loading: authLoading } = useAuth();
   const { entries } = useKnowledgeBase();
   const {
     profile, isLoading, isAnalyzing, analyzeVoice,
@@ -17,6 +86,10 @@ export default function VoiceProfilePage() {
     if (!previewTopic.trim()) return;
     await previewVoice(previewTopic.trim());
   };
+
+  if (authLoading || isLoading) {
+    return <VoiceProfileSkeleton />;
+  }
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
