@@ -1852,6 +1852,7 @@ async function flowStudy(
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -1919,6 +1920,7 @@ async function flowNotesToMessage(
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -2066,6 +2068,7 @@ async function flowVictory(
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -2133,6 +2136,7 @@ async function flowRefinement(
         corrections: context.corrections,
         is_refinement: true,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
