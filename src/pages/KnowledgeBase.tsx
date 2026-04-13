@@ -210,10 +210,6 @@ export default function KnowledgeBase() {
   };
 
 
-  const handleAnalyze = async () => {
-    await analyzeVoice();
-  };
-
   const handleAnalyzeTone = async () => {
     if (!content || content.trim().length < 50) {
       toast.error("Add more content first — need at least a paragraph to detect tone.");
@@ -233,14 +229,6 @@ export default function KnowledgeBase() {
     } finally {
       setIsAnalyzingTone(false);
     }
-  };
-
-  const handlePreview = async () => {
-    if (!previewTopic.trim()) {
-      toast.error("Enter a topic to preview your voice.");
-      return;
-    }
-    await previewVoice(previewTopic.trim());
   };
 
   return (
@@ -264,9 +252,6 @@ export default function KnowledgeBase() {
           </TabsTrigger>
           <TabsTrigger value="record" className="gap-1.5 data-[state=active]:bg-background">
             <Mic className="h-4 w-4" /> Record
-          </TabsTrigger>
-          <TabsTrigger value="voice" className="gap-1.5 data-[state=active]:bg-background">
-            <Mic2 className="h-4 w-4" /> Your Voice
           </TabsTrigger>
         </TabsList>
 
