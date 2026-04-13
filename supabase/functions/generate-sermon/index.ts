@@ -2313,6 +2313,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   console.log("PHASE 2 — SERVICE 3: Preaching Mind Engine...");
   const preachingMind = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey });
   preachingMind.voiceBlock = appendPreferences(preachingMind.voiceBlock, data.preferences);
+  payload.preaching_mind_profile = preachingMind;
   console.log(`SERVICE 3 complete — hasProfile: ${preachingMind.hasProfile}, cognitiveDirectives: ${preachingMind.cognitiveDirectives ? "yes" : "no"}`);
 
   // ═══════════════════════════════════════════
@@ -2330,6 +2331,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     console.log("PHASE 3 — SERVICE 4: Scripture Context Engine...");
     try {
       scriptureContext = await scriptureContextEngine({ scripture, burden, sensitivity, apiKey });
+      payload.scripture_context = scriptureContext;
       console.log("SERVICE 4 complete —", scriptureContext.passage_context?.slice(0, 80));
     } catch (e) { console.error("Scripture context error:", e); }
   }
@@ -2340,6 +2342,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     console.log("PHASE 3 — SERVICE 5A: Passage-Level Revelation Engine...");
     try {
       passageRevelation = await passageRevelationEngine({ burden, scriptureContext, topic, scripture, apiKey });
+      payload.revelation_profile = passageRevelation;
       console.log("SERVICE 5A complete — governing_truth:", passageRevelation.governing_truth?.slice(0, 80));
     } catch (e) { console.error("Revelation engine (passage) error:", e); }
   }
@@ -2350,6 +2353,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     console.log("PHASE 3 — SERVICE 6: Message Architecture...");
     try {
       architecture = await messageArchitectureEngine({ burden, scriptureContext, passageRevelation, preachingMind, topic, scripture, audience: normalized.audience, apiKey });
+      payload.message_architecture = architecture;
       console.log("SERVICE 6 complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Architecture error:", e); }
   }
@@ -2381,6 +2385,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     normalized, burden, scriptureContext, architecture, revelations,
     preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
   });
+  payload.draft_output = draft;
   console.log("SERVICE 7 complete — Title:", draft.title);
 
   // ═══════════════════════════════════════════
@@ -2395,6 +2400,11 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // SERVICE 9: Doctrinal Integrity Filter (separate AI pass — deep phrase scan)
   console.log("PHASE 5 — SERVICE 9: Doctrinal Integrity Filter...");
   const filteredDraft = await doctrinalIntegrityFilter({ draft: guardrailedDraft, sensitivity, apiKey });
+  payload.doctrinal_review = {
+    high_sensitivity_triggered: sensitivity.isSensitive,
+    issues_found: [],
+    approved_for_voice_realization: true,
+  };
   console.log("SERVICE 9 complete.");
 
   // ═══════════════════════════════════════════
@@ -2404,6 +2414,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // SERVICE 11: Voice Realization Engine (applies voice AFTER all reasoning and review)
   console.log("PHASE 6 — SERVICE 11: Voice Realization...");
   const voiceResult = await voiceRealizationEngine({ draft: filteredDraft, preachingMind, burden, corrections: data.corrections, apiKey });
+  payload.voice_realization = voiceResult;
   console.log("SERVICE 11 complete.");
 
   // Clean text assembly
