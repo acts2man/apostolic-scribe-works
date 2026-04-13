@@ -2350,7 +2350,7 @@ serve(async (req) => {
     // ─── Load Context (including live session) ───
     let supabase: any = null;
     const inputSensitivity = detectHighSensitivity(canonical.raw_text);
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
