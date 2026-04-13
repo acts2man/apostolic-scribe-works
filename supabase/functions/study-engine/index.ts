@@ -374,46 +374,75 @@ Return ONLY valid JSON:
 
 // ═══════════════════════════════════════════
 // STEP 5: REVELATION ENGINE
+// PURPOSE: Move beyond explanation to identify the deepest
+// revealed center of the passage.
+// CORE QUESTIONS (silently asked):
+//   1. What is the governing truth?
+//   2. What is the deepest tension?
+//   3. What is God revealing about Himself?
+//   4. What is being confronted / formed?
+//   5. What shallow reading would miss the real center?
+//   6. What broader scriptural witness confirms this?
+// RULES: Stay text-rooted. No fabricated depth. No abstract mysticism.
 // ═══════════════════════════════════════════
 
 async function runRevelationEngine(apiKey: string, input: NormalizedStudyInput, contextResult: ContextAnalysis | null, lexicalResult: LexicalAnalysis | null, cgmResult: ContextGovernsResult | null, model: string): Promise<RevelationResult | null> {
   try {
     console.log("STEP 5: Revelation Engine...");
     const system = `You are STEP 5 — the Revelation Engine of a multi-pass study system.
-Your job: Extract the DEEPEST TRUTH from this passage. Move beyond explanation into what God is revealing.
 
-HIDDEN REASONING ORDER:
+PURPOSE: Move beyond explanation and surface interpretation to identify the DEEPEST REVEALED CENTER of this passage.
+
+Before producing output, silently walk through this reasoning order:
 1. What does the text say?
 2. What does it mean in context?
-3. What is the GOVERNING TRUTH?
-4. What TENSION does it expose?
-5. What is God revealing about HIMSELF?
-6. What is this text trying to PRODUCE?
-7. How does this move toward TRANSFORMATION?
+3. What is the GOVERNING TRUTH — the single deepest insight holding everything together?
+4. What is the DEEPEST TENSION — what false assumption or shallow reading is being confronted?
+5. What is God revealing about HIMSELF — not just doctrine, but His nature, character, purpose?
+6. What is this text trying to PRODUCE in the believer — what formation, what transformation?
+7. What would a SHALLOW READING miss — the real center that surface-level study never reaches?
+8. What BROADER SCRIPTURAL WITNESS confirms this — passages that corroborate and deepen?
 
-REVELATION PATTERNS: Seed→Fruit→Reproduction, Promise→Participation, Corruption→Formation, Pressure→Exposure→Transformation, Command→Nature.
+REVELATION PATTERNS TO DETECT:
+- Seed → Fruit → Reproduction
+- Promise → Participation
+- Corruption → Formation
+- Faith → Structure → Stability
+- Pressure → Exposure → Transformation
+- Command → Nature
+- Knowledge → Trust → Participation
+
+RULES:
+- Do NOT fabricate depth. If the text is simple, say so honestly.
+- Do NOT become abstract or mystical. Stay TEXT-ROOTED and scripturally coherent.
+- Do NOT repeat the context engine's work. BUILD ON IT.
 
 ${DOCTRINAL_ENGINE}
 
 Return ONLY valid JSON:
 {
-  "governing_truth": "The single governing truth holding this text together",
-  "deepest_tension": "The deepest tension — what false assumption is being confronted",
+  "governing_truth": "The single governing truth holding this text together — the deepest insight",
+  "deepest_tension": "What false assumption or shallow reading is being confronted",
   "what_god_reveals": "What God is revealing about Himself in this text",
   "what_this_produces": "What this text is designed to produce in the believer",
   "what_shallow_readings_miss": "What surface-level reading fails to see",
-  "formation_purpose": "What God is forming through this text"
+  "broader_scriptural_witness": "Other passages that corroborate and deepen this revelation",
+  "formation_purpose": "What God is forming through this text — the transformation target"
 }`;
     const priorAnalysis = [
-      contextResult ? `Context: ${contextResult.passage_context}` : "",
+      contextResult ? `Context: ${contextResult.passage_context || contextResult.immediate_context}` : "",
+      contextResult ? `Chapter Flow: ${contextResult.chapter_flow}` : "",
+      contextResult ? `Book Purpose: ${contextResult.book_purpose_relevance || contextResult.book_purpose}` : "",
       contextResult ? `Argument: ${contextResult.argument_progression}` : "",
+      contextResult ? `Contextual Meaning: ${contextResult.contextual_meaning_notes || ""}` : "",
       lexicalResult ? `Key terms: ${lexicalResult.key_terms?.map(t => `${t.term}=${t.contextual_meaning}`).join(", ")}` : "",
       cgmResult ? `Context-governed meaning: ${cgmResult.governing_meaning}` : "",
       cgmResult ? `Rejected meanings: ${cgmResult.rejected_meanings}` : "",
+      cgmResult ? `Common misreadings: ${cgmResult.common_misreadings}` : "",
     ].filter(Boolean).join("\n");
-    const raw = await callAI(apiKey, system, `Extract revelation from: ${input.raw_text}\n\nPRIOR ANALYSIS:\n${priorAnalysis}`, model);
+    const raw = await callAI(apiKey, system, `Extract the DEEPEST REVELATION from: ${input.raw_text}\n\nPRIOR ANALYSIS (build on this — go DEEPER):\n${priorAnalysis}`, model);
     const result = extractJSON(raw);
-    console.log("STEP 5 complete — Governing truth:", result.governing_truth?.slice(0, 60));
+    console.log("STEP 5 complete — Governing truth:", result.governing_truth?.slice(0, 80));
     return result;
   } catch (e) {
     console.error("Revelation engine failed:", e);
