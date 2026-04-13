@@ -3,6 +3,7 @@ import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, Che
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import MicButton from "@/components/ui/MicButton";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -249,12 +250,15 @@ export default function NaturalModeView({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 animate-fade-in">
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-warm-white/30 uppercase tracking-wider">Title</label>
-                  <Input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Optional message title"
-                    className="bg-warm-white/[0.04] border-warm-white/[0.08] text-warm-white/80 text-sm placeholder:text-warm-white/15 h-10 rounded-xl"
-                  />
+                  <div className="relative">
+                    <Input
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Optional message title"
+                      className="bg-warm-white/[0.04] border-warm-white/[0.08] text-warm-white/80 text-sm placeholder:text-warm-white/15 h-10 rounded-xl pr-9"
+                    />
+                    <MicButton onTranscript={(t) => setTitle(prev => prev ? prev + " " + t : t)} className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-warm-white/30" size="sm" />
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-warm-white/30 uppercase tracking-wider">Anchor Scripture</label>
@@ -267,21 +271,27 @@ export default function NaturalModeView({
                 </div>
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-warm-white/30 uppercase tracking-wider">Audience</label>
-                  <Input
-                    value={audience}
-                    onChange={(e) => setAudience(e.target.value)}
-                    placeholder="e.g., Sunday morning, Youth"
-                    className="bg-warm-white/[0.04] border-warm-white/[0.08] text-warm-white/80 text-sm placeholder:text-warm-white/15 h-10 rounded-xl"
-                  />
+                  <div className="relative">
+                    <Input
+                      value={audience}
+                      onChange={(e) => setAudience(e.target.value)}
+                      placeholder="e.g., Sunday morning, Youth"
+                      className="bg-warm-white/[0.04] border-warm-white/[0.08] text-warm-white/80 text-sm placeholder:text-warm-white/15 h-10 rounded-xl pr-9"
+                    />
+                    <MicButton onTranscript={(t) => setAudience(prev => prev ? prev + " " + t : t)} className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-warm-white/30" size="sm" />
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[11px] font-medium text-warm-white/30 uppercase tracking-wider">Notes</label>
-                  <Input
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Anything else to consider"
-                    className="bg-warm-white/[0.04] border-warm-white/[0.08] text-warm-white/80 text-sm placeholder:text-warm-white/15 h-10 rounded-xl"
-                  />
+                  <div className="relative">
+                    <Input
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Anything else to consider"
+                      className="bg-warm-white/[0.04] border-warm-white/[0.08] text-warm-white/80 text-sm placeholder:text-warm-white/15 h-10 rounded-xl pr-9"
+                    />
+                    <MicButton onTranscript={(t) => setNotes(prev => prev ? prev + " " + t : t)} className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-warm-white/30" size="sm" />
+                  </div>
                 </div>
               </div>
             )}

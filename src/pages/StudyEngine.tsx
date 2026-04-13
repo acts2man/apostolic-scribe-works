@@ -116,7 +116,7 @@ export default function StudyEngine() {
     runStudy, deepenSection, saveStudy, loadResults, clearResults,
   } = useStudyEngine();
 
-  const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes(sessionId);
+  const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes();
 
   const {
     book, chapter, translation, verses, isLoading: isChapterLoading, error: chapterError,

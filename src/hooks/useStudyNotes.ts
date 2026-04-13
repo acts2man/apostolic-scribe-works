@@ -30,16 +30,12 @@ export function useStudyNotes(sessionId?: string) {
     if (!user) return;
     setLoading(true);
     try {
-      let query = supabase
+      const query = supabase
         .from("study_notes" as any)
         .select("*")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (sessionId) {
-        query = query.eq("session_id", sessionId);
-      }
+        .limit(100);
 
       const { data, error } = await query as any;
       if (error) throw error;
@@ -49,7 +45,7 @@ export function useStudyNotes(sessionId?: string) {
     } finally {
       setLoading(false);
     }
-  }, [user, sessionId]);
+  }, [user]);
 
   useEffect(() => {
     fetchNotes();
@@ -104,6 +100,20 @@ export function useStudyNotes(sessionId?: string) {
       } as any).select().single();
       if (error) throw error;
       setNotes(prev => [data as any, ...prev]);
+
+      // Mirror to the main notes table so it appears in Notes tab
+      const noteTitle = highlightedText
+        ? `Study Note: ${highlightedText.slice(0, 60)}`
+        : `Study Note: ${content.slice(0, 60)}`;
+      await supabase.from("notes").insert({
+        user_id: user.id,
+        title: noteTitle,
+        content,
+        scripture_ref: sourceVerse || null,
+      }).then(({ error: mirrorError }) => {
+        if (mirrorError) console.error("Failed to mirror note:", mirrorError);
+      });
+
       toast.success("Note saved");
       return data;
     } catch (e: any) {

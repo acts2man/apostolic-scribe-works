@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Highlighter, StickyNote, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import MicButton from "@/components/ui/MicButton";
 import type { HighlightColor } from "@/hooks/useStudyNotes";
 
 const COLORS: { id: HighlightColor; label: string; bg: string; ring: string }[] = [
@@ -108,13 +109,20 @@ export function NoteInput({ highlightedText, highlightColor, onSave, onCancel }:
         <span className="text-[10px] text-muted-foreground/50 ml-1">{COLORS.find(c => c.id === color)?.label}</span>
       </div>
 
-      <Textarea
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        placeholder="What are you seeing?"
-        className="min-h-[70px] text-sm resize-none border-border/40 rounded-xl"
-        autoFocus
-      />
+      <div className="relative">
+        <Textarea
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="What are you seeing?"
+          className="min-h-[70px] text-sm resize-none border-border/40 rounded-xl pr-10"
+          autoFocus
+        />
+        <MicButton
+          onTranscript={(t) => setContent(prev => prev ? prev + " " + t : t)}
+          className="absolute right-2 top-2"
+          size="sm"
+        />
+      </div>
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onCancel} className="text-xs h-7 rounded-lg">Cancel</Button>
