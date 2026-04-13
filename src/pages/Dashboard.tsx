@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   BookOpen, PenTool, FileText, ArrowRight, Mic, Plus, Brain, LogIn, Clock,
@@ -31,6 +31,18 @@ export default function Dashboard() {
   const { profile: voiceProfile } = useVoiceProfile();
   const { stats, isLoading: retentionLoading, dailyCheckin, setWeeklyFocus } = useRetention();
   const { snapshot, previousCategories } = useFormation();
+
+  // Unified loading gate — wait for all async data before rendering
+  const isDataReady = !sermonsLoading && !profileLoading && !retentionLoading;
+  const [showDashboard, setShowDashboard] = useState(false);
+
+  useEffect(() => {
+    if (isDataReady) {
+      // Small delay to let all state settle, then fade in
+      const t = setTimeout(() => setShowDashboard(true), 80);
+      return () => clearTimeout(t);
+    }
+  }, [isDataReady]);
 
   useEffect(() => {
     if (user && !profileLoading && userProfile && !userProfile.onboarding_completed) {
