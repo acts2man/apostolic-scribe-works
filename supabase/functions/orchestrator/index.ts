@@ -2060,6 +2060,7 @@ async function flowSmartInsight(
 ${DOCTRINAL_ENGINE}
 ${correctionBlock}
 ${benchmarkBlock}
+${context.contrastiveBlock}
 ${adaptiveBlock}
 ${sessionBlock}
 
