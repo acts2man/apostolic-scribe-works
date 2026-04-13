@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   RefreshCw, ChevronDown, BarChart3, BookOpen, Flame, Lightbulb,
   BookMarked, ArrowRight, Target, TrendingUp, Heart, Quote,
+  Brain, Puzzle, Layers, Compass, Scale, Network,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
@@ -124,6 +125,7 @@ export default function VoiceProfileTab({
   const ac = profile?.altar_call_profile || {};
   const pb = profile?.phrasebook || {};
   const dv = profile?.delivery_variation || {};
+  const pm = profile?.preaching_mind || {} as any;
 
   // Derive quick traits from profile data
   const quickTraits: string[] = [];
