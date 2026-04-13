@@ -61,6 +61,33 @@ interface StressTestResult {
 // ENGINE PAYLOAD — Master Pipeline State
 // ═══════════════════════════════════════════════════════════════
 
+interface GovernanceRiskScores {
+  doctrinal_drift_risk: number;
+  shallow_reading_risk: number;
+  genericity_risk: number;
+  opening_mismatch_risk: number;
+  thinking_pattern_mismatch: number;
+  session_drift_risk: number;
+}
+
+interface GovernanceDecision {
+  request_classes: string[];
+  reasoning_depth_mode: "fast" | "standard" | "deep" | "high_integrity";
+  selected_engines: string[];
+  skipped_engines: string[];
+  benchmark_required: boolean;
+  high_sensitivity_required: boolean;
+  recursion_allowed: boolean;
+  recursion_intensity: number;
+  self_challenge_intensity: "light" | "standard" | "aggressive";
+  clarification_needed: boolean;
+  clarification_reason: string | null;
+  session_priority: "session" | "profile" | "balanced";
+  risk_scores: GovernanceRiskScores;
+  execution_path: string[];
+  model_override: string | null;
+}
+
 interface EnginePayload {
   schema_name: "EnginePayload";
   version: string;
@@ -76,6 +103,8 @@ interface EnginePayload {
   doctrinal_review: DoctrinalReviewState | null;
   voice_realization: any | null;
   output_evaluation: any | null;
+  // Governance
+  governance: GovernanceDecision | null;
   // Pipeline metadata
   engines_executed: string[];
   engines_skipped: string[];
