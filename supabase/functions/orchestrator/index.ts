@@ -2283,7 +2283,7 @@ serve(async (req) => {
       });
       context = await loadContext(supabase, flow, canonical.scripture_refs, inputSensitivity.isSensitive);
       payload.engines_executed.push("context_loader");
-      payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, voice: ${context.voiceProfile ? "yes" : "no"}, adaptive: ${context.adaptiveProfile ? "yes (v" + context.adaptiveProfile.profile_version + ")" : "no"}, session: ${context.liveSession ? "active (turn " + context.liveSession.turn_count + ")" : "new"}`);
+      payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, contrastive: ${context.contrastivePairs.length}, voice: ${context.voiceProfile ? "yes" : "no"}, adaptive: ${context.adaptiveProfile ? "yes (v" + context.adaptiveProfile.profile_version + ")" : "no"}, session: ${context.liveSession ? "active (turn " + context.liveSession.turn_count + ")" : "new"}`);
 
       // ─── Live Session Awareness: attach to payload ───
       if (context.liveSession) {
