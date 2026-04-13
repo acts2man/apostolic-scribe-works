@@ -60,9 +60,10 @@ export default function SermonBuilder() {
   const [context, setContext] = useState("");
 
   // Natural mode state
-  const [naturalStep, setNaturalStep] = useState<NaturalStep>("input");
+  const [naturalStep, setNaturalStep] = useState<NaturalStep>(fromStudy || fromNotes ? "generating" : "input");
   const [naturalData, setNaturalData] = useState<NaturalModeData | null>(null);
   const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
+  const isAutoBuilding = !!(fromStudy || fromNotes);
 
   const {
     isGenerating, isAnalyzingBurden, generationPhase, generationStep,
@@ -453,7 +454,7 @@ export default function SermonBuilder() {
       </div>
 
       {/* Starter template selector for new users */}
-      {needsStarterTemplate && (
+      {needsStarterTemplate && !isAutoBuilding && (
         <div className="mb-8">
           <StarterTemplateSelector
             onSelect={(template) => {
