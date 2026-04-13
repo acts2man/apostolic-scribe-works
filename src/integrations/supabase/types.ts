@@ -377,6 +377,87 @@ export type Database = {
         }
         Relationships: []
       }
+      live_sessions: {
+        Row: {
+          accepted_patterns: Json
+          active: boolean
+          active_burden: string | null
+          active_scripture_refs: string[]
+          checkpoint: Json | null
+          correction_history: Json
+          created_at: string
+          current_goal: string | null
+          current_message_direction: Json
+          current_study_direction: Json
+          drift_flags: Json
+          established_doctrinal_center: string | null
+          established_formation_goal: string | null
+          established_governing_truth: string | null
+          established_main_tension: string | null
+          id: string
+          rejected_patterns: Json
+          sermon_id: string | null
+          session_confidence: Json
+          session_type: string
+          study_entry_id: string | null
+          turn_count: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accepted_patterns?: Json
+          active?: boolean
+          active_burden?: string | null
+          active_scripture_refs?: string[]
+          checkpoint?: Json | null
+          correction_history?: Json
+          created_at?: string
+          current_goal?: string | null
+          current_message_direction?: Json
+          current_study_direction?: Json
+          drift_flags?: Json
+          established_doctrinal_center?: string | null
+          established_formation_goal?: string | null
+          established_governing_truth?: string | null
+          established_main_tension?: string | null
+          id?: string
+          rejected_patterns?: Json
+          sermon_id?: string | null
+          session_confidence?: Json
+          session_type?: string
+          study_entry_id?: string | null
+          turn_count?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accepted_patterns?: Json
+          active?: boolean
+          active_burden?: string | null
+          active_scripture_refs?: string[]
+          checkpoint?: Json | null
+          correction_history?: Json
+          created_at?: string
+          current_goal?: string | null
+          current_message_direction?: Json
+          current_study_direction?: Json
+          drift_flags?: Json
+          established_doctrinal_center?: string | null
+          established_formation_goal?: string | null
+          established_governing_truth?: string | null
+          established_main_tension?: string | null
+          id?: string
+          rejected_patterns?: Json
+          sermon_id?: string | null
+          session_confidence?: Json
+          session_type?: string
+          study_entry_id?: string | null
+          turn_count?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notes: {
         Row: {
           content: string | null
