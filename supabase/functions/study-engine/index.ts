@@ -725,7 +725,7 @@ async function generateStudyTabs(
   };
   const styleInstruction = styleMap[input.output_style] || styleMap.simple;
 
-  console.log("STEP 8: Generating 5 study tabs...");
+  console.log(`STEP 8: Generating 5 study tabs...${benchmarkBlock ? " (with benchmark reference)" : ""}`);
 
   // Generate all 5 tabs in parallel for speed
   const [commentaryRaw, greekHebrewRaw, crossRefsRaw, doctrinalRaw, topicalRaw] = await Promise.all([
