@@ -8,6 +8,7 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 ## Memories
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
 - [Preaching Mind Engine](mem://features/preaching-mind-engine) — Active AI cognitive engine: 7 dimensions, per-message CognitiveDirectives, models thinking not voice
+- [Scripture / Context Engine](mem://features/scripture-context-engine) — Service 4: context-governs-meaning, lexical+contextual+doctrinal distinction, full key_terms with lexical_range
 - [Voice Modeling](mem://features/voice-modeling) — 4-pass forensic analysis, Pass 4 = Preaching Mind, confidence capped
 - [Universal Engine](mem://features/universal-engine) — Universal dimensions with per-user expression mapping, 14-layer system
 - [Voice Philosophy](mem://features/voice-philosophy) — Voice = structure/revelation/scripture, NOT phrases. 25/20/15/15/10/10/5 weighting
