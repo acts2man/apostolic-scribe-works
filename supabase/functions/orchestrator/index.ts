@@ -1859,7 +1859,7 @@ async function flowSermon(
 
   if (outputText.length > 50 && payload.governance?.self_challenge_intensity !== "light") {
     // Phase 4: Self-Challenge (skip for "light" governance)
-    const challenge = await runSelfChallenge(payload, outputText, apiKey);
+    const challenge = await runSelfChallenge(payload, outputText, apiKey, context.contrastiveBlock);
 
     // Phase 5: Stress Tests (only for "standard" or "aggressive")
     let stressResults: StressTestResult[] = [];
@@ -1957,7 +1957,7 @@ async function flowStudy(
   // ═══ RECURSIVE REASONING: Study-specific ═══
   const studyText = JSON.stringify(result.results || result).slice(0, 4000);
   if (studyText.length > 100 && canRecurse(payload)) {
-    const challenge = await runSelfChallenge(payload, studyText, apiKey);
+    const challenge = await runSelfChallenge(payload, studyText, apiKey, context.contrastiveBlock);
     if (challenge.outcome === "DEEPEN" || challenge.outcome === "RECHECK") {
       // For study, deepen revelation
       if (challenge.target_engine === "revelation_engine" || challenge.outcome === "DEEPEN") {
@@ -2099,7 +2099,7 @@ Return ONLY valid JSON with these sections.`;
 
     // ═══ RECURSIVE REASONING: Smart Insight ═══
     if (canRecurse(payload)) {
-      const challenge = await runSelfChallenge(payload, reviewText, apiKey);
+      const challenge = await runSelfChallenge(payload, reviewText, apiKey, context.contrastiveBlock);
       if (challenge.outcome !== "APPROVE") {
         const stressResults = await runStressTests(payload, reviewText, apiKey);
         await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
