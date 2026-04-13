@@ -751,6 +751,7 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
   const benchmarks = results[2] || [];
   const adaptiveProfile = results[3]?.data || null;
   const sessionRow = results[4]?.data?.[0] || null;
+  const contrastivePairs = results[5] || [];
 
   // Build live session state from DB row
   let liveSession: LiveSessionState | null = null;
@@ -781,10 +782,12 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     corrections: results[1]?.data || [],
     benchmarks,
     benchmarkBlock: buildBenchmarkBlock(benchmarks),
-    kbEntries: results[5]?.data || [],
-    preferences: results[6]?.data || [],
-    spiritualProfile: results[7]?.data || null,
-    victoryKB: results[8]?.data || [],
+    contrastivePairs,
+    contrastiveBlock: buildContrastiveBlock(contrastivePairs),
+    kbEntries: results[6]?.data || [],
+    preferences: results[7]?.data || [],
+    spiritualProfile: results[8]?.data || null,
+    victoryKB: results[9]?.data || [],
     adaptiveProfile,
     adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
     liveSession,
