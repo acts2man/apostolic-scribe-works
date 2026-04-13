@@ -6,13 +6,14 @@ import { supabase } from "@/integrations/supabase/client";
 interface Datapoint {
   date: string;
   overall: number;
-  tone: number;
-  cadence: number;
-  spoken: number;
-  non_native_count: number;
   structure: number;
-  altar: number;
+  revelation: number;
+  application: number;
+  scripture: number;
+  intensity: number;
+  spoken: number;
   phrase: number;
+  non_native_count: number;
 }
 
 interface TrendsData {
@@ -22,12 +23,13 @@ interface TrendsData {
 
 const METRICS: { key: keyof Datapoint; label: string; invert?: boolean }[] = [
   { key: "overall", label: "Overall Authenticity" },
-  { key: "tone", label: "Tone Match" },
-  { key: "cadence", label: "Cadence Match" },
+  { key: "structure", label: "Structure Match" },
+  { key: "revelation", label: "Revelation Clarity" },
+  { key: "application", label: "Application Match" },
+  { key: "scripture", label: "Scripture Handling" },
+  { key: "intensity", label: "Intensity Curve" },
   { key: "spoken", label: "Spoken Naturalness" },
   { key: "phrase", label: "Phrase Authenticity" },
-  { key: "structure", label: "Structure Match" },
-  { key: "altar", label: "Altar Call Match" },
   { key: "non_native_count", label: "Non-Native Phrases", invert: true },
 ];
 
