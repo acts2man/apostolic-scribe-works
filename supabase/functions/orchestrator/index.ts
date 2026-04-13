@@ -1584,6 +1584,7 @@ async function flowStudy(
         revelation_profile: payload.revelation_profile,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
+        sessionBlock: context.sessionBlock,
       },
     }),
   });
