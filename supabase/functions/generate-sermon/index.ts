@@ -2516,7 +2516,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
     } else if (action === "store-correction") {
       if (!supabase) throw new Error("Authentication required");
-      const { correction_type, correction_text, context: corrContext, source_output_id } = body;
+      const { correction_type, correction_text, context: corrContext, source_output_id, artifact_type, preferred_pattern, applicable_engines, confidence_level } = body;
       if (!correction_text) throw new Error("Correction text is required");
 
       const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -2529,6 +2529,10 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         context: corrContext || null,
         source_output_id: source_output_id || null,
         source_type: "sermon",
+        artifact_type: artifact_type || "sermon",
+        preferred_pattern: preferred_pattern || null,
+        applicable_engines: applicable_engines || ["draft_engine", "voice_realization"],
+        confidence_level: confidence_level ?? 0.8,
       });
 
       return new Response(JSON.stringify({ ok: true, message: "Correction stored" }), {
