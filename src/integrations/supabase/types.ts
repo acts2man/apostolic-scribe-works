@@ -110,13 +110,19 @@ export type Database = {
           applicable_engines: string[]
           applied_count: number
           artifact_type: string
+          benchmark_link: string | null
           confidence_level: number
           context: string | null
           correction_text: string
           correction_type: string
           created_at: string
           id: string
+          is_approval: boolean
+          original_output: string | null
           preferred_pattern: string | null
+          related_scripture_refs: string[]
+          revised_output: string | null
+          source_feature: string | null
           source_output_id: string | null
           source_type: string | null
           updated_at: string
@@ -127,13 +133,19 @@ export type Database = {
           applicable_engines?: string[]
           applied_count?: number
           artifact_type?: string
+          benchmark_link?: string | null
           confidence_level?: number
           context?: string | null
           correction_text: string
           correction_type?: string
           created_at?: string
           id?: string
+          is_approval?: boolean
+          original_output?: string | null
           preferred_pattern?: string | null
+          related_scripture_refs?: string[]
+          revised_output?: string | null
+          source_feature?: string | null
           source_output_id?: string | null
           source_type?: string | null
           updated_at?: string
@@ -144,13 +156,19 @@ export type Database = {
           applicable_engines?: string[]
           applied_count?: number
           artifact_type?: string
+          benchmark_link?: string | null
           confidence_level?: number
           context?: string | null
           correction_text?: string
           correction_type?: string
           created_at?: string
           id?: string
+          is_approval?: boolean
+          original_output?: string | null
           preferred_pattern?: string | null
+          related_scripture_refs?: string[]
+          revised_output?: string | null
+          source_feature?: string | null
           source_output_id?: string | null
           source_type?: string | null
           updated_at?: string
