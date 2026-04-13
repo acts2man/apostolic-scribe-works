@@ -233,9 +233,9 @@ ${activeBattles.map((b: any) => `- ${b.category} (intensity: ${b.intensity}/10, 
     const voiceToneContext = buildVoiceToneContext(voiceProfile);
 
     // ═══════ CONTEXT INTERPRETER LAYER ═══════
-    // Call the context interpreter for semantic pattern matching
+    // Uses normalized.cleaned_text — no raw text passes through
     let interpretedContext = "";
-    const inputText = body.input || body.query || body.struggle || body.context || body.category || "";
+    const inputText = normalized.cleaned_text;
     if (inputText) {
       try {
         console.log("Calling Context Interpreter for victory...");
