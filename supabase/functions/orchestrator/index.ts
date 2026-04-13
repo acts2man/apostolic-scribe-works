@@ -2473,6 +2473,7 @@ serve(async (req) => {
         // Contrastive learning metadata
         contrastive_pairs_loaded: context.contrastivePairs.length,
         contrastive_categories: [...new Set(context.contrastivePairs.map((p: any) => p.category))],
+        cadence_loaded: !!context.cadenceBlock,
       },
     };
 
