@@ -2425,6 +2425,33 @@ serve(async (req) => {
     // ─── Update Live Session (non-blocking) ───
     updateSessionAfterGeneration(supabase, payload, body).catch(e => console.error("[SESSION] Background update error:", e));
 
+    // ─── System Self-Audit (non-blocking, fire-and-forget) ───
+    if (flow === "sermon" || flow === "notes_to_message" || flow === "study") {
+      const auditBody = {
+        output: result,
+        output_type: flow,
+        output_id: result?.id || null,
+        pipeline_metadata: {
+          engines_executed: payload.engines_executed,
+          engines_skipped: payload.engines_skipped,
+          governance: payload.governance,
+          recursion_count: payload.recursion_count,
+          self_challenge_results: payload.self_challenge_results,
+          stress_test_results: payload.stress_test_results,
+          errors: payload.errors.map(e => ({ engine: e.engine, message: e.message })),
+        },
+      };
+      fetch(`${SUPABASE_URL}/functions/v1/system-audit`, {
+        method: "POST",
+        headers: {
+          Authorization: authHeader,
+          "Content-Type": "application/json",
+          apikey: SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify(auditBody),
+      }).catch(e => console.error("[ORCHESTRATOR] Background audit error:", e));
+    }
+
     // ─── Finalize Payload ───
     payload.completed_at = Date.now();
     const totalTime = payload.completed_at - payload.started_at;
