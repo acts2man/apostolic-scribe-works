@@ -2077,7 +2077,7 @@ async function loadProfileData(authHeader: string, SUPABASE_URL: string, SUPABAS
     supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").order("created_at", { ascending: false }).limit(50),
     supabase.from("voice_profiles").select("*").maybeSingle(),
     supabase.from("voice_preferences").select("*").order("strength", { ascending: false }).limit(100),
-    supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count").eq("active", true).order("applied_count", { ascending: false }).limit(30),
+    supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count, artifact_type, preferred_pattern, applicable_engines, confidence_level").eq("active", true).order("applied_count", { ascending: false }).limit(30),
     supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20),
   ]);
 
