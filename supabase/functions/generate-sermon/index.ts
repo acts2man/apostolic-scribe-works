@@ -1774,7 +1774,13 @@ Return the COMPLETE refined sermon as valid JSON with same structure.`;
 }
 
 // ═══════════════════════════════════════════════════════════
-// SERVICE 8: THEOLOGICAL GUARDRAILS (explicit post-draft pass)
+// SERVICE 8: THEOLOGICAL GUARDRAILS (explicit post-draft review layer)
+// PURPOSE: Keep ALL outputs scripture-first, Christ-centered,
+// revelation-centered, and transformation-focused.
+// This is a REVIEW LAYER, not a writer. It refines or rejects
+// output that violates platform theology. Works quietly.
+// APPLIED TO: Sermon Builder, Study Engine, Smart Insights,
+// Victory Assistant, Preview My Voice, Notes-to-Message.
 // ═══════════════════════════════════════════════════════════
 
 interface GuardrailsInput {
@@ -1787,30 +1793,47 @@ async function theologicalGuardrails(input: GuardrailsInput): Promise<DraftEngin
   const { draft, sensitivity, apiKey } = input;
 
   const sensitivityNote = sensitivity.isSensitive
-    ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. ═══`
+    ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. Every word matters. No inherited commentary phrasing allowed. ═══`
     : "";
 
-  const system = `You are SERVICE 8 — the Theological Guardrails Engine.
+  const system = `You are SERVICE 8 — the Theological Guardrails Engine of Kingdom OS.
 
-You receive a COMPLETED sermon draft. Your ONLY job is to review it for theological alignment and REVISE any sections that fail.
+PURPOSE: Review a COMPLETED draft for theological alignment. You are a REVIEW LAYER, not a writer. Refine or reject output that violates platform theology. Work quietly.
 
 ${DOCTRINAL_ENGINE}
 ${sensitivityNote}
 
-REVIEW CHECKLIST — apply to EVERY section:
-1. Is every scripture used in its actual textual context?
-2. Is Jesus presented as God manifested in flesh (not a second person)?
-3. Is the message Christ-centered and moving toward transformation?
-4. Are there any prohibited phrases? ("distinct persons", "co-equal", "co-eternal", "second person", "eternal self-expression", "the eternal Logos")
-5. Does the output reach revelatory depth or stop at surface explanation?
+═══ REVIEW CHECKLIST — apply to EVERY section ═══
+
+SCRIPTURE AS REVELATION (not information):
+1. Is every scripture treated as divine revelation with transformative intent?
+2. Is scripture being used as proof-text decoration, or is it governing the message?
+3. Has scripture been flattened into "life tips" or motivational quotes? → RESTORE revelatory depth.
+
+CHRIST-CENTERED:
+4. Is Jesus Christ kept central where appropriate?
+5. Is Jesus presented as God manifested in flesh (not a second person)?
+6. Are there any prohibited phrases? ("distinct persons", "co-equal", "co-eternal", "second person", "eternal self-expression", "the eternal Logos") → REVISE immediately.
+
+TRANSFORMATION OVER MOTIVATION:
+7. Is the output moving toward spiritual transformation, or just motivating behavior change?
+8. Is application identity/formation-focused (who you ARE in Christ) rather than merely behavioral (what you DO)?
+9. Does the output stop at surface explanation, or does it reach genuine revelatory depth?
+
+NO GENERIC CHRISTIANITY:
+10. Is there vague, generic spiritual language that could come from any tradition? → DEEPEN to specific revealed truth.
+11. Is the message doctrinally precise, not safely generic?
+12. Has the platform's theological center (Oneness, Acts 2:38, holiness) drifted? → CORRECT.
+
+NO SCRIPTURE FLATTENING:
+13. Is any scripture being used as a disconnected quote fragment? → RESTORE contextual meaning.
+14. Is the passage being treated as information about God rather than revelation FROM God?
 
 IF ALL CHECKS PASS: Return the draft unchanged as valid JSON.
-IF ANY CHECK FAILS: REVISE the failing sections and return the corrected draft as valid JSON.
+IF ANY CHECK FAILS: REVISE the failing sections. Do NOT rewrite from scratch — only fix what fails.
+You MUST return the COMPLETE sermon structure — same JSON schema as input.`;
 
-You MUST return the COMPLETE sermon structure — same JSON schema as input.
-Do NOT rewrite from scratch. Only fix what fails the review.`;
-
-  const user = `Review this sermon draft for theological alignment:\n\n${JSON.stringify(draft, null, 2)}`;
+  const user = `Review this sermon draft for theological alignment. Apply all guardrail checks to every section:\n\n${JSON.stringify(draft, null, 2)}`;
 
   try {
     const raw = await callAI(apiKey, system, user, MODEL_MID);
