@@ -1,11 +1,9 @@
 import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Brain, Upload, FileText, Mic2, Search, Calendar,
-  BookOpen, Plus, Edit3, Trash2, Eye, Mic, Sparkles,
+  Brain, Upload, FileText, Mic, Search, Calendar,
+  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles,
 } from "lucide-react";
-import { useVoiceProfile } from "@/hooks/useVoiceProfile";
-import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import { Button } from "@/components/ui/button";
@@ -21,12 +19,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
-  const { profile, isLoading: profileLoading, isAnalyzing, analyzeVoice, previewText, previewProvenance, isPreviewing, previewVoice, resetProfile } = useVoiceProfile();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "library";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [previewTopic, setPreviewTopic] = useState("");
-  const [showProvenance, setShowProvenance] = useState(false);
   const [recordIdea, setRecordIdea] = useState("");
 
   // Upload form state
