@@ -14,3 +14,4 @@ OpenAI direct only — never Lovable AI or Gemini in runtime behavior.
 - [Adaptive Profile](mem://features/adaptive-profile) — Per-user adaptive intelligence layer
 - [Contrastive Learning](mem://features/contrastive-learning) — Paired opposites for quality sharpening
 - [Cadence + Delivery](mem://features/cadence-delivery) — Models how a user's voice moves — rhythm, repetition, pressure, pacing
+- [System Self-Audit](mem://features/system-audit) — Post-generation diagnostic layer evaluating architecture compliance, reasoning depth, voice fidelity, generic drift
