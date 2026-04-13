@@ -1650,6 +1650,7 @@ async function flowNotesToMessage(
         meaning_extraction: payload.meaning_extraction,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
+        sessionBlock: context.sessionBlock,
       },
     }),
   });
@@ -1793,6 +1794,7 @@ async function flowVictory(
         revelation_profile: payload.revelation_profile,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
+        sessionBlock: context.sessionBlock,
       },
     }),
   });
@@ -1859,6 +1861,7 @@ async function flowRefinement(
       _orchestrator_payload: {
         corrections: context.corrections,
         is_refinement: true,
+        sessionBlock: context.sessionBlock,
       },
     }),
   });
