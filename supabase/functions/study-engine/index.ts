@@ -186,6 +186,7 @@ interface RevelationResult {
   what_god_reveals: string;
   what_this_produces: string;
   what_shallow_readings_miss: string;
+  broader_scriptural_witness: string;
   formation_purpose: string;
 }
 
