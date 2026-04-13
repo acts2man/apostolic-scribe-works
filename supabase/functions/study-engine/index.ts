@@ -1138,7 +1138,7 @@ serve(async (req) => {
         suggested_message_directions: tabs.topical_chains?.message_directions,
       };
 
-      // STEP 9: Output Evaluator (non-blocking)
+      // STEP 9: Output Evaluator (non-blocking) with auto-correction loop
       evaluateStudyOutput(LOVABLE_API_KEY, tabs, input).then(async (evaluation) => {
         if (evaluation && supabase) {
           try {
@@ -1149,11 +1149,31 @@ serve(async (req) => {
                 output_type: "study",
                 scores: evaluation,
                 weaknesses: evaluation.weaknesses || [],
-                strengths: [],
+                strengths: evaluation.strengths || [],
                 overall_score: evaluation.overall || 0,
                 auto_evaluated: true,
-                engine_versions: { version: "3.0", pipeline: "multi-pass-5-tab", mode: studyMode, steps_run: 9 },
+                engine_versions: { version: "4.0", pipeline: "multi-pass-5-tab", mode: studyMode, steps_run: 10, benchmark_aware: true },
               });
+              console.log(`SERVICE 14: Study evaluation stored. Overall: ${evaluation.overall}`);
+
+              // AUTO-CORRECTION LOOP
+              if (evaluation.auto_corrections?.length > 0) {
+                for (const ac of evaluation.auto_corrections.slice(0, 3)) {
+                  try {
+                    await supabase.from("correction_memory").insert({
+                      user_id: userId,
+                      correction_type: ac.correction_type || "auto_detected",
+                      correction_text: ac.correction_text,
+                      preferred_pattern: ac.preferred_pattern || null,
+                      applicable_engines: ac.applicable_engines || ["study_engine"],
+                      confidence_level: 0.6,
+                      source_type: "auto_evaluator",
+                      artifact_type: "study",
+                    });
+                  } catch (e) { console.error("Auto-correction storage failed:", e); }
+                }
+                console.log(`SERVICE 14: ${evaluation.auto_corrections.length} auto-corrections stored for study.`);
+              }
             }
           } catch (e) { console.error("Evaluation storage failed:", e); }
         }
