@@ -454,7 +454,7 @@ export default function SermonBuilder() {
       </div>
 
       {/* Starter template selector for new users */}
-      {needsStarterTemplate && (
+      {needsStarterTemplate && !isAutoBuilding && (
         <div className="mb-8">
           <StarterTemplateSelector
             onSelect={(template) => {
