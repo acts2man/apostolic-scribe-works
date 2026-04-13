@@ -938,7 +938,9 @@ async function flowSermon(
         meaning_extraction: payload.meaning_extraction,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
+        correctionBlock: buildCorrectionBlock(context.corrections),
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
+        corrections_count: context.corrections.length,
       },
     }),
   });
@@ -1071,6 +1073,7 @@ async function flowNotesToMessage(
       ...body,
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
+        correctionBlock: buildCorrectionBlock(context.corrections),
       },
     }),
   });
@@ -1205,6 +1208,7 @@ async function flowVictory(
         meaning_extraction: payload.meaning_extraction,
         scripture_context: payload.scripture_context,
         revelation_profile: payload.revelation_profile,
+        correctionBlock: buildCorrectionBlock(context.corrections),
       },
     }),
   });
