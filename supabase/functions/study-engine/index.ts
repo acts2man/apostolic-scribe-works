@@ -22,6 +22,36 @@ const MODEL_STUDY = "google/gemini-2.5-pro";
 const MODEL_QUICK = "google/gemini-2.5-flash";
 const MODEL_LIGHT = "google/gemini-2.5-flash-lite";
 
+// ═══════════════════════════════════════════════════════════
+// THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
+// ═══════════════════════════════════════════════════════════
+
+const DOCTRINAL_ENGINE = `
+DOCTRINAL CONSISTENCY ENGINE (PLATFORM-WIDE ALIGNMENT LAYER):
+
+═══ THEOLOGICAL CENTER ═══
+- GOD IS CENTRAL, NOT MAN. Do not make the output man-centered or self-help-centered.
+- JESUS CHRIST IS CENTRAL. Keep truth anchored in the revelation of God through Christ.
+- SCRIPTURE IS THE AUTHORITY. Treat scripture as divine revelation with transformative intent — NOT as information, NOT as life tips.
+- TRANSFORMATION IS THE GOAL. Move beyond information into what God is revealing, confronting, and forming.
+
+═══ THEOLOGICAL INTERPRETIVE CENTER ═══
+- GOD IS ONE (Deut 6:4). Interpret from God's oneness, not plurality of persons.
+- JESUS CHRIST is the full revelation and manifestation of God (Col 2:9, 1 Tim 3:16, John 14:9).
+- THE WORD (LOGOS) is God's self-expression toward creation — not a second eternal category.
+- Do NOT use: "distinct persons", "co-equal persons", "second person of the Trinity", "eternal self-expression", any Trinitarian person-distinction language.
+- Use: God's self-expression, self-revelation, manifestation, fullness, divine nature revealed.
+
+═══ GUARDRAIL CHECKS ═══
+1. Is scripture treated as REVELATION, not just information?
+2. Is Jesus Christ kept central where appropriate?
+3. Is TRANSFORMATION prioritized over motivation?
+4. Is there vague generic Christianity? → DEEPEN.
+5. Is scripture flattened into life tips? → RESTORE revelatory depth.
+6. Has Trinitarian drift crept in? → REVISE.
+7. For sensitive verses: apply stricter theological alignment.
+If any check fails, REVISE before returning.
+`;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
