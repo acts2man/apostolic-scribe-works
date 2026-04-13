@@ -725,6 +725,8 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     supabase.from("adaptive_profiles").select("*").eq("user_id", userId).maybeSingle(),
     // [4] Load active live session
     supabase.from("live_sessions").select("*").eq("user_id", userId).eq("active", true).eq("session_type", flowToSessionType[flow] || "sermon_build").order("updated_at", { ascending: false }).limit(1),
+    // [5] Load contrastive pairs
+    loadContrastivePairs(supabase, scriptureRefs, flow),
   ];
 
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
