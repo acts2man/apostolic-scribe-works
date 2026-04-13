@@ -261,7 +261,7 @@ export default function StudyEngine() {
       user_notes: notes.filter(n => n.note_type === "note").map(n => n.content).join("\n"),
       user_highlights: notes.filter(n => n.note_type === "highlight").map(n => n.highlighted_text).join("\n"),
     };
-    navigate("/sermon-builder", { state: { fromStudy: studyContext } });
+    navigate("/sermons", { state: { fromStudy: studyContext } });
   };
 
   const selectedVerseText = selectedVerse
@@ -642,7 +642,7 @@ export default function StudyEngine() {
                     <Button variant="ghost" size="sm" onClick={() => setShowFeatured(false)} className="rounded-xl text-xs gap-1.5 text-muted-foreground hover:text-foreground">
                       <ArrowRight className="h-3 w-3 rotate-180" /> Back
                     </Button>
-                    <FeaturedStudyView onBuildMessage={() => navigate("/sermon-builder")} />
+                    <FeaturedStudyView onBuildMessage={() => navigate("/sermons")} />
                   </div>
                 )}
 
@@ -703,7 +703,7 @@ export default function StudyEngine() {
                         notes={notes}
                         scripture={input}
                         onClose={() => setShowNotesToMessage(false)}
-                        onSendToBuilder={(msg) => navigate("/sermon-builder", { state: { fromNotes: msg } })}
+                        onSendToBuilder={(msg) => navigate("/sermons", { state: { fromNotes: msg } })}
                       />
                     )}
 
