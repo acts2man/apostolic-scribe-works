@@ -1890,6 +1890,24 @@ ${correctionBlock}
 FORMAT: Spoken delivery — short lines, \\n between thoughts, \\n\\n between groups.
 Return the COMPLETE refined sermon as valid JSON with the same structure as the input draft.`;
 
+  // Build a COMPACT draft representation to avoid token overflow
+  const compactDraft: Record<string, string> = {};
+  if (draft.scriptureText) compactDraft.scriptureText = draft.scriptureText;
+  if (draft.title) compactDraft.title = draft.title;
+  if (draft.openingConnection) compactDraft.openingConnection = draft.openingConnection;
+  if (draft.context) compactDraft.context = draft.context;
+  if (draft.tension) compactDraft.tension = draft.tension;
+  if (draft.revelation1) compactDraft.revelation1_heading = draft.revelation1.heading;
+  if (draft.revelation1) compactDraft.revelation1_content = draft.revelation1.content;
+  if (draft.revelation2) compactDraft.revelation2_heading = draft.revelation2.heading;
+  if (draft.revelation2) compactDraft.revelation2_content = draft.revelation2.content;
+  if (draft.revelation3) compactDraft.revelation3_heading = draft.revelation3.heading;
+  if (draft.revelation3) compactDraft.revelation3_content = draft.revelation3.content;
+  if (draft.anchorStatement) compactDraft.anchorStatement = draft.anchorStatement;
+  if (draft.application) compactDraft.application = draft.application;
+  if (draft.propheticBuild) compactDraft.propheticBuild = draft.propheticBuild;
+  if (draft.altarCall) compactDraft.altarCall = draft.altarCall;
+
   const user = `Apply voice realization to this completed, doctrinally verified sermon draft.
 
 CRITICAL REMINDER:
@@ -1898,14 +1916,38 @@ CRITICAL REMINDER:
 - The structure is already correct from Services 2-9.
 - Your job is to make it sound like THIS preacher delivered it.
 
-SERMON DRAFT:
-${JSON.stringify(draft, null, 2)}`;
+IMPORTANT: Return the result as valid JSON with these EXACT keys:
+scriptureText, title, openingConnection, context, tension,
+revelation1 (object with heading + content), revelation2 (object with heading + content), revelation3 (object with heading + content),
+anchorStatement, application, propheticBuild, altarCall.
+
+SERMON DRAFT SECTIONS:
+${JSON.stringify(compactDraft, null, 1)}`;
 
   console.log(`[VOICE REALIZATION] hasVoice=${hasVoice}, hasCognitive=${!!cd}, corrections=${corrections.length}`);
 
-  const raw = await callAI(apiKey, system, user, MODEL_FAST);
+  const raw = await callAI(apiKey, system, user, MODEL_FAST, 2, 16384);
   try {
-    return { sermon: safeParseJSON<DraftEngineOutput>(raw, "Voice Realization") };
+    const parsed = safeParseJSON<any>(raw, "Voice Realization");
+    // Reconstruct proper DraftEngineOutput from potentially flat response
+    const realized: DraftEngineOutput = {
+      scriptureText: parsed.scriptureText || draft.scriptureText,
+      supportingScripture: draft.supportingScripture,
+      title: parsed.title || draft.title,
+      titleAlternatives: draft.titleAlternatives,
+      openingConnection: parsed.openingConnection || draft.openingConnection,
+      context: parsed.context || draft.context,
+      tension: parsed.tension || draft.tension,
+      revelation1: parsed.revelation1 || { heading: parsed.revelation1_heading || draft.revelation1.heading, content: parsed.revelation1_content || draft.revelation1.content },
+      revelation2: parsed.revelation2 || { heading: parsed.revelation2_heading || draft.revelation2.heading, content: parsed.revelation2_content || draft.revelation2.content },
+      revelation3: parsed.revelation3 || { heading: parsed.revelation3_heading || draft.revelation3.heading, content: parsed.revelation3_content || draft.revelation3.content },
+      anchorStatement: parsed.anchorStatement || draft.anchorStatement,
+      anchorSupports: draft.anchorSupports,
+      application: parsed.application || draft.application,
+      propheticBuild: parsed.propheticBuild || draft.propheticBuild,
+      altarCall: parsed.altarCall || draft.altarCall,
+    };
+    return { sermon: realized };
   } catch {
     console.error("Voice realization parse failed, using draft as fallback");
     return { sermon: draft };
