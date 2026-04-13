@@ -1,21 +1,18 @@
 ---
-name: Lovable AI Gateway Model Routing
-description: All edge functions use Lovable AI Gateway with tiered model selection — pro for deep reasoning, flash for guidance, flash-lite for formatting
+name: OpenAI Direct API Model Routing
+description: All edge functions use OpenAI API directly with OPENAI_API_KEY — NO Lovable AI Gateway
 type: feature
 ---
 ## Model Routing (April 2026)
-All calls go through **Lovable AI Gateway** (`https://ai.gateway.lovable.dev/v1/chat/completions`) using LOVABLE_API_KEY.
+All calls go through **OpenAI API directly** (`https://api.openai.com/v1/chat/completions`) using OPENAI_API_KEY.
 
 | Model | Tier | Usage |
 |---|---|---|
-| google/gemini-2.5-pro | Deep reasoning | High-sensitivity verses, complex study, sermon architecture |
-| google/gemini-2.5-flash | Balanced | Burden analysis, voice evaluation, feedback processing |
-| google/gemini-2.5-flash-lite | Lightweight | Clean text formatting, classification |
-| google/gemini-3-flash-preview | Fast preview | Sermon passes (burden, architect, revelations) |
-| openai/gpt-5 | High-quality draft | Sermon drafting, voice refinement |
+| gpt-4o | Deep reasoning | High-sensitivity verses, complex study, sermon architecture, drafting, voice realization |
+| gpt-4o-mini | Balanced/Light | Burden analysis, voice evaluation, feedback processing, formatting, classification |
 
 ## Key Rules
-- NO direct OpenAI API calls — all through Lovable AI Gateway
-- High-sensitivity verses force pro model regardless of default
-- Embeddings use generate-embedding edge function
-- Transcription uses transcribe-audio edge function
+- NO Lovable AI Gateway — all calls direct to OpenAI
+- OPENAI_API_KEY exclusively — no LOVABLE_API_KEY
+- Embeddings use OpenAI text-embedding-3-small via generate-embedding edge function
+- Transcription uses OpenAI Whisper via transcribe-audio edge function
