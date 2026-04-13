@@ -141,8 +141,8 @@ export function useVictoryBattles() {
 export function useVictoryAI() {
   const getResponse = useMutation({
     mutationFn: async (params: { input: string; battleCategory?: string }) => {
-      const { data, error } = await supabase.functions.invoke("victory-assist", {
-        body: { action: "victory-response", ...params },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "victory-assist", source_feature: "victory", ...params },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -153,8 +153,8 @@ export function useVictoryAI() {
 
   const generatePrayer = useMutation({
     mutationFn: async (params: { prayerType: string; battleCategory?: string; context?: string }) => {
-      const { data, error } = await supabase.functions.invoke("victory-assist", {
-        body: { action: "generate-prayer", ...params },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "generate-prayer", source_feature: "victory", ...params },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -165,8 +165,8 @@ export function useVictoryAI() {
 
   const searchScripture = useMutation({
     mutationFn: async (params: { query: string; battleCategory?: string }) => {
-      const { data, error } = await supabase.functions.invoke("victory-assist", {
-        body: { action: "scripture-search", ...params },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "scripture-search", source_feature: "victory", ...params },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -177,8 +177,8 @@ export function useVictoryAI() {
 
   const detectPatterns = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("victory-assist", {
-        body: { action: "detect-patterns" },
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: { action: "detect-patterns", source_feature: "victory" },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
