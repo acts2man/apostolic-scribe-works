@@ -454,6 +454,8 @@ Provide a deeply scriptural, personalized victory response. Use their personal c
 
 DOCTRINAL ALIGNMENT: Prayer must be grounded in who God is and what He is doing — not merely what the believer wants. Every prayer should reflect the revelation of God in Christ, move toward transformation, and preserve repentance, faith, holiness, and obedience. Do not flatten prayer into comfort-only language. Do NOT use Trinitarian person-distinction language. Pray to the one God revealed in Jesus Christ.
 
+${DOCTRINAL_INTEGRITY_FILTER}
+
 RULES:
 1. Every prayer must reference specific scriptures.
 2. The prayer should feel like a real believer praying — not a religious template.
@@ -496,6 +498,8 @@ Return valid JSON:
 
 DOCTRINAL ALIGNMENT: Scripture is divine revelation with transformative intent — not a database of comforting quotes. Select passages that reveal who God is, what He is doing, and what transformation He intends. Keep God central, Christ central, and preserve truth, repentance, faith, holiness. Avoid vague or diluted selections. Do NOT use Trinitarian person-distinction language in explanations. Use: God's self-expression, manifestation, fullness, divine nature revealed.
 
+${DOCTRINAL_INTEGRITY_FILTER}
+
 RULES:
 1. Provide 5-8 directly relevant scriptures (KJV).
 2. For each scripture, provide the reference, the text, and a brief explanation of how it applies — including what God is revealing and what He is forming through this truth.
@@ -535,6 +539,8 @@ Return valid JSON:
 
     if (action === "detect-patterns") {
       const systemPrompt = `You are a pattern detection engine for spiritual growth. Analyze the user's check-in history, battle data, AND personal life context to identify recurring patterns.
+
+${DOCTRINAL_INTEGRITY_FILTER}
 
 RULES:
 1. Be humble and careful — never be accusatory.
@@ -581,6 +587,8 @@ Return valid JSON:
 
       const systemPrompt = `You are a scripture-first Identity Builder. Help the user identify lies they may be believing and replace them with scriptural truth about who they are in Christ.
 
+${DOCTRINAL_INTEGRITY_FILTER}
+
 RULES:
 1. Use direct scripture (KJV preferred).
 2. Be compassionate, not accusatory.
@@ -622,6 +630,8 @@ Return valid JSON:
       if (!category || typeof category !== "string") throw new Error("Category required");
 
       const systemPrompt = `You are a scripture-first Victory Pathway builder. Create a structured biblical growth track for overcoming a specific struggle.
+
+${DOCTRINAL_INTEGRITY_FILTER}
 
 RULES:
 1. Every element must be rooted in scripture (KJV preferred).
