@@ -376,15 +376,20 @@ serve(async (req) => {
       });
     }
 
-    // Build content digest
+    // Build compact content digest to stay well under OpenAI TPM limits
+    const MAX_ENTRY_CHARS = 2800;
+    const MAX_DIGEST_CHARS = 18000;
     let wordCount = 0;
+    let digestChars = 0;
     const digest: string[] = [];
     for (const entry of entries) {
-      const snippet = entry.content?.slice(0, 12000) || "";
+      const snippet = entry.content?.slice(0, MAX_ENTRY_CHARS) || "";
       const words = snippet.split(/\s+/).length;
-      if (wordCount + words > 40000) break;
+      const block = `--- SERMON: "${entry.title}" ${entry.tone ? `(tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`;
+      if (digestChars + block.length > MAX_DIGEST_CHARS) break;
       wordCount += words;
-      digest.push(`--- SERMON: "${entry.title}" ${entry.tone ? `(tone: ${entry.tone})` : ""} ${entry.tags?.length ? `[tags: ${entry.tags.join(", ")}]` : ""} ${entry.scripture_refs?.length ? `[scriptures: ${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}`);
+      digestChars += block.length;
+      digest.push(block);
     }
     const contentDigest = digest.join("\n\n");
     const totalWords = entries.reduce((sum: number, e: any) => sum + (e.content?.split(/\s+/).length || 0), 0);
