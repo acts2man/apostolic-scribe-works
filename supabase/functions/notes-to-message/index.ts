@@ -411,17 +411,22 @@ Mode: "${mode || "refined"}" — ${mode === "raw" ? "stay closer to the original
   "what_this_produces": "what this message is designed to produce",
   "what_shallow_readings_miss": "what surface-level study of these notes would miss",
   "broader_scriptural_witness": "passages that confirm and deepen the revelation",
+  "opening_strategy": "HOW to enter the message — what enters first, what tension opens it",
   "message_flow": ["4-6 movement descriptions"],
   "sections": [
     {
       "heading": "string",
-      "focus": "what this section accomplishes",
+      "purpose": "what this section accomplishes in the listener",
+      "revelation_goal": "what truth is being uncovered in this movement",
+      "application_goal": "how this truth becomes personal",
       "key_scripture": "string or null",
       "notes_connection": "how this connects to original notes"
     }
   ],
-  "opening_angle": "suggested way to open",
-  "closing_direction": "how the message should land"
+  "climax_point": "where maximum intensity is reached",
+  "opening_angle": "same as opening_strategy — legacy compat",
+  "closing_direction": "how the message should land",
+  "response_direction": "what the listener does"
 }`;
 
       const userPrompt = `Build a message structure from this interpretation:

@@ -1,3 +1,6 @@
+# Memory: index.md
+Updated: now
+
 # Project Memory
 
 ## Core
@@ -7,21 +10,30 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 
 ## Memories
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
-- [Preaching Mind Engine](mem://features/preaching-mind-engine) — Active AI cognitive engine: 7 dimensions, per-message CognitiveDirectives, models thinking not voice
-- [Scripture / Context Engine](mem://features/scripture-context-engine) — Service 4: context-governs-meaning, lexical+contextual+doctrinal distinction, full key_terms with lexical_range
-- [Voice Modeling](mem://features/voice-modeling) — 4-pass forensic analysis, Pass 4 = Preaching Mind, confidence capped
-- [Universal Engine](mem://features/universal-engine) — Universal dimensions with per-user expression mapping, 14-layer system
-- [Voice Philosophy](mem://features/voice-philosophy) — Voice = structure/revelation/scripture, NOT phrases. 25/20/15/15/10/10/5 weighting
-- [Input Normalizer](mem://features/input-normalizer) — Service 1: classifies, cleans, structures all input before reasoning
+- [Input Normalizer](mem://features/input-normalizer) — Service 1: classifies, cleans, structures all input before downstream engines
 - [Meaning Extraction](mem://features/meaning-extraction-engine) — Service 2: extracts burden, tension, governing concept before drafting
-- [Sermon Architecture](mem://features/sermon-architecture) — 14-layer multi-engine system, 7 phases
-- [Model Routing](mem://features/model-routing) — Lovable AI Gateway model selection per service
-- [Theological Guardrails](mem://features/theological-guardrails) — Oneness theology, no Trinitarian drift
-- [Doctrinal Integrity Filter](mem://features/doctrinal-integrity-filter) — Post-draft phrase-level scan
-- [High Sensitivity Mode](mem://features/high-sensitivity-verse-mode) — Enhanced review for christology/new birth/oneness verses
-- [Study Engine](mem://features/study-engine) — Multi-pass study pipeline
-- [Revelation Engine](mem://features/revelation-engine) — Section-level revelation generation
-- [Context Interpreter](mem://features/context-interpreter) — Victory assistant context analysis
-- [Victory Assistant](mem://features/victory-assistant) — Spiritual battle guidance system
-- [Voice Feedback](mem://features/voice-feedback) — User feedback → preference learning
-- [Premium System](mem://design/premium-system) — Subscription tiers and generation limits
+- [Preaching Mind](mem://features/preaching-mind-engine) — Service 3: active cognitive reasoning modeling HOW the user thinks
+- [Scripture Context](mem://features/scripture-context-engine) — Service 4: context-governs-meaning, lexical support, scriptural coherence
+- [Revelation Engine](mem://features/revelation-engine) — Service 5: two-phase (passage + section) revelation extraction
+- [Message Architecture](mem://features/message-architecture-engine) — Service 6: structural blueprint with movements, revelation goals, application goals
+- [Study Engine](mem://features/study-engine) — 9-step multi-engine Bible study pipeline
+- [Revelatory Engine](mem://features/revelatory-engine) — Revelatory interpretation principles in Study Engine
+- [Engine Architecture](mem://features/engine-architecture) — 14-service Kingdom OS architecture overview
+- [Model Routing](mem://features/model-routing) — AI model selection: deep/mid/fast/light tiers
+- [Theological Guardrails](mem://features/theological-guardrails) — Post-draft doctrinal review pass
+- [Doctrinal Integrity Filter](mem://features/doctrinal-integrity-filter) — Deep phrase-scan integrity pass
+- [High Sensitivity Mode](mem://features/high-sensitivity-verse-mode) — Stricter review for Christological/Oneness verses
+- [Voice Modeling](mem://features/voice-modeling) — Voice profile analysis and adaptation
+- [Voice Philosophy](mem://features/voice-philosophy) — Voice as character, not imitation
+- [Voice Reference](mem://features/voice-reference) — Voice profile data structure
+- [Voice Feedback](mem://features/voice-feedback) — Feedback loop for voice refinement
+- [Victory Assistant](mem://features/victory-assistant) — Spiritual warfare guidance system
+- [Sermon Architecture](mem://features/sermon-architecture) — Sermon output structure (revelation movements)
+- [Study-Sermon Integration](mem://features/study-sermon-integration) — Notes-to-Message flow
+- [Opening Engine](mem://features/opening-engine) — Context-first opening generation
+- [Natural Mode Builder](mem://features/natural-mode-builder) — Conversational sermon building
+- [Context Interpreter](mem://features/context-interpreter) — Knowledge base context injection
+- [Doctrinal Consistency Engine](mem://features/doctrinal-consistency-engine) — Embedded doctrinal rules in all prompts
+- [Theological Interpretive Center](mem://features/theological-interpretive-center) — Oneness Pentecostal interpretive framework
+- [John 1 Gold Standard](mem://features/john1-gold-standard) — Gold-standard interpretation for John 1:1
+- [Premium System](mem://design/premium-system) — Premium prompt input component
