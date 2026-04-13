@@ -589,7 +589,16 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
           intensity_curve: pass2.intensity_curve || {},
         },
         tone_profile: pass3.tone_profile || {},
-        cadence_profile: pass2.intensity_curve || {},
+        cadence_profile: {
+          sentence_rhythm: pass5.sentence_rhythm || {},
+          repetition_mechanics: pass5.repetition_mechanics || {},
+          clause_stacking: pass5.clause_stacking || {},
+          emphasis_placement: pass5.emphasis_placement || {},
+          pressure_curve: pass5.pressure_curve || {},
+          transition_cadence: pass5.transition_cadence || {},
+          delivery_mode_shifts: pass5.delivery_mode_shifts || {},
+          pacing_control: pass5.pacing_control || {},
+        },
         phrasebook: pass3.signature_language || {},
         theme_map: {
           burden_pattern: pass1.burden_pattern || {},
