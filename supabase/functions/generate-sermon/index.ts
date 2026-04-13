@@ -824,7 +824,9 @@ async function loadVoiceData(authHeader: string, SUPABASE_URL: string, SUPABASE_
 Scripture: ${scripture || "Not specified"}
 Burden: ${goal || "Not specified"}
 Audience: ${audience || "General"}
-Tone Goal: ${tone || "Not specified"}
+
+Do NOT use tone or goal categories to drive meaning extraction.
+Detect the burden from the preacher's own reasoning, not from external labels.
 
 Interpret the real burden behind this message idea. Return ONLY valid JSON.`, MODEL_BURDEN);
       try { burdenAnalysis = safeParseJSON<BurdenAnalysis>(burdenRaw, "Burden"); } catch { console.error("Burden parse failed — continuing without burden"); }
@@ -1201,21 +1203,20 @@ Return ONLY valid JSON:
 
   let pass1User = "";
   if (action === "generate") {
-    const toneInstruction = tone ? `- Tone: ${tone}` : "- Tone: INFER from the preacher's voice profile and burden analysis.";
-    const goalInstruction = goal ? `- Goal: ${goal}` : "- Goal: INFER from the burden analysis.";
-    pass1User = `Generate a sermon:
+    pass1User = `Generate a sermon using ONLY the structured reasoning from Layers 2-6 above.
 - Topic: ${topic || "Not specified"}
 - Scripture: ${scripture || "Not specified"}
 - Context: ${context || "None"}
 - Audience: ${audience || "General"}
-${toneInstruction}
-${goalInstruction}
 
-CONTEXT LOCK: Classify (teaching/evangelistic/pastoral/revival/youth) and lock tone.
+DO NOT classify into a sermon category (teaching/evangelistic/pastoral/revival/youth).
+DO NOT let tone or goal labels drive the output structure.
+Let the BURDEN, GOVERNING TRUTH, and MESSAGE ARCHITECTURE from prior layers govern all decisions.
 Return ONLY valid JSON.`;
   } else {
     pass1User = `Generate a sermon from: "${prompt}"
-CONTEXT LOCK: Classify and lock tone. Return ONLY valid JSON.`;
+DO NOT classify into a sermon category. Let the burden and architecture from prior layers govern all decisions.
+Return ONLY valid JSON.`;
   }
 
   let structureDraft: any = null;
@@ -1572,7 +1573,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         scripture: "",
         context: "",
         audience: "General",
-        tone: "Revelatory",
+        tone: "",
         goal: "",
       };
 
