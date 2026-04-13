@@ -407,6 +407,10 @@ interface CorrectionRecord {
   correction_text: string;
   context: string | null;
   applied_count: number;
+  artifact_type: string;
+  preferred_pattern: string | null;
+  applicable_engines: string[];
+  confidence_level: number;
 }
 
 // ── SERVICE 14: OUTPUT EVALUATOR ──
@@ -1440,14 +1444,24 @@ ${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_t
   return block;
 }
 
-function buildCorrectionBlock(corrections: CorrectionRecord[]): string {
+function buildCorrectionBlock(corrections: CorrectionRecord[], engineFilter?: string): string {
   if (!corrections || corrections.length === 0) return "";
-  let block = `\n═══ SERVICE 13: CORRECTION MEMORY (${corrections.length} active — APPLY ALL) ═══\n`;
+  // Filter to engine-specific corrections if an engine is specified
+  const filtered = engineFilter 
+    ? corrections.filter(c => c.applicable_engines.length === 0 || c.applicable_engines.includes(engineFilter))
+    : corrections;
+  if (filtered.length === 0) return "";
+  // Sort by confidence_level descending, then applied_count descending
+  const sorted = [...filtered].sort((a, b) => (b.confidence_level - a.confidence_level) || (b.applied_count - a.applied_count));
+  let block = `\n═══ SERVICE 13: CORRECTION MEMORY (${sorted.length} active — APPLY ALL) ═══\n`;
   block += `These are REAL corrections from this user. NEVER repeat the corrected behavior.\n\n`;
-  for (const c of corrections.slice(0, 20)) {
-    block += `- [${c.correction_type}] "${c.correction_text}" (applied ${c.applied_count}×)${c.context ? ` — context: ${c.context}` : ""}\n`;
+  for (const c of sorted.slice(0, 20)) {
+    block += `- [${c.correction_type}] "${c.correction_text}" (confidence: ${(c.confidence_level * 100).toFixed(0)}%, applied ${c.applied_count}×)`;
+    if (c.preferred_pattern) block += `\n  → PREFERRED: "${c.preferred_pattern}"`;
+    if (c.context) block += `\n  → context: ${c.context}`;
+    block += `\n`;
   }
-  block += `\nCRITICAL: If "too generic" — be MORE specific. If "not my opening" — follow preaching mind. If "too Trinitarian" — strict doctrinal filter. If "moved too quickly" — dwell longer.\n`;
+  block += `\nCRITICAL: If "too generic" — be MORE specific. If "not my opening" — follow preaching mind. If "too Trinitarian" — strict doctrinal filter. If "moved too quickly" — dwell longer. If a PREFERRED PATTERN is given, follow it.\n`;
   return block;
 }
 
@@ -1509,7 +1523,7 @@ async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> 
   const outputType: DraftOutputType = (rawOutputType || metadata?.outputType || "full_sermon") as DraftOutputType;
 
   const structuredContext = buildStructuredContext(burden, scriptureContext, architecture, revelations);
-  const correctionBlock = buildCorrectionBlock(corrections);
+  const correctionBlock = buildCorrectionBlock(corrections, "draft_engine");
   const benchmarkBlock = buildBenchmarkBlock(benchmarks, topic, scripture);
   const draftModeInstructions = draftMode === "manuscript"
     ? "\nGenerate FULL manuscript-length content for each section (4-6 paragraphs each)."
@@ -1731,7 +1745,7 @@ async function voiceRealizationEngine(input: VoiceRealizationInput): Promise<Voi
   const hasVoice = preachingMind.voiceBlock.length > 50;
   const cd = preachingMind.cognitiveDirectives;
 
-  const correctionBlock = buildCorrectionBlock(corrections);
+  const correctionBlock = buildCorrectionBlock(corrections, "voice_realization");
   const burdenBlock = burden ? `
 ═══ BURDEN CONTEXT (for tone calibration only — do NOT alter doctrine) ═══
 BURDEN: ${burden.burden_statement}
@@ -2063,7 +2077,7 @@ async function loadProfileData(authHeader: string, SUPABASE_URL: string, SUPABAS
     supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").order("created_at", { ascending: false }).limit(50),
     supabase.from("voice_profiles").select("*").maybeSingle(),
     supabase.from("voice_preferences").select("*").order("strength", { ascending: false }).limit(100),
-    supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count").eq("active", true).order("applied_count", { ascending: false }).limit(30),
+    supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count, artifact_type, preferred_pattern, applicable_engines, confidence_level").eq("active", true).order("applied_count", { ascending: false }).limit(30),
     supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20),
   ]);
 
@@ -2502,7 +2516,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
 
     } else if (action === "store-correction") {
       if (!supabase) throw new Error("Authentication required");
-      const { correction_type, correction_text, context: corrContext, source_output_id } = body;
+      const { correction_type, correction_text, context: corrContext, source_output_id, artifact_type, preferred_pattern, applicable_engines, confidence_level } = body;
       if (!correction_text) throw new Error("Correction text is required");
 
       const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -2515,6 +2529,10 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         context: corrContext || null,
         source_output_id: source_output_id || null,
         source_type: "sermon",
+        artifact_type: artifact_type || "sermon",
+        preferred_pattern: preferred_pattern || null,
+        applicable_engines: applicable_engines || ["draft_engine", "voice_realization"],
+        confidence_level: confidence_level ?? 0.8,
       });
 
       return new Response(JSON.stringify({ ok: true, message: "Correction stored" }), {

@@ -701,6 +701,37 @@ function buildStudyBenchmarkBlock(benchmarks: BenchmarkEntry[], input: string): 
   return block;
 }
 
+// ═══════════════════════════════════════════
+// SERVICE 13: CORRECTION MEMORY — engine-specific correction application
+// ═══════════════════════════════════════════
+
+interface CorrectionRecord {
+  id: string;
+  correction_type: string;
+  correction_text: string;
+  context: string | null;
+  applied_count: number;
+  artifact_type: string;
+  preferred_pattern: string | null;
+  applicable_engines: string[];
+  confidence_level: number;
+}
+
+function buildStudyCorrectionBlock(corrections: CorrectionRecord[]): string {
+  if (!corrections || corrections.length === 0) return "";
+  const sorted = [...corrections].sort((a, b) => (b.confidence_level - a.confidence_level) || (b.applied_count - a.applied_count));
+  let block = `\n═══ SERVICE 13: CORRECTION MEMORY (${sorted.length} active — APPLY ALL) ═══\n`;
+  block += `These are REAL corrections from this user. NEVER repeat the corrected behavior.\n\n`;
+  for (const c of sorted.slice(0, 15)) {
+    block += `- [${c.correction_type}] "${c.correction_text}" (confidence: ${(c.confidence_level * 100).toFixed(0)}%, applied ${c.applied_count}×)`;
+    if (c.preferred_pattern) block += `\n  → PREFERRED: "${c.preferred_pattern}"`;
+    if (c.context) block += `\n  → context: ${c.context}`;
+    block += `\n`;
+  }
+  block += `\nCRITICAL: Apply all corrections. If a PREFERRED PATTERN is given, follow it.\n`;
+  return block;
+}
+
 async function generateStudyTabs(
   apiKey: string,
   input: NormalizedStudyInput,
@@ -711,6 +742,7 @@ async function generateStudyTabs(
   sensitivity: { isSensitive: boolean; category: string | null },
   model: string,
   benchmarkBlock: string = "",
+  correctionBlock: string = "",
 ): Promise<any> {
   const priorBlock = buildPriorAnalysisBlock(context, lexical, cgm, revelation);
   const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
@@ -725,7 +757,7 @@ async function generateStudyTabs(
   };
   const styleInstruction = styleMap[input.output_style] || styleMap.simple;
 
-  console.log(`STEP 8: Generating 5 study tabs...${benchmarkBlock ? " (with benchmark reference)" : ""}`);
+  console.log(`STEP 8: Generating 5 study tabs...${benchmarkBlock ? " (with benchmark reference)" : ""}${correctionBlock ? " (with corrections)" : ""}`);
 
   // Generate all 5 tabs in parallel for speed
   const [commentaryRaw, greekHebrewRaw, crossRefsRaw, doctrinalRaw, topicalRaw] = await Promise.all([
@@ -738,6 +770,7 @@ ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
 ${benchmarkBlock}
+${correctionBlock}
 
 INTEGRITY FILTER: Before returning, silently check for prohibited phrases, Trinitarian drift, generic language. Revise if found.
 
@@ -1029,18 +1062,30 @@ serve(async (req) => {
       const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
       const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
-      // SERVICE 12: Load benchmarks for gold-standard reference
+      // SERVICE 12 + 13: Load benchmarks and corrections in parallel
       let benchmarkBlock = "";
+      let correctionBlock = "";
       if (supabase) {
-        const { data: benchmarks } = await supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20);
-        benchmarkBlock = buildStudyBenchmarkBlock((benchmarks || []) as BenchmarkEntry[], input);
+        const [benchResult, corrResult] = await Promise.all([
+          supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20),
+          supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count, artifact_type, preferred_pattern, applicable_engines, confidence_level").eq("active", true).order("applied_count", { ascending: false }).limit(30),
+        ]);
+        benchmarkBlock = buildStudyBenchmarkBlock((benchResult.data || []) as BenchmarkEntry[], input);
         if (benchmarkBlock) console.log("SERVICE 12: Benchmark reference loaded for study");
+        
+        // Filter corrections to study-engine-applicable ones
+        const allCorrections = (corrResult.data || []) as CorrectionRecord[];
+        const studyCorrections = allCorrections.filter(c => c.applicable_engines.length === 0 || c.applicable_engines.includes("study_engine"));
+        if (studyCorrections.length > 0) {
+          correctionBlock = buildStudyCorrectionBlock(studyCorrections);
+          console.log(`SERVICE 13: ${studyCorrections.length} corrections loaded for study engine`);
+        }
       }
 
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock);
+      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
 
       // Build unified result with prior analysis accessible
       const results = {
@@ -1096,7 +1141,7 @@ serve(async (req) => {
     // ═══════════════════════════════════════════
     } else if (action === "store-correction") {
       if (!supabase) throw new Error("Authentication required");
-      const { correction_type, correction_text, context: corrContext } = body;
+      const { correction_type, correction_text, context: corrContext, artifact_type, preferred_pattern, applicable_engines, confidence_level } = body;
       if (!correction_text) throw new Error("Correction text is required");
 
       const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -1108,6 +1153,10 @@ serve(async (req) => {
         correction_text,
         context: corrContext || null,
         source_type: "study",
+        artifact_type: artifact_type || "study",
+        preferred_pattern: preferred_pattern || null,
+        applicable_engines: applicable_engines || ["study_engine"],
+        confidence_level: confidence_level ?? 0.8,
       });
 
       return new Response(JSON.stringify({ ok: true, message: "Correction stored" }), {

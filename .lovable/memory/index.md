@@ -14,3 +14,4 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 - [Doctrinal Integrity Filter](mem://features/doctrinal-integrity-filter) — Service 9: hidden review layer for Oneness-focused doctrinal alignment
 - [High-Sensitivity Verse Mode](mem://features/high-sensitivity-verse-mode) — Service 10: stricter reasoning for central theological passages
 - [Benchmark Library](mem://features/benchmark-library) — Service 12: gold-standard examples for generation and doctrinal review reference
+- [Correction Memory](mem://features/correction-memory) — Service 13: engine-specific persistent corrections with preferred patterns and confidence levels

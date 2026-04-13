@@ -98,12 +98,16 @@ export type Database = {
       correction_memory: {
         Row: {
           active: boolean
+          applicable_engines: string[]
           applied_count: number
+          artifact_type: string
+          confidence_level: number
           context: string | null
           correction_text: string
           correction_type: string
           created_at: string
           id: string
+          preferred_pattern: string | null
           source_output_id: string | null
           source_type: string | null
           updated_at: string
@@ -111,12 +115,16 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          applicable_engines?: string[]
           applied_count?: number
+          artifact_type?: string
+          confidence_level?: number
           context?: string | null
           correction_text: string
           correction_type?: string
           created_at?: string
           id?: string
+          preferred_pattern?: string | null
           source_output_id?: string | null
           source_type?: string | null
           updated_at?: string
@@ -124,12 +132,16 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          applicable_engines?: string[]
           applied_count?: number
+          artifact_type?: string
+          confidence_level?: number
           context?: string | null
           correction_text?: string
           correction_type?: string
           created_at?: string
           id?: string
+          preferred_pattern?: string | null
           source_output_id?: string | null
           source_type?: string | null
           updated_at?: string
