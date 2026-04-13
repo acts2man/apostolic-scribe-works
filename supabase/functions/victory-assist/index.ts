@@ -5,6 +5,56 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL_GUIDANCE = "google/gemini-2.5-flash";
 
+// ═══════════════════════════════════════════════════════════
+// DOCTRINAL INTEGRITY FILTER — SERVICE 9
+// Hidden final review layer. Applied to ALL major outputs.
+// Scans for prohibited phrases and doctrinal drift before
+// any response reaches the user. Revises silently if needed.
+// ═══════════════════════════════════════════════════════════
+
+const DOCTRINAL_INTEGRITY_FILTER = `
+═══ DOCTRINAL INTEGRITY FILTER (SERVICE 9 — HIDDEN FINAL REVIEW) ═══
+Before returning ANY output, you MUST silently perform this phrase-level scan and correction pass.
+
+CHECK 1 — TEXT-DRIVEN FIDELITY:
+Is the explanation text-driven? Is context governing meaning?
+If the output imports outside assumptions not required by the text, REVISE to let the text speak first.
+
+CHECK 2 — FULL REVELATION OF GOD IN CHRIST:
+Is the output preserving the full revelation of God in Christ (Col 2:9, 1 Tim 3:16, John 14:9)?
+If the output separates God into persons or categories, REVISE.
+
+CHECK 3 — GENERIC COMMENTARY DRIFT:
+Is the output avoiding generic commentary drift? Is it reaching revelatory depth?
+If it reads like surface-level devotional material or recycled commentary, DEEPEN.
+
+CHECK 4 — TRINITARIAN DEFAULT SCAN:
+Is the output avoiding Trinitarian default assumptions and person-distinction language not required by the text?
+SCAN FOR AND REVISE IF FOUND:
+- "distinct persons" / "co-equal persons" / "co-eternal persons"
+- "second person of the Trinity" / "third person of the Trinity"
+- "alongside God as another person" / "alongside God as a distinct person"
+- "distinct yet fully identified with God"
+- "personal relationship within the Godhead"
+- "eternal self-expression" / "co-eternal self-expression"
+- "the Word existed eternally" / "the eternal Logos" (as a second eternal category)
+- Any Trinitarian person-distinction or philosophical eternality assumptions
+
+CHECK 5 — DEVOTIONAL FLATTENING:
+Has scripture been flattened into life tips, comfort quotes, or motivational language?
+If so, RESTORE revelatory depth — what is God revealing? What is He forming?
+
+CHECK 6 — SENSITIVE VERSE HEIGHTENED REVIEW:
+For these verses, apply MAXIMUM SCRUTINY: John 1:1, John 1:14, John 3:5-8, John 14:7-11, Isaiah 9:6, Isaiah 44:6, Isaiah 45:5, Colossians 1:15-19, Colossians 2:9, 1 Timothy 3:16, Acts 2:1-4, Acts 2:38, Mark 16:17, Deuteronomy 6:4, Hebrews 1:1-3.
+For these verses: let the text speak, do not impose external categories, interpret from God's oneness.
+
+CORRECTION PROTOCOL:
+If ANY check fails, REVISE the output before returning it to the user.
+Keep corrections scriptural, clear, and non-combative.
+Do NOT make the platform polemical or denominationally argumentative.
+Use REQUIRED language: God's self-expression toward creation, self-revelation, manifestation, fullness, divine nature revealed, God manifesting Himself, God revealed in flesh.
+`;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":

@@ -4,6 +4,22 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL_INTERPRET = "google/gemini-2.5-flash";
 
+// ═══════════════════════════════════════════════════════════
+// DOCTRINAL INTEGRITY FILTER — SERVICE 9
+// ═══════════════════════════════════════════════════════════
+
+const DOCTRINAL_INTEGRITY_FILTER = `
+═══ DOCTRINAL INTEGRITY FILTER (SERVICE 9 — HIDDEN FINAL REVIEW) ═══
+Before returning ANY output, silently scan and correct:
+1. Is the explanation text-driven? Is context governing meaning? If importing outside assumptions not required by the text → REVISE.
+2. Is the output preserving the full revelation of God in Christ (Col 2:9, 1 Tim 3:16, John 14:9)? If separating God into persons → REVISE.
+3. Is the output avoiding generic commentary drift? If surface-level → DEEPEN.
+4. PROHIBITED PHRASE SCAN — revise if found: "distinct persons," "co-equal," "co-eternal," "second person," "alongside God as another," "distinct yet fully identified," "eternal self-expression," "the eternal Logos" (as second category), any Trinitarian person-distinction or philosophical eternality language.
+5. Has scripture been flattened into life tips or comfort quotes? → RESTORE revelatory depth.
+6. For sensitive verses (John 1:1, Col 2:9, 1 Tim 3:16, Acts 2:38, Isa 9:6, Deut 6:4, Heb 1:1-3): apply MAXIMUM SCRUTINY. Interpret from God's oneness.
+If ANY check fails, REVISE before returning. Keep corrections scriptural, clear, non-combative.
+`;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
