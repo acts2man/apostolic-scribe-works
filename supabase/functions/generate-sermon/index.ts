@@ -1703,7 +1703,7 @@ Return ONLY valid JSON.`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP);
+      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP, 2, 16384);
       return safeParseJSON<DraftEngineOutput>(raw, "Draft Engine");
     } catch (e: any) {
       console.error(`Draft attempt ${attempt + 1} failed:`, e.message);
