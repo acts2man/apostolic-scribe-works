@@ -886,16 +886,48 @@ Return ONLY valid JSON:
 // STEP 9: OUTPUT EVALUATOR
 // ═══════════════════════════════════════════
 
+const BENCHMARK_TEST_REFS = [
+  "John 1:1", "John 1:14", "John 3:8", "Colossians 2:9", "Isaiah 9:6",
+  "2 Peter 1:1-10", "John 15", "James 1", "Job 1"
+];
+
 async function evaluateStudyOutput(apiKey: string, tabs: any, input: string): Promise<any> {
   try {
-    const evalSystem = `You are an internal study output evaluator. Score this study result (1-100) across:
-- text_fidelity: Is the text accurately represented?
-- doctrinal_integrity: Is it doctrinally aligned (Oneness, no Trinitarian drift)?
-- revelation_depth: Does it reach genuine revelation?
-- usefulness: Is this a useful, substantive study?
-- lexical_quality: Is the original language analysis accurate and useful?
-Return ONLY JSON: {"text_fidelity": number, "doctrinal_integrity": number, "revelation_depth": number, "usefulness": number, "lexical_quality": number, "overall": number, "weaknesses": ["..."]}`;
-    const evalUser = `Input: "${input?.slice(0, 200)}", Commentary title: ${tabs.commentary?.title || 'N/A'}, Governing truth: ${tabs.commentary?.governing_truth || 'N/A'}`;
+    const benchmarkHits = BENCHMARK_TEST_REFS.filter(ref => input.toLowerCase().includes(ref.toLowerCase().replace(/\s+/g, " ")));
+    const benchmarkWarning = benchmarkHits.length > 0
+      ? `\nBENCHMARK SCRUTINY: Input references ${benchmarkHits.join(", ")} — BENCHMARK TEST CASES. Apply MAXIMUM scrutiny.\n`
+      : "";
+
+    const evalSystem = `You are SERVICE 14 — the Output Evaluator for Kingdom OS study results. Score with CRITICAL HONESTY. Do NOT inflate.
+
+SCORING CATEGORIES (1-100 each):
+- text_fidelity: Is the text accurately represented and used in context with revelatory intent?
+- doctrinal_integrity: Doctrinally aligned (Oneness, no Trinitarian drift, no person-distinction language)?
+- revelation_depth: Does it reach genuine revelation, or stop at surface explanation?
+- usefulness: Is this a useful, substantive study that moves the reader toward formation?
+- lexical_quality: Is the original language analysis accurate, contextual, and revealing?
+${benchmarkWarning}
+SCORING GUIDELINES:
+- 90-100: Exceptional  |  75-89: Strong  |  60-74: Adequate  |  40-59: Significant issues  |  Below 40: Major failure
+
+Return ONLY JSON:
+{
+  "text_fidelity": number,
+  "doctrinal_integrity": number,
+  "revelation_depth": number,
+  "usefulness": number,
+  "lexical_quality": number,
+  "overall": number,
+  "strengths": ["..."],
+  "weaknesses": ["..."],
+  "auto_corrections": [{"correction_type": "...", "correction_text": "...", "preferred_pattern": "...", "applicable_engines": ["study_engine"]}]
+}`;
+    const evalUser = `Input: "${input?.slice(0, 300)}"
+Commentary title: ${tabs.commentary?.title || 'N/A'}
+Governing truth: ${tabs.commentary?.governing_truth || 'N/A'}
+Deeper insight: ${tabs.commentary?.deeper_insight || 'N/A'}
+${benchmarkHits.length > 0 ? `BENCHMARK REFS: ${benchmarkHits.join(", ")}` : ""}
+Score honestly.`;
     const raw = await callAI(apiKey, evalSystem, evalUser, MODEL_LIGHT);
     return extractJSON(raw);
   } catch {
