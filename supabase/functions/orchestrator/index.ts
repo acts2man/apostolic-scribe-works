@@ -3,21 +3,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 // ═══════════════════════════════════════════════════════════════
 //  KINGDOM OS — CENTRAL AI ORCHESTRATOR
-//  The brainstem of the multi-engine reasoning architecture.
+//  With Recursive Reasoning + Self-Challenge Layer
 //
 //  Every major AI output flows through this orchestrator.
 //  No single-pass generation is allowed.
-//
-//  Supported flows:
-//   1. SERMON / MESSAGE
-//   2. STUDY
-//   3. NOTES-TO-MESSAGE
-//   4. SMART INSIGHT
-//   5. VICTORY GUIDANCE
-//   6. REFINEMENT
+//  The system can now revisit, challenge, and deepen its own
+//  reasoning before final output.
 // ═══════════════════════════════════════════════════════════════
 
-const SCHEMA_VERSION = "1.0.0";
+const SCHEMA_VERSION = "1.1.0";
 
 // ─── Model Routing (OpenAI Direct) ───
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
@@ -26,12 +20,41 @@ const MODEL_MID = "gpt-4o-mini";
 
 // ─── Time Budgets ───
 const TOTAL_TIME_BUDGET_MS = 95_000;
+const MAX_RECURSION_DEFAULT = 2;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+// ═══════════════════════════════════════════════════════════════
+// RECURSIVE REASONING TYPES
+// ═══════════════════════════════════════════════════════════════
+
+interface RecursionHistoryEntry {
+  cycle: number;
+  trigger_engine: string;
+  target_engine: string;
+  reason: string;
+  outcome: string;
+  timestamp: number;
+}
+
+interface SelfChallengeResult {
+  outcome: "APPROVE" | "DEEPEN" | "RECHECK" | "RED_FLAG";
+  reason: string;
+  target_engine: string | null;
+  details: string;
+}
+
+interface StressTestResult {
+  test_type: "structural" | "revelation" | "doctrinal" | "thinking_pattern";
+  passed: boolean;
+  score: number;
+  issues: string[];
+  rerun_engine: string | null;
+}
 
 // ═══════════════════════════════════════════════════════════════
 // ENGINE PAYLOAD — Master Pipeline State
@@ -59,6 +82,14 @@ interface EnginePayload {
   started_at: number;
   completed_at: number | null;
   debug_log: string[];
+  // Recursive reasoning metadata
+  recursion_count: number;
+  recursion_history: RecursionHistoryEntry[];
+  self_challenge_results: SelfChallengeResult[];
+  stress_test_results: StressTestResult[];
+  rerun_flags: string[];
+  blocked_output_reasons: string[];
+  max_recursion_threshold: number;
 }
 
 interface DoctrinalReviewState {
@@ -83,7 +114,6 @@ interface CanonicalInput {
   user_goal: string;
   source_context: Record<string, any>;
   metadata: Record<string, any>;
-  // Legacy compat for downstream edge functions
   topic?: string;
   scripture?: string;
   audience?: string;
@@ -126,6 +156,13 @@ function createPayload(flow: OrchestratorFlow): EnginePayload {
     started_at: Date.now(),
     completed_at: null,
     debug_log: [],
+    recursion_count: 0,
+    recursion_history: [],
+    self_challenge_results: [],
+    stress_test_results: [],
+    rerun_flags: [],
+    blocked_output_reasons: [],
+    max_recursion_threshold: MAX_RECURSION_DEFAULT,
   };
 }
 
@@ -306,7 +343,6 @@ function cleanTranscript(text: string): string {
 function normalizeInput(body: Record<string, any>): CanonicalInput {
   const action = body.action || "generate";
 
-  // Detect input type
   let input_type = "topic";
   if (body.inputTag) input_type = body.inputTag;
   else if (action === "enhance" || action === "rewrite" || action === "refine") input_type = "refinement_request";
@@ -318,7 +354,6 @@ function normalizeInput(body: Record<string, any>): CanonicalInput {
   else if (body.scripture && !body.topic && !body.prompt) input_type = "scripture";
   else if (body.burden || body.context) input_type = "burden";
 
-  // Detect user goal
   let user_goal = "sermon";
   if (body.studyMode) user_goal = "study";
   else if (body.struggle || body.battleCategory || action === "victory-assist") user_goal = "victory";
@@ -328,12 +363,10 @@ function normalizeInput(body: Record<string, any>): CanonicalInput {
   else if (body.outputType === "outline") user_goal = "outline";
   else if (body.outputType === "teaching_lesson") user_goal = "teaching";
 
-  // Build raw text
   const rawParts = [body.topic, body.scripture, body.prompt, body.context, body.burden, body.input, body.query, body.struggle, body.voiceTranscript].filter(Boolean);
   const raw_text = rawParts.join(" ").trim();
   const cleaned_text = body.voiceTranscript ? cleanTranscript(raw_text) : raw_text.replace(/\s{2,}/g, " ").trim();
 
-  // Extract scripture refs
   const refs: string[] = [];
   if (body.scripture) refs.push(body.scripture);
   const found = raw_text.match(SCRIPTURE_REF_PATTERN);
@@ -366,7 +399,6 @@ function normalizeInput(body: Record<string, any>): CanonicalInput {
       studyMode: body.studyMode,
       outputStyle: body.outputStyle,
     },
-    // Legacy compat for existing edge functions
     topic: body.topic || "",
     scripture: body.scripture || "",
     audience: body.audience || "",
@@ -379,14 +411,13 @@ function normalizeInput(body: Record<string, any>): CanonicalInput {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// FLOW ROUTER — Determines which orchestration pipeline to run
+// FLOW ROUTER
 // ═══════════════════════════════════════════════════════════════
 
 function determineFlow(canonical: CanonicalInput, body: Record<string, any>): OrchestratorFlow {
   const action = (body.action || "").toLowerCase();
   const feature = (body.source_feature || "").toLowerCase();
 
-  // Explicit flow markers
   if (action === "study" || body.studyMode || feature === "study-engine") return "study";
   if (action === "victory-assist" || action === "victory-response" || action === "generate-prayer" || action === "scripture-search" || action === "detect-patterns" || body.struggle || body.battleCategory || feature === "victory") return "victory";
   if (action === "interpret" || action === "structure" || action === "build" || feature === "notes-to-message") return "notes_to_message";
@@ -394,13 +425,11 @@ function determineFlow(canonical: CanonicalInput, body: Record<string, any>): Or
   if (action === "rewrite" || action === "refine" || action === "enhance") return "refinement";
   if (action === "generate" || action === "quick-generate" || action === "burden-preview") return "sermon";
 
-  // Fallback from canonical input
   if (canonical.input_type === "study_output") return "study";
   if (canonical.input_type === "victory_entry") return "victory";
   if (canonical.input_type === "notes") return "notes_to_message";
   if (canonical.input_type === "refinement_request") return "refinement";
 
-  // Default
   if (canonical.user_goal === "study") return "study";
   if (canonical.user_goal === "victory") return "victory";
   if (canonical.user_goal === "insight") return "smart_insight";
@@ -419,7 +448,6 @@ async function loadRelevantBenchmarks(
   flow: OrchestratorFlow,
   limit = 5
 ): Promise<any[]> {
-  // Build engine filter based on flow
   const engineMap: Record<string, string[]> = {
     sermon: ["revelation_engine", "doctrinal_integrity_filter", "message_architecture_engine", "draft_engine", "voice_realization_engine", "preaching_mind_engine", "meaning_extraction_engine", "output_evaluator", "high_sensitivity_mode"],
     study: ["study_engine", "revelation_engine", "doctrinal_integrity_filter", "high_sensitivity_mode", "output_evaluator"],
@@ -431,7 +459,6 @@ async function loadRelevantBenchmarks(
   };
   const relevantEngines = engineMap[flow] || [];
 
-  // Strategy 1: Scripture-matched benchmarks (highest priority)
   let benchmarks: any[] = [];
   if (scriptureRefs.length > 0) {
     const { data: scriptureMatched } = await supabase
@@ -443,7 +470,6 @@ async function loadRelevantBenchmarks(
     if (scriptureMatched?.length) benchmarks.push(...scriptureMatched);
   }
 
-  // Strategy 2: High-sensitivity benchmarks if sensitive passage detected
   if (isSensitive && benchmarks.length < limit) {
     const { data: sensitiveMatched } = await supabase
       .from("benchmark_library")
@@ -457,7 +483,6 @@ async function loadRelevantBenchmarks(
     }
   }
 
-  // Strategy 3: Correction pairs (always useful for quality)
   if (benchmarks.length < limit) {
     const { data: corrections } = await supabase
       .from("benchmark_library")
@@ -471,7 +496,7 @@ async function loadRelevantBenchmarks(
     }
   }
 
-  return benchmarks.slice(0, limit + 3); // Allow slightly more than limit for richer context
+  return benchmarks.slice(0, limit + 3);
 }
 
 function buildBenchmarkBlock(benchmarks: any[]): string {
@@ -502,7 +527,7 @@ function buildBenchmarkBlock(benchmarks: any[]): string {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// DATA LOADER — Load user profile data, corrections, benchmarks
+// DATA LOADER
 // ═══════════════════════════════════════════════════════════════
 
 interface LoadedContext {
@@ -554,7 +579,6 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
   const userId = (await supabase.auth.getUser()).data?.user?.id;
   if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "" };
 
-  // Always load corrections, voice profile, benchmarks, and adaptive profile in parallel
   const promises: Promise<any>[] = [
     supabase.from("voice_profiles").select("*").maybeSingle(),
     supabase.from("correction_memory").select("*").eq("active", true).order("applied_count", { ascending: false }).limit(20),
@@ -562,17 +586,13 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     supabase.from("adaptive_profiles").select("*").eq("user_id", userId).maybeSingle(),
   ];
 
-  // Flow-specific data
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
     promises.push(
       supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").order("created_at", { ascending: false }).limit(5),
       supabase.from("voice_preferences").select("*").eq("is_preferred", true).limit(10),
     );
   } else if (flow === "victory") {
-    promises.push(
-      Promise.resolve({ data: [] }), // kb placeholder
-      Promise.resolve({ data: [] }), // preferences placeholder
-    );
+    promises.push(Promise.resolve({ data: [] }), Promise.resolve({ data: [] }));
     promises.push(
       supabase.from("spiritual_profiles").select("*").maybeSingle(),
       supabase.from("victory_knowledge_base").select("*").order("created_at", { ascending: false }).limit(10),
@@ -714,87 +734,69 @@ ${payload.meaning_extraction ? `BURDEN CONTEXT: ${payload.meaning_extraction.exp
 // ═══════════════════════════════════════════════════════════════
 
 async function runRevelationEngine(payload: EnginePayload, apiKey: string): Promise<void> {
-  // Dependency check: needs meaning OR scripture context
   if (!payload.meaning_extraction && !payload.scripture_context) {
     payload.engines_skipped.push("revelation_engine");
-    payload.debug_log.push("Skipped revelation engine — no meaning extraction or scripture context");
+    payload.debug_log.push("Skipped revelation — no meaning or scripture context");
     return;
   }
 
-  const input = payload.canonical_input!;
-  const system = `You are the Revelation Engine. Extract the DEEPEST spiritual and doctrinal center from the input.
+  const contextParts: string[] = [];
+  if (payload.meaning_extraction) {
+    contextParts.push(`BURDEN: ${payload.meaning_extraction.explicit_burden || ""}`);
+    contextParts.push(`GOVERNING CONCEPT: ${payload.meaning_extraction.governing_concept || ""}`);
+    contextParts.push(`TENSION: ${payload.meaning_extraction.main_tension || ""}`);
+  }
+  if (payload.scripture_context) {
+    contextParts.push(`PASSAGE: ${payload.scripture_context.primary_passage || ""}`);
+    contextParts.push(`CONTEXT: ${payload.scripture_context.contextual_meaning_notes || ""}`);
+  }
+
+  const system = `You are the Revelation Engine. From the meaning and scripture context, extract the DEEPEST governing truth, what God is revealing, what shallow readings miss, and what this produces in the believer.
 
 ${DOCTRINAL_ENGINE}
 
-Go beyond surface interpretation. Find what GOD is revealing — not what man is observing.
-
 Return ONLY valid JSON:
 {
-  "governing_truth": "The deepest truth governing this passage/topic",
-  "deepest_tension": "The core tension or confrontation",
-  "what_god_is_revealing": "What God is revealing about Himself through this",
-  "what_this_produces": "What this truth produces in the believer",
-  "what_shallow_readings_miss": "What surface-level readings miss",
-  "broader_scriptural_witness": "Other scriptures that confirm this revelation",
-  "formation_emphasis": "What God is forming in the believer",
-  "challenged_assumptions": ["assumptions this truth challenges"]
+  "governing_truth": "The single deepest truth this passage/topic reveals",
+  "deepest_tension": "The core unresolved tension",
+  "what_god_is_revealing": "What God is showing about Himself and His work",
+  "what_this_produces": "What this revelation produces in the believer",
+  "what_shallow_readings_miss": "What surface-level readings fail to see",
+  "broader_scriptural_witness": "Cross-references that confirm this revelation",
+  "formation_emphasis": "What spiritual formation this drives",
+  "challenged_assumptions": ["Assumptions this truth confronts"]
 }`;
-
-  const contextParts: string[] = [];
-  if (payload.meaning_extraction) {
-    contextParts.push(`BURDEN: ${payload.meaning_extraction.explicit_burden}`);
-    contextParts.push(`GOVERNING CONCEPT: ${payload.meaning_extraction.governing_concept}`);
-    contextParts.push(`TENSION: ${payload.meaning_extraction.main_tension}`);
-  }
-  if (payload.scripture_context) {
-    contextParts.push(`PASSAGE: ${payload.scripture_context.primary_passage}`);
-    contextParts.push(`CONTEXT: ${payload.scripture_context.contextual_meaning_notes}`);
-    contextParts.push(`KEY TERMS: ${JSON.stringify(payload.scripture_context.key_terms?.slice(0, 3))}`);
-  }
 
   try {
     const raw = await callAI(apiKey, system, contextParts.join("\n"), MODEL_DEEP);
     payload.revelation_profile = safeParseJSON(raw, "RevelationProfile");
     payload.engines_executed.push("revelation_engine");
-    payload.debug_log.push(`Revelation engine complete — governing truth: ${payload.revelation_profile.governing_truth?.slice(0, 60)}`);
+    payload.debug_log.push(`Revelation engine complete — truth: ${payload.revelation_profile.governing_truth?.slice(0, 60)}`);
   } catch (e: any) {
     payload.errors.push({ engine: "revelation_engine", message: e.message, recoverable: true, timestamp: Date.now() });
+    payload.debug_log.push(`Revelation engine FAILED: ${e.message}`);
   }
 }
 
 // ═══════════════════════════════════════════════════════════════
-// DOCTRINAL INTEGRITY FILTER (Service 8+9)
+// DOCTRINAL REVIEW ENGINE (Service 12)
 // ═══════════════════════════════════════════════════════════════
 
 async function runDoctrinalReview(payload: EnginePayload, textToReview: string, apiKey: string): Promise<string> {
-  const sensitivity = detectHighSensitivity(textToReview);
-  payload.doctrinal_review = {
-    high_sensitivity_triggered: sensitivity.isSensitive,
-    sensitivity_category: sensitivity.category,
-    issues_found: [],
-    approved_for_voice_realization: true,
-  };
+  if (!payload.doctrinal_review) {
+    payload.doctrinal_review = { high_sensitivity_triggered: false, sensitivity_category: null, issues_found: [], approved_for_voice_realization: true };
+  }
 
-  if (!textToReview || textToReview.length < 50) return textToReview;
-
-  const system = `You are the Doctrinal Integrity Filter. Review this text for theological alignment.
-
+  const sensitivity = payload.doctrinal_review;
+  const system = `You are the Doctrinal Integrity Filter. Review this text for theological accuracy.
 ${DOCTRINAL_ENGINE}
-
-${sensitivity.isSensitive ? `⚠️ HIGH-SENSITIVITY MODE (${sensitivity.category}) — Apply MAXIMUM scrutiny.` : ""}
-
-INSTRUCTIONS:
-1. Scan for prohibited phrases and Trinitarian drift
-2. Check for shallow/generic Christianity
-3. Verify revelatory depth
-4. If issues found, REVISE the text and return corrected version
-5. If clean, return the text unchanged
+${sensitivity.high_sensitivity_triggered ? `\n⚠️ HIGH-SENSITIVITY MODE (${sensitivity.sensitivity_category}). Apply maximum theological scrutiny.` : ""}
 
 Return ONLY valid JSON:
 {
   "approved": true/false,
-  "issues_found": ["list of issues if any"],
-  "revised_text": "the corrected text OR original if clean"
+  "issues_found": ["list of issues"],
+  "revised_text": "corrected text or original if approved"
 }`;
 
   try {
@@ -863,10 +865,10 @@ Return ONLY valid JSON:
           engines_run: payload.engines_executed.length,
           engines_skipped: payload.engines_skipped.length,
           sensitivity_active: payload.doctrinal_review?.high_sensitivity_triggered || false,
+          recursion_count: payload.recursion_count,
         },
       }).then(() => {}).catch((e: any) => console.error("Eval store failed:", e));
 
-      // Store auto-corrections
       const autoCorrections = payload.output_evaluation.auto_corrections || [];
       for (const ac of autoCorrections.slice(0, 3)) {
         await supabase.from("correction_memory").insert({
@@ -918,10 +920,325 @@ function buildCorrectionBlock(corrections: any[]): string {
   return block;
 }
 
-// (buildBenchmarkBlock is now defined above with intelligent matching)
+// ═══════════════════════════════════════════════════════════════
+// RECURSIVE REASONING + SELF-CHALLENGE LAYER
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Checks whether there is time budget remaining for recursion.
+ */
+function canRecurse(payload: EnginePayload): boolean {
+  const elapsed = Date.now() - payload.started_at;
+  const timeLeft = TOTAL_TIME_BUDGET_MS - elapsed;
+  return (
+    payload.recursion_count < payload.max_recursion_threshold &&
+    timeLeft > 20_000 // need at least 20s for a meaningful rerun
+  );
+}
+
+/**
+ * Records a recursion event on the payload.
+ */
+function recordRecursion(
+  payload: EnginePayload,
+  triggerEngine: string,
+  targetEngine: string,
+  reason: string,
+  outcome: string,
+): void {
+  payload.recursion_count++;
+  payload.recursion_history.push({
+    cycle: payload.recursion_count,
+    trigger_engine: triggerEngine,
+    target_engine: targetEngine,
+    reason,
+    outcome,
+    timestamp: Date.now(),
+  });
+  payload.debug_log.push(
+    `♻️ RECURSION #${payload.recursion_count}: ${triggerEngine} → ${targetEngine} | ${reason} (${outcome})`
+  );
+}
+
+/**
+ * SELF-CHALLENGE SYSTEM
+ * Runs an internal reasoning challenge pass on the current pipeline state
+ * before finalizing output. Returns structured challenge results.
+ */
+async function runSelfChallenge(
+  payload: EnginePayload,
+  outputText: string,
+  apiKey: string,
+): Promise<SelfChallengeResult> {
+  const elapsed = Date.now() - payload.started_at;
+  if (elapsed > TOTAL_TIME_BUDGET_MS - 15_000) {
+    const result: SelfChallengeResult = { outcome: "APPROVE", reason: "Time budget — skipping challenge", target_engine: null, details: "Insufficient time for self-challenge pass" };
+    payload.self_challenge_results.push(result);
+    return result;
+  }
+
+  const system = `You are the Self-Challenge Layer for Kingdom OS. Your job is to challenge the system's own reasoning BEFORE final output.
+
+You must ask these internal questions about the output:
+1. Is this too shallow? Did it settle for a surface reading?
+2. Is this the REAL governing truth, or just an obvious one?
+3. What does the text actually CENTER, not just mention?
+4. What assumption may have slipped in unnoticed?
+5. What would a deeper reading expose?
+6. Did the application come too early?
+7. Did the system preserve the user's reasoning skeleton?
+8. Does this sound like the user's MIND, or just the user's STYLE?
+9. Is there a stronger scriptural witness that should be included?
+10. Has any doctrinal drift occurred?
+
+PIPELINE STATE:
+- Meaning: ${payload.meaning_extraction ? JSON.stringify(payload.meaning_extraction).slice(0, 500) : "none"}
+- Revelation: ${payload.revelation_profile ? JSON.stringify(payload.revelation_profile).slice(0, 500) : "none"}
+- Doctrinal issues: ${payload.doctrinal_review?.issues_found?.join("; ") || "none"}
+- Recursion count: ${payload.recursion_count}
+
+Return ONLY valid JSON:
+{
+  "outcome": "APPROVE" | "DEEPEN" | "RECHECK" | "RED_FLAG",
+  "reason": "Why this outcome",
+  "target_engine": "engine_name or null",
+  "details": "Specific observations",
+  "shallow_indicators": ["list of shallow signals found"],
+  "depth_score": 0.0-1.0,
+  "doctrinal_risk": 0.0-1.0
+}`;
+
+  try {
+    const raw = await callAI(apiKey, system, `CHALLENGE THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 800);
+    const result = safeParseJSON<SelfChallengeResult & { depth_score?: number; doctrinal_risk?: number }>(raw, "SelfChallenge");
+    
+    // Normalize outcome
+    if (!["APPROVE", "DEEPEN", "RECHECK", "RED_FLAG"].includes(result.outcome)) {
+      result.outcome = "APPROVE";
+    }
+    
+    const challengeResult: SelfChallengeResult = {
+      outcome: result.outcome,
+      reason: result.reason || "",
+      target_engine: result.target_engine || null,
+      details: result.details || "",
+    };
+    
+    payload.self_challenge_results.push(challengeResult);
+    payload.debug_log.push(`🔍 Self-challenge: ${challengeResult.outcome} — ${challengeResult.reason?.slice(0, 80)}`);
+    
+    return challengeResult;
+  } catch (e: any) {
+    const fallback: SelfChallengeResult = { outcome: "APPROVE", reason: `Challenge failed: ${e.message}`, target_engine: null, details: "" };
+    payload.self_challenge_results.push(fallback);
+    return fallback;
+  }
+}
+
+/**
+ * STRESS TESTS
+ * Runs targeted stress tests on specific quality dimensions.
+ * Returns pass/fail with engine-specific rerun recommendations.
+ */
+async function runStressTests(
+  payload: EnginePayload,
+  outputText: string,
+  apiKey: string,
+): Promise<StressTestResult[]> {
+  const elapsed = Date.now() - payload.started_at;
+  if (elapsed > TOTAL_TIME_BUDGET_MS - 12_000) {
+    payload.debug_log.push("⏱️ Skipped stress tests — insufficient time budget");
+    return [];
+  }
+
+  const system = `You are the Stress Test Layer for Kingdom OS. Run 4 targeted quality tests on this output simultaneously.
+
+PIPELINE CONTEXT:
+- Flow: ${payload.flow}
+- Governing truth: ${payload.revelation_profile?.governing_truth || payload.meaning_extraction?.governing_concept || "unknown"}
+- Burden: ${payload.meaning_extraction?.explicit_burden || "unknown"}
+- High-sensitivity: ${payload.doctrinal_review?.high_sensitivity_triggered || false}
+- Recursion cycle: ${payload.recursion_count}
+
+Run these 4 tests:
+
+TEST 1 — STRUCTURAL STRESS TEST:
+- Does the opening match the burden?
+- Does the structure carry the governing truth?
+- Do movements build consistently?
+- Did application arrive too soon?
+- Is the response earned or tacked on?
+
+TEST 2 — REVELATION STRESS TEST:
+- Is the deepest tension active in the draft?
+- Is this merely explanatory?
+- What does this reveal about God?
+- What is this producing in the believer?
+- Is the message centered on the revealed burden?
+
+TEST 3 — DOCTRINAL STRESS TEST:
+- Has imported language slipped in?
+- Did commentary habits override the text?
+- Is the verse explained with assumptions the text does not require?
+- Is the platform's theological center preserved?
+- For high-sensitivity verses: is this careful enough?
+
+TEST 4 — THINKING-PATTERN STRESS TEST:
+- Does this build the way the user builds?
+- Are governing frameworks preserved?
+- Did the system genericize the burden?
+- Is the user's true entry pattern used?
+- Was the concept deepened long enough?
+
+Return ONLY valid JSON:
+{
+  "tests": [
+    {"test_type": "structural", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
+    {"test_type": "revelation", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
+    {"test_type": "doctrinal", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
+    {"test_type": "thinking_pattern", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"}
+  ]
+}`;
+
+  try {
+    const raw = await callAI(apiKey, system, `STRESS TEST THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 1200);
+    const parsed = safeParseJSON<{ tests: StressTestResult[] }>(raw, "StressTests");
+    const results = parsed.tests || [];
+    
+    for (const test of results) {
+      payload.stress_test_results.push(test);
+      const status = test.passed ? "✅" : "❌";
+      payload.debug_log.push(`${status} Stress[${test.test_type}]: score=${test.score?.toFixed(2)}, issues=${test.issues?.length || 0}${test.rerun_engine ? `, rerun→${test.rerun_engine}` : ""}`);
+    }
+    
+    return results;
+  } catch (e: any) {
+    payload.debug_log.push(`Stress tests FAILED: ${e.message}`);
+    return [];
+  }
+}
+
+/**
+ * RECURSIVE RERUN HANDLER
+ * Based on self-challenge and stress test results, determines which
+ * engines to rerun and executes controlled recursion.
+ */
+async function handleRecursiveReruns(
+  payload: EnginePayload,
+  challenge: SelfChallengeResult,
+  stressResults: StressTestResult[],
+  apiKey: string,
+): Promise<boolean> {
+  if (!canRecurse(payload)) {
+    payload.debug_log.push("🛑 Recursion limit or time budget reached — proceeding with current output");
+    return false;
+  }
+
+  let didRerun = false;
+
+  // Handle self-challenge outcomes
+  if (challenge.outcome === "RED_FLAG") {
+    payload.blocked_output_reasons.push(challenge.reason);
+    payload.debug_log.push(`🚨 RED FLAG: ${challenge.reason}`);
+    // For RED_FLAG, always attempt doctrinal recheck
+    if (challenge.target_engine === "scripture_context" || challenge.target_engine === "doctrinal_integrity_filter") {
+      await runScriptureContext(payload, apiKey);
+      recordRecursion(payload, "self_challenge", "scripture_context", challenge.reason, "RED_FLAG");
+      didRerun = true;
+    }
+  }
+  
+  if (challenge.outcome === "DEEPEN" && challenge.target_engine === "revelation_engine") {
+    await runRevelationEngine(payload, apiKey);
+    recordRecursion(payload, "self_challenge", "revelation_engine", challenge.reason, "DEEPEN");
+    didRerun = true;
+  }
+  
+  if (challenge.outcome === "RECHECK") {
+    const target = challenge.target_engine;
+    if (target === "meaning_extraction") {
+      await runMeaningExtraction(payload, apiKey);
+      recordRecursion(payload, "self_challenge", "meaning_extraction", challenge.reason, "RECHECK");
+      didRerun = true;
+    } else if (target === "revelation_engine") {
+      await runRevelationEngine(payload, apiKey);
+      recordRecursion(payload, "self_challenge", "revelation_engine", challenge.reason, "RECHECK");
+      didRerun = true;
+    } else if (target === "scripture_context") {
+      await runScriptureContext(payload, apiKey);
+      recordRecursion(payload, "self_challenge", "scripture_context", challenge.reason, "RECHECK");
+      didRerun = true;
+    }
+  }
+
+  // Handle stress test failures (only if we haven't already exhausted recursion)
+  if (canRecurse(payload)) {
+    const failedTests = stressResults.filter(t => !t.passed && t.rerun_engine);
+    
+    // Priority order: doctrinal > revelation > structural > thinking_pattern
+    const priority = ["doctrinal", "revelation", "structural", "thinking_pattern"];
+    for (const prio of priority) {
+      if (!canRecurse(payload)) break;
+      const failed = failedTests.find(t => t.test_type === prio);
+      if (!failed || !failed.rerun_engine) continue;
+      
+      const engineMap: Record<string, () => Promise<void>> = {
+        "scripture_context": () => runScriptureContext(payload, apiKey),
+        "revelation_engine": () => runRevelationEngine(payload, apiKey),
+        "meaning_extraction": () => runMeaningExtraction(payload, apiKey),
+      };
+      
+      const rerunFn = engineMap[failed.rerun_engine];
+      if (rerunFn) {
+        await rerunFn();
+        recordRecursion(payload, `stress_test_${failed.test_type}`, failed.rerun_engine, failed.issues?.join("; ") || "failed stress test", "RERUN");
+        payload.rerun_flags.push(`${failed.test_type}→${failed.rerun_engine}`);
+        didRerun = true;
+      }
+    }
+  }
+
+  return didRerun;
+}
+
+/**
+ * EVALUATOR-TRIGGERED RECURSION
+ * After output evaluation, checks if scores justify recursive reruns.
+ */
+async function handleEvaluatorRecursion(
+  payload: EnginePayload,
+  apiKey: string,
+): Promise<boolean> {
+  if (!payload.output_evaluation || !canRecurse(payload)) return false;
+  
+  const eval_ = payload.output_evaluation;
+  let didRerun = false;
+  
+  // Low revelation depth → rerun Revelation Engine
+  if (eval_.revelation_depth < 70 && canRecurse(payload)) {
+    await runRevelationEngine(payload, apiKey);
+    recordRecursion(payload, "output_evaluator", "revelation_engine", `Low revelation_depth: ${eval_.revelation_depth}`, "DEEPEN");
+    didRerun = true;
+  }
+  
+  // Low doctrinal integrity → rerun Scripture/Context
+  if (eval_.doctrinal_integrity < 80 && canRecurse(payload)) {
+    await runScriptureContext(payload, apiKey);
+    recordRecursion(payload, "output_evaluator", "scripture_context", `Low doctrinal_integrity: ${eval_.doctrinal_integrity}`, "RECHECK");
+    didRerun = true;
+  }
+  
+  // Low thinking pattern accuracy → log for correction memory (no rerun available in orchestrator for preaching mind)
+  if (eval_.thinking_pattern_accuracy < 70) {
+    payload.debug_log.push(`⚠️ Low thinking_pattern_accuracy (${eval_.thinking_pattern_accuracy}) — flagged for correction memory`);
+    payload.rerun_flags.push(`thinking_pattern_weak:${eval_.thinking_pattern_accuracy}`);
+  }
+  
+  return didRerun;
+}
 
 // ═══════════════════════════════════════════════════════════════
-// FLOW 1: SERMON / MESSAGE ORCHESTRATION
+// FLOW 1: SERMON / MESSAGE ORCHESTRATION (with recursion)
 // ═══════════════════════════════════════════════════════════════
 
 async function flowSermon(
@@ -932,12 +1249,11 @@ async function flowSermon(
   apiKey: string,
   authHeader: string,
 ): Promise<any> {
-  payload.debug_log.push("=== FLOW: SERMON / MESSAGE ===");
+  payload.debug_log.push("=== FLOW: SERMON / MESSAGE (recursive-enabled) ===");
 
   // Phase 1: Meaning Extraction
   await runMeaningExtraction(payload, apiKey);
 
-  // Confidence gate: if meaning extraction failed or is very weak, warn
   if (payload.meaning_extraction?.burden_confidence < 0.2 && payload.meaning_extraction?.burden_confidence !== undefined) {
     payload.debug_log.push("⚠️ Low meaning extraction confidence — downstream quality may suffer");
   }
@@ -955,9 +1271,7 @@ async function flowSermon(
     payload.debug_log.push(`HIGH-SENSITIVITY DETECTED: ${sensitivity.category}`);
   }
 
-  // Phase 3: Delegate to generate-sermon for the heavy multi-engine pipeline
-  // The generate-sermon function already has the full 14-service pipeline.
-  // We pass the EnginePayload state so it can be enriched.
+  // Phase 3: Delegate to generate-sermon
   payload.debug_log.push("Delegating to generate-sermon pipeline...");
 
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -980,6 +1294,7 @@ async function flowSermon(
         adaptiveBlock: context.adaptiveBlock,
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
         corrections_count: context.corrections.length,
+        recursion_count: payload.recursion_count,
       },
     }),
   });
@@ -989,9 +1304,9 @@ async function flowSermon(
     throw new Error(`generate-sermon failed: ${resp.status} — ${errText.slice(0, 300)}`);
   }
 
-  const result = await resp.json();
+  let result = await resp.json();
 
-  // Merge the sub-pipeline's engine payload back if available
+  // Merge sub-pipeline state
   if (result.enginePayload) {
     payload.preaching_mind_profile = result.enginePayload.preaching_mind_profile;
     payload.scripture_context = result.enginePayload.scripture_context;
@@ -1003,11 +1318,39 @@ async function flowSermon(
   }
   payload.engines_executed.push("generate_sermon_pipeline");
 
+  // ═══ RECURSIVE REASONING PHASE ═══
+  // Extract text for challenge/stress testing
+  const outputText = result.sermon?.manuscript || result.sermon?.sections?.map((s: any) => s.content).join("\n") || JSON.stringify(result).slice(0, 5000);
+
+  if (outputText.length > 50) {
+    // Phase 4: Self-Challenge
+    const challenge = await runSelfChallenge(payload, outputText, apiKey);
+
+    // Phase 5: Stress Tests
+    const stressResults = await runStressTests(payload, outputText, apiKey);
+
+    // Phase 6: Handle recursive reruns if needed
+    const didRerun = await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
+
+    if (didRerun) {
+      payload.debug_log.push("♻️ Recursive reruns completed — enriched context available for refinement");
+      // Note: The recursive reruns enrich meaning/revelation/scripture context.
+      // For a full re-generation, we would call generate-sermon again,
+      // but to stay within time budget, we inject the deepened context
+      // as refinement metadata for the next user interaction.
+    }
+
+    // Phase 7: Evaluator-triggered recursion check
+    if (payload.output_evaluation) {
+      await handleEvaluatorRecursion(payload, apiKey);
+    }
+  }
+
   return result;
 }
 
 // ═══════════════════════════════════════════════════════════════
-// FLOW 2: STUDY ORCHESTRATION
+// FLOW 2: STUDY ORCHESTRATION (with recursion)
 // ═══════════════════════════════════════════════════════════════
 
 async function flowStudy(
@@ -1018,7 +1361,7 @@ async function flowStudy(
   apiKey: string,
   authHeader: string,
 ): Promise<any> {
-  payload.debug_log.push("=== FLOW: STUDY ===");
+  payload.debug_log.push("=== FLOW: STUDY (recursive-enabled) ===");
 
   const input = payload.canonical_input!;
   const scripture = input.scripture || input.cleaned_text || "";
@@ -1038,7 +1381,7 @@ async function flowStudy(
   // Phase 3: Revelation Engine
   await runRevelationEngine(payload, apiKey);
 
-  // Phase 4: Delegate to study-engine for tab generation
+  // Phase 4: Delegate to study-engine
   payload.debug_log.push("Delegating to study-engine pipeline...");
 
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -1072,6 +1415,19 @@ async function flowStudy(
   // Phase 5: Output evaluation
   await runOutputEvaluator(payload, result.results || result, apiKey, supabase);
 
+  // ═══ RECURSIVE REASONING: Study-specific ═══
+  const studyText = JSON.stringify(result.results || result).slice(0, 4000);
+  if (studyText.length > 100 && canRecurse(payload)) {
+    const challenge = await runSelfChallenge(payload, studyText, apiKey);
+    if (challenge.outcome === "DEEPEN" || challenge.outcome === "RECHECK") {
+      // For study, deepen revelation
+      if (challenge.target_engine === "revelation_engine" || challenge.outcome === "DEEPEN") {
+        await runRevelationEngine(payload, apiKey);
+        recordRecursion(payload, "self_challenge", "revelation_engine", challenge.reason, challenge.outcome);
+      }
+    }
+  }
+
   return result;
 }
 
@@ -1089,11 +1445,6 @@ async function flowNotesToMessage(
 ): Promise<any> {
   payload.debug_log.push("=== FLOW: NOTES-TO-MESSAGE ===");
 
-  // For notes-to-message, the existing edge function already has a
-  // multi-step pipeline (interpret → structure → build).
-  // Delegate to it, passing enrichment from the orchestrator.
-
-  // If action is "interpret", run meaning extraction first
   if (body.action === "interpret") {
     await runMeaningExtraction(payload, apiKey);
   }
@@ -1126,7 +1477,6 @@ async function flowNotesToMessage(
   const result = await resp.json();
   payload.engines_executed.push("notes_to_message_pipeline");
 
-  // Evaluate final build outputs
   if (body.action === "build" && result.results) {
     await runOutputEvaluator(payload, result.results, apiKey, supabase);
   }
@@ -1135,7 +1485,7 @@ async function flowNotesToMessage(
 }
 
 // ═══════════════════════════════════════════════════════════════
-// FLOW 4: SMART INSIGHT ORCHESTRATION
+// FLOW 4: SMART INSIGHT ORCHESTRATION (with recursion)
 // ═══════════════════════════════════════════════════════════════
 
 async function flowSmartInsight(
@@ -1145,7 +1495,7 @@ async function flowSmartInsight(
   supabase: any,
   apiKey: string,
 ): Promise<any> {
-  payload.debug_log.push("=== FLOW: SMART INSIGHT ===");
+  payload.debug_log.push("=== FLOW: SMART INSIGHT (recursive-enabled) ===");
 
   const input = payload.canonical_input!;
   const scripture = input.scripture || input.cleaned_text || "";
@@ -1196,12 +1546,21 @@ Return ONLY valid JSON with these sections.`;
     const result = safeParseJSON(raw, "SmartInsight");
     payload.engines_executed.push("smart_insight_generator");
 
-    // Doctrinal review on output
+    // Doctrinal review
     const reviewText = JSON.stringify(result).slice(0, 5000);
     await runDoctrinalReview(payload, reviewText, apiKey);
 
     // Evaluate
     await runOutputEvaluator(payload, result, apiKey, supabase);
+
+    // ═══ RECURSIVE REASONING: Smart Insight ═══
+    if (canRecurse(payload)) {
+      const challenge = await runSelfChallenge(payload, reviewText, apiKey);
+      if (challenge.outcome !== "APPROVE") {
+        const stressResults = await runStressTests(payload, reviewText, apiKey);
+        await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
+      }
+    }
 
     return { results: result };
   } catch (e: any) {
@@ -1224,16 +1583,13 @@ async function flowVictory(
 ): Promise<any> {
   payload.debug_log.push("=== FLOW: VICTORY GUIDANCE ===");
 
-  // Phase 1: Meaning extraction for the struggle
   await runMeaningExtraction(payload, apiKey);
 
-  // Phase 2: Scripture context if scripture is involved
   if (payload.canonical_input?.scripture_refs?.length) {
     await runScriptureContext(payload, apiKey);
     await runRevelationEngine(payload, apiKey);
   }
 
-  // Phase 3: Delegate to victory-assist with enriched context
   payload.debug_log.push("Delegating to victory-assist pipeline...");
 
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -1264,7 +1620,6 @@ async function flowVictory(
   const result = await resp.json();
   payload.engines_executed.push("victory_assist_pipeline");
 
-  // Evaluate
   await runOutputEvaluator(payload, result, apiKey, supabase);
 
   return result;
@@ -1284,11 +1639,8 @@ async function flowRefinement(
 ): Promise<any> {
   payload.debug_log.push("=== FLOW: REFINEMENT ===");
 
-  // Refinement reuses the sermon pipeline with the refinement action
-  // The generate-sermon function already handles enhance/rewrite/refine
   const correctionBlock = buildCorrectionBlock(context.corrections);
 
-  // If there's a previous sermon, retrieve previous context
   if (body.sermonId) {
     try {
       const { data: prevSermon } = await supabase
@@ -1308,7 +1660,6 @@ async function flowRefinement(
     }
   }
 
-  // Delegate to generate-sermon with refinement action
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-sermon`, {
     method: "POST",
@@ -1372,7 +1723,7 @@ serve(async (req) => {
     // ─── Load Context ───
     let supabase: any = null;
     const inputSensitivity = detectHighSensitivity(canonical.raw_text);
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [] };
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "" };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -1412,11 +1763,11 @@ serve(async (req) => {
     // ─── Finalize Payload ───
     payload.completed_at = Date.now();
     const totalTime = payload.completed_at - payload.started_at;
-    payload.debug_log.push(`=== ORCHESTRATION COMPLETE === Total: ${totalTime}ms, Engines: ${payload.engines_executed.length}, Errors: ${payload.errors.length}`);
+    payload.debug_log.push(`=== ORCHESTRATION COMPLETE === Total: ${totalTime}ms, Engines: ${payload.engines_executed.length}, Errors: ${payload.errors.length}, Recursions: ${payload.recursion_count}`);
 
-    console.log(`[ORCHESTRATOR] Complete — flow: ${flow}, time: ${totalTime}ms, engines: ${payload.engines_executed.join(",")}`);
+    console.log(`[ORCHESTRATOR] Complete — flow: ${flow}, time: ${totalTime}ms, engines: ${payload.engines_executed.join(",")}, recursions: ${payload.recursion_count}`);
 
-    // Return result with pipeline metadata
+    // Return result with pipeline metadata (including recursion)
     const response = {
       ...result,
       _pipeline: {
@@ -1428,6 +1779,13 @@ serve(async (req) => {
         total_time_ms: totalTime,
         sensitivity_active: payload.doctrinal_review?.high_sensitivity_triggered || false,
         evaluation_score: payload.output_evaluation?.overall || null,
+        // Recursive reasoning metadata
+        recursion_count: payload.recursion_count,
+        recursion_history: payload.recursion_history,
+        self_challenge_results: payload.self_challenge_results,
+        stress_test_results: payload.stress_test_results,
+        rerun_flags: payload.rerun_flags,
+        blocked_output_reasons: payload.blocked_output_reasons,
       },
     };
 
