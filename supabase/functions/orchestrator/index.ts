@@ -2395,6 +2395,9 @@ serve(async (req) => {
         session_turn: context.liveSession?.turn_count || 0,
         session_drift_flags: payload.session_drift_flags,
         session_burden: context.liveSession?.active_burden || null,
+        // Contrastive learning metadata
+        contrastive_pairs_loaded: context.contrastivePairs.length,
+        contrastive_categories: [...new Set(context.contrastivePairs.map((p: any) => p.category))],
       },
     };
 
