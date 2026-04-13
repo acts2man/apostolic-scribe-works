@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   BookOpen, Languages, Link2, Lightbulb, Loader2, ChevronDown, ChevronUp,
-  Sparkles, X, Heart, Eye, FileText, Scale, Search
+  Sparkles, X, Heart, Eye, FileText, Scale, Search, Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -76,6 +76,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
   const [isWordLoading, setIsWordLoading] = useState(false);
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isHighSensitivity, setIsHighSensitivity] = useState(false);
 
   const verseRef = selectedVerse ? `${book} ${chapter}:${selectedVerse}` : null;
 
@@ -86,6 +87,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
     setInsight(null);
     setWordInsight(null);
     setSelectedWord(null);
+    setIsHighSensitivity(false);
     try {
       const { data, error: fnError } = await supabase.functions.invoke("study-engine", {
         body: { action: "verse-insight", verseRef, verseText },
@@ -93,6 +95,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
       if (fnError) throw fnError;
       if (data?.error) throw new Error(data.error);
       setInsight(data.results);
+      setIsHighSensitivity(!!data.highSensitivity);
     } catch (e: any) {
       setError(e.message || "Failed to load insights");
     } finally {
