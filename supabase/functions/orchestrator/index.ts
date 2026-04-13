@@ -710,7 +710,7 @@ function buildContrastiveBlock(pairs: any[]): string {
 
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
   const flowToSessionType: Record<string, string> = {
     sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
