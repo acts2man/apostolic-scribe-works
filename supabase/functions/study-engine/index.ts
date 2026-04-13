@@ -1337,6 +1337,6 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
     }
   } catch (e) {
     console.error("Study engine error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error", ok: false }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });
