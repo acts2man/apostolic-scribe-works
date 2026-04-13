@@ -569,6 +569,8 @@ interface LoadedContext {
   victoryKB: any[];
   adaptiveProfile: any | null;
   adaptiveBlock: string;
+  liveSession: LiveSessionState | null;
+  sessionBlock: string;
 }
 
 function buildAdaptiveBlock(ap: any): string {
@@ -605,7 +607,14 @@ function buildAdaptiveBlock(ap: any): string {
 
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "" };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+
+  const flowToSessionType: Record<string, string> = {
+    sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
+    smart_insight: "smart_insight_refinement", victory: "victory_guidance", refinement: "doctrinal_refinement",
+    unknown: "sermon_build",
+  };
+
 
   const promises: Promise<any>[] = [
     supabase.from("voice_profiles").select("*").maybeSingle(),
