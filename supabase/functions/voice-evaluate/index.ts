@@ -388,10 +388,6 @@ Return ONLY valid JSON:
         phrase: ev.overall_scores?.phrase_authenticity || 0,
         non_native_count: ev.non_native_phrases?.length || 0,
       }));
-        structure: ev.overall_scores?.structure_match || 0,
-        altar: ev.overall_scores?.altar_match || 0,
-        phrase: ev.overall_scores?.phrase_authenticity || 0,
-      }));
 
       const latest = datapoints[datapoints.length - 1];
       const earliest = datapoints[0];
