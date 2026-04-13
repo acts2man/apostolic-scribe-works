@@ -1579,11 +1579,11 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // PHASE 2 — THINKING LAYER
   // ═══════════════════════════════════════════
 
-  // SERVICE 3: Preaching Mind Engine (loads voice DNA + thinking pattern)
+  // SERVICE 3: Preaching Mind Engine (loads voice DNA + active cognitive reasoning)
   console.log("PHASE 2 — SERVICE 3: Preaching Mind Engine...");
-  const preachingMind = preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate });
+  const preachingMind = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey });
   preachingMind.voiceBlock = appendPreferences(preachingMind.voiceBlock, data.preferences);
-  console.log(`SERVICE 3 complete — hasProfile: ${preachingMind.hasProfile}`);
+  console.log(`SERVICE 3 complete — hasProfile: ${preachingMind.hasProfile}, cognitiveDirectives: ${preachingMind.cognitiveDirectives ? "yes" : "no"}`);
 
   // ═══════════════════════════════════════════
   // PHASE 3 — REASONING LAYER
@@ -1788,7 +1788,7 @@ serve(async (req) => {
 
       let openingPreview: string | undefined;
       if (normalized.metadata.previewOpening) {
-        const preachingMind = data ? preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate }) : null;
+        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: LOVABLE_API_KEY }) : null;
         const correctionBlock = data ? buildCorrectionBlock(data.corrections) : "";
 
         const previewSystem = `You are generating ONLY the opening of a sermon — the first 2-4 paragraphs.
@@ -1846,7 +1846,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       let correctionBlock = "";
       if (supabase) {
         const data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
-        const pm = preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null });
+        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: LOVABLE_API_KEY });
         voiceBlock = pm.voiceBlock;
         correctionBlock = buildCorrectionBlock(data.corrections);
       }
