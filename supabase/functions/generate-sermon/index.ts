@@ -84,17 +84,30 @@ function callAIStream(apiKey: string, system: string, user: string, model = MODE
 // SERVICE CONTRACTS — typed I/O for every service
 // ═══════════════════════════════════════════════════════════
 
-// ── SERVICE 1: INPUT NORMALIZER ──
+// ── SERVICE 1: INPUT NORMALIZER (UNIVERSAL) ──
+
+type NormalizedInputType = "topic" | "scripture" | "burden" | "notes" | "voice_transcript" | "previous_message" | "study_output" | "victory_entry" | "refinement_request" | "prompt" | "auto";
+type UserGoal = "sermon" | "outline" | "study" | "insight" | "victory_guidance" | "rewrite" | "refine" | "unknown";
 
 interface InputNormalizerInput {
   body: Record<string, any>;
 }
 
 interface InputNormalizerOutput {
-  input_type: "topic" | "scripture" | "burden" | "notes" | "voice_transcript" | "previous_message" | "study_output" | "victory_entry" | "prompt" | "auto";
+  input_type: NormalizedInputType;
   raw_text: string;
+  cleaned_text: string;
   scripture_refs: string[];
-  user_goal: string;
+  user_goal: UserGoal;
+  source_context: {
+    topic: string;
+    scripture: string;
+    audience: string;
+    context: string;
+  };
+  metadata: Record<string, any>;
+  action: string;
+  // Legacy compat fields (downstream still reads these)
   topic: string;
   scripture: string;
   context: string;
@@ -102,318 +115,144 @@ interface InputNormalizerOutput {
   tone: string;
   goal: string;
   prompt: string;
-  action: string;
-  metadata: Record<string, any>;
 }
 
-// ── SERVICE 2: MEANING EXTRACTOR ──
+// ── SCRIPTURE REFERENCE PATTERN (shared) ──
+const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
 
-interface MeaningExtractorInput {
-  normalized: InputNormalizerOutput;
-  apiKey: string;
+// ── VOICE TRANSCRIPT CLEANER ──
+function cleanTranscript(text: string): string {
+  if (!text) return "";
+  let cleaned = text
+    .replace(/\b(um+|uh+|ah+|er+|like,?\s+|you know,?\s+|I mean,?\s+|basically,?\s+|actually,?\s+|so,?\s+|well,?\s+|right,?\s+|okay,?\s+)\b/gi, " ")
+    .replace(/\b(\w+)\s+\1\b/gi, "$1")
+    .replace(/\b((\w+\s+){1,3})\1+/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/([,.])([A-Z])/g, "$1 $2")
+    .trim();
+  if (cleaned.length > 0) cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cleaned;
 }
 
-interface MeaningExtractorOutput {
-  burden_statement: string;
-  problem_to_address: string;
-  audience_need: string;
-  key_truth_to_reveal: string;
-  suggested_direction: string;
-  tone_of_message: string;
-  possible_outcome_for_listener: string;
-  governing_truth: string;
-  deepest_tension: string;
-  detected_thinking_pattern: string;
-  implied_governing_framework: string;
-  message_skeleton_detected: string;
+// ── INPUT TYPE DETECTOR ──
+function detectInputType(body: Record<string, any>): NormalizedInputType {
+  if (body.inputTag) return body.inputTag as NormalizedInputType;
+  if (body.action === "enhance" || body.action === "rewrite" || body.action === "refine" || (body.previousMessage && body.action !== "generate")) return "refinement_request";
+  if (body.studyContext || body.studyResults) return "study_output";
+  if (body.victoryContext || body.struggle || body.battleCategory) return "victory_entry";
+  if (body.voiceTranscript) return "voice_transcript";
+  if (body.notes && Array.isArray(body.notes)) return "notes";
+  if (body.previousMessage) return "previous_message";
+  if (body.burden || body.mainInput) return "burden";
+  if (body.scripture && !body.topic && !body.prompt) return "scripture";
+  if (body.topic) return "topic";
+  if (body.prompt) return "prompt";
+  return "auto";
 }
 
-// ── SERVICE 3: PREACHING MIND ENGINE ──
-
-interface PreachingMindInput {
-  voiceProfile: any | null;
-  starterTemplate: any | null;
+// ── USER GOAL DETECTOR ──
+function detectUserGoal(body: Record<string, any>, inputType: NormalizedInputType): UserGoal {
+  const g = (body.goal || "").toLowerCase();
+  if (g.includes("sermon") || g.includes("message")) return "sermon";
+  if (g.includes("outline")) return "outline";
+  if (g.includes("study")) return "study";
+  if (g.includes("insight")) return "insight";
+  if (g.includes("victory") || g.includes("guidance")) return "victory_guidance";
+  const a = (body.action || "").toLowerCase();
+  if (a === "enhance" || a === "rewrite" || a === "refine") return "refine";
+  if (a === "generate" || a === "quick-generate" || a === "analyze-burden") return "sermon";
+  if (a === "study") return "study";
+  if (a === "victory-response" || a === "victory-checkin") return "victory_guidance";
+  if (a === "interpret" || a === "build") return "sermon";
+  if (a === "generate-topics") return "insight";
+  if (inputType === "victory_entry") return "victory_guidance";
+  if (inputType === "study_output") return "study";
+  if (inputType === "refinement_request") return "refine";
+  return "unknown";
 }
 
-interface PreachingMindOutput {
-  voiceBlock: string;
-  traitsUsed: Record<string, any>;
-  hasProfile: boolean;
-}
-
-// ── SERVICE 4: SCRIPTURE CONTEXT ENGINE ──
-
-interface ScriptureContextInput {
-  scripture: string;
-  burden: MeaningExtractorOutput | null;
-  sensitivity: { isSensitive: boolean; category: string | null };
-  apiKey: string;
-}
-
-interface ScriptureContextOutput {
-  passage_context: string;
-  chapter_flow: string;
-  key_terms: { term: string; meaning: string; significance: string }[];
-  argument_progression: string;
-  governing_truth: string;
-  what_god_reveals: string;
-  common_misreadings: string;
-  cross_references: { reference: string; connection: string }[];
-}
-
-// ── SERVICE 5: REVELATION ENGINE ──
-
-interface RevelationEngineInput {
-  burden: MeaningExtractorOutput;
-  scriptureContext: ScriptureContextOutput | null;
-  architecture: MessageArchitectureOutput;
-  topic: string;
-  scripture: string;
-  apiKey: string;
-}
-
-interface RevelationEngineOutput {
-  section_revelations: SectionRevelation[];
-}
-
-interface SectionRevelation {
-  section_title: string;
-  scripture_focus: string;
-  governing_truth: string;
-  tension: string;
-  revelation: string;
-  application_direction: string;
-  transition_to_next: string;
-}
-
-// ── SERVICE 6: MESSAGE ARCHITECTURE ENGINE ──
-
-interface MessageArchitectureInput {
-  burden: MeaningExtractorOutput;
-  scriptureContext: ScriptureContextOutput | null;
-  topic: string;
-  scripture: string;
-  audience: string;
-  apiKey: string;
-}
-
-interface MessageArchitectureOutput {
-  title_options: string[];
-  thesis: string;
-  governing_truth: string;
-  deepest_tension: string;
-  opening_direction: string;
-  movements: { movement_number: number; title: string; purpose: string }[];
-  climax_point: string;
-  response_direction: string;
-}
-
-// ── SERVICE 7: DRAFT ENGINE ──
-
-interface DraftEngineInput {
-  normalized: InputNormalizerOutput;
-  burden: MeaningExtractorOutput | null;
-  scriptureContext: ScriptureContextOutput | null;
-  architecture: MessageArchitectureOutput | null;
-  revelations: RevelationEngineOutput | null;
-  preachingMind: PreachingMindOutput;
-  corrections: CorrectionRecord[];
-  benchmarks: BenchmarkEntry[];
-  kbContext: string;
-  apiKey: string;
-}
-
-interface DraftEngineOutput {
-  scriptureText: string;
-  supportingScripture: string | null;
-  title: string;
-  titleAlternatives: string[];
-  openingConnection: string;
-  context: string;
-  tension: string;
-  revelation1: { heading: string; content: string };
-  revelation2: { heading: string; content: string };
-  revelation3: { heading: string; content: string };
-  anchorStatement: string;
-  anchorSupports: string[];
-  application: string;
-  propheticBuild: string;
-  altarCall: string;
-  apostolicInsight: { doctrinalConnections: string[]; emphasisPoints: string[]; preachingDirection: string };
-}
-
-// ── SERVICE 8/9: THEOLOGICAL GUARDRAILS + DOCTRINAL INTEGRITY ──
-// (embedded as system prompts in draft and voice engines — no separate call needed)
-
-// ── SERVICE 10: HIGH SENSITIVITY ENGINE ──
-
-interface HighSensitivityInput {
-  text: string;
-}
-
-interface HighSensitivityOutput {
-  isSensitive: boolean;
-  category: string | null;
-}
-
-// ── SERVICE 11: VOICE REALIZATION ENGINE ──
-
-interface VoiceRealizationInput {
-  draft: DraftEngineOutput;
-  preachingMind: PreachingMindOutput;
-  burden: MeaningExtractorOutput | null;
-  corrections: CorrectionRecord[];
-  apiKey: string;
-}
-
-interface VoiceRealizationOutput {
-  sermon: DraftEngineOutput;
-}
-
-// ── SERVICE 12: BENCHMARK LIBRARY ──
-
-interface BenchmarkEntry {
-  id: string;
-  category: string;
-  title: string;
-  content: string;
-  scripture_refs: string[];
-}
-
-// ── SERVICE 13: CORRECTION MEMORY ──
-
-interface CorrectionRecord {
-  id: string;
-  correction_type: string;
-  correction_text: string;
-  context: string | null;
-  applied_count: number;
-}
-
-// ── SERVICE 14: OUTPUT EVALUATOR ──
-
-interface OutputEvaluatorInput {
-  sermon: DraftEngineOutput;
-  hasProfile: boolean;
-  profileData: { opening_style?: string } | null;
-  correctionsCount: number;
-  apiKey: string;
-}
-
-interface OutputEvaluatorOutput {
-  text_fidelity: number;
-  doctrinal_integrity: number;
-  revelation_depth: number;
-  thinking_pattern_accuracy: number;
-  opening_accuracy: number;
-  voice_alignment: number;
-  usefulness: number;
-  overall: number;
-  strengths: string[];
-  weaknesses: string[];
+// ── EXTRACT RAW TEXT FROM ANY INPUT SHAPE ──
+function extractRawText(body: Record<string, any>): string {
+  if (body.voiceTranscript) return body.voiceTranscript;
+  if (body.burden) return body.burden;
+  if (body.mainInput) return body.mainInput;
+  if (body.prompt) return body.prompt;
+  if (body.input) return body.input;
+  if (body.query) return body.query;
+  if (body.struggle) return body.struggle;
+  if (body.topic) return body.topic;
+  if (body.notes && Array.isArray(body.notes)) {
+    return body.notes.map((n: any) => {
+      return [n.content || "", n.highlighted_text || "", n.source_verse || ""].filter(Boolean).join(" ");
+    }).join("\n");
+  }
+  if (body.notes && typeof body.notes === "string") return body.notes;
+  if (body.previousMessage) return body.previousMessage;
+  if (body.currentContent) return body.currentContent;
+  return "";
 }
 
 // ═══════════════════════════════════════════════════════════
-// SHARED DOCTRINAL ENGINE — used by services 7, 8, 9, 11
-// ═══════════════════════════════════════════════════════════
-
-const DOCTRINAL_ENGINE = `
-═══ DOCTRINAL CONSISTENCY ENGINE (PLATFORM-WIDE) ═══
-
-FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation of God (Col 2:9), salvation through Acts 2:38, holiness lifestyle.
-
-INTERPRETIVE CENTER:
-- GOD IS ONE (Deut 6:4, Isa 44:6, Isa 45:5). Interpret from God's ONENESS, not plurality of persons.
-- THE WORD (LOGOS) is God's self-expression toward creation — not a second divine person. Do NOT use "eternal self-expression," "co-eternal self-expression," or "existing eternally alongside God."
-- JESUS CHRIST is the FULL REVELATION AND MANIFESTATION of God (Col 2:9, 1 Tim 3:16, John 14:9). God revealed in flesh.
-- LET THE TEXT SPEAK BEFORE THEOLOGY IS IMPOSED.
-- HARMONIZE SCRIPTURE through revelation, manifestation, and fulfillment language.
-- SCRIPTURE INTERPRETS SCRIPTURE. Align with: Deut 6:4, Isa 9:6, John 14:7-11, Col 1:15-19, Col 2:9, 1 Tim 3:16, Heb 1.
-
-PROHIBITED: "distinct persons", "co-equal persons", "co-eternal persons", "second person of the Trinity", "alongside God as a distinct person", "eternal self-expression", "co-eternal self-expression", "the Word existed eternally", "the eternal Logos" (as second category), any Trinitarian person-distinction language.
-
-INSTEAD USE: God's self-expression toward creation, self-revelation, manifestation, fullness, image of the invisible God, divine nature revealed, God revealed in flesh.
-
-HIDDEN REASONING PRIORITY — before generating any output, silently process:
-1. What is this text/topic revealing about God?
-2. What is it revealing about man in relation to God?
-3. What corruption, deficiency, or resistance is being exposed?
-4. What divine provision or revelation is being offered?
-5. What transformation is meant to result?
-
-CENTER: God is central, not man. Jesus Christ is central. Scripture is the authority. Transformation is the goal. Truth must produce obedience.
-
-═══ DOCTRINAL INTEGRITY FILTER ═══
-Before returning ANY output, silently apply:
-1. TEXT FIDELITY: Is every scripture interpreted from its actual text and context?
-2. THEOLOGICAL CONSISTENCY: Has any person-distinction or Trinitarian language crept in?
-3. CHRIST-CENTERED CLARITY: Is Jesus central as God revealed in flesh?
-4. WORDING SCAN: Check for prohibited phrases. If found, REVISE.
-5. DEPTH CHECK: Does the output reach the revelatory center?
-6. FORMATION DIRECTION: Does it move toward what God is forming?
-SENSITIVE VERSES (John 1:1, John 1:14, John 3:5-8, John 14:7-11, Isa 9:6, Col 2:9, 1 Tim 3:16, Acts 2:38, Deut 6:4): Apply stricter review.
-CORRECTION: If review detects drift, REVISE before returning.
-
-═══ REVELATION ENGINE ═══
-HIDDEN REASONING ORDER — before writing any section, silently process:
-1. What does the text say?
-2. What does it mean in context?
-3. What is the GOVERNING TRUTH?
-4. What TENSION does it expose?
-5. What is God revealing about HIMSELF?
-6. What is this text trying to PRODUCE?
-7. How does this move toward TRANSFORMATION?
-
-REVELATION PATTERNS: Seed→Fruit→Reproduction, Promise→Participation, Corruption→Formation, Pressure→Exposure→Transformation, Command→Nature.
-`;
-
-// ═══════════════════════════════════════════════════════════
-// SERVICE 1: INPUT NORMALIZER
+// SERVICE 1: INPUT NORMALIZER — UNIVERSAL
+// No downstream engine receives raw text. All receive this object.
+// Rules: No interpretation. No generation. No summarization.
+// Only classification, cleanup, and structuring.
 // ═══════════════════════════════════════════════════════════
 
 function inputNormalizer(input: InputNormalizerInput): InputNormalizerOutput {
   const body = input.body;
-  const raw = body.prompt || body.topic || body.burden || body.notes || "";
+  const rawText = extractRawText(body);
+  const inputType = detectInputType(body);
+
+  let cleanedText = rawText;
+  if (inputType === "voice_transcript") {
+    cleanedText = cleanTranscript(rawText);
+  } else {
+    cleanedText = rawText.replace(/\s{2,}/g, " ").trim();
+  }
+
   const scriptureRefs: string[] = [];
   if (body.scripture) scriptureRefs.push(body.scripture);
+  const found = rawText.match(SCRIPTURE_REF_PATTERN);
+  if (found) scriptureRefs.push(...found.map((r: string) => r.trim()));
+  const ctxText = body.context || body.studyContext || "";
+  const ctxRefs = ctxText.match?.(SCRIPTURE_REF_PATTERN);
+  if (ctxRefs) scriptureRefs.push(...ctxRefs.map((r: string) => r.trim()));
 
-  let inputType: InputNormalizerOutput["input_type"] = "auto";
-  if (body.inputTag) inputType = body.inputTag;
-  else if (body.studyContext) inputType = "study_output";
-  else if (body.notes && Array.isArray(body.notes)) inputType = "notes";
-  else if (body.victoryContext) inputType = "victory_entry";
-  else if (body.voiceTranscript) inputType = "voice_transcript";
-  else if (body.scripture && !body.topic) inputType = "scripture";
-  else if (body.topic) inputType = "topic";
-  else if (body.prompt) inputType = "prompt";
+  const userGoal = detectUserGoal(body, inputType);
 
-  const refPattern = /(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1\s*Samuel|2\s*Samuel|1\s*Kings|2\s*Kings|1\s*Chronicles|2\s*Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song\s*of\s*Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1\s*Corinthians|2\s*Corinthians|Galatians|Ephesians|Philippians|Colossians|1\s*Thessalonians|2\s*Thessalonians|1\s*Timothy|2\s*Timothy|Titus|Philemon|Hebrews|James|1\s*Peter|2\s*Peter|1\s*John|2\s*John|3\s*John|Jude|Revelation)\s+\d+(?::\d+(?:-\d+)?)?/gi;
-  const found = raw.match(refPattern);
-  if (found) scriptureRefs.push(...found);
+  console.log(`[INPUT NORMALIZER] type=${inputType}, goal=${userGoal}, refs=${[...new Set(scriptureRefs)].length}, raw_len=${rawText.length}, cleaned_len=${cleanedText.length}`);
 
   return {
     input_type: inputType,
-    raw_text: raw,
+    raw_text: rawText,
+    cleaned_text: cleanedText,
     scripture_refs: [...new Set(scriptureRefs)],
-    user_goal: body.goal || body.burden || "",
+    user_goal: userGoal,
+    source_context: {
+      topic: body.topic || "",
+      scripture: body.scripture || "",
+      audience: body.audience || "General",
+      context: body.context || body.studyContext || body.notes || "",
+    },
+    metadata: {
+      draftMode: body.draftMode, sectionTarget: body.sectionTarget,
+      starterTemplate: body.starterTemplate, studyContext: body.studyContext,
+      victoryContext: body.victoryContext, voiceTranscript: body.voiceTranscript,
+      previousMessage: body.previousMessage, previewOpening: body.previewOpening,
+      previewMode: body.previewMode, section: body.section,
+      currentContent: body.currentContent, direction: body.direction,
+      emphasis: body.emphasis, outputType: body.outputType, useVoice: body.useVoice,
+    },
+    action: body.action || "generate",
     topic: body.topic || "",
     scripture: body.scripture || "",
     context: body.context || body.studyContext || "",
     audience: body.audience || "General",
     tone: body.tone || "",
     goal: body.goal || "",
-    prompt: body.prompt || "",
-    action: body.action || "generate",
-    metadata: {
-      draftMode: body.draftMode,
-      sectionTarget: body.sectionTarget,
-      starterTemplate: body.starterTemplate,
-      studyContext: body.studyContext,
-      victoryContext: body.victoryContext,
-      voiceTranscript: body.voiceTranscript,
-      previewOpening: body.previewOpening,
-      previewMode: body.previewMode,
-    },
+    prompt: body.prompt || cleanedText,
   };
 }
 

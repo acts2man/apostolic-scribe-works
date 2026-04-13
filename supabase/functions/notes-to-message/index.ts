@@ -86,6 +86,93 @@ Before returning ANY output, silently check:
 If any check fails, REVISE before returning.
 `;
 
+// ═══════════════════════════════════════════
+// UNIVERSAL INPUT NORMALIZER — SERVICE 1
+// ═══════════════════════════════════════════
+
+const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
+
+function cleanTranscript(text: string): string {
+  if (!text) return "";
+  let cleaned = text
+    .replace(/\b(um+|uh+|ah+|er+|like,?\s+|you know,?\s+|I mean,?\s+|basically,?\s+|actually,?\s+|so,?\s+|well,?\s+|right,?\s+|okay,?\s+)\b/gi, " ")
+    .replace(/\b(\w+)\s+\1\b/gi, "$1")
+    .replace(/\b((\w+\s+){1,3})\1+/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (cleaned.length > 0) cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cleaned;
+}
+
+interface NormalizedNotesInput {
+  input_type: string;
+  raw_text: string;
+  cleaned_text: string;
+  scripture_refs: string[];
+  user_goal: string;
+  source_context: { notes_text: string; highlights_text: string; scripture: string; direction: string };
+  metadata: Record<string, any>;
+}
+
+function normalizeNotesInput(body: any): NormalizedNotesInput {
+  const notesArr = body.notes || [];
+  const highlightsArr = body.highlights || [];
+
+  const notesText = notesArr.map((n: any) =>
+    `${n.content || ""} ${n.highlighted_text ? `[highlighted: "${n.highlighted_text}"]` : ""} ${n.source_verse ? `(${n.source_verse})` : ""}`
+  ).join("\n");
+
+  const highlightsText = highlightsArr.map((h: any) =>
+    `"${h.highlighted_text}" (${h.highlight_color}: ${h.source_verse || "no ref"})`
+  ).join("\n");
+
+  const rawText = `${notesText}\n${highlightsText}`.trim();
+  const cleanedText = rawText.replace(/\s{2,}/g, " ").trim();
+
+  // Extract scripture refs from all notes content
+  const refs: string[] = [];
+  if (body.scripture) refs.push(body.scripture);
+  const found = rawText.match(SCRIPTURE_REF_PATTERN);
+  if (found) refs.push(...found.map((r: string) => r.trim()));
+  for (const n of notesArr) {
+    if (n.source_verse) refs.push(n.source_verse);
+  }
+  for (const h of highlightsArr) {
+    if (h.source_verse) refs.push(h.source_verse);
+  }
+
+  // Detect input type
+  let inputType = "notes";
+  if (body.voiceTranscript) inputType = "voice_transcript";
+
+  // Detect goal
+  const action = (body.action || "").toLowerCase();
+  let userGoal = "sermon";
+  if (action === "interpret") userGoal = "insight";
+  if (action === "build") userGoal = "sermon";
+
+  console.log(`[INPUT NORMALIZER] type=${inputType}, goal=${userGoal}, refs=${[...new Set(refs)].length}, notes=${notesArr.length}, highlights=${highlightsArr.length}`);
+
+  return {
+    input_type: inputType,
+    raw_text: rawText,
+    cleaned_text: cleanedText,
+    scripture_refs: [...new Set(refs)],
+    user_goal: userGoal,
+    source_context: {
+      notes_text: notesText,
+      highlights_text: highlightsText,
+      scripture: body.scripture || "",
+      direction: body.direction || "",
+    },
+    metadata: {
+      mode: body.mode,
+      structure: body.structure,
+      direction: body.direction,
+    },
+  };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -93,7 +180,11 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const { action, notes, highlights, scripture, direction, mode, structure } = await req.json();
+    const body = await req.json();
+    const { action, notes, highlights, scripture, direction, mode, structure } = body;
+
+    // Normalize input FIRST — no raw text passes downstream
+    const normalized = normalizeNotesInput(body);
 
     // Load preaching mind and corrections if authenticated
     const authHeader = req.headers.get("authorization") || "";

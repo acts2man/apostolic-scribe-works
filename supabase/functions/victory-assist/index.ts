@@ -103,6 +103,69 @@ Match this person's tone and theological emphasis. Use their vocabulary level. F
 `;
 }
 
+// ═══════════════════════════════════════════
+// UNIVERSAL INPUT NORMALIZER — SERVICE 1
+// ═══════════════════════════════════════════
+
+const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
+
+function cleanTranscript(text: string): string {
+  if (!text) return "";
+  let cleaned = text
+    .replace(/\b(um+|uh+|ah+|er+|like,?\s+|you know,?\s+|I mean,?\s+|basically,?\s+|actually,?\s+|so,?\s+|well,?\s+|right,?\s+|okay,?\s+)\b/gi, " ")
+    .replace(/\b(\w+)\s+\1\b/gi, "$1")
+    .replace(/\b((\w+\s+){1,3})\1+/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  if (cleaned.length > 0) cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cleaned;
+}
+
+interface NormalizedVictoryInput {
+  input_type: string;
+  raw_text: string;
+  cleaned_text: string;
+  scripture_refs: string[];
+  user_goal: string;
+  source_context: { battle_category: string; feeling: string; context: string };
+  metadata: Record<string, any>;
+}
+
+function normalizeVictoryInput(body: any): NormalizedVictoryInput {
+  const rawText = body.input || body.query || body.struggle || body.context || body.category || body.freeform_text || "";
+  const isVoice = !!body.voiceTranscript;
+  const cleanedText = isVoice ? cleanTranscript(body.voiceTranscript || rawText) : rawText.replace(/\s{2,}/g, " ").trim();
+
+  const refs: string[] = [];
+  const found = rawText.match(SCRIPTURE_REF_PATTERN);
+  if (found) refs.push(...found.map((r: string) => r.trim()));
+
+  const action = (body.action || "").toLowerCase();
+  let userGoal = "victory_guidance";
+  if (action === "battle-plan") userGoal = "insight";
+
+  console.log(`[INPUT NORMALIZER] type=victory_entry, goal=${userGoal}, refs=${[...new Set(refs)].length}, raw_len=${rawText.length}`);
+
+  return {
+    input_type: isVoice ? "voice_transcript" : "victory_entry",
+    raw_text: rawText,
+    cleaned_text: cleanedText,
+    scripture_refs: [...new Set(refs)],
+    user_goal: userGoal,
+    source_context: {
+      battle_category: body.battleCategory || body.category || "",
+      feeling: body.feeling || "",
+      context: body.context || "",
+    },
+    metadata: {
+      emotion_tags: body.emotionTags || body.emotion_tags || [],
+      trigger_tags: body.triggerTags || body.trigger_tags || [],
+      self_reported_victory: body.selfReportedVictory || body.self_reported_victory || false,
+      prayer_need: body.prayerNeed || body.prayer_need || "",
+    },
+  };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -125,6 +188,9 @@ serve(async (req) => {
 
     const body = await req.json();
     const { action } = body;
+
+    // Normalize input FIRST — no raw text passes downstream
+    const normalized = normalizeVictoryInput(body);
 
     // ═══════ LOAD ALL CONTEXT IN PARALLEL ═══════
     const [profileRes, checkinsRes, battlesRes, personalKBRes, voiceRes] = await Promise.all([
@@ -167,9 +233,9 @@ ${activeBattles.map((b: any) => `- ${b.category} (intensity: ${b.intensity}/10, 
     const voiceToneContext = buildVoiceToneContext(voiceProfile);
 
     // ═══════ CONTEXT INTERPRETER LAYER ═══════
-    // Call the context interpreter for semantic pattern matching
+    // Uses normalized.cleaned_text — no raw text passes through
     let interpretedContext = "";
-    const inputText = body.input || body.query || body.struggle || body.context || body.category || "";
+    const inputText = normalized.cleaned_text;
     if (inputText) {
       try {
         console.log("Calling Context Interpreter for victory...");
