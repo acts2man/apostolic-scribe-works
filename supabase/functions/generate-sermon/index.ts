@@ -117,7 +117,219 @@ interface InputNormalizerOutput {
   prompt: string;
 }
 
-// ── SCRIPTURE REFERENCE PATTERN (shared) ──
+// ── SERVICE 2: MEANING EXTRACTION ENGINE ──
+
+interface MeaningExtractorInput {
+  normalized: InputNormalizerOutput;
+  apiKey: string;
+}
+
+interface MeaningExtractorOutput {
+  // Primary spec fields
+  explicit_burden: string;
+  implicit_burden: string;
+  governing_concept: string;
+  main_tension: string;
+  doctrinal_center: string;
+  formation_goal: string;
+  audience_need: string;
+  suggested_direction: string;
+  // Extended detection fields
+  detected_thinking_pattern: string;
+  implied_governing_framework: string;
+  message_skeleton_detected: string;
+  // Legacy compat aliases (downstream references)
+  burden_statement: string;
+  problem_to_address: string;
+  key_truth_to_reveal: string;
+  tone_of_message: string;
+  possible_outcome_for_listener: string;
+  governing_truth: string;
+  deepest_tension: string;
+}
+
+// ── SERVICE 3: PREACHING MIND ENGINE ──
+
+interface PreachingMindInput {
+  voiceProfile: any | null;
+  starterTemplate: any | null;
+}
+
+interface PreachingMindOutput {
+  voiceBlock: string;
+  traitsUsed: Record<string, any>;
+  hasProfile: boolean;
+}
+
+// ── SERVICE 4: SCRIPTURE CONTEXT ENGINE ──
+
+interface ScriptureContextInput {
+  scripture: string;
+  burden: MeaningExtractorOutput | null;
+  sensitivity: { isSensitive: boolean; category: string | null };
+  apiKey: string;
+}
+
+interface ScriptureContextOutput {
+  passage_context: string;
+  chapter_flow: string;
+  key_terms: { term: string; meaning: string; significance: string }[];
+  argument_progression: string;
+  governing_truth: string;
+  what_god_reveals: string;
+  common_misreadings: string;
+  cross_references: { reference: string; connection: string }[];
+}
+
+// ── SERVICE 5: REVELATION ENGINE ──
+
+interface RevelationEngineInput {
+  burden: MeaningExtractorOutput;
+  scriptureContext: ScriptureContextOutput | null;
+  architecture: MessageArchitectureOutput;
+  topic: string;
+  scripture: string;
+  apiKey: string;
+}
+
+interface RevelationEngineOutput {
+  section_revelations: SectionRevelation[];
+}
+
+interface SectionRevelation {
+  section_title: string;
+  scripture_focus: string;
+  governing_truth: string;
+  tension: string;
+  revelation: string;
+  application_direction: string;
+  transition_to_next: string;
+}
+
+// ── SERVICE 6: MESSAGE ARCHITECTURE ENGINE ──
+
+interface MessageArchitectureInput {
+  burden: MeaningExtractorOutput;
+  scriptureContext: ScriptureContextOutput | null;
+  topic: string;
+  scripture: string;
+  audience: string;
+  apiKey: string;
+}
+
+interface MessageArchitectureOutput {
+  title_options: string[];
+  thesis: string;
+  governing_truth: string;
+  deepest_tension: string;
+  opening_direction: string;
+  movements: { movement_number: number; title: string; purpose: string }[];
+  climax_point: string;
+  response_direction: string;
+}
+
+// ── SERVICE 7: DRAFT ENGINE ──
+
+interface DraftEngineInput {
+  normalized: InputNormalizerOutput;
+  burden: MeaningExtractorOutput | null;
+  scriptureContext: ScriptureContextOutput | null;
+  architecture: MessageArchitectureOutput | null;
+  revelations: RevelationEngineOutput | null;
+  preachingMind: PreachingMindOutput;
+  corrections: CorrectionRecord[];
+  benchmarks: BenchmarkEntry[];
+  kbContext: string;
+  apiKey: string;
+}
+
+interface DraftEngineOutput {
+  scriptureText: string;
+  supportingScripture: string | null;
+  title: string;
+  titleAlternatives: string[];
+  openingConnection: string;
+  context: string;
+  tension: string;
+  revelation1: { heading: string; content: string };
+  revelation2: { heading: string; content: string };
+  revelation3: { heading: string; content: string };
+  anchorStatement: string;
+  anchorSupports: string[];
+  application: string;
+  propheticBuild: string;
+  altarCall: string;
+  apostolicInsight: { doctrinalConnections: string[]; emphasisPoints: string[]; preachingDirection: string };
+}
+
+// ── SERVICE 10: HIGH SENSITIVITY ENGINE ──
+
+interface HighSensitivityInput {
+  text: string;
+}
+
+interface HighSensitivityOutput {
+  isSensitive: boolean;
+  category: string | null;
+}
+
+// ── SERVICE 11: VOICE REALIZATION ENGINE ──
+
+interface VoiceRealizationInput {
+  draft: DraftEngineOutput;
+  preachingMind: PreachingMindOutput;
+  burden: MeaningExtractorOutput | null;
+  corrections: CorrectionRecord[];
+  apiKey: string;
+}
+
+interface VoiceRealizationOutput {
+  sermon: DraftEngineOutput;
+}
+
+// ── SERVICE 12: BENCHMARK LIBRARY ──
+
+interface BenchmarkEntry {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  scripture_refs: string[];
+}
+
+// ── SERVICE 13: CORRECTION MEMORY ──
+
+interface CorrectionRecord {
+  id: string;
+  correction_type: string;
+  correction_text: string;
+  context: string | null;
+  applied_count: number;
+}
+
+// ── SERVICE 14: OUTPUT EVALUATOR ──
+
+interface OutputEvaluatorInput {
+  sermon: DraftEngineOutput;
+  hasProfile: boolean;
+  profileData: { opening_style?: string } | null;
+  correctionsCount: number;
+  apiKey: string;
+}
+
+interface OutputEvaluatorOutput {
+  text_fidelity: number;
+  doctrinal_integrity: number;
+  revelation_depth: number;
+  thinking_pattern_accuracy: number;
+  opening_accuracy: number;
+  voice_alignment: number;
+  usefulness: number;
+  overall: number;
+  strengths: string[];
+  weaknesses: string[];
+}
+
 const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
 
 // ── VOICE TRANSCRIPT CLEANER ──
