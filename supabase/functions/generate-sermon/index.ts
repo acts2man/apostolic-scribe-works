@@ -2002,25 +2002,56 @@ If nothing needs correction, return unchanged.`;
 
 // ═══════════════════════════════════════════════════════════
 // SERVICE 14: OUTPUT EVALUATOR
+// Benchmark-aware evaluation with auto-correction feedback loop.
 // ═══════════════════════════════════════════════════════════
+
+const BENCHMARK_TEST_REFS = [
+  "John 1:1", "John 1:14", "John 3:8", "Colossians 2:9", "Isaiah 9:6",
+  "2 Peter 1:1-10", "John 15", "James 1", "Job 1"
+];
+
+function detectBenchmarkRelevance(content: string): string[] {
+  if (!content) return [];
+  return BENCHMARK_TEST_REFS.filter(ref => content.toLowerCase().includes(ref.toLowerCase().replace(/\s+/g, " ")));
+}
 
 async function outputEvaluator(input: OutputEvaluatorInput): Promise<OutputEvaluatorOutput> {
   const { sermon, hasProfile, profileData, correctionsCount, apiKey } = input;
 
-  const system = `You are SERVICE 14 — the Output Evaluator. Score the output across categories. Be critical and honest.
+  const contentSample = `${sermon.title || ""} ${sermon.openingConnection || ""} ${sermon.revelation1?.content || ""} ${sermon.revelation2?.content || ""} ${sermon.altarCall || ""}`;
+  const benchmarkHits = detectBenchmarkRelevance(contentSample);
+  const benchmarkWarning = benchmarkHits.length > 0
+    ? `\nBENCHMARK SCRUTINY: This output references ${benchmarkHits.join(", ")} — these are BENCHMARK TEST CASES. Apply MAXIMUM doctrinal and revelatory scrutiny. These passages must be handled with precision, not generic commentary.\n`
+    : "";
+
+  const system = `You are SERVICE 14 — the Output Evaluator for Kingdom OS. Score the output with CRITICAL HONESTY. Do NOT inflate scores.
 
 SCORING CATEGORIES (1-100 each):
-1. text_fidelity — Are scriptures used accurately and in context?
-2. doctrinal_integrity — Doctrinally aligned (Oneness, Christ-centered, no Trinitarian drift)?
-3. revelation_depth — Does the output reach genuine revelation, or stop at surface explanation?
-4. thinking_pattern_accuracy — Does the output reflect THIS preacher's thinking pattern (if profile exists)?
-5. opening_accuracy — Does the opening follow the context-first truth engine pattern?
-6. voice_alignment — Does the output feel like this specific preacher (if profile exists)?
-7. usefulness — Would this be useful and preachable as-is?
+1. text_fidelity — Are scriptures used accurately, in context, and with revelatory intent? Not just quoted correctly, but USED correctly.
+2. doctrinal_integrity — Doctrinally aligned (Oneness, Christ-centered, no Trinitarian drift, no person-distinction language)? Check for prohibited phrases.
+3. revelation_depth — Does the output reach genuine revelation, or stop at surface explanation? Does it surface what God is ACTUALLY revealing?
+4. thinking_pattern_accuracy — Does the output reflect THIS preacher's thinking pattern (if profile exists)? Does it follow their cognitive entry, development arc, and resolution style?
+5. opening_accuracy — Does the opening follow the context-first pattern? Does it build tension before resolution? Does it avoid generic preacher openings?
+6. voice_alignment — Does the output SOUND like this specific preacher (if profile exists)? Rhythm, cadence, transition style, landing patterns?
+7. usefulness — Would this be useful and preachable as-is? Could the preacher stand behind this in a pulpit?
+${benchmarkWarning}
+SCORING GUIDELINES:
+- 90-100: Exceptional, nearly flawless
+- 75-89: Strong, minor improvements possible
+- 60-74: Adequate but notable gaps
+- 40-59: Significant issues needing revision
+- Below 40: Major failure requiring regeneration
+
+AUTO-CORRECTION TRIGGERS:
+If doctrinal_integrity < 70: Flag specific doctrinal issues in weaknesses
+If revelation_depth < 60: Flag where depth stopped short
+If text_fidelity < 70: Flag specific scripture misuse
+If voice_alignment < 50 AND profile exists: Flag voice mismatch details
 
 Also identify:
-- strengths: 2-4 things done well
-- weaknesses: 2-4 areas that need improvement
+- strengths: 2-5 things done well (be specific — cite actual phrases or sections)
+- weaknesses: 2-5 areas needing improvement (be specific — what and why)
+- auto_corrections: 0-3 suggested corrections to store for future improvement (specific, actionable)
 
 Return ONLY valid JSON:
 {
@@ -2033,28 +2064,35 @@ Return ONLY valid JSON:
   "usefulness": number,
   "overall": number,
   "strengths": ["..."],
-  "weaknesses": ["..."]
+  "weaknesses": ["..."],
+  "auto_corrections": [{"correction_type": "...", "correction_text": "...", "preferred_pattern": "...", "applicable_engines": ["draft_engine"]}]
 }`;
 
   const user = `Evaluate this sermon output:
 
 TITLE: ${sermon.title}
-OPENING: ${sermon.openingConnection?.slice(0, 500) || ""}
-REVELATION 1: ${sermon.revelation1?.content?.slice(0, 300) || ""}
-ALTAR CALL: ${sermon.altarCall?.slice(0, 300) || ""}
+OPENING: ${sermon.openingConnection?.slice(0, 800) || ""}
+CONTEXT: ${sermon.context?.slice(0, 300) || ""}
+TENSION: ${sermon.tension?.slice(0, 300) || ""}
+REVELATION 1: ${sermon.revelation1?.heading || ""} — ${sermon.revelation1?.content?.slice(0, 500) || ""}
+REVELATION 2: ${sermon.revelation2?.heading || ""} — ${sermon.revelation2?.content?.slice(0, 500) || ""}
+REVELATION 3: ${sermon.revelation3?.heading || ""} — ${sermon.revelation3?.content?.slice(0, 300) || ""}
+ANCHOR: ${sermon.anchorStatement?.slice(0, 200) || ""}
+ALTAR CALL: ${sermon.altarCall?.slice(0, 500) || ""}
 
 VOICE PROFILE EXISTS: ${hasProfile ? "yes" : "no"}
 ${profileData ? `OPENING STYLE: ${profileData.opening_style || "unknown"}` : ""}
 ${correctionsCount ? `ACTIVE CORRECTIONS: ${correctionsCount}` : ""}
+${benchmarkHits.length > 0 ? `BENCHMARK REFS DETECTED: ${benchmarkHits.join(", ")}` : ""}
 
-Score honestly.`;
+Score honestly. Do NOT inflate.`;
 
   try {
     const raw = await callAI(apiKey, system, user, MODEL_LIGHT);
     return safeParseJSON<OutputEvaluatorOutput>(raw, "Output Evaluator");
   } catch (e) {
     console.error("Output evaluator failed:", e);
-    return { text_fidelity: 0, doctrinal_integrity: 0, revelation_depth: 0, thinking_pattern_accuracy: 0, opening_accuracy: 0, voice_alignment: 0, usefulness: 0, overall: 0, strengths: [], weaknesses: [] };
+    return { text_fidelity: 0, doctrinal_integrity: 0, revelation_depth: 0, thinking_pattern_accuracy: 0, opening_accuracy: 0, voice_alignment: 0, usefulness: 0, overall: 0, strengths: [], weaknesses: [], auto_corrections: [] };
   }
 }
 
