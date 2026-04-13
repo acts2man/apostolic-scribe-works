@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      benchmark_library: {
+        Row: {
+          category: string
+          confidence_score: number
+          content: string
+          created_at: string
+          id: string
+          is_system: boolean
+          scripture_refs: string[]
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          category?: string
+          confidence_score?: number
+          content?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          scripture_refs?: string[]
+          tags?: string[]
+          title: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          category?: string
+          confidence_score?: number
+          content?: string
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          scripture_refs?: string[]
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       context_usage_log: {
         Row: {
           context_summary: string | null
@@ -50,6 +92,48 @@ export type Database = {
           source_table?: string
           user_id?: string
           user_reaction?: string | null
+        }
+        Relationships: []
+      }
+      correction_memory: {
+        Row: {
+          active: boolean
+          applied_count: number
+          context: string | null
+          correction_text: string
+          correction_type: string
+          created_at: string
+          id: string
+          source_output_id: string | null
+          source_type: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          applied_count?: number
+          context?: string | null
+          correction_text: string
+          correction_type?: string
+          created_at?: string
+          id?: string
+          source_output_id?: string | null
+          source_type?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          applied_count?: number
+          context?: string | null
+          correction_text?: string
+          correction_type?: string
+          created_at?: string
+          id?: string
+          source_output_id?: string | null
+          source_type?: string | null
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -237,6 +321,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      output_evaluations: {
+        Row: {
+          auto_evaluated: boolean
+          created_at: string
+          engine_versions: Json
+          id: string
+          output_id: string | null
+          output_type: string
+          overall_score: number
+          scores: Json
+          strengths: string[]
+          user_id: string
+          weaknesses: string[]
+        }
+        Insert: {
+          auto_evaluated?: boolean
+          created_at?: string
+          engine_versions?: Json
+          id?: string
+          output_id?: string | null
+          output_type?: string
+          overall_score?: number
+          scores?: Json
+          strengths?: string[]
+          user_id: string
+          weaknesses?: string[]
+        }
+        Update: {
+          auto_evaluated?: boolean
+          created_at?: string
+          engine_versions?: Json
+          id?: string
+          output_id?: string | null
+          output_type?: string
+          overall_score?: number
+          scores?: Json
+          strengths?: string[]
+          user_id?: string
+          weaknesses?: string[]
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
