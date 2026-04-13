@@ -475,6 +475,50 @@ export interface RecursionHistoryEntry {
   timestamp: number;
 }
 
+// ─── Schema 15a — GovernanceDecision ──────────────────────────
+
+export type RequestClass =
+  | 'simple_generation'
+  | 'deep_reasoning'
+  | 'doctrinally_sensitive'
+  | 'voice_sensitive'
+  | 'session_continuation'
+  | 'correction_heavy'
+  | 'low_confidence_input';
+
+export type ReasoningDepthMode = 'fast' | 'standard' | 'deep' | 'high_integrity';
+
+export type SelfChallengeIntensity = 'light' | 'standard' | 'aggressive';
+
+export interface GovernanceRiskScores {
+  doctrinal_drift_risk: number;
+  shallow_reading_risk: number;
+  genericity_risk: number;
+  opening_mismatch_risk: number;
+  thinking_pattern_mismatch: number;
+  session_drift_risk: number;
+}
+
+export interface GovernanceDecision {
+  schema_name: 'GovernanceDecision';
+  version: string;
+  request_classes: RequestClass[];
+  reasoning_depth_mode: ReasoningDepthMode;
+  selected_engines: string[];
+  skipped_engines: string[];
+  benchmark_required: boolean;
+  high_sensitivity_required: boolean;
+  recursion_allowed: boolean;
+  recursion_intensity: number;
+  self_challenge_intensity: SelfChallengeIntensity;
+  clarification_needed: boolean;
+  clarification_reason: string | null;
+  session_priority: 'session' | 'profile' | 'balanced';
+  risk_scores: GovernanceRiskScores;
+  execution_path: string[];
+  model_override: string | null;
+}
+
 // ─── Schema 15 — EnginePayload (Master Pipeline State) ─────────
 
 export interface EnginePayload {
@@ -491,6 +535,8 @@ export interface EnginePayload {
   doctrinal_review: DoctrinalReview | null;
   voice_realization: VoiceRealization | null;
   output_evaluation: OutputEvaluation | null;
+  // Governance decision
+  governance: GovernanceDecision | null;
   // Recursive reasoning metadata
   recursion_count: number;
   recursion_history: RecursionHistoryEntry[];
@@ -554,6 +600,7 @@ export function createEnginePayload(): EnginePayload {
     doctrinal_review: null,
     voice_realization: null,
     output_evaluation: null,
+    governance: null,
     recursion_count: 0,
     recursion_history: [],
     self_challenge_results: [],

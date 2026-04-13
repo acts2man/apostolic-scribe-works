@@ -3,15 +3,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 // ═══════════════════════════════════════════════════════════════
 //  KINGDOM OS — CENTRAL AI ORCHESTRATOR
+//  With Meta-Reasoning + Engine Governance Layer
 //  With Recursive Reasoning + Self-Challenge Layer
 //
 //  Every major AI output flows through this orchestrator.
-//  No single-pass generation is allowed.
-//  The system can now revisit, challenge, and deepen its own
+//  The Governance Layer decides HOW to think per request.
+//  The system can revisit, challenge, and deepen its own
 //  reasoning before final output.
 // ═══════════════════════════════════════════════════════════════
 
-const SCHEMA_VERSION = "1.1.0";
+const SCHEMA_VERSION = "1.2.0";
 
 // ─── Model Routing (OpenAI Direct) ───
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
@@ -60,6 +61,33 @@ interface StressTestResult {
 // ENGINE PAYLOAD — Master Pipeline State
 // ═══════════════════════════════════════════════════════════════
 
+interface GovernanceRiskScores {
+  doctrinal_drift_risk: number;
+  shallow_reading_risk: number;
+  genericity_risk: number;
+  opening_mismatch_risk: number;
+  thinking_pattern_mismatch: number;
+  session_drift_risk: number;
+}
+
+interface GovernanceDecision {
+  request_classes: string[];
+  reasoning_depth_mode: "fast" | "standard" | "deep" | "high_integrity";
+  selected_engines: string[];
+  skipped_engines: string[];
+  benchmark_required: boolean;
+  high_sensitivity_required: boolean;
+  recursion_allowed: boolean;
+  recursion_intensity: number;
+  self_challenge_intensity: "light" | "standard" | "aggressive";
+  clarification_needed: boolean;
+  clarification_reason: string | null;
+  session_priority: "session" | "profile" | "balanced";
+  risk_scores: GovernanceRiskScores;
+  execution_path: string[];
+  model_override: string | null;
+}
+
 interface EnginePayload {
   schema_name: "EnginePayload";
   version: string;
@@ -75,6 +103,8 @@ interface EnginePayload {
   doctrinal_review: DoctrinalReviewState | null;
   voice_realization: any | null;
   output_evaluation: any | null;
+  // Governance
+  governance: GovernanceDecision | null;
   // Pipeline metadata
   engines_executed: string[];
   engines_skipped: string[];
@@ -175,6 +205,7 @@ function createPayload(flow: OrchestratorFlow): EnginePayload {
     doctrinal_review: null,
     voice_realization: null,
     output_evaluation: null,
+    governance: null,
     engines_executed: [],
     engines_skipped: [],
     errors: [],
@@ -802,6 +833,241 @@ async function updateSessionAfterGeneration(supabase: any, payload: EnginePayloa
   } catch (e: any) {
     console.error("[SESSION] Update failed:", e.message);
   }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// META-REASONING + ENGINE GOVERNANCE LAYER
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * The Governance Layer sits ABOVE the orchestrator flow execution.
+ * It classifies each request, determines reasoning depth, selects
+ * engines dynamically, assesses risk, and controls recursion/
+ * self-challenge intensity — all BEFORE any engine runs.
+ */
+function runGovernance(
+  payload: EnginePayload,
+  context: LoadedContext,
+  body: Record<string, any>,
+): GovernanceDecision {
+  const canonical = payload.canonical_input!;
+  const flow = payload.flow;
+  const session = context.liveSession;
+  const corrections = context.corrections || [];
+  const adaptive = context.adaptiveProfile;
+
+  // ═══ REQUEST CLASSIFICATION ═══
+  const classes: string[] = [];
+  const inputText = canonical.raw_text || "";
+  const action = canonical.action || body.action || "generate";
+
+  // Doctrinal sensitivity
+  const sensitivity = detectHighSensitivity(inputText);
+  if (sensitivity.isSensitive) classes.push("doctrinally_sensitive");
+
+  // Session continuation
+  if (session && session.turn_count > 0) classes.push("session_continuation");
+
+  // Correction-heavy (lots of active corrections or session corrections)
+  if (corrections.length > 8 || (session?.correction_history?.length || 0) > 2) classes.push("correction_heavy");
+
+  // Voice-sensitive
+  if (body.useVoice || context.voiceProfile) classes.push("voice_sensitive");
+
+  // Low confidence input
+  if (inputText.length < 20 && !canonical.scripture_refs?.length) classes.push("low_confidence_input");
+
+  // Simple vs deep
+  const isRefinement = action === "rewrite" || action === "refine" || action === "enhance";
+  const isSimple = isRefinement || flow === "victory" || (inputText.length < 40 && !sensitivity.isSensitive && !classes.includes("session_continuation"));
+  const isDeep = flow === "sermon" || flow === "notes_to_message" || (flow === "study" && inputText.length > 80);
+
+  if (isSimple && !classes.includes("doctrinally_sensitive")) {
+    classes.push("simple_generation");
+  } else if (isDeep || classes.includes("doctrinally_sensitive")) {
+    classes.push("deep_reasoning");
+  } else {
+    classes.push("simple_generation");
+  }
+
+  // ═══ REASONING DEPTH MODE ═══
+  let depthMode: "fast" | "standard" | "deep" | "high_integrity" = "standard";
+
+  if (classes.includes("doctrinally_sensitive")) {
+    depthMode = "high_integrity";
+  } else if (classes.includes("deep_reasoning") && !isRefinement) {
+    depthMode = "deep";
+  } else if (classes.includes("simple_generation") && !classes.includes("correction_heavy")) {
+    depthMode = "fast";
+  }
+
+  // Upgrade depth if repeated failures exist
+  const recentEvalWeaknesses = (context.adaptiveProfile as any)?.correction_preference_profile?.avoided_patterns?.length || 0;
+  if (recentEvalWeaknesses > 5 && depthMode === "standard") depthMode = "deep";
+
+  // ═══ ENGINE SELECTION ═══
+  const allEngines = [
+    "input_normalizer", "meaning_extraction", "preaching_mind", "scripture_context",
+    "revelation_engine", "message_architecture", "draft_engine", "doctrinal_filter",
+    "high_sensitivity_mode", "voice_realization", "output_evaluator", "benchmark_compare",
+  ];
+
+  let selected: string[] = [];
+  let skipped: string[] = [];
+
+  if (depthMode === "fast") {
+    selected = ["input_normalizer", "meaning_extraction", "draft_engine", "voice_realization", "output_evaluator"];
+    skipped = allEngines.filter(e => !selected.includes(e));
+  } else if (depthMode === "standard") {
+    selected = ["input_normalizer", "meaning_extraction", "scripture_context", "revelation_engine", "draft_engine", "doctrinal_filter", "voice_realization", "output_evaluator"];
+    skipped = allEngines.filter(e => !selected.includes(e));
+  } else if (depthMode === "deep") {
+    selected = ["input_normalizer", "meaning_extraction", "preaching_mind", "scripture_context", "revelation_engine", "message_architecture", "draft_engine", "doctrinal_filter", "voice_realization", "output_evaluator"];
+    skipped = allEngines.filter(e => !selected.includes(e));
+  } else {
+    // high_integrity — everything
+    selected = [...allEngines];
+    skipped = [];
+  }
+
+  // Refinement: partial rerun only
+  if (isRefinement) {
+    const refinementAction = action;
+    if (refinementAction === "rewrite") {
+      selected = ["input_normalizer", "draft_engine", "doctrinal_filter", "voice_realization", "output_evaluator"];
+    } else if (refinementAction === "refine") {
+      selected = ["input_normalizer", "meaning_extraction", "draft_engine", "voice_realization", "output_evaluator"];
+    } else {
+      selected = ["input_normalizer", "draft_engine", "voice_realization", "output_evaluator"];
+    }
+    skipped = allEngines.filter(e => !selected.includes(e));
+  }
+
+  // Flow-specific overrides
+  if (flow === "study") {
+    if (!selected.includes("scripture_context")) selected.push("scripture_context");
+    if (!selected.includes("revelation_engine")) selected.push("revelation_engine");
+  }
+  if (flow === "victory") {
+    selected = selected.filter(e => !["preaching_mind", "message_architecture", "voice_realization"].includes(e));
+    skipped = allEngines.filter(e => !selected.includes(e));
+  }
+
+  // ═══ BENCHMARK USAGE ═══
+  const benchmarkRequired = sensitivity.isSensitive
+    || classes.includes("correction_heavy")
+    || depthMode === "high_integrity"
+    || (context.benchmarks?.length || 0) > 0;
+
+  // ═══ RECURSION GOVERNANCE ═══
+  const recursionAllowed = depthMode !== "fast" && !isRefinement;
+  let recursionIntensity = 0;
+  if (depthMode === "high_integrity") recursionIntensity = 2;
+  else if (depthMode === "deep") recursionIntensity = 1;
+  else if (classes.includes("correction_heavy")) recursionIntensity = 1;
+
+  // ═══ SELF-CHALLENGE INTENSITY ═══
+  let challengeIntensity: "light" | "standard" | "aggressive" = "standard";
+  if (depthMode === "high_integrity" || classes.includes("correction_heavy")) {
+    challengeIntensity = "aggressive";
+  } else if (depthMode === "fast") {
+    challengeIntensity = "light";
+  }
+
+  // ═══ RISK SCORING ═══
+  const risks: GovernanceRiskScores = {
+    doctrinal_drift_risk: sensitivity.isSensitive ? 0.8 : (classes.includes("correction_heavy") ? 0.5 : 0.2),
+    shallow_reading_risk: inputText.length < 30 ? 0.6 : (depthMode === "fast" ? 0.4 : 0.15),
+    genericity_risk: (!canonical.scripture_refs?.length && inputText.length < 50) ? 0.7 : 0.2,
+    opening_mismatch_risk: (adaptive?.preaching_mind_profile as any)?.entry_pattern ? 0.2 : 0.5,
+    thinking_pattern_mismatch: adaptive ? 0.2 : 0.6,
+    session_drift_risk: session && session.turn_count > 3 ? 0.4 : 0.1,
+  };
+
+  // Elevate depth if any risk is high
+  const maxRisk = Math.max(...Object.values(risks));
+  if (maxRisk > 0.7 && depthMode === "standard") {
+    depthMode = "deep";
+  }
+
+  // ═══ CLARIFICATION RULES ═══
+  let clarificationNeeded = false;
+  let clarificationReason: string | null = null;
+  if (classes.includes("low_confidence_input") && !session && canonical.scripture_refs.length === 0 && inputText.length < 10) {
+    clarificationNeeded = true;
+    clarificationReason = "Input too short to determine safe reasoning path";
+  }
+
+  // ═══ SESSION VS PROFILE PRIORITY ═══
+  let sessionPriority: "session" | "profile" | "balanced" = "balanced";
+  if (session && session.turn_count > 0) {
+    sessionPriority = session.correction_history?.length > 0 ? "session" : "balanced";
+  } else {
+    sessionPriority = "profile";
+  }
+
+  // ═══ EXECUTION PATH ═══
+  const executionPath = [
+    "governance",
+    ...selected.filter(e => e !== "input_normalizer"),
+    ...(recursionAllowed ? ["self_challenge", "stress_tests"] : []),
+    "finalize",
+  ];
+
+  // ═══ MODEL OVERRIDE ═══
+  let modelOverride: string | null = null;
+  if (depthMode === "fast") modelOverride = MODEL_MID;
+  else if (depthMode === "high_integrity") modelOverride = MODEL_DEEP;
+
+  const decision: GovernanceDecision = {
+    request_classes: classes,
+    reasoning_depth_mode: depthMode,
+    selected_engines: selected,
+    skipped_engines: skipped,
+    benchmark_required: benchmarkRequired,
+    high_sensitivity_required: sensitivity.isSensitive,
+    recursion_allowed: recursionAllowed,
+    recursion_intensity: recursionIntensity,
+    self_challenge_intensity: challengeIntensity,
+    clarification_needed: clarificationNeeded,
+    clarification_reason: clarificationReason,
+    session_priority: sessionPriority,
+    risk_scores: risks,
+    execution_path: executionPath,
+    model_override: modelOverride,
+  };
+
+  return decision;
+}
+
+/**
+ * Applies governance decisions to the payload, adjusting thresholds
+ * and informing downstream engines.
+ */
+function applyGovernance(payload: EnginePayload, gov: GovernanceDecision): void {
+  payload.governance = gov;
+  payload.max_recursion_threshold = gov.recursion_allowed ? Math.max(gov.recursion_intensity, 1) : 0;
+  payload.engines_executed.push("governance_layer");
+
+  // Pre-set doctrinal review state if governance flagged sensitivity
+  if (gov.high_sensitivity_required) {
+    const inputText = payload.canonical_input?.raw_text || "";
+    const sensitivity = detectHighSensitivity(inputText);
+    payload.doctrinal_review = {
+      high_sensitivity_triggered: true,
+      sensitivity_category: sensitivity.category,
+      issues_found: [],
+      approved_for_voice_realization: true,
+    };
+  }
+
+  payload.debug_log.push(
+    `🧠 GOVERNANCE: depth=${gov.reasoning_depth_mode}, classes=[${gov.request_classes.join(",")}], ` +
+    `engines=${gov.selected_engines.length}/${gov.selected_engines.length + gov.skipped_engines.length}, ` +
+    `recursion=${gov.recursion_allowed ? gov.recursion_intensity : "off"}, ` +
+    `challenge=${gov.self_challenge_intensity}, session=${gov.session_priority}, ` +
+    `risks=[doctrinal:${gov.risk_scores.doctrinal_drift_risk.toFixed(1)},shallow:${gov.risk_scores.shallow_reading_risk.toFixed(1)},generic:${gov.risk_scores.genericity_risk.toFixed(1)}]`
+  );
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1480,6 +1746,7 @@ async function flowSermon(
         recursion_count: payload.recursion_count,
         session_active: !!context.liveSession,
         session_turn: context.liveSession?.turn_count || 0,
+        governance: payload.governance,
       },
     }),
   });
@@ -1507,28 +1774,30 @@ async function flowSermon(
   // Extract text for challenge/stress testing
   const outputText = result.sermon?.manuscript || result.sermon?.sections?.map((s: any) => s.content).join("\n") || JSON.stringify(result).slice(0, 5000);
 
-  if (outputText.length > 50) {
-    // Phase 4: Self-Challenge
+  if (outputText.length > 50 && payload.governance?.self_challenge_intensity !== "light") {
+    // Phase 4: Self-Challenge (skip for "light" governance)
     const challenge = await runSelfChallenge(payload, outputText, apiKey);
 
-    // Phase 5: Stress Tests
-    const stressResults = await runStressTests(payload, outputText, apiKey);
+    // Phase 5: Stress Tests (only for "standard" or "aggressive")
+    let stressResults: StressTestResult[] = [];
+    if (payload.governance?.self_challenge_intensity === "aggressive" || payload.governance?.reasoning_depth_mode === "deep" || payload.governance?.reasoning_depth_mode === "high_integrity") {
+      stressResults = await runStressTests(payload, outputText, apiKey);
+    }
 
-    // Phase 6: Handle recursive reruns if needed
-    const didRerun = await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
-
-    if (didRerun) {
-      payload.debug_log.push("♻️ Recursive reruns completed — enriched context available for refinement");
-      // Note: The recursive reruns enrich meaning/revelation/scripture context.
-      // For a full re-generation, we would call generate-sermon again,
-      // but to stay within time budget, we inject the deepened context
-      // as refinement metadata for the next user interaction.
+    // Phase 6: Handle recursive reruns if governance allows
+    if (payload.governance?.recursion_allowed) {
+      const didRerun = await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
+      if (didRerun) {
+        payload.debug_log.push("♻️ Recursive reruns completed — enriched context available for refinement");
+      }
     }
 
     // Phase 7: Evaluator-triggered recursion check
-    if (payload.output_evaluation) {
+    if (payload.output_evaluation && payload.governance?.recursion_allowed) {
       await handleEvaluatorRecursion(payload, apiKey);
     }
+  } else if (outputText.length > 50) {
+    payload.debug_log.push("⚡ Governance: light challenge — skipping self-challenge and stress tests for fast processing");
   }
 
   return result;
@@ -1585,6 +1854,7 @@ async function flowStudy(
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -1652,6 +1922,7 @@ async function flowNotesToMessage(
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -1799,6 +2070,7 @@ async function flowVictory(
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -1866,6 +2138,7 @@ async function flowRefinement(
         corrections: context.corrections,
         is_refinement: true,
         sessionBlock: context.sessionBlock,
+        governance: payload.governance,
       },
     }),
   });
@@ -1933,6 +2206,23 @@ serve(async (req) => {
       }
     }
 
+    // ─── META-REASONING: Governance Layer ───
+    const governance = runGovernance(payload, context, body);
+    applyGovernance(payload, governance);
+    console.log(`[ORCHESTRATOR] Governance: depth=${governance.reasoning_depth_mode}, classes=[${governance.request_classes}], engines=${governance.selected_engines.length}, recursion=${governance.recursion_allowed}`);
+
+    // Pass governance into orchestrator payload for downstream flows
+    body._governance = {
+      depth: governance.reasoning_depth_mode,
+      selected_engines: governance.selected_engines,
+      challenge_intensity: governance.self_challenge_intensity,
+      benchmark_required: governance.benchmark_required,
+      high_sensitivity: governance.high_sensitivity_required,
+      session_priority: governance.session_priority,
+      model_override: governance.model_override,
+      risk_scores: governance.risk_scores,
+    };
+
     // ─── Execute Flow ───
     let result: any;
 
@@ -1989,6 +2279,20 @@ serve(async (req) => {
         total_time_ms: totalTime,
         sensitivity_active: payload.doctrinal_review?.high_sensitivity_triggered || false,
         evaluation_score: payload.output_evaluation?.overall || null,
+        // Governance metadata
+        governance: {
+          depth: payload.governance?.reasoning_depth_mode || null,
+          request_classes: payload.governance?.request_classes || [],
+          selected_engines: payload.governance?.selected_engines || [],
+          skipped_engines: payload.governance?.skipped_engines || [],
+          recursion_allowed: payload.governance?.recursion_allowed || false,
+          recursion_intensity: payload.governance?.recursion_intensity || 0,
+          self_challenge_intensity: payload.governance?.self_challenge_intensity || "standard",
+          session_priority: payload.governance?.session_priority || "balanced",
+          risk_scores: payload.governance?.risk_scores || null,
+          execution_path: payload.governance?.execution_path || [],
+          benchmark_required: payload.governance?.benchmark_required || false,
+        },
         // Recursive reasoning metadata
         recursion_count: payload.recursion_count,
         recursion_history: payload.recursion_history,
