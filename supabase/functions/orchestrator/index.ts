@@ -594,6 +594,8 @@ interface LoadedContext {
   corrections: any[];
   benchmarks: any[];
   benchmarkBlock: string;
+  contrastivePairs: any[];
+  contrastiveBlock: string;
   kbEntries: any[];
   preferences: any[];
   spiritualProfile: any | null;
@@ -636,9 +638,78 @@ function buildAdaptiveBlock(ap: any): string {
   return parts.length > 2 ? parts.join("\n") : "";
 }
 
+// ═══════════════════════════════════════════════════════════════
+// CONTRASTIVE LEARNING LAYER — Paired Opposites for Quality Sharpening
+// ═══════════════════════════════════════════════════════════════
+
+async function loadContrastivePairs(
+  supabase: any,
+  scriptureRefs: string[],
+  flow: OrchestratorFlow,
+  limit = 8,
+): Promise<any[]> {
+  const engineMap: Record<string, string[]> = {
+    sermon: ["revelation_engine", "draft_engine", "message_architecture_engine", "preaching_mind_engine", "voice_realization_engine", "doctrinal_integrity_filter"],
+    study: ["study_engine", "revelation_engine", "doctrinal_integrity_filter"],
+    notes_to_message: ["revelation_engine", "message_architecture_engine", "draft_engine", "meaning_extraction_engine"],
+    smart_insight: ["revelation_engine", "doctrinal_integrity_filter", "study_engine"],
+    victory: ["doctrinal_integrity_filter", "revelation_engine"],
+    refinement: ["draft_engine", "voice_realization_engine", "doctrinal_integrity_filter"],
+    unknown: [],
+  };
+  const relevantEngines = engineMap[flow] || [];
+  let pairs: any[] = [];
+
+  // Match by scripture
+  if (scriptureRefs.length > 0) {
+    const { data: scriptureMatched } = await supabase
+      .from("contrastive_pairs")
+      .select("*")
+      .or(scriptureRefs.map(r => `scripture_refs.cs.{${r}}`).join(","))
+      .order("confidence", { ascending: false })
+      .limit(limit);
+    if (scriptureMatched?.length) pairs.push(...scriptureMatched);
+  }
+
+  // Fill with engine-relevant pairs
+  if (pairs.length < limit) {
+    const { data: engineMatched } = await supabase
+      .from("contrastive_pairs")
+      .select("*")
+      .overlaps("applies_to_engines", relevantEngines)
+      .order("confidence", { ascending: false })
+      .limit(limit - pairs.length);
+    if (engineMatched?.length) {
+      const existingIds = new Set(pairs.map((p: any) => p.id));
+      pairs.push(...engineMatched.filter((p: any) => !existingIds.has(p.id)));
+    }
+  }
+
+  return pairs.slice(0, limit);
+}
+
+function buildContrastiveBlock(pairs: any[]): string {
+  if (!pairs?.length) return "";
+  const parts: string[] = ["\n═══ CONTRASTIVE LEARNING — PAIRED OPPOSITES ═══"];
+  parts.push("Use these to sharpen quality. Prefer the POSITIVE pattern. Avoid the NEGATIVE pattern.\n");
+
+  for (const p of pairs) {
+    parts.push(`### [${p.category}] ${p.title}`);
+    if (p.scripture_refs?.length) parts.push(`Scripture: ${p.scripture_refs.join(", ")}`);
+    parts.push(`✅ POSITIVE: ${p.positive_example}`);
+    parts.push(`❌ NEGATIVE: ${p.negative_example}`);
+    parts.push(`WHY POSITIVE WINS: ${p.why_positive_is_better}`);
+    parts.push(`WHY NEGATIVE FAILS: ${p.why_negative_fails}`);
+    if (p.key_difference_tags?.length) parts.push(`KEY TAGS: ${p.key_difference_tags.join(", ")}`);
+    parts.push("");
+  }
+
+  return parts.join("\n");
+}
+
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
   const flowToSessionType: Record<string, string> = {
     sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
@@ -654,6 +725,8 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     supabase.from("adaptive_profiles").select("*").eq("user_id", userId).maybeSingle(),
     // [4] Load active live session
     supabase.from("live_sessions").select("*").eq("user_id", userId).eq("active", true).eq("session_type", flowToSessionType[flow] || "sermon_build").order("updated_at", { ascending: false }).limit(1),
+    // [5] Load contrastive pairs
+    loadContrastivePairs(supabase, scriptureRefs, flow),
   ];
 
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
@@ -678,6 +751,7 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
   const benchmarks = results[2] || [];
   const adaptiveProfile = results[3]?.data || null;
   const sessionRow = results[4]?.data?.[0] || null;
+  const contrastivePairs = results[5] || [];
 
   // Build live session state from DB row
   let liveSession: LiveSessionState | null = null;
@@ -708,10 +782,12 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
     corrections: results[1]?.data || [],
     benchmarks,
     benchmarkBlock: buildBenchmarkBlock(benchmarks),
-    kbEntries: results[5]?.data || [],
-    preferences: results[6]?.data || [],
-    spiritualProfile: results[7]?.data || null,
-    victoryKB: results[8]?.data || [],
+    contrastivePairs,
+    contrastiveBlock: buildContrastiveBlock(contrastivePairs),
+    kbEntries: results[6]?.data || [],
+    preferences: results[7]?.data || [],
+    spiritualProfile: results[8]?.data || null,
+    victoryKB: results[9]?.data || [],
     adaptiveProfile,
     adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
     liveSession,
@@ -1417,6 +1493,7 @@ async function runSelfChallenge(
   payload: EnginePayload,
   outputText: string,
   apiKey: string,
+  contrastiveBlock = "",
 ): Promise<SelfChallengeResult> {
   const elapsed = Date.now() - payload.started_at;
   if (elapsed > TOTAL_TIME_BUDGET_MS - 15_000) {
@@ -1427,7 +1504,7 @@ async function runSelfChallenge(
 
   const system = `You are the Self-Challenge Layer for Kingdom OS. Your job is to challenge the system's own reasoning BEFORE final output.
 
-You must ask these internal questions about the output:
+You must ask these internal questions about the output AND check against known contrastive patterns:
 1. Is this too shallow? Did it settle for a surface reading?
 2. Is this the REAL governing truth, or just an obvious one?
 3. What does the text actually CENTER, not just mention?
@@ -1438,6 +1515,11 @@ You must ask these internal questions about the output:
 8. Does this sound like the user's MIND, or just the user's STYLE?
 9. Is there a stronger scriptural witness that should be included?
 10. Has any doctrinal drift occurred?
+11. Does this output resemble any known NEGATIVE contrastive pattern below?
+12. Did the opening drift toward a known weak form?
+13. Did the reasoning flatten into a generic form?
+
+${contrastiveBlock}
 
 PIPELINE STATE:
 - Meaning: ${payload.meaning_extraction ? JSON.stringify(payload.meaning_extraction).slice(0, 500) : "none"}
@@ -1452,6 +1534,7 @@ Return ONLY valid JSON:
   "target_engine": "engine_name or null",
   "details": "Specific observations",
   "shallow_indicators": ["list of shallow signals found"],
+  "contrastive_matches": ["negative patterns matched, if any"],
   "depth_score": 0.0-1.0,
   "doctrinal_risk": 0.0-1.0
 }`;
@@ -1738,11 +1821,13 @@ async function flowSermon(
         meaning_extraction: payload.meaning_extraction,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
+        contrastiveBlock: context.contrastiveBlock,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
         corrections_count: context.corrections.length,
+        contrastive_pairs_count: context.contrastivePairs.length,
         recursion_count: payload.recursion_count,
         session_active: !!context.liveSession,
         session_turn: context.liveSession?.turn_count || 0,
@@ -1776,7 +1861,7 @@ async function flowSermon(
 
   if (outputText.length > 50 && payload.governance?.self_challenge_intensity !== "light") {
     // Phase 4: Self-Challenge (skip for "light" governance)
-    const challenge = await runSelfChallenge(payload, outputText, apiKey);
+    const challenge = await runSelfChallenge(payload, outputText, apiKey, context.contrastiveBlock);
 
     // Phase 5: Stress Tests (only for "standard" or "aggressive")
     let stressResults: StressTestResult[] = [];
@@ -1853,6 +1938,7 @@ async function flowStudy(
         revelation_profile: payload.revelation_profile,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
+        contrastiveBlock: context.contrastiveBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
       },
@@ -1874,7 +1960,7 @@ async function flowStudy(
   // ═══ RECURSIVE REASONING: Study-specific ═══
   const studyText = JSON.stringify(result.results || result).slice(0, 4000);
   if (studyText.length > 100 && canRecurse(payload)) {
-    const challenge = await runSelfChallenge(payload, studyText, apiKey);
+    const challenge = await runSelfChallenge(payload, studyText, apiKey, context.contrastiveBlock);
     if (challenge.outcome === "DEEPEN" || challenge.outcome === "RECHECK") {
       // For study, deepen revelation
       if (challenge.target_engine === "revelation_engine" || challenge.outcome === "DEEPEN") {
@@ -1920,6 +2006,7 @@ async function flowNotesToMessage(
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -1975,6 +2062,7 @@ async function flowSmartInsight(
 ${DOCTRINAL_ENGINE}
 ${correctionBlock}
 ${benchmarkBlock}
+${context.contrastiveBlock}
 ${adaptiveBlock}
 ${sessionBlock}
 
@@ -2016,7 +2104,7 @@ Return ONLY valid JSON with these sections.`;
 
     // ═══ RECURSIVE REASONING: Smart Insight ═══
     if (canRecurse(payload)) {
-      const challenge = await runSelfChallenge(payload, reviewText, apiKey);
+      const challenge = await runSelfChallenge(payload, reviewText, apiKey, context.contrastiveBlock);
       if (challenge.outcome !== "APPROVE") {
         const stressResults = await runStressTests(payload, reviewText, apiKey);
         await handleRecursiveReruns(payload, challenge, stressResults, apiKey);
@@ -2068,6 +2156,7 @@ async function flowVictory(
         scripture_context: payload.scripture_context,
         revelation_profile: payload.revelation_profile,
         correctionBlock: buildCorrectionBlock(context.corrections),
+        contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2136,6 +2225,7 @@ async function flowRefinement(
       useVoice: true,
       _orchestrator_payload: {
         corrections: context.corrections,
+        contrastiveBlock: context.contrastiveBlock,
         is_refinement: true,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2196,7 +2286,7 @@ serve(async (req) => {
       });
       context = await loadContext(supabase, flow, canonical.scripture_refs, inputSensitivity.isSensitive);
       payload.engines_executed.push("context_loader");
-      payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, voice: ${context.voiceProfile ? "yes" : "no"}, adaptive: ${context.adaptiveProfile ? "yes (v" + context.adaptiveProfile.profile_version + ")" : "no"}, session: ${context.liveSession ? "active (turn " + context.liveSession.turn_count + ")" : "new"}`);
+      payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, contrastive: ${context.contrastivePairs.length}, voice: ${context.voiceProfile ? "yes" : "no"}, adaptive: ${context.adaptiveProfile ? "yes (v" + context.adaptiveProfile.profile_version + ")" : "no"}, session: ${context.liveSession ? "active (turn " + context.liveSession.turn_count + ")" : "new"}`);
 
       // ─── Live Session Awareness: attach to payload ───
       if (context.liveSession) {
@@ -2305,6 +2395,9 @@ serve(async (req) => {
         session_turn: context.liveSession?.turn_count || 0,
         session_drift_flags: payload.session_drift_flags,
         session_burden: context.liveSession?.active_burden || null,
+        // Contrastive learning metadata
+        contrastive_pairs_loaded: context.contrastivePairs.length,
+        contrastive_categories: [...new Set(context.contrastivePairs.map((p: any) => p.category))],
       },
     };
 

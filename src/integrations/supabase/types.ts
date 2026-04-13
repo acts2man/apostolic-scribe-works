@@ -161,6 +161,63 @@ export type Database = {
         }
         Relationships: []
       }
+      contrastive_pairs: {
+        Row: {
+          applies_to_engines: string[]
+          category: string
+          confidence: number
+          created_at: string
+          id: string
+          is_system: boolean
+          key_difference_tags: string[]
+          negative_example: string
+          positive_example: string
+          scripture_refs: string[]
+          source_type: string
+          title: string
+          updated_at: string
+          user_id: string | null
+          why_negative_fails: string
+          why_positive_is_better: string
+        }
+        Insert: {
+          applies_to_engines?: string[]
+          category?: string
+          confidence?: number
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          key_difference_tags?: string[]
+          negative_example?: string
+          positive_example?: string
+          scripture_refs?: string[]
+          source_type?: string
+          title: string
+          updated_at?: string
+          user_id?: string | null
+          why_negative_fails?: string
+          why_positive_is_better?: string
+        }
+        Update: {
+          applies_to_engines?: string[]
+          category?: string
+          confidence?: number
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          key_difference_tags?: string[]
+          negative_example?: string
+          positive_example?: string
+          scripture_refs?: string[]
+          source_type?: string
+          title?: string
+          updated_at?: string
+          user_id?: string | null
+          why_negative_fails?: string
+          why_positive_is_better?: string
+        }
+        Relationships: []
+      }
       correction_memory: {
         Row: {
           active: boolean
