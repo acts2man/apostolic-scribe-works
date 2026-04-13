@@ -2566,7 +2566,10 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     sensitivity_active: sensitivity.isSensitive,
   };
 
-  return { sermon: finalSermon, voiceMatch, evaluation, savedSermonId };
+  payload.output_evaluation = evaluation;
+  console.log(`ENGINE PAYLOAD complete — version ${payload.version}, all ${Object.keys(payload).filter(k => k !== 'schema_name' && k !== 'version' && (payload as any)[k] !== null).length} engines populated.`);
+
+  return { sermon: finalSermon, voiceMatch, evaluation, savedSermonId, enginePayload: payload };
 }
 
 // ═══════════════════════════════════════════════════════════
