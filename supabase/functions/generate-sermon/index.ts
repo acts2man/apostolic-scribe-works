@@ -1103,15 +1103,18 @@ CRITICAL: Preserve the preacher's internal logic — do NOT flatten into a gener
   if (scriptureContext) {
     block += `
 
-═══ SERVICE 4: SCRIPTURE / CONTEXT ═══
-CONTEXT: ${scriptureContext.passage_context}
+═══ SERVICE 4: SCRIPTURE / CONTEXT ENGINE ═══
+IMMEDIATE CONTEXT: ${scriptureContext.immediate_context || scriptureContext.passage_context}
 CHAPTER FLOW: ${scriptureContext.chapter_flow}
+BOOK PURPOSE: ${scriptureContext.book_purpose_relevance || ""}
 ARGUMENT: ${scriptureContext.argument_progression}
-KEY TERMS: ${scriptureContext.key_terms?.map(t => `${t.term} (${t.meaning}): ${t.significance}`).join("; ") || "none"}
+KEY TERMS: ${scriptureContext.key_terms?.map(t => `${t.term} (${t.original || ""}, ${t.language || ""}): lexical=[${t.lexical_range || ""}], contextual=[${t.contextual_meaning || ""}], significance=[${t.significance}]`).join("\n  ") || "none"}
+CONTEXTUAL MEANING: ${scriptureContext.contextual_meaning_notes || ""}
 GOVERNING TRUTH: ${scriptureContext.governing_truth}
 GOD REVEALS: ${scriptureContext.what_god_reveals}
 COMMON MISREADINGS: ${scriptureContext.common_misreadings}
-CROSS-REFS: ${scriptureContext.cross_references?.map(r => `${r.reference}: ${r.connection}`).join("; ") || "none"}`;
+SUPPORTING SCRIPTURES: ${scriptureContext.supporting_scriptures?.map(s => `${s.reference}: ${s.connection} (strengthens: ${s.strengthens_what || ""})`).join("; ") || scriptureContext.cross_references?.map(r => `${r.reference}: ${r.connection}`).join("; ") || "none"}
+CRITICAL: Context governs meaning. Do NOT override contextual reading with external assumptions.`;
   }
 
   if (architecture) {
