@@ -720,17 +720,28 @@ serve(async (req) => {
     if (action === "study") {
       if (!input || !studyMode) throw new Error("Input and study mode are required");
       const style = outputStyle || "simple";
-      const systemPrompt = getStudySystemPrompt(studyMode, style);
-      const model = ["deep", "teaching", "preaching"].includes(style) ? MODEL_STUDY : MODEL_QUICK;
-      console.log(`Study engine: mode=${studyMode}, style=${style}, model=${model}`);
+      let systemPrompt = getStudySystemPrompt(studyMode, style);
+      const sensitivity = detectHighSensitivity(input);
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active (category: ${sensitivity.category})`);
+      }
+      const model = ["deep", "teaching", "preaching"].includes(style) || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      console.log(`Study engine: mode=${studyMode}, style=${style}, model=${model}, sensitive=${sensitivity.isSensitive}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, `Study this: ${input}`, model);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "deepen") {
       if (!sectionTitle || !sectionContent) throw new Error("Section title and content are required");
       const style = outputStyle || "deep";
-      const systemPrompt = getDeepenPrompt(style);
+      let systemPrompt = getDeepenPrompt(style);
+      const combinedText = `${sectionTitle} ${JSON.stringify(sectionContent)}`;
+      const sensitivity = detectHighSensitivity(combinedText);
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active for deepen (category: ${sensitivity.category})`);
+      }
       console.log(`Study engine: deepening section "${sectionTitle}"`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt,
         `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
@@ -739,34 +750,49 @@ serve(async (req) => {
 
     } else if (action === "question") {
       if (!question) throw new Error("Question is required");
-      const systemPrompt = `You are a Bible study assistant continuing a conversation about scripture.
+      const combinedText = `${question} ${sectionTitle || ""} ${JSON.stringify(sectionContext || "")}`;
+      const sensitivity = detectHighSensitivity(combinedText);
+      const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT + "\n" : "";
+      const systemPrompt = `${sensitivityPrefix}You are a Bible study assistant continuing a conversation about scripture.
 ${DOCTRINAL_FOUNDATION}
 REVELATION ENGINE (QUESTION-SPECIFIC):
 When answering a follow-up question, press toward the GOVERNING TRUTH the question is circling. Surface the revealed center. Move beyond explanation into what God is ultimately after. Keep answers text-rooted and scripturally coherent.
 Be direct, insightful, and thorough. Reference scripture where appropriate. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
       const userPrompt = `${contextStr}\n\nQuestion:\n${question}`;
-      console.log(`Study engine: answering question about "${sectionTitle || "study"}"`);
+      console.log(`Study engine: answering question about "${sectionTitle || "study"}", sensitive=${sensitivity.isSensitive}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
       if (!verseRef) throw new Error("Verse reference is required");
-      const systemPrompt = getVerseInsightPrompt();
+      const sensitivity = detectHighSensitivity(verseRef);
+      let systemPrompt = getVerseInsightPrompt();
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active for verse-insight (category: ${sensitivity.category})`);
+      }
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
-      console.log(`Study engine: verse insight for "${verseRef}"`);
+      console.log(`Study engine: verse insight for "${verseRef}", sensitive=${sensitivity.isSensitive}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "word-insight") {
       if (!word) throw new Error("Word is required");
-      const systemPrompt = getWordInsightPrompt();
+      const combinedText = `${word} ${verseRef || ""}`;
+      const sensitivity = detectHighSensitivity(combinedText);
+      let systemPrompt = getWordInsightPrompt();
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active for word-insight (category: ${sensitivity.category})`);
+      }
       const userPrompt = `Study this word: "${word}"${verseRef ? ` as it appears in ${verseRef}` : ""}${verseText ? `\nFull verse: "${verseText}"` : ""}`;
-      console.log(`Study engine: word insight for "${word}"`);
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_QUICK);
+      console.log(`Study engine: word insight for "${word}", sensitive=${sensitivity.isSensitive}`);
+      const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query is required");
