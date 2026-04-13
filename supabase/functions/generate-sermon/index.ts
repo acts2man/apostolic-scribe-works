@@ -153,12 +153,27 @@ interface MeaningExtractorOutput {
 interface PreachingMindInput {
   voiceProfile: any | null;
   starterTemplate: any | null;
+  burden: MeaningExtractorOutput | null;
+  normalizedInput: InputNormalizerOutput;
+  apiKey: string;
 }
 
 interface PreachingMindOutput {
   voiceBlock: string;
   traitsUsed: Record<string, any>;
   hasProfile: boolean;
+  cognitiveDirectives: CognitiveDirectives | null;
+}
+
+interface CognitiveDirectives {
+  entry_strategy: string;
+  revelation_approach: string;
+  concept_handling: string;
+  scripture_reasoning: string;
+  application_method: string;
+  governing_framework: string;
+  intensity_shape: string;
+  confidence_level: string;
 }
 
 // ── SERVICE 4: SCRIPTURE CONTEXT ENGINE ──
