@@ -185,6 +185,70 @@ interface RevelationResult {
 }
 
 // ═══════════════════════════════════════════
+// STEP 1B: MEANING EXTRACTION ENGINE
+// PURPOSE: Determine what the user is actually studying
+// before any context analysis or content generation begins.
+// ═══════════════════════════════════════════
+
+interface StudyMeaningOutput {
+  explicit_burden: string;
+  implicit_burden: string;
+  governing_concept: string;
+  main_tension: string;
+  doctrinal_center: string;
+  formation_goal: string;
+  audience_need: string;
+  suggested_direction: string;
+}
+
+async function extractStudyMeaning(apiKey: string, input: NormalizedStudyInput, model: string): Promise<StudyMeaningOutput | null> {
+  try {
+    console.log("STEP 1B: Meaning Extraction Engine...");
+    const system = `You are the Meaning Extraction Engine for a multi-pass Bible study system.
+
+PURPOSE: Determine what the user is ACTUALLY trying to understand before any context analysis begins.
+
+MUST EXTRACT:
+1. EXPLICIT BURDEN — What the user directly asked to study.
+2. IMPLICIT BURDEN — What deeper question or tension they're circling around underneath.
+3. GOVERNING CONCEPT — The single deepest idea at the center of this study request.
+4. MAIN TENSION — What is unresolved or commonly misunderstood about this text/topic.
+5. DOCTRINAL CENTER — What doctrine or scriptural principle is at stake.
+6. FORMATION GOAL — What God is forming in the student through this truth.
+7. AUDIENCE NEED — What the student needs to understand and why it matters.
+8. SUGGESTED DIRECTION — Where the study naturally wants to go.
+
+LOGIC RULES:
+- Distinguish between what the user explicitly says and what they're implicitly building toward.
+- Identify the spiritual or theological PROBLEM at the center.
+- Preserve nuance. Do NOT flatten into generic categories.
+- Do NOT generate study content, commentary, or polished output yet.
+- This engine operates BEFORE any context analysis or content generation.
+
+${DOCTRINAL_ENGINE}
+
+Return ONLY valid JSON:
+{
+  "explicit_burden": "What the user directly asked to study",
+  "implicit_burden": "What deeper question they're circling around",
+  "governing_concept": "The deepest idea at the center of this request",
+  "main_tension": "What is unresolved or misunderstood about this",
+  "doctrinal_center": "What doctrine is at stake",
+  "formation_goal": "What God is forming through this truth",
+  "audience_need": "What the student needs to understand",
+  "suggested_direction": "Where the study naturally wants to go"
+}`;
+    const raw = await callAI(apiKey, system, `Study input: "${input.cleaned_text}"\nStudy mode: ${input.study_mode}\nOutput style: ${input.output_style}\nInput type: ${input.input_type}\nScripture refs: ${input.scripture_refs.join(", ") || "None"}`, model);
+    const result = extractJSON(raw);
+    console.log("STEP 1B complete — governing concept:", result.governing_concept?.slice(0, 60));
+    return result;
+  } catch (e) {
+    console.error("Meaning extraction failed:", e);
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════
 // STEP 2: SCRIPTURE / CONTEXT ENGINE
 // ═══════════════════════════════════════════
 
@@ -687,6 +751,9 @@ serve(async (req) => {
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
+      // STEP 1B: Meaning Extraction (before any context analysis)
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
+
       // STEPS 2-5: Multi-pass reasoning (run sequentially — each feeds the next)
       const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
       const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
@@ -703,6 +770,7 @@ serve(async (req) => {
         title: tabs.commentary?.title || `Study: ${input.slice(0, 50)}`,
         tabs,
         prior_analysis: {
+          meaning_extraction: studyMeaning,
           context: contextResult,
           lexical: lexicalResult,
           context_governs_meaning: cgmResult,

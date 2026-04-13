@@ -9,6 +9,7 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
 - [Engine architecture](mem://features/engine-architecture) — 14-service multi-engine pipeline for sermon generation
 - [Input Normalizer](mem://features/input-normalizer) — Universal Service 1: classifies, cleans, structures all inputs before reasoning
+- [Meaning Extraction Engine](mem://features/meaning-extraction-engine) — Service 2: extracts burden, tension, governing concept before any drafting
 - [Sermon architecture](mem://features/sermon-architecture) — Revelation-driven message structure
 - [Preaching Mind Engine](mem://features/preaching-mind-engine) — How preacher thinks, not just sounds
 - [Revelation Engine](mem://features/revelation-engine) — Multi-layer revelation development

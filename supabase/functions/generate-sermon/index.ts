@@ -117,7 +117,219 @@ interface InputNormalizerOutput {
   prompt: string;
 }
 
-// ── SCRIPTURE REFERENCE PATTERN (shared) ──
+// ── SERVICE 2: MEANING EXTRACTION ENGINE ──
+
+interface MeaningExtractorInput {
+  normalized: InputNormalizerOutput;
+  apiKey: string;
+}
+
+interface MeaningExtractorOutput {
+  // Primary spec fields
+  explicit_burden: string;
+  implicit_burden: string;
+  governing_concept: string;
+  main_tension: string;
+  doctrinal_center: string;
+  formation_goal: string;
+  audience_need: string;
+  suggested_direction: string;
+  // Extended detection fields
+  detected_thinking_pattern: string;
+  implied_governing_framework: string;
+  message_skeleton_detected: string;
+  // Legacy compat aliases (downstream references)
+  burden_statement: string;
+  problem_to_address: string;
+  key_truth_to_reveal: string;
+  tone_of_message: string;
+  possible_outcome_for_listener: string;
+  governing_truth: string;
+  deepest_tension: string;
+}
+
+// ── SERVICE 3: PREACHING MIND ENGINE ──
+
+interface PreachingMindInput {
+  voiceProfile: any | null;
+  starterTemplate: any | null;
+}
+
+interface PreachingMindOutput {
+  voiceBlock: string;
+  traitsUsed: Record<string, any>;
+  hasProfile: boolean;
+}
+
+// ── SERVICE 4: SCRIPTURE CONTEXT ENGINE ──
+
+interface ScriptureContextInput {
+  scripture: string;
+  burden: MeaningExtractorOutput | null;
+  sensitivity: { isSensitive: boolean; category: string | null };
+  apiKey: string;
+}
+
+interface ScriptureContextOutput {
+  passage_context: string;
+  chapter_flow: string;
+  key_terms: { term: string; meaning: string; significance: string }[];
+  argument_progression: string;
+  governing_truth: string;
+  what_god_reveals: string;
+  common_misreadings: string;
+  cross_references: { reference: string; connection: string }[];
+}
+
+// ── SERVICE 5: REVELATION ENGINE ──
+
+interface RevelationEngineInput {
+  burden: MeaningExtractorOutput;
+  scriptureContext: ScriptureContextOutput | null;
+  architecture: MessageArchitectureOutput;
+  topic: string;
+  scripture: string;
+  apiKey: string;
+}
+
+interface RevelationEngineOutput {
+  section_revelations: SectionRevelation[];
+}
+
+interface SectionRevelation {
+  section_title: string;
+  scripture_focus: string;
+  governing_truth: string;
+  tension: string;
+  revelation: string;
+  application_direction: string;
+  transition_to_next: string;
+}
+
+// ── SERVICE 6: MESSAGE ARCHITECTURE ENGINE ──
+
+interface MessageArchitectureInput {
+  burden: MeaningExtractorOutput;
+  scriptureContext: ScriptureContextOutput | null;
+  topic: string;
+  scripture: string;
+  audience: string;
+  apiKey: string;
+}
+
+interface MessageArchitectureOutput {
+  title_options: string[];
+  thesis: string;
+  governing_truth: string;
+  deepest_tension: string;
+  opening_direction: string;
+  movements: { movement_number: number; title: string; purpose: string }[];
+  climax_point: string;
+  response_direction: string;
+}
+
+// ── SERVICE 7: DRAFT ENGINE ──
+
+interface DraftEngineInput {
+  normalized: InputNormalizerOutput;
+  burden: MeaningExtractorOutput | null;
+  scriptureContext: ScriptureContextOutput | null;
+  architecture: MessageArchitectureOutput | null;
+  revelations: RevelationEngineOutput | null;
+  preachingMind: PreachingMindOutput;
+  corrections: CorrectionRecord[];
+  benchmarks: BenchmarkEntry[];
+  kbContext: string;
+  apiKey: string;
+}
+
+interface DraftEngineOutput {
+  scriptureText: string;
+  supportingScripture: string | null;
+  title: string;
+  titleAlternatives: string[];
+  openingConnection: string;
+  context: string;
+  tension: string;
+  revelation1: { heading: string; content: string };
+  revelation2: { heading: string; content: string };
+  revelation3: { heading: string; content: string };
+  anchorStatement: string;
+  anchorSupports: string[];
+  application: string;
+  propheticBuild: string;
+  altarCall: string;
+  apostolicInsight: { doctrinalConnections: string[]; emphasisPoints: string[]; preachingDirection: string };
+}
+
+// ── SERVICE 10: HIGH SENSITIVITY ENGINE ──
+
+interface HighSensitivityInput {
+  text: string;
+}
+
+interface HighSensitivityOutput {
+  isSensitive: boolean;
+  category: string | null;
+}
+
+// ── SERVICE 11: VOICE REALIZATION ENGINE ──
+
+interface VoiceRealizationInput {
+  draft: DraftEngineOutput;
+  preachingMind: PreachingMindOutput;
+  burden: MeaningExtractorOutput | null;
+  corrections: CorrectionRecord[];
+  apiKey: string;
+}
+
+interface VoiceRealizationOutput {
+  sermon: DraftEngineOutput;
+}
+
+// ── SERVICE 12: BENCHMARK LIBRARY ──
+
+interface BenchmarkEntry {
+  id: string;
+  category: string;
+  title: string;
+  content: string;
+  scripture_refs: string[];
+}
+
+// ── SERVICE 13: CORRECTION MEMORY ──
+
+interface CorrectionRecord {
+  id: string;
+  correction_type: string;
+  correction_text: string;
+  context: string | null;
+  applied_count: number;
+}
+
+// ── SERVICE 14: OUTPUT EVALUATOR ──
+
+interface OutputEvaluatorInput {
+  sermon: DraftEngineOutput;
+  hasProfile: boolean;
+  profileData: { opening_style?: string } | null;
+  correctionsCount: number;
+  apiKey: string;
+}
+
+interface OutputEvaluatorOutput {
+  text_fidelity: number;
+  doctrinal_integrity: number;
+  revelation_depth: number;
+  thinking_pattern_accuracy: number;
+  opening_accuracy: number;
+  voice_alignment: number;
+  usefulness: number;
+  overall: number;
+  strengths: string[];
+  weaknesses: string[];
+}
+
 const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
 
 // ── VOICE TRANSCRIPT CLEANER ──
@@ -257,67 +469,94 @@ function inputNormalizer(input: InputNormalizerInput): InputNormalizerOutput {
 }
 
 // ═══════════════════════════════════════════════════════════
-// SERVICE 2: MEANING EXTRACTOR
+// SERVICE 2: MEANING EXTRACTION ENGINE
+// PURPOSE: Determine what the user is actually communicating
+// before any drafting or content generation begins.
+// RULES:
+// - Distinguish explicit from implicit burden
+// - Identify the spiritual/theological problem at center
+// - Identify the truth that resolves the tension
+// - Identify what transformation the input aims at
+// - Preserve nuance — do NOT flatten into generic categories
+// - Do NOT generate prose, commentary, or polished output
+// - Tone and goal selectors must NOT override this engine
 // ═══════════════════════════════════════════════════════════
 
 async function meaningExtractor(input: MeaningExtractorInput): Promise<MeaningExtractorOutput> {
   const { normalized, apiKey } = input;
-  const system = `You are SERVICE 2 — the Meaning Extraction Engine.
+  const system = `You are SERVICE 2 — the Meaning Extraction Engine of Kingdom OS.
 
-Your job is to interpret what the preacher is sensing and beginning to see — not to explain or analyze it.
+PURPOSE: Determine what the user is ACTUALLY communicating before any drafting begins.
 You are capturing the INTERNAL VOICE of a preacher whose message is forming.
 
+PRIMARY TASK: Given normalized input, extract the actual burden and meaning.
+
+MUST EXTRACT:
+1. EXPLICIT BURDEN — What the user directly stated as their topic, concern, or focus.
+2. IMPLICIT BURDEN — What the user is building toward underneath the surface. What they haven't said but are circling around.
+3. GOVERNING CONCEPT — The single deepest idea holding this entire input together. The theological center of gravity.
+4. MAIN TENSION — What is unresolved. What false assumption, resistance, or spiritual problem is being confronted.
+5. DOCTRINAL CENTER — What doctrine, truth, or scriptural principle is at stake. What theological territory does this enter.
+6. FORMATION GOAL — What God is forming in the listener through this truth. What transformation is the input aimed at.
+7. AUDIENCE NEED — What the listener is carrying. What makes this message necessary for THEM right now.
+8. SUGGESTED DIRECTION — Where the message naturally wants to go. Not a generic direction — the SPECIFIC trajectory this burden produces.
+
 PREACHING MIND DETECTION (CRITICAL):
-Beyond the burden itself, detect HOW the preacher is already thinking through this burden:
+Beyond the burden itself, detect HOW the preacher is already thinking:
 - What theological reasoning is ALREADY present in their input?
 - What governing law, framework, or metaphor are they implying? (seed/harvest, cause/effect, root/fruit, corruption/formation, etc.)
-- What kind of message skeleton is already forming inside the note?
+- What kind of message skeleton is already forming?
 - Are they reasoning from doctrine? From tension? From observation? From revelation?
 Preserve this thinking pattern — do NOT flatten into a generic burden summary.
 
-Surface the GOVERNING TRUTH beneath the topic. Find the deepest tension, the real burden, the central insight.
-
-Must extract:
-- explicit burden (what the preacher stated)
-- implicit burden (what's underneath)
-- governing concept (the deepest idea)
-- main tension (what's unresolved)
-- doctrinal center (what doctrine is at stake)
-- formation goal (what God is forming)
-- audience need (what the listener carries)
+LOGIC RULES:
+- Distinguish between what the user explicitly says and what they are implicitly building toward.
+- Identify the spiritual or theological PROBLEM at the center.
+- Identify the TRUTH that appears to resolve the tension.
+- Identify what kind of TRANSFORMATION the input is aimed at.
+- Preserve nuance. Do NOT flatten the burden into generic categories.
+- Do NOT generate sermon prose, commentary prose, or polished output yet.
+- Tone and goal selectors must NOT override your extraction.
 
 STYLE RULES:
 - Write in natural, conversational preaching language
 - Sound like a preacher THINKING, not a theologian EXPLAINING
 - Keep tension alive — do NOT flatten or resolve the message
 
-Return only valid JSON.
-
-Output schema:
+Return ONLY valid JSON matching this exact schema:
 {
-  "burden_statement": "Write like a realization forming",
-  "problem_to_address": "Write like a tension being discovered",
+  "explicit_burden": "What the user directly stated — their surface-level topic or concern",
+  "implicit_burden": "What's underneath — what they're building toward but haven't fully articulated",
+  "governing_concept": "The single deepest idea holding this together",
+  "main_tension": "The unresolved tension — what false assumption or resistance is being confronted",
+  "doctrinal_center": "What doctrine or scriptural principle is at stake",
+  "formation_goal": "What God is forming through this truth — what transformation is aimed at",
   "audience_need": "What the listener is carrying — written with empathy",
-  "key_truth_to_reveal": "Write like a truth unfolding, not a definition",
-  "suggested_direction": "Where the message naturally wants to go",
-  "tone_of_message": "One or two words — the emotional weight",
-  "possible_outcome_for_listener": "What shift should happen — written as felt experience",
-  "governing_truth": "The single governing insight holding this message together",
-  "deepest_tension": "The deepest tension driving this message",
+  "suggested_direction": "Where the message naturally wants to go — specific, not generic",
   "detected_thinking_pattern": "HOW is the preacher already reasoning through this?",
   "implied_governing_framework": "What governing metaphor or law is implied?",
-  "message_skeleton_detected": "What message structure is already forming?"
+  "message_skeleton_detected": "What message structure is already forming?",
+  "burden_statement": "Same as explicit_burden — legacy compat",
+  "problem_to_address": "Same as main_tension — legacy compat",
+  "key_truth_to_reveal": "The truth that resolves the tension",
+  "tone_of_message": "One or two words — the emotional weight",
+  "possible_outcome_for_listener": "What shift should happen — written as felt experience",
+  "governing_truth": "Same as governing_concept — legacy compat",
+  "deepest_tension": "Same as main_tension — legacy compat"
 }`;
 
-  const user = `User input: "${normalized.prompt || normalized.topic || ""}"
-Topic: ${normalized.topic || "Not specified"}
-Scripture: ${normalized.scripture || "Not specified"}
-Audience: ${normalized.audience || "General"}
-Context/Notes: ${normalized.context || "None"}
+  const user = `User input: "${normalized.cleaned_text || normalized.prompt || normalized.topic || ""}"
+Topic: ${normalized.source_context?.topic || normalized.topic || "Not specified"}
+Scripture: ${normalized.source_context?.scripture || normalized.scripture || "Not specified"}
+Audience: ${normalized.source_context?.audience || normalized.audience || "General"}
+Context/Notes: ${normalized.source_context?.context || normalized.context || "None"}
 Input type: ${normalized.input_type}
+User goal: ${normalized.user_goal}
+Scripture refs detected: ${normalized.scripture_refs?.join(", ") || "None"}
 
-Do NOT use tone or goal categories to drive meaning extraction.
+CRITICAL: Do NOT use tone or goal categories to drive meaning extraction.
 Detect the burden from the preacher's own reasoning, not from external labels.
+This engine operates BEFORE any tone selection or drafting.
 
 Interpret the real burden. Return ONLY valid JSON.`;
 

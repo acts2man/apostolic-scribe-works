@@ -226,74 +226,83 @@ CRITICAL: Preserve this preacher's thinking pattern in the message structure and
       }
     }
 
-    // ═══════ ENGINE 2: INTERPRET NOTES ═══════
+    // ═══════ ENGINE 2: MEANING EXTRACTION (INTERPRET NOTES) ═══════
+    // This IS the Meaning Extraction Engine for notes-to-message.
+    // It determines what the preacher is actually communicating
+    // before any structuring or drafting begins.
     if (action === "interpret") {
-      const notesText = (notes || []).map((n: any) =>
-        `${n.content || ""} ${n.highlighted_text ? `[highlighted: "${n.highlighted_text}"]` : ""} ${n.source_verse ? `(${n.source_verse})` : ""}`
-      ).join("\n");
+      const systemPrompt = `You are the Meaning Extraction Engine for a multi-engine notes-to-message system.
 
-      const highlightsText = (highlights || []).map((h: any) =>
-        `"${h.highlighted_text}" (${h.highlight_color}: ${h.source_verse || "no ref"})`
-      ).join("\n");
+PURPOSE: Determine what the preacher is ACTUALLY communicating in their scattered notes
+before any structuring or content generation begins.
 
-      const systemPrompt = `You are the interpretation engine of a multi-engine notes-to-message system.
+You are NOT generating a message. You are extracting the MEANING hidden in the notes.
 
-You are NOT an AI chatbot. You are a spiritual study companion that turns captured insights into structured messages.
-
-${DOCTRINAL_ENGINE}
-
-REVELATION ENGINE:
-When interpreting scattered notes, detect:
-- The GOVERNING TRUTH hiding in the notes — the single deepest insight the notes are circling around
-- The core burden — the dominant spiritual weight or conviction
-- The DEEPEST TENSION — what shallow reading or false assumption is being confronted
-- The deepest direction the message wants to go
+MUST EXTRACT:
+1. EXPLICIT BURDEN — What the preacher directly stated in their notes.
+2. IMPLICIT BURDEN — What they're building toward underneath. What's forming but not yet articulated.
+3. GOVERNING CONCEPT — The single deepest idea these notes are circling around.
+4. MAIN TENSION — What is unresolved. What false assumption or resistance is being confronted.
+5. DOCTRINAL CENTER — What doctrine or scriptural principle is at stake.
+6. FORMATION GOAL — What God is forming through this truth.
+7. AUDIENCE NEED — What the listener is carrying. Why this message matters for them.
+8. SUGGESTED DIRECTION — Where the message naturally wants to go.
 
 PREACHING MIND DETECTION:
 Also detect HOW the preacher is already thinking in their notes:
 - What theological reasoning is already present?
 - What governing law or framework is implied?
 - What type of message skeleton is forming?
+
+${DOCTRINAL_ENGINE}
 ${preachingMindBlock}
 ${correctionBlock}
 
-Analyze the notes with these goals:
-1. Identify the core burden
-2. Detect the governing truth
-3. Extract key themes
-4. Detect repeated emphases
-5. Identify the deepest tension
-6. Detect the preacher's thinking pattern in the notes
-7. Suggest a natural message direction
-
-Be warm, clear, and spiritually grounded.
+LOGIC RULES:
+- Distinguish what the preacher explicitly says from what they're implicitly building toward.
+- Identify the spiritual/theological PROBLEM at the center.
+- Preserve nuance — do NOT flatten into generic categories.
+- Do NOT generate sermon prose or polished output yet.
 
 Respond in JSON:
 {
-  "core_burden": "one sentence capturing the dominant spiritual weight",
-  "governing_truth": "the single deepest insight these notes are circling around",
-  "deepest_tension": "the deepest tension or confrontation these notes expose",
+  "explicit_burden": "What the preacher directly stated — their surface-level focus",
+  "implicit_burden": "What's underneath — what they're building toward but haven't fully articulated",
+  "governing_concept": "The single deepest idea these notes are circling around",
+  "main_tension": "The deepest tension or confrontation these notes expose",
+  "doctrinal_center": "What doctrine is at stake",
+  "formation_goal": "What God is forming through this truth",
+  "audience_need": "What the listener needs — written with empathy",
+  "suggested_direction": "Where the message naturally wants to go — specific, not generic",
   "key_themes": ["3-5 key themes"],
   "repeated_ideas": ["patterns or recurring emphases"],
-  "message_direction": "suggested direction based on governing truth",
-  "tone_detected": "emotional/spiritual tone",
   "scripture_anchors": ["key scriptures from the notes"],
   "detected_thinking_pattern": "HOW is the preacher reasoning in these notes?",
   "implied_framework": "What governing metaphor or law is implied?",
+  "core_burden": "Same as explicit_burden — legacy compat",
+  "governing_truth": "Same as governing_concept — legacy compat",
+  "deepest_tension": "Same as main_tension — legacy compat",
+  "message_direction": "Same as suggested_direction — legacy compat",
+  "tone_detected": "One or two words — the emotional weight",
   "summary": "2-3 sentence natural language summary"
 }`;
 
       const userPrompt = `Here are the study notes and highlights to interpret:
 
 NOTES:
-${notesText || "(none)"}
+${normalized.source_context.notes_text || "(none)"}
 
 HIGHLIGHTS:
-${highlightsText || "(none)"}
+${normalized.source_context.highlights_text || "(none)"}
 
 SCRIPTURE CONTEXT: ${scripture || "(general study)"}
+Scripture refs detected: ${normalized.scripture_refs.join(", ") || "None"}
 
-Analyze these and identify the message direction.`;
+CRITICAL: Do NOT use tone or goal categories to drive meaning extraction.
+Detect the burden from the preacher's own notes, not from external labels.
+This engine operates BEFORE any structuring or drafting.
+
+Analyze these and extract the real burden and meaning.`;
 
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
       const parsed = JSON.parse(extractJSON(raw));
