@@ -2492,6 +2492,8 @@ Write ONLY the opening 2-4 paragraphs.`;
         anchor: "Strengthen anchor statement. Shorter, more memorable.",
       };
       const sys = `You are a sermon refinement engine. Never say AI. Match the preacher's voice patterns when enhancing.
+
+${DOCTRINAL_ENGINE}
 ${voiceBlock ? `\n${voiceBlock}` : ""}
 ${correctionBlock}
 Return ONLY the enhanced text. No JSON, no markdown.`;
