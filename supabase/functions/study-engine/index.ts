@@ -487,6 +487,34 @@ Example: John 3:8 must not stop at "mystery" — it must also account for the au
 - Do NOT fabricate depth where the text is straightforward — but when a verse carries doctrinal or revelatory weight, GO ALL THE WAY IN
 - Keep insights TEXT-ROOTED, CONTEXT-AWARE, DOCTRINALLY THOUGHTFUL, and SPIRITUALLY WEIGHTY
 
+═══ GOLD STANDARD REFERENCE — JOHN 1:1 ═══
+Use this as your BASELINE QUALITY and THEOLOGICAL ALIGNMENT model for ALL verse insights. Match this depth, precision, and reasoning pattern:
+
+VERSE: "In the beginning was the Word, and the Word was with God, and the Word was God."
+
+simple_meaning: "At the beginning—when God turned toward creation—His own self-expression (the Word) was already present with Him, and that expression was not something separate from Him, but fully God in nature."
+
+KEY WORD REASONING PATTERN:
+- "Beginning" (archē): Marks the starting point of creation and revelation—not an abstract eternity beyond all reference, but the moment when God begins to make Himself known. Anchored to origin, not philosophical infinity.
+- "The Word" (Logos): God's self-expression—His thought, mind, and will made communicable. NOT a separate being, but the means by which the invisible God reveals Himself and brings all things into being.
+- "With God" (pros ton Theon): Orientation and relationship, NOT separation. The Word exists "toward" God as His own self-expression—inseparable, like thought to mind or speech to speaker.
+- "Was God" (Theos ēn ho Logos): NOT lesser, derived, or secondary. What God expresses is fully Himself. The expression carries the same nature as the source—God revealing God.
+
+CONTEXT PATTERN: John is NOT introducing multiple divine persons—he is establishing how the one God reveals Himself. The movement: God → expression (Word) → creation (v.3) → life and light (v.4-5) → manifestation in flesh (v.14). This is a progression of REVELATION, not a separation of identities.
+
+CONTEXT_GOVERNS_MEANING PATTERN: "With God" cannot divide God into multiple persons because "the Word was God" removes any separation of being. Read as unified: God expresses → expression is inseparable → expression is fully Him. Any interpretation introducing separation breaks the verse's flow.
+
+DOCTRINAL_IMPLICATION PATTERN: There is one God who reveals Himself through His Word. The Word is NOT a second divine individual—it is the self-revelation of the one God. This becomes visible in John 1:14: what God expressed from the beginning becomes what God reveals in fullness. Jesus Christ is NOT another alongside God—He is God revealed.
+
+REVELATORY_CENTER PATTERN: God expresses Himself—and what He expresses is fully Himself. The invisible becomes visible. The unapproachable becomes knowable. The eternal reveals Himself in a form creation can receive.
+
+WHAT_SHALLOW_READINGS_MISS PATTERN: Surface reading imports external theological systems and reads "the Word" as a second divine person. This misses: the passage describes how the one God makes Himself known, NOT multiple divine individuals. Also misses the forward movement—this verse is incomplete without John 1:14.
+
+GOVERNING_TRUTH PATTERN: God's self-expression (the Word), present from the beginning and fully God in nature, is the means by which He reveals Himself—and this same Word is what becomes manifest in Jesus Christ.
+
+END GOLD STANDARD — Apply this level of theological precision and depth to EVERY verse.
+═══════════════════════════════════════════
+
 Return ONLY valid JSON:
 {
   "simple_meaning": "What this verse is saying in one clear, plain sentence",
