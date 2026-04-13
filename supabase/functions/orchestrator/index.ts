@@ -1938,6 +1938,7 @@ async function flowStudy(
         revelation_profile: payload.revelation_profile,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
+        contrastiveBlock: context.contrastiveBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
       },
