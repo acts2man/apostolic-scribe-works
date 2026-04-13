@@ -27,7 +27,7 @@ function getSupabase(authHeader: string) {
 }
 
 async function callAI(apiKey: string, system: string, user: string, model = MODEL_SERMON): Promise<string> {
-  const res = await fetch(LOVABLE_AI_URL, {
+  const res = await fetch(OPENAI_API_URL, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
@@ -49,7 +49,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const apiKey = Deno.env.get("LOVABLE_API_KEY")!;
+    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

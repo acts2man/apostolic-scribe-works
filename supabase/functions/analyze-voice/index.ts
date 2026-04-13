@@ -81,7 +81,7 @@ function generateUploadGuidance(
 }
 
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_DEEP): Promise<string> {
-  const response = await fetch(LOVABLE_AI_URL, {
+  const response = await fetch(OPENAI_API_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -117,11 +117,11 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
     if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY not configured");
 
     const authHeader = req.headers.get("authorization") || "";
@@ -200,7 +200,7 @@ serve(async (req) => {
         });
       }
       const toneResult = await callAI(
-        LOVABLE_API_KEY,
+        OPENAI_API_KEY,
         `You are a preaching tone classifier. Analyze and return ONE tone from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY JSON: {"tone": "<one>", "reason": "<one sentence>"}`,
         `Classify:\n\n${textToAnalyze.slice(0, 4000)}`,
         MODEL_LIGHT
@@ -436,10 +436,10 @@ CRITICAL: If you only have 1-3 sermons, keep confidence_score LOW (under 40). Yo
       // Run all 4 passes in parallel
       console.log("Running 4-pass deep analysis (including Preaching Mind Engine)...");
       const [pass1Raw, pass2Raw, pass3Raw, pass4Raw] = await Promise.all([
-        callAI(LOVABLE_API_KEY, pass1System, pass1User),
-        callAI(LOVABLE_API_KEY, pass2System, pass2User),
-        callAI(LOVABLE_API_KEY, pass3System, pass3User),
-        callAI(LOVABLE_API_KEY, pass4System, pass4User),
+        callAI(OPENAI_API_KEY, pass1System, pass1User),
+        callAI(OPENAI_API_KEY, pass2System, pass2User),
+        callAI(OPENAI_API_KEY, pass3System, pass3User),
+        callAI(OPENAI_API_KEY, pass4System, pass4User),
       ]);
 
       let pass1, pass2, pass3, pass4;
