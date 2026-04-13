@@ -52,6 +52,151 @@ DOCTRINAL CONSISTENCY ENGINE (PLATFORM-WIDE ALIGNMENT LAYER):
 7. For sensitive verses: apply stricter theological alignment.
 If any check fails, REVISE before returning.
 `;
+// ═══════════════════════════════════════════════════════════
+// HIGH-SENSITIVITY VERSE MODE — SERVICE 10
+// PURPOSE: Apply stricter reasoning to doctrinally central,
+// lexically sensitive, or commonly misinterpreted passages.
+// ═══════════════════════════════════════════════════════════
+
+const HIGH_SENSITIVITY_VERSES: Record<string, string[]> = {
+  christology: [
+    "John 1:1", "John 1:14", "John 1:18", "John 8:58", "John 10:30",
+    "John 14:7", "John 14:8", "John 14:9", "John 14:10", "John 14:11",
+    "John 20:28", "Isaiah 9:6", "Isaiah 44:6", "Isaiah 45:5",
+    "Colossians 1:15", "Colossians 1:16", "Colossians 1:17", "Colossians 1:18", "Colossians 1:19",
+    "Colossians 2:9", "1 Timothy 3:16", "Hebrews 1:1", "Hebrews 1:2", "Hebrews 1:3",
+    "Philippians 2:5", "Philippians 2:6", "Philippians 2:7", "Philippians 2:8", "Philippians 2:9",
+    "Philippians 2:10", "Philippians 2:11",
+    "Revelation 1:8", "Revelation 1:17", "Revelation 1:18",
+  ],
+  new_birth_spirit: [
+    "John 3:3", "John 3:4", "John 3:5", "John 3:6", "John 3:7", "John 3:8",
+    "Acts 2:1", "Acts 2:2", "Acts 2:3", "Acts 2:4", "Acts 2:38", "Acts 2:39",
+    "Acts 8:14", "Acts 8:15", "Acts 8:16", "Acts 8:17",
+    "Acts 10:44", "Acts 10:45", "Acts 10:46", "Acts 10:47", "Acts 10:48",
+    "Acts 19:1", "Acts 19:2", "Acts 19:3", "Acts 19:4", "Acts 19:5", "Acts 19:6",
+    "Mark 16:17", "Mark 16:18",
+    "Romans 6:3", "Romans 6:4", "Titus 3:5",
+  ],
+  oneness_name: [
+    "Deuteronomy 6:4", "Zechariah 14:9",
+    "Matthew 28:19", "Acts 4:12",
+    "Colossians 3:17", "Ephesians 4:4", "Ephesians 4:5", "Ephesians 4:6",
+    "1 Corinthians 8:6",
+  ],
+  formation_divine_nature: [
+    "2 Peter 1:1", "2 Peter 1:2", "2 Peter 1:3", "2 Peter 1:4",
+    "2 Peter 1:5", "2 Peter 1:6", "2 Peter 1:7", "2 Peter 1:8", "2 Peter 1:9", "2 Peter 1:10",
+    "Galatians 5:22", "Galatians 5:23",
+    "Romans 8:28", "Romans 8:29", "Romans 8:30",
+    "Hebrews 12:1", "Hebrews 12:2",
+    "Galatians 4:19", "Colossians 1:27",
+  ],
+};
+
+// Build lookup patterns for detection
+const SENSITIVITY_PATTERNS: { pattern: RegExp; category: string }[] = [];
+for (const [category, verses] of Object.entries(HIGH_SENSITIVITY_VERSES)) {
+  for (const verse of verses) {
+    // Create flexible regex: "John 1:1" matches "John 1:1", "1 John 1:1" won't false-match
+    const escaped = verse.replace(/([.()+?])/g, "\\$1").replace(/\s+/g, "\\s*");
+    SENSITIVITY_PATTERNS.push({ pattern: new RegExp(`\\b${escaped}\\b`, "i"), category });
+  }
+}
+
+// Also match range references like "John 3:5-8", "John 14:7-11"
+const RANGE_PATTERNS = [
+  { pattern: /\bJohn\s*1:1\b/i, category: "christology" },
+  { pattern: /\bJohn\s*1:14\b/i, category: "christology" },
+  { pattern: /\bJohn\s*1:18\b/i, category: "christology" },
+  { pattern: /\bJohn\s*8:58\b/i, category: "christology" },
+  { pattern: /\bJohn\s*10:30\b/i, category: "christology" },
+  { pattern: /\bJohn\s*14:[7-9]\b/i, category: "christology" },
+  { pattern: /\bJohn\s*14:1[01]\b/i, category: "christology" },
+  { pattern: /\bJohn\s*20:28\b/i, category: "christology" },
+  { pattern: /\bIsaiah\s*9:6\b/i, category: "christology" },
+  { pattern: /\bIsa\s*9:6\b/i, category: "christology" },
+  { pattern: /\bIsaiah\s*44:6\b/i, category: "christology" },
+  { pattern: /\bIsaiah\s*45:5\b/i, category: "christology" },
+  { pattern: /\bCol(?:ossians)?\s*1:1[5-9]\b/i, category: "christology" },
+  { pattern: /\bCol(?:ossians)?\s*2:9\b/i, category: "christology" },
+  { pattern: /\b1\s*Tim(?:othy)?\s*3:16\b/i, category: "christology" },
+  { pattern: /\bHeb(?:rews)?\s*1:[1-3]\b/i, category: "christology" },
+  { pattern: /\bPhil(?:ippians)?\s*2:[5-9]\b/i, category: "christology" },
+  { pattern: /\bPhil(?:ippians)?\s*2:1[01]\b/i, category: "christology" },
+  { pattern: /\bRev(?:elation)?\s*1:8\b/i, category: "christology" },
+  { pattern: /\bRev(?:elation)?\s*1:1[78]\b/i, category: "christology" },
+  { pattern: /\bJohn\s*3:[3-8]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bActs\s*2:[1-4]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bActs\s*2:3[89]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bActs\s*8:1[4-7]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bActs\s*10:4[4-8]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bActs\s*19:[1-6]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bMark\s*16:1[78]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bRom(?:ans)?\s*6:[34]\b/i, category: "new_birth_spirit" },
+  { pattern: /\bTitus\s*3:5\b/i, category: "new_birth_spirit" },
+  { pattern: /\bDeut(?:eronomy)?\s*6:4\b/i, category: "oneness_name" },
+  { pattern: /\bZech(?:ariah)?\s*14:9\b/i, category: "oneness_name" },
+  { pattern: /\bMatt(?:hew)?\s*28:19\b/i, category: "oneness_name" },
+  { pattern: /\bActs\s*4:12\b/i, category: "oneness_name" },
+  { pattern: /\bCol(?:ossians)?\s*3:17\b/i, category: "oneness_name" },
+  { pattern: /\bEph(?:esians)?\s*4:[4-6]\b/i, category: "oneness_name" },
+  { pattern: /\b1\s*Cor(?:inthians)?\s*8:6\b/i, category: "oneness_name" },
+  { pattern: /\b2\s*Pet(?:er)?\s*1:[1-9]\b/i, category: "formation_divine_nature" },
+  { pattern: /\b2\s*Pet(?:er)?\s*1:10\b/i, category: "formation_divine_nature" },
+  { pattern: /\bGal(?:atians)?\s*5:2[23]\b/i, category: "formation_divine_nature" },
+  { pattern: /\bRom(?:ans)?\s*8:2[89]\b/i, category: "formation_divine_nature" },
+  { pattern: /\bRom(?:ans)?\s*8:30\b/i, category: "formation_divine_nature" },
+  { pattern: /\bHeb(?:rews)?\s*12:[12]\b/i, category: "formation_divine_nature" },
+  { pattern: /\bGal(?:atians)?\s*4:19\b/i, category: "formation_divine_nature" },
+  { pattern: /\bCol(?:ossians)?\s*1:27\b/i, category: "formation_divine_nature" },
+];
+
+function detectHighSensitivity(text: string): { isSensitive: boolean; category: string | null } {
+  if (!text) return { isSensitive: false, category: null };
+  for (const { pattern, category } of RANGE_PATTERNS) {
+    if (pattern.test(text)) {
+      return { isSensitive: true, category };
+    }
+  }
+  return { isSensitive: false, category: null };
+}
+
+const HIGH_SENSITIVITY_PROMPT = `
+═══ HIGH-SENSITIVITY VERSE MODE (SERVICE 10) — ACTIVE ═══
+This passage has been flagged as doctrinally central, lexically sensitive, or commonly misinterpreted.
+STRICTER REASONING IS NOW REQUIRED.
+
+MANDATORY REASONING ORDER:
+1. What does the text ACTUALLY say? (exact wording, no paraphrase)
+2. What does the IMMEDIATE CONTEXT require? (speaker, audience, argument, flow)
+3. What do key words mean LEXICALLY? (full range in original language)
+4. Which meaning is PRIMARY in THIS context? (context governs — not tradition)
+5. What assumptions must be REJECTED? (imported from outside the text)
+6. What doctrinal implications emerge from THE TEXT ITSELF? (not from a system imposed on it)
+7. What BROADER SCRIPTURAL WITNESS confirms this reading? (not proof-texting — genuine coherence)
+8. What is the REVELATORY CENTER? (what God is ultimately revealing)
+
+ADDITIONAL REQUIRED SECTIONS FOR SENSITIVE VERSES:
+- "Context Governs Meaning" — How context eliminates alternative readings
+- "Why This Wording Matters" — What specific word choices reveal
+- "What Shallow Readings Miss" — What surface-level interpretation fails to see
+- "Broader Scriptural Witness" — Passages that corroborate the contextual reading
+- "Revelatory Center" — The deepest revealed truth of this passage
+
+HEIGHTENED DOCTRINAL REVIEW:
+- Maximum scrutiny for Trinitarian default language
+- Maximum scrutiny for philosophical eternality assumptions
+- Maximum scrutiny for person-distinction language not required by the text
+- Maximum scrutiny for devotional flattening of doctrinally weighty passages
+- Any prohibited phrase detected in output MUST be revised before returning
+
+DO NOT treat this passage like an ordinary devotional verse.
+DO NOT flatten its doctrinal weight into generic commentary.
+DO NOT allow inherited theological assumptions to override what the text actually says.
+═══════════════════════════════════════════════════════════
+`;
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
