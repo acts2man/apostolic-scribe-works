@@ -8,6 +8,7 @@ import { useNotes } from "@/hooks/useNotes";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import MicButton from "@/components/ui/MicButton";
 
 export default function NotesWorkspace() {
   const { user } = useAuth();
@@ -72,7 +73,14 @@ export default function NotesWorkspace() {
               </div>
               <div>
                 <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-accent/70 mb-1.5 block">Content</label>
-                <Textarea value={newContent} onChange={e => setNewContent(e.target.value)} placeholder="Write your notes..." rows={6} />
+                <div className="relative">
+                  <Textarea value={newContent} onChange={e => setNewContent(e.target.value)} placeholder="Write your notes..." rows={6} className="pr-10" />
+                  <MicButton
+                    onTranscript={(t) => setNewContent(prev => prev ? prev + " " + t : t)}
+                    className="absolute right-2 top-2"
+                    size="sm"
+                  />
+                </div>
               </div>
               <Button onClick={handleSave} disabled={addNote.isPending} className="w-full bg-accent text-accent-foreground">
                 {addNote.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
