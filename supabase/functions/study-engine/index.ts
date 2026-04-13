@@ -737,6 +737,7 @@ Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
+${benchmarkBlock}
 
 INTEGRITY FILTER: Before returning, silently check for prohibited phrases, Trinitarian drift, generic language. Revise if found.
 
