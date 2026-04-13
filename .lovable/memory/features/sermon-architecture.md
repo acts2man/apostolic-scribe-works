@@ -1,41 +1,39 @@
 ---
-name: Multi-Pass Voice-True Sermon Generation — Full Pipeline
-description: Pass 0 burden + Pass 0b architecture + Pass 0c revelations + Pass 1 draft + Pass 2 voice refinement + Pass 3 authenticity + Pass 3c validation + Pass 5 clean text — all inline in generate-sermon. NO generic fallback.
+name: 14-Layer Sermon Generation Pipeline
+description: Full multi-engine sermon pipeline in generate-sermon edge function. Input normalize → meaning → preaching mind → scripture/context → revelation → architecture → draft → guardrails → voice → format → evaluate → corrections.
 type: feature
 ---
 ## Architecture
-- ALL passes run **inline in `generate-sermon` edge function** — NO context-interpreter dependency
-- `context-interpreter` is now **Victory Assistant only** (interpret-for-victory action)
-- All AI calls use **Lovable AI Gateway** — NO OpenAI direct calls (except embeddings)
-- No generic theme_summary, tone_summary, or pattern_summary — burden analysis is sermon-specific
+- ALL layers run inline in `generate-sermon` edge function
+- All AI calls use **Lovable AI Gateway** — NO direct API calls
 - **NO GENERIC FALLBACK** — if no voice profile, user is told to upload content
 
-## Pipeline (exact live sequence)
-- **Pass 0**: Burden Interpreter (gemini-3-flash-preview) — direct callAI
-- **Pass 0b**: Sermon Architect (gemini-3-flash-preview) — direct callAI
-- **Pass 0c**: Section Revelations (gemini-3-flash-preview) — direct callAI
-- **Pass 1**: Structure Draft (gemini-2.5-pro) — 12-section architecture
-- **Pass 2**: Voice Refinement (openai/gpt-5) — transitions, rhythm, intensity
-- **Pass 3**: Authenticity Check (gemini-2.5-flash) — scores voice match
-- **Pass 3b** (conditional): Rewrite if voice < 40 OR flow < 50
-- **Pass 3c**: Final Voice Validation (gemini-2.5-flash) — opening gate + strips generic patterns
-- **Pass 5**: Clean Text Assembly (gemini-2.5-flash-lite) — flowing sermon text
+## Pipeline (14 Layers)
+1. **Input Normalizer** — `normalizeInput()` maps topic/scripture/burden into structured NormalizedInput
+2. **Meaning Extraction** — burden interpreter extracts explicit/implicit burden, governing concept, tension, formation goal
+3. **Preaching Mind Match** — loads `preaching_mind` from voice_profiles, detects thinking pattern in burden
+4. **Scripture/Context Engine** — dedicated AI pass for context analysis, chapter flow, lexical support
+5. **Revelation Engine** — deepest truth, governing truth, what shallow readings miss
+6. **Message Architecture** — thesis, opening strategy, flow, movements, response direction
+7. **Draft Engine** — generates content using ONLY structured inputs from layers 1-6
+8. **Theological Guardrails** — Christ-centered alignment check
+9. **Doctrinal Integrity Filter** — scans for drift, prohibited phrases, shallow interpretation
+10. **High-Sensitivity Verse Mode** — stricter reasoning for key passages
+11. **Voice Realization** — applies user voice profile, preferences, preaching mind
+12. **Benchmark Library** — loads relevant gold-standard examples for reference
+13. **Correction Memory** — loads active corrections from correction_memory table
+14. **Output Evaluator** — scores across doctrine, depth, voice, usefulness; stores in output_evaluations
 
 ## Preview My Voice
-- Runs the SAME full multi-pass pipeline via `generate-sermon?action=preview`
-- Extracts only the requested section (opening, mid_message, closing, altar_call)
-- No separate single-pass logic
-- Requires voice profile — no generic fallback
+- Runs the SAME pipeline via `generate-sermon?action=preview`
+- Extracts only the requested section
 
 ## Builder UI
-- Generic voice removed — always generates in user's voice
 - Simplified fields: Topic (required), Scripture, Burden/Context, Tone, Goal
-- Tone: Revelatory, Doctrinal Build, Exhortation, Prophetic
-- Goal: Conviction, Restoration, Identity, Deliverance, Faith Activation, etc.
-- Progress UI shows 7 labeled steps during generation
+- Progress UI shows labeled steps during generation
 
 ## Key Principles
-- Burden analysis is sermon-specific, NOT generic context interpretation
-- No redundant AI calls (theme_summary, tone_summary, pattern_summary eliminated)
-- Voice defined by structure/revelation/scripture/application/intensity — NOT phrases
+- Reason first. Structure second. Voice third.
+- Burden analysis detects: thinking pattern, implied governing framework, message skeleton
+- Voice = structure/revelation/scripture/application/intensity — NOT phrases
 - No silent fallback to generic generation
