@@ -230,6 +230,95 @@ FINAL RULE: The output must feel text-rooted, context-governed, doctrinally prec
 const DOCTRINAL_FOUNDATION = DOCTRINAL_CONSISTENCY_ENGINE;
 const REVELATORY_PRINCIPLES = DOCTRINAL_CONSISTENCY_ENGINE;
 
+// ═══════════════════════════════════════════
+// HIGH-SENSITIVITY VERSE MODE
+// ═══════════════════════════════════════════
+
+const HIGH_SENSITIVITY_VERSES: Record<string, string[]> = {
+  // Identity of God / Christology
+  christology: [
+    "john 1:1", "john 1:14", "john 1:18", "john 10:30", "john 14:7", "john 14:8", "john 14:9", "john 14:10", "john 14:11",
+    "isaiah 9:6", "isaiah 44:6", "isaiah 45:5", "isaiah 45:21", "isaiah 45:22",
+    "colossians 1:15", "colossians 1:16", "colossians 1:17", "colossians 1:18", "colossians 1:19",
+    "colossians 2:9", "1 timothy 3:16", "hebrews 1:1", "hebrews 1:2", "hebrews 1:3",
+    "philippians 2:5", "philippians 2:6", "philippians 2:7", "philippians 2:8", "philippians 2:9", "philippians 2:10", "philippians 2:11",
+    "revelation 1:8", "revelation 1:17", "revelation 1:18",
+    "john 8:58", "john 10:33", "john 20:28",
+  ],
+  // New Birth / Spirit / Manifestation
+  new_birth: [
+    "john 3:3", "john 3:4", "john 3:5", "john 3:6", "john 3:7", "john 3:8",
+    "acts 2:1", "acts 2:2", "acts 2:3", "acts 2:4", "acts 2:38", "acts 2:39",
+    "acts 8:12", "acts 8:14", "acts 8:15", "acts 8:16", "acts 8:17",
+    "acts 10:44", "acts 10:45", "acts 10:46", "acts 10:47", "acts 10:48",
+    "acts 19:1", "acts 19:2", "acts 19:3", "acts 19:4", "acts 19:5", "acts 19:6",
+    "mark 16:17", "mark 16:18",
+    "romans 6:3", "romans 6:4",
+    "titus 3:5",
+  ],
+  // Oneness / Revelation / Name
+  oneness: [
+    "deuteronomy 6:4", "zechariah 14:9",
+    "matthew 28:19", "acts 4:12",
+    "colossians 3:17",
+    "ephesians 4:4", "ephesians 4:5", "ephesians 4:6",
+    "1 corinthians 8:6",
+    "james 2:19",
+  ],
+  // Formation / Divine Nature / Maturity
+  formation: [
+    "2 peter 1:1", "2 peter 1:2", "2 peter 1:3", "2 peter 1:4", "2 peter 1:5", "2 peter 1:6", "2 peter 1:7", "2 peter 1:8", "2 peter 1:9", "2 peter 1:10",
+    "galatians 5:22", "galatians 5:23",
+    "romans 8:28", "romans 8:29", "romans 8:30",
+    "hebrews 12:1", "hebrews 12:2",
+    "galatians 4:19",
+    "colossians 1:27",
+  ],
+};
+
+function detectHighSensitivity(input: string): { isSensitive: boolean; category: string | null } {
+  if (!input) return { isSensitive: false, category: null };
+  const normalized = input.toLowerCase().replace(/\s+/g, " ").trim();
+  for (const [category, verses] of Object.entries(HIGH_SENSITIVITY_VERSES)) {
+    for (const v of verses) {
+      if (normalized.includes(v)) return { isSensitive: true, category };
+    }
+  }
+  return { isSensitive: false, category: null };
+}
+
+const HIGH_SENSITIVITY_PROMPT = `
+═══ HIGH-SENSITIVITY VERSE MODE — ACTIVE ═══
+
+This passage has been identified as doctrinally central, lexically sensitive, or commonly misinterpreted. Apply MAXIMUM theological precision.
+
+MANDATORY REASONING ORDER (process silently before writing):
+1. What does the TEXT ACTUALLY SAY — literally, precisely?
+2. What does the IMMEDIATE CONTEXT require? What argument, narrative, or revelation is in progress?
+3. What do the key words mean LEXICALLY (full Greek/Hebrew range)?
+4. Which meaning is PRIMARY IN THIS CONTEXT? (Context governs — lexical range alone is insufficient.)
+5. What ASSUMPTIONS MUST BE REJECTED because they are imported from outside the text?
+6. What DOCTRINAL IMPLICATIONS emerge from the text itself — not from commentary tradition?
+7. What BROADER SCRIPTURAL WITNESS confirms or clarifies this reading?
+8. What is the REVELATORY CENTER of this passage?
+
+STRICTER STANDARDS:
+- Do NOT default to inherited commentary phrasing — reason from the text itself
+- Do NOT flatten doctrinally weighted verses into generic devotional language
+- Do NOT import person-distinction, co-equality, or philosophical eternality assumptions unless the text explicitly demands them
+- SEPARATE lexical meaning from theological conclusion — show how context determines meaning
+- Include "Context Governs Meaning" reasoning where applicable
+- Include "Why This Wording Matters" where the phrasing itself carries doctrinal weight
+- Include "What Shallow Readings Miss" where surface interpretation obscures the text's actual significance
+- Apply the Doctrinal Integrity Filter at MAXIMUM sensitivity — zero tolerance for drift
+- Match or exceed the depth and precision of the John 1:1 Gold Standard
+
+OUTPUT QUALITY:
+Precise. Scriptural. Careful. Revelatory. Doctrinally weighty.
+NOT vague. NOT argumentative. NOT label-heavy. NOT defensive.
+═══════════════════════════════════════════
+`;
+
 function getStudySystemPrompt(mode: string, outputStyle: string): string {
   const styleInstruction = OUTPUT_STYLE_INSTRUCTIONS[outputStyle] || OUTPUT_STYLE_INSTRUCTIONS.simple;
   const includeRevelatory = ["deep", "teaching", "preaching"].includes(outputStyle);
@@ -631,17 +720,28 @@ serve(async (req) => {
     if (action === "study") {
       if (!input || !studyMode) throw new Error("Input and study mode are required");
       const style = outputStyle || "simple";
-      const systemPrompt = getStudySystemPrompt(studyMode, style);
-      const model = ["deep", "teaching", "preaching"].includes(style) ? MODEL_STUDY : MODEL_QUICK;
-      console.log(`Study engine: mode=${studyMode}, style=${style}, model=${model}`);
+      let systemPrompt = getStudySystemPrompt(studyMode, style);
+      const sensitivity = detectHighSensitivity(input);
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active (category: ${sensitivity.category})`);
+      }
+      const model = ["deep", "teaching", "preaching"].includes(style) || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      console.log(`Study engine: mode=${studyMode}, style=${style}, model=${model}, sensitive=${sensitivity.isSensitive}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, `Study this: ${input}`, model);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "deepen") {
       if (!sectionTitle || !sectionContent) throw new Error("Section title and content are required");
       const style = outputStyle || "deep";
-      const systemPrompt = getDeepenPrompt(style);
+      let systemPrompt = getDeepenPrompt(style);
+      const combinedText = `${sectionTitle} ${JSON.stringify(sectionContent)}`;
+      const sensitivity = detectHighSensitivity(combinedText);
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active for deepen (category: ${sensitivity.category})`);
+      }
       console.log(`Study engine: deepening section "${sectionTitle}"`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt,
         `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
@@ -650,34 +750,49 @@ serve(async (req) => {
 
     } else if (action === "question") {
       if (!question) throw new Error("Question is required");
-      const systemPrompt = `You are a Bible study assistant continuing a conversation about scripture.
+      const combinedText = `${question} ${sectionTitle || ""} ${JSON.stringify(sectionContext || "")}`;
+      const sensitivity = detectHighSensitivity(combinedText);
+      const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT + "\n" : "";
+      const systemPrompt = `${sensitivityPrefix}You are a Bible study assistant continuing a conversation about scripture.
 ${DOCTRINAL_FOUNDATION}
 REVELATION ENGINE (QUESTION-SPECIFIC):
 When answering a follow-up question, press toward the GOVERNING TRUTH the question is circling. Surface the revealed center. Move beyond explanation into what God is ultimately after. Keep answers text-rooted and scripturally coherent.
 Be direct, insightful, and thorough. Reference scripture where appropriate. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
       const userPrompt = `${contextStr}\n\nQuestion:\n${question}`;
-      console.log(`Study engine: answering question about "${sectionTitle || "study"}"`);
+      console.log(`Study engine: answering question about "${sectionTitle || "study"}", sensitive=${sensitivity.isSensitive}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
       if (!verseRef) throw new Error("Verse reference is required");
-      const systemPrompt = getVerseInsightPrompt();
+      const sensitivity = detectHighSensitivity(verseRef);
+      let systemPrompt = getVerseInsightPrompt();
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active for verse-insight (category: ${sensitivity.category})`);
+      }
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
-      console.log(`Study engine: verse insight for "${verseRef}"`);
+      console.log(`Study engine: verse insight for "${verseRef}", sensitive=${sensitivity.isSensitive}`);
       const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "word-insight") {
       if (!word) throw new Error("Word is required");
-      const systemPrompt = getWordInsightPrompt();
+      const combinedText = `${word} ${verseRef || ""}`;
+      const sensitivity = detectHighSensitivity(combinedText);
+      let systemPrompt = getWordInsightPrompt();
+      if (sensitivity.isSensitive) {
+        systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
+        console.log(`Study engine: HIGH-SENSITIVITY MODE active for word-insight (category: ${sensitivity.category})`);
+      }
       const userPrompt = `Study this word: "${word}"${verseRef ? ` as it appears in ${verseRef}` : ""}${verseText ? `\nFull verse: "${verseText}"` : ""}`;
-      console.log(`Study engine: word insight for "${word}"`);
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_QUICK);
+      console.log(`Study engine: word insight for "${word}", sensitive=${sensitivity.isSensitive}`);
+      const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query is required");

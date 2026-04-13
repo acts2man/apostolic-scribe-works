@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   BookOpen, Languages, Link2, Lightbulb, Loader2, ChevronDown, ChevronUp,
-  Sparkles, X, Heart, Eye, FileText, Scale, Search
+  Sparkles, X, Heart, Eye, FileText, Scale, Search, Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -76,6 +76,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
   const [isWordLoading, setIsWordLoading] = useState(false);
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isHighSensitivity, setIsHighSensitivity] = useState(false);
 
   const verseRef = selectedVerse ? `${book} ${chapter}:${selectedVerse}` : null;
 
@@ -86,6 +87,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
     setInsight(null);
     setWordInsight(null);
     setSelectedWord(null);
+    setIsHighSensitivity(false);
     try {
       const { data, error: fnError } = await supabase.functions.invoke("study-engine", {
         body: { action: "verse-insight", verseRef, verseText },
@@ -93,6 +95,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
       if (fnError) throw fnError;
       if (data?.error) throw new Error(data.error);
       setInsight(data.results);
+      setIsHighSensitivity(!!data.highSensitivity);
     } catch (e: any) {
       setError(e.message || "Failed to load insights");
     } finally {
@@ -133,7 +136,15 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
             <Sparkles className="h-3.5 w-3.5 text-accent" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Smart Insights</h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-foreground">Smart Insights</h3>
+              {isHighSensitivity && !isLoading && (
+                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-accent/10 border border-accent/20">
+                  <Shield className="h-2.5 w-2.5 text-accent" />
+                  <span className="text-[9px] font-medium text-accent">Deep Insight</span>
+                </div>
+              )}
+            </div>
             {verseRef && <p className="text-[10px] text-accent">{verseRef}</p>}
           </div>
         </div>
