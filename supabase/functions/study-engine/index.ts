@@ -701,6 +701,37 @@ function buildStudyBenchmarkBlock(benchmarks: BenchmarkEntry[], input: string): 
   return block;
 }
 
+// ═══════════════════════════════════════════
+// SERVICE 13: CORRECTION MEMORY — engine-specific correction application
+// ═══════════════════════════════════════════
+
+interface CorrectionRecord {
+  id: string;
+  correction_type: string;
+  correction_text: string;
+  context: string | null;
+  applied_count: number;
+  artifact_type: string;
+  preferred_pattern: string | null;
+  applicable_engines: string[];
+  confidence_level: number;
+}
+
+function buildStudyCorrectionBlock(corrections: CorrectionRecord[]): string {
+  if (!corrections || corrections.length === 0) return "";
+  const sorted = [...corrections].sort((a, b) => (b.confidence_level - a.confidence_level) || (b.applied_count - a.applied_count));
+  let block = `\n═══ SERVICE 13: CORRECTION MEMORY (${sorted.length} active — APPLY ALL) ═══\n`;
+  block += `These are REAL corrections from this user. NEVER repeat the corrected behavior.\n\n`;
+  for (const c of sorted.slice(0, 15)) {
+    block += `- [${c.correction_type}] "${c.correction_text}" (confidence: ${(c.confidence_level * 100).toFixed(0)}%, applied ${c.applied_count}×)`;
+    if (c.preferred_pattern) block += `\n  → PREFERRED: "${c.preferred_pattern}"`;
+    if (c.context) block += `\n  → context: ${c.context}`;
+    block += `\n`;
+  }
+  block += `\nCRITICAL: Apply all corrections. If a PREFERRED PATTERN is given, follow it.\n`;
+  return block;
+}
+
 async function generateStudyTabs(
   apiKey: string,
   input: NormalizedStudyInput,
@@ -711,6 +742,7 @@ async function generateStudyTabs(
   sensitivity: { isSensitive: boolean; category: string | null },
   model: string,
   benchmarkBlock: string = "",
+  correctionBlock: string = "",
 ): Promise<any> {
   const priorBlock = buildPriorAnalysisBlock(context, lexical, cgm, revelation);
   const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
