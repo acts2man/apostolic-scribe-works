@@ -514,17 +514,52 @@ interface LoadedContext {
   preferences: any[];
   spiritualProfile: any | null;
   victoryKB: any[];
+  adaptiveProfile: any | null;
+  adaptiveBlock: string;
+}
+
+function buildAdaptiveBlock(ap: any): string {
+  if (!ap) return "";
+  const parts: string[] = ["\n═══ ADAPTIVE USER PROFILE ═══"];
+  const pmp = ap.preaching_mind_profile || {};
+  const rp = ap.role_profile || {};
+  const sp = ap.study_profile || {};
+  const mbp = ap.message_build_profile || {};
+  const cpp = ap.correction_preference_profile || {};
+  const dsp = ap.doctrinal_sensitivity_profile || {};
+  const conf = ap.confidence_scores || {};
+
+  if (rp.primary_role && conf.role > 0.3) parts.push(`ROLE: ${rp.primary_role}${rp.secondary_roles?.length ? ` (also: ${rp.secondary_roles.join(", ")})` : ""}`);
+  if (pmp.entry_pattern && conf.preaching_mind > 0.2) {
+    parts.push(`PREACHING MIND:`);
+    if (pmp.entry_pattern) parts.push(`  Entry pattern: ${pmp.entry_pattern}`);
+    if (pmp.revelation_style) parts.push(`  Revelation style: ${pmp.revelation_style}`);
+    if (pmp.concept_expansion_style) parts.push(`  Concept expansion: ${pmp.concept_expansion_style}`);
+    if (pmp.intensity_curve) parts.push(`  Intensity curve: ${pmp.intensity_curve}`);
+    if (pmp.closing_style) parts.push(`  Closing style: ${pmp.closing_style}`);
+    if (pmp.governing_frameworks?.length) parts.push(`  Governing frameworks: ${pmp.governing_frameworks.join(", ")}`);
+  }
+  if (conf.study > 0.3) parts.push(`STUDY: depth=${sp.depth || "simple"}, modes=${(sp.preferred_modes || []).join(", ") || "general"}`);
+  if (conf.message_build > 0.3) parts.push(`MESSAGE BUILD: type=${mbp.preferred_output_type || "full_sermon"}, length=${mbp.preferred_length || "medium"}, structure_freedom=${mbp.structure_freedom ?? 0.5}`);
+  if (dsp.strictness && conf.doctrinal_sensitivity > 0.4) parts.push(`DOCTRINAL STRICTNESS: ${dsp.strictness}`);
+  if (cpp.avoided_patterns?.length) parts.push(`AVOID these patterns: ${cpp.avoided_patterns.slice(0, 10).join("; ")}`);
+  if (cpp.preferred_patterns?.length) parts.push(`PREFER these patterns: ${cpp.preferred_patterns.slice(0, 10).join("; ")}`);
+  parts.push(`PROFILE CONFIDENCE: ${(conf.overall || 0).toFixed(2)} (interactions: ${ap.total_interactions || 0})`);
+  parts.push("Truth remains constant. Adapt EXPRESSION (tone, pacing, structure, application) per this profile — never override doctrine.");
+
+  return parts.length > 2 ? parts.join("\n") : "";
 }
 
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [] };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "" };
 
-  // Always load corrections, voice profile, and benchmarks in parallel
+  // Always load corrections, voice profile, benchmarks, and adaptive profile in parallel
   const promises: Promise<any>[] = [
     supabase.from("voice_profiles").select("*").maybeSingle(),
     supabase.from("correction_memory").select("*").eq("active", true).order("applied_count", { ascending: false }).limit(20),
     loadRelevantBenchmarks(supabase, scriptureRefs, isSensitive, flow),
+    supabase.from("adaptive_profiles").select("*").eq("user_id", userId).maybeSingle(),
   ];
 
   // Flow-specific data
@@ -551,16 +586,19 @@ async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs:
 
   const results = await Promise.all(promises);
   const benchmarks = results[2] || [];
+  const adaptiveProfile = results[3]?.data || null;
 
   return {
     voiceProfile: results[0]?.data || null,
     corrections: results[1]?.data || [],
     benchmarks,
     benchmarkBlock: buildBenchmarkBlock(benchmarks),
-    kbEntries: results[3]?.data || [],
-    preferences: results[4]?.data || [],
-    spiritualProfile: results[5]?.data || null,
-    victoryKB: results[6]?.data || [],
+    kbEntries: results[4]?.data || [],
+    preferences: results[5]?.data || [],
+    spiritualProfile: results[6]?.data || null,
+    victoryKB: results[7]?.data || [],
+    adaptiveProfile,
+    adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
   };
 }
 
