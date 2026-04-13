@@ -1917,35 +1917,38 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     } catch (e) { console.error("Scripture context error:", e); }
   }
 
-  // SERVICE 6: Message Architecture (needs burden + context BEFORE revelation)
+  // SERVICE 5A: Passage-Level Revelation Engine (runs BEFORE architecture — deepest center first)
+  let passageRevelation: PassageRevelationOutput | null = null;
+  if (burden) {
+    console.log("PHASE 3 — SERVICE 5A: Passage-Level Revelation Engine...");
+    try {
+      passageRevelation = await passageRevelationEngine({ burden, scriptureContext, topic, scripture, apiKey });
+      console.log("SERVICE 5A complete — governing_truth:", passageRevelation.governing_truth?.slice(0, 80));
+    } catch (e) { console.error("Revelation engine (passage) error:", e); }
+  }
+
+  // SERVICE 6: Message Architecture (receives burden + context + revelation + preaching mind)
   let architecture: MessageArchitectureOutput | null = null;
   if (burden) {
     console.log("PHASE 3 — SERVICE 6: Message Architecture...");
     try {
-      architecture = await messageArchitectureEngine({ burden, scriptureContext, topic, scripture, audience: normalized.audience, apiKey });
+      architecture = await messageArchitectureEngine({ burden, scriptureContext, passageRevelation, preachingMind, topic, scripture, audience: normalized.audience, apiKey });
       console.log("SERVICE 6 complete — Thesis:", architecture.thesis?.slice(0, 80));
     } catch (e) { console.error("Architecture error:", e); }
   }
 
-  // SERVICE 5: Revelation Engine — TWO PHASES
-  // Phase A: Passage-level revelation (the deepest center)
-  // Phase B: Section-level revelation (mapped onto movements)
+  // SERVICE 5B: Section-Level Revelation Engine (maps passage revelation onto movements)
   let revelations: RevelationEngineOutput | null = null;
-  if (burden) {
-    console.log("PHASE 3 — SERVICE 5A: Passage-Level Revelation Engine...");
-    try {
-      const passageRevelation = await passageRevelationEngine({ burden, scriptureContext, topic, scripture, apiKey });
-      console.log("SERVICE 5A complete — governing_truth:", passageRevelation.governing_truth?.slice(0, 80));
-
-      let sectionRevs: SectionRevelation[] = [];
-      if (architecture) {
-        console.log("PHASE 3 — SERVICE 5B: Section-Level Revelation Engine...");
-        sectionRevs = await sectionRevelationEngine({ passageRevelation, burden, scriptureContext, architecture, topic, scripture, apiKey });
+  if (passageRevelation) {
+    let sectionRevs: SectionRevelation[] = [];
+    if (architecture) {
+      console.log("PHASE 3 — SERVICE 5B: Section-Level Revelation Engine...");
+      try {
+        sectionRevs = await sectionRevelationEngine({ passageRevelation, burden: burden!, scriptureContext, architecture, topic, scripture, apiKey });
         console.log("SERVICE 5B complete —", sectionRevs.length, "sections");
-      }
-
-      revelations = { passage_revelation: passageRevelation, section_revelations: sectionRevs };
-    } catch (e) { console.error("Revelation engine error:", e); }
+      } catch (e) { console.error("Revelation engine (sections) error:", e); }
+    }
+    revelations = { passage_revelation: passageRevelation, section_revelations: sectionRevs };
   }
 
   // ═══════════════════════════════════════════
