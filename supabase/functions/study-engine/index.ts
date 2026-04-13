@@ -1029,10 +1029,18 @@ serve(async (req) => {
       const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
       const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
+      // SERVICE 12: Load benchmarks for gold-standard reference
+      let benchmarkBlock = "";
+      if (supabase) {
+        const { data: benchmarks } = await supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20);
+        benchmarkBlock = buildStudyBenchmarkBlock((benchmarks || []) as BenchmarkEntry[], input);
+        if (benchmarkBlock) console.log("SERVICE 12: Benchmark reference loaded for study");
+      }
+
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel);
+      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock);
 
       // Build unified result with prior analysis accessible
       const results = {
