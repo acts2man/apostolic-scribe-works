@@ -19,5 +19,6 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 - [Theological Guardrails](mem://features/theological-guardrails) — Service 8: Christ-centered alignment
 - [Doctrinal Integrity](mem://features/doctrinal-integrity-filter) — Service 9: phrase-level scan
 - [High Sensitivity](mem://features/high-sensitivity-verse-mode) — Service 10: stricter reasoning for key passages
-- [Voice Reference](mem://features/voice-reference) — Service 11: voice realization after reasoning
+- [Voice Realization](mem://features/voice-realization-engine) — Service 11: rhythm, transitions, buildup, landing AFTER doctrine is locked
+- [Voice Reference](mem://features/voice-reference) — Voice profile data structure and usage
 - [Model Routing](mem://features/model-routing) — AI gateway model selection logic
