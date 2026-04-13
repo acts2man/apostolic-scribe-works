@@ -409,6 +409,99 @@ function determineFlow(canonical: CanonicalInput, body: Record<string, any>): Or
 }
 
 // ═══════════════════════════════════════════════════════════════
+// BENCHMARK LIBRARY — Intelligent Loading & Matching
+// ═══════════════════════════════════════════════════════════════
+
+async function loadRelevantBenchmarks(
+  supabase: any,
+  scriptureRefs: string[],
+  isSensitive: boolean,
+  flow: OrchestratorFlow,
+  limit = 5
+): Promise<any[]> {
+  // Build engine filter based on flow
+  const engineMap: Record<string, string[]> = {
+    sermon: ["revelation_engine", "doctrinal_integrity_filter", "message_architecture_engine", "draft_engine", "voice_realization_engine", "preaching_mind_engine", "meaning_extraction_engine", "output_evaluator", "high_sensitivity_mode"],
+    study: ["study_engine", "revelation_engine", "doctrinal_integrity_filter", "high_sensitivity_mode", "output_evaluator"],
+    notes_to_message: ["revelation_engine", "message_architecture_engine", "draft_engine", "meaning_extraction_engine", "preaching_mind_engine"],
+    smart_insight: ["revelation_engine", "doctrinal_integrity_filter", "study_engine", "high_sensitivity_mode"],
+    victory: ["doctrinal_integrity_filter", "revelation_engine"],
+    refinement: ["output_evaluator", "draft_engine", "voice_realization_engine", "doctrinal_integrity_filter"],
+    unknown: [],
+  };
+  const relevantEngines = engineMap[flow] || [];
+
+  // Strategy 1: Scripture-matched benchmarks (highest priority)
+  let benchmarks: any[] = [];
+  if (scriptureRefs.length > 0) {
+    const { data: scriptureMatched } = await supabase
+      .from("benchmark_library")
+      .select("id, category, title, content, scripture_refs, tags, sensitivity_level, source_type, applies_to_engines, confidence_score")
+      .or(scriptureRefs.map(r => `scripture_refs.cs.{${r}}`).join(","))
+      .order("confidence_score", { ascending: false })
+      .limit(limit);
+    if (scriptureMatched?.length) benchmarks.push(...scriptureMatched);
+  }
+
+  // Strategy 2: High-sensitivity benchmarks if sensitive passage detected
+  if (isSensitive && benchmarks.length < limit) {
+    const { data: sensitiveMatched } = await supabase
+      .from("benchmark_library")
+      .select("id, category, title, content, scripture_refs, tags, sensitivity_level, source_type, applies_to_engines, confidence_score")
+      .eq("sensitivity_level", "high")
+      .order("confidence_score", { ascending: false })
+      .limit(limit - benchmarks.length);
+    if (sensitiveMatched?.length) {
+      const existingIds = new Set(benchmarks.map((b: any) => b.id));
+      benchmarks.push(...sensitiveMatched.filter((b: any) => !existingIds.has(b.id)));
+    }
+  }
+
+  // Strategy 3: Correction pairs (always useful for quality)
+  if (benchmarks.length < limit) {
+    const { data: corrections } = await supabase
+      .from("benchmark_library")
+      .select("id, category, title, content, scripture_refs, tags, sensitivity_level, source_type, applies_to_engines, confidence_score")
+      .eq("category", "correction_pair")
+      .order("confidence_score", { ascending: false })
+      .limit(3);
+    if (corrections?.length) {
+      const existingIds = new Set(benchmarks.map((b: any) => b.id));
+      benchmarks.push(...corrections.filter((b: any) => !existingIds.has(b.id)));
+    }
+  }
+
+  return benchmarks.slice(0, limit + 3); // Allow slightly more than limit for richer context
+}
+
+function buildBenchmarkBlock(benchmarks: any[]): string {
+  if (!benchmarks?.length) return "";
+  const parts = benchmarks.map((b: any) => {
+    let parsed: any = {};
+    try { parsed = typeof b.content === "string" ? JSON.parse(b.content) : b.content; } catch { parsed = { text: b.content }; }
+    const lines = [`### ${b.title} [${b.category}] (sensitivity: ${b.sensitivity_level || "normal"})`];
+    if (parsed.gold_standard_text) lines.push(`GOLD STANDARD: ${parsed.gold_standard_text}`);
+    if (parsed.reasoning_notes) {
+      const rn = parsed.reasoning_notes;
+      if (rn.governing_truth) lines.push(`GOVERNING TRUTH: ${rn.governing_truth}`);
+      if (rn.doctrinal_center) lines.push(`DOCTRINAL CENTER: ${rn.doctrinal_center}`);
+      if (rn.why_it_is_correct) lines.push(`WHY CORRECT: ${rn.why_it_is_correct}`);
+      if (rn.what_this_benchmark_is_teaching_the_system) lines.push(`SYSTEM LEARNING: ${rn.what_this_benchmark_is_teaching_the_system}`);
+    }
+    if (parsed.common_wrong_readings?.length) lines.push(`COMMON WRONG READINGS: ${parsed.common_wrong_readings.join("; ")}`);
+    if (parsed.wrong_output) lines.push(`❌ WRONG: ${parsed.wrong_output}`);
+    if (parsed.corrected_output) lines.push(`✅ CORRECT: ${parsed.corrected_output}`);
+    if (parsed.why_the_first_failed) lines.push(`WHY WRONG: ${parsed.why_the_first_failed}`);
+    if (parsed.what_engine_should_learn) lines.push(`LEARN: ${parsed.what_engine_should_learn}`);
+    if (parsed.opening_text) lines.push(`OPENING: ${parsed.opening_text}`);
+    if (parsed.why_it_is_correct) lines.push(`WHY CORRECT: ${parsed.why_it_is_correct}`);
+    if (parsed.why_it_is_incorrect) lines.push(`WHY INCORRECT: ${parsed.why_it_is_incorrect}`);
+    return lines.join("\n");
+  });
+  return `\n═══ BENCHMARK LIBRARY REFERENCE ═══\nUse these as quality/doctrinal reference. They INFLUENCE your reasoning — do not copy them verbatim.\n\n${parts.join("\n\n")}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
 // DATA LOADER — Load user profile data, corrections, benchmarks
 // ═══════════════════════════════════════════════════════════════
 
@@ -416,54 +509,54 @@ interface LoadedContext {
   voiceProfile: any | null;
   corrections: any[];
   benchmarks: any[];
+  benchmarkBlock: string;
   kbEntries: any[];
   preferences: any[];
   spiritualProfile: any | null;
   victoryKB: any[];
 }
 
-async function loadContext(supabase: any, flow: OrchestratorFlow): Promise<LoadedContext> {
+async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [] };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [] };
 
-  // Always load corrections and voice profile
+  // Always load corrections, voice profile, and benchmarks in parallel
   const promises: Promise<any>[] = [
     supabase.from("voice_profiles").select("*").maybeSingle(),
     supabase.from("correction_memory").select("*").eq("active", true).order("applied_count", { ascending: false }).limit(20),
+    loadRelevantBenchmarks(supabase, scriptureRefs, isSensitive, flow),
   ];
 
   // Flow-specific data
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
     promises.push(
-      supabase.from("benchmark_library").select("id, category, title, content, scripture_refs, tags").limit(5),
       supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").order("created_at", { ascending: false }).limit(5),
       supabase.from("voice_preferences").select("*").eq("is_preferred", true).limit(10),
     );
   } else if (flow === "victory") {
     promises.push(
-      Promise.resolve({ data: [] }), // benchmarks placeholder
       Promise.resolve({ data: [] }), // kb placeholder
       Promise.resolve({ data: [] }), // preferences placeholder
     );
-    // Load victory-specific data
     promises.push(
       supabase.from("spiritual_profiles").select("*").maybeSingle(),
       supabase.from("victory_knowledge_base").select("*").order("created_at", { ascending: false }).limit(10),
     );
   } else {
     promises.push(
-      supabase.from("benchmark_library").select("id, category, title, content, scripture_refs, tags").limit(3),
       supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").order("created_at", { ascending: false }).limit(3),
       Promise.resolve({ data: [] }),
     );
   }
 
   const results = await Promise.all(promises);
+  const benchmarks = results[2] || [];
 
   return {
     voiceProfile: results[0]?.data || null,
     corrections: results[1]?.data || [],
-    benchmarks: results[2]?.data || [],
+    benchmarks,
+    benchmarkBlock: buildBenchmarkBlock(benchmarks),
     kbEntries: results[3]?.data || [],
     preferences: results[4]?.data || [],
     spiritualProfile: results[5]?.data || null,
