@@ -206,6 +206,24 @@ interface ScriptureContextOutput {
 interface RevelationEngineInput {
   burden: MeaningExtractorOutput;
   scriptureContext: ScriptureContextOutput | null;
+  topic: string;
+  scripture: string;
+  apiKey: string;
+}
+
+interface PassageRevelationOutput {
+  governing_truth: string;
+  deepest_tension: string;
+  what_god_is_revealing: string;
+  what_this_produces: string;
+  what_shallow_readings_miss: string;
+  broader_scriptural_witness: string;
+}
+
+interface SectionRevelationInput {
+  passageRevelation: PassageRevelationOutput;
+  burden: MeaningExtractorOutput;
+  scriptureContext: ScriptureContextOutput | null;
   architecture: MessageArchitectureOutput;
   topic: string;
   scripture: string;
@@ -213,6 +231,7 @@ interface RevelationEngineInput {
 }
 
 interface RevelationEngineOutput {
+  passage_revelation: PassageRevelationOutput;
   section_revelations: SectionRevelation[];
 }
 
