@@ -499,6 +499,40 @@ export interface EnginePayload {
   rerun_flags: string[];
   blocked_output_reasons: string[];
   max_recursion_threshold: number;
+  // Live Session Awareness
+  live_session_state: LiveSessionState | null;
+  session_drift_flags: string[];
+  session_correction_priority: any[];
+}
+
+// ─── Schema 16 — LiveSessionState ─────────────────────────────
+
+export type SessionType =
+  | 'sermon_build'
+  | 'study_session'
+  | 'notes_to_message'
+  | 'doctrinal_refinement'
+  | 'smart_insight_refinement'
+  | 'victory_guidance';
+
+export interface LiveSessionState {
+  session_id: string;
+  session_type: SessionType;
+  active_burden: string | null;
+  active_scripture_refs: string[];
+  current_goal: string | null;
+  established_governing_truth: string | null;
+  established_main_tension: string | null;
+  established_doctrinal_center: string | null;
+  established_formation_goal: string | null;
+  accepted_patterns: any[];
+  rejected_patterns: any[];
+  current_message_direction: Record<string, any>;
+  current_study_direction: Record<string, any>;
+  correction_history: any[];
+  session_confidence: Record<string, number>;
+  drift_flags: any[];
+  turn_count: number;
 }
 
 // ─── Factory Helpers ───────────────────────────────────────────
