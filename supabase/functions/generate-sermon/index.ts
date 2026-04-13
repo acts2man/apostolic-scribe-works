@@ -1454,10 +1454,11 @@ function buildKBContext(entries: any[], topic?: string, scripture?: string): str
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
-  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey } = input;
+  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType } = input;
   const { topic, scripture, context, audience, prompt, action, metadata } = normalized;
   const draftMode = metadata?.draftMode;
   const sectionTarget = metadata?.sectionTarget;
+  const outputType: DraftOutputType = (rawOutputType || metadata?.outputType || "full_sermon") as DraftOutputType;
 
   const structuredContext = buildStructuredContext(burden, scriptureContext, architecture, revelations);
   const correctionBlock = buildCorrectionBlock(corrections);
@@ -1466,12 +1467,67 @@ async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> 
     ? "\nGenerate FULL manuscript-length content for each section (4-6 paragraphs each)."
     : draftMode === "section" ? `\nFocus ONLY on "${sectionTarget}" section.` : "";
 
-  const system = `You are SERVICE 7 — the Draft Engine.
+  // ═══ OUTPUT-TYPE SPECIFIC INSTRUCTIONS ═══
+  const outputTypeMap: Record<DraftOutputType, string> = {
+    full_sermon: `Generate the COMPLETE sermon with all sections fully written in spoken delivery format.`,
+    opening_only: `Generate ONLY the opening of the message — the first 3-5 paragraphs.
+Follow the opening_strategy from the Architecture Engine exactly.
+Do NOT resolve the message. Do NOT state the thesis directly.
+Build: context → subtle tension → question/friction → direction hint.
+Return the opening in the "openingConnection" field. Other fields can be minimal placeholders.`,
+    outline: `Generate a STRUCTURED OUTLINE — not full prose.
+Each section should have: a heading, 2-3 bullet points of direction, scripture references.
+Write movements as outline notes, not paragraphs. Keep altar call as direction notes.
+Concise, actionable, preachable outline format.`,
+    message_skeleton: `Generate a MESSAGE SKELETON — the structural bones of the message.
+Each section: one sentence stating the core idea, the scripture anchor, and the transition logic.
+No developed prose. No illustrations. No application paragraphs.
+Think: what a preacher writes on an index card before stepping to the pulpit.`,
+    teaching_lesson: `Generate a TEACHING LESSON — slower pace, more explanation, less intensity.
+Maintain revelation depth but favor clarity over prophetic surge.
+Application should be formational (identity-shaping) not just behavioral.
+Intensity curve should stay at LEVEL 1-3, peaking at 3. No altar call surge.`,
+    altar_call: `Generate ONLY the altar call / response section.
+This should emerge from the governing truth and deepest tension already established.
+Build from the climax_point in the Architecture Engine.
+Write in response_direction style. Spoken delivery. Progressive urgency.
+Return the altar call in the "altarCall" field. Other fields can be minimal placeholders.`,
+  };
 
-Your job: draft from the structure and revelation points already created by Services 2-6.
-You MUST use the structured inputs below — do NOT invent structure or override reasoning.
+  const system = `You are SERVICE 7 — the Draft Engine of Kingdom OS.
 
-CRITICAL OPENING RULE — TRUTH-FIRST ENGINE:
+PURPOSE: Generate sermon prose ONLY from the structured reasoning already built by Services 2-6.
+You are writing INSIDE a thought-world that has already been constructed. You do NOT create a new one.
+
+═══ ABSOLUTE CONSTRAINTS ═══
+1. Do NOT invent a new structure — the Architecture Engine (Service 6) already built it.
+2. Do NOT override the architecture object — follow movements, revelation goals, application goals.
+3. Do NOT flatten revelation into generic sermon language — the Revelation Engine (Service 5) extracted depth. PRESERVE IT.
+4. Do NOT add generic preacher filler unless it truly fits the Preaching Mind profile (Service 3).
+5. Stay INSIDE the structure and reasoning already established by prior services.
+
+═══ WHAT YOU RECEIVE (and MUST honor) ═══
+- NORMALIZED INPUT (Service 1): The cleaned, classified user input
+- MEANING OBJECT (Service 2): The real burden, governing concept, tension, formation goal
+- PREACHING MIND (Service 3): HOW this preacher thinks, enters, develops, applies
+- SCRIPTURE/CONTEXT (Service 4): Contextual meaning, key terms, chapter flow — context governs meaning
+- REVELATION (Service 5): Governing truth, deepest tension, what shallow readings miss
+- ARCHITECTURE (Service 6): Title options, thesis, opening strategy, movements with goals, climax, response
+
+═══ OUTPUT TYPE: ${outputType.toUpperCase()} ═══
+${outputTypeMap[outputType]}
+
+═══ MOVEMENT-TO-SECTION MAPPING ═══
+When architecture provides movements, map them to revelation sections:
+- Movement 1 → revelation1 (use the movement's title as heading, its revelation_goal drives content)
+- Movement 2 → revelation2
+- Movement 3 → revelation3
+- Additional movements → weave into the nearest section
+Each revelation section MUST achieve its movement's revelation_goal AND application_goal.
+
+═══ OPENING RULE — FOLLOW ARCHITECTURE ═══
+The Architecture Engine specified an opening_strategy. FOLLOW IT.
+${preachingMind.cognitiveDirectives ? `The Preaching Mind says this preacher enters ${preachingMind.cognitiveDirectives.entry_strategy}. Honor this.` : ""}
 STEP 1 — FRAMING STATEMENT: Begin with truth/concept, NOT the audience
 STEP 2 — CLARIFICATION: Expand the frame
 STEP 3 — TENSION: Introduce contradiction or conflict
@@ -1512,37 +1568,41 @@ Return ONLY valid JSON:
 {
   "scriptureText": "Full main scripture text in KJV with reference",
   "supportingScripture": "Optional or null",
-  "title": "Short, weighty title",
+  "title": "Short, weighty title${architecture?.title_options?.length ? ` — choose from or improve: ${architecture.title_options.join(" | ")}` : ""}",
   "titleAlternatives": ["alt 1", "alt 2"],
-  "openingConnection": "spoken-format text",
+  "openingConnection": "spoken-format text — MUST follow the opening_strategy from architecture",
   "context": "spoken-format text",
-  "tension": "spoken-format text",
-  "revelation1": {"heading": "...", "content": "spoken-format text"},
-  "revelation2": {"heading": "...", "content": "spoken-format text"},
-  "revelation3": {"heading": "...", "content": "spoken-format text"},
-  "anchorStatement": "One powerful line",
+  "tension": "spoken-format text — builds from the deepest_tension",
+  "revelation1": {"heading": "Movement 1 title from architecture", "content": "spoken-format text achieving movement 1 revelation_goal"},
+  "revelation2": {"heading": "Movement 2 title from architecture", "content": "spoken-format text achieving movement 2 revelation_goal"},
+  "revelation3": {"heading": "Movement 3 title from architecture", "content": "spoken-format text achieving movement 3 revelation_goal"},
+  "anchorStatement": "One powerful line — the governing truth landed",
   "anchorSupports": ["...", "...", "..."],
-  "application": "spoken-format text",
-  "propheticBuild": "spoken-format text",
-  "altarCall": "spoken-format text",
+  "application": "spoken-format text — achieves the formation_goal from burden",
+  "propheticBuild": "spoken-format text — earned intensity, not manufactured",
+  "altarCall": "spoken-format text — follows response_direction from architecture",
   "apostolicInsight": {"doctrinalConnections": ["..."], "emphasisPoints": ["..."], "preachingDirection": "..."}
 }`;
 
   let userPrompt = "";
   if (action === "generate") {
-    userPrompt = `Generate a sermon using ONLY the structured reasoning from Services 2-6 above.
+    userPrompt = `Generate a ${outputType.replace(/_/g, " ")} using ONLY the structured reasoning from Services 2-6 above.
 - Topic: ${topic || "Not specified"}
 - Scripture: ${scripture || "Not specified"}
 - Context: ${context || "None"}
 - Audience: ${audience || "General"}
 
 DO NOT classify into a sermon category. Let the BURDEN, GOVERNING TRUTH, and ARCHITECTURE govern all decisions.
+${architecture ? `ARCHITECTURE THESIS: ${architecture.thesis}\nOPENING STRATEGY: ${architecture.opening_strategy}\nMOVEMENTS: ${architecture.movements?.length || 0}` : ""}
 Return ONLY valid JSON.`;
   } else {
-    userPrompt = `Generate a sermon from: "${prompt}"
+    userPrompt = `Generate a ${outputType.replace(/_/g, " ")} from: "${prompt}"
 DO NOT classify into a category. Let the burden and architecture govern all decisions.
+${architecture ? `ARCHITECTURE THESIS: ${architecture.thesis}` : ""}
 Return ONLY valid JSON.`;
   }
+
+  console.log(`[DRAFT ENGINE] outputType=${outputType}, hasArchitecture=${!!architecture}, hasRevelations=${!!revelations}, hasBurden=${!!burden}, hasScriptureContext=${!!scriptureContext}`);
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
