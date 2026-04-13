@@ -434,6 +434,7 @@ interface OutputEvaluatorOutput {
   overall: number;
   strengths: string[];
   weaknesses: string[];
+  auto_corrections: { correction_type: string; correction_text: string; preferred_pattern?: string; applicable_engines: string[] }[];
 }
 
 const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
@@ -2002,25 +2003,56 @@ If nothing needs correction, return unchanged.`;
 
 // ═══════════════════════════════════════════════════════════
 // SERVICE 14: OUTPUT EVALUATOR
+// Benchmark-aware evaluation with auto-correction feedback loop.
 // ═══════════════════════════════════════════════════════════
+
+const BENCHMARK_TEST_REFS = [
+  "John 1:1", "John 1:14", "John 3:8", "Colossians 2:9", "Isaiah 9:6",
+  "2 Peter 1:1-10", "John 15", "James 1", "Job 1"
+];
+
+function detectBenchmarkRelevance(content: string): string[] {
+  if (!content) return [];
+  return BENCHMARK_TEST_REFS.filter(ref => content.toLowerCase().includes(ref.toLowerCase().replace(/\s+/g, " ")));
+}
 
 async function outputEvaluator(input: OutputEvaluatorInput): Promise<OutputEvaluatorOutput> {
   const { sermon, hasProfile, profileData, correctionsCount, apiKey } = input;
 
-  const system = `You are SERVICE 14 — the Output Evaluator. Score the output across categories. Be critical and honest.
+  const contentSample = `${sermon.title || ""} ${sermon.openingConnection || ""} ${sermon.revelation1?.content || ""} ${sermon.revelation2?.content || ""} ${sermon.altarCall || ""}`;
+  const benchmarkHits = detectBenchmarkRelevance(contentSample);
+  const benchmarkWarning = benchmarkHits.length > 0
+    ? `\nBENCHMARK SCRUTINY: This output references ${benchmarkHits.join(", ")} — these are BENCHMARK TEST CASES. Apply MAXIMUM doctrinal and revelatory scrutiny. These passages must be handled with precision, not generic commentary.\n`
+    : "";
+
+  const system = `You are SERVICE 14 — the Output Evaluator for Kingdom OS. Score the output with CRITICAL HONESTY. Do NOT inflate scores.
 
 SCORING CATEGORIES (1-100 each):
-1. text_fidelity — Are scriptures used accurately and in context?
-2. doctrinal_integrity — Doctrinally aligned (Oneness, Christ-centered, no Trinitarian drift)?
-3. revelation_depth — Does the output reach genuine revelation, or stop at surface explanation?
-4. thinking_pattern_accuracy — Does the output reflect THIS preacher's thinking pattern (if profile exists)?
-5. opening_accuracy — Does the opening follow the context-first truth engine pattern?
-6. voice_alignment — Does the output feel like this specific preacher (if profile exists)?
-7. usefulness — Would this be useful and preachable as-is?
+1. text_fidelity — Are scriptures used accurately, in context, and with revelatory intent? Not just quoted correctly, but USED correctly.
+2. doctrinal_integrity — Doctrinally aligned (Oneness, Christ-centered, no Trinitarian drift, no person-distinction language)? Check for prohibited phrases.
+3. revelation_depth — Does the output reach genuine revelation, or stop at surface explanation? Does it surface what God is ACTUALLY revealing?
+4. thinking_pattern_accuracy — Does the output reflect THIS preacher's thinking pattern (if profile exists)? Does it follow their cognitive entry, development arc, and resolution style?
+5. opening_accuracy — Does the opening follow the context-first pattern? Does it build tension before resolution? Does it avoid generic preacher openings?
+6. voice_alignment — Does the output SOUND like this specific preacher (if profile exists)? Rhythm, cadence, transition style, landing patterns?
+7. usefulness — Would this be useful and preachable as-is? Could the preacher stand behind this in a pulpit?
+${benchmarkWarning}
+SCORING GUIDELINES:
+- 90-100: Exceptional, nearly flawless
+- 75-89: Strong, minor improvements possible
+- 60-74: Adequate but notable gaps
+- 40-59: Significant issues needing revision
+- Below 40: Major failure requiring regeneration
+
+AUTO-CORRECTION TRIGGERS:
+If doctrinal_integrity < 70: Flag specific doctrinal issues in weaknesses
+If revelation_depth < 60: Flag where depth stopped short
+If text_fidelity < 70: Flag specific scripture misuse
+If voice_alignment < 50 AND profile exists: Flag voice mismatch details
 
 Also identify:
-- strengths: 2-4 things done well
-- weaknesses: 2-4 areas that need improvement
+- strengths: 2-5 things done well (be specific — cite actual phrases or sections)
+- weaknesses: 2-5 areas needing improvement (be specific — what and why)
+- auto_corrections: 0-3 suggested corrections to store for future improvement (specific, actionable)
 
 Return ONLY valid JSON:
 {
@@ -2033,28 +2065,35 @@ Return ONLY valid JSON:
   "usefulness": number,
   "overall": number,
   "strengths": ["..."],
-  "weaknesses": ["..."]
+  "weaknesses": ["..."],
+  "auto_corrections": [{"correction_type": "...", "correction_text": "...", "preferred_pattern": "...", "applicable_engines": ["draft_engine"]}]
 }`;
 
   const user = `Evaluate this sermon output:
 
 TITLE: ${sermon.title}
-OPENING: ${sermon.openingConnection?.slice(0, 500) || ""}
-REVELATION 1: ${sermon.revelation1?.content?.slice(0, 300) || ""}
-ALTAR CALL: ${sermon.altarCall?.slice(0, 300) || ""}
+OPENING: ${sermon.openingConnection?.slice(0, 800) || ""}
+CONTEXT: ${sermon.context?.slice(0, 300) || ""}
+TENSION: ${sermon.tension?.slice(0, 300) || ""}
+REVELATION 1: ${sermon.revelation1?.heading || ""} — ${sermon.revelation1?.content?.slice(0, 500) || ""}
+REVELATION 2: ${sermon.revelation2?.heading || ""} — ${sermon.revelation2?.content?.slice(0, 500) || ""}
+REVELATION 3: ${sermon.revelation3?.heading || ""} — ${sermon.revelation3?.content?.slice(0, 300) || ""}
+ANCHOR: ${sermon.anchorStatement?.slice(0, 200) || ""}
+ALTAR CALL: ${sermon.altarCall?.slice(0, 500) || ""}
 
 VOICE PROFILE EXISTS: ${hasProfile ? "yes" : "no"}
 ${profileData ? `OPENING STYLE: ${profileData.opening_style || "unknown"}` : ""}
 ${correctionsCount ? `ACTIVE CORRECTIONS: ${correctionsCount}` : ""}
+${benchmarkHits.length > 0 ? `BENCHMARK REFS DETECTED: ${benchmarkHits.join(", ")}` : ""}
 
-Score honestly.`;
+Score honestly. Do NOT inflate.`;
 
   try {
     const raw = await callAI(apiKey, system, user, MODEL_LIGHT);
     return safeParseJSON<OutputEvaluatorOutput>(raw, "Output Evaluator");
   } catch (e) {
     console.error("Output evaluator failed:", e);
-    return { text_fidelity: 0, doctrinal_integrity: 0, revelation_depth: 0, thinking_pattern_accuracy: 0, opening_accuracy: 0, voice_alignment: 0, usefulness: 0, overall: 0, strengths: [], weaknesses: [] };
+    return { text_fidelity: 0, doctrinal_integrity: 0, revelation_depth: 0, thinking_pattern_accuracy: 0, opening_accuracy: 0, voice_alignment: 0, usefulness: 0, overall: 0, strengths: [], weaknesses: [], auto_corrections: [] };
   }
 }
 
@@ -2282,6 +2321,28 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
           },
         });
         console.log("PHASE 7 — Evaluation stored.");
+
+        // AUTO-CORRECTION LOOP: Store evaluator-suggested corrections for future improvement
+        if (evaluation.auto_corrections?.length > 0) {
+          const userId = (await supabase.auth.getUser()).data?.user?.id;
+          if (userId) {
+            for (const ac of evaluation.auto_corrections.slice(0, 3)) {
+              try {
+                await supabase.from("correction_memory").insert({
+                  user_id: userId,
+                  correction_type: ac.correction_type || "auto_detected",
+                  correction_text: ac.correction_text,
+                  preferred_pattern: ac.preferred_pattern || null,
+                  applicable_engines: ac.applicable_engines || ["draft_engine"],
+                  confidence_level: 0.6,
+                  source_type: "auto_evaluator",
+                  artifact_type: "sermon",
+                });
+              } catch (e) { console.error("Auto-correction storage failed:", e); }
+            }
+            console.log(`PHASE 7 — ${evaluation.auto_corrections.length} auto-corrections stored.`);
+          }
+        }
       } catch (e) { console.error("Evaluation storage failed:", e); }
     }
   } catch (e) { console.error("Output evaluation failed:", e); }
