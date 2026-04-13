@@ -1697,12 +1697,15 @@ async function flowSmartInsight(
   await runRevelationEngine(payload, apiKey);
 
   // Phase 3: Generate structured Smart Insight
+  const sessionBlock = context.sessionBlock;
+
   const system = `You are the Smart Insight Engine for Kingdom OS. Generate deep, structured, revelatory insight for the given passage or topic.
 
 ${DOCTRINAL_ENGINE}
 ${correctionBlock}
 ${benchmarkBlock}
 ${adaptiveBlock}
+${sessionBlock}
 
 ${payload.doctrinal_review?.high_sensitivity_triggered ? "⚠️ HIGH-SENSITIVITY — Apply maximum theological scrutiny." : ""}
 
