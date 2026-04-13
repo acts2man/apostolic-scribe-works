@@ -46,6 +46,9 @@ export interface VoiceProfile {
   total_words_analyzed: number;
   upload_guidance: string[];
   analysis_log: any[];
+  analysis_mode?: string;
+  analysis_warnings?: string[];
+  used_fallback_sections?: string[];
 }
 
 const CONFIDENCE_LABELS: Record<string, { label: string; color: string }> = {
@@ -72,6 +75,29 @@ function unwrapVoiceResponse<T extends { ok?: boolean; error?: string; diagnosti
     throw new Error(data.error || "Voice service request failed");
   }
   return data;
+}
+
+function getAnalysisCompletionToast(actionLabel: string, data: Partial<VoiceProfile>) {
+  if (data.analysis_warnings?.length) {
+    const preservedCount = data.used_fallback_sections?.length || 0;
+    if (preservedCount > 0) {
+      return {
+        type: "info" as const,
+        message: `${actionLabel} updated — preserved ${preservedCount} section${preservedCount === 1 ? "" : "s"} while OpenAI cooled down.`,
+      };
+    }
+
+    return {
+      type: "info" as const,
+      message: `${actionLabel} updated — some deeper traits will refresh again on your next run.`,
+    };
+  }
+
+  const stage = data.confidence_stage ? data.confidence_stage.replace(/_/g, " ") : "updated";
+  return {
+    type: "success" as const,
+    message: `${actionLabel} complete — ${stage}`,
+  };
 }
 
 export function useVoiceProfile() {
@@ -129,8 +155,11 @@ export function useVoiceProfile() {
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 
-      setProfile({ exists: true, ...data } as VoiceProfile);
-      toast.success(`Analysis complete — ${data.confidence_stage.replace(/_/g, " ")}`);
+      const nextProfile = { exists: true, ...data } as VoiceProfile;
+      setProfile(nextProfile);
+
+      const completionToast = getAnalysisCompletionToast("Analysis", nextProfile);
+      toast[completionToast.type](completionToast.message);
       return data;
     } catch (e: any) {
       toast.error(e.message || "Failed to analyze your voice");
@@ -151,8 +180,11 @@ export function useVoiceProfile() {
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 
-      setProfile({ exists: true, ...data } as VoiceProfile);
-      toast.success(`Recalibration complete — ${data.confidence_stage.replace(/_/g, " ")}`);
+      const nextProfile = { exists: true, ...data } as VoiceProfile;
+      setProfile(nextProfile);
+
+      const completionToast = getAnalysisCompletionToast("Recalibration", nextProfile);
+      toast[completionToast.type](completionToast.message);
       return data;
     } catch (e: any) {
       toast.error(e.message || "Failed to recalibrate voice");
