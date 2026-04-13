@@ -136,7 +136,15 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
             <Sparkles className="h-3.5 w-3.5 text-accent" />
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Smart Insights</h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-sm font-semibold text-foreground">Smart Insights</h3>
+              {isHighSensitivity && !isLoading && (
+                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-accent/10 border border-accent/20">
+                  <Shield className="h-2.5 w-2.5 text-accent" />
+                  <span className="text-[9px] font-medium text-accent">Deep Insight</span>
+                </div>
+              )}
+            </div>
             {verseRef && <p className="text-[10px] text-accent">{verseRef}</p>}
           </div>
         </div>
