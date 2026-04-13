@@ -428,14 +428,16 @@ Return ONLY valid JSON:
 function buildPriorAnalysisBlock(context: ContextAnalysis | null, lexical: LexicalAnalysis | null, cgm: ContextGovernsResult | null, revelation: RevelationResult | null): string {
   let block = "";
   if (context) {
-    block += `\n═══ PRIOR ANALYSIS: CONTEXT (Step 2) ═══
-Context: ${context.passage_context}
+    block += `\n═══ PRIOR ANALYSIS: SCRIPTURE / CONTEXT ENGINE (Step 2) ═══
+Immediate Context: ${context.immediate_context || context.passage_context}
 Chapter Flow: ${context.chapter_flow}
-Book Purpose: ${context.book_purpose}
+Book Purpose: ${context.book_purpose_relevance || context.book_purpose}
 Argument: ${context.argument_progression}
 Audience: ${context.audience_and_occasion}
 Precedes: ${context.what_precedes}
-Follows: ${context.what_follows}\n`;
+Follows: ${context.what_follows}
+Contextual Meaning: ${context.contextual_meaning_notes || ""}
+Supporting Scriptures: ${context.supporting_scriptures?.map(s => `${s.reference}: ${s.connection}`).join("; ") || "none"}\n`;
   }
   if (lexical) {
     block += `\n═══ PRIOR ANALYSIS: LEXICAL (Step 3) ═══
