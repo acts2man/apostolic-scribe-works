@@ -1119,6 +1119,65 @@ serve(async (req) => {
       // STEP 8: Generate 5 study tabs
       const tabs = await generateStudyTabs(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
 
+      // ═══════════════════════════════════════════
+      // STEP 8B: RECURSIVE SELF-CHALLENGE LAYER
+      // Challenge study output for depth before finalizing.
+      // ═══════════════════════════════════════════
+      let recursion_count = 0;
+      const recursion_log: any[] = [];
+      const startTime = Date.now();
+
+      try {
+        if (Date.now() - startTime < 80_000) {
+          console.log("STEP 8B — Self-Challenge for study output...");
+          const challengeSystem = `You are the Self-Challenge Layer for Bible study output. Challenge this study for depth and accuracy.
+
+Ask:
+1. Is the governing truth the REAL one or just the obvious one?
+2. Did the study stop at explanation without reaching revelation?
+3. What does the text CENTER that this study merely mentions?
+4. Has doctrinal drift occurred in the commentary or doctrinal tab?
+5. Are key words analyzed in context, or just lexically?
+6. Does the cross-reference selection actually deepen understanding?
+7. What would a deeper study expose that this one missed?
+
+Return ONLY valid JSON:
+{
+  "outcome": "APPROVE|DEEPEN|RECHECK|RED_FLAG",
+  "reason": "Why",
+  "target_engine": "revelation_engine|context_engine|lexical_engine|null",
+  "depth_score": 0.0-1.0,
+  "doctrinal_risk": 0.0-1.0
+}`;
+
+          const studySummary = `GOVERNING TRUTH: ${tabs.commentary?.governing_truth || "N/A"}
+DEEPER INSIGHT: ${tabs.commentary?.deeper_insight || "N/A"}
+DOCTRINAL FOCUS: ${tabs.doctrinal?.doctrinal_alignment || "N/A"}
+KEY WORDS: ${tabs.greek_hebrew?.key_words?.length || 0} analyzed
+CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
+
+          const challengeRaw = await callAI(OPENAI_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
+          const challenge = extractJSON(challengeRaw);
+          console.log(`Study Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 80)}`);
+
+          // Handle DEEPEN outcome: re-run revelation engine
+          if (challenge.outcome === "DEEPEN" && challenge.target_engine === "revelation_engine" && Date.now() - startTime < 70_000) {
+            console.log("♻️ Study RECURSION: Deepening revelation...");
+            const deeperRev = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+            if (deeperRev) {
+              // Merge deeper revelation into results
+              if (deeperRev.governing_truth) tabs.commentary.governing_truth = deeperRev.governing_truth;
+              if (deeperRev.what_god_is_revealing) tabs.commentary.what_god_is_revealing = deeperRev.what_god_is_revealing;
+              recursion_count++;
+              recursion_log.push({ cycle: 1, trigger: "self_challenge", target: "revelation_engine", reason: challenge.reason });
+              console.log("♻️ Study revelation deepened.");
+            }
+          }
+        }
+      } catch (e) {
+        console.error("Study self-challenge failed:", e);
+      }
+
       // Build unified result with prior analysis accessible
       const results = {
         title: tabs.commentary?.title || `Study: ${input.slice(0, 50)}`,
@@ -1136,6 +1195,9 @@ serve(async (req) => {
         formation_purpose: revelationResult?.formation_purpose || tabs.commentary?.formation_purpose,
         big_picture_summary: tabs.commentary?.big_picture_summary,
         suggested_message_directions: tabs.topical_chains?.message_directions,
+        // Recursive reasoning metadata
+        recursion_count,
+        recursion_log,
       };
 
       // STEP 9: Output Evaluator (non-blocking) with auto-correction loop
@@ -1152,7 +1214,7 @@ serve(async (req) => {
                 strengths: evaluation.strengths || [],
                 overall_score: evaluation.overall || 0,
                 auto_evaluated: true,
-                engine_versions: { version: "4.0", pipeline: "multi-pass-5-tab", mode: studyMode, steps_run: 10, benchmark_aware: true },
+                engine_versions: { version: "4.1-recursive", pipeline: "multi-pass-5-tab", mode: studyMode, steps_run: 10 + recursion_count, benchmark_aware: true, recursion_count },
               });
               console.log(`SERVICE 14: Study evaluation stored. Overall: ${evaluation.overall}`);
 
@@ -1179,13 +1241,14 @@ serve(async (req) => {
         }
       });
 
-      console.log("STEP 10: Final output ready.");
+      console.log(`STEP 10: Final output ready (recursions: ${recursion_count}).`);
       return new Response(JSON.stringify({
         results,
         highSensitivity: sensitivity.isSensitive,
         sensitivityCategory: sensitivity.category,
-        pipeline: "multi-pass-v3",
-        steps_run: 9,
+        pipeline: "multi-pass-v3-recursive",
+        steps_run: 9 + recursion_count,
+        recursion_count,
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
