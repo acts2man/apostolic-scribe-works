@@ -561,6 +561,9 @@ export function createEnginePayload(): EnginePayload {
     rerun_flags: [],
     blocked_output_reasons: [],
     max_recursion_threshold: 3,
+    live_session_state: null,
+    session_drift_flags: [],
+    session_correction_priority: [],
   };
 }
 
