@@ -78,26 +78,55 @@ function extractJSON(text: string): string {
   return clean;
 }
 
+function repairTruncatedJSON(text: string): string {
+  let s = text.trim();
+  let braces = 0, brackets = 0, inString = false, escape = false;
+  for (const c of s) {
+    if (escape) { escape = false; continue; }
+    if (c === '\\') { escape = true; continue; }
+    if (c === '"') { inString = !inString; continue; }
+    if (inString) continue;
+    if (c === '{') braces++; else if (c === '}') braces--;
+    else if (c === '[') brackets++; else if (c === ']') brackets--;
+  }
+  if (inString) s += '"';
+  s = s.replace(/,\s*$/, '');
+  while (brackets > 0) { s += ']'; brackets--; }
+  while (braces > 0) { s += '}'; braces--; }
+  return s;
+}
+
 function safeParseJSON<T>(text: string, label: string): T {
   const candidate = extractJSON(text);
   try { return JSON.parse(candidate); }
   catch {
     try { return JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1")); }
-    catch { console.error(`[${label}] JSON parse failed. Raw (first 800):`, text.slice(0, 800)); throw new Error(`${label} returned invalid JSON`); }
+    catch {
+      try {
+        const repaired = repairTruncatedJSON(candidate);
+        console.warn(`[${label}] Repaired truncated JSON successfully`);
+        return JSON.parse(repaired);
+      } catch {
+        console.error(`[${label}] JSON parse failed. Raw (first 800):`, text.slice(0, 800));
+        throw new Error(`${label} returned invalid JSON`);
+      }
+    }
   }
 }
 
-async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2): Promise<string> {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2, maxTokens?: number): Promise<string> {
   let lastErr: Error | null = null;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 120_000);
+      const tid = setTimeout(() => ctrl.abort(), 180_000);
       try {
+        const payload: any = { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+        if (maxTokens) payload.max_tokens = maxTokens;
         const r = await fetch(LOVABLE_AI_URL, {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+          body: JSON.stringify(payload),
           signal: ctrl.signal,
         });
         if (!r.ok) {
@@ -107,8 +136,13 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
           throw new Error(`AI returned ${r.status}: ${t.slice(0, 200)}`);
         }
         const j = await r.json();
+        const finishReason = j.choices?.[0]?.finish_reason;
         let text = (j.choices?.[0]?.message?.content || "").trim();
         if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+        if (finishReason === "length") {
+          console.warn(`[callAI] Response truncated (finish_reason=length) for model ${model}. Attempting JSON repair.`);
+          text = repairTruncatedJSON(text);
+        }
         return text;
       } finally { clearTimeout(tid); }
     } catch (e: any) {
@@ -1669,7 +1703,7 @@ Return ONLY valid JSON.`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP);
+      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP, 2, 16384);
       return safeParseJSON<DraftEngineOutput>(raw, "Draft Engine");
     } catch (e: any) {
       console.error(`Draft attempt ${attempt + 1} failed:`, e.message);
