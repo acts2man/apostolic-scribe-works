@@ -594,6 +594,8 @@ interface LoadedContext {
   corrections: any[];
   benchmarks: any[];
   benchmarkBlock: string;
+  contrastivePairs: any[];
+  contrastiveBlock: string;
   kbEntries: any[];
   preferences: any[];
   spiritualProfile: any | null;
