@@ -919,6 +919,7 @@ ${DOCTRINAL_CONSISTENCY_ENGINE}`;
 
 
 function buildBurdenBlock(burden: BurdenAnalysis, architecture?: SermonArchitecture | null, revelations?: { section_revelations: SectionRevelation[] } | null): string {
+  const burdenAny = burden as any;
   let block = `
 ═══ BURDEN ANALYSIS (Pass 0) ═══
 BURDEN: ${burden.burden_statement}
@@ -928,7 +929,10 @@ KEY TRUTH: ${burden.key_truth_to_reveal}
 DIRECTION: ${burden.suggested_direction}
 TONE: ${burden.tone_of_message}
 OUTCOME: ${burden.possible_outcome_for_listener}
-CRITICAL: Let this burden guide every section.`;
+${burdenAny.detected_thinking_pattern ? `DETECTED THINKING PATTERN: ${burdenAny.detected_thinking_pattern}` : ""}
+${burdenAny.implied_governing_framework ? `IMPLIED GOVERNING FRAMEWORK: ${burdenAny.implied_governing_framework}` : ""}
+${burdenAny.message_skeleton_detected ? `MESSAGE SKELETON: ${burdenAny.message_skeleton_detected}` : ""}
+CRITICAL: Let this burden AND the detected thinking pattern guide every section. Preserve the preacher's internal logic — do NOT flatten into a generic sermon pattern.`;
 
   if (architecture) {
     block += `
