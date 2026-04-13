@@ -61,6 +61,19 @@ export function getConfidenceLabel(stage: string) {
   return CONFIDENCE_LABELS[stage] || CONFIDENCE_LABELS.insufficient_evidence;
 }
 
+function unwrapVoiceResponse<T extends { ok?: boolean; error?: string; diagnostics?: any }>(
+  data: T | null,
+  error: any,
+): T {
+  if (error) throw error;
+  if (!data) throw new Error("Voice service returned an empty response");
+  if (data.ok === false) {
+    console.error("Voice service diagnostics:", data.diagnostics || null);
+    throw new Error(data.error || "Voice service request failed");
+  }
+  return data;
+}
+
 export function useVoiceProfile() {
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<VoiceProfile | null>(null);
@@ -74,10 +87,10 @@ export function useVoiceProfile() {
     if (!user) return;
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+      const response = await supabase.functions.invoke("analyze-voice", {
         body: { action: "get_profile" },
       });
-      if (error) throw error;
+      const data = unwrapVoiceResponse(response.data as any, response.error);
       if (data?.exists) {
         setProfile(data as VoiceProfile);
       } else {
@@ -110,12 +123,11 @@ export function useVoiceProfile() {
     setIsAnalyzing(true);
     try {
       toast.info("Running deep voice analysis — this may take a minute...");
-      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+      const response = await supabase.functions.invoke("analyze-voice", {
         body: { action: "analyze" },
       });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = unwrapVoiceResponse(response.data as any, response.error);
 
       setProfile({ exists: true, ...data } as VoiceProfile);
       toast.success(`Analysis complete — ${data.confidence_stage.replace(/_/g, " ")}`);
@@ -133,12 +145,11 @@ export function useVoiceProfile() {
     setIsAnalyzing(true);
     try {
       toast.info("Recalibrating voice from your Knowledge Base — this may take a minute...");
-      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+      const response = await supabase.functions.invoke("analyze-voice", {
         body: { action: "recalibrate" },
       });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = unwrapVoiceResponse(response.data as any, response.error);
 
       setProfile({ exists: true, ...data } as VoiceProfile);
       toast.success(`Recalibration complete — ${data.confidence_stage.replace(/_/g, " ")}`);
@@ -157,12 +168,11 @@ export function useVoiceProfile() {
     setPreviewText("");
     setPreviewProvenance(null);
     try {
-      const { data, error } = await supabase.functions.invoke("analyze-voice", {
+      const response = await supabase.functions.invoke("analyze-voice", {
         body: { action: "preview", topic },
       });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = unwrapVoiceResponse(response.data as any, response.error);
 
       setPreviewText(data.preview);
       setPreviewProvenance(data.provenance || null);

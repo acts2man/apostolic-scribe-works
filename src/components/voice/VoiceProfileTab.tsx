@@ -158,7 +158,7 @@ export default function VoiceProfileTab({
       {isAnalyzing && <AnalyzingOverlay />}
 
       {/* ═══ SECTION B — CORE ANALYSIS GRID ═══ */}
-      {profile && !isAnalyzing && (
+      {profile && (
         <section className="space-y-5">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Voice Analysis
@@ -245,7 +245,7 @@ export default function VoiceProfileTab({
       )}
 
       {/* ═══ SECTION C — PREACHING MIND ENGINE ═══ */}
-      {profile && !isAnalyzing && (pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method || pm.governing_metaphors?.dominant_framework) && (
+      {profile && (pm.entry_pattern?.dominant_pattern || pm.revelation_development?.dominant_method || pm.governing_metaphors?.dominant_framework) && (
         <section className="space-y-5">
           <div className="space-y-1">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -296,7 +296,7 @@ export default function VoiceProfileTab({
       )}
 
       {/* ═══ SECTION C2 — CADENCE + DELIVERY MODELING ═══ */}
-      {profile && !isAnalyzing && profile.cadence_profile?.sentence_rhythm && (
+      {profile && profile.cadence_profile?.sentence_rhythm && (
         <section className="space-y-5">
           <div className="space-y-1">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
@@ -394,10 +394,10 @@ export default function VoiceProfileTab({
       )}
 
       {/* ═══ SECTION D — STRENGTHS + GROWTH ═══ */}
-      {profile && !isAnalyzing && <StrengthsGrowth profile={profile} />}
+      {profile && <StrengthsGrowth profile={profile} />}
 
       {/* ═══ SECTION E — SYSTEM USAGE + RECENT CHANGES ═══ */}
-      {profile && !isAnalyzing && (
+      {profile && (
         <>
           <SystemUsageSection />
           <RecentChanges profile={profile} />
@@ -405,7 +405,7 @@ export default function VoiceProfileTab({
       )}
 
       {/* ═══ SECTION F — DEEPER INSIGHTS ═══ */}
-      {profile && !isAnalyzing && (
+      {profile && (
         <section className="space-y-3">
           <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             Deeper Insights

@@ -1,6 +1,6 @@
 ---
 name: Deep Voice Modeling System
-description: 4-pass forensic analysis. Passes 1-3 extract voice traits. Pass 4 is the Preaching Mind Engine extracting cognitive patterns. All via Lovable AI Gateway.
+description: 4-pass forensic analysis. Passes 1-3 extract voice traits. Pass 4 is the Preaching Mind Engine extracting cognitive patterns. All via OpenAI direct API.
 type: feature
 ---
 ## Architecture
@@ -10,7 +10,7 @@ type: feature
   2. Transition Style + Application Style + Intensity Curve
   3. Altar Call Pattern + Tone Profile + Signature Language (low priority)
   4. **Preaching Mind Engine** — Entry Pattern, Revelation Development, Concept Expansion, Interpretive Habit, Burden Framing, Application Logic, Governing Metaphors
-- Uses `google/gemini-2.5-pro` via Lovable AI Gateway
+- Uses OpenAI direct API models for voice analysis
 - Confidence CAPPED: <5 uploads max 49%, <8 uploads max 69%
 - 9 category-level confidence tracked separately
 - `preaching_mind` JSONB column stores Pass 4 results

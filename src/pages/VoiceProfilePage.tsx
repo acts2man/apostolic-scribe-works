@@ -74,7 +74,7 @@ function VoiceProfileSkeleton() {
 
 export default function VoiceProfilePage() {
   const { loading: authLoading } = useAuth();
-  const { entries } = useKnowledgeBase();
+  const { entries, isLoading: entriesLoading } = useKnowledgeBase();
   const {
     profile, isLoading, isAnalyzing, analyzeVoice,
     previewText, previewProvenance, isPreviewing, previewVoice,
@@ -87,7 +87,7 @@ export default function VoiceProfilePage() {
     await previewVoice(previewTopic.trim());
   };
 
-  if (authLoading || isLoading) {
+  if (authLoading || isLoading || entriesLoading) {
     return <VoiceProfileSkeleton />;
   }
 

@@ -12,6 +12,100 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function respond(ok: boolean, payload: Record<string, unknown> = {}) {
+  return new Response(JSON.stringify({ ok, ...payload }), {
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  try {
+    return JSON.stringify(error);
+  } catch {
+    return "Unknown error";
+  }
+}
+
+function extractJSON(text: string): string {
+  let clean = text.trim();
+  if (clean.startsWith("```")) {
+    clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  }
+
+  const starts = [clean.indexOf("{"), clean.indexOf("[")]
+    .filter((index) => index >= 0)
+    .sort((a, b) => a - b);
+
+  if (starts.length > 0) {
+    const start = starts[0];
+    const end = Math.max(clean.lastIndexOf("}"), clean.lastIndexOf("]"));
+    if (end > start) return clean.slice(start, end + 1);
+  }
+
+  return clean;
+}
+
+function repairTruncatedJSON(text: string): string {
+  let value = text.trim();
+  let braces = 0;
+  let brackets = 0;
+  let inString = false;
+  let escape = false;
+
+  for (const char of value) {
+    if (escape) {
+      escape = false;
+      continue;
+    }
+    if (char === "\\") {
+      escape = true;
+      continue;
+    }
+    if (char === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+    if (char === "{") braces++;
+    else if (char === "}") braces--;
+    else if (char === "[") brackets++;
+    else if (char === "]") brackets--;
+  }
+
+  if (inString) value += '"';
+  value = value.replace(/,\s*$/, "");
+  while (brackets > 0) {
+    value += "]";
+    brackets--;
+  }
+  while (braces > 0) {
+    value += "}";
+    braces--;
+  }
+
+  return value;
+}
+
+function safeParseJSON<T>(text: string, label: string): T {
+  const candidate = extractJSON(text);
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    try {
+      return JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1"));
+    } catch {
+      try {
+        return JSON.parse(repairTruncatedJSON(candidate));
+      } catch {
+        throw new Error(`${label} returned invalid JSON`);
+      }
+    }
+  }
+}
+
 function computeConfidenceStage(score: number): string {
   if (score < 15) return "insufficient_evidence";
   if (score < 30) return "early_pattern";
@@ -81,36 +175,70 @@ function generateUploadGuidance(
 }
 
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_DEEP): Promise<string> {
-  const response = await fetch(OPENAI_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
-    }),
-  });
+  const maxAttempts = 3;
 
-  if (!response.ok) {
-    const t = await response.text();
-    console.error("AI error:", response.status, t);
-    if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
-    throw new Error("Failed to get AI response");
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90_000);
+
+    try {
+      const response = await fetch(OPENAI_API_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+        signal: controller.signal,
+      });
+
+      const responseText = await response.text();
+
+      if (!response.ok) {
+        console.error("AI error:", response.status, responseText);
+        if ((response.status === 429 || response.status >= 500) && attempt < maxAttempts) {
+          await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+          continue;
+        }
+        if (response.status === 429) throw new Error("OpenAI rate limited this analysis. Please try again in a moment.");
+        if (response.status === 402) throw new Error("OpenAI usage limit reached — please add credits.");
+        throw new Error(`OpenAI request failed (${response.status})`);
+      }
+
+      const result = safeParseJSON<any>(responseText, "OpenAI response");
+      let text = String(result.choices?.[0]?.message?.content || "").trim();
+      if (text.startsWith("```")) {
+        text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+      }
+      return text;
+    } catch (error) {
+      const message = getErrorMessage(error).toLowerCase();
+      const retryable = attempt < maxAttempts && (
+        message.includes("abort") ||
+        message.includes("network") ||
+        message.includes("rate limited")
+      );
+
+      if (retryable) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+        continue;
+      }
+
+      throw error instanceof Error ? error : new Error(getErrorMessage(error));
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 
-  const result = await response.json();
-  let text = result.choices?.[0]?.message?.content || "";
-  text = text.trim();
-  if (text.startsWith("```")) {
-    text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  }
-  return text;
+  throw new Error("OpenAI request failed after retries");
 }
 
 serve(async (req) => {
@@ -126,9 +254,7 @@ serve(async (req) => {
 
     const authHeader = req.headers.get("authorization") || "";
     if (!authHeader.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate" } });
     }
 
     const token = authHeader.replace("Bearer ", "");
@@ -137,9 +263,7 @@ serve(async (req) => {
     });
     const { data: userData, error: userError } = await adminSupabase.auth.getUser(token);
     if (userError || !userData.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate_user" } });
     }
     const userId = userData.user.id;
 
@@ -160,12 +284,10 @@ serve(async (req) => {
 
       if (vpErr) throw vpErr;
       if (!vp) {
-        return new Response(JSON.stringify({ exists: false }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return respond(true, { exists: false });
       }
 
-      return new Response(JSON.stringify({
+      return respond(true, {
         exists: true,
         core_identity: vp.core_identity,
         structural_profile: vp.structural_profile,
@@ -186,8 +308,6 @@ serve(async (req) => {
         total_words_analyzed: vp.total_words_analyzed,
         upload_guidance: vp.upload_guidance || [],
         analysis_log: vp.analysis_log || [],
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -195,8 +315,9 @@ serve(async (req) => {
     if (action === "analyze_tone") {
       const textToAnalyze = body.content || "";
       if (!textToAnalyze || textToAnalyze.length < 50) {
-        return new Response(JSON.stringify({ error: "Not enough content to analyze tone." }), {
-          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        return respond(false, {
+          error: "Not enough content to analyze tone.",
+          diagnostics: { action: "analyze_tone", stage: "validate" },
         });
       }
       const toneResult = await callAI(
@@ -206,8 +327,8 @@ serve(async (req) => {
         MODEL_LIGHT
       );
       let parsed;
-      try { parsed = JSON.parse(toneResult); } catch { parsed = { tone: "teaching", reason: "Could not determine tone" }; }
-      return new Response(JSON.stringify(parsed), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      try { parsed = safeParseJSON(toneResult, "Tone analysis"); } catch { parsed = { tone: "teaching", reason: "Could not determine tone" }; }
+      return respond(true, parsed);
     }
 
     // Fetch all KB entries
@@ -218,8 +339,9 @@ serve(async (req) => {
 
     if (dbError) throw dbError;
     if (!entries || entries.length === 0) {
-      return new Response(JSON.stringify({ error: "No entries found. Upload content to your Knowledge Base first." }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      return respond(false, {
+        error: "No entries found. Upload content to your Knowledge Base first.",
+        diagnostics: { action, stage: "load_entries" },
       });
     }
 
@@ -517,7 +639,7 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
 
       // Run all 5 passes in parallel
       console.log("Running 5-pass deep analysis (including Preaching Mind + Cadence Engine)...");
-      const [pass1Raw, pass2Raw, pass3Raw, pass4Raw, pass5Raw] = await Promise.all([
+      const [pass1Result, pass2Result, pass3Result, pass4Result, pass5Result] = await Promise.allSettled([
         callAI(OPENAI_API_KEY, pass1System, pass1User),
         callAI(OPENAI_API_KEY, pass2System, pass2User),
         callAI(OPENAI_API_KEY, pass3System, pass3User),
@@ -525,12 +647,34 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         callAI(OPENAI_API_KEY, pass5System, pass5User),
       ]);
 
-      let pass1, pass2, pass3, pass4, pass5;
-      try { pass1 = JSON.parse(pass1Raw); } catch { console.error("Pass 1 parse failed"); throw new Error("Analysis pass 1 failed to parse"); }
-      try { pass2 = JSON.parse(pass2Raw); } catch { console.error("Pass 2 parse failed"); throw new Error("Analysis pass 2 failed to parse"); }
-      try { pass3 = JSON.parse(pass3Raw); } catch { console.error("Pass 3 parse failed"); throw new Error("Analysis pass 3 failed to parse"); }
-      try { pass4 = JSON.parse(pass4Raw); } catch { console.error("Pass 4 (Mind Engine) parse failed — continuing without"); pass4 = {}; }
-      try { pass5 = JSON.parse(pass5Raw); } catch { console.error("Pass 5 (Cadence Engine) parse failed — continuing without"); pass5 = {}; }
+      const pass1Raw = pass1Result.status === "fulfilled"
+        ? pass1Result.value
+        : (() => { throw new Error(`Analysis pass 1 failed: ${getErrorMessage(pass1Result.reason)}`); })();
+      const pass2Raw = pass2Result.status === "fulfilled"
+        ? pass2Result.value
+        : (() => { throw new Error(`Analysis pass 2 failed: ${getErrorMessage(pass2Result.reason)}`); })();
+      const pass3Raw = pass3Result.status === "fulfilled"
+        ? pass3Result.value
+        : (() => { throw new Error(`Analysis pass 3 failed: ${getErrorMessage(pass3Result.reason)}`); })();
+      const pass4Raw = pass4Result.status === "fulfilled" ? pass4Result.value : "{}";
+      const pass5Raw = pass5Result.status === "fulfilled" ? pass5Result.value : "{}";
+
+      const pass1 = safeParseJSON<any>(pass1Raw, "Analysis pass 1");
+      const pass2 = safeParseJSON<any>(pass2Raw, "Analysis pass 2");
+      const pass3 = safeParseJSON<any>(pass3Raw, "Analysis pass 3");
+
+      let pass4 = {};
+      let pass5 = {};
+      try {
+        pass4 = safeParseJSON<any>(pass4Raw, "Preaching Mind Engine");
+      } catch (error) {
+        console.error("Pass 4 (Mind Engine) parse failed — continuing without", getErrorMessage(error));
+      }
+      try {
+        pass5 = safeParseJSON<any>(pass5Raw, "Cadence Engine");
+      } catch (error) {
+        console.error("Pass 5 (Cadence Engine) parse failed — continuing without", getErrorMessage(error));
+      }
 
       // Compute confidence using ALL categories including mind engine
       const categoryResults = {
@@ -641,16 +785,21 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
 
       console.log(`Analysis complete. Stage: ${stage}, Score: ${score}`);
 
-      return new Response(JSON.stringify({
+      return respond(true, {
         ...profileData,
         analysis_log: existing ? [...(existing.analysis_log || []), logEntry] : [logEntry],
-      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      });
 
     // ═══════════════════════════════════════════
     // ACTION: PREVIEW — Delegates to generate-sermon multi-pass pipeline
     // ═══════════════════════════════════════════
     } else if (action === "preview") {
-      if (!topic) throw new Error("Topic is required for preview");
+      if (!topic) {
+        return respond(false, {
+          error: "Topic is required for preview",
+          diagnostics: { action: "preview", stage: "validate" },
+        });
+      }
       const mode = previewMode || "opening";
       console.log(`Preview requested (${mode}) — delegating to generate-sermon pipeline...`);
 
@@ -667,13 +816,20 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
 
       if (!previewResp.ok) {
         const errData = await previewResp.json().catch(() => ({ error: "Preview generation failed" }));
-        return new Response(JSON.stringify(errData), {
-          status: previewResp.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        return respond(false, {
+          error: errData.error || "Preview generation failed",
+          diagnostics: { action: "preview", stage: "delegate", upstream_status: previewResp.status },
         });
       }
 
       const previewData = await previewResp.json();
-      return new Response(JSON.stringify(previewData), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (previewData?.ok === false) {
+        return respond(false, {
+          error: previewData.error || "Preview generation failed",
+          diagnostics: { action: "preview", ...(previewData.diagnostics || {}) },
+        });
+      }
+      return respond(true, previewData);
 
     // ═══════════════════════════════════════════
     // ACTION: GET_PROFILE
@@ -681,23 +837,21 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
     } else if (action === "get_profile") {
       const { data: storedProfile } = await supabase.from("voice_profiles").select("*").maybeSingle();
       if (!storedProfile) {
-        return new Response(JSON.stringify({ exists: false }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return respond(true, { exists: false });
       }
-      return new Response(JSON.stringify({ exists: true, ...storedProfile }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return respond(true, { exists: true, ...storedProfile });
     }
 
-    return new Response(JSON.stringify({ error: "Invalid action" }), {
-      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return respond(false, {
+      error: "Invalid action",
+      diagnostics: { action, stage: "route" },
     });
 
   } catch (e) {
     console.error("Error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return respond(false, {
+      error: getErrorMessage(e),
+      diagnostics: { stage: "analyze_voice_handler" },
     });
   }
 });
