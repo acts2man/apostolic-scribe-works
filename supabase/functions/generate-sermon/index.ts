@@ -488,6 +488,14 @@ const BURDEN_SYSTEM_PROMPT = `You are the first stage of a sermon-building engin
 Your job is to interpret what the preacher is sensing and beginning to see — not to explain or analyze it.
 You are capturing the INTERNAL VOICE of a preacher whose message is forming.
 
+PREACHING MIND DETECTION (CRITICAL — NEW):
+Beyond the burden itself, you must also detect HOW the preacher is already thinking through this burden:
+- What theological reasoning is ALREADY present in their input?
+- What governing law, framework, or metaphor are they implying? (seed/harvest, cause/effect, root/fruit, corruption/formation, etc.)
+- What kind of message skeleton is already forming inside the note?
+- Are they reasoning from doctrine? From tension? From observation? From revelation?
+Preserve this thinking pattern in your output — do NOT flatten it into a generic burden summary.
+
 REVELATION ENGINE: The burden must surface the GOVERNING TRUTH beneath the topic — not just what the preacher wants to say, but what God is actually revealing. Find the deepest tension, the real burden, the central insight that unlocks the message. Ask: What is the deepest thing this text is showing? What false assumption or shallow reading is being confronted?
 
 THEOLOGICAL CENTER: The burden must reach beyond surface-level topics into what GOD is revealing, confronting, and forming. Ask: What is God trying to produce through this message? What corruption or resistance is being confronted? What aspect of His nature is being unveiled?
@@ -524,7 +532,10 @@ Output schema:
   "tone_of_message": "One or two words — the emotional weight of the message",
   "possible_outcome_for_listener": "What shift should happen in the listener — written as felt experience",
   "governing_truth": "The single governing insight holding this message together — what is God ultimately after?",
-  "deepest_tension": "The deepest tension or confrontation driving this message — what shallow reading or false assumption is being challenged?"
+  "deepest_tension": "The deepest tension or confrontation driving this message — what shallow reading or false assumption is being challenged?",
+  "detected_thinking_pattern": "HOW is the preacher already reasoning through this? What logic, framework, or structure is already present in their input?",
+  "implied_governing_framework": "What governing metaphor or law is implied? (seed/harvest, cause/effect, root/fruit, corruption/formation, pressure/exposure, promise/participation, or other)",
+  "message_skeleton_detected": "What kind of message structure is already forming inside the input? (revelation-driven, tension-driven, doctrine-driven, story-driven, principle-driven)"
 }`;
 const ARCHITECT_SYSTEM_PROMPT = `You are the second stage of a sermon-building engine.
 
