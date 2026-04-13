@@ -10,35 +10,53 @@ Store trusted gold-standard examples the system references during doctrinal revi
 ## Benchmark Categories
 - `verse_insight` — correct interpretation of a verse/passage
 - `doctrinal_explanation` — doctrinal concept explained correctly
-- `sermon_opening` — gold-standard sermon opening pattern
+- `opening` — gold-standard or anti-pattern sermon opening
 - `burden_interpretation` — how a burden/theme should be understood
 - `message_skeleton` — structural pattern for a message
 - `study_output` — what a study result should look like
-- `correct_example` — "this is correct" reference
-- `incorrect_example` — "this is incorrect / rejected" reference
+- `correction_pair` — wrong vs corrected example with explanation
 
-## Initial Benchmark Set (7 entries)
-1. **John 1:1** — Logos as God's self-expression (correct + incorrect example)
-2. **John 1:14** — God manifest in flesh
-3. **John 3:5-8** — Born of water and Spirit
-4. **2 Peter 1:1-10** — Partakers of divine nature / formation
-5. **John 15** — Abiding is not optional (burden interpretation)
-6. **James 1** — Temptation as bait and hook (burden interpretation)
-7. **Job 1** — The divine boast (burden interpretation)
+## Populated Benchmark Sets (22+ entries)
+### Priority 1 (Populated)
+- **John 1:1** — Logos as God's self-expression (verse_insight + correction_pair)
+- **John 3:5-8** — Born of water and Spirit
+- **2 Peter 1:1-10** — Divine nature / formation architecture
+- **John 15** — Abiding burden interpretation
+- **James 1** — Temptation bait/hook mechanism
+- **Job 1** — Divine boast
+
+### Priority 2 (Populated)
+- **John 1:14** — Word became flesh
+- **Colossians 2:9** — Fullness of Godhead bodily
+- **Isaiah 9:6** — Child IS the Mighty God
+- **John 14:7-11** — Seen Me = seen the Father
+- **1 Timothy 3:16** — God manifest in flesh
+- **Acts 2:1-4** — Holy Ghost poured out
+- **Matthew 28:19** — Name (singular)
+- **Deuteronomy 6:4** — Shema / God is ONE
+
+### Opening Benchmarks (4 entries)
+- Correct context-first, correct revelation-first
+- Wrong generic opening, wrong retelling opening
+
+### Correction Pairs (5 entries)
+- Too generic / flattened burden
+- Trinitarian language drift
+- Polished instead of revelatory
+- Missed governing law
+- Wrong opening posture
+
+### Study Output Benchmarks (3 entries)
+- John 1:1 smart insight
+- Colossians 2:9 doctrinal assistant
+- Acts 2:38 topical chain (new birth pattern)
 
 ## Storage
-- Table: `benchmark_library` (already exists)
+- Table: `benchmark_library` with columns: sensitivity_level, source_type, applies_to_engines
 - System benchmarks: `is_system = true`, `user_id = null`
-- User benchmarks: `is_system = false`, `user_id = auth.uid()`
+- Intelligent loading: matches by scripture_refs overlap, sensitivity level, and correction pairs
 
-## Integration Points
-- **generate-sermon** — Service 12, loaded in `loadProfileData`, injected via `buildBenchmarkBlock`
-- **study-engine** — Loaded before tab generation, injected via `buildStudyBenchmarkBlock`
-- **victory-assist** — Available through doctrinal filter alignment
-- **context-interpreter** — Available through doctrinal filter alignment
-
-## Rules
-- Benchmarks INFLUENCE generation — they are quality/doctrinal reference, not copy sources
-- System benchmarks are visible to all users (RLS: `is_system = true`)
-- Matching is by scripture reference overlap and keyword relevance
-- Top 3 most relevant benchmarks are injected into prompts
+## Integration
+- Orchestrator `loadRelevantBenchmarks()` — matches by scripture refs, sensitivity, correction pairs
+- `buildBenchmarkBlock()` — formats benchmarks into prompt-injectable text
+- Injected into sermon, study, smart insight, and refinement flows via `_orchestrator_payload.benchmarkBlock`
