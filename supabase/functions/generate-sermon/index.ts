@@ -87,17 +87,19 @@ function safeParseJSON<T>(text: string, label: string): T {
   }
 }
 
-async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2): Promise<string> {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2, maxTokens?: number): Promise<string> {
   let lastErr: Error | null = null;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 120_000);
+      const tid = setTimeout(() => ctrl.abort(), 180_000);
       try {
+        const payload: any = { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+        if (maxTokens) payload.max_tokens = maxTokens;
         const r = await fetch(LOVABLE_AI_URL, {
           method: "POST",
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+          body: JSON.stringify(payload),
           signal: ctrl.signal,
         });
         if (!r.ok) {
@@ -107,8 +109,13 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
           throw new Error(`AI returned ${r.status}: ${t.slice(0, 200)}`);
         }
         const j = await r.json();
+        const finishReason = j.choices?.[0]?.finish_reason;
         let text = (j.choices?.[0]?.message?.content || "").trim();
         if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+        if (finishReason === "length") {
+          console.warn(`[callAI] Response truncated (finish_reason=length) for model ${model}. Attempting JSON repair.`);
+          text = repairTruncatedJSON(text);
+        }
         return text;
       } finally { clearTimeout(tid); }
     } catch (e: any) {
