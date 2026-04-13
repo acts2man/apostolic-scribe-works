@@ -206,6 +206,24 @@ interface ScriptureContextOutput {
 interface RevelationEngineInput {
   burden: MeaningExtractorOutput;
   scriptureContext: ScriptureContextOutput | null;
+  topic: string;
+  scripture: string;
+  apiKey: string;
+}
+
+interface PassageRevelationOutput {
+  governing_truth: string;
+  deepest_tension: string;
+  what_god_is_revealing: string;
+  what_this_produces: string;
+  what_shallow_readings_miss: string;
+  broader_scriptural_witness: string;
+}
+
+interface SectionRevelationInput {
+  passageRevelation: PassageRevelationOutput;
+  burden: MeaningExtractorOutput;
+  scriptureContext: ScriptureContextOutput | null;
   architecture: MessageArchitectureOutput;
   topic: string;
   scripture: string;
@@ -213,6 +231,7 @@ interface RevelationEngineInput {
 }
 
 interface RevelationEngineOutput {
+  passage_revelation: PassageRevelationOutput;
   section_revelations: SectionRevelation[];
 }
 
@@ -958,22 +977,129 @@ Return ONLY valid JSON.`;
 }
 
 // ═══════════════════════════════════════════════════════════
-// SERVICE 5: REVELATION ENGINE
+// SERVICE 5: REVELATION ENGINE — PASSAGE-LEVEL
+// PURPOSE: Move beyond explanation to identify the deepest
+// revealed center of a passage or burden.
+// CORE QUESTIONS (silently asked):
+//   1. What is the governing truth here?
+//   2. What is the deepest tension?
+//   3. What is God revealing about Himself?
+//   4. What is being confronted?
+//   5. What is being formed?
+//   6. What shallow reading would miss the real center?
+//   7. What larger scriptural witness confirms this?
+// RULES: Stay text-rooted. No fabricated depth. No abstract mysticism.
 // ═══════════════════════════════════════════════════════════
 
-async function revelationEngine(input: RevelationEngineInput): Promise<RevelationEngineOutput> {
-  const { burden, scriptureContext, architecture, topic, scripture, apiKey } = input;
+async function passageRevelationEngine(input: RevelationEngineInput): Promise<PassageRevelationOutput> {
+  const { burden, scriptureContext, topic, scripture, apiKey } = input;
 
-  const system = `You are SERVICE 5 — the Revelation Engine (section-level).
+  const system = `You are SERVICE 5 — the Revelation Engine of Kingdom OS.
 
-Your job is to produce the key revelations for each sermon movement AND the organic transitions between them.
+PURPOSE: Move beyond explanation and surface interpretation to identify the DEEPEST REVEALED CENTER of a passage, burden, or study result.
+
+Before producing output, silently walk through this reasoning order:
+1. What does the text say?
+2. What does it mean in context?
+3. What is the GOVERNING TRUTH — the single deepest insight holding everything together?
+4. What is the DEEPEST TENSION — what false assumption, shallow reading, or resistance is being confronted?
+5. What is God revealing about HIMSELF — not just about doctrine, but about His nature, character, and purpose?
+6. What is this text or burden trying to PRODUCE in the believer — what formation, what transformation?
+7. What would a SHALLOW READING miss — what is the real center that surface-level study never reaches?
+8. What BROADER SCRIPTURAL WITNESS confirms this — what other passages corroborate and deepen this revelation?
+
+REVELATION PATTERNS TO DETECT:
+- Seed → Fruit → Reproduction
+- Promise → Participation
+- Corruption → Formation
+- Faith → Structure → Stability
+- Pressure → Exposure → Transformation
+- Command → Nature
+- Knowledge → Trust → Participation
+- Hidden → Manifested
+- Root → Fruit
+
+RULES:
+- Do NOT fabricate depth. If the text is simple, say so honestly.
+- Do NOT become abstract or mystical. Stay TEXT-ROOTED and scripturally coherent.
+- Do NOT repeat the context engine's work. BUILD ON IT.
+- This engine must identify the CENTER before any drafting begins.
+
+Return ONLY valid JSON:
+{
+  "governing_truth": "The single governing truth holding this text/burden together — the deepest insight",
+  "deepest_tension": "What false assumption, shallow reading, or resistance is being confronted",
+  "what_god_is_revealing": "What God is revealing about Himself — His nature, character, purpose",
+  "what_this_produces": "What this truth is designed to produce in the believer — the formation target",
+  "what_shallow_readings_miss": "What surface-level reading fails to see — the real center",
+  "broader_scriptural_witness": "Other passages that corroborate and deepen this revelation — not just related, but confirming"
+}`;
+
+  const contextBlock = scriptureContext ? `
+SCRIPTURE CONTEXT (from Service 4):
+- Immediate Context: ${scriptureContext.immediate_context || scriptureContext.passage_context}
+- Chapter Flow: ${scriptureContext.chapter_flow}
+- Book Purpose: ${scriptureContext.book_purpose_relevance || ""}
+- Argument: ${scriptureContext.argument_progression}
+- Contextual Meaning: ${scriptureContext.contextual_meaning_notes || ""}
+- Governing Truth (context-level): ${scriptureContext.governing_truth}
+- God Reveals (context-level): ${scriptureContext.what_god_reveals}
+- Common Misreadings: ${scriptureContext.common_misreadings}
+- Key Terms: ${scriptureContext.key_terms?.map(t => `${t.term}: contextual=[${t.contextual_meaning}]`).join("; ") || "none"}
+- Supporting Scriptures: ${scriptureContext.supporting_scriptures?.map(s => `${s.reference}: ${s.connection}`).join("; ") || "none"}` : "";
+
+  const burdenBlock = burden ? `
+BURDEN (from Service 2):
+- Explicit: ${burden.explicit_burden || burden.burden_statement || ""}
+- Implicit: ${burden.implicit_burden || ""}
+- Governing Concept: ${burden.governing_concept || burden.governing_truth || ""}
+- Main Tension: ${burden.main_tension || burden.deepest_tension || ""}
+- Doctrinal Center: ${burden.doctrinal_center || ""}
+- Formation Goal: ${burden.formation_goal || ""}
+- Thinking Pattern: ${burden.detected_thinking_pattern || "Not detected"}
+- Framework: ${burden.implied_governing_framework || "Not detected"}` : "";
+
+  const user = `Extract the DEEPEST REVELATION from this passage/burden.
+
+Topic: ${topic || "Not specified"}
+Scripture: ${scripture || "Not specified"}
+${burdenBlock}
+${contextBlock}
+
+CRITICAL: Build on the prior analysis. Do NOT repeat it. Go DEEPER — find what explanation alone cannot reach.
+Return ONLY valid JSON.`;
+
+  const raw = await callAI(apiKey, system, user, MODEL_DEEP);
+  const result = safeParseJSON<PassageRevelationOutput>(raw, "Revelation Engine (Passage)");
+  console.log(`[REVELATION ENGINE] Passage-level — governing_truth: ${result.governing_truth?.slice(0, 80)}`);
+  return result;
+}
+
+// ═══════════════════════════════════════════════════════════
+// SERVICE 5B: REVELATION ENGINE — SECTION-LEVEL
+// Maps passage revelation onto each sermon movement.
+// ═══════════════════════════════════════════════════════════
+
+async function sectionRevelationEngine(input: SectionRevelationInput): Promise<SectionRevelation[]> {
+  const { passageRevelation, burden, scriptureContext, architecture, topic, scripture, apiKey } = input;
+
+  const system = `You are SERVICE 5B — the Section-Level Revelation Engine.
+
+You have the PASSAGE-LEVEL REVELATION (the deepest center). Now map it onto each sermon movement.
+
+PASSAGE REVELATION:
+- Governing Truth: ${passageRevelation.governing_truth}
+- Deepest Tension: ${passageRevelation.deepest_tension}
+- God Is Revealing: ${passageRevelation.what_god_is_revealing}
+- This Produces: ${passageRevelation.what_this_produces}
+- Shallow Readings Miss: ${passageRevelation.what_shallow_readings_miss}
+- Broader Witness: ${passageRevelation.broader_scriptural_witness}
 
 Must identify per section:
-- governing truth (the deepest insight)
-- deepest tension (what false assumption is confronted)
-- what God is revealing (about Himself)
-- what this produces (in the believer)
-- what shallow readings miss
+- governing truth (section-specific aspect of the larger truth)
+- tension (what false assumption this section confronts)
+- revelation (what is uncovered)
+- application direction (how truth becomes personal)
 
 TRANSITION RULES:
 Each "transition_to_next" must be a NATURAL BRIDGE.
@@ -986,21 +1112,21 @@ Return only valid JSON:
   ]
 }`;
 
-  const user = `Based on the burden, scripture context, and architecture, produce revelations for each movement.
+  const user = `Map the passage revelation onto these movements:
 
-BURDEN: ${burden.burden_statement}
-GOVERNING TRUTH: ${burden.governing_truth || architecture.governing_truth || "Surface through revelations"}
 THESIS: ${architecture.thesis}
-${scriptureContext ? `SCRIPTURE CONTEXT: ${scriptureContext.passage_context}` : ""}
 MOVEMENTS:
 ${architecture.movements?.map(m => `  ${m.movement_number}. ${m.title} — ${m.purpose}`).join("\n") || "None"}
 
+${scriptureContext ? `SCRIPTURE CONTEXT: ${scriptureContext.passage_context || scriptureContext.immediate_context}` : ""}
 Topic: ${topic || "Not specified"}, Scripture: ${scripture || "Not specified"}
 
 Return ONLY valid JSON.`;
 
   const raw = await callAI(apiKey, system, user, MODEL_FAST);
-  return safeParseJSON<RevelationEngineOutput>(raw, "Revelation Engine");
+  const parsed = safeParseJSON<{ section_revelations: SectionRevelation[] }>(raw, "Revelation Engine (Sections)");
+  console.log(`[REVELATION ENGINE] Section-level — ${parsed.section_revelations?.length || 0} sections`);
+  return parsed.section_revelations || [];
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -1131,10 +1257,24 @@ CLIMAX: ${architecture.climax_point}
 RESPONSE: ${architecture.response_direction}`;
   }
 
+  if (revelations?.passage_revelation) {
+    const pr = revelations.passage_revelation;
+    block += `
+
+═══ SERVICE 5: PASSAGE-LEVEL REVELATION ═══
+GOVERNING TRUTH: ${pr.governing_truth}
+DEEPEST TENSION: ${pr.deepest_tension}
+WHAT GOD IS REVEALING: ${pr.what_god_is_revealing}
+WHAT THIS PRODUCES: ${pr.what_this_produces}
+WHAT SHALLOW READINGS MISS: ${pr.what_shallow_readings_miss}
+BROADER SCRIPTURAL WITNESS: ${pr.broader_scriptural_witness}
+CRITICAL: This is the DEEPEST CENTER. All drafting must serve this revelation.`;
+  }
+
   if (revelations?.section_revelations?.length) {
     block += `
 
-═══ SERVICE 5: SECTION REVELATIONS ═══
+═══ SERVICE 5B: SECTION REVELATIONS ═══
 ${revelations.section_revelations.map((r, i) => `SECTION ${i + 1}: ${r.section_title}
   Scripture: ${r.scripture_focus} | Tension: ${r.tension}
   ${r.governing_truth ? `Governing Truth: ${r.governing_truth}` : ""}
@@ -1687,13 +1827,24 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     } catch (e) { console.error("Architecture error:", e); }
   }
 
-  // SERVICE 5: Revelation Engine (needs architecture to know movements)
+  // SERVICE 5: Revelation Engine — TWO PHASES
+  // Phase A: Passage-level revelation (the deepest center)
+  // Phase B: Section-level revelation (mapped onto movements)
   let revelations: RevelationEngineOutput | null = null;
-  if (burden && architecture) {
-    console.log("PHASE 3 — SERVICE 5: Revelation Engine...");
+  if (burden) {
+    console.log("PHASE 3 — SERVICE 5A: Passage-Level Revelation Engine...");
     try {
-      revelations = await revelationEngine({ burden, scriptureContext, architecture, topic, scripture, apiKey });
-      console.log("SERVICE 5 complete —", revelations.section_revelations?.length || 0, "sections");
+      const passageRevelation = await passageRevelationEngine({ burden, scriptureContext, topic, scripture, apiKey });
+      console.log("SERVICE 5A complete — governing_truth:", passageRevelation.governing_truth?.slice(0, 80));
+
+      let sectionRevs: SectionRevelation[] = [];
+      if (architecture) {
+        console.log("PHASE 3 — SERVICE 5B: Section-Level Revelation Engine...");
+        sectionRevs = await sectionRevelationEngine({ passageRevelation, burden, scriptureContext, architecture, topic, scripture, apiKey });
+        console.log("SERVICE 5B complete —", sectionRevs.length, "sections");
+      }
+
+      revelations = { passage_revelation: passageRevelation, section_revelations: sectionRevs };
     } catch (e) { console.error("Revelation engine error:", e); }
   }
 
