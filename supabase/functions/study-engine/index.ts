@@ -66,15 +66,91 @@ function extractJSON(text: string): any {
 }
 
 // ═══════════════════════════════════════════
-// INTERNAL STATE CONTRACTS
+// UNIVERSAL INPUT NORMALIZER — SERVICE 1
+// No downstream engine receives raw text.
+// Only classification, cleanup, and structuring.
 // ═══════════════════════════════════════════
 
+const SCRIPTURE_REF_PATTERN = /(?:Genesis|Gen|Exodus|Exod|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|1\s*Sam|2\s*Samuel|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|1\s*Chr|2\s*Chronicles|2\s*Chr|Ezra|Nehemiah|Neh|Esther|Esth|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Isa(?:iah)?|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mark|Luke|John|Acts|Romans|Rom|1\s*Corinthians|1\s*Cor|2\s*Corinthians|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|1\s*Thess|2\s*Thessalonians|2\s*Thess|1\s*Timothy|1\s*Tim|2\s*Timothy|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|1\s*Pet|2\s*Peter|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+(?::\d+(?:\s*-\s*\d+)?)?/gi;
+
+function cleanTranscript(text: string): string {
+  if (!text) return "";
+  let cleaned = text
+    .replace(/\b(um+|uh+|ah+|er+|like,?\s+|you know,?\s+|I mean,?\s+|basically,?\s+|actually,?\s+|so,?\s+|well,?\s+|right,?\s+|okay,?\s+)\b/gi, " ")
+    .replace(/\b(\w+)\s+\1\b/gi, "$1")
+    .replace(/\b((\w+\s+){1,3})\1+/gi, "$1")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.])/g, "$1")
+    .trim();
+  if (cleaned.length > 0) cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+  return cleaned;
+}
+
+type NormalizedInputType = "topic" | "scripture" | "burden" | "notes" | "voice_transcript" | "previous_message" | "study_output" | "victory_entry" | "refinement_request" | "verse" | "passage" | "word" | "question" | "auto";
+type UserGoal = "sermon" | "outline" | "study" | "insight" | "victory_guidance" | "rewrite" | "refine" | "unknown";
+
 interface NormalizedStudyInput {
+  input_type: NormalizedInputType;
   raw_text: string;
+  cleaned_text: string;
   scripture_refs: string[];
+  user_goal: UserGoal;
   study_mode: string;
   output_style: string;
-  input_type: "verse" | "passage" | "topic" | "word" | "question";
+  source_context: { topic: string; scripture: string; audience: string; context: string };
+  metadata: Record<string, any>;
+}
+
+function normalizeStudyInput(body: any): NormalizedStudyInput {
+  const raw = body.input || body.voiceTranscript || body.query || "";
+
+  // Clean voice transcripts
+  const isVoice = !!body.voiceTranscript;
+  const cleanedText = isVoice ? cleanTranscript(raw) : raw.replace(/\s{2,}/g, " ").trim();
+
+  // Extract scripture refs
+  const refs: string[] = [];
+  const found = raw.match(SCRIPTURE_REF_PATTERN);
+  if (found) refs.push(...found.map((r: string) => r.trim()));
+
+  // Detect input type based on study mode + content
+  let inputType: NormalizedInputType = "topic";
+  if (isVoice) inputType = "voice_transcript";
+  else if (refs.length > 0 && body.studyMode === "verse") inputType = "verse";
+  else if (refs.length > 0 && ["passage", "context", "chain"].includes(body.studyMode)) inputType = "passage";
+  else if (body.studyMode === "word") inputType = "word";
+  else if (body.studyMode === "theme" || body.studyMode === "character") inputType = "topic";
+
+  // Detect goal
+  const action = (body.action || "").toLowerCase();
+  let userGoal: UserGoal = "study";
+  if (action === "deepen" || action === "question") userGoal = "insight";
+
+  console.log(`[INPUT NORMALIZER] type=${inputType}, goal=${userGoal}, mode=${body.studyMode}, refs=${[...new Set(refs)].length}, raw_len=${raw.length}`);
+
+  return {
+    input_type: inputType,
+    raw_text: raw,
+    cleaned_text: cleanedText,
+    scripture_refs: [...new Set(refs)],
+    user_goal: userGoal,
+    study_mode: body.studyMode || "verse",
+    output_style: body.outputStyle || "simple",
+    source_context: {
+      topic: body.topic || "",
+      scripture: body.scripture || "",
+      audience: "",
+      context: body.context || "",
+    },
+    metadata: {
+      sectionTitle: body.sectionTitle,
+      sectionContent: body.sectionContent,
+      question: body.question,
+      verseRef: body.verseRef,
+      verseText: body.verseText,
+      word: body.word,
+    },
+  };
 }
 
 interface ContextAnalysis {
@@ -106,135 +182,6 @@ interface RevelationResult {
   what_this_produces: string;
   what_shallow_readings_miss: string;
   formation_purpose: string;
-}
-
-// ═══════════════════════════════════════════
-// DOCTRINAL CONSISTENCY ENGINE
-// ═══════════════════════════════════════════
-
-const DOCTRINAL_ENGINE = `
-═══ DOCTRINAL CONSISTENCY ENGINE ═══
-
-DOCTRINAL FOUNDATION: Apostolic/Oneness Pentecostal — One God (Deut 6:4), Jesus as full manifestation of God (Col 2:9), salvation through Acts 2:38, holiness lifestyle.
-
-THEOLOGICAL INTERPRETIVE CENTER:
-- GOD IS ONE (Deut 6:4, Isa 44:6, Isa 45:5). Interpret from God's ONENESS.
-- THE WORD (LOGOS) is God's self-expression toward creation — not a second divine person.
-- JESUS CHRIST is the FULL REVELATION AND MANIFESTATION of God (Col 2:9, 1 Tim 3:16, John 14:9).
-- LET THE TEXT SPEAK BEFORE THEOLOGY IS IMPOSED.
-- SCRIPTURE INTERPRETS SCRIPTURE.
-
-PROHIBITED: "distinct persons", "co-equal persons", "co-eternal persons", "second person of the Trinity", "alongside God as a distinct person", "eternal self-expression", "the eternal Logos" (as second category), any Trinitarian person-distinction language.
-
-INSTEAD USE: God's self-expression, self-revelation, manifestation, fullness, divine nature revealed, God revealed in flesh.
-
-HIDDEN REASONING PRIORITY:
-1. What is this text revealing about God?
-2. What is it revealing about man in relation to God?
-3. What corruption or resistance is being exposed?
-4. What divine provision or revelation is being offered?
-5. What transformation is meant to result?
-
-REVELATORY PRINCIPLES:
-1. Scripture is ultimately about God.
-2. Formation is a major interpretive category.
-3. Seed/fruit: harvest = reproduction of God's character.
-4. Keep centered on Jesus Christ.
-5. Revelatory, not merely academic.
-
-TONE: Deep, scriptural, spiritually weighty, clear, revelatory. NOT dry, academic, or denominationally combative.
-`;
-
-// ═══════════════════════════════════════════
-// HIGH-SENSITIVITY VERSE MODE
-// ═══════════════════════════════════════════
-
-const HIGH_SENSITIVITY_VERSES: Record<string, string[]> = {
-  christology: [
-    "john 1:1", "john 1:14", "john 1:18", "john 10:30", "john 14:7", "john 14:8", "john 14:9", "john 14:10", "john 14:11",
-    "isaiah 9:6", "isaiah 44:6", "isaiah 45:5",
-    "colossians 1:15", "colossians 1:16", "colossians 1:17", "colossians 1:18", "colossians 1:19",
-    "colossians 2:9", "1 timothy 3:16", "hebrews 1:1", "hebrews 1:2", "hebrews 1:3",
-    "philippians 2:5", "philippians 2:6", "philippians 2:7", "philippians 2:8", "philippians 2:9", "philippians 2:10", "philippians 2:11",
-    "revelation 1:8", "revelation 1:17", "revelation 1:18", "john 8:58", "john 10:33", "john 20:28",
-  ],
-  new_birth: [
-    "john 3:3", "john 3:4", "john 3:5", "john 3:6", "john 3:7", "john 3:8",
-    "acts 2:1", "acts 2:2", "acts 2:3", "acts 2:4", "acts 2:38", "acts 2:39",
-    "acts 8:12", "acts 8:14", "acts 8:15", "acts 8:16", "acts 8:17",
-    "acts 10:44", "acts 10:45", "acts 10:46", "acts 10:47", "acts 10:48",
-    "acts 19:1", "acts 19:2", "acts 19:3", "acts 19:4", "acts 19:5", "acts 19:6",
-    "mark 16:17", "mark 16:18", "romans 6:3", "romans 6:4", "titus 3:5",
-  ],
-  oneness: [
-    "deuteronomy 6:4", "zechariah 14:9", "matthew 28:19", "acts 4:12",
-    "colossians 3:17", "ephesians 4:4", "ephesians 4:5", "ephesians 4:6",
-    "1 corinthians 8:6", "james 2:19",
-  ],
-  formation: [
-    "2 peter 1:1", "2 peter 1:2", "2 peter 1:3", "2 peter 1:4", "2 peter 1:5", "2 peter 1:6", "2 peter 1:7", "2 peter 1:8", "2 peter 1:9", "2 peter 1:10",
-    "galatians 5:22", "galatians 5:23", "romans 8:28", "romans 8:29", "romans 8:30",
-    "hebrews 12:1", "hebrews 12:2", "galatians 4:19", "colossians 1:27",
-  ],
-};
-
-function detectHighSensitivity(input: string): { isSensitive: boolean; category: string | null } {
-  if (!input) return { isSensitive: false, category: null };
-  const normalized = input.toLowerCase().replace(/\s+/g, " ").trim();
-  for (const [category, verses] of Object.entries(HIGH_SENSITIVITY_VERSES)) {
-    for (const v of verses) {
-      if (normalized.includes(v)) return { isSensitive: true, category };
-    }
-  }
-  return { isSensitive: false, category: null };
-}
-
-const HIGH_SENSITIVITY_PROMPT = `
-═══ HIGH-SENSITIVITY VERSE MODE — ACTIVE ═══
-MANDATORY REASONING ORDER:
-1. What does the TEXT ACTUALLY SAY?
-2. What does the IMMEDIATE CONTEXT require?
-3. What do the key words mean LEXICALLY?
-4. Which meaning is PRIMARY IN THIS CONTEXT?
-5. What ASSUMPTIONS MUST BE REJECTED?
-6. What DOCTRINAL IMPLICATIONS emerge from the text itself?
-7. What BROADER SCRIPTURAL WITNESS confirms this reading?
-8. What is the REVELATORY CENTER?
-
-STRICTER STANDARDS:
-- Do NOT default to inherited commentary phrasing
-- Do NOT flatten doctrinally weighted verses into generic devotional language
-- Do NOT import person-distinction or philosophical eternality assumptions
-- SEPARATE lexical meaning from theological conclusion
-- Apply the Doctrinal Integrity Filter at MAXIMUM sensitivity
-═══════════════════════════════════════════
-`;
-
-// ═══════════════════════════════════════════
-// STEP 1: INPUT / PASSAGE NORMALIZATION
-// ═══════════════════════════════════════════
-
-function normalizeStudyInput(body: any): NormalizedStudyInput {
-  const raw = body.input || "";
-  const refs: string[] = [];
-  const refPattern = /(?:Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|1\s*Samuel|2\s*Samuel|1\s*Kings|2\s*Kings|1\s*Chronicles|2\s*Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Song\s*of\s*Solomon|Isaiah|Jeremiah|Lamentations|Ezekiel|Daniel|Hosea|Joel|Amos|Obadiah|Jonah|Micah|Nahum|Habakkuk|Zephaniah|Haggai|Zechariah|Malachi|Matthew|Mark|Luke|John|Acts|Romans|1\s*Corinthians|2\s*Corinthians|Galatians|Ephesians|Philippians|Colossians|1\s*Thessalonians|2\s*Thessalonians|1\s*Timothy|2\s*Timothy|Titus|Philemon|Hebrews|James|1\s*Peter|2\s*Peter|1\s*John|2\s*John|3\s*John|Jude|Revelation)\s+\d+(?::\d+(?:-\d+)?)?/gi;
-  const found = raw.match(refPattern);
-  if (found) refs.push(...found);
-
-  // Detect input type
-  let inputType: NormalizedStudyInput["input_type"] = "topic";
-  if (refs.length > 0 && body.studyMode === "verse") inputType = "verse";
-  else if (refs.length > 0 && ["passage", "context", "chain"].includes(body.studyMode)) inputType = "passage";
-  else if (body.studyMode === "word") inputType = "word";
-  else if (body.studyMode === "theme" || body.studyMode === "character") inputType = "topic";
-
-  return {
-    raw_text: raw,
-    scripture_refs: [...new Set(refs)],
-    study_mode: body.studyMode || "verse",
-    output_style: body.outputStyle || "simple",
-    input_type: inputType,
-  };
 }
 
 // ═══════════════════════════════════════════
