@@ -1,0 +1,1 @@
+ALTER TABLE public.voice_profiles ADD COLUMN IF NOT EXISTS preaching_mind jsonb NOT NULL DEFAULT '{}'::jsonb;

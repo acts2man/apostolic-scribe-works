@@ -986,6 +986,7 @@ export type Database = {
           id: string
           overall_confidence: number
           phrasebook: Json
+          preaching_mind: Json
           structural_profile: Json
           theme_map: Json
           tone_profile: Json
@@ -1010,6 +1011,7 @@ export type Database = {
           id?: string
           overall_confidence?: number
           phrasebook?: Json
+          preaching_mind?: Json
           structural_profile?: Json
           theme_map?: Json
           tone_profile?: Json
@@ -1034,6 +1036,7 @@ export type Database = {
           id?: string
           overall_confidence?: number
           phrasebook?: Json
+          preaching_mind?: Json
           structural_profile?: Json
           theme_map?: Json
           tone_profile?: Json
