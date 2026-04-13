@@ -1902,10 +1902,10 @@ serve(async (req) => {
     payload.canonical_input = canonical;
     payload.engines_executed.push("input_normalizer");
 
-    // ─── Load Context ───
+    // ─── Load Context (including live session) ───
     let supabase: any = null;
     const inputSensitivity = detectHighSensitivity(canonical.raw_text);
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "" };
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -1913,7 +1913,14 @@ serve(async (req) => {
       });
       context = await loadContext(supabase, flow, canonical.scripture_refs, inputSensitivity.isSensitive);
       payload.engines_executed.push("context_loader");
-      payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, voice: ${context.voiceProfile ? "yes" : "no"}, adaptive: ${context.adaptiveProfile ? "yes (v" + context.adaptiveProfile.profile_version + ")" : "no"}`);
+      payload.debug_log.push(`Context loaded — corrections: ${context.corrections.length}, benchmarks: ${context.benchmarks.length}, voice: ${context.voiceProfile ? "yes" : "no"}, adaptive: ${context.adaptiveProfile ? "yes (v" + context.adaptiveProfile.profile_version + ")" : "no"}, session: ${context.liveSession ? "active (turn " + context.liveSession.turn_count + ")" : "new"}`);
+
+      // ─── Live Session Awareness: attach to payload ───
+      if (context.liveSession) {
+        payload.live_session_state = context.liveSession;
+        payload.session_correction_priority = context.liveSession.correction_history || [];
+        payload.engines_executed.push("session_awareness");
+      }
     }
 
     // ─── Execute Flow ───
@@ -1942,14 +1949,25 @@ serve(async (req) => {
         throw new Error(`Unknown orchestration flow: ${flow}`);
     }
 
+    // ─── Session Drift Detection (after engines ran) ───
+    const driftFlags = detectSessionDrift(payload);
+    if (driftFlags.length) {
+      payload.session_drift_flags = driftFlags;
+      payload.debug_log.push(`⚠️ SESSION DRIFT DETECTED: ${driftFlags.join("; ")}`);
+      console.log(`[ORCHESTRATOR] Drift flags: ${driftFlags.join("; ")}`);
+    }
+
+    // ─── Update Live Session (non-blocking) ───
+    updateSessionAfterGeneration(supabase, payload, body).catch(e => console.error("[SESSION] Background update error:", e));
+
     // ─── Finalize Payload ───
     payload.completed_at = Date.now();
     const totalTime = payload.completed_at - payload.started_at;
     payload.debug_log.push(`=== ORCHESTRATION COMPLETE === Total: ${totalTime}ms, Engines: ${payload.engines_executed.length}, Errors: ${payload.errors.length}, Recursions: ${payload.recursion_count}`);
 
-    console.log(`[ORCHESTRATOR] Complete — flow: ${flow}, time: ${totalTime}ms, engines: ${payload.engines_executed.join(",")}, recursions: ${payload.recursion_count}`);
+    console.log(`[ORCHESTRATOR] Complete — flow: ${flow}, time: ${totalTime}ms, engines: ${payload.engines_executed.join(",")}, recursions: ${payload.recursion_count}, session_turn: ${context.liveSession?.turn_count || 0}`);
 
-    // Return result with pipeline metadata (including recursion)
+    // Return result with pipeline metadata
     const response = {
       ...result,
       _pipeline: {
@@ -1968,6 +1986,11 @@ serve(async (req) => {
         stress_test_results: payload.stress_test_results,
         rerun_flags: payload.rerun_flags,
         blocked_output_reasons: payload.blocked_output_reasons,
+        // Session awareness metadata
+        session_active: !!context.liveSession,
+        session_turn: context.liveSession?.turn_count || 0,
+        session_drift_flags: payload.session_drift_flags,
+        session_burden: context.liveSession?.active_burden || null,
       },
     };
 
