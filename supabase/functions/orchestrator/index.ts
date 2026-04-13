@@ -205,6 +205,7 @@ function createPayload(flow: OrchestratorFlow): EnginePayload {
     doctrinal_review: null,
     voice_realization: null,
     output_evaluation: null,
+    governance: null,
     engines_executed: [],
     engines_skipped: [],
     errors: [],
