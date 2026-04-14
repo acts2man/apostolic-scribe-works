@@ -1673,7 +1673,7 @@ async function runStressTests(
     return [];
   }
 
-  const system = `You are the Stress Test Layer for Kingdom OS. Run 4 targeted quality tests on this output simultaneously.
+  const system = `You are the Stress Test Layer for Kingdom OS. Run 5 targeted quality tests on this output simultaneously.
 
 PIPELINE CONTEXT:
 - Flow: ${payload.flow}
@@ -1682,7 +1682,7 @@ PIPELINE CONTEXT:
 - High-sensitivity: ${payload.doctrinal_review?.high_sensitivity_triggered || false}
 - Recursion cycle: ${payload.recursion_count}
 
-Run these 4 tests:
+Run these 5 tests:
 
 TEST 1 — STRUCTURAL STRESS TEST:
 - Does the opening match the burden?
@@ -1712,13 +1712,23 @@ TEST 4 — THINKING-PATTERN STRESS TEST:
 - Is the user's true entry pattern used?
 - Was the concept deepened long enough?
 
+TEST 5 — VOICE LOCK STRESS TEST:
+- Is there a governing LAW or SYSTEM identified in the output?
+- Is the language diagnostic ("this is what's happening") or devotional ("reflect on")?
+- Does the output dwell inside concepts (5+ sentences per core idea) or hop quickly?
+- Are there rhythm breaks, impact sentences, and varied sentence length?
+- Is there pressure progression (establish → expose → tighten → confront → press)?
+- Could this come from any generic Christian teaching source?
+- Does it use law→result logic or "how to" framing?
+
 Return ONLY valid JSON:
 {
   "tests": [
     {"test_type": "structural", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
     {"test_type": "revelation", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
     {"test_type": "doctrinal", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
-    {"test_type": "thinking_pattern", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"}
+    {"test_type": "thinking_pattern", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
+    {"test_type": "voice_lock", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"}
   ]
 }`;
 
