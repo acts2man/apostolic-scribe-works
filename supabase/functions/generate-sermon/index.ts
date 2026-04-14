@@ -2447,7 +2447,7 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 // No voice before doctrine. No fallback to old analyzer logic.
 // ═══════════════════════════════════════════════════════════
 
-async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null; enginePayload: EnginePayloadState }> {
+async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now(), orchestratorPayload?: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null; enginePayload: EnginePayloadState }> {
   const { topic, scripture, prompt } = normalized;
   const elapsed = () => Date.now() - startedAt;
 
@@ -2455,16 +2455,34 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   const payload = createEnginePayload();
   payload.canonical_input = normalized;
 
+  // ═══ PART 3 FIX: Extract orchestrator signals if present ═══
+  const orchPayload = orchestratorPayload || {};
+  const orchMeaningExtraction = orchPayload.meaning_extraction || null;
+  const orchSensitivity = orchPayload.sensitivity || null;
+  const orchContrastiveBlock = orchPayload.contrastiveBlock || "";
+  const orchCadenceBlock = orchPayload.cadenceBlock || "";
+  const orchAdaptiveBlock = orchPayload.adaptiveBlock || "";
+  const orchSessionBlock = orchPayload.sessionBlock || "";
+  const orchBenchmarkBlock = orchPayload.benchmarkBlock || "";
+  const orchCorrectionBlock = orchPayload.correctionBlock || "";
+
   // ═══════════════════════════════════════════
   // PHASE 1 — FOUNDATION
   // ═══════════════════════════════════════════
 
-  // SERVICE 2: Meaning Extraction (FIRST — all reasoning flows from burden)
+  // SERVICE 2: Meaning Extraction
+  // PART 3 FIX: Use orchestrator's meaning extraction if available — do NOT re-interpret the burden twice
   console.log("PHASE 1 — SERVICE 2: Meaning Extractor...");
   let burden: MeaningExtractorOutput | null = null;
-  if (topic || scripture || prompt) {
+  if (orchMeaningExtraction) {
+    burden = orchMeaningExtraction as MeaningExtractorOutput;
+    payload.meaning_extraction = burden;
+    console.log("SERVICE 2 — USING ORCHESTRATOR MEANING EXTRACTION (no duplicate):", burden.burden_statement?.slice(0, 80));
+  } else if (topic || scripture || prompt) {
     try {
-      burden = await meaningExtractor({ normalized, apiKey });
+      // Build voice context for early injection (Part 2)
+      const voiceCtx = data.voiceProfile?.preaching_mind ? `Preacher's Thinking Pattern: ${JSON.stringify(data.voiceProfile.preaching_mind).slice(0, 600)}` : undefined;
+      burden = await meaningExtractor({ normalized, apiKey, voiceContext: voiceCtx });
       payload.meaning_extraction = burden;
       console.log("SERVICE 2 complete —", burden.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Meaning extractor error:", e); }
@@ -2485,9 +2503,16 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // PHASE 3 — REASONING LAYER
   // ═══════════════════════════════════════════
 
-  // SERVICE 10: High Sensitivity Detection (early — affects model routing for Service 4)
+  // SERVICE 10: High Sensitivity Detection
+  // PART 3 FIX: Use orchestrator's sensitivity result if available — do NOT re-detect
   console.log("PHASE 3 — SERVICE 10: High Sensitivity check...");
-  const sensitivity = highSensitivityEngine({ text: `${scripture || ""} ${topic || ""}` });
+  let sensitivity: HighSensitivityOutput;
+  if (orchSensitivity && orchSensitivity.high_sensitivity_triggered !== undefined) {
+    sensitivity = { isSensitive: orchSensitivity.high_sensitivity_triggered, category: orchSensitivity.sensitivity_category || null };
+    console.log("SERVICE 10 — USING ORCHESTRATOR SENSITIVITY (no duplicate):", sensitivity.isSensitive, sensitivity.category);
+  } else {
+    sensitivity = highSensitivityEngine({ text: `${scripture || ""} ${topic || ""}` });
+  }
   if (sensitivity.isSensitive) console.log(`SERVICE 10: SENSITIVE — category: ${sensitivity.category}`);
 
   // SERVICE 4: Scripture / Context Engine
