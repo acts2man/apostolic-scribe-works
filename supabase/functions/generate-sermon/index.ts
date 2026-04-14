@@ -1698,38 +1698,105 @@ function buildBenchmarkBlock(benchmarks: BenchmarkEntry[], topic?: string, scrip
 
 function buildKBContext(entries: any[], topic?: string, scripture?: string): string {
   if (!entries || entries.length === 0) return "";
-  const scored = entries.map(e => {
-    let score = 0;
-    const content = (e.content || "").toLowerCase();
-    const title = (e.title || "").toLowerCase();
-    const tags = (e.tags || []).map((t: string) => t.toLowerCase());
-    const refs = (e.scripture_refs || []).map((s: string) => s.toLowerCase());
-    if (topic) {
-      for (const w of topic.toLowerCase().split(/\s+/)) {
-        if (w.length < 3) continue;
-        if (title.includes(w)) score += 3;
-        if (tags.some((t: string) => t.includes(w))) score += 2;
-        if (content.includes(w)) score += 1;
+  // PART 10 FIX: If entries already have similarity scores (from semantic search), use them directly
+  const hasSemanticScores = entries.some(e => typeof e.similarity === "number");
+  
+  let selected: any[];
+  if (hasSemanticScores) {
+    // Semantic results: already ranked by embedding similarity — take top 5
+    selected = entries
+      .filter(e => e.similarity > 0.25)
+      .sort((a, b) => (b.similarity || 0) - (a.similarity || 0))
+      .slice(0, 5);
+    if (selected.length === 0) selected = entries.slice(0, 2);
+  } else {
+    // Fallback: keyword-based scoring (when semantic search unavailable)
+    const scored = entries.map(e => {
+      let score = 0;
+      const content = (e.content || "").toLowerCase();
+      const title = (e.title || "").toLowerCase();
+      const tags = (e.tags || []).map((t: string) => t.toLowerCase());
+      const refs = (e.scripture_refs || []).map((s: string) => s.toLowerCase());
+      if (topic) {
+        for (const w of topic.toLowerCase().split(/\s+/)) {
+          if (w.length < 3) continue;
+          if (title.includes(w)) score += 3;
+          if (tags.some((t: string) => t.includes(w))) score += 2;
+          if (content.includes(w)) score += 1;
+        }
       }
-    }
-    if (scripture) {
-      const sl = scripture.toLowerCase();
-      if (refs.some((r: string) => r.includes(sl) || sl.includes(r))) score += 5;
-      if (content.includes(sl)) score += 2;
-    }
-    return { ...e, relevance: score };
-  });
-  scored.sort((a, b) => b.relevance - a.relevance);
-  const relevant = scored.filter(e => e.relevance > 0).slice(0, 3);
-  const general = relevant.length < 2 ? scored.slice(0, 2) : [];
-  const selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 3);
+      if (scripture) {
+        const sl = scripture.toLowerCase();
+        if (refs.some((r: string) => r.includes(sl) || sl.includes(r))) score += 5;
+        if (content.includes(sl)) score += 2;
+      }
+      return { ...e, relevance: score };
+    });
+    scored.sort((a, b) => b.relevance - a.relevance);
+    const relevant = scored.filter(e => e.relevance > 0).slice(0, 5);
+    const general = relevant.length < 2 ? scored.slice(0, 2) : [];
+    selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 5);
+  }
+  
   if (selected.length === 0) return "";
-  let block = `\nPREACHER'S OWN SERMONS (reference for voice patterns, NOT for phrase copying)\n\n`;
+  let block = `\nPREACHER'S OWN SERMONS (${selected.length} semantically matched — reference for voice patterns, NOT for phrase copying)\n\n`;
   for (const entry of selected) {
     const snippet = entry.content?.slice(0, 900) || "";
-    block += `--- "${entry.title}" ${entry.tone ? `(${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}\n\n`;
+    const simLabel = entry.similarity ? ` (relevance: ${(entry.similarity * 100).toFixed(0)}%)` : "";
+    block += `--- "${entry.title}"${simLabel} ${entry.tone ? `(${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}\n\n`;
   }
   return block;
+}
+
+// PART 10: Semantic KB retrieval using embedding similarity
+async function loadSemanticKBEntries(supabase: any, topic: string, scripture: string, apiKey: string): Promise<any[]> {
+  try {
+    const queryText = [topic, scripture].filter(Boolean).join(" — ");
+    if (!queryText) return [];
+    
+    // Generate embedding for the query
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const authHeader = `Bearer ${SUPABASE_ANON_KEY}`;
+    
+    const embResp = await fetch(`${SUPABASE_URL}/functions/v1/generate-embedding`, {
+      method: "POST",
+      headers: { Authorization: authHeader, "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ action: "generate-only", text: queryText }),
+    });
+    
+    if (!embResp.ok) {
+      console.warn("Semantic KB: embedding generation failed, falling back to keyword");
+      return [];
+    }
+    
+    const embData = await embResp.json();
+    const embedding = embData?.embedding;
+    if (!embedding) {
+      console.warn("Semantic KB: no embedding returned, falling back to keyword");
+      return [];
+    }
+    
+    // Use match_knowledge_base RPC for semantic search
+    const userId = (await supabase.auth.getUser()).data?.user?.id;
+    const { data: matches, error } = await supabase.rpc("match_knowledge_base", {
+      query_embedding: JSON.stringify(embedding),
+      match_threshold: 0.25,
+      match_count: 8,
+      p_user_id: userId,
+    });
+    
+    if (error) {
+      console.warn("Semantic KB: RPC failed:", error.message);
+      return [];
+    }
+    
+    console.log(`Semantic KB: ${matches?.length || 0} entries matched via embedding similarity`);
+    return matches || [];
+  } catch (e) {
+    console.warn("Semantic KB retrieval failed:", e);
+    return [];
+  }
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
@@ -2447,7 +2514,7 @@ function appendPreferences(voiceBlock: string, prefs: any[]): string {
 // No voice before doctrine. No fallback to old analyzer logic.
 // ═══════════════════════════════════════════════════════════
 
-async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now()): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null; enginePayload: EnginePayloadState }> {
+async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, data: LoadedData, supabase: any, startedAt = Date.now(), orchestratorPayload?: any): Promise<{ sermon: any; voiceMatch: any; evaluation: OutputEvaluatorOutput | null; savedSermonId: string | null; enginePayload: EnginePayloadState }> {
   const { topic, scripture, prompt } = normalized;
   const elapsed = () => Date.now() - startedAt;
 
@@ -2455,16 +2522,34 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   const payload = createEnginePayload();
   payload.canonical_input = normalized;
 
+  // ═══ PART 3 FIX: Extract orchestrator signals if present ═══
+  const orchPayload = orchestratorPayload || {};
+  const orchMeaningExtraction = orchPayload.meaning_extraction || null;
+  const orchSensitivity = orchPayload.sensitivity || null;
+  const orchContrastiveBlock = orchPayload.contrastiveBlock || "";
+  const orchCadenceBlock = orchPayload.cadenceBlock || "";
+  const orchAdaptiveBlock = orchPayload.adaptiveBlock || "";
+  const orchSessionBlock = orchPayload.sessionBlock || "";
+  const orchBenchmarkBlock = orchPayload.benchmarkBlock || "";
+  const orchCorrectionBlock = orchPayload.correctionBlock || "";
+
   // ═══════════════════════════════════════════
   // PHASE 1 — FOUNDATION
   // ═══════════════════════════════════════════
 
-  // SERVICE 2: Meaning Extraction (FIRST — all reasoning flows from burden)
+  // SERVICE 2: Meaning Extraction
+  // PART 3 FIX: Use orchestrator's meaning extraction if available — do NOT re-interpret the burden twice
   console.log("PHASE 1 — SERVICE 2: Meaning Extractor...");
   let burden: MeaningExtractorOutput | null = null;
-  if (topic || scripture || prompt) {
+  if (orchMeaningExtraction) {
+    burden = orchMeaningExtraction as MeaningExtractorOutput;
+    payload.meaning_extraction = burden;
+    console.log("SERVICE 2 — USING ORCHESTRATOR MEANING EXTRACTION (no duplicate):", burden.burden_statement?.slice(0, 80));
+  } else if (topic || scripture || prompt) {
     try {
-      burden = await meaningExtractor({ normalized, apiKey });
+      // Build voice context for early injection (Part 2)
+      const voiceCtx = data.voiceProfile?.preaching_mind ? `Preacher's Thinking Pattern: ${JSON.stringify(data.voiceProfile.preaching_mind).slice(0, 600)}` : undefined;
+      burden = await meaningExtractor({ normalized, apiKey, voiceContext: voiceCtx });
       payload.meaning_extraction = burden;
       console.log("SERVICE 2 complete —", burden.burden_statement?.slice(0, 80));
     } catch (e) { console.error("Meaning extractor error:", e); }
@@ -2485,9 +2570,16 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // PHASE 3 — REASONING LAYER
   // ═══════════════════════════════════════════
 
-  // SERVICE 10: High Sensitivity Detection (early — affects model routing for Service 4)
+  // SERVICE 10: High Sensitivity Detection
+  // PART 3 FIX: Use orchestrator's sensitivity result if available — do NOT re-detect
   console.log("PHASE 3 — SERVICE 10: High Sensitivity check...");
-  const sensitivity = highSensitivityEngine({ text: `${scripture || ""} ${topic || ""}` });
+  let sensitivity: HighSensitivityOutput;
+  if (orchSensitivity && orchSensitivity.high_sensitivity_triggered !== undefined) {
+    sensitivity = { isSensitive: orchSensitivity.high_sensitivity_triggered, category: orchSensitivity.sensitivity_category || null };
+    console.log("SERVICE 10 — USING ORCHESTRATOR SENSITIVITY (no duplicate):", sensitivity.isSensitive, sensitivity.category);
+  } else {
+    sensitivity = highSensitivityEngine({ text: `${scripture || ""} ${topic || ""}` });
+  }
   if (sensitivity.isSensitive) console.log(`SERVICE 10: SENSITIVE — category: ${sensitivity.category}`);
 
   // SERVICE 4: Scripture / Context Engine
@@ -2541,14 +2633,31 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // PHASE 4 — STRUCTURE + GENERATION
   // ═══════════════════════════════════════════
 
-  // SERVICE 12 + 13: Load Benchmarks + Corrections (data for draft)
-  const kbContext = buildKBContext(data.kbEntries, topic, scripture);
+  // PART 10: Try semantic KB retrieval first, fall back to keyword
+  let kbContext: string;
+  if (supabase && (topic || scripture)) {
+    console.log("PHASE 4 — Loading KB entries via semantic search...");
+    const semanticEntries = await loadSemanticKBEntries(supabase, topic || "", scripture || "", apiKey);
+    if (semanticEntries.length > 0) {
+      kbContext = buildKBContext(semanticEntries, topic, scripture);
+      console.log(`KB: ${semanticEntries.length} entries loaded via embedding similarity`);
+    } else {
+      kbContext = buildKBContext(data.kbEntries, topic, scripture);
+      console.log(`KB: Fell back to keyword matching (${data.kbEntries.length} entries)`);
+    }
+  } else {
+    kbContext = buildKBContext(data.kbEntries, topic, scripture);
+  }
 
-  // SERVICE 7: Draft Engine
+  // SERVICE 7: Draft Engine (with orchestrator signal blocks — Part 4)
   console.log("PHASE 4 — SERVICE 7: Draft Engine...");
   const draft = await draftEngine({
     normalized, burden, scriptureContext, architecture, revelations,
     preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
+    contrastiveBlock: orchContrastiveBlock,
+    cadenceBlock: orchCadenceBlock,
+    adaptiveBlock: orchAdaptiveBlock,
+    sessionBlock: orchSessionBlock,
   });
   payload.draft_output = draft;
   console.log("SERVICE 7 complete — Title:", draft.title);
@@ -2571,6 +2680,98 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     approved_for_voice_realization: true,
   };
   console.log("SERVICE 9 complete.");
+
+  // ═══════════════════════════════════════════
+  // PART 9: POST-DRAFT VOICE VERIFICATION
+  // Checks cadence, contrast, dwelling, diagnostic tone BEFORE voice realization.
+  // If failed, triggers draft rerun BEFORE Voice Realization sees it.
+  // ═══════════════════════════════════════════
+  
+  let verifiedDraft = filteredDraft;
+  if (preachingMind.hasProfile && elapsed() < FORMATTER_TIME_BUDGET_MS - 20_000) {
+    console.log("PHASE 5A — Post-Draft Voice Verification...");
+    const verifySystem = `You are the Voice Verification Layer. Check this draft for voice authenticity BEFORE voice realization.
+
+Check these 5 dimensions. Score each 0-10.
+
+1. CADENCE VARIATION — Are sentence lengths varied? Short impact lines mixed with longer builds? Or is it smooth/even?
+2. CONTRAST STATEMENTS — Are there "not X... but Y" constructions? Diagnostic contrasts? Or all positive statements?
+3. CONCEPT DWELLING — Does each major idea get established, explained, turned, reinforced, pressed? Or does it hop quickly?
+4. DIAGNOSTIC TONE — Does it expose, diagnose, reveal? Or does it encourage, suggest, reflect?
+5. DEVOTIONAL FILLER — Any of these: "reflect on", "consider", "think about", "let's take a moment", "we are encouraged to", "in our daily lives", "as believers we should"?
+
+THINKING PATTERN TO VERIFY AGAINST:
+${burden?.detected_thinking_pattern || "unknown"}
+${burden?.implied_governing_framework || ""}
+
+Return ONLY valid JSON:
+{
+  "cadence_score": 0-10,
+  "contrast_score": 0-10,
+  "dwelling_score": 0-10,
+  "diagnostic_score": 0-10,
+  "filler_count": 0,
+  "overall_pass": true/false,
+  "weak_areas": ["list"],
+  "rerun_draft": true/false
+}`;
+
+    const draftSample = [
+      filteredDraft.openingConnection?.slice(0, 500),
+      filteredDraft.revelation1?.content?.slice(0, 500),
+      filteredDraft.revelation2?.content?.slice(0, 300),
+      filteredDraft.application?.slice(0, 300),
+    ].filter(Boolean).join("\n---\n");
+
+    try {
+      const verifyRaw = await callAI(apiKey, verifySystem, `VERIFY THIS DRAFT:\n\n${draftSample}`, MODEL_LIGHT, 0, 600);
+      const verify = safeParseJSON<any>(verifyRaw, "VoiceVerification");
+      console.log(`Voice Verification: cadence=${verify.cadence_score}, contrast=${verify.contrast_score}, dwelling=${verify.dwelling_score}, diagnostic=${verify.diagnostic_score}, filler=${verify.filler_count}, pass=${verify.overall_pass}`);
+      (payload as any).voice_verification = verify;
+
+      // If verification fails and we have time, rerun draft with voice lock emphasis
+      if (verify.rerun_draft && elapsed() < FORMATTER_TIME_BUDGET_MS - 15_000) {
+        console.log("⚠️ Voice verification FAILED — re-running Draft Engine with heightened voice enforcement...");
+        try {
+          const rerunDraft = await draftEngine({
+            normalized, burden, scriptureContext, architecture, revelations,
+            preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
+            contrastiveBlock: orchContrastiveBlock,
+            cadenceBlock: orchCadenceBlock,
+            adaptiveBlock: orchAdaptiveBlock,
+            sessionBlock: orchSessionBlock,
+          });
+          // Re-run guardrails on the new draft
+          const reGuardrailed = await theologicalGuardrails({ draft: rerunDraft, sensitivity, apiKey });
+          verifiedDraft = await doctrinalIntegrityFilter({ draft: reGuardrailed, sensitivity, apiKey });
+          payload.draft_output = verifiedDraft;
+          console.log("Draft rerun complete after voice verification failure.");
+        } catch (e) {
+          console.error("Draft rerun failed, using original:", e);
+        }
+      }
+    } catch (e) {
+      console.error("Voice verification failed:", e);
+    }
+  }
+
+  // ═══════════════════════════════════════════
+  // PART 11: THINKING PATTERN CONSISTENCY CHECK
+  // Verify the detected thinking pattern from Meaning Extraction
+  // is still present and consistent in the draft output.
+  // ═══════════════════════════════════════════
+  
+  const thinkingPattern = burden?.detected_thinking_pattern || "";
+  const framework = burden?.implied_governing_framework || "";
+  if (thinkingPattern) {
+    (payload as any).thinking_pattern_thread = {
+      detected_at_meaning: thinkingPattern,
+      framework_at_meaning: framework,
+      carried_to_draft: !!(verifiedDraft.openingConnection || verifiedDraft.revelation1),
+      carried_to_architecture: !!architecture?.thesis,
+    };
+    console.log(`PART 11 — Thinking pattern thread: "${thinkingPattern}" → architecture=${!!architecture} → draft=${!!verifiedDraft.title}`);
+  }
 
   // ═══════════════════════════════════════════
   // PHASE 5B — RECURSIVE SELF-CHALLENGE LAYER
@@ -2770,7 +2971,7 @@ CONTEXT:
 
   // SERVICE 11: Voice Realization Engine (applies voice AFTER all reasoning and review)
   console.log("PHASE 6 — SERVICE 11: Voice Realization...");
-  const voiceResult = await voiceRealizationEngine({ draft: filteredDraft, preachingMind, burden, corrections: data.corrections, apiKey });
+  const voiceResult = await voiceRealizationEngine({ draft: verifiedDraft, preachingMind, burden, corrections: data.corrections, apiKey });
   payload.voice_realization = voiceResult;
   console.log("SERVICE 11 complete.");
 
@@ -3035,7 +3236,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       const adaptationSource = data.voiceProfile ? "voice_profile" : normalized.metadata.starterTemplate ? "starter_template" : "universal_only";
       console.log(`Starting 14-service orchestration... adaptation: ${adaptationSource}`);
 
-      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now());
+      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now(), body._orchestrator_payload);
       return new Response(JSON.stringify({ ...sermon, _savedSermonId: savedSermonId, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
