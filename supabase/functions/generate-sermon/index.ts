@@ -1836,12 +1836,26 @@ LEVEL 5 — ALTAR / RESPONSE: ALTAR CALL
 ═══ SPOKEN DELIVERY FORMAT ═══
 SHORT LINES. One thought per line. Use \\n between thoughts, \\n\\n between groups.
 
+═══ PART 5+7: PRIORITY STACK (voice dominance — reordered) ═══
+PRIORITY 1 — VOICE + COGNITIVE DIRECTIVES (how user thinks and expresses):
+${preachingMind.voiceBlock}
+${orchCadence || ""}
+${orchContrastive || ""}
+${orchAdaptive || ""}
+${orchSession || ""}
+
+PRIORITY 2 — CORRECTIONS (what user has rejected):
+${correctionBlock}
+
+PRIORITY 3 — DOCTRINE:
 ${DOCTRINAL_ENGINE}
+
+PRIORITY 4 — VOICE LOCK + STRUCTURE:
 ${VOICE_LOCK_ENFORCEMENT}
+
 ${draftModeInstructions}
 ${structuredContext}
 ${kbContext}
-${correctionBlock}
 ${benchmarkBlock}
 
 Return ONLY valid JSON:
