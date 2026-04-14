@@ -492,7 +492,7 @@ export default function StudyTools() {
   const handleBuildMessage = () => {
     if (!hasResults) return;
     const commentary = tabStates.commentary.data || {};
-    navigate("/app/sermon-builder", {
+    navigate("/sermons", {
       state: {
         fromStudy: true,
         studyContext: {
