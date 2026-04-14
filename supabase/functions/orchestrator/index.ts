@@ -1591,6 +1591,23 @@ You must ask these internal questions about the output AND check against known c
 12. Did the opening drift toward a known weak form?
 13. Did the reasoning flatten into a generic form?
 
+═══ VOICE LOCK ENFORCEMENT CHECKS ═══
+14. Is there a governing LAW or SYSTEM identified? Or just truth statements?
+    → If no governing law: DEEPEN
+15. Is the language DIAGNOSTIC or DEVOTIONAL?
+    → Scan for: "reflect on", "consider", "let's take a moment", "we are called to", "God wants us to"
+    → If found: RECHECK (target: draft_engine)
+16. Does the output DWELL inside concepts, or hop quickly between points?
+    → If concepts change every 2-3 sentences without being worked: DEEPEN
+17. Is cadence AUTHENTIC (rhythm breaks, impact lines, varied length)?
+    → If sentences are uniformly smooth: RECHECK (target: voice_realization)
+18. Is there PRESSURE BUILD (tension → confrontation → response)?
+    → If the message stays informational/neutral: DEEPEN
+19. Could this output come from ANY generic Christian teaching source?
+    → If yes: RED_FLAG (generic drift detected)
+20. Does it sound like THIS preacher's actual MIND, or just good preaching?
+    → If generic preacher: RECHECK (target: preaching_mind)
+
 ${contrastiveBlock}
 
 PIPELINE STATE:
@@ -1607,8 +1624,10 @@ Return ONLY valid JSON:
   "details": "Specific observations",
   "shallow_indicators": ["list of shallow signals found"],
   "contrastive_matches": ["negative patterns matched, if any"],
+  "voice_lock_violations": ["specific voice lock failures found"],
   "depth_score": 0.0-1.0,
-  "doctrinal_risk": 0.0-1.0
+  "doctrinal_risk": 0.0-1.0,
+  "generic_drift_score": 0.0-1.0
 }`;
 
   try {
@@ -1654,7 +1673,7 @@ async function runStressTests(
     return [];
   }
 
-  const system = `You are the Stress Test Layer for Kingdom OS. Run 4 targeted quality tests on this output simultaneously.
+  const system = `You are the Stress Test Layer for Kingdom OS. Run 5 targeted quality tests on this output simultaneously.
 
 PIPELINE CONTEXT:
 - Flow: ${payload.flow}
@@ -1663,7 +1682,7 @@ PIPELINE CONTEXT:
 - High-sensitivity: ${payload.doctrinal_review?.high_sensitivity_triggered || false}
 - Recursion cycle: ${payload.recursion_count}
 
-Run these 4 tests:
+Run these 5 tests:
 
 TEST 1 — STRUCTURAL STRESS TEST:
 - Does the opening match the burden?
@@ -1693,13 +1712,23 @@ TEST 4 — THINKING-PATTERN STRESS TEST:
 - Is the user's true entry pattern used?
 - Was the concept deepened long enough?
 
+TEST 5 — VOICE LOCK STRESS TEST:
+- Is there a governing LAW or SYSTEM identified in the output?
+- Is the language diagnostic ("this is what's happening") or devotional ("reflect on")?
+- Does the output dwell inside concepts (5+ sentences per core idea) or hop quickly?
+- Are there rhythm breaks, impact sentences, and varied sentence length?
+- Is there pressure progression (establish → expose → tighten → confront → press)?
+- Could this come from any generic Christian teaching source?
+- Does it use law→result logic or "how to" framing?
+
 Return ONLY valid JSON:
 {
   "tests": [
     {"test_type": "structural", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
     {"test_type": "revelation", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
     {"test_type": "doctrinal", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
-    {"test_type": "thinking_pattern", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"}
+    {"test_type": "thinking_pattern", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"},
+    {"test_type": "voice_lock", "passed": true/false, "score": 0.0-1.0, "issues": ["list"], "rerun_engine": "engine_name or null"}
   ]
 }`;
 
@@ -1778,8 +1807,8 @@ async function handleRecursiveReruns(
   if (canRecurse(payload)) {
     const failedTests = stressResults.filter(t => !t.passed && t.rerun_engine);
     
-    // Priority order: doctrinal > revelation > structural > thinking_pattern
-    const priority = ["doctrinal", "revelation", "structural", "thinking_pattern"];
+    // Priority order: doctrinal > revelation > voice_lock > structural > thinking_pattern
+    const priority = ["doctrinal", "revelation", "voice_lock", "structural", "thinking_pattern"];
     for (const prio of priority) {
       if (!canRecurse(payload)) break;
       const failed = failedTests.find(t => t.test_type === prio);
