@@ -314,6 +314,7 @@ interface InputNormalizerOutput {
 interface MeaningExtractorInput {
   normalized: InputNormalizerOutput;
   apiKey: string;
+  voiceContext?: string;
 }
 
 interface MeaningExtractorOutput {
@@ -401,6 +402,7 @@ interface RevelationEngineInput {
   topic: string;
   scripture: string;
   apiKey: string;
+  voiceContext?: string;
 }
 
 interface PassageRevelationOutput {
@@ -487,6 +489,11 @@ interface DraftEngineInput {
   kbContext: string;
   apiKey: string;
   outputType?: DraftOutputType;
+  // PART 4: Orchestrator signal blocks
+  contrastiveBlock?: string;
+  cadenceBlock?: string;
+  adaptiveBlock?: string;
+  sessionBlock?: string;
 }
 
 interface DraftEngineOutput {
@@ -778,8 +785,18 @@ function inputNormalizer(input: InputNormalizerInput): InputNormalizerOutput {
 // ═══════════════════════════════════════════════════════════
 
 async function meaningExtractor(input: MeaningExtractorInput): Promise<MeaningExtractorOutput> {
-  const { normalized, apiKey } = input;
+  const { normalized, apiKey, voiceContext } = input;
+
+  // PART 2: Early voice injection — inject preaching mind BEFORE meaning extraction
+  const voiceInjection = voiceContext ? `
+═══ PREACHER'S THINKING PATTERN (from voice profile — interpret burden THROUGH this lens) ═══
+${voiceContext}
+RULE: Detect the burden through THIS preacher's interpretive tendencies. Do NOT flatten into a generic burden summary.
+` : "";
+
   const system = `You are SERVICE 2 — the Meaning Extraction Engine of Kingdom OS.
+
+${voiceInjection}
 
 PURPOSE: Determine what the user is ACTUALLY communicating before any drafting begins.
 You are capturing the INTERNAL VOICE of a preacher whose message is forming.
@@ -1248,9 +1265,20 @@ Return ONLY valid JSON.`;
 // ═══════════════════════════════════════════════════════════
 
 async function passageRevelationEngine(input: RevelationEngineInput): Promise<PassageRevelationOutput> {
-  const { burden, scriptureContext, topic, scripture, apiKey } = input;
+  const { burden, scriptureContext, topic, scripture, apiKey, voiceContext } = input;
+
+  // PART 8: Voice-aligned revelation — shape HOW insight is discovered through user's interpretive lens
+  const voiceRevelationInjection = voiceContext ? `
+═══ PREACHER'S INTERPRETIVE LENS (shape revelation through this thinking pattern) ═══
+${voiceContext}
+RULE: Maintain doctrinal integrity. But shape HOW the revelation is discovered and framed
+through this preacher's interpretive tendencies. Do NOT force conclusions — but DO align
+the revelation discovery path with how this preacher naturally finds truth.
+` : "";
 
   const system = `You are SERVICE 5 — the Revelation Engine of Kingdom OS.
+
+${voiceRevelationInjection}
 
 PURPOSE: Move beyond explanation and surface interpretation to identify the DEEPEST REVEALED CENTER of a passage, burden, or study result.
 
@@ -1705,7 +1733,7 @@ function buildKBContext(entries: any[], topic?: string, scripture?: string): str
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
-  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType } = input;
+  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType, contrastiveBlock: orchContrastive, cadenceBlock: orchCadence, adaptiveBlock: orchAdaptive, sessionBlock: orchSession } = input;
   const { topic, scripture, context, audience, prompt, action, metadata } = normalized;
   const draftMode = metadata?.draftMode;
   const sectionTarget = metadata?.sectionTarget;
@@ -1808,12 +1836,26 @@ LEVEL 5 — ALTAR / RESPONSE: ALTAR CALL
 ═══ SPOKEN DELIVERY FORMAT ═══
 SHORT LINES. One thought per line. Use \\n between thoughts, \\n\\n between groups.
 
+═══ PART 5+7: PRIORITY STACK (voice dominance — reordered) ═══
+PRIORITY 1 — VOICE + COGNITIVE DIRECTIVES (how user thinks and expresses):
+${preachingMind.voiceBlock}
+${orchCadence || ""}
+${orchContrastive || ""}
+${orchAdaptive || ""}
+${orchSession || ""}
+
+PRIORITY 2 — CORRECTIONS (what user has rejected):
+${correctionBlock}
+
+PRIORITY 3 — DOCTRINE:
 ${DOCTRINAL_ENGINE}
+
+PRIORITY 4 — VOICE LOCK + STRUCTURE:
 ${VOICE_LOCK_ENFORCEMENT}
+
 ${draftModeInstructions}
 ${structuredContext}
 ${kbContext}
-${correctionBlock}
 ${benchmarkBlock}
 
 Return ONLY valid JSON:
@@ -1858,7 +1900,7 @@ Return ONLY valid JSON.`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callAI(apiKey, system, userPrompt, MODEL_MID, 2, 12288);
+      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP, 2, 12288);
       return safeParseJSON<DraftEngineOutput>(raw, "Draft Engine");
     } catch (e: any) {
       console.error(`Draft attempt ${attempt + 1} failed:`, e.message);
@@ -2081,7 +2123,7 @@ ${JSON.stringify(compactDraft, null, 1)}`;
 
   console.log(`[VOICE REALIZATION] hasVoice=${hasVoice}, hasCognitive=${!!cd}, corrections=${corrections.length}`);
 
-  const raw = await callAI(apiKey, system, user, MODEL_FAST, 2, 16384);
+  const raw = await callAI(apiKey, system, user, MODEL_DEEP, 2, 16384);
   try {
     const parsed = safeParseJSON<any>(raw, "Voice Realization");
     // Reconstruct proper DraftEngineOutput from potentially flat response
@@ -2732,20 +2774,36 @@ CONTEXT:
   payload.voice_realization = voiceResult;
   console.log("SERVICE 11 complete.");
 
-  // Clean text assembly
-  console.log("Text assembly...");
-  let fullText = "";
-  try {
-    if (elapsed() > FORMATTER_TIME_BUDGET_MS) {
-      throw new Error("Skipping formatter to preserve response time budget");
-    }
-    fullText = await callAI(apiKey,
-      `You are the final formatting layer. Return ONLY the final sermon as clean, readable text. No JSON, no labels, no code blocks. Use the title as heading. Flow sections together naturally. Spoken delivery format.`,
-      `Convert to clean flowing text:\n${JSON.stringify(voiceResult.sermon, null, 2)}`, MODEL_LIGHT);
-  } catch {
-    const s = voiceResult.sermon;
-    fullText = [s.title, "", s.scriptureText, s.openingConnection, "", s.context, "", s.tension, "", s.revelation1?.content, "", s.revelation2?.content, "", s.revelation3?.content, "", s.application, "", s.propheticBuild, "", s.altarCall].filter(Boolean).join("\n");
-  }
+  // PART 6 FIX: Direct text assembly — NO voice-blind formatting layer
+  // The Voice Realization Engine already produced voice-authentic output.
+  // A formatting AI call with zero voice context was STRIPPING cadence and rhythm.
+  console.log("Text assembly (direct — no formatting layer)...");
+  const s = voiceResult.sermon;
+  const fullText = [
+    s.title ? `# ${s.title}` : "",
+    "",
+    s.scriptureText || "",
+    "",
+    s.openingConnection || "",
+    "",
+    s.context || "",
+    "",
+    s.tension || "",
+    "",
+    s.revelation1?.content || "",
+    "",
+    s.revelation2?.content || "",
+    "",
+    s.revelation3?.content || "",
+    "",
+    s.anchorStatement || "",
+    "",
+    s.application || "",
+    "",
+    s.propheticBuild || "",
+    "",
+    s.altarCall || "",
+  ].filter(line => line !== undefined).join("\n");
 
   const finalSermon = { ...voiceResult.sermon, fullText };
   let savedSermonId: string | null = null;
