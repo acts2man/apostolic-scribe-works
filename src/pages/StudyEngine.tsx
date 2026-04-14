@@ -256,18 +256,18 @@ export default function StudyEngine() {
 
   const handleBuildFromStudy = () => {
     if (!results) return;
-    // Collect structured study data + user notes to pass to Sermon Builder
+    const commentary = results.tabs?.commentary || {};
     const studyContext = {
       title: results.title || input,
-      scripture: results.verse_reference || results.passage_reference || results.reference || input,
-      governing_truth: results.governing_truth || "",
-      deepest_tension: results.deepest_tension || "",
-      god_revealing: results.god_revealing || "",
-      formation_purpose: results.formation_purpose || "",
-      big_picture_summary: results.big_picture_summary || "",
-      formation_goal: results.formation_goal || "",
-      deeper_insight: results.deeper_insight || "",
-      suggested_directions: results.suggested_message_directions || [],
+      scripture: commentary.verse_by_verse?.[0]?.reference || input,
+      governing_truth: commentary.governing_truth || "",
+      deepest_tension: commentary.deepest_tension || "",
+      god_revealing: commentary.what_god_reveals || "",
+      formation_purpose: commentary.formation_purpose || "",
+      big_picture_summary: commentary.big_picture_summary || "",
+      formation_goal: commentary.formation_purpose || "",
+      deeper_insight: commentary.deeper_insight || "",
+      suggested_directions: results.tabs?.topical_chains?.message_directions || [],
       study_mode: studyMode,
       output_style: outputStyle,
       user_notes: notes.filter(n => n.note_type === "note").map(n => n.content).join("\n"),
