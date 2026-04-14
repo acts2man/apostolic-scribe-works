@@ -402,6 +402,7 @@ interface RevelationEngineInput {
   topic: string;
   scripture: string;
   apiKey: string;
+  voiceContext?: string;
 }
 
 interface PassageRevelationOutput {
@@ -488,6 +489,11 @@ interface DraftEngineInput {
   kbContext: string;
   apiKey: string;
   outputType?: DraftOutputType;
+  // PART 4: Orchestrator signal blocks
+  contrastiveBlock?: string;
+  cadenceBlock?: string;
+  adaptiveBlock?: string;
+  sessionBlock?: string;
 }
 
 interface DraftEngineOutput {
@@ -1259,9 +1265,20 @@ Return ONLY valid JSON.`;
 // ═══════════════════════════════════════════════════════════
 
 async function passageRevelationEngine(input: RevelationEngineInput): Promise<PassageRevelationOutput> {
-  const { burden, scriptureContext, topic, scripture, apiKey } = input;
+  const { burden, scriptureContext, topic, scripture, apiKey, voiceContext } = input;
+
+  // PART 8: Voice-aligned revelation — shape HOW insight is discovered through user's interpretive lens
+  const voiceRevelationInjection = voiceContext ? `
+═══ PREACHER'S INTERPRETIVE LENS (shape revelation through this thinking pattern) ═══
+${voiceContext}
+RULE: Maintain doctrinal integrity. But shape HOW the revelation is discovered and framed
+through this preacher's interpretive tendencies. Do NOT force conclusions — but DO align
+the revelation discovery path with how this preacher naturally finds truth.
+` : "";
 
   const system = `You are SERVICE 5 — the Revelation Engine of Kingdom OS.
+
+${voiceRevelationInjection}
 
 PURPOSE: Move beyond explanation and surface interpretation to identify the DEEPEST REVEALED CENTER of a passage, burden, or study result.
 
