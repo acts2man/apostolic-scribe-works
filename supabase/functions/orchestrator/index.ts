@@ -1591,6 +1591,23 @@ You must ask these internal questions about the output AND check against known c
 12. Did the opening drift toward a known weak form?
 13. Did the reasoning flatten into a generic form?
 
+═══ VOICE LOCK ENFORCEMENT CHECKS ═══
+14. Is there a governing LAW or SYSTEM identified? Or just truth statements?
+    → If no governing law: DEEPEN
+15. Is the language DIAGNOSTIC or DEVOTIONAL?
+    → Scan for: "reflect on", "consider", "let's take a moment", "we are called to", "God wants us to"
+    → If found: RECHECK (target: draft_engine)
+16. Does the output DWELL inside concepts, or hop quickly between points?
+    → If concepts change every 2-3 sentences without being worked: DEEPEN
+17. Is cadence AUTHENTIC (rhythm breaks, impact lines, varied length)?
+    → If sentences are uniformly smooth: RECHECK (target: voice_realization)
+18. Is there PRESSURE BUILD (tension → confrontation → response)?
+    → If the message stays informational/neutral: DEEPEN
+19. Could this output come from ANY generic Christian teaching source?
+    → If yes: RED_FLAG (generic drift detected)
+20. Does it sound like THIS preacher's actual MIND, or just good preaching?
+    → If generic preacher: RECHECK (target: preaching_mind)
+
 ${contrastiveBlock}
 
 PIPELINE STATE:
@@ -1607,8 +1624,10 @@ Return ONLY valid JSON:
   "details": "Specific observations",
   "shallow_indicators": ["list of shallow signals found"],
   "contrastive_matches": ["negative patterns matched, if any"],
+  "voice_lock_violations": ["specific voice lock failures found"],
   "depth_score": 0.0-1.0,
-  "doctrinal_risk": 0.0-1.0
+  "doctrinal_risk": 0.0-1.0,
+  "generic_drift_score": 0.0-1.0
 }`;
 
   try {
