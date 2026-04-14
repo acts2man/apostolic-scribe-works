@@ -2971,7 +2971,7 @@ CONTEXT:
 
   // SERVICE 11: Voice Realization Engine (applies voice AFTER all reasoning and review)
   console.log("PHASE 6 — SERVICE 11: Voice Realization...");
-  const voiceResult = await voiceRealizationEngine({ draft: filteredDraft, preachingMind, burden, corrections: data.corrections, apiKey });
+  const voiceResult = await voiceRealizationEngine({ draft: verifiedDraft, preachingMind, burden, corrections: data.corrections, apiKey });
   payload.voice_realization = voiceResult;
   console.log("SERVICE 11 complete.");
 
@@ -3236,7 +3236,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       const adaptationSource = data.voiceProfile ? "voice_profile" : normalized.metadata.starterTemplate ? "starter_template" : "universal_only";
       console.log(`Starting 14-service orchestration... adaptation: ${adaptationSource}`);
 
-      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now());
+      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now(), body._orchestrator_payload);
       return new Response(JSON.stringify({ ...sermon, _savedSermonId: savedSermonId, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
