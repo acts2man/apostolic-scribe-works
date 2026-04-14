@@ -1807,8 +1807,8 @@ async function handleRecursiveReruns(
   if (canRecurse(payload)) {
     const failedTests = stressResults.filter(t => !t.passed && t.rerun_engine);
     
-    // Priority order: doctrinal > revelation > structural > thinking_pattern
-    const priority = ["doctrinal", "revelation", "structural", "thinking_pattern"];
+    // Priority order: doctrinal > revelation > voice_lock > structural > thinking_pattern
+    const priority = ["doctrinal", "revelation", "voice_lock", "structural", "thinking_pattern"];
     for (const prio of priority) {
       if (!canRecurse(payload)) break;
       const failed = failedTests.find(t => t.test_type === prio);
