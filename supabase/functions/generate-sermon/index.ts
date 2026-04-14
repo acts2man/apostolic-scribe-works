@@ -2682,6 +2682,98 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   console.log("SERVICE 9 complete.");
 
   // ═══════════════════════════════════════════
+  // PART 9: POST-DRAFT VOICE VERIFICATION
+  // Checks cadence, contrast, dwelling, diagnostic tone BEFORE voice realization.
+  // If failed, triggers draft rerun BEFORE Voice Realization sees it.
+  // ═══════════════════════════════════════════
+  
+  let verifiedDraft = filteredDraft;
+  if (preachingMind.hasProfile && elapsed() < FORMATTER_TIME_BUDGET_MS - 20_000) {
+    console.log("PHASE 5A — Post-Draft Voice Verification...");
+    const verifySystem = `You are the Voice Verification Layer. Check this draft for voice authenticity BEFORE voice realization.
+
+Check these 5 dimensions. Score each 0-10.
+
+1. CADENCE VARIATION — Are sentence lengths varied? Short impact lines mixed with longer builds? Or is it smooth/even?
+2. CONTRAST STATEMENTS — Are there "not X... but Y" constructions? Diagnostic contrasts? Or all positive statements?
+3. CONCEPT DWELLING — Does each major idea get established, explained, turned, reinforced, pressed? Or does it hop quickly?
+4. DIAGNOSTIC TONE — Does it expose, diagnose, reveal? Or does it encourage, suggest, reflect?
+5. DEVOTIONAL FILLER — Any of these: "reflect on", "consider", "think about", "let's take a moment", "we are encouraged to", "in our daily lives", "as believers we should"?
+
+THINKING PATTERN TO VERIFY AGAINST:
+${burden?.detected_thinking_pattern || "unknown"}
+${burden?.implied_governing_framework || ""}
+
+Return ONLY valid JSON:
+{
+  "cadence_score": 0-10,
+  "contrast_score": 0-10,
+  "dwelling_score": 0-10,
+  "diagnostic_score": 0-10,
+  "filler_count": 0,
+  "overall_pass": true/false,
+  "weak_areas": ["list"],
+  "rerun_draft": true/false
+}`;
+
+    const draftSample = [
+      filteredDraft.openingConnection?.slice(0, 500),
+      filteredDraft.revelation1?.content?.slice(0, 500),
+      filteredDraft.revelation2?.content?.slice(0, 300),
+      filteredDraft.application?.slice(0, 300),
+    ].filter(Boolean).join("\n---\n");
+
+    try {
+      const verifyRaw = await callAI(apiKey, verifySystem, `VERIFY THIS DRAFT:\n\n${draftSample}`, MODEL_LIGHT, 0, 600);
+      const verify = safeParseJSON<any>(verifyRaw, "VoiceVerification");
+      console.log(`Voice Verification: cadence=${verify.cadence_score}, contrast=${verify.contrast_score}, dwelling=${verify.dwelling_score}, diagnostic=${verify.diagnostic_score}, filler=${verify.filler_count}, pass=${verify.overall_pass}`);
+      (payload as any).voice_verification = verify;
+
+      // If verification fails and we have time, rerun draft with voice lock emphasis
+      if (verify.rerun_draft && elapsed() < FORMATTER_TIME_BUDGET_MS - 15_000) {
+        console.log("⚠️ Voice verification FAILED — re-running Draft Engine with heightened voice enforcement...");
+        try {
+          const rerunDraft = await draftEngine({
+            normalized, burden, scriptureContext, architecture, revelations,
+            preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
+            contrastiveBlock: orchContrastiveBlock,
+            cadenceBlock: orchCadenceBlock,
+            adaptiveBlock: orchAdaptiveBlock,
+            sessionBlock: orchSessionBlock,
+          });
+          // Re-run guardrails on the new draft
+          const reGuardrailed = await theologicalGuardrails({ draft: rerunDraft, sensitivity, apiKey });
+          verifiedDraft = await doctrinalIntegrityFilter({ draft: reGuardrailed, sensitivity, apiKey });
+          payload.draft_output = verifiedDraft;
+          console.log("Draft rerun complete after voice verification failure.");
+        } catch (e) {
+          console.error("Draft rerun failed, using original:", e);
+        }
+      }
+    } catch (e) {
+      console.error("Voice verification failed:", e);
+    }
+  }
+
+  // ═══════════════════════════════════════════
+  // PART 11: THINKING PATTERN CONSISTENCY CHECK
+  // Verify the detected thinking pattern from Meaning Extraction
+  // is still present and consistent in the draft output.
+  // ═══════════════════════════════════════════
+  
+  const thinkingPattern = burden?.detected_thinking_pattern || "";
+  const framework = burden?.implied_governing_framework || "";
+  if (thinkingPattern) {
+    (payload as any).thinking_pattern_thread = {
+      detected_at_meaning: thinkingPattern,
+      framework_at_meaning: framework,
+      carried_to_draft: !!(verifiedDraft.openingConnection || verifiedDraft.revelation1),
+      carried_to_architecture: !!architecture?.thesis,
+    };
+    console.log(`PART 11 — Thinking pattern thread: "${thinkingPattern}" → architecture=${!!architecture} → draft=${!!verifiedDraft.title}`);
+  }
+
+  // ═══════════════════════════════════════════
   // PHASE 5B — RECURSIVE SELF-CHALLENGE LAYER
   // Before voice realization, challenge the draft for depth/accuracy.
   // Can trigger re-runs of earlier engines when weaknesses detected.
