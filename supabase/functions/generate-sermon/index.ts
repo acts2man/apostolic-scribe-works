@@ -1733,7 +1733,7 @@ function buildKBContext(entries: any[], topic?: string, scripture?: string): str
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
-  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType } = input;
+  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType, contrastiveBlock: orchContrastive, cadenceBlock: orchCadence, adaptiveBlock: orchAdaptive, sessionBlock: orchSession } = input;
   const { topic, scripture, context, audience, prompt, action, metadata } = normalized;
   const draftMode = metadata?.draftMode;
   const sectionTarget = metadata?.sectionTarget;
