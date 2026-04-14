@@ -1698,38 +1698,105 @@ function buildBenchmarkBlock(benchmarks: BenchmarkEntry[], topic?: string, scrip
 
 function buildKBContext(entries: any[], topic?: string, scripture?: string): string {
   if (!entries || entries.length === 0) return "";
-  const scored = entries.map(e => {
-    let score = 0;
-    const content = (e.content || "").toLowerCase();
-    const title = (e.title || "").toLowerCase();
-    const tags = (e.tags || []).map((t: string) => t.toLowerCase());
-    const refs = (e.scripture_refs || []).map((s: string) => s.toLowerCase());
-    if (topic) {
-      for (const w of topic.toLowerCase().split(/\s+/)) {
-        if (w.length < 3) continue;
-        if (title.includes(w)) score += 3;
-        if (tags.some((t: string) => t.includes(w))) score += 2;
-        if (content.includes(w)) score += 1;
+  // PART 10 FIX: If entries already have similarity scores (from semantic search), use them directly
+  const hasSemanticScores = entries.some(e => typeof e.similarity === "number");
+  
+  let selected: any[];
+  if (hasSemanticScores) {
+    // Semantic results: already ranked by embedding similarity — take top 5
+    selected = entries
+      .filter(e => e.similarity > 0.25)
+      .sort((a, b) => (b.similarity || 0) - (a.similarity || 0))
+      .slice(0, 5);
+    if (selected.length === 0) selected = entries.slice(0, 2);
+  } else {
+    // Fallback: keyword-based scoring (when semantic search unavailable)
+    const scored = entries.map(e => {
+      let score = 0;
+      const content = (e.content || "").toLowerCase();
+      const title = (e.title || "").toLowerCase();
+      const tags = (e.tags || []).map((t: string) => t.toLowerCase());
+      const refs = (e.scripture_refs || []).map((s: string) => s.toLowerCase());
+      if (topic) {
+        for (const w of topic.toLowerCase().split(/\s+/)) {
+          if (w.length < 3) continue;
+          if (title.includes(w)) score += 3;
+          if (tags.some((t: string) => t.includes(w))) score += 2;
+          if (content.includes(w)) score += 1;
+        }
       }
-    }
-    if (scripture) {
-      const sl = scripture.toLowerCase();
-      if (refs.some((r: string) => r.includes(sl) || sl.includes(r))) score += 5;
-      if (content.includes(sl)) score += 2;
-    }
-    return { ...e, relevance: score };
-  });
-  scored.sort((a, b) => b.relevance - a.relevance);
-  const relevant = scored.filter(e => e.relevance > 0).slice(0, 3);
-  const general = relevant.length < 2 ? scored.slice(0, 2) : [];
-  const selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 3);
+      if (scripture) {
+        const sl = scripture.toLowerCase();
+        if (refs.some((r: string) => r.includes(sl) || sl.includes(r))) score += 5;
+        if (content.includes(sl)) score += 2;
+      }
+      return { ...e, relevance: score };
+    });
+    scored.sort((a, b) => b.relevance - a.relevance);
+    const relevant = scored.filter(e => e.relevance > 0).slice(0, 5);
+    const general = relevant.length < 2 ? scored.slice(0, 2) : [];
+    selected = [...relevant, ...general.filter(g => !relevant.find(r => r.id === g.id))].slice(0, 5);
+  }
+  
   if (selected.length === 0) return "";
-  let block = `\nPREACHER'S OWN SERMONS (reference for voice patterns, NOT for phrase copying)\n\n`;
+  let block = `\nPREACHER'S OWN SERMONS (${selected.length} semantically matched — reference for voice patterns, NOT for phrase copying)\n\n`;
   for (const entry of selected) {
     const snippet = entry.content?.slice(0, 900) || "";
-    block += `--- "${entry.title}" ${entry.tone ? `(${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}\n\n`;
+    const simLabel = entry.similarity ? ` (relevance: ${(entry.similarity * 100).toFixed(0)}%)` : "";
+    block += `--- "${entry.title}"${simLabel} ${entry.tone ? `(${entry.tone})` : ""} ${entry.scripture_refs?.length ? `[${entry.scripture_refs.join(", ")}]` : ""}\n${snippet}\n\n`;
   }
   return block;
+}
+
+// PART 10: Semantic KB retrieval using embedding similarity
+async function loadSemanticKBEntries(supabase: any, topic: string, scripture: string, apiKey: string): Promise<any[]> {
+  try {
+    const queryText = [topic, scripture].filter(Boolean).join(" — ");
+    if (!queryText) return [];
+    
+    // Generate embedding for the query
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const authHeader = `Bearer ${SUPABASE_ANON_KEY}`;
+    
+    const embResp = await fetch(`${SUPABASE_URL}/functions/v1/generate-embedding`, {
+      method: "POST",
+      headers: { Authorization: authHeader, "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({ action: "generate-only", text: queryText }),
+    });
+    
+    if (!embResp.ok) {
+      console.warn("Semantic KB: embedding generation failed, falling back to keyword");
+      return [];
+    }
+    
+    const embData = await embResp.json();
+    const embedding = embData?.embedding;
+    if (!embedding) {
+      console.warn("Semantic KB: no embedding returned, falling back to keyword");
+      return [];
+    }
+    
+    // Use match_knowledge_base RPC for semantic search
+    const userId = (await supabase.auth.getUser()).data?.user?.id;
+    const { data: matches, error } = await supabase.rpc("match_knowledge_base", {
+      query_embedding: JSON.stringify(embedding),
+      match_threshold: 0.25,
+      match_count: 8,
+      p_user_id: userId,
+    });
+    
+    if (error) {
+      console.warn("Semantic KB: RPC failed:", error.message);
+      return [];
+    }
+    
+    console.log(`Semantic KB: ${matches?.length || 0} entries matched via embedding similarity`);
+    return matches || [];
+  } catch (e) {
+    console.warn("Semantic KB retrieval failed:", e);
+    return [];
+  }
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
