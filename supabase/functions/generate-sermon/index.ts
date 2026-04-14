@@ -2633,14 +2633,31 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   // PHASE 4 — STRUCTURE + GENERATION
   // ═══════════════════════════════════════════
 
-  // SERVICE 12 + 13: Load Benchmarks + Corrections (data for draft)
-  const kbContext = buildKBContext(data.kbEntries, topic, scripture);
+  // PART 10: Try semantic KB retrieval first, fall back to keyword
+  let kbContext: string;
+  if (supabase && (topic || scripture)) {
+    console.log("PHASE 4 — Loading KB entries via semantic search...");
+    const semanticEntries = await loadSemanticKBEntries(supabase, topic || "", scripture || "", apiKey);
+    if (semanticEntries.length > 0) {
+      kbContext = buildKBContext(semanticEntries, topic, scripture);
+      console.log(`KB: ${semanticEntries.length} entries loaded via embedding similarity`);
+    } else {
+      kbContext = buildKBContext(data.kbEntries, topic, scripture);
+      console.log(`KB: Fell back to keyword matching (${data.kbEntries.length} entries)`);
+    }
+  } else {
+    kbContext = buildKBContext(data.kbEntries, topic, scripture);
+  }
 
-  // SERVICE 7: Draft Engine
+  // SERVICE 7: Draft Engine (with orchestrator signal blocks — Part 4)
   console.log("PHASE 4 — SERVICE 7: Draft Engine...");
   const draft = await draftEngine({
     normalized, burden, scriptureContext, architecture, revelations,
     preachingMind, corrections: data.corrections, benchmarks: data.benchmarks, kbContext, apiKey,
+    contrastiveBlock: orchContrastiveBlock,
+    cadenceBlock: orchCadenceBlock,
+    adaptiveBlock: orchAdaptiveBlock,
+    sessionBlock: orchSessionBlock,
   });
   payload.draft_output = draft;
   console.log("SERVICE 7 complete — Title:", draft.title);
