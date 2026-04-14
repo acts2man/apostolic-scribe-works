@@ -1,15 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import {
   BookMarked, Languages, Link2, Map, Cross, BookOpen,
-  Lightbulb, ChevronDown, ChevronUp, Save,
-  StickyNote, MessageSquare, ArrowRight, Search, Sparkles, Crown,
-  Loader2, RefreshCw,
+  ChevronDown, ChevronUp, Save,
+  StickyNote, MessageSquare, ArrowRight, Search,
+  Loader2, RefreshCw, Sparkles, AlertTriangle,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useStudyEngine, type StudyMode, type OutputStyle } from "@/hooks/useStudyEngine";
@@ -17,109 +16,440 @@ import { useStudyEngine, type StudyMode, type OutputStyle } from "@/hooks/useStu
 const TRANSLATIONS = ["KJV", "NKJV", "ESV", "NIV", "NLT", "AMP"];
 
 const LOADING_MESSAGES = [
-  "Analyzing passage…",
-  "Extracting context…",
-  "Running word studies…",
-  "Building doctrinal insight…",
-  "Generating cross-references…",
+  "Normalizing input…",
+  "Extracting meaning…",
+  "Analyzing scripture context…",
+  "Running lexical analysis…",
+  "Context governs meaning…",
+  "Revelation engine active…",
+  "Generating commentary…",
+  "Building Greek / Hebrew analysis…",
+  "Finding cross references…",
+  "Generating doctrinal insights…",
+  "Building topical chains…",
+  "Evaluating output quality…",
 ];
 
 function LoadingSkeleton() {
   const [msgIdx, setMsgIdx] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setMsgIdx(i => (i + 1) % LOADING_MESSAGES.length), 2400);
+    const t = setInterval(() => setMsgIdx(i => (i + 1) % LOADING_MESSAGES.length), 3000);
     return () => clearInterval(t);
   }, []);
 
   return (
     <div className="space-y-6 py-8 animate-fade-in">
-      <div className="flex flex-col items-center gap-3 py-8">
-        <Loader2 className="h-8 w-8 text-accent animate-spin" />
-        <p className="text-sm text-muted-foreground font-medium">{LOADING_MESSAGES[msgIdx]}</p>
+      <div className="flex flex-col items-center gap-4 py-10">
+        <div className="relative">
+          <Loader2 className="h-10 w-10 text-accent animate-spin" />
+          <div className="absolute inset-0 h-10 w-10 rounded-full border-2 border-accent/20 animate-pulse" />
+        </div>
+        <p className="text-sm text-accent font-semibold tracking-wide">{LOADING_MESSAGES[msgIdx]}</p>
+        <p className="text-xs text-muted-foreground">Multi-engine study pipeline running…</p>
+        <div className="w-48 h-1.5 bg-muted rounded-full overflow-hidden mt-2">
+          <div
+            className="h-full bg-accent/60 rounded-full transition-all duration-[3000ms] ease-linear"
+            style={{ width: `${Math.min(((msgIdx + 1) / LOADING_MESSAGES.length) * 100, 95)}%` }}
+          />
+        </div>
       </div>
-      {Array.from({ length: 4 }, (_, i) => (
+      {Array.from({ length: 3 }, (_, i) => (
         <div key={i} className="bg-card rounded-2xl border border-border/50 p-6 shadow-sm space-y-3">
-          <div className="h-5 w-48 rounded skeleton-shimmer" />
-          <div className="h-4 w-full rounded skeleton-shimmer" />
-          <div className="h-4 w-3/4 rounded skeleton-shimmer" />
-          <div className="h-4 w-5/6 rounded skeleton-shimmer" />
+          <div className="h-5 w-48 rounded bg-muted animate-pulse" />
+          <div className="h-4 w-full rounded bg-muted/60 animate-pulse" />
+          <div className="h-4 w-3/4 rounded bg-muted/40 animate-pulse" />
+          <div className="h-4 w-5/6 rounded bg-muted/50 animate-pulse" />
         </div>
       ))}
     </div>
   );
 }
 
-function ResultSection({ title, content }: { title: string; content: any }) {
-  const [expanded, setExpanded] = useState(true);
-  if (!content || (typeof content === "string" && !content.trim())) return null;
+/* ═══════════════════════════════════════════ */
+/* TAB-SPECIFIC RENDERERS                     */
+/* ═══════════════════════════════════════════ */
 
-  const displayTitle = title.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
-
-  const renderContent = (data: any): React.ReactNode => {
-    if (typeof data === "string") {
-      return data.split("\n\n").map((para, j) => (
-        <p key={j} className="text-foreground/80 leading-relaxed text-[15px] mb-3 last:mb-0">{para}</p>
-      ));
-    }
-    if (Array.isArray(data)) {
-      return (
-        <div className="space-y-2">
-          {data.map((item, i) => {
-            if (typeof item === "string") return <p key={i} className="text-sm text-foreground/85 leading-relaxed">• {item}</p>;
-            if (typeof item === "object" && item !== null) {
-              return (
-                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
-                  {Object.entries(item).map(([k, v]) => (
-                    <div key={k} className="flex gap-2">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium shrink-0 mt-0.5 min-w-[80px]">
-                        {k.replace(/_/g, " ")}
-                      </span>
-                      <span className="text-sm text-foreground/85">{String(v)}</span>
-                    </div>
-                  ))}
-                </div>
-              );
-            }
-            return null;
-          })}
-        </div>
-      );
-    }
-    if (typeof data === "object" && data !== null) {
-      return (
-        <div className="space-y-2">
-          {Object.entries(data).map(([k, v]) => (
-            <div key={k} className="flex gap-2">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium shrink-0 mt-0.5 min-w-[100px]">
-                {k.replace(/_/g, " ")}
-              </span>
-              <span className="text-sm text-foreground/85">{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
-
+function CollapsibleSection({ title, icon, children, defaultOpen = true }: {
+  title: string; icon?: React.ReactNode; children: React.ReactNode; defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="bg-card rounded-2xl border border-border/50 p-6 shadow-sm transition-shadow hover:shadow-md">
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-between text-left"
-      >
+    <div className="bg-card rounded-2xl border border-border/50 shadow-sm transition-shadow hover:shadow-md overflow-hidden">
+      <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between p-5 text-left">
         <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">
-            <BookOpen className="h-4 w-4 text-accent" />
-          </div>
-          <h3 className="font-display text-lg font-semibold text-foreground">{displayTitle}</h3>
+          {icon && <div className="h-8 w-8 rounded-lg bg-accent/10 flex items-center justify-center shrink-0">{icon}</div>}
+          <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>
         </div>
-        {expanded ? <ChevronUp className="h-5 w-5 text-muted-foreground" /> : <ChevronDown className="h-5 w-5 text-muted-foreground" />}
+        {open ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
       </button>
-      {expanded && <div className="mt-4">{renderContent(content)}</div>}
+      {open && <div className="px-5 pb-5 pt-0">{children}</div>}
     </div>
   );
 }
+
+function TextBlock({ text, className = "" }: { text: string | undefined | null; className?: string }) {
+  if (!text) return null;
+  return (
+    <div className={className}>
+      {text.split("\n\n").map((p, i) => (
+        <p key={i} className="text-foreground/85 leading-relaxed text-[15px] mb-3 last:mb-0">{p}</p>
+      ))}
+    </div>
+  );
+}
+
+function LabeledField({ label, value }: { label: string; value: string | undefined | null }) {
+  if (!value) return null;
+  return (
+    <div className="space-y-1">
+      <span className="text-[11px] uppercase tracking-wider text-accent font-semibold">{label}</span>
+      <p className="text-foreground/85 leading-relaxed text-[15px]">{value}</p>
+    </div>
+  );
+}
+
+/* ─── COMMENTARY ─── */
+function CommentaryTab({ data }: { data: any }) {
+  if (!data || data.error) return <EmptyTab message={data?.error || "No commentary generated."} />;
+  return (
+    <div className="space-y-4">
+      {data.overview && (
+        <CollapsibleSection title="Overview" icon={<BookOpen className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.overview} />
+        </CollapsibleSection>
+      )}
+
+      {data.big_picture_summary && (
+        <CollapsibleSection title="Big Picture Summary" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.big_picture_summary} />
+        </CollapsibleSection>
+      )}
+
+      {data.verse_by_verse?.length > 0 && (
+        <CollapsibleSection title="Verse-by-Verse Commentary" icon={<BookOpen className="h-4 w-4 text-accent" />}>
+          <div className="space-y-4">
+            {data.verse_by_verse.map((v: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-2 border-l-2 border-accent/30">
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xs font-bold text-accent">{v.reference}</span>
+                  {v.text && <span className="text-sm italic text-muted-foreground">"{v.text}"</span>}
+                </div>
+                <p className="text-foreground/85 leading-relaxed text-[15px]">{v.commentary}</p>
+                {v.key_insight && (
+                  <div className="bg-accent/5 rounded-lg p-2.5 mt-1">
+                    <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Key Insight</span>
+                    <p className="text-sm text-foreground/80 mt-0.5">{v.key_insight}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      <CollapsibleSection title="Governing Truth & Revelation" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+        <div className="space-y-4">
+          <LabeledField label="Governing Truth" value={data.governing_truth} />
+          <LabeledField label="Deepest Tension" value={data.deepest_tension} />
+          <LabeledField label="What God Reveals" value={data.what_god_reveals} />
+          <LabeledField label="Formation Purpose" value={data.formation_purpose} />
+          <LabeledField label="What Shallow Readings Miss" value={data.what_shallow_readings_miss} />
+          <LabeledField label="Deeper Insight" value={data.deeper_insight} />
+          {data.corruption_confronted && <LabeledField label="Corruption Confronted" value={data.corruption_confronted} />}
+          {data.spiritual_formation_arc && <LabeledField label="Spiritual Formation Arc" value={data.spiritual_formation_arc} />}
+          {data.highest_takeaway && <LabeledField label="Highest Takeaway" value={data.highest_takeaway} />}
+        </div>
+      </CollapsibleSection>
+    </div>
+  );
+}
+
+/* ─── GREEK / HEBREW ─── */
+function GreekHebrewTab({ data }: { data: any }) {
+  if (!data || data.error) return <EmptyTab message={data?.error || "No language analysis generated."} />;
+  return (
+    <div className="space-y-4">
+      {data.key_terms?.length > 0 && (
+        <CollapsibleSection title={`Key Terms (${data.key_terms.length})`} icon={<Languages className="h-4 w-4 text-accent" />}>
+          <div className="space-y-3">
+            {data.key_terms.map((t: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-2 border-l-2 border-accent/30">
+                <div className="flex items-baseline gap-3 flex-wrap">
+                  <span className="font-bold text-foreground text-lg">{t.term}</span>
+                  <span className="text-accent font-semibold">{t.original}</span>
+                  {t.transliteration && <span className="text-muted-foreground italic text-sm">({t.transliteration})</span>}
+                  {t.language && <span className="text-[10px] uppercase bg-accent/10 text-accent px-2 py-0.5 rounded-full font-medium">{t.language}</span>}
+                  {t.strongs && <span className="text-[10px] text-muted-foreground">Strong's: {t.strongs}</span>}
+                </div>
+                <LabeledField label="Lexical Range" value={t.lexical_range} />
+                <LabeledField label="Contextual Meaning" value={t.contextual_meaning} />
+                <LabeledField label="Theological Weight" value={t.theological_weight} />
+                {t.related_words && <LabeledField label="Related Words" value={t.related_words} />}
+                <LabeledField label="Why This Word Matters" value={t.why_this_word_matters} />
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.grammatical_insights && (
+        <CollapsibleSection title="Grammatical Insights" icon={<Languages className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <TextBlock text={data.grammatical_insights} />
+        </CollapsibleSection>
+      )}
+
+      {data.translation_notes && (
+        <CollapsibleSection title="Translation Notes" icon={<Languages className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <TextBlock text={data.translation_notes} />
+        </CollapsibleSection>
+      )}
+
+      {data.word_connections && (
+        <CollapsibleSection title="Word Connections" icon={<Link2 className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <TextBlock text={data.word_connections} />
+        </CollapsibleSection>
+      )}
+
+      {data.original_language_reveals && (
+        <CollapsibleSection title="What the Original Language Reveals" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.original_language_reveals} />
+        </CollapsibleSection>
+      )}
+    </div>
+  );
+}
+
+/* ─── CROSS REFERENCES ─── */
+function CrossReferencesTab({ data }: { data: any }) {
+  if (!data || data.error) return <EmptyTab message={data?.error || "No cross references generated."} />;
+  return (
+    <div className="space-y-4">
+      {data.primary_references?.length > 0 && (
+        <CollapsibleSection title={`Primary References (${data.primary_references.length})`} icon={<Link2 className="h-4 w-4 text-accent" />}>
+          <div className="space-y-3">
+            {data.primary_references.map((r: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5 border-l-2 border-accent/30">
+                <span className="text-sm font-bold text-accent">{r.reference}</span>
+                {r.text_snippet && <p className="text-sm italic text-muted-foreground">"{r.text_snippet}"</p>}
+                <p className="text-foreground/85 text-[15px]">{r.connection}</p>
+                {r.strengthens_what && (
+                  <div className="bg-accent/5 rounded-lg p-2 mt-1">
+                    <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Strengthens</span>
+                    <p className="text-sm text-foreground/80 mt-0.5">{r.strengthens_what}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.thematic_parallels?.length > 0 && (
+        <CollapsibleSection title="Thematic Parallels" icon={<Map className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <div className="space-y-3">
+            {data.thematic_parallels.map((p: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
+                <span className="text-sm font-bold text-accent">{p.reference}</span>
+                <LabeledField label="Shared Theme" value={p.shared_theme} />
+                <LabeledField label="How It Develops" value={p.how_it_develops} />
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.contrast_passages?.length > 0 && (
+        <CollapsibleSection title="Contrast Passages" icon={<AlertTriangle className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <div className="space-y-3">
+            {data.contrast_passages.map((c: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
+                <span className="text-sm font-bold text-accent">{c.reference}</span>
+                <LabeledField label="Contrast" value={c.contrast} />
+                <LabeledField label="What It Clarifies" value={c.what_it_clarifies} />
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.progressive_revelation && (
+        <CollapsibleSection title="Progressive Revelation" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.progressive_revelation} />
+        </CollapsibleSection>
+      )}
+
+      {data.scripture_chain && (
+        <CollapsibleSection title="Scripture Chain" icon={<Link2 className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <TextBlock text={data.scripture_chain} />
+        </CollapsibleSection>
+      )}
+    </div>
+  );
+}
+
+/* ─── DOCTRINAL ASSISTANT ─── */
+function DoctrinalTab({ data }: { data: any }) {
+  if (!data || data.error) return <EmptyTab message={data?.error || "No doctrinal insights generated."} />;
+  return (
+    <div className="space-y-4">
+      <CollapsibleSection title="Doctrinal Center" icon={<Cross className="h-4 w-4 text-accent" />}>
+        <div className="space-y-4">
+          <LabeledField label="Core Doctrine" value={data.doctrinal_center} />
+          <LabeledField label="What This Teaches About God" value={data.what_this_teaches_about_god} />
+          <LabeledField label="What This Teaches About Man" value={data.what_this_teaches_about_man} />
+        </div>
+      </CollapsibleSection>
+
+      {data.doctrinal_connections?.length > 0 && (
+        <CollapsibleSection title="Doctrinal Connections" icon={<Link2 className="h-4 w-4 text-accent" />}>
+          <div className="space-y-3">
+            {data.doctrinal_connections.map((d: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5 border-l-2 border-accent/30">
+                <span className="text-sm font-bold text-foreground">{d.doctrine}</span>
+                <p className="text-foreground/85 text-[15px]">{d.how_connected}</p>
+                {d.supporting_scripture && <span className="text-xs text-accent">{d.supporting_scripture}</span>}
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.common_doctrinal_errors && (
+        <CollapsibleSection title="Common Doctrinal Errors" icon={<AlertTriangle className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.common_doctrinal_errors} />
+        </CollapsibleSection>
+      )}
+
+      {data.apostolic_distinctives && (
+        <CollapsibleSection title="Apostolic Distinctives" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.apostolic_distinctives} />
+        </CollapsibleSection>
+      )}
+
+      {data.formation_implications && (
+        <CollapsibleSection title="Formation Implications" icon={<BookOpen className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <TextBlock text={data.formation_implications} />
+        </CollapsibleSection>
+      )}
+
+      {data.preaching_angles?.length > 0 && (
+        <CollapsibleSection title="Preaching Angles" icon={<MessageSquare className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <div className="space-y-2">
+            {data.preaching_angles.map((a: string, i: number) => (
+              <div key={i} className="flex items-start gap-2">
+                <span className="text-accent font-bold text-sm mt-0.5">→</span>
+                <p className="text-foreground/85 text-[15px]">{a}</p>
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+    </div>
+  );
+}
+
+/* ─── TOPICAL CHAINS ─── */
+function TopicalChainsTab({ data }: { data: any }) {
+  if (!data || data.error) return <EmptyTab message={data?.error || "No topical chains generated."} />;
+  return (
+    <div className="space-y-4">
+      {data.primary_theme && (
+        <CollapsibleSection title="Primary Theme" icon={<Map className="h-4 w-4 text-accent" />}>
+          <TextBlock text={data.primary_theme} />
+        </CollapsibleSection>
+      )}
+
+      {data.theme_chains?.length > 0 && (
+        <CollapsibleSection title={`Theme Chains (${data.theme_chains.length})`} icon={<Link2 className="h-4 w-4 text-accent" />}>
+          <div className="space-y-4">
+            {data.theme_chains.map((tc: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-3 border-l-2 border-accent/30">
+                <span className="font-bold text-foreground text-base">{tc.theme}</span>
+                {tc.chain?.length > 0 && (
+                  <div className="space-y-2 ml-2">
+                    {tc.chain.map((link: any, j: number) => (
+                      <div key={j} className="flex items-start gap-2">
+                        <span className="text-accent font-bold text-sm mt-0.5 shrink-0">{j + 1}.</span>
+                        <div>
+                          <span className="text-sm font-semibold text-accent">{link.reference}</span>
+                          <p className="text-sm text-foreground/80">{link.contribution}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {tc.progression && (
+                  <div className="bg-accent/5 rounded-lg p-2.5 mt-1">
+                    <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Progression</span>
+                    <p className="text-sm text-foreground/80 mt-0.5">{tc.progression}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.related_topics?.length > 0 && (
+        <CollapsibleSection title="Related Topics" icon={<Map className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <div className="space-y-3">
+            {data.related_topics.map((rt: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
+                <span className="text-sm font-bold text-foreground">{rt.topic}</span>
+                <p className="text-sm text-accent">{rt.key_passage}</p>
+                <p className="text-foreground/85 text-[15px]">{rt.connection_to_study}</p>
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.suggested_deep_studies?.length > 0 && (
+        <CollapsibleSection title="Suggested Deep Studies" icon={<Sparkles className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <div className="space-y-3">
+            {data.suggested_deep_studies.map((s: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
+                <span className="text-sm font-bold text-foreground">{s.title}</span>
+                <p className="text-foreground/85 text-sm">{s.description}</p>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-[10px] uppercase bg-accent/10 text-accent px-2 py-0.5 rounded-full font-medium">{s.study_mode}</span>
+                  <span className="text-xs text-muted-foreground">{s.starting_passage}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+
+      {data.message_directions?.length > 0 && (
+        <CollapsibleSection title="Message Directions" icon={<MessageSquare className="h-4 w-4 text-accent" />} defaultOpen={false}>
+          <div className="space-y-3">
+            {data.message_directions.map((md: any, i: number) => (
+              <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
+                <span className="text-sm font-bold text-foreground">{md.direction}</span>
+                <p className="text-foreground/85 text-sm">{md.angle}</p>
+                <span className="text-xs text-accent">{md.key_scripture}</span>
+              </div>
+            ))}
+          </div>
+        </CollapsibleSection>
+      )}
+    </div>
+  );
+}
+
+function EmptyTab({ message }: { message: string }) {
+  return (
+    <div className="text-center py-12 space-y-3">
+      <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto" />
+      <p className="text-sm text-muted-foreground">{message}</p>
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════ */
+/* MAIN PAGE                                   */
+/* ═══════════════════════════════════════════ */
 
 export default function StudyTools() {
   const navigate = useNavigate();
@@ -131,9 +461,7 @@ export default function StudyTools() {
   const [outputStyle] = useState<OutputStyle>("deep");
   const prevVerseRef = useRef("");
 
-  const {
-    isStudying, results, runStudy, saveStudy, clearResults,
-  } = useStudyEngine();
+  const { isStudying, results, runStudy, saveStudy, clearResults } = useStudyEngine();
 
   const triggerStudy = async (verse: string) => {
     if (!verse.trim()) return;
@@ -146,14 +474,12 @@ export default function StudyTools() {
     const trimmed = verseInput.trim();
     if (!trimmed) return;
     if (trimmed === activeVerse) {
-      // Same verse — force refresh
       triggerStudy(trimmed);
       return;
     }
     setActiveVerse(trimmed);
   };
 
-  // Watch for activeVerse changes and trigger study
   useEffect(() => {
     if (activeVerse && activeVerse !== prevVerseRef.current) {
       prevVerseRef.current = activeVerse;
@@ -164,11 +490,6 @@ export default function StudyTools() {
   const handleSave = async () => {
     if (!results) return;
     await saveStudy(activeVerse, studyMode, outputStyle, results);
-  };
-
-  const handleAddToNotes = () => {
-    navigate("/app/notes", { state: { fromStudyTools: true, verse: activeVerse, content: results?.title } });
-    toast.success("Added to notes");
   };
 
   const handleBuildMessage = () => {
@@ -185,61 +506,27 @@ export default function StudyTools() {
     });
   };
 
-  // Extract tab data from results
-  const getTabData = (tabName: string) => {
-    if (!results) return null;
-    // The study engine returns results with tab keys like commentary, greek_hebrew, cross_references, doctrinal, topical
-    const tabMap: Record<string, string[]> = {
-      commentary: ["commentary", "big_picture", "context", "plain_explanation", "governing_truth", "deepest_tension", "god_revealing", "formation_purpose"],
-      greek: ["greek_hebrew", "word_study", "word_studies", "key_words", "key_terms", "original_language_reveals", "grammatical_insights"],
-      crossref: ["cross_references", "primary_references", "thematic_parallels", "contrast_passages", "scripture_chain"],
-      doctrine: ["doctrinal", "doctrinal_center", "doctrinal_significance", "doctrinal_connections", "apostolic_distinctives", "common_doctrinal_errors"],
-      topical: ["topical", "topical_chains", "theme_chains", "related_topics", "progressive_revelation"],
-    };
-
-    const keys = tabMap[tabName] || [];
-    const data: Record<string, any> = {};
-
-    // Check if results has nested tab structure
-    for (const key of keys) {
-      if (results[key] !== undefined && results[key] !== null) {
-        if (typeof results[key] === "object" && !Array.isArray(results[key])) {
-          // Merge sub-objects
-          Object.assign(data, results[key]);
-        } else {
-          data[key] = results[key];
-        }
-      }
-    }
-
-    // If no tab-specific keys found, for commentary show all non-title keys
-    if (tabName === "commentary" && Object.keys(data).length === 0 && results) {
-      const skip = ["title", "error"];
-      for (const [k, v] of Object.entries(results)) {
-        if (!skip.includes(k) && v !== undefined && v !== null) {
-          data[k] = v;
-        }
-      }
-    }
-
-    return Object.keys(data).length > 0 ? data : null;
-  };
+  // Get tab data from the nested tabs structure
+  const tabs = results?.tabs || {};
 
   // Empty state
   if (!activeVerse && !isStudying) {
     return (
-      <div className="max-w-[1100px] mx-auto py-12 text-center space-y-4">
-        <BookMarked className="h-12 w-12 text-accent mx-auto" />
-        <h1 className="font-display text-2xl font-bold text-foreground">Study Tools</h1>
-        <p className="text-muted-foreground">Enter a verse to begin studying.</p>
-        <div className="flex gap-2 max-w-md mx-auto">
+      <div className="max-w-[1100px] mx-auto py-16 text-center space-y-6">
+        <div className="space-y-3">
+          <BookMarked className="h-14 w-14 text-accent mx-auto" />
+          <h1 className="font-display text-3xl font-bold text-foreground">Study Tools</h1>
+          <p className="text-muted-foreground max-w-md mx-auto">Enter a verse or passage to begin a multi-engine deep study.</p>
+        </div>
+        <div className="flex gap-2 max-w-lg mx-auto">
           <Input
             value={verseInput}
             onChange={e => setVerseInput(e.target.value)}
-            placeholder="e.g. John 3:5, Acts 2:38, Romans 6:1-4"
+            placeholder="e.g. John 3:5, Acts 2:38, Romans 8:1-4"
             onKeyDown={e => e.key === "Enter" && handleVerseSearch()}
+            className="text-base"
           />
-          <Button onClick={handleVerseSearch} className="bg-accent text-accent-foreground hover:bg-accent/90">
+          <Button onClick={handleVerseSearch} className="bg-accent text-accent-foreground hover:bg-accent/90 shrink-0">
             <Search className="h-4 w-4 mr-1.5" /> Study
           </Button>
         </div>
@@ -253,12 +540,10 @@ export default function StudyTools() {
       <div>
         <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
           <BookMarked className="h-7 w-7 text-accent" /> Study Tools
-          {activeVerse && (
-            <span className="text-lg font-normal text-accent">— {activeVerse}</span>
-          )}
+          {activeVerse && <span className="text-lg font-normal text-accent">— {activeVerse}</span>}
         </h1>
-        <p className="text-muted-foreground mt-1 text-sm max-w-2xl">
-          Live scripture research powered by the multi-engine study pipeline.
+        <p className="text-muted-foreground mt-1 text-sm">
+          Multi-engine scripture study pipeline with doctrinal integrity.
         </p>
       </div>
 
@@ -284,42 +569,32 @@ export default function StudyTools() {
             </Button>
           </div>
           <Select value={translation} onValueChange={setTranslation}>
-            <SelectTrigger className="w-[120px] shrink-0">
-              <SelectValue />
-            </SelectTrigger>
+            <SelectTrigger className="w-[120px] shrink-0"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {TRANSLATIONS.map(t => (
-                <SelectItem key={t} value={t}>{t}</SelectItem>
-              ))}
+              {TRANSLATIONS.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}
             </SelectContent>
           </Select>
         </div>
 
-        {/* Primary Actions */}
         {results && !isStudying && (
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={handleSave} className="gap-1.5">
               <Save className="h-3.5 w-3.5" /> Save Study
             </Button>
-            <Button variant="outline" size="sm" onClick={handleAddToNotes} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => navigate("/app/notes", { state: { fromStudyTools: true, verse: activeVerse } })} className="gap-1.5">
               <StickyNote className="h-3.5 w-3.5" /> Add to Notes
             </Button>
             <Button size="sm" onClick={handleBuildMessage} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-1.5">
               <MessageSquare className="h-3.5 w-3.5" /> Build Message From This
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => triggerStudy(activeVerse)}
-              className="gap-1.5"
-            >
+            <Button variant="outline" size="sm" onClick={() => triggerStudy(activeVerse)} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" /> Regenerate
             </Button>
           </div>
         )}
       </div>
 
-      {/* Loading State */}
+      {/* Loading */}
       {isStudying && <LoadingSkeleton />}
 
       {/* Results */}
@@ -343,37 +618,30 @@ export default function StudyTools() {
             </TabsTrigger>
           </TabsList>
 
-          {["commentary", "greek", "crossref", "doctrine", "topical"].map(tab => {
-            const tabData = getTabData(tab);
-            return (
-              <TabsContent key={tab} value={tab} className="mt-6 space-y-4">
-                {tabData ? (
-                  Object.entries(tabData).map(([key, value]) => (
-                    <ResultSection key={key} title={key} content={value} />
-                  ))
-                ) : (
-                  <div className="text-center py-12 space-y-3">
-                    <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                    <p className="text-sm text-muted-foreground">No data available for this tab.</p>
-                  </div>
-                )}
-              </TabsContent>
-            );
-          })}
+          <TabsContent value="commentary" className="mt-6">
+            <CommentaryTab data={tabs.commentary} />
+          </TabsContent>
+          <TabsContent value="greek" className="mt-6">
+            <GreekHebrewTab data={tabs.greek_hebrew} />
+          </TabsContent>
+          <TabsContent value="crossref" className="mt-6">
+            <CrossReferencesTab data={tabs.cross_references} />
+          </TabsContent>
+          <TabsContent value="doctrine" className="mt-6">
+            <DoctrinalTab data={tabs.doctrinal} />
+          </TabsContent>
+          <TabsContent value="topical" className="mt-6">
+            <TopicalChainsTab data={tabs.topical_chains} />
+          </TabsContent>
         </Tabs>
       )}
 
-      {/* Error state — no results after study */}
+      {/* Error state */}
       {!results && !isStudying && activeVerse && (
         <div className="text-center py-12 space-y-4 bg-card rounded-2xl border border-border/50 p-8">
           <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto" />
           <p className="text-sm text-muted-foreground">Unable to generate study for this verse.</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => triggerStudy(activeVerse)}
-            className="gap-1.5"
-          >
+          <Button variant="outline" size="sm" onClick={() => triggerStudy(activeVerse)} className="gap-1.5">
             <RefreshCw className="h-3.5 w-3.5" /> Retry
           </Button>
         </div>
