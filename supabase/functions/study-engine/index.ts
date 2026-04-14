@@ -1332,6 +1332,234 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+    // ═══════════════════════════════════════════
+    // ACTION: STUDY-PROGRESSIVE — Core analysis + Commentary only
+    // Returns fast so UI can show commentary while other tabs load
+    // ═══════════════════════════════════════════
+    } else if (action === "study-progressive") {
+      if (!input || !studyMode) throw new Error("Input and study mode are required");
+
+      const normalized = normalizeStudyInput(body);
+      console.log(`PROGRESSIVE STEP 1: Input normalized — type: ${normalized.input_type}`);
+
+      const sensitivity = detectHighSensitivity(input);
+      if (sensitivity.isSensitive) console.log(`PROGRESSIVE: HIGH-SENSITIVITY MODE (${sensitivity.category})`);
+
+      const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
+      const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+
+      // Steps 1B-5: Core analysis
+      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, baseModel);
+      const contextResult = await runContextEngine(OPENAI_API_KEY, normalized, baseModel);
+      const lexicalResult = await runLexicalAnalysis(OPENAI_API_KEY, normalized, contextResult, baseModel);
+      const cgmResult = await runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, baseModel);
+      const revelationResult = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+
+      // Load benchmarks + corrections
+      let benchmarkBlock = "";
+      let correctionBlock = "";
+      if (supabase) {
+        const [benchResult, corrResult] = await Promise.all([
+          supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20),
+          supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count, artifact_type, preferred_pattern, applicable_engines, confidence_level").eq("active", true).order("applied_count", { ascending: false }).limit(30),
+        ]);
+        benchmarkBlock = buildStudyBenchmarkBlock((benchResult.data || []) as BenchmarkEntry[], input);
+        const allCorrections = (corrResult.data || []) as CorrectionRecord[];
+        const studyCorrections = allCorrections.filter(c => c.applicable_engines.length === 0 || c.applicable_engines.includes("study_engine"));
+        if (studyCorrections.length > 0) correctionBlock = buildStudyCorrectionBlock(studyCorrections);
+      }
+
+      // Generate ONLY commentary tab
+      const priorBlock = buildPriorAnalysisBlock(contextResult, lexicalResult, cgmResult, revelationResult);
+      const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
+      const styleMap: Record<string, string> = {
+        simple: "Write at a clear, accessible level. Be concise. Still move beyond explanation into what God is revealing.",
+        deep: "Go deep. Include original language, cross-references, theological depth. Move beyond lexical meaning into revelatory interpretation.",
+        teaching: "Write as if preparing to teach. Include clear structure and teaching points. Go beyond information into formation.",
+        preaching: "Write with preaching energy. Application hooks. Push past explanation into revelation.",
+        devotional: "Write with warmth and personal application. Go beyond comfort into transformation.",
+      };
+      const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
+
+      const commentaryRaw = await callAI(OPENAI_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
+You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
+Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
+
+${DOCTRINAL_ENGINE}
+OUTPUT STYLE: ${styleInstruction}
+${priorBlock}
+${benchmarkBlock}
+${correctionBlock}
+
+INTEGRITY FILTER: Before returning, silently check for prohibited phrases, Trinitarian drift, generic language. Revise if found.
+
+Return ONLY valid JSON:
+{
+  "title": "Commentary title",
+  "overview": "Paragraph overview of the passage/verse",
+  "verse_by_verse": [{"reference": "", "text": "", "commentary": "", "key_insight": ""}],
+  "governing_truth": "${revelationResult?.governing_truth || "Surface from prior analysis"}",
+  "deepest_tension": "${revelationResult?.deepest_tension || "Surface from prior analysis"}",
+  "what_god_reveals": "${revelationResult?.what_god_reveals || ""}",
+  "formation_purpose": "${revelationResult?.formation_purpose || ""}",
+  "what_shallow_readings_miss": "${revelationResult?.what_shallow_readings_miss || ""}",
+  "big_picture_summary": "Full summary",
+  "deeper_insight": "One penetrating insight most miss"${isDeepMode ? `,
+  "corruption_confronted": "What corruption this text confronts",
+  "spiritual_formation_arc": "How this passage reveals God's purpose in formation",
+  "highest_takeaway": "The one insight that moves beyond explanation"` : ""}
+}`, `Study this: ${input}`, baseModel);
+
+      let commentary: any;
+      try { commentary = extractJSON(commentaryRaw); } catch { commentary = { title: "Commentary", error: "Failed to generate" }; }
+
+      console.log("PROGRESSIVE: Core + Commentary ready.");
+
+      return new Response(JSON.stringify({
+        commentary,
+        prior_analysis: {
+          meaning_extraction: studyMeaning,
+          context: contextResult,
+          lexical: lexicalResult,
+          context_governs_meaning: cgmResult,
+          revelation: revelationResult,
+        },
+        sensitivity,
+        model: baseModel,
+        benchmarkBlock,
+        correctionBlock,
+        title: commentary?.title || `Study: ${input.slice(0, 50)}`,
+        governing_truth: revelationResult?.governing_truth || commentary?.governing_truth,
+        deepest_tension: revelationResult?.deepest_tension || commentary?.deepest_tension,
+        formation_purpose: revelationResult?.formation_purpose || commentary?.formation_purpose,
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    // ═══════════════════════════════════════════
+    // ACTION: STUDY-TAB — Generate a single tab given prior analysis
+    // ═══════════════════════════════════════════
+    } else if (action === "study-tab") {
+      const { tab, priorAnalysis, sensitivityData, benchmarkData, correctionData } = body;
+      if (!tab || !input) throw new Error("Tab name and input required");
+
+      const normalized = normalizeStudyInput(body);
+      const sensitivity = sensitivityData || detectHighSensitivity(input);
+      const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
+      const baseModel = body.model || (isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK);
+
+      // Rebuild prior analysis block from passed data
+      const context = priorAnalysis?.context || null;
+      const lexical = priorAnalysis?.lexical || null;
+      const cgm = priorAnalysis?.context_governs_meaning || null;
+      const revelation = priorAnalysis?.revelation || null;
+      const priorBlock = buildPriorAnalysisBlock(context, lexical, cgm, revelation);
+      const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
+      const bBlock = benchmarkData || "";
+      const cBlock = correctionData || "";
+
+      const styleMap: Record<string, string> = {
+        simple: "Write at a clear, accessible level. Be concise. Still move beyond explanation into what God is revealing.",
+        deep: "Go deep. Include original language, cross-references, theological depth.",
+        teaching: "Write as if preparing to teach. Include clear structure and teaching points.",
+        preaching: "Write with preaching energy. Application hooks. Push past explanation into revelation.",
+        devotional: "Write with warmth and personal application. Go beyond comfort into transformation.",
+      };
+      const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
+
+      let systemPrompt = "";
+      let userPrompt = "";
+      
+      if (tab === "greek_hebrew") {
+        systemPrompt = `${sensitivityPrefix}You are the GREEK/HEBREW tab of a multi-engine Bible study system.
+You have access to lexical analysis from Step 3. EXPAND on it — go deeper into each word.
+
+${DOCTRINAL_ENGINE}
+OUTPUT STYLE: ${styleInstruction}
+${priorBlock}
+
+Return ONLY valid JSON:
+{
+  "title": "Greek/Hebrew Analysis",
+  "key_terms": [
+    {"term": "", "original": "", "transliteration": "", "language": "", "strongs": "", "lexical_range": "", "contextual_meaning": "", "theological_weight": "", "related_words": "", "why_this_word_matters": ""}
+  ],
+  "grammatical_insights": "Significant grammar (tense, mood, voice, syntax)",
+  "translation_notes": "How different translations handle key words and why",
+  "word_connections": "How key words in this passage connect to each other",
+  "original_language_reveals": "What the original language reveals that English misses"
+}`;
+        userPrompt = `Analyze the original language for: ${input}`;
+      } else if (tab === "cross_references") {
+        systemPrompt = `${sensitivityPrefix}You are the CROSS REFERENCES tab of a multi-engine Bible study system.
+
+${DOCTRINAL_ENGINE}
+OUTPUT STYLE: ${styleInstruction}
+${priorBlock}
+
+Return ONLY valid JSON:
+{
+  "title": "Cross References",
+  "primary_references": [{"reference": "", "text_snippet": "", "connection": "", "strengthens_what": ""}],
+  "thematic_parallels": [{"reference": "", "shared_theme": "", "how_it_develops": ""}],
+  "contrast_passages": [{"reference": "", "contrast": "", "what_it_clarifies": ""}],
+  "progressive_revelation": "How understanding of this truth develops across scripture",
+  "scripture_chain": "A reading chain for deeper study on this topic"
+}`;
+        userPrompt = `Find cross references for: ${input}`;
+      } else if (tab === "doctrinal") {
+        systemPrompt = `${sensitivityPrefix}You are the DOCTRINAL ASSISTANT tab of a multi-engine Bible study system.
+Your job: Surface the doctrinal implications of this passage with full theological depth.
+
+${DOCTRINAL_ENGINE}
+OUTPUT STYLE: ${styleInstruction}
+${priorBlock}
+${bBlock}
+${cBlock}
+
+Return ONLY valid JSON:
+{
+  "title": "Doctrinal Insights",
+  "doctrinal_center": "The core doctrine this passage speaks to",
+  "what_this_teaches_about_god": "What this reveals about God's nature",
+  "what_this_teaches_about_man": "What this reveals about humanity in relation to God",
+  "doctrinal_connections": [{"doctrine": "", "how_connected": "", "supporting_scripture": ""}],
+  "common_doctrinal_errors": "How this passage is commonly misused doctrinally",
+  "apostolic_distinctives": "What Apostolic theology uniquely sees in this text",
+  "formation_implications": "How this doctrine shapes spiritual formation",
+  "preaching_angles": ["Angles for teaching this with doctrinal depth"]
+}`;
+        userPrompt = `Analyze the doctrinal implications of: ${input}`;
+      } else if (tab === "topical_chains") {
+        systemPrompt = `${sensitivityPrefix}You are the TOPICAL CHAINS tab of a multi-engine Bible study system.
+Your job: Build topical study chains from this passage — connecting themes across scripture.
+
+${DOCTRINAL_ENGINE}
+OUTPUT STYLE: ${styleInstruction}
+${priorBlock}
+
+Return ONLY valid JSON:
+{
+  "title": "Topical Chains",
+  "primary_theme": "The main theme of this passage",
+  "theme_chains": [
+    {"theme": "", "chain": [{"reference": "", "contribution": ""}], "progression": "How this theme develops across these passages"}
+  ],
+  "related_topics": [{"topic": "", "key_passage": "", "connection_to_study": ""}],
+  "suggested_deep_studies": [{"title": "", "description": "", "starting_passage": "", "study_mode": "verse|word|passage|theme|context|chain|character"}],
+  "message_directions": [{"direction": "", "angle": "", "key_scripture": ""}]
+}`;
+        userPrompt = `Build topical chains from: ${input}`;
+      } else {
+        return new Response(JSON.stringify({ error: `Unknown tab: ${tab}` }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      console.log(`STUDY-TAB: Generating ${tab}...`);
+      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, baseModel);
+      let tabData: any;
+      try { tabData = extractJSON(raw); } catch { tabData = { title: tab, error: "Failed to generate" }; }
+      console.log(`STUDY-TAB: ${tab} complete.`);
+
+      return new Response(JSON.stringify({ tab, data: tabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
