@@ -314,6 +314,7 @@ interface InputNormalizerOutput {
 interface MeaningExtractorInput {
   normalized: InputNormalizerOutput;
   apiKey: string;
+  voiceContext?: string;
 }
 
 interface MeaningExtractorOutput {
@@ -778,8 +779,18 @@ function inputNormalizer(input: InputNormalizerInput): InputNormalizerOutput {
 // ═══════════════════════════════════════════════════════════
 
 async function meaningExtractor(input: MeaningExtractorInput): Promise<MeaningExtractorOutput> {
-  const { normalized, apiKey } = input;
+  const { normalized, apiKey, voiceContext } = input;
+
+  // PART 2: Early voice injection — inject preaching mind BEFORE meaning extraction
+  const voiceInjection = voiceContext ? `
+═══ PREACHER'S THINKING PATTERN (from voice profile — interpret burden THROUGH this lens) ═══
+${voiceContext}
+RULE: Detect the burden through THIS preacher's interpretive tendencies. Do NOT flatten into a generic burden summary.
+` : "";
+
   const system = `You are SERVICE 2 — the Meaning Extraction Engine of Kingdom OS.
+
+${voiceInjection}
 
 PURPOSE: Determine what the user is ACTUALLY communicating before any drafting begins.
 You are capturing the INTERNAL VOICE of a preacher whose message is forming.
