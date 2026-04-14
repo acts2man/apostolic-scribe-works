@@ -1858,7 +1858,7 @@ Return ONLY valid JSON.`;
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const raw = await callAI(apiKey, system, userPrompt, MODEL_MID, 2, 12288);
+      const raw = await callAI(apiKey, system, userPrompt, MODEL_DEEP, 2, 12288);
       return safeParseJSON<DraftEngineOutput>(raw, "Draft Engine");
     } catch (e: any) {
       console.error(`Draft attempt ${attempt + 1} failed:`, e.message);
@@ -2081,7 +2081,7 @@ ${JSON.stringify(compactDraft, null, 1)}`;
 
   console.log(`[VOICE REALIZATION] hasVoice=${hasVoice}, hasCognitive=${!!cd}, corrections=${corrections.length}`);
 
-  const raw = await callAI(apiKey, system, user, MODEL_FAST, 2, 16384);
+  const raw = await callAI(apiKey, system, user, MODEL_DEEP, 2, 16384);
   try {
     const parsed = safeParseJSON<any>(raw, "Voice Realization");
     // Reconstruct proper DraftEngineOutput from potentially flat response
@@ -2732,20 +2732,36 @@ CONTEXT:
   payload.voice_realization = voiceResult;
   console.log("SERVICE 11 complete.");
 
-  // Clean text assembly
-  console.log("Text assembly...");
-  let fullText = "";
-  try {
-    if (elapsed() > FORMATTER_TIME_BUDGET_MS) {
-      throw new Error("Skipping formatter to preserve response time budget");
-    }
-    fullText = await callAI(apiKey,
-      `You are the final formatting layer. Return ONLY the final sermon as clean, readable text. No JSON, no labels, no code blocks. Use the title as heading. Flow sections together naturally. Spoken delivery format.`,
-      `Convert to clean flowing text:\n${JSON.stringify(voiceResult.sermon, null, 2)}`, MODEL_LIGHT);
-  } catch {
-    const s = voiceResult.sermon;
-    fullText = [s.title, "", s.scriptureText, s.openingConnection, "", s.context, "", s.tension, "", s.revelation1?.content, "", s.revelation2?.content, "", s.revelation3?.content, "", s.application, "", s.propheticBuild, "", s.altarCall].filter(Boolean).join("\n");
-  }
+  // PART 6 FIX: Direct text assembly — NO voice-blind formatting layer
+  // The Voice Realization Engine already produced voice-authentic output.
+  // A formatting AI call with zero voice context was STRIPPING cadence and rhythm.
+  console.log("Text assembly (direct — no formatting layer)...");
+  const s = voiceResult.sermon;
+  const fullText = [
+    s.title ? `# ${s.title}` : "",
+    "",
+    s.scriptureText || "",
+    "",
+    s.openingConnection || "",
+    "",
+    s.context || "",
+    "",
+    s.tension || "",
+    "",
+    s.revelation1?.content || "",
+    "",
+    s.revelation2?.content || "",
+    "",
+    s.revelation3?.content || "",
+    "",
+    s.anchorStatement || "",
+    "",
+    s.application || "",
+    "",
+    s.propheticBuild || "",
+    "",
+    s.altarCall || "",
+  ].filter(line => line !== undefined).join("\n");
 
   const finalSermon = { ...voiceResult.sermon, fullText };
   let savedSermonId: string | null = null;
