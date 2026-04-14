@@ -112,9 +112,21 @@ export default function StudyEngine() {
   const sessionId = useMemo(() => crypto.randomUUID(), []);
 
   const {
-    isStudying, isDeepening, results, deepenResult, deepeningSection,
+    isStudying, isDeepening, tabStates, hasResults, resultTitle, deepenResult, deepeningSection,
     runStudy, deepenSection, saveStudy, loadResults, clearResults,
   } = useStudyEngine();
+
+  // Compat: build a results-like object from tab states for legacy code paths
+  const results = hasResults ? {
+    title: resultTitle,
+    tabs: {
+      commentary: tabStates.commentary.data,
+      greek_hebrew: tabStates.greek_hebrew.data,
+      cross_references: tabStates.cross_references.data,
+      doctrinal: tabStates.doctrinal.data,
+      topical_chains: tabStates.topical_chains.data,
+    },
+  } : null;
 
   const { notes, addHighlight, addNote, updateNote, deleteNote } = useStudyNotes();
 
@@ -144,7 +156,7 @@ export default function StudyEngine() {
   };
 
   const handleSave = async () => {
-    if (results) await saveStudy(input.trim(), studyMode, outputStyle, results);
+    if (hasResults) await saveStudy(input.trim(), studyMode, outputStyle);
   };
 
   const handleLoadStudy = async (study: { id: string; title: string; study_mode: string; input_text: string }) => {
