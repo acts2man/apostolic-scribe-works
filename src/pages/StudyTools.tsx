@@ -437,7 +437,7 @@ function EmptyTab({ message }: { message: string }) {
 function TabStatusDot({ status }: { status: TabStatus }) {
   if (status === "loading") return <Loader2 className="h-3 w-3 animate-spin text-accent" />;
   if (status === "error") return <AlertTriangle className="h-3 w-3 text-destructive" />;
-  if (status === "loaded") return <div className="h-2 w-2 rounded-full bg-green-500" />;
+  if (status === "loaded") return <div className="h-2 w-2 rounded-full bg-accent" />;
   return null;
 }
 
