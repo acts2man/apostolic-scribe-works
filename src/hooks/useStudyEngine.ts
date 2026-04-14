@@ -1,10 +1,13 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
 export type StudyMode = "verse" | "word" | "passage" | "context" | "chain" | "theme" | "character";
 export type OutputStyle = "simple" | "deep" | "teaching" | "preaching" | "devotional";
+
+export type TabName = "commentary" | "greek_hebrew" | "cross_references" | "doctrinal" | "topical_chains";
+export type TabStatus = "idle" | "loading" | "loaded" | "error";
 
 export interface StudyResult {
   title: string;
@@ -20,34 +23,163 @@ export interface DeepenResult {
   practical_depth?: string;
 }
 
+export interface TabState {
+  status: TabStatus;
+  data: any | null;
+  error: string | null;
+}
+
+const INITIAL_TAB_STATE: TabState = { status: "idle", data: null, error: null };
+
+const REMAINING_TABS: TabName[] = ["greek_hebrew", "cross_references", "doctrinal", "topical_chains"];
+
 export function useStudyEngine() {
   const { user } = useAuth();
   const [isStudying, setIsStudying] = useState(false);
   const [isDeepening, setIsDeepening] = useState(false);
-  const [results, setResults] = useState<StudyResult | null>(null);
   const [deepenResult, setDeepenResult] = useState<DeepenResult | null>(null);
   const [deepeningSection, setDeepeningSection] = useState<string | null>(null);
 
-  const runStudy = useCallback(async (input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
-    setIsStudying(true);
-    setResults(null);
+  // Progressive tab state
+  const [tabStates, setTabStates] = useState<Record<TabName, TabState>>({
+    commentary: { ...INITIAL_TAB_STATE },
+    greek_hebrew: { ...INITIAL_TAB_STATE },
+    cross_references: { ...INITIAL_TAB_STATE },
+    doctrinal: { ...INITIAL_TAB_STATE },
+    topical_chains: { ...INITIAL_TAB_STATE },
+  });
+
+  const [coreData, setCoreData] = useState<any>(null);
+  const [resultTitle, setResultTitle] = useState<string>("");
+  const abortRef = useRef(false);
+
+  const updateTab = useCallback((tab: TabName, update: Partial<TabState>) => {
+    setTabStates(prev => ({ ...prev, [tab]: { ...prev[tab], ...update } }));
+  }, []);
+
+  const clearResults = useCallback(() => {
+    setTabStates({
+      commentary: { ...INITIAL_TAB_STATE },
+      greek_hebrew: { ...INITIAL_TAB_STATE },
+      cross_references: { ...INITIAL_TAB_STATE },
+      doctrinal: { ...INITIAL_TAB_STATE },
+      topical_chains: { ...INITIAL_TAB_STATE },
+    });
+    setCoreData(null);
+    setResultTitle("");
     setDeepenResult(null);
     setDeepeningSection(null);
+  }, []);
+
+  const runStudy = useCallback(async (input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
+    abortRef.current = false;
+    setIsStudying(true);
+    clearResults();
+
+    // Set all tabs to loading
+    setTabStates({
+      commentary: { status: "loading", data: null, error: null },
+      greek_hebrew: { status: "loading", data: null, error: null },
+      cross_references: { status: "loading", data: null, error: null },
+      doctrinal: { status: "loading", data: null, error: null },
+      topical_chains: { status: "loading", data: null, error: null },
+    });
+
     try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "study", source_feature: "study-engine", input, studyMode, outputStyle },
+      // PHASE 1: Get core analysis + commentary
+      const { data, error } = await supabase.functions.invoke("study-engine", {
+        body: { action: "study-progressive", input, studyMode, outputStyle },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-      setResults(data.results);
-      return data.results;
+      if (abortRef.current) return null;
+
+      // Store core data for tab generation
+      const core = {
+        prior_analysis: data.prior_analysis,
+        sensitivity: data.sensitivity,
+        model: data.model,
+        benchmarkBlock: data.benchmarkBlock,
+        correctionBlock: data.correctionBlock,
+      };
+      setCoreData(core);
+      setResultTitle(data.title || `Study: ${input.slice(0, 50)}`);
+
+      // Commentary is ready — show it immediately
+      updateTab("commentary", { status: "loaded", data: data.commentary });
+      setIsStudying(false); // Main loading done — commentary visible
+
+      // PHASE 2: Fire remaining 4 tabs in parallel
+      const tabPromises = REMAINING_TABS.map(async (tab) => {
+        try {
+          const { data: tabResult, error: tabError } = await supabase.functions.invoke("study-engine", {
+            body: {
+              action: "study-tab",
+              tab,
+              input,
+              studyMode,
+              outputStyle,
+              priorAnalysis: core.prior_analysis,
+              sensitivityData: core.sensitivity,
+              benchmarkData: core.benchmarkBlock,
+              correctionData: core.correctionBlock,
+              model: core.model,
+            },
+          });
+          if (abortRef.current) return;
+          if (tabError) throw tabError;
+          if (tabResult?.error) throw new Error(tabResult.error);
+          updateTab(tab, { status: "loaded", data: tabResult.data });
+        } catch (e: any) {
+          if (!abortRef.current) {
+            updateTab(tab, { status: "error", error: e.message || `Failed to generate ${tab}` });
+          }
+        }
+      });
+
+      // Don't await — let them fill in progressively
+      Promise.all(tabPromises).catch(() => {});
+
+      return data.commentary;
     } catch (e: any) {
       toast.error(e.message || "Study failed");
-      return null;
-    } finally {
+      setTabStates({
+        commentary: { status: "error", data: null, error: e.message },
+        greek_hebrew: { status: "error", data: null, error: e.message },
+        cross_references: { status: "error", data: null, error: e.message },
+        doctrinal: { status: "error", data: null, error: e.message },
+        topical_chains: { status: "error", data: null, error: e.message },
+      });
       setIsStudying(false);
+      return null;
     }
-  }, []);
+  }, [clearResults, updateTab]);
+
+  const retryTab = useCallback(async (tab: TabName, input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
+    if (!coreData) return;
+    updateTab(tab, { status: "loading", data: null, error: null });
+    try {
+      const { data, error } = await supabase.functions.invoke("study-engine", {
+        body: {
+          action: "study-tab",
+          tab,
+          input,
+          studyMode,
+          outputStyle,
+          priorAnalysis: coreData.prior_analysis,
+          sensitivityData: coreData.sensitivity,
+          benchmarkData: coreData.benchmarkBlock,
+          correctionData: coreData.correctionBlock,
+          model: coreData.model,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      updateTab(tab, { status: "loaded", data: data.data });
+    } catch (e: any) {
+      updateTab(tab, { status: "error", error: e.message || `Failed to generate ${tab}` });
+    }
+  }, [coreData, updateTab]);
 
   const deepenSection = useCallback(async (sectionTitle: string, sectionContent: any, outputStyle: OutputStyle = "deep") => {
     setIsDeepening(true);
@@ -69,17 +201,29 @@ export function useStudyEngine() {
     }
   }, []);
 
-  const saveStudy = useCallback(async (input: string, studyMode: StudyMode, outputStyle: OutputStyle, studyResults: StudyResult) => {
+  const saveStudy = useCallback(async (input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
     if (!user) { toast.error("Sign in to save studies"); return null; }
+    // Assemble full results from tab states
+    const fullResults: any = {
+      title: resultTitle,
+      tabs: {
+        commentary: tabStates.commentary.data,
+        greek_hebrew: tabStates.greek_hebrew.data,
+        cross_references: tabStates.cross_references.data,
+        doctrinal: tabStates.doctrinal.data,
+        topical_chains: tabStates.topical_chains.data,
+      },
+      prior_analysis: coreData?.prior_analysis,
+    };
     try {
       const { data, error } = await supabase.from("study_entries" as any).insert({
         user_id: user.id,
         study_mode: studyMode,
         output_style: outputStyle,
         input_text: input,
-        title: studyResults.title || "Untitled Study",
-        results: studyResults,
-        scripture_refs: extractScriptureRefs(studyResults),
+        title: resultTitle || "Untitled Study",
+        results: fullResults,
+        scripture_refs: extractScriptureRefs(fullResults),
       } as any).select().single();
       if (error) throw error;
       toast.success("Study saved");
@@ -88,27 +232,42 @@ export function useStudyEngine() {
       toast.error(e.message || "Failed to save study");
       return null;
     }
-  }, [user]);
+  }, [user, tabStates, coreData, resultTitle]);
 
   const loadResults = useCallback((studyResults: StudyResult) => {
-    setResults(studyResults);
+    // Load from saved study (legacy format with tabs)
+    const tabs = studyResults?.tabs || {};
+    setResultTitle(studyResults?.title || "");
+    setCoreData({ prior_analysis: studyResults?.prior_analysis });
+    setTabStates({
+      commentary: { status: tabs.commentary ? "loaded" : "idle", data: tabs.commentary || null, error: null },
+      greek_hebrew: { status: tabs.greek_hebrew ? "loaded" : "idle", data: tabs.greek_hebrew || null, error: null },
+      cross_references: { status: tabs.cross_references ? "loaded" : "idle", data: tabs.cross_references || null, error: null },
+      doctrinal: { status: tabs.doctrinal ? "loaded" : "idle", data: tabs.doctrinal || null, error: null },
+      topical_chains: { status: tabs.topical_chains ? "loaded" : "idle", data: tabs.topical_chains || null, error: null },
+    });
     setDeepenResult(null);
     setDeepeningSection(null);
   }, []);
 
-  const clearResults = useCallback(() => {
-    setResults(null);
-    setDeepenResult(null);
-    setDeepeningSection(null);
-  }, []);
+  // Computed: are there any results to show?
+  const hasResults = tabStates.commentary.status === "loaded" ||
+    tabStates.greek_hebrew.status === "loaded" ||
+    tabStates.cross_references.status === "loaded" ||
+    tabStates.doctrinal.status === "loaded" ||
+    tabStates.topical_chains.status === "loaded";
 
   return {
     isStudying,
     isDeepening,
-    results,
+    tabStates,
+    hasResults,
+    resultTitle,
+    coreData,
     deepenResult,
     deepeningSection,
     runStudy,
+    retryTab,
     deepenSection,
     saveStudy,
     loadResults,
@@ -118,12 +277,19 @@ export function useStudyEngine() {
 
 function extractScriptureRefs(results: any): string[] {
   const refs: string[] = [];
-  if (results.verse_reference) refs.push(results.verse_reference);
-  if (results.passage_reference) refs.push(results.passage_reference);
-  if (results.reference) refs.push(results.reference);
-  if (results.key_references) refs.push(...results.key_references);
-  if (results.cross_references) {
-    for (const cr of results.cross_references) {
+  const tabs = results?.tabs || {};
+  const commentary = tabs.commentary;
+  if (commentary?.governing_truth) {
+    // Extract refs from verse_by_verse
+    if (commentary?.verse_by_verse) {
+      for (const v of commentary.verse_by_verse) {
+        if (v.reference) refs.push(v.reference);
+      }
+    }
+  }
+  const crossRefs = tabs.cross_references;
+  if (crossRefs?.primary_references) {
+    for (const cr of crossRefs.primary_references) {
       if (cr.reference) refs.push(cr.reference);
     }
   }
