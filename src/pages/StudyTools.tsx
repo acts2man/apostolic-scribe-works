@@ -607,7 +607,7 @@ export default function StudyTools() {
             <Button variant="outline" size="sm" onClick={handleSave} className="gap-1.5">
               <Save className="h-3.5 w-3.5" /> Save Study
             </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate("/app/notes", { state: { fromStudyTools: true, verse: activeVerse } })} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => navigate("/notes", { state: { fromStudyTools: true, verse: activeVerse } })} className="gap-1.5">
               <StickyNote className="h-3.5 w-3.5" /> Add to Notes
             </Button>
             <Button size="sm" onClick={handleBuildMessage} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-1.5">
@@ -688,7 +688,7 @@ export default function StudyTools() {
       {hasResults && !isStudying && (
         <div className="bg-card rounded-2xl border border-border/50 p-5 shadow-sm">
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => navigate("/app/study-engine")} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={() => navigate("/study-engine")} className="gap-1.5">
               <ArrowRight className="h-3.5 w-3.5" /> Continue in Study Engine
             </Button>
             <Button variant="outline" size="sm" onClick={() => { setActiveVerse(""); setVerseInput(""); clearResults(); }} className="gap-1.5">
