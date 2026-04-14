@@ -1809,6 +1809,7 @@ LEVEL 5 — ALTAR / RESPONSE: ALTAR CALL
 SHORT LINES. One thought per line. Use \\n between thoughts, \\n\\n between groups.
 
 ${DOCTRINAL_ENGINE}
+${VOICE_LOCK_ENFORCEMENT}
 ${draftModeInstructions}
 ${structuredContext}
 ${kbContext}
@@ -2032,6 +2033,8 @@ Focus on:
 ${voiceDNA}
 ${burdenBlock}
 ${correctionBlock}
+
+${VOICE_LOCK_ENFORCEMENT}
 
 ═══ FINAL CHECK BEFORE RETURNING ═══
 - Does this sound like a SPECIFIC preacher, or like a generic AI sermon? → If generic, REVISE.
@@ -2257,21 +2260,33 @@ async function outputEvaluator(input: OutputEvaluatorInput): Promise<OutputEvalu
 
   const system = `You are SERVICE 14 — the Output Evaluator for Kingdom OS. Score the output with CRITICAL HONESTY. Do NOT inflate scores.
 
+${VOICE_LOCK_ENFORCEMENT}
+
 SCORING CATEGORIES (1-100 each):
 1. text_fidelity — Are scriptures used accurately, in context, and with revelatory intent? Not just quoted correctly, but USED correctly.
 2. doctrinal_integrity — Doctrinally aligned (Oneness, Christ-centered, no Trinitarian drift, no person-distinction language)? Check for prohibited phrases.
-3. revelation_depth — Does the output reach genuine revelation, or stop at surface explanation? Does it surface what God is ACTUALLY revealing?
-4. thinking_pattern_accuracy — Does the output reflect THIS preacher's thinking pattern (if profile exists)? Does it follow their cognitive entry, development arc, and resolution style?
-5. opening_accuracy — Does the opening follow the context-first pattern? Does it build tension before resolution? Does it avoid generic preacher openings?
-6. voice_alignment — Does the output SOUND like this specific preacher (if profile exists)? Rhythm, cadence, transition style, landing patterns?
-7. usefulness — Would this be useful and preachable as-is? Could the preacher stand behind this in a pulpit?
+3. revelation_depth — Does the output reach genuine revelation, or stop at surface explanation? Does it surface what God is ACTUALLY revealing? PENALIZE explanation-only outputs heavily.
+4. thinking_pattern_accuracy — Does the output reflect THIS preacher's thinking pattern (if profile exists)? Does it follow their cognitive entry, development arc, and resolution style? Does it use law-based reasoning or generic teaching? PENALIZE generic structure heavily.
+5. opening_accuracy — Does the opening follow the context-first pattern? Does it build tension before resolution? Does it avoid generic preacher openings? Does it establish a governing law or system?
+6. voice_alignment — Does the output SOUND like this specific preacher (if profile exists)? Rhythm, cadence, transition style, landing patterns? Are there real rhythm breaks and impact lines, or smooth generic flow? PENALIZE smooth generic flow heavily.
+7. usefulness — Would this be useful and preachable as-is? Could the preacher stand behind this in a pulpit? Does it feel like THEIR message, not just a good sermon?
 ${benchmarkWarning}
+
+VOICE LOCK SCORING MODIFIERS (apply to all categories):
+- If output contains devotional phrasing ("reflect on", "consider", "let's take a moment", "we are called to") → DEDUCT 10-20 points from voice_alignment
+- If no governing law/system is identified → DEDUCT 15 points from thinking_pattern_accuracy
+- If concepts transition too quickly without dwelling → DEDUCT 10 points from revelation_depth
+- If cadence is smooth/even without rhythm breaks → DEDUCT 15 points from voice_alignment
+- If output could come from any generic Christian source → DEDUCT 20 points from usefulness
+- If pressure build is missing (stays informational) → DEDUCT 10 points from revelation_depth
+- If diagnostic language is absent → DEDUCT 10 points from thinking_pattern_accuracy
+
 SCORING GUIDELINES:
-- 90-100: Exceptional, nearly flawless
-- 75-89: Strong, minor improvements possible
-- 60-74: Adequate but notable gaps
-- 40-59: Significant issues needing revision
-- Below 40: Major failure requiring regeneration
+- 90-100: Exceptional, nearly flawless — sounds like THIS preacher's actual mind
+- 75-89: Strong, minor improvements possible — correct thinking pattern, minor cadence issues
+- 60-74: Adequate but notable gaps — some generic drift, weak pressure build
+- 40-59: Significant issues — generic tone, shallow reasoning, missing governing law
+- Below 40: Major failure — sounds like generic Christian teaching, not this preacher
 
 AUTO-CORRECTION TRIGGERS:
 If doctrinal_integrity < 70: Flag specific doctrinal issues in weaknesses
