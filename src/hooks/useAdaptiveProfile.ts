@@ -120,10 +120,24 @@ export function useAdaptiveProfile() {
     },
   });
 
+  const { data: voiceLeaning, isLoading: leaningLoading } = useQuery({
+    queryKey: ["voice-leaning", user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
+        body: { action: "get_voice_leaning" },
+      });
+      if (error) throw error;
+      return data?.voice_leaning || null;
+    },
+    enabled: !!user,
+    staleTime: 5 * 60 * 1000,
+  });
+
   return {
     profile,
     summary,
-    isLoading: isLoading || summaryLoading,
+    voiceLeaning,
+    isLoading: isLoading || summaryLoading || leaningLoading,
     sendSignal,
     setTemplate,
     learnFromCorrections,

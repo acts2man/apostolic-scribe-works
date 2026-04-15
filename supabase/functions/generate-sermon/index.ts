@@ -493,6 +493,7 @@ interface DraftEngineInput {
   contrastiveBlock?: string;
   cadenceBlock?: string;
   adaptiveBlock?: string;
+  voiceLeaningBlock?: string;
   sessionBlock?: string;
   voiceGapBlock?: string;
 }
@@ -1801,7 +1802,7 @@ async function loadSemanticKBEntries(supabase: any, topic: string, scripture: st
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
-  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType, contrastiveBlock: orchContrastive, cadenceBlock: orchCadence, adaptiveBlock: orchAdaptive, sessionBlock: orchSession, voiceGapBlock: orchVoiceGap } = input;
+  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType, contrastiveBlock: orchContrastive, cadenceBlock: orchCadence, adaptiveBlock: orchAdaptive, voiceLeaningBlock: orchVoiceLeaning, sessionBlock: orchSession, voiceGapBlock: orchVoiceGap } = input;
   const { topic, scripture, context, audience, prompt, action, metadata } = normalized;
   const draftMode = metadata?.draftMode;
   const sectionTarget = metadata?.sectionTarget;
@@ -1910,6 +1911,7 @@ ${preachingMind.voiceBlock}
 ${orchCadence || ""}
 ${orchContrastive || ""}
 ${orchAdaptive || ""}
+${orchVoiceLeaning || ""}
 ${orchSession || ""}
 ${orchVoiceGap || ""}
 
@@ -2531,6 +2533,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   const orchContrastiveBlock = orchPayload.contrastiveBlock || "";
   const orchCadenceBlock = orchPayload.cadenceBlock || "";
   const orchAdaptiveBlock = orchPayload.adaptiveBlock || "";
+  const orchVoiceLeaningBlock = orchPayload.voiceLeaningBlock || "";
   const orchSessionBlock = orchPayload.sessionBlock || "";
   const orchVoiceGapBlock = orchPayload.voiceGapBlock || "";
   const orchBenchmarkBlock = orchPayload.benchmarkBlock || "";
@@ -2660,6 +2663,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     contrastiveBlock: orchContrastiveBlock,
     cadenceBlock: orchCadenceBlock,
     adaptiveBlock: orchAdaptiveBlock,
+    voiceLeaningBlock: orchVoiceLeaningBlock,
     sessionBlock: orchSessionBlock,
   });
   payload.draft_output = draft;
@@ -2742,6 +2746,7 @@ Return ONLY valid JSON:
             contrastiveBlock: orchContrastiveBlock,
             cadenceBlock: orchCadenceBlock,
             adaptiveBlock: orchAdaptiveBlock,
+            voiceLeaningBlock: orchVoiceLeaningBlock,
             sessionBlock: orchSessionBlock,
           });
           // Re-run guardrails on the new draft

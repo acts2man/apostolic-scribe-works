@@ -603,6 +603,8 @@ interface LoadedContext {
   victoryKB: any[];
   adaptiveProfile: any | null;
   adaptiveBlock: string;
+  voiceLeaning: any | null;
+  voiceLeaningBlock: string;
   liveSession: LiveSessionState | null;
   sessionBlock: string;
   voiceGapBlock: string;
@@ -639,6 +641,91 @@ function buildAdaptiveBlock(ap: any): string {
   parts.push("Truth remains constant. Adapt EXPRESSION (tone, pacing, structure, application) per this profile — never override doctrine.");
 
   return parts.length > 2 ? parts.join("\n") : "";
+}
+
+function computeVoiceLeaning(ap: any, vp: any, gap: any): any {
+  if (!ap && !vp) return null;
+  const conf = ap?.confidence_scores || {};
+  const voiceConf = (vp?.overall_confidence || 0) / 100;
+  const preachingMindConf = conf.preaching_mind || 0;
+  const correctionConf = conf.correction || 0;
+  const adaptiveConf = conf.overall || 0;
+  const interactions = ap?.total_interactions || 0;
+  const uploads = vp?.total_uploads_analyzed || 0;
+
+  const evidenceScore = Math.min(1, (
+    voiceConf * 0.35 +
+    preachingMindConf * 0.25 +
+    adaptiveConf * 0.15 +
+    correctionConf * 0.15 +
+    Math.min(1, interactions / 50) * 0.05 +
+    Math.min(1, uploads / 5) * 0.05
+  ));
+
+  let leaningLevel: string;
+  let leaningStrength: number;
+  if (evidenceScore >= 0.75) { leaningLevel = "locked"; leaningStrength = 0.95; }
+  else if (evidenceScore >= 0.55) { leaningLevel = "high"; leaningStrength = 0.80; }
+  else if (evidenceScore >= 0.35) { leaningLevel = "moderate"; leaningStrength = 0.55; }
+  else { leaningLevel = "low"; leaningStrength = 0.25; }
+
+  const enforce = (base: number, dc: number) => Math.min(1, base * (0.5 + dc * 0.5));
+  return {
+    evidence_score: +evidenceScore.toFixed(3),
+    leaning_level: leaningLevel,
+    leaning_strength: leaningStrength,
+    enforcement: {
+      entry_pattern: enforce(leaningStrength, preachingMindConf),
+      reasoning_style: enforce(leaningStrength, preachingMindConf),
+      cadence: enforce(leaningStrength, voiceConf),
+      confrontation_pressure: enforce(leaningStrength, voiceConf),
+      spoken_feel: enforce(leaningStrength, voiceConf),
+      concept_dwelling: enforce(leaningStrength, preachingMindConf),
+      generic_fallback_suppression: leaningLevel === "locked" ? 0.95 : leaningLevel === "high" ? 0.75 : leaningLevel === "moderate" ? 0.45 : 0.15,
+    },
+    suppress_defaults: leaningLevel === "high" || leaningLevel === "locked",
+  };
+}
+
+function buildVoiceLeaningBlock(leaning: any): string {
+  if (!leaning) return "";
+  const parts: string[] = ["\n═══ VOICE LEANING ENFORCEMENT ═══"];
+  parts.push(`LEANING LEVEL: ${leaning.leaning_level.toUpperCase()} (evidence: ${(leaning.evidence_score * 100).toFixed(0)}%, strength: ${(leaning.leaning_strength * 100).toFixed(0)}%)`);
+
+  if (leaning.leaning_level === "locked" || leaning.leaning_level === "high") {
+    parts.push("");
+    parts.push("⚠️ STRONG EVIDENCE EXISTS — DO NOT STAY GENERIC.");
+    parts.push("The system has enough evidence to lean aggressively into this user's real voice.");
+    parts.push("DO NOT default to broadly acceptable output. Follow the user's actual patterns.");
+    parts.push("");
+    parts.push("SUPPRESS THESE DEFAULTS:");
+    parts.push("- Overly polished prose (use spoken cadence instead)");
+    parts.push("- Soft devotional phrasing (use diagnostic/revealing language)");
+    parts.push("- Broad preacher language (use user's specific vocabulary patterns)");
+    parts.push("- Generic sermon transitions (use user's natural movement)");
+    parts.push("- Excessive smoothing (preserve rhythm breaks and pressure)");
+    parts.push("- Safe generalized encouragement (use user's confrontation level)");
+    parts.push("");
+    parts.push("INSTEAD, LEAN INTO:");
+    const e = leaning.enforcement;
+    if (e.entry_pattern > 0.6) parts.push(`- Entry pattern fidelity: ${(e.entry_pattern * 100).toFixed(0)}% — preserve how the user starts messages`);
+    if (e.cadence > 0.6) parts.push(`- Cadence enforcement: ${(e.cadence * 100).toFixed(0)}% — match user's rhythm, pacing, impact`);
+    if (e.confrontation_pressure > 0.6) parts.push(`- Pressure/confrontation: ${(e.confrontation_pressure * 100).toFixed(0)}% — match user's intensity curve`);
+    if (e.spoken_feel > 0.6) parts.push(`- Spoken feel: ${(e.spoken_feel * 100).toFixed(0)}% — sound like the user, not a writer`);
+    if (e.concept_dwelling > 0.6) parts.push(`- Concept dwelling: ${(e.concept_dwelling * 100).toFixed(0)}% — stay in ideas as long as the user would`);
+    if (e.reasoning_style > 0.6) parts.push(`- Reasoning style: ${(e.reasoning_style * 100).toFixed(0)}% — build ideas the way the user thinks`);
+  } else if (leaning.leaning_level === "moderate") {
+    parts.push("");
+    parts.push("MODERATE EVIDENCE — Lean toward user patterns where confident.");
+    parts.push("Apply structure and reasoning adaptation. Begin cadence shaping.");
+    parts.push("Preserve flexibility where evidence is still thin.");
+  } else {
+    parts.push("");
+    parts.push("LOW EVIDENCE — Stay careful. Light adaptation only.");
+    parts.push("Preserve flexibility. Do not force patterns not yet confirmed.");
+  }
+
+  return parts.join("\n");
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -712,7 +799,7 @@ function buildContrastiveBlock(pairs: any[]): string {
 
 async function loadContext(supabase: any, flow: OrchestratorFlow, scriptureRefs: string[] = [], isSensitive = false): Promise<LoadedContext> {
   const userId = (await supabase.auth.getUser()).data?.user?.id;
-  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+  if (!userId) return { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", voiceLeaning: null, voiceLeaningBlock: "", liveSession: null, sessionBlock: "", voiceGapBlock: "", voiceGapProfile: null };
 
   const flowToSessionType: Record<string, string> = {
     sermon: "sermon_build", study: "study_session", notes_to_message: "notes_to_message",
@@ -892,6 +979,9 @@ function buildCadenceBlock(voiceProfile: any): string {
     }
   }
 
+  // Compute voice leaning
+  const voiceLeaning = computeVoiceLeaning(adaptiveProfile, results[0]?.data, voiceGapProfile);
+
   return {
     voiceProfile: results[0]?.data || null,
     corrections: results[1]?.data || [],
@@ -906,6 +996,8 @@ function buildCadenceBlock(voiceProfile: any): string {
     victoryKB: results[9]?.data || [],
     adaptiveProfile,
     adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
+    voiceLeaning,
+    voiceLeaningBlock: buildVoiceLeaningBlock(voiceLeaning),
     liveSession,
     sessionBlock: buildSessionBlock(liveSession),
     voiceGapBlock,
@@ -1971,6 +2063,7 @@ async function flowSermon(
         contrastiveBlock: context.contrastiveBlock,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
+        voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         voiceGapBlock: context.voiceGapBlock,
@@ -2157,6 +2250,7 @@ async function flowNotesToMessage(
         correctionBlock: buildCorrectionBlock(context.corrections),
         contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
+        voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2308,6 +2402,7 @@ async function flowVictory(
         correctionBlock: buildCorrectionBlock(context.corrections),
         contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
+        voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2429,7 +2524,7 @@ serve(async (req) => {
     // ─── Load Context (including live session) ───
     let supabase: any = null;
     const inputSensitivity = detectHighSensitivity(canonical.raw_text);
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", voiceLeaning: null, voiceLeaningBlock: "", liveSession: null, sessionBlock: "", voiceGapBlock: "", voiceGapProfile: null };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
