@@ -605,6 +605,8 @@ interface LoadedContext {
   adaptiveBlock: string;
   liveSession: LiveSessionState | null;
   sessionBlock: string;
+  voiceGapBlock: string;
+  voiceGapProfile: any | null;
 }
 
 function buildAdaptiveBlock(ap: any): string {
@@ -800,6 +802,9 @@ function buildCadenceBlock(voiceProfile: any): string {
     loadContrastivePairs(supabase, scriptureRefs, flow),
   ];
 
+  // [VOICE GAP ENGINE] Load voice gap profile in parallel
+  const voiceGapPromise = supabase.from("voice_gap_profiles").select("*").eq("user_id", userId).maybeSingle();
+
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
     promises.push(
       supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").order("created_at", { ascending: false }).limit(5),
@@ -848,6 +853,45 @@ function buildCadenceBlock(voiceProfile: any): string {
     };
   }
 
+  // Resolve voice gap profile
+  const voiceGapResult = await voiceGapPromise;
+  const voiceGapProfile = voiceGapResult?.data || null;
+
+  // Build voice gap development block
+  let voiceGapBlock = "";
+  if (voiceGapProfile) {
+    const gapFields = [
+      ["confrontation_gap", "confrontation"],
+      ["concept_dwelling_gap", "concept_dwelling"],
+      ["contrast_gap", "contrast"],
+      ["cadence_gap", "cadence"],
+      ["pressure_build_gap", "pressure_build"],
+      ["revelation_gap", "revelation"],
+      ["structure_gap", "structure"],
+      ["application_gap", "application"],
+      ["doctrinal_articulation_gap", "doctrinal_articulation"],
+    ];
+    const activeGaps = gapFields.filter(([f]) => voiceGapProfile[f] && voiceGapProfile[f] !== "absent");
+    if (activeGaps.length > 0) {
+      const mode = voiceGapProfile.development_mode || "light";
+      const modeLabels: Record<string, string> = {
+        preserve: "PRESERVE MODE: Match user closely. Minimal gap compensation.",
+        light: "LIGHT STRENGTHENING: Fill mild gaps subtly while preserving identity.",
+        moderate: "MODERATE STRENGTHENING: Deliberately improve weaker dimensions.",
+        strong: "STRONG DEVELOPMENT: Strengthen missing layers aggressively but authentically.",
+      };
+      voiceGapBlock = `\n═══ VOICE GAP DEVELOPMENT LAYER ═══\n${modeLabels[mode] || modeLabels.light}\n\nDETECTED GAPS:\n`;
+      for (const [f, label] of activeGaps) {
+        const sev = voiceGapProfile[f];
+        voiceGapBlock += `  • ${label.replace(/_/g, " ").toUpperCase()}: ${sev}\n`;
+      }
+      if (voiceGapProfile.development_priority_order?.length) {
+        voiceGapBlock += `PRIORITY: ${voiceGapProfile.development_priority_order.join(" → ")}\n`;
+      }
+      voiceGapBlock += `RULE: Preserve identity. Develop strength. Fill missing layers. Do NOT erase the user's personality.\n`;
+    }
+  }
+
   return {
     voiceProfile: results[0]?.data || null,
     corrections: results[1]?.data || [],
@@ -864,6 +908,8 @@ function buildCadenceBlock(voiceProfile: any): string {
     adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
     liveSession,
     sessionBlock: buildSessionBlock(liveSession),
+    voiceGapBlock,
+    voiceGapProfile,
   };
 }
 
