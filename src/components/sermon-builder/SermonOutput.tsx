@@ -10,12 +10,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import SermonStatusBadge from "./SermonStatusBadge";
 import VersionHistory from "./VersionHistory";
 import PreachingMode from "./PreachingMode";
-import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
-import VoiceScorecard from "./VoiceScorecard";
-import WhyThisSoundsLikeYou from "./WhyThisSoundsLikeYou";
 import ComparisonView from "./ComparisonView";
 import SermonEditor from "./editor/SermonEditor";
-import CorrectionFeedbackBar from "./CorrectionFeedbackBar";
+import LiveVoiceCoach from "./LiveVoiceCoach";
+import WhyThisWasBuiltThisWay from "./WhyThisWasBuiltThisWay";
 import { useCorrectionMemory } from "@/hooks/useCorrectionMemory";
 
 interface Props {
@@ -253,7 +251,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       </div>
 
       {/* Voice Match Panel */}
-      {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
       {viewMode === "clean" ? (
         <div className="glass-card p-8 prose prose-invert max-w-none">
@@ -299,34 +296,14 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         />
       )}
 
-      {/* Why This Sounds Like You — voice explanation panel */}
-      {useVoice && (
-        <WhyThisSoundsLikeYou
-          voiceMatch={localSermon._voiceMatch}
-          pipelineMeta={(localSermon as any)._pipeline}
-          outputType="sermon"
-        />
-      )}
+      {/* Live Voice Coach — conversational refinement */}
+      <LiveVoiceCoach sermon={localSermon} sermonId={savedId} />
 
-      {/* Voice Scorecard — Phase 4 */}
-      <VoiceScorecard sermon={localSermon} sermonId={savedId} />
+      {/* Why This Was Built This Way — deep architecture reasoning */}
+      <WhyThisWasBuiltThisWay sermon={localSermon} sermonId={savedId} />
 
-      {/* Voice Feedback Panel */}
-      <VoiceFeedbackPanel
-        sermonId={savedId}
-        onRevisionSuggestion={(action) => {
-          onEnhance(action, sermonToHTML(localSermon)).then(enhanced => {
-            toast.success("Revision applied");
-          }).catch(() => {});
-        }}
-      />
-
-      {/* Correction Memory Feedback */}
-      <CorrectionFeedbackBar
-        sermonId={savedId}
-        scriptureRefs={sermonMeta?.scripture ? [sermonMeta.scripture] : []}
-        sourceFeature="sermon_builder"
-      />
+      {/* Voice Match Panel (kept but improved) */}
+      {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
       {/* Version Comparison — Phase 4 */}
       <ComparisonView
