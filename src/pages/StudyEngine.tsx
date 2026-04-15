@@ -118,47 +118,6 @@ export default function StudyEngine() {
     debounceMs: 2000,
   });
 
-  // Restore session
-  const restoredRef = useRef(false);
-  useEffect(() => {
-    if (restoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
-    restoredRef.current = true;
-    const p = workspace.session.active_payload as Record<string, any>;
-    if (p?.input) setInput(p.input);
-    if (p?.studyMode) setStudyMode(p.studyMode);
-    if (p?.outputStyle) setOutputStyle(p.outputStyle);
-    if (p?.viewMode) setViewMode(p.viewMode);
-    if (p?.book) setBook(p.book);
-    if (p?.chapter) setChapter(p.chapter);
-    if (p?.hasResults && p?.resultData) {
-      setViewMode("study");
-      clearResults();
-      setTimeout(() => loadResults(p.resultData), 50);
-    }
-  }, [workspace.isLoading, workspace.isRestored, workspace.session]);
-
-  // Auto-save when study results change
-  useEffect(() => {
-    if (!hasResults || workspace.isLoading) return;
-    workspace.saveSession({
-      title: resultTitle || input || "Study Session",
-      active_payload: {
-        input, studyMode, outputStyle, viewMode, book, chapter,
-        hasResults: true,
-        resultData: {
-          title: resultTitle,
-          tabs: {
-            commentary: tabStates.commentary.data,
-            greek_hebrew: tabStates.greek_hebrew.data,
-            cross_references: tabStates.cross_references.data,
-            doctrinal: tabStates.doctrinal.data,
-            topical_chains: tabStates.topical_chains.data,
-          },
-        },
-      },
-    });
-  }, [hasResults, resultTitle]);
-
   const {
     isStudying, isDeepening, tabStates, hasResults, resultTitle, deepenResult, deepeningSection,
     runStudy, deepenSection, saveStudy, loadResults, clearResults,
