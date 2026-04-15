@@ -101,28 +101,33 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         body: {
           action: "regenerate-section",
           source_feature: "voice-coach",
+          // Pass the full existing sermon so the orchestrator can preserve identity
           sermon: localSermon,
           sermon_id: savedId,
           target_section: section,
           corrections,
           useVoice: true,
-          topic: sermonMeta?.topic,
-          scripture: sermonMeta?.scripture,
+          // Pass existing sermon's scripture/topic — not new values
+          topic: sermonMeta?.topic || localSermon.title,
+          scripture: localSermon.scriptureText || sermonMeta?.scripture,
           audience: sermonMeta?.audience,
           tone: sermonMeta?.tone,
           goal: sermonMeta?.goal,
+          // Explicit rebuild flags
+          _rebuild_mode: true,
+          _preserve_sermon_identity: true,
         },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
-      // Merge the regenerated section back into the local sermon
-      const updated = { ...localSermon, ...data };
+      // Merge the regenerated section back into the local sermon — preserve unchanged fields
+      const updated = { ...localSermon, ...data, title: data.title || localSermon.title, scriptureText: data.scriptureText || localSermon.scriptureText };
       setLocalSermon(updated);
       setManuscriptHTML(sermonToHTML(updated));
-      toast.success(`${section} section revised with your feedback`);
+      toast.success(`${section} section rebuilt with your coaching`);
     } catch (e: any) {
-      toast.error(e.message || "Failed to revise section");
+      toast.error(e.message || "Failed to rebuild section");
     } finally {
       setIsRegenerating(false);
     }
@@ -135,26 +140,34 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         body: {
           action: "regenerate",
           source_feature: "voice-coach",
+          // Pass the full existing sermon so the orchestrator can preserve identity
           sermon: localSermon,
           sermon_id: savedId,
           corrections,
           useVoice: true,
-          topic: sermonMeta?.topic,
-          scripture: sermonMeta?.scripture,
+          // Use the existing sermon's scripture — NOT potentially stale sermonMeta
+          topic: sermonMeta?.topic || localSermon.title,
+          scripture: localSermon.scriptureText || sermonMeta?.scripture,
           audience: sermonMeta?.audience,
           tone: sermonMeta?.tone,
           goal: sermonMeta?.goal,
+          // Explicit rebuild flags
+          _rebuild_mode: true,
+          _preserve_sermon_identity: true,
         },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
       const updated = data as GeneratedSermon;
+      // Ensure title and scripture are preserved if the rebuild dropped them
+      if (!updated.title && localSermon.title) updated.title = localSermon.title;
+      if (!updated.scriptureText && localSermon.scriptureText) updated.scriptureText = localSermon.scriptureText;
       setLocalSermon(updated);
       setManuscriptHTML(sermonToHTML(updated));
-      toast.success("Message regenerated with your refinements");
+      toast.success("Message rebuilt with your coaching adjustments");
     } catch (e: any) {
-      toast.error(e.message || "Failed to regenerate message");
+      toast.error(e.message || "Failed to rebuild message");
     } finally {
       setIsRegenerating(false);
     }
