@@ -979,6 +979,9 @@ function buildCadenceBlock(voiceProfile: any): string {
     }
   }
 
+  // Compute voice leaning
+  const voiceLeaning = computeVoiceLeaning(adaptiveProfile, results[0]?.data, voiceGapProfile);
+
   return {
     voiceProfile: results[0]?.data || null,
     corrections: results[1]?.data || [],
@@ -993,6 +996,8 @@ function buildCadenceBlock(voiceProfile: any): string {
     victoryKB: results[9]?.data || [],
     adaptiveProfile,
     adaptiveBlock: buildAdaptiveBlock(adaptiveProfile),
+    voiceLeaning,
+    voiceLeaningBlock: buildVoiceLeaningBlock(voiceLeaning),
     liveSession,
     sessionBlock: buildSessionBlock(liveSession),
     voiceGapBlock,
