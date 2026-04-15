@@ -113,6 +113,7 @@ export default function VoiceStudio() {
   const {
     messages, isLoading, summary, isSummaryLoading,
     sessionState, sendMessage, loadSummary, clearConversation,
+    isSessionLoading, isRestored, isSaving, lastSaved,
   } = useVoiceStudio();
 
   const [input, setInput] = useState("");
