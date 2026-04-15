@@ -2531,6 +2531,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   const orchContrastiveBlock = orchPayload.contrastiveBlock || "";
   const orchCadenceBlock = orchPayload.cadenceBlock || "";
   const orchAdaptiveBlock = orchPayload.adaptiveBlock || "";
+  const orchVoiceLeaningBlock = orchPayload.voiceLeaningBlock || "";
   const orchSessionBlock = orchPayload.sessionBlock || "";
   const orchVoiceGapBlock = orchPayload.voiceGapBlock || "";
   const orchBenchmarkBlock = orchPayload.benchmarkBlock || "";
