@@ -4,6 +4,7 @@ import {
   Target, Flame, ArrowRight, Shield, TrendingUp, Zap, Eye,
   GitBranch, CheckCircle2, XCircle, AlertCircle, Save, Clock,
 } from "lucide-react";
+import MicButton from "@/components/ui/MicButton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
@@ -255,7 +256,12 @@ export default function VoiceStudio() {
         </ScrollArea>
 
         <div className="border-t border-border/40 p-4">
-          <div className="flex gap-3 items-end">
+          <div className="flex gap-2 items-end">
+            <MicButton
+              onTranscript={(text) => setInput((prev) => (prev ? prev + " " + text : text))}
+              className="h-11 w-11 rounded-xl flex-shrink-0"
+              size="icon"
+            />
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
