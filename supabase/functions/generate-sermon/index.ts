@@ -489,11 +489,12 @@ interface DraftEngineInput {
   kbContext: string;
   apiKey: string;
   outputType?: DraftOutputType;
-  // PART 4: Orchestrator signal blocks
+  // Orchestrator signal blocks
   contrastiveBlock?: string;
   cadenceBlock?: string;
   adaptiveBlock?: string;
   sessionBlock?: string;
+  voiceGapBlock?: string;
 }
 
 interface DraftEngineOutput {
@@ -1800,7 +1801,7 @@ async function loadSemanticKBEntries(supabase: any, topic: string, scripture: st
 }
 
 async function draftEngine(input: DraftEngineInput): Promise<DraftEngineOutput> {
-  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType, contrastiveBlock: orchContrastive, cadenceBlock: orchCadence, adaptiveBlock: orchAdaptive, sessionBlock: orchSession } = input;
+  const { normalized, burden, scriptureContext, architecture, revelations, preachingMind, corrections, benchmarks, kbContext, apiKey, outputType: rawOutputType, contrastiveBlock: orchContrastive, cadenceBlock: orchCadence, adaptiveBlock: orchAdaptive, sessionBlock: orchSession, voiceGapBlock: orchVoiceGap } = input;
   const { topic, scripture, context, audience, prompt, action, metadata } = normalized;
   const draftMode = metadata?.draftMode;
   const sectionTarget = metadata?.sectionTarget;
@@ -1910,6 +1911,7 @@ ${orchCadence || ""}
 ${orchContrastive || ""}
 ${orchAdaptive || ""}
 ${orchSession || ""}
+${orchVoiceGap || ""}
 
 PRIORITY 2 — CORRECTIONS (what user has rejected):
 ${correctionBlock}
@@ -2530,6 +2532,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
   const orchCadenceBlock = orchPayload.cadenceBlock || "";
   const orchAdaptiveBlock = orchPayload.adaptiveBlock || "";
   const orchSessionBlock = orchPayload.sessionBlock || "";
+  const orchVoiceGapBlock = orchPayload.voiceGapBlock || "";
   const orchBenchmarkBlock = orchPayload.benchmarkBlock || "";
   const orchCorrectionBlock = orchPayload.correctionBlock || "";
 

@@ -1336,6 +1336,72 @@ export type Database = {
           },
         ]
       }
+      voice_gap_profiles: {
+        Row: {
+          application_gap: string
+          cadence_gap: string
+          concept_dwelling_gap: string
+          confrontation_gap: string
+          contrast_gap: string
+          created_at: string
+          development_mode: string
+          development_priority_order: string[]
+          doctrinal_articulation_gap: string
+          enhancement_history: Json
+          gap_confidence_scores: Json
+          gap_signals: Json
+          id: string
+          pressure_build_gap: string
+          revelation_gap: string
+          structure_gap: string
+          total_samples_analyzed: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          application_gap?: string
+          cadence_gap?: string
+          concept_dwelling_gap?: string
+          confrontation_gap?: string
+          contrast_gap?: string
+          created_at?: string
+          development_mode?: string
+          development_priority_order?: string[]
+          doctrinal_articulation_gap?: string
+          enhancement_history?: Json
+          gap_confidence_scores?: Json
+          gap_signals?: Json
+          id?: string
+          pressure_build_gap?: string
+          revelation_gap?: string
+          structure_gap?: string
+          total_samples_analyzed?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          application_gap?: string
+          cadence_gap?: string
+          concept_dwelling_gap?: string
+          confrontation_gap?: string
+          contrast_gap?: string
+          created_at?: string
+          development_mode?: string
+          development_priority_order?: string[]
+          doctrinal_articulation_gap?: string
+          enhancement_history?: Json
+          gap_confidence_scores?: Json
+          gap_signals?: Json
+          id?: string
+          pressure_build_gap?: string
+          revelation_gap?: string
+          structure_gap?: string
+          total_samples_analyzed?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       voice_preferences: {
         Row: {
           content: string
