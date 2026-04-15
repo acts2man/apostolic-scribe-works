@@ -2663,6 +2663,7 @@ async function orchestrate(apiKey: string, normalized: InputNormalizerOutput, da
     contrastiveBlock: orchContrastiveBlock,
     cadenceBlock: orchCadenceBlock,
     adaptiveBlock: orchAdaptiveBlock,
+    voiceLeaningBlock: orchVoiceLeaningBlock,
     sessionBlock: orchSessionBlock,
   });
   payload.draft_output = draft;
@@ -2745,6 +2746,7 @@ Return ONLY valid JSON:
             contrastiveBlock: orchContrastiveBlock,
             cadenceBlock: orchCadenceBlock,
             adaptiveBlock: orchAdaptiveBlock,
+            voiceLeaningBlock: orchVoiceLeaningBlock,
             sessionBlock: orchSessionBlock,
           });
           // Re-run guardrails on the new draft
