@@ -86,11 +86,78 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const [currentStatus, setCurrentStatus] = useState("idea");
   const [showPreaching, setShowPreaching] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [isRegenerating, setIsRegenerating] = useState(false);
   const autosaveRef = useRef<ReturnType<typeof setTimeout>>();
   const originalHTMLRef = useRef<string>(sermonToHTML(sermon));
   const { user } = useAuth();
   const { saveSermon, updateSermon, silentUpdateSermon } = useSermons();
   const { submitRevisionComparison } = useCorrectionMemory();
+
+  const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
+    setIsRegenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: {
+          action: "regenerate-section",
+          source_feature: "voice-coach",
+          sermon: localSermon,
+          sermon_id: savedId,
+          target_section: section,
+          corrections,
+          useVoice: true,
+          topic: sermonMeta?.topic,
+          scripture: sermonMeta?.scripture,
+          audience: sermonMeta?.audience,
+          tone: sermonMeta?.tone,
+          goal: sermonMeta?.goal,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      // Merge the regenerated section back into the local sermon
+      const updated = { ...localSermon, ...data };
+      setLocalSermon(updated);
+      setManuscriptHTML(sermonToHTML(updated));
+      toast.success(`${section} section revised with your feedback`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to revise section");
+    } finally {
+      setIsRegenerating(false);
+    }
+  }, [localSermon, savedId, sermonMeta]);
+
+  const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
+    setIsRegenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("orchestrator", {
+        body: {
+          action: "regenerate",
+          source_feature: "voice-coach",
+          sermon: localSermon,
+          sermon_id: savedId,
+          corrections,
+          useVoice: true,
+          topic: sermonMeta?.topic,
+          scripture: sermonMeta?.scripture,
+          audience: sermonMeta?.audience,
+          tone: sermonMeta?.tone,
+          goal: sermonMeta?.goal,
+        },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      const updated = data as GeneratedSermon;
+      setLocalSermon(updated);
+      setManuscriptHTML(sermonToHTML(updated));
+      toast.success("Message regenerated with your refinements");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to regenerate message");
+    } finally {
+      setIsRegenerating(false);
+    }
+  }, [localSermon, savedId, sermonMeta]);
 
   /** Extract title from editor H1 if present */
   const extractTitleFromHTML = (html: string): string | null => {
