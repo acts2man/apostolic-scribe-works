@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Save, Sparkles, Eye, List, Loader2, Mic, Cross, ChevronDown, Monitor, RefreshCw, BarChart3, Check, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -364,7 +365,13 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       )}
 
       {/* Live Voice Coach — conversational refinement */}
-      <LiveVoiceCoach sermon={localSermon} sermonId={savedId} />
+      <LiveVoiceCoach
+        sermon={localSermon}
+        sermonId={savedId}
+        onRegenerateSection={handleRegenerateSection}
+        onRegenerateSermon={handleRegenerateSermon}
+        isRegenerating={isRegenerating}
+      />
 
       {/* Why This Was Built This Way — deep architecture reasoning */}
       <WhyThisWasBuiltThisWay sermon={localSermon} sermonId={savedId} />
