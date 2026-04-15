@@ -4,6 +4,7 @@ import {
   Target, Flame, ArrowRight, Shield, TrendingUp, Zap, Eye,
   GitBranch, CheckCircle2, XCircle, AlertCircle, Save, Clock,
 } from "lucide-react";
+import MicButton from "@/components/ui/MicButton";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
