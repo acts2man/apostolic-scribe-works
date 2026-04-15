@@ -75,12 +75,23 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
       const { data, error } = await supabase.functions.invoke("voice-evaluate", {
         body: { action: "scorecard", sermon_content: sermon, sermon_id: sermonId },
       });
-      if (error) throw error;
+      if (error) {
+        console.error("Voice scorecard error:", error);
+        throw new Error(typeof error === "object" && error.message ? error.message : "Evaluation failed — the request may have timed out. Please try again.");
+      }
+      if (!data || !data.overall) {
+        throw new Error("Evaluation returned incomplete data — please try again.");
+      }
       setResult(data);
       setExpanded(true);
       toast.success("Evaluation complete");
     } catch (e: any) {
-      toast.error(e.message || "Evaluation failed");
+      const msg = e.message || "Evaluation failed";
+      if (msg.includes("Failed to send")) {
+        toast.error("Connection issue — please check your network and try again");
+      } else {
+        toast.error(msg);
+      }
     } finally {
       setLoading(false);
     }
