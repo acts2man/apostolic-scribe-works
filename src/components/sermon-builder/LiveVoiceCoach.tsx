@@ -49,6 +49,7 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
   const [expanded, setExpanded] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const userMessageCount = messages.filter(m => m.role === "user").length;
 
   useEffect(() => {
     if (scrollRef.current) {
