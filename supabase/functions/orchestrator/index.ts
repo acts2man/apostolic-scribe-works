@@ -2063,6 +2063,7 @@ async function flowSermon(
         contrastiveBlock: context.contrastiveBlock,
         correctionBlock: buildCorrectionBlock(context.corrections),
         adaptiveBlock: context.adaptiveBlock,
+        voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         voiceGapBlock: context.voiceGapBlock,
@@ -2249,6 +2250,7 @@ async function flowNotesToMessage(
         correctionBlock: buildCorrectionBlock(context.corrections),
         contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
+        voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
@@ -2521,7 +2523,7 @@ serve(async (req) => {
     // ─── Load Context (including live session) ───
     let supabase: any = null;
     const inputSensitivity = detectHighSensitivity(canonical.raw_text);
-    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", liveSession: null, sessionBlock: "" };
+    let context: LoadedContext = { voiceProfile: null, corrections: [], benchmarks: [], benchmarkBlock: "", contrastivePairs: [], contrastiveBlock: "", cadenceBlock: "", kbEntries: [], preferences: [], spiritualProfile: null, victoryKB: [], adaptiveProfile: null, adaptiveBlock: "", voiceLeaning: null, voiceLeaningBlock: "", liveSession: null, sessionBlock: "", voiceGapBlock: "", voiceGapProfile: null };
 
     if (SUPABASE_URL && SUPABASE_ANON_KEY && authHeader) {
       supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
