@@ -251,7 +251,6 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       </div>
 
       {/* Voice Match Panel */}
-      {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
       {viewMode === "clean" ? (
         <div className="glass-card p-8 prose prose-invert max-w-none">
