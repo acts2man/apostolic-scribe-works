@@ -721,8 +721,11 @@ function buildVoiceLeaningBlock(leaning: any): string {
     parts.push("Preserve flexibility where evidence is still thin.");
   } else {
     parts.push("");
-    parts.push("LOW EVIDENCE — Stay careful. Light adaptation only.");
-    parts.push("Preserve flexibility. Do not force patterns not yet confirmed.");
+    parts.push("LOW EVIDENCE — Broader voice profile is still developing.");
+    parts.push("For UNSTATED style decisions, stay flexible and do not force patterns.");
+    parts.push("However: DIRECT SESSION INSTRUCTIONS ALWAYS OVERRIDE LOW CONFIDENCE.");
+    parts.push("If the user explicitly says to remove a section, change the opening, preserve the verse, etc. — OBEY IMMEDIATELY.");
+    parts.push("Low confidence only affects unstated stylistic decisions, NEVER direct commands.");
   }
 
   return parts.join("\n");
