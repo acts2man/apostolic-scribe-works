@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { MicButton } from "@/components/ui/MicButton";
+import MicButton from "@/components/ui/MicButton";
 import ReactMarkdown from "react-markdown";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 
