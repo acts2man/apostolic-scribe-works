@@ -1031,6 +1031,7 @@ function buildSessionBlock(session: LiveSessionState | null): string {
     for (const c of recent) parts.push(`  → ${typeof c === "string" ? c : c.correction || c.text || JSON.stringify(c)}`);
   }
   parts.push("RULE: Current-session corrections > older profile preferences. Preserve established truths. Do not drift from the active burden.");
+  parts.push("CRITICAL: Direct session instructions (remove section, change opening, preserve verse) OVERRIDE low voice-confidence. Obey immediately regardless of profile confidence level.");
   return parts.join("\n");
 }
 
