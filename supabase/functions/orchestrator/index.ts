@@ -1973,6 +1973,7 @@ async function flowSermon(
         adaptiveBlock: context.adaptiveBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
+        voiceGapBlock: context.voiceGapBlock,
         benchmarks_used: context.benchmarks.map((b: any) => b.id),
         corrections_count: context.corrections.length,
         contrastive_pairs_count: context.contrastivePairs.length,
