@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Send, Loader2, Mic, MessageCircle, Sparkles, ChevronDown } from "lucide-react";
+import { Send, Loader2, Mic, MessageCircle, Sparkles, ChevronDown, RefreshCw, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,9 @@ interface Props {
   sermon: GeneratedSermon;
   sermonId?: string | null;
   className?: string;
+  onRegenerateSection?: (section: string, corrections: string[]) => Promise<void>;
+  onRegenerateSermon?: (corrections: string[]) => Promise<void>;
+  isRegenerating?: boolean;
 }
 
 const SECTION_CHIPS = [
@@ -38,7 +41,7 @@ const STARTER_PROMPTS = [
   "This doesn't sound like how I would expose this issue.",
 ];
 
-export default function LiveVoiceCoach({ sermon, sermonId, className }: Props) {
+export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenerateSection, onRegenerateSermon, isRegenerating }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
@@ -46,6 +49,7 @@ export default function LiveVoiceCoach({ sermon, sermonId, className }: Props) {
   const [expanded, setExpanded] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const userMessageCount = messages.filter(m => m.role === "user").length;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -256,6 +260,47 @@ export default function LiveVoiceCoach({ sermon, sermonId, className }: Props) {
               <div className="flex justify-start">
                 <div className="bg-muted/30 rounded-2xl px-4 py-3">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                </div>
+              </div>
+            )}
+
+            {/* Regeneration action buttons — appear after 2+ user messages */}
+            {userMessageCount >= 2 && !isStreaming && (
+              <div className="mt-2 p-3 rounded-xl bg-accent/5 border border-accent/15 space-y-2">
+                <p className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+                  Ready to apply these refinements?
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {sectionFocus && onRegenerateSection && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isRegenerating}
+                      onClick={() => {
+                        const corrections = messages.filter(m => m.role === "user").map(m => m.content);
+                        onRegenerateSection(sectionFocus, corrections);
+                      }}
+                      className="text-xs gap-1.5 border-accent/30 hover:bg-accent/10"
+                    >
+                      {isRegenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <RotateCcw className="h-3 w-3" />}
+                      Revise {SECTION_CHIPS.find(s => s.id === sectionFocus)?.label || sectionFocus}
+                    </Button>
+                  )}
+                  {onRegenerateSermon && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isRegenerating}
+                      onClick={() => {
+                        const corrections = messages.filter(m => m.role === "user").map(m => m.content);
+                        onRegenerateSermon(corrections);
+                      }}
+                      className="text-xs gap-1.5 border-accent/30 hover:bg-accent/10"
+                    >
+                      {isRegenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                      Regenerate Full Message
+                    </Button>
+                  )}
                 </div>
               </div>
             )}
