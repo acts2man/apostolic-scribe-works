@@ -721,8 +721,11 @@ function buildVoiceLeaningBlock(leaning: any): string {
     parts.push("Preserve flexibility where evidence is still thin.");
   } else {
     parts.push("");
-    parts.push("LOW EVIDENCE — Stay careful. Light adaptation only.");
-    parts.push("Preserve flexibility. Do not force patterns not yet confirmed.");
+    parts.push("LOW EVIDENCE — Broader voice profile is still developing.");
+    parts.push("For UNSTATED style decisions, stay flexible and do not force patterns.");
+    parts.push("However: DIRECT SESSION INSTRUCTIONS ALWAYS OVERRIDE LOW CONFIDENCE.");
+    parts.push("If the user explicitly says to remove a section, change the opening, preserve the verse, etc. — OBEY IMMEDIATELY.");
+    parts.push("Low confidence only affects unstated stylistic decisions, NEVER direct commands.");
   }
 
   return parts.join("\n");
@@ -1028,6 +1031,7 @@ function buildSessionBlock(session: LiveSessionState | null): string {
     for (const c of recent) parts.push(`  → ${typeof c === "string" ? c : c.correction || c.text || JSON.stringify(c)}`);
   }
   parts.push("RULE: Current-session corrections > older profile preferences. Preserve established truths. Do not drift from the active burden.");
+  parts.push("CRITICAL: Direct session instructions (remove section, change opening, preserve verse) OVERRIDE low voice-confidence. Obey immediately regardless of profile confidence level.");
   return parts.join("\n");
 }
 

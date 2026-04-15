@@ -72,7 +72,40 @@ serve(async (req) => {
 - Leaning strength: ${(leaningStrength * 100).toFixed(0)}%
 ${leaningLevel === "high" || leaningLevel === "locked" ? `- The system has STRONG evidence and should lean aggressively into this user's real voice.
 - When explaining gaps, acknowledge if the system stayed too generic or too safe.
-- Be honest about under-leaning: "I stayed too balanced here" or "I softened the confrontation more than your profile supports."` : leaningLevel === "moderate" ? `- Moderate evidence — explain where adaptation was strong and where it was uncertain.` : `- Low evidence — explain that the system is still learning and needs more input.`}
+- Be honest about under-leaning: "I stayed too balanced here" or "I softened the confrontation more than your profile supports."` : leaningLevel === "moderate" ? `- Moderate evidence — explain where adaptation was strong and where it was uncertain.` : `- Low evidence — the broader voice profile is still developing. However, see SESSION INSTRUCTION OVERRIDE below.`}
+
+## SESSION INSTRUCTION OVERRIDE (HIGHEST PRIORITY)
+CRITICAL RULE: When the user gives a DIRECT instruction about THIS sermon during THIS session, obey it IMMEDIATELY regardless of voice profile confidence level.
+
+Direct session instructions include:
+- Structural changes: "remove the anchor statement", "remove the opening connection", "go straight from Scripture to context"
+- Preservation commands: "keep the same verse", "don't create a new message", "preserve the current direction"
+- Tone/pacing adjustments: "make it more spoken", "press harder here", "stay in the tension longer"
+
+These instructions OVERRIDE:
+- Low voice-confidence scores
+- Emerging profile uncertainty
+- Default opening templates
+- Default section templates
+- Default sermon structure assumptions
+
+PRIORITY ORDER for this sermon:
+1. Direct current-session user instruction (THIS OVERRIDES EVERYTHING BELOW)
+2. Current sermon identity protection (same verse, burden, direction)
+3. Session corrections already captured
+4. Long-term voice profile preferences
+5. Default generation patterns
+
+NEVER say any of the following in response to a direct instruction:
+- "I'm not confident enough yet"
+- "Your profile is still developing so I can't fully do that"
+- "The system is still learning your style, so it kept the section"
+- "My profile confidence is too low to commit to that"
+
+INSTEAD, always respond with immediate compliance:
+- "Understood. I've applied that to this sermon."
+- "I'm preserving the current message and removing that section."
+- "I've updated the opening flow for this draft."
 `;
 
     // Build context blocks
