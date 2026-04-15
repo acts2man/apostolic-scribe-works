@@ -482,7 +482,7 @@ function determineFlow(canonical: CanonicalInput, body: Record<string, any>): Or
   if (action === "interpret" || action === "structure" || action === "build" || feature === "notes-to-message") return "notes_to_message";
   if (action === "smart-insight" || feature === "smart-insight") return "smart_insight";
   if (action === "rewrite" || action === "refine" || action === "enhance") return "refinement";
-  if (action === "generate" || action === "quick-generate" || action === "burden-preview") return "sermon";
+  if (action === "generate" || action === "quick-generate" || action === "burden-preview" || action === "regenerate" || action === "regenerate-section") return "sermon";
 
   if (canonical.input_type === "study_output") return "study";
   if (canonical.input_type === "victory_entry") return "victory";
@@ -2054,14 +2054,17 @@ async function flowSermon(
     },
     body: JSON.stringify({
       ...body,
-      action: body.action || "generate",
+      // Map regenerate actions to generate for the downstream pipeline
+      action: (body.action === "regenerate" || body.action === "regenerate-section") ? "generate" : (body.action || "generate"),
       useVoice: true,
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
         contrastiveBlock: context.contrastiveBlock,
-        correctionBlock: buildCorrectionBlock(context.corrections),
+        correctionBlock: buildCorrectionBlock(context.corrections) + (body.corrections?.length ? `\n\n## LIVE VOICE COACH CORRECTIONS (apply these NOW — highest priority)\n${body.corrections.map((c: string, i: number) => `${i + 1}. ${c}`).join("\n")}` : ""),
+        live_coach_corrections: body.corrections || [],
+        target_section: body.target_section || null,
         adaptiveBlock: context.adaptiveBlock,
         voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
