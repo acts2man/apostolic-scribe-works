@@ -297,34 +297,14 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
         />
       )}
 
-      {/* Why This Sounds Like You — voice explanation panel */}
-      {useVoice && (
-        <WhyThisSoundsLikeYou
-          voiceMatch={localSermon._voiceMatch}
-          pipelineMeta={(localSermon as any)._pipeline}
-          outputType="sermon"
-        />
-      )}
+      {/* Live Voice Coach — conversational refinement */}
+      <LiveVoiceCoach sermon={localSermon} sermonId={savedId} />
 
-      {/* Voice Scorecard — Phase 4 */}
-      <VoiceScorecard sermon={localSermon} sermonId={savedId} />
+      {/* Why This Was Built This Way — deep architecture reasoning */}
+      <WhyThisWasBuiltThisWay sermon={localSermon} sermonId={savedId} />
 
-      {/* Voice Feedback Panel */}
-      <VoiceFeedbackPanel
-        sermonId={savedId}
-        onRevisionSuggestion={(action) => {
-          onEnhance(action, sermonToHTML(localSermon)).then(enhanced => {
-            toast.success("Revision applied");
-          }).catch(() => {});
-        }}
-      />
-
-      {/* Correction Memory Feedback */}
-      <CorrectionFeedbackBar
-        sermonId={savedId}
-        scriptureRefs={sermonMeta?.scripture ? [sermonMeta.scripture] : []}
-        sourceFeature="sermon_builder"
-      />
+      {/* Voice Match Panel (kept but improved) */}
+      {localSermon._voiceMatch && <VoiceMatchPanel match={localSermon._voiceMatch} />}
 
       {/* Version Comparison — Phase 4 */}
       <ComparisonView
