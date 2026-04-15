@@ -482,7 +482,7 @@ function determineFlow(canonical: CanonicalInput, body: Record<string, any>): Or
   if (action === "interpret" || action === "structure" || action === "build" || feature === "notes-to-message") return "notes_to_message";
   if (action === "smart-insight" || feature === "smart-insight") return "smart_insight";
   if (action === "rewrite" || action === "refine" || action === "enhance") return "refinement";
-  if (action === "generate" || action === "quick-generate" || action === "burden-preview") return "sermon";
+  if (action === "generate" || action === "quick-generate" || action === "burden-preview" || action === "regenerate" || action === "regenerate-section") return "sermon";
 
   if (canonical.input_type === "study_output") return "study";
   if (canonical.input_type === "victory_entry") return "victory";
