@@ -565,6 +565,96 @@ Return JSON:
     }
 
     // ═══════════════════════════════════════════════════════════
+    // ACTION: get_voice_leaning — compute Voice Leaning Decision Object
+    // ═══════════════════════════════════════════════════════════
+    if (action === "get_voice_leaning") {
+      const profile = await getOrCreateProfile();
+      const conf = profile.confidence_scores || {};
+      const pmp = profile.preaching_mind_profile || {};
+      const cpp = profile.correction_preference_profile || {};
+      const vp_res = await supabase.from("voice_profiles").select("overall_confidence, confidence_stage, total_uploads_analyzed").eq("user_id", userId).maybeSingle();
+      const vp = vp_res.data;
+      const gap_res = await supabase.from("voice_gap_profiles").select("development_mode, gap_confidence_scores").eq("user_id", userId).maybeSingle();
+      const gap = gap_res.data;
+
+      // Compute composite evidence score (0-1)
+      const voiceConf = (vp?.overall_confidence || 0) / 100;
+      const adaptiveConf = conf.overall || 0;
+      const preachingMindConf = conf.preaching_mind || 0;
+      const correctionConf = conf.correction || 0;
+      const interactions = profile.total_interactions || 0;
+      const uploads = vp?.total_uploads_analyzed || 0;
+
+      const evidenceScore = Math.min(1, (
+        voiceConf * 0.35 +
+        preachingMindConf * 0.25 +
+        adaptiveConf * 0.15 +
+        correctionConf * 0.15 +
+        Math.min(1, interactions / 50) * 0.05 +
+        Math.min(1, uploads / 5) * 0.05
+      ));
+
+      // Determine leaning level
+      let leaningLevel: string;
+      let leaningStrength: number;
+      if (evidenceScore >= 0.75) {
+        leaningLevel = "locked";
+        leaningStrength = 0.95;
+      } else if (evidenceScore >= 0.55) {
+        leaningLevel = "high";
+        leaningStrength = 0.80;
+      } else if (evidenceScore >= 0.35) {
+        leaningLevel = "moderate";
+        leaningStrength = 0.55;
+      } else {
+        leaningLevel = "low";
+        leaningStrength = 0.25;
+      }
+
+      // Compute per-dimension enforcement levels (0-1)
+      const enforce = (base: number, domainConf: number) => Math.min(1, base * (0.5 + domainConf * 0.5));
+
+      const voiceLeaning = {
+        evidence_score: +evidenceScore.toFixed(3),
+        leaning_level: leaningLevel,
+        leaning_strength: leaningStrength,
+        enforcement: {
+          entry_pattern: enforce(leaningStrength, preachingMindConf),
+          reasoning_style: enforce(leaningStrength, preachingMindConf),
+          cadence: enforce(leaningStrength, voiceConf),
+          confrontation_pressure: enforce(leaningStrength, voiceConf),
+          spoken_feel: enforce(leaningStrength, voiceConf),
+          concept_dwelling: enforce(leaningStrength, preachingMindConf),
+          application_timing: enforce(leaningStrength, preachingMindConf),
+          revelation_style: enforce(leaningStrength, preachingMindConf),
+          generic_fallback_suppression: leaningLevel === "locked" ? 0.95 : leaningLevel === "high" ? 0.75 : leaningLevel === "moderate" ? 0.45 : 0.15,
+        },
+        suppress_defaults: leaningLevel === "high" || leaningLevel === "locked",
+        suppress_list: leaningStrength >= 0.55 ? [
+          "overly_polished_prose",
+          "soft_devotional_phrasing",
+          "broad_preacher_language",
+          "generic_sermon_transitions",
+          "excessive_smoothing",
+          "safe_generalized_encouragement",
+        ] : [],
+        sources: {
+          voice_profile_confidence: voiceConf,
+          adaptive_confidence: adaptiveConf,
+          preaching_mind_confidence: preachingMindConf,
+          correction_confidence: correctionConf,
+          total_interactions: interactions,
+          total_uploads: uploads,
+          development_mode: gap?.development_mode || "unknown",
+        },
+      };
+
+      return new Response(JSON.stringify({ ok: true, voice_leaning: voiceLeaning }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ═══════════════════════════════════════════════════════════
     // ACTION: get_summary — simplified profile for UI
     // ═══════════════════════════════════════════════════════════
     if (action === "get_summary") {
