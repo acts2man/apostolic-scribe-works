@@ -1543,6 +1543,60 @@ export type Database = {
         }
         Relationships: []
       }
+      workspace_sessions: {
+        Row: {
+          active_payload: Json
+          archived_at: string | null
+          conversation_history: Json
+          created_at: string
+          current_focus: string | null
+          generated_artifacts: Json
+          id: string
+          last_active_at: string
+          session_type: string
+          status: string
+          title: string
+          ui_state: Json
+          updated_at: string
+          user_id: string
+          workspace_key: string
+        }
+        Insert: {
+          active_payload?: Json
+          archived_at?: string | null
+          conversation_history?: Json
+          created_at?: string
+          current_focus?: string | null
+          generated_artifacts?: Json
+          id?: string
+          last_active_at?: string
+          session_type?: string
+          status?: string
+          title?: string
+          ui_state?: Json
+          updated_at?: string
+          user_id: string
+          workspace_key?: string
+        }
+        Update: {
+          active_payload?: Json
+          archived_at?: string | null
+          conversation_history?: Json
+          created_at?: string
+          current_focus?: string | null
+          generated_artifacts?: Json
+          id?: string
+          last_active_at?: string
+          session_type?: string
+          status?: string
+          title?: string
+          ui_state?: Json
+          updated_at?: string
+          user_id?: string
+          workspace_key?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -1,6 +1,7 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 
 export interface StudioMessage {
   id: string;
@@ -64,8 +65,44 @@ export function useVoiceStudio() {
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
   const [sessionState, setSessionState] = useState<SessionState>({ ...initialSession });
   const msgIdCounter = useRef(0);
+  const hasRestoredRef = useRef(false);
+
+  const workspace = useWorkspaceSession({
+    sessionType: "voice_studio",
+    workspaceKey: "voice_studio_main",
+    debounceMs: 1500,
+  });
+
+  // Restore from persisted session on first load
+  useEffect(() => {
+    if (hasRestoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
+    hasRestoredRef.current = true;
+
+    const s = workspace.session;
+    if (s.conversation_history && Array.isArray(s.conversation_history) && s.conversation_history.length > 0) {
+      setMessages(s.conversation_history.map((m: any) => ({
+        ...m,
+        timestamp: new Date(m.timestamp),
+      })));
+    }
+    if (s.active_payload && typeof s.active_payload === "object") {
+      const payload = s.active_payload as Record<string, any>;
+      if (payload.sessionState) {
+        setSessionState(payload.sessionState);
+      }
+    }
+  }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
   const nextId = () => `msg-${Date.now()}-${msgIdCounter.current++}`;
+
+  // Auto-save helper
+  const persistSession = useCallback((msgs: StudioMessage[], state: SessionState) => {
+    workspace.saveSession({
+      conversation_history: msgs.map(m => ({ ...m, timestamp: m.timestamp.toISOString() })),
+      active_payload: { sessionState: state },
+      title: msgs.length > 0 ? `Voice Studio — ${msgs.length} messages` : "Voice Studio",
+    });
+  }, [workspace.saveSession]);
 
   const loadSummary = useCallback(async () => {
     setIsSummaryLoading(true);
@@ -124,7 +161,8 @@ export function useVoiceStudio() {
         trace: data.trace,
       };
 
-      setMessages((prev) => [...prev, assistantMsg]);
+      const newMessages = [...messages, userMsg, assistantMsg];
+      setMessages(newMessages);
 
       // Update session state from server response
       if (data.session_state_updates) {
@@ -155,6 +193,14 @@ export function useVoiceStudio() {
         });
         loadSummary();
       }
+      // Auto-persist after each exchange
+      setMessages((prev) => {
+        setSessionState((ss) => {
+          persistSession(prev, ss);
+          return ss;
+        });
+        return prev;
+      });
     } catch (e: any) {
       console.error("Voice studio error:", e);
       toast.error(e.message || "Failed to get response");
@@ -168,12 +214,13 @@ export function useVoiceStudio() {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, isLoading, loadSummary, sessionState]);
+  }, [messages, isLoading, loadSummary, sessionState, persistSession]);
 
   const clearConversation = useCallback(() => {
     setMessages([]);
     setSessionState({ ...initialSession });
-  }, []);
+    workspace.clearSession();
+  }, [workspace.clearSession]);
 
   return {
     messages,
@@ -184,5 +231,9 @@ export function useVoiceStudio() {
     sendMessage,
     loadSummary,
     clearConversation,
+    isSessionLoading: workspace.isLoading,
+    isRestored: workspace.isRestored,
+    isSaving: workspace.isSaving,
+    lastSaved: workspace.lastSaved,
   };
 }

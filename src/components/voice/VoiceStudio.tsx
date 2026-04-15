@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   MessageSquare, Send, Sparkles, RotateCcw, Mic2, BookOpen,
   Target, Flame, ArrowRight, Shield, TrendingUp, Zap, Eye,
-  GitBranch, CheckCircle2, XCircle, AlertCircle,
+  GitBranch, CheckCircle2, XCircle, AlertCircle, Save, Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,6 +113,7 @@ export default function VoiceStudio() {
   const {
     messages, isLoading, summary, isSummaryLoading,
     sessionState, sendMessage, loadSummary, clearConversation,
+    isSessionLoading, isRestored, isSaving, lastSaved,
   } = useVoiceStudio();
 
   const [input, setInput] = useState("");
@@ -201,9 +202,21 @@ export default function VoiceStudio() {
           </div>
         )}
 
-        <p className="text-xs text-muted-foreground/70 mt-2">
-          Have a conversation with the system to test, refine, and strengthen your voice profile. Every meaningful interaction makes the system sharper.
+        <p className="text-xs text-muted-foreground/70 mt-2 flex items-center justify-between">
+          <span>Have a conversation with the system to test, refine, and strengthen your voice profile.</span>
+          {lastSaved && (
+            <span className="flex items-center gap-1 text-[10px] text-muted-foreground/50">
+              {isSaving ? <Clock className="h-3 w-3 animate-pulse" /> : <Save className="h-3 w-3" />}
+              {isSaving ? "Saving…" : "Saved"}
+            </span>
+          )}
         </p>
+        {isRestored && messages.length > 0 && (
+          <div className="mt-2 flex items-center gap-1.5 text-[10px] text-accent/70">
+            <CheckCircle2 className="h-3 w-3" />
+            <span>Session restored — continuing where you left off</span>
+          </div>
+        )}
       </div>
 
       {/* ── Chat Area ── */}
