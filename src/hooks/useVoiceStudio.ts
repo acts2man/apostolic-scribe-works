@@ -65,8 +65,33 @@ export function useVoiceStudio() {
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
   const [sessionState, setSessionState] = useState<SessionState>({ ...initialSession });
   const msgIdCounter = useRef(0);
+  const hasRestoredRef = useRef(false);
 
-  const nextId = () => `msg-${Date.now()}-${msgIdCounter.current++}`;
+  const workspace = useWorkspaceSession({
+    sessionType: "voice_studio",
+    workspaceKey: "voice_studio_main",
+    debounceMs: 1500,
+  });
+
+  // Restore from persisted session on first load
+  useEffect(() => {
+    if (hasRestoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
+    hasRestoredRef.current = true;
+
+    const s = workspace.session;
+    if (s.conversation_history && Array.isArray(s.conversation_history) && s.conversation_history.length > 0) {
+      setMessages(s.conversation_history.map((m: any) => ({
+        ...m,
+        timestamp: new Date(m.timestamp),
+      })));
+    }
+    if (s.active_payload && typeof s.active_payload === "object") {
+      const payload = s.active_payload as Record<string, any>;
+      if (payload.sessionState) {
+        setSessionState(payload.sessionState);
+      }
+    }
+  }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
   const loadSummary = useCallback(async () => {
     setIsSummaryLoading(true);
