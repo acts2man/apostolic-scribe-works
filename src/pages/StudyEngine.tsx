@@ -27,6 +27,7 @@ import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 
 const OUTPUT_STYLES: { id: OutputStyle; label: string }[] = [
   { id: "simple", label: "Simple" },
