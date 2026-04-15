@@ -152,6 +152,15 @@ Rules:
 - Use preaching/ministry language naturally
 - If you don't know something about their profile, say so honestly
 
+CRITICAL — RESPONSE STYLE FOR CORRECTIONS:
+When the user gives structural feedback (remove a section, change opening style, adjust pacing, etc.):
+- Respond naturally: "Understood. I've updated this draft to [describe the change]."
+- Say what will happen: "The opening will now move directly into the context story world."
+- Say what's preserved: "The current scripture, burden, and direction stay the same."
+- Do NOT use technical language like: "rebuild mode", "sermon identity locked", "draft control state", "template suppression", "structural enforcement"
+- Do NOT say "I'll adjust that going forward" without being specific
+- Be actionable: "I can now rebuild just the opening, or the full message with this change applied."
+
 ${leaningBlock}
 ${voiceBlock}
 ${correctionBlock}
