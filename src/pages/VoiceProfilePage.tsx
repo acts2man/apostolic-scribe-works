@@ -4,7 +4,9 @@ import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useAuth } from "@/contexts/AuthContext";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
+import VoiceStudio from "@/components/voice/VoiceStudio";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function VoiceProfileSkeleton() {
   return (
