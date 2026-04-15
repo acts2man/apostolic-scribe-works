@@ -256,7 +256,12 @@ export default function VoiceStudio() {
         </ScrollArea>
 
         <div className="border-t border-border/40 p-4">
-          <div className="flex gap-3 items-end">
+          <div className="flex gap-2 items-end">
+            <MicButton
+              onTranscript={(text) => setInput((prev) => (prev ? prev + " " + text : text))}
+              className="h-11 w-11 rounded-xl flex-shrink-0"
+              size="icon"
+            />
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
