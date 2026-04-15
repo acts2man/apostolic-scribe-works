@@ -345,6 +345,7 @@ export default function SermonBuilder() {
     setNaturalData(null);
     setBurdenAnalysis(null);
     setGuidedStep(0);
+    workspace.clearSession();
   };
 
   const handleTopicGenerate = async () => {
