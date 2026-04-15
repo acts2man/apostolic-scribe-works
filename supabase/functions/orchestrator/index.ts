@@ -2021,15 +2021,28 @@ async function flowSermon(
 ): Promise<any> {
   payload.debug_log.push("=== FLOW: SERMON / MESSAGE (recursive-enabled) ===");
 
-  const isRegenerate = body.action === "regenerate" || body.action === "regenerate-section";
+  const isExplicitRegenerate = body.action === "regenerate" || body.action === "regenerate-section";
   const existingSermon = body.sermon || null;
 
-  // ─── SERMON IDENTITY PRESERVATION ───
-  // When regenerating, the existing sermon's identity MUST be preserved.
-  // Convert the existing sermon into a previousMessage so the downstream
-  // pipeline treats this as a refinement/rebuild, not a brand-new generation.
-  if (isRegenerate && existingSermon) {
-    payload.debug_log.push("🔒 REBUILD MODE — preserving current sermon identity");
+  // ═══ SILENT REBUILD DETECTION ═══
+  // If an existing sermon is passed AND we're in a sermon flow, this is ALWAYS a rebuild
+  // unless the user explicitly asked for a brand-new sermon (different scripture, new topic, etc.)
+  const hasExistingSermon = !!existingSermon && (existingSermon.scriptureText || existingSermon.title);
+  const userExplicitlyWantsNew = body._force_new_sermon === true || body._force_new_scripture === true || body._force_new_title === true;
+
+  // Silent rebuild detection: if corrections are present + existing sermon exists, it's a rebuild
+  const hasLiveCoachCorrections = (body.corrections?.length > 0) || (body.source_feature === "voice-coach");
+  const isRegenerate = isExplicitRegenerate || (hasExistingSermon && hasLiveCoachCorrections && !userExplicitlyWantsNew);
+
+  if (isRegenerate && !isExplicitRegenerate) {
+    payload.debug_log.push("🔒 SILENT REBUILD DETECTED — existing sermon + corrections present, treating as rebuild");
+  }
+
+  // ─── SERMON IDENTITY PRESERVATION (Silent Enforcement) ───
+  // When rebuilding, the existing sermon's identity MUST be preserved.
+  // This happens automatically — no user action required.
+  if (isRegenerate && hasExistingSermon && !userExplicitlyWantsNew) {
+    payload.debug_log.push("🔒 REBUILD MODE — silently preserving current sermon identity");
 
     // Extract sermon identity fields that MUST be preserved
     const sermonIdentity = {
@@ -2040,18 +2053,17 @@ async function flowSermon(
       doctrinal_center: existingSermon._voiceMatch?.doctrinal_center || "",
     };
 
-    // Force the body to use the existing sermon's scripture and topic — do NOT generate new ones
-    if (sermonIdentity.scripture && !body._force_new_scripture) {
-      body.scripture = sermonIdentity.scripture;
-    }
-    if (sermonIdentity.title && !body._force_new_title) {
-      body.title = sermonIdentity.title;
-    }
+    // ═══ SILENT IDENTITY LOCK ═══
+    // Force the body to use the existing sermon's scripture and topic
+    // Do NOT allow the downstream pipeline to generate new ones
+    if (sermonIdentity.scripture) body.scripture = sermonIdentity.scripture;
+    if (sermonIdentity.title) body.title = sermonIdentity.title;
+    if (sermonIdentity.burden) body.burden = sermonIdentity.burden;
 
     // Convert existing sermon into previousMessage so generate-sermon
     // treats it as a rebuild base, not a blank canvas
     const sermonSummary = [
-      `EXISTING SERMON TO REBUILD (preserve identity):`,
+      `EXISTING SERMON TO REBUILD (preserve identity — do NOT create a new message):`,
       `Title: ${sermonIdentity.title}`,
       `Scripture: ${sermonIdentity.scripture}`,
       sermonIdentity.burden ? `Burden: ${sermonIdentity.burden}` : "",
@@ -2071,30 +2083,54 @@ async function flowSermon(
     ].filter(Boolean).join("\n");
 
     body.previousMessage = sermonSummary;
-
-    payload.debug_log.push(`Sermon identity locked — title: "${sermonIdentity.title}", scripture: "${sermonIdentity.scripture}"`);
+    payload.debug_log.push(`Sermon identity silently locked — title: "${sermonIdentity.title}", scripture: "${sermonIdentity.scripture}"`);
   }
 
-  // ─── BUILD DRAFT CONTROL BLOCK ───
-  // Structural instructions from live coach corrections
+  // ─── BUILD DRAFT CONTROL BLOCK (Silent Section Suppression) ───
+  // Structural instructions from live coach corrections — applied silently
   let draftControlBlock = "";
-  if (isRegenerate && body.corrections?.length) {
+  const allCorrections: string[] = [
+    ...(body.corrections || []),
+    // Also pull from live session rejected patterns
+    ...(context.liveSession?.rejected_patterns || []).map((p: any) => typeof p === "string" ? p : p.pattern || p.description || ""),
+    // And session correction history
+    ...(context.liveSession?.correction_history || []).map((c: any) => typeof c === "string" ? c : c.text || c.correction || ""),
+  ].filter(Boolean);
+
+  if (isRegenerate && allCorrections.length > 0) {
     const structuralSignals: string[] = [];
-    for (const c of body.corrections) {
+    const processedSignals = new Set<string>();
+
+    for (const c of allCorrections) {
       const cl = (c as string).toLowerCase();
-      if (cl.includes("anchor statement") || cl.includes("no anchor")) structuralSignals.push("REMOVE anchor statement section — do not generate one");
-      if (cl.includes("opening connection") || cl.includes("remove opening") || cl.includes("don't want that opening") || cl.includes("don't want that type of opening")) structuralSignals.push("REMOVE opening connection section — do not generate a soft intro");
-      if (cl.includes("straight into context") || cl.includes("go right into") || cl.includes("directly into")) structuralSignals.push("START directly in context/story world — no warm-up, no intro");
-      if (cl.includes("too polished") || cl.includes("too smooth") || cl.includes("too clean")) structuralSignals.push("REDUCE polish — increase spoken feel and raw cadence");
-      if (cl.includes("too fast") || cl.includes("moved too quickly") || cl.includes("rushing")) structuralSignals.push("SLOW DOWN pacing — dwell longer in each concept");
-      if (cl.includes("delay application") || cl.includes("application too") || cl.includes("too early")) structuralSignals.push("DELAY application — stay in teaching/revelation longer");
-      if (cl.includes("teaching mode") || cl.includes("stay in teaching")) structuralSignals.push("EXTEND teaching mode — build diagnostic depth before application");
-      if (cl.includes("don't change the verse") || cl.includes("keep the verse") || cl.includes("same scripture")) structuralSignals.push("PRESERVE the current scripture — do not change it");
-      if (cl.includes("don't create a new") || cl.includes("same message") || cl.includes("not a new sermon")) structuralSignals.push("REBUILD the current sermon — do NOT generate a new message");
+      const addSignal = (signal: string) => {
+        if (!processedSignals.has(signal)) {
+          processedSignals.add(signal);
+          structuralSignals.push(signal);
+        }
+      };
+
+      if (cl.includes("anchor statement") || cl.includes("no anchor")) addSignal("REMOVE anchor statement section — do not generate one");
+      if (cl.includes("opening connection") || cl.includes("remove opening") || cl.includes("don't want that opening") || cl.includes("don't want that type of opening")) addSignal("REMOVE opening connection section — do not generate a soft intro");
+      if (cl.includes("straight into context") || cl.includes("go right into") || cl.includes("directly into")) addSignal("START directly in context/story world — no warm-up, no intro");
+      if (cl.includes("too polished") || cl.includes("too smooth") || cl.includes("too clean")) addSignal("REDUCE polish — increase spoken feel and raw cadence");
+      if (cl.includes("too fast") || cl.includes("moved too quickly") || cl.includes("rushing")) addSignal("SLOW DOWN pacing — dwell longer in each concept");
+      if (cl.includes("delay application") || cl.includes("application too") || cl.includes("too early")) addSignal("DELAY application — stay in teaching/revelation longer");
+      if (cl.includes("teaching mode") || cl.includes("stay in teaching")) addSignal("EXTEND teaching mode — build diagnostic depth before application");
+      if (cl.includes("too soft") || cl.includes("not strong enough") || cl.includes("more confrontation")) addSignal("INCREASE confrontation intensity — do not soften");
+      if (cl.includes("too generic") || cl.includes("too general") || cl.includes("not specific")) addSignal("INCREASE specificity — avoid broad generalizations");
+      if (cl.includes("too long") || cl.includes("too wordy") || cl.includes("shorter")) addSignal("REDUCE length — be more concise");
+      if (cl.includes("too short") || cl.includes("expand") || cl.includes("more depth")) addSignal("INCREASE depth — expand the content");
     }
+
+    // Always add identity preservation signals for rebuilds
+    structuralSignals.push("PRESERVE the current scripture — do not change it");
+    structuralSignals.push("REBUILD the current sermon — do NOT generate a new message");
+    structuralSignals.push("Do NOT introduce a new title direction unless explicitly asked");
+
     if (structuralSignals.length > 0) {
-      draftControlBlock = `\n\n## 🔒 DRAFT CONTROL STATE (from Live Voice Coach — HIGHEST PRIORITY)\nThese structural instructions override ALL defaults and templates.\nDo NOT reintroduce rejected sections.\n${structuralSignals.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
-      payload.debug_log.push(`Draft control signals: ${structuralSignals.length} structural instructions applied`);
+      draftControlBlock = `\n\n## 🔒 STRUCTURAL ENFORCEMENT (HIGHEST PRIORITY — applied silently)\nThese instructions override ALL defaults and templates.\nDo NOT reintroduce rejected sections.\nDo NOT change the sermon identity.\n${structuralSignals.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
+      payload.debug_log.push(`Silent structural enforcement: ${structuralSignals.length} signals applied`);
     }
   }
 
@@ -2136,7 +2172,7 @@ async function flowSermon(
     + (body.corrections?.length ? `\n\n## LIVE VOICE COACH CORRECTIONS (apply these NOW — highest priority)\n${body.corrections.map((c: string, i: number) => `${i + 1}. ${c}`).join("\n")}` : "")
     + draftControlBlock
     + sectionControlBlock
-    + (isRegenerate ? `\n\n## REBUILD INTENT\nThis is a REBUILD of an existing sermon, NOT a new generation.\nPreserve the current sermon identity (title, scripture, burden, theological direction).\nApply corrections and structural changes to the EXISTING draft.\nDo NOT generate a completely new message with new verse, new title, or new direction.` : "");
+    + (isRegenerate ? `\n\n## 🔒 REBUILD ENFORCEMENT (MANDATORY)\nThis is a REBUILD of an existing sermon, NOT a new generation.\n\nMANDATORY RULES:\n1. PRESERVE the current title unless the user explicitly requested a different one\n2. PRESERVE the current scripture — do NOT substitute a different verse\n3. PRESERVE the current burden and theological direction\n4. APPLY corrections and structural changes to the EXISTING draft\n5. Do NOT generate a completely new message with new verse, new title, or new direction\n6. Do NOT silently reintroduce sections the user has rejected\n7. If a section was rejected (anchor statement, opening connection, etc.), it must stay REMOVED\n8. The output must feel like a refined version of the SAME sermon, not a replacement` : "");
 
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-sermon`, {
     method: "POST",
