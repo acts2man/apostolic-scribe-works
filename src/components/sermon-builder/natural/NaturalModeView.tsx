@@ -148,6 +148,7 @@ export default function NaturalModeView({
   };
 
   return (
+    <>
     <div className="animate-fade-in">
       {/* ─── HERO ─── */}
       <div className="relative isolate flex min-h-[480px] w-full flex-col items-center justify-center overflow-hidden bg-charcoal-black -mx-4 md:-mx-6 lg:-mx-8 -mt-6">
@@ -359,6 +360,6 @@ export default function NaturalModeView({
         </div>
       </div>
     )}
-    </div>
+    </>
   );
 }
