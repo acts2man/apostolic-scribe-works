@@ -38,17 +38,42 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     // Load user context
-    const [voiceProfileRes, correctionsRes, preferencesRes, sessionRes] = await Promise.all([
+    const [voiceProfileRes, correctionsRes, preferencesRes, sessionRes, adaptiveRes, gapRes] = await Promise.all([
       supabase.from("voice_profiles").select("*").eq("user_id", userId).maybeSingle(),
       supabase.from("correction_memory").select("*").eq("user_id", userId).eq("active", true).order("confidence_level", { ascending: false }).limit(20),
       supabase.from("voice_preferences").select("*").eq("user_id", userId).gte("strength", 0.4).order("strength", { ascending: false }).limit(15),
       supabase.from("live_sessions").select("*").eq("user_id", userId).eq("active", true).eq("session_type", "sermon").maybeSingle(),
+      supabase.from("adaptive_profiles").select("confidence_scores, total_interactions, preaching_mind_profile").eq("user_id", userId).maybeSingle(),
+      supabase.from("voice_gap_profiles").select("development_mode").eq("user_id", userId).maybeSingle(),
     ]);
 
     const voiceProfile = voiceProfileRes.data;
     const corrections = correctionsRes.data || [];
     const preferences = preferencesRes.data || [];
     const liveSession = sessionRes.data;
+    const adaptiveProfile = adaptiveRes.data;
+
+    // Compute voice leaning
+    const voiceConf = (voiceProfile?.overall_confidence || 0) / 100;
+    const conf = adaptiveProfile?.confidence_scores || {};
+    const preachingMindConf = conf.preaching_mind || 0;
+    const correctionConf = conf.correction || 0;
+    const adaptiveConf = conf.overall || 0;
+    const interactions = adaptiveProfile?.total_interactions || 0;
+    const uploads = voiceProfile?.total_uploads_analyzed || 0;
+    const evidenceScore = Math.min(1, voiceConf * 0.35 + preachingMindConf * 0.25 + adaptiveConf * 0.15 + correctionConf * 0.15 + Math.min(1, interactions / 50) * 0.05 + Math.min(1, uploads / 5) * 0.05);
+    const leaningLevel = evidenceScore >= 0.75 ? "locked" : evidenceScore >= 0.55 ? "high" : evidenceScore >= 0.35 ? "moderate" : "low";
+    const leaningStrength = evidenceScore >= 0.75 ? 0.95 : evidenceScore >= 0.55 ? 0.80 : evidenceScore >= 0.35 ? 0.55 : 0.25;
+
+    const leaningBlock = `
+## Voice Leaning Status
+- Evidence score: ${(evidenceScore * 100).toFixed(0)}%
+- Leaning level: ${leaningLevel.toUpperCase()}
+- Leaning strength: ${(leaningStrength * 100).toFixed(0)}%
+${leaningLevel === "high" || leaningLevel === "locked" ? `- The system has STRONG evidence and should lean aggressively into this user's real voice.
+- When explaining gaps, acknowledge if the system stayed too generic or too safe.
+- Be honest about under-leaning: "I stayed too balanced here" or "I softened the confrontation more than your profile supports."` : leaningLevel === "moderate" ? `- Moderate evidence — explain where adaptation was strong and where it was uncertain.` : `- Low evidence — explain that the system is still learning and needs more input.`}
+`;
 
     // Build context blocks
     const voiceBlock = voiceProfile ? `
