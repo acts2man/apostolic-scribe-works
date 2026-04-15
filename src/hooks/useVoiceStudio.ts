@@ -1,0 +1,140 @@
+import { useState, useCallback, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export interface StudioMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  timestamp: Date;
+  profileUpdated?: boolean;
+  updateNotes?: string | null;
+}
+
+export interface StudioSummary {
+  has_profile: boolean;
+  confidence_stage: string;
+  overall_confidence: number;
+  total_uploads: number;
+  total_corrections: number;
+  total_preferences: number;
+  has_gap_profile: boolean;
+  development_mode: string;
+}
+
+const MATURITY_LABELS: Record<string, { label: string; color: string }> = {
+  none: { label: "No Profile Yet", color: "text-muted-foreground" },
+  insufficient_evidence: { label: "Early Voice Profile", color: "text-muted-foreground" },
+  early_pattern: { label: "Developing Voice Profile", color: "text-yellow-500" },
+  emerging: { label: "Emerging Voice Profile", color: "text-amber-500" },
+  moderate: { label: "Strong Voice Profile", color: "text-blue-500" },
+  strong: { label: "Highly Refined Profile", color: "text-green-500" },
+  deeply_verified: { label: "Deeply Verified Profile", color: "text-emerald-400" },
+};
+
+export function getMaturityLabel(stage: string) {
+  return MATURITY_LABELS[stage] || MATURITY_LABELS.none;
+}
+
+export function useVoiceStudio() {
+  const [messages, setMessages] = useState<StudioMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [summary, setSummary] = useState<StudioSummary | null>(null);
+  const [isSummaryLoading, setIsSummaryLoading] = useState(false);
+  const msgIdCounter = useRef(0);
+
+  const nextId = () => `msg-${Date.now()}-${msgIdCounter.current++}`;
+
+  const loadSummary = useCallback(async () => {
+    setIsSummaryLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("voice-studio", {
+        body: { action: "get_summary" },
+      });
+      if (error) throw error;
+      if (data?.ok) setSummary(data as StudioSummary);
+    } catch (e) {
+      console.error("Failed to load studio summary:", e);
+    } finally {
+      setIsSummaryLoading(false);
+    }
+  }, []);
+
+  const sendMessage = useCallback(async (content: string) => {
+    if (!content.trim() || isLoading) return;
+
+    const userMsg: StudioMessage = {
+      id: nextId(),
+      role: "user",
+      content: content.trim(),
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setIsLoading(true);
+
+    try {
+      // Build conversation history (exclude latest message)
+      const history = messages.map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+      const { data, error } = await supabase.functions.invoke("voice-studio", {
+        body: {
+          action: "chat",
+          messages: [{ role: "user", content: content.trim() }],
+          conversationHistory: history,
+        },
+      });
+
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || "Failed to get response");
+
+      const assistantMsg: StudioMessage = {
+        id: nextId(),
+        role: "assistant",
+        content: data.message,
+        timestamp: new Date(),
+        profileUpdated: data.profile_updated,
+        updateNotes: data.update_notes,
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
+
+      if (data.profile_updated) {
+        toast.success("Voice profile refined", {
+          description: data.update_notes || "Your feedback has been stored.",
+        });
+        // Refresh summary
+        loadSummary();
+      }
+    } catch (e: any) {
+      console.error("Voice studio error:", e);
+      toast.error(e.message || "Failed to get response");
+      const errorMsg: StudioMessage = {
+        id: nextId(),
+        role: "assistant",
+        content: "I wasn't able to process that. Please try again.",
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, errorMsg]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [messages, isLoading, loadSummary]);
+
+  const clearConversation = useCallback(() => {
+    setMessages([]);
+  }, []);
+
+  return {
+    messages,
+    isLoading,
+    summary,
+    isSummaryLoading,
+    sendMessage,
+    loadSummary,
+    clearConversation,
+  };
+}
