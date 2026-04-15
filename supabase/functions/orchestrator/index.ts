@@ -2402,6 +2402,7 @@ async function flowVictory(
         correctionBlock: buildCorrectionBlock(context.corrections),
         contrastiveBlock: context.contrastiveBlock,
         adaptiveBlock: context.adaptiveBlock,
+        voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
         sessionBlock: context.sessionBlock,
         governance: payload.governance,
