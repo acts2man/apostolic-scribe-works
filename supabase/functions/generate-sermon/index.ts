@@ -1911,6 +1911,7 @@ ${orchCadence || ""}
 ${orchContrastive || ""}
 ${orchAdaptive || ""}
 ${orchSession || ""}
+${orchVoiceGap || ""}
 
 PRIORITY 2 — CORRECTIONS (what user has rejected):
 ${correctionBlock}
