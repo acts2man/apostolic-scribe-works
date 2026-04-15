@@ -2054,7 +2054,8 @@ async function flowSermon(
     },
     body: JSON.stringify({
       ...body,
-      action: body.action || "generate",
+      // Map regenerate actions to generate for the downstream pipeline
+      action: (body.action === "regenerate" || body.action === "regenerate-section") ? "generate" : (body.action || "generate"),
       useVoice: true,
       _orchestrator_payload: {
         meaning_extraction: payload.meaning_extraction,
