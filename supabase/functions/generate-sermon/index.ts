@@ -489,11 +489,12 @@ interface DraftEngineInput {
   kbContext: string;
   apiKey: string;
   outputType?: DraftOutputType;
-  // PART 4: Orchestrator signal blocks
+  // Orchestrator signal blocks
   contrastiveBlock?: string;
   cadenceBlock?: string;
   adaptiveBlock?: string;
   sessionBlock?: string;
+  voiceGapBlock?: string;
 }
 
 interface DraftEngineOutput {
