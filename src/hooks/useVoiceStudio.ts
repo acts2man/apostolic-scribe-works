@@ -161,7 +161,8 @@ export function useVoiceStudio() {
         trace: data.trace,
       };
 
-      setMessages((prev) => [...prev, assistantMsg]);
+      const newMessages = [...messages, userMsg, assistantMsg];
+      setMessages(newMessages);
 
       // Update session state from server response
       if (data.session_state_updates) {
@@ -192,6 +193,14 @@ export function useVoiceStudio() {
         });
         loadSummary();
       }
+      // Auto-persist after each exchange
+      setMessages((prev) => {
+        setSessionState((ss) => {
+          persistSession(prev, ss);
+          return ss;
+        });
+        return prev;
+      });
     } catch (e: any) {
       console.error("Voice studio error:", e);
       toast.error(e.message || "Failed to get response");
@@ -205,12 +214,13 @@ export function useVoiceStudio() {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, isLoading, loadSummary, sessionState]);
+  }, [messages, isLoading, loadSummary, sessionState, persistSession]);
 
   const clearConversation = useCallback(() => {
     setMessages([]);
     setSessionState({ ...initialSession });
-  }, []);
+    workspace.clearSession();
+  }, [workspace.clearSession]);
 
   return {
     messages,
@@ -221,5 +231,9 @@ export function useVoiceStudio() {
     sendMessage,
     loadSummary,
     clearConversation,
+    isSessionLoading: workspace.isLoading,
+    isRestored: workspace.isRestored,
+    isSaving: workspace.isSaving,
+    lastSaved: workspace.lastSaved,
   };
 }
