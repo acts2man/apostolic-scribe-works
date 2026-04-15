@@ -10,12 +10,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import SermonStatusBadge from "./SermonStatusBadge";
 import VersionHistory from "./VersionHistory";
 import PreachingMode from "./PreachingMode";
-import VoiceFeedbackPanel from "./VoiceFeedbackPanel";
-import VoiceScorecard from "./VoiceScorecard";
-import WhyThisSoundsLikeYou from "./WhyThisSoundsLikeYou";
 import ComparisonView from "./ComparisonView";
 import SermonEditor from "./editor/SermonEditor";
-import CorrectionFeedbackBar from "./CorrectionFeedbackBar";
+import LiveVoiceCoach from "./LiveVoiceCoach";
+import WhyThisWasBuiltThisWay from "./WhyThisWasBuiltThisWay";
 import { useCorrectionMemory } from "@/hooks/useCorrectionMemory";
 
 interface Props {
