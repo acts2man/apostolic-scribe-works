@@ -9,6 +9,8 @@ export interface StudioMessage {
   timestamp: Date;
   profileUpdated?: boolean;
   updateNotes?: string | null;
+  classification?: { intents: string[]; focus_dimensions: string[]; test_section: string | null };
+  trace?: { context_sources_used?: string[]; traits_applied?: string[]; response_type?: string; confidence_level?: string } | null;
 }
 
 export interface StudioSummary {
@@ -20,6 +22,16 @@ export interface StudioSummary {
   total_preferences: number;
   has_gap_profile: boolean;
   development_mode: string;
+  uncertainties: string[];
+}
+
+export interface SessionState {
+  refinement_focus: string | null;
+  accepted_this_session: string[];
+  rejected_this_session: string[];
+  unresolved_uncertainties: string[];
+  correction_count: number;
+  confirmation_count: number;
 }
 
 const MATURITY_LABELS: Record<string, { label: string; color: string }> = {
@@ -36,11 +48,21 @@ export function getMaturityLabel(stage: string) {
   return MATURITY_LABELS[stage] || MATURITY_LABELS.none;
 }
 
+const initialSession: SessionState = {
+  refinement_focus: null,
+  accepted_this_session: [],
+  rejected_this_session: [],
+  unresolved_uncertainties: [],
+  correction_count: 0,
+  confirmation_count: 0,
+};
+
 export function useVoiceStudio() {
   const [messages, setMessages] = useState<StudioMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [summary, setSummary] = useState<StudioSummary | null>(null);
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
+  const [sessionState, setSessionState] = useState<SessionState>({ ...initialSession });
   const msgIdCounter = useRef(0);
 
   const nextId = () => `msg-${Date.now()}-${msgIdCounter.current++}`;
@@ -74,7 +96,6 @@ export function useVoiceStudio() {
     setIsLoading(true);
 
     try {
-      // Build conversation history (exclude latest message)
       const history = messages.map((m) => ({
         role: m.role,
         content: m.content,
@@ -85,6 +106,7 @@ export function useVoiceStudio() {
           action: "chat",
           messages: [{ role: "user", content: content.trim() }],
           conversationHistory: history,
+          sessionState,
         },
       });
 
@@ -98,15 +120,39 @@ export function useVoiceStudio() {
         timestamp: new Date(),
         profileUpdated: data.profile_updated,
         updateNotes: data.update_notes,
+        classification: data.classification,
+        trace: data.trace,
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
+
+      // Update session state from server response
+      if (data.session_state_updates) {
+        const u = data.session_state_updates;
+        setSessionState((prev) => ({
+          refinement_focus: u.refinement_focus ?? prev.refinement_focus,
+          accepted_this_session: [...prev.accepted_this_session, ...(u.accepted || [])],
+          rejected_this_session: [...prev.rejected_this_session, ...(u.rejected || [])],
+          unresolved_uncertainties: [
+            ...prev.unresolved_uncertainties.filter((x: string) => !(u.resolved_uncertainties || []).includes(x)),
+            ...(u.new_uncertainties || []),
+          ],
+          correction_count: prev.correction_count + (data.classification?.intents?.includes("profile_refinement") ? 1 : 0),
+          confirmation_count: prev.confirmation_count + (data.classification?.intents?.includes("profile_confirmation") ? 1 : 0),
+        }));
+      } else if (data.classification) {
+        // Update counts even without explicit session updates
+        setSessionState((prev) => ({
+          ...prev,
+          correction_count: prev.correction_count + (data.classification.intents.includes("profile_refinement") ? 1 : 0),
+          confirmation_count: prev.confirmation_count + (data.classification.intents.includes("profile_confirmation") ? 1 : 0),
+        }));
+      }
 
       if (data.profile_updated) {
         toast.success("Voice profile refined", {
           description: data.update_notes || "Your feedback has been stored.",
         });
-        // Refresh summary
         loadSummary();
       }
     } catch (e: any) {
@@ -122,10 +168,11 @@ export function useVoiceStudio() {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, isLoading, loadSummary]);
+  }, [messages, isLoading, loadSummary, sessionState]);
 
   const clearConversation = useCallback(() => {
     setMessages([]);
+    setSessionState({ ...initialSession });
   }, []);
 
   return {
@@ -133,6 +180,7 @@ export function useVoiceStudio() {
     isLoading,
     summary,
     isSummaryLoading,
+    sessionState,
     sendMessage,
     loadSummary,
     clearConversation,
