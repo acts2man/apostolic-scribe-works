@@ -74,6 +74,41 @@ export default function SermonBuilder() {
   const { sermons } = useSermons();
   const { canGenerate } = useSubscription();
 
+  const workspace = useWorkspaceSession({
+    sessionType: "sermon_builder",
+    workspaceKey: "sermon_builder_current",
+    debounceMs: 2000,
+  });
+
+  // Restore session on mount
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    if (restoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
+    if (fromStudy || fromNotes) return; // Don't restore if incoming handoff
+    restoredRef.current = true;
+    const s = workspace.session;
+    const p = s.active_payload as Record<string, any>;
+    if (p?.sermon) { setSermon(p.sermon); }
+    if (p?.naturalData) { setNaturalData(p.naturalData); }
+    if (p?.naturalStep && p.naturalStep !== "generating") { setNaturalStep(p.naturalStep); }
+    if (p?.builderMode) { setBuilderMode(p.builderMode); }
+    if (p?.burdenAnalysis) { setBurdenAnalysis(p.burdenAnalysis); }
+    if (p?.topic) { setTopic(p.topic); }
+    if (p?.scripture) { setScripture(p.scripture); }
+  }, [workspace.isLoading, workspace.isRestored, workspace.session, fromStudy, fromNotes]);
+
+  // Auto-save when sermon output changes
+  useEffect(() => {
+    if (!sermon || workspace.isLoading) return;
+    workspace.saveSession({
+      title: naturalData?.title || topic || "Message Draft",
+      active_payload: {
+        sermon, naturalData, naturalStep, builderMode,
+        burdenAnalysis, topic, scripture,
+      },
+    });
+  }, [sermon]);
+
   useEffect(() => {
     if (initialScripture) setScripture(initialScripture);
   }, [initialScripture]);
