@@ -2021,6 +2021,91 @@ async function flowSermon(
 ): Promise<any> {
   payload.debug_log.push("=== FLOW: SERMON / MESSAGE (recursive-enabled) ===");
 
+  const isRegenerate = body.action === "regenerate" || body.action === "regenerate-section";
+  const existingSermon = body.sermon || null;
+
+  // ─── SERMON IDENTITY PRESERVATION ───
+  // When regenerating, the existing sermon's identity MUST be preserved.
+  // Convert the existing sermon into a previousMessage so the downstream
+  // pipeline treats this as a refinement/rebuild, not a brand-new generation.
+  if (isRegenerate && existingSermon) {
+    payload.debug_log.push("🔒 REBUILD MODE — preserving current sermon identity");
+
+    // Extract sermon identity fields that MUST be preserved
+    const sermonIdentity = {
+      title: existingSermon.title || body.title || "",
+      scripture: existingSermon.scriptureText || body.scripture || "",
+      burden: existingSermon._voiceMatch?.burden || body.burden || "",
+      direction: existingSermon._voiceMatch?.direction || body.direction || "",
+      doctrinal_center: existingSermon._voiceMatch?.doctrinal_center || "",
+    };
+
+    // Force the body to use the existing sermon's scripture and topic — do NOT generate new ones
+    if (sermonIdentity.scripture && !body._force_new_scripture) {
+      body.scripture = sermonIdentity.scripture;
+    }
+    if (sermonIdentity.title && !body._force_new_title) {
+      body.title = sermonIdentity.title;
+    }
+
+    // Convert existing sermon into previousMessage so generate-sermon
+    // treats it as a rebuild base, not a blank canvas
+    const sermonSummary = [
+      `EXISTING SERMON TO REBUILD (preserve identity):`,
+      `Title: ${sermonIdentity.title}`,
+      `Scripture: ${sermonIdentity.scripture}`,
+      sermonIdentity.burden ? `Burden: ${sermonIdentity.burden}` : "",
+      sermonIdentity.direction ? `Direction: ${sermonIdentity.direction}` : "",
+      sermonIdentity.doctrinal_center ? `Doctrinal Center: ${sermonIdentity.doctrinal_center}` : "",
+      ``,
+      existingSermon.anchorStatement ? `Anchor: ${existingSermon.anchorStatement}` : "",
+      existingSermon.openingConnection ? `Opening: ${existingSermon.openingConnection.slice(0, 200)}...` : "",
+      existingSermon.context ? `Context: ${existingSermon.context.slice(0, 200)}...` : "",
+      existingSermon.tension ? `Tension: ${existingSermon.tension.slice(0, 200)}...` : "",
+      existingSermon.revelation1 ? `Revelation 1: ${existingSermon.revelation1.heading} — ${(existingSermon.revelation1.content || "").slice(0, 150)}...` : "",
+      existingSermon.revelation2 ? `Revelation 2: ${existingSermon.revelation2.heading} — ${(existingSermon.revelation2.content || "").slice(0, 150)}...` : "",
+      existingSermon.revelation3 ? `Revelation 3: ${existingSermon.revelation3.heading} — ${(existingSermon.revelation3.content || "").slice(0, 150)}...` : "",
+      existingSermon.application ? `Application: ${existingSermon.application.slice(0, 200)}...` : "",
+      existingSermon.propheticBuild ? `Prophetic Build: ${existingSermon.propheticBuild.slice(0, 200)}...` : "",
+      existingSermon.altarCall ? `Altar Call: ${existingSermon.altarCall.slice(0, 200)}...` : "",
+    ].filter(Boolean).join("\n");
+
+    body.previousMessage = sermonSummary;
+
+    payload.debug_log.push(`Sermon identity locked — title: "${sermonIdentity.title}", scripture: "${sermonIdentity.scripture}"`);
+  }
+
+  // ─── BUILD DRAFT CONTROL BLOCK ───
+  // Structural instructions from live coach corrections
+  let draftControlBlock = "";
+  if (isRegenerate && body.corrections?.length) {
+    const structuralSignals: string[] = [];
+    for (const c of body.corrections) {
+      const cl = (c as string).toLowerCase();
+      if (cl.includes("anchor statement") || cl.includes("no anchor")) structuralSignals.push("REMOVE anchor statement section — do not generate one");
+      if (cl.includes("opening connection") || cl.includes("remove opening") || cl.includes("don't want that opening") || cl.includes("don't want that type of opening")) structuralSignals.push("REMOVE opening connection section — do not generate a soft intro");
+      if (cl.includes("straight into context") || cl.includes("go right into") || cl.includes("directly into")) structuralSignals.push("START directly in context/story world — no warm-up, no intro");
+      if (cl.includes("too polished") || cl.includes("too smooth") || cl.includes("too clean")) structuralSignals.push("REDUCE polish — increase spoken feel and raw cadence");
+      if (cl.includes("too fast") || cl.includes("moved too quickly") || cl.includes("rushing")) structuralSignals.push("SLOW DOWN pacing — dwell longer in each concept");
+      if (cl.includes("delay application") || cl.includes("application too") || cl.includes("too early")) structuralSignals.push("DELAY application — stay in teaching/revelation longer");
+      if (cl.includes("teaching mode") || cl.includes("stay in teaching")) structuralSignals.push("EXTEND teaching mode — build diagnostic depth before application");
+      if (cl.includes("don't change the verse") || cl.includes("keep the verse") || cl.includes("same scripture")) structuralSignals.push("PRESERVE the current scripture — do not change it");
+      if (cl.includes("don't create a new") || cl.includes("same message") || cl.includes("not a new sermon")) structuralSignals.push("REBUILD the current sermon — do NOT generate a new message");
+    }
+    if (structuralSignals.length > 0) {
+      draftControlBlock = `\n\n## 🔒 DRAFT CONTROL STATE (from Live Voice Coach — HIGHEST PRIORITY)\nThese structural instructions override ALL defaults and templates.\nDo NOT reintroduce rejected sections.\n${structuralSignals.map((s, i) => `${i + 1}. ${s}`).join("\n")}`;
+      payload.debug_log.push(`Draft control signals: ${structuralSignals.length} structural instructions applied`);
+    }
+  }
+
+  // ─── Target section handling ───
+  const targetSection = body.target_section || null;
+  let sectionControlBlock = "";
+  if (isRegenerate && targetSection) {
+    sectionControlBlock = `\n\n## SECTION-SPECIFIC REBUILD\nOnly rebuild the "${targetSection}" section. Preserve ALL other sections exactly as they are.\nDo not change the title, scripture, or message identity.`;
+    payload.debug_log.push(`Section-specific rebuild: ${targetSection}`);
+  }
+
   // Phase 1: Meaning Extraction
   await runMeaningExtraction(payload, apiKey);
 
@@ -2042,9 +2127,17 @@ async function flowSermon(
   }
 
   // Phase 3: Delegate to generate-sermon
-  payload.debug_log.push("Delegating to generate-sermon pipeline...");
+  payload.debug_log.push(`Delegating to generate-sermon pipeline... (mode: ${isRegenerate ? "REBUILD" : "GENERATE"})`);
 
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+
+  // Build the correction block with live coach corrections + draft control + section control
+  const fullCorrectionBlock = buildCorrectionBlock(context.corrections)
+    + (body.corrections?.length ? `\n\n## LIVE VOICE COACH CORRECTIONS (apply these NOW — highest priority)\n${body.corrections.map((c: string, i: number) => `${i + 1}. ${c}`).join("\n")}` : "")
+    + draftControlBlock
+    + sectionControlBlock
+    + (isRegenerate ? `\n\n## REBUILD INTENT\nThis is a REBUILD of an existing sermon, NOT a new generation.\nPreserve the current sermon identity (title, scripture, burden, theological direction).\nApply corrections and structural changes to the EXISTING draft.\nDo NOT generate a completely new message with new verse, new title, or new direction.` : "");
+
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-sermon`, {
     method: "POST",
     headers: {
@@ -2062,9 +2155,16 @@ async function flowSermon(
         sensitivity: payload.doctrinal_review,
         benchmarkBlock: context.benchmarkBlock,
         contrastiveBlock: context.contrastiveBlock,
-        correctionBlock: buildCorrectionBlock(context.corrections) + (body.corrections?.length ? `\n\n## LIVE VOICE COACH CORRECTIONS (apply these NOW — highest priority)\n${body.corrections.map((c: string, i: number) => `${i + 1}. ${c}`).join("\n")}` : ""),
+        correctionBlock: fullCorrectionBlock,
         live_coach_corrections: body.corrections || [],
-        target_section: body.target_section || null,
+        target_section: targetSection,
+        is_rebuild: isRegenerate,
+        sermon_identity: isRegenerate && existingSermon ? {
+          title: existingSermon.title || body.title || "",
+          scripture: existingSermon.scriptureText || body.scripture || "",
+          burden: existingSermon._voiceMatch?.burden || "",
+          direction: existingSermon._voiceMatch?.direction || "",
+        } : null,
         adaptiveBlock: context.adaptiveBlock,
         voiceLeaningBlock: context.voiceLeaningBlock,
         cadenceBlock: context.cadenceBlock,
