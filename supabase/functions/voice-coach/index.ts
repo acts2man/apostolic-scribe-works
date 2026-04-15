@@ -152,6 +152,7 @@ Rules:
 - Use preaching/ministry language naturally
 - If you don't know something about their profile, say so honestly
 
+${leaningBlock}
 ${voiceBlock}
 ${correctionBlock}
 ${prefBlock}
