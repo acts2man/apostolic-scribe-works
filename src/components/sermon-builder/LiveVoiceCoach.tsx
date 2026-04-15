@@ -425,9 +425,9 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
                 {/* ═══ Regeneration complete confirmation ═══ */}
                 {lastRegenResult && !isRegenerating && (
                   <div className="animate-fade-in mt-3">
-                    <div className="rounded-xl bg-emerald-500/5 border border-emerald-500/20 p-4 flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-emerald-500/15 flex items-center justify-center shrink-0">
-                        <Check className="h-4 w-4 text-emerald-400" />
+                    <div className="rounded-xl bg-accent/5 border border-accent/20 p-4 flex items-center gap-3">
+                      <div className="h-8 w-8 rounded-full bg-accent/15 flex items-center justify-center shrink-0">
+                        <Check className="h-4 w-4 text-accent" />
                       </div>
                       <div>
                         <p className="text-sm font-medium text-foreground">
