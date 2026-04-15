@@ -493,6 +493,7 @@ interface DraftEngineInput {
   contrastiveBlock?: string;
   cadenceBlock?: string;
   adaptiveBlock?: string;
+  voiceLeaningBlock?: string;
   sessionBlock?: string;
   voiceGapBlock?: string;
 }
