@@ -104,6 +104,7 @@ export function useVoiceStudio() {
     });
   }, [workspace.saveSession]);
 
+  const loadSummary = useCallback(async () => {
     setIsSummaryLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("voice-studio", {
