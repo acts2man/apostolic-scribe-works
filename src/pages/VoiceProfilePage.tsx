@@ -107,19 +107,36 @@ export default function VoiceProfilePage() {
         </p>
       </div>
 
-      <VoiceProfileTab
-        profile={profile}
-        entries={entries}
-        isAnalyzing={isAnalyzing}
-        isPreviewing={isPreviewing}
-        previewText={previewText}
-        previewProvenance={previewProvenance}
-        previewTopic={previewTopic}
-        setPreviewTopic={setPreviewTopic}
-        onAnalyze={handleAnalyze}
-        onPreview={handlePreview}
-        onUpload={() => window.location.href = "/knowledge"}
-      />
+      <Tabs defaultValue="studio" className="w-full">
+        <TabsList className="bg-card/50 border border-border/40">
+          <TabsTrigger value="studio" className="gap-1.5 data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
+            <Mic2 className="h-3.5 w-3.5" /> Voice Studio
+          </TabsTrigger>
+          <TabsTrigger value="report" className="gap-1.5 data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
+            Report
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="studio" className="mt-6">
+          <VoiceStudio />
+        </TabsContent>
+
+        <TabsContent value="report" className="mt-6">
+          <VoiceProfileTab
+            profile={profile}
+            entries={entries}
+            isAnalyzing={isAnalyzing}
+            isPreviewing={isPreviewing}
+            previewText={previewText}
+            previewProvenance={previewProvenance}
+            previewTopic={previewTopic}
+            setPreviewTopic={setPreviewTopic}
+            onAnalyze={handleAnalyze}
+            onPreview={handlePreview}
+            onUpload={() => window.location.href = "/knowledge"}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
