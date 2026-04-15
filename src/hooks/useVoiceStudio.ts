@@ -93,7 +93,17 @@ export function useVoiceStudio() {
     }
   }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
-  const loadSummary = useCallback(async () => {
+  const nextId = () => `msg-${Date.now()}-${msgIdCounter.current++}`;
+
+  // Auto-save helper
+  const persistSession = useCallback((msgs: StudioMessage[], state: SessionState) => {
+    workspace.saveSession({
+      conversation_history: msgs.map(m => ({ ...m, timestamp: m.timestamp.toISOString() })),
+      active_payload: { sessionState: state },
+      title: msgs.length > 0 ? `Voice Studio — ${msgs.length} messages` : "Voice Studio",
+    });
+  }, [workspace.saveSession]);
+
     setIsSummaryLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("voice-studio", {
