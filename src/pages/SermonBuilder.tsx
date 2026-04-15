@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { Sparkles, Lightbulb, Loader2 } from "lucide-react";
@@ -21,6 +21,7 @@ import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
+import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 import type { StarterTemplate } from "@/data/starterTemplates";
 
 const PROGRESS_LABELS = [
