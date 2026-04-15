@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback } from "react";
-import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, ChevronUp, Mic, Square, Loader2 } from "lucide-react";
+import { BookOpen, MessageSquare, Heart, ScrollText, Lightbulb, ChevronDown, ChevronUp, Mic, Square, Loader2, HelpCircle, X } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import MicButton from "@/components/ui/MicButton";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import HowToSeedPanel from "@/components/sermon-builder/HowToSeedPanel";
 
 export type InputTag = "topic" | "scripture" | "burden" | "story" | "previous";
 
@@ -56,6 +57,7 @@ export default function NaturalModeView({
   const [notes, setNotes] = useState("");
   const [inputTag, setInputTag] = useState<InputTag | null>(null);
   const [showOptional, setShowOptional] = useState(false);
+  const [showSeedHelp, setShowSeedHelp] = useState(false);
   const [placeholderIdx] = useState(() => Math.floor(Math.random() * placeholderExamples.length));
 
   // Voice recording state
@@ -236,6 +238,15 @@ export default function NaturalModeView({
             </div>
           </div>
 
+          {/* ─── INLINE HELPER ─── */}
+          <button
+            onClick={() => setShowSeedHelp(true)}
+            className="flex items-center gap-1.5 text-[11px] text-warm-white/30 hover:text-accent transition-colors"
+          >
+            <HelpCircle className="h-3 w-3" />
+            For the best build, include: topic, scripture, burden, truth, tension, direction, outcome, and tone.
+          </button>
+
           {/* ─── OPTIONAL FIELDS (collapsible) ─── */}
           <div className="w-full max-w-2xl">
             <button
@@ -329,6 +340,25 @@ export default function NaturalModeView({
           )}
         </div>
       </div>
+    </div>
+
+    {/* ─── SEED HELP DRAWER ─── */}
+    {showSeedHelp && (
+      <div className="fixed inset-0 z-50 flex justify-end">
+        <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowSeedHelp(false)} />
+        <div className="relative w-full max-w-md bg-card border-l border-border shadow-2xl overflow-y-auto animate-fade-in">
+          <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-4 bg-card border-b border-border">
+            <span className="text-sm font-semibold text-foreground">Seed Guide</span>
+            <button onClick={() => setShowSeedHelp(false)} className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="px-6 py-6">
+            <HowToSeedPanel />
+          </div>
+        </div>
+      </div>
+    )}
     </div>
   );
 }
