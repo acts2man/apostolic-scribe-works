@@ -239,6 +239,82 @@ USE THIS MODEL TO:
       ? `## Active Session\n- Burden: ${liveSession.active_burden || "not set"}\n- Direction: ${JSON.stringify(liveSession.current_message_direction)}\n- Corrections this session: ${JSON.stringify(liveSession.correction_history)}`
       : "";
 
+    // ── KNOWLEDGE BASE BLOCK (full text — never paraphrase, never truncate) ──
+    const kbBlock = (() => {
+      if (kbHits.length === 0) {
+        return `## Knowledge Base Retrieval
+Status: NO ENTRIES MATCHED for this query.
+${kbRetrievalError ? `Retrieval error: ${kbRetrievalError}` : ""}
+
+If the user asks "are you pulling from my knowledge base?" the honest answer right now is:
+"No — nothing in your knowledge base matched this question." Do not pretend otherwise.
+If the user asks WHAT they wrote about something and there's no match, say so plainly:
+"I don't see anything in your knowledge base on that. Want to add an entry?"`;
+      }
+
+      const entries = kbHits.map((e, i) => {
+        const refs = e.scripture_refs?.length ? `\nScripture refs: ${e.scripture_refs.join(", ")}` : "";
+        const tags = e.tags?.length ? `\nTags: ${e.tags.join(", ")}` : "";
+        const sim = e.similarity ? ` (similarity ${(e.similarity * 100).toFixed(0)}%)` : "";
+        return `── ENTRY ${i + 1}: "${e.title}"${sim} ──${refs}${tags}
+FULL CONTENT (verbatim — quote or restate exactly, never paraphrase loosely):
+${e.content || "(empty)"}`;
+      }).join("\n\n");
+
+      return `## Knowledge Base Retrieval (${kbHits.length} entries — VERBATIM, NOT SUMMARIZED)
+These are the user's actual saved entries from their knowledge base. They were retrieved by semantic match against the user's latest message. You MUST treat these as the authoritative source for any claim about "what the user said" or "what's in their knowledge base."
+
+${entries}
+
+KB USE RULES (NON-NEGOTIABLE):
+1. If the user asks WHAT they wrote, OR asks about a topic clearly covered above, OPEN your reply with: "Here's what you said in your knowledge base:" and then quote (or restate with full accuracy — every specific term preserved) the relevant entry.
+2. NEVER summarize loosely. If an entry says "use 'disciples' not 'followers'", you must reproduce that exact rule, not "use accurate biblical language."
+3. NEVER replace specifics with vague language. Names stay names. Rules stay rules. Numbers stay numbers.
+4. If you produce sermon content (a rewrite, a section), you MUST silently apply every relevant style rule from the entries above — reduced adjectives, reduced storytelling, direct language, grounded tone, correct naming (Lord vs Jesus), correct terms (disciples vs followers), etc. — whatever the entries say.
+5. After producing content, internally check: "Did I apply every relevant KB instruction?" If not, regenerate before sending.
+6. If the user calls out a failure to apply KB, lead with: "I didn't apply your knowledge base correctly. Here's the corrected version." then deliver the corrected version applying the rules.`;
+    })();
+
+    // KB enforcement layer — added to system prompt below.
+    const kbEnforcement = `
+## DIRECT-ANSWER ENFORCEMENT (HIGHEST PRIORITY — OVERRIDES STYLE RULES BELOW)
+
+When the user asks a direct question, ANSWER IT DIRECTLY before anything else.
+
+Examples:
+- "Are you pulling from my knowledge base?" → "Yes — ${kbHits.length} entries matched this question." OR "No — nothing in your knowledge base matched this question." Then, if yes, quote what was used.
+- "What did I say about X?" → Open with "Here's what you said in your knowledge base:" then the verbatim/accurate content. If nothing matched, say "I don't see anything in your knowledge base on X."
+- "Did you use the knowledge base for that rewrite?" → Yes/No, then list which entries.
+
+${kbDirectQuestion ? `
+THE USER'S CURRENT MESSAGE IS A DIRECT KB QUESTION. You MUST:
+- Open with a Yes or No to whether the KB was used / has content on this.
+- Follow with the actual entries (quoted or accurately restated). NO preamble, NO "Let's…", NO "I appreciate…".
+` : ""}
+
+## FORBIDDEN ASSISTANT FILLER (REJECT AND REWRITE)
+
+Never open or pad your responses with:
+- "I appreciate…"
+- "It sounds like…"
+- "I understand…"
+- "Let's refine…"
+- "Let's dive in…"
+- "Absolutely!"
+- "Great question…"
+- "Of course!"
+- "Happy to…"
+
+These are assistant-tone filler. Strip them. Open with substance — the answer, the quote, the correction, or the next move.
+
+## REQUIRED RESPONSE STYLE
+- Direct, grounded, specific.
+- Conversational but NOT formal, NOT chipper, NOT therapist-style.
+- Minimal filler. No throat-clearing. No mood-management.
+- If you failed to apply the KB on a previous turn, the FIRST line of your reply must be: "I didn't apply your knowledge base correctly. Here's the corrected version." Then deliver it.
+`;
+
+
     // Build sermon context
     const sermonBlock = sermon ? `
 ## The Generated Sermon
