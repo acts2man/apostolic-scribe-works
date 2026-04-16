@@ -162,6 +162,11 @@ export default function StudyTools() {
     if (!data || didAutoSelectRef.current) return;
     didAutoSelectRef.current = true;
 
+    // If no interlinear data, switch away from the Greek/Hebrew tab
+    if (!data.isFromDatabase && activePanel === "doctrinal") {
+      setActivePanel("commentary");
+    }
+
     if (activeReference === DEFAULT_REFERENCE) {
       const target = data.words.find(w => w.strongs_number === DEFAULT_STRONGS);
       if (target) {
