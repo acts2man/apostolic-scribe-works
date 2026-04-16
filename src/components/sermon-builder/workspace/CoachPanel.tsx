@@ -70,13 +70,11 @@ export default function CoachPanel({
   const [sendToTarget, setSendToTarget] = useState<string | null>(null);
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
-  const [showLiveDraft, setShowLiveDraft] = useState(false);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
-  const draftHasContent = draftSections.some(s => s.visible && s.content.trim().length > 0);
 
   useEffect(() => {
     if (scrollRef.current) {
