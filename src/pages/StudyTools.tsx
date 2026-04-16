@@ -392,7 +392,7 @@ function TopicalChainsTab({ data }: { data: any }) {
         </CollapsibleSection>
       )}
       {data.suggested_deep_studies?.length > 0 && (
-        <CollapsibleSection title="Suggested Deep Studies" icon={<BookOpenIcon className="h-4 w-4 text-accent" />} defaultOpen={false}>
+        <CollapsibleSection title="Suggested Deep Studies" icon={<BookOpen className="h-4 w-4 text-accent" />} defaultOpen={false}>
           <div className="space-y-3">
             {data.suggested_deep_studies.map((s: any, i: number) => (
               <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
