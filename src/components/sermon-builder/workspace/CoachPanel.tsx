@@ -70,12 +70,49 @@ export default function CoachPanel({
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
+  // Visible (paced) content for the currently-streaming assistant message — for word-by-word reveal
+  const [visibleStreamContent, setVisibleStreamContent] = useState<string>("");
+  const targetStreamContentRef = useRef<string>("");
+  const visibleStreamLenRef = useRef<number>(0);
+  const paceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
+
+  // ── Word-by-word pacer: reveals assistant content at a natural cadence ──
+  const startPacer = useCallback(() => {
+    if (paceTimerRef.current) return;
+    paceTimerRef.current = setInterval(() => {
+      const target = targetStreamContentRef.current;
+      const cur = visibleStreamLenRef.current;
+      if (cur >= target.length) return;
+      // Reveal in small chunks (3-6 chars) to feel like natural typing without lag
+      const step = Math.min(target.length - cur, 4 + Math.floor(Math.random() * 3));
+      visibleStreamLenRef.current = cur + step;
+      setVisibleStreamContent(target.slice(0, visibleStreamLenRef.current));
+    }, 28); // ~35fps reveal
+  }, []);
+
+  const stopPacer = useCallback(() => {
+    if (paceTimerRef.current) {
+      clearInterval(paceTimerRef.current);
+      paceTimerRef.current = null;
+    }
+  }, []);
+
+  // Flush pacer when streaming ends (reveal everything that's left, then commit)
+  const flushPacer = useCallback(() => {
+    stopPacer();
+    const full = targetStreamContentRef.current;
+    visibleStreamLenRef.current = full.length;
+    setVisibleStreamContent(full);
+  }, [stopPacer]);
+
+  useEffect(() => () => stopPacer(), [stopPacer]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
