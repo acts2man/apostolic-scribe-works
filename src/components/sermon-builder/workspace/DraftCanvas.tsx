@@ -1,18 +1,23 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText } from "lucide-react";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import SectionRichEditor from "./SectionRichEditor";
 
 export interface DraftSection {
   id: string;
   label: string;
   icon: string;
+  /** Plain-text representation. Always derived from contentHtml when present.
+   *  Used by AI engines, regenerate prompts, and any read-only plain view. */
   content: string;
+  /** Rich HTML representation. THIS IS THE DURABLE FORMATTING SOURCE OF TRUTH.
+   *  Bold/italic/underline/highlight/headings/lists round-trip via this field. */
+  contentHtml?: string;
   visible: boolean;
   suppressed?: boolean;
 }
@@ -28,6 +33,18 @@ const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "apostolicInsight", label: "Apostolic Insight", icon: "✝", visible: true },
   { id: "extraNotes", label: "Extra Notes", icon: "📝", visible: true },
 ];
+
+/** Convert plain text + simple **bold** markdown into safe HTML for first-render. */
+function plainToHtml(plain: string): string {
+  if (!plain) return "";
+  // Escape HTML
+  const escaped = plain.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  // Convert **bold** → <strong>
+  const bolded = escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  // Split into paragraphs on blank lines, preserve intra-paragraph line breaks as <br/>
+  const paragraphs = bolded.split(/\n{2,}/).map(p => `<p>${p.split(/\n/).join("<br/>")}</p>`);
+  return paragraphs.join("");
+}
 
 export function initSectionsFromSermon(
   sermon: GeneratedSermon | null,
@@ -46,6 +63,7 @@ export function initSectionsFromSermon(
     return orderedTemplate.map(s => ({
       ...s,
       content: "",
+      contentHtml: "",
       visible: !suppressedIds.has(s.id),
       suppressed: suppressedIds.has(s.id),
     }));
@@ -83,6 +101,7 @@ export function initSectionsFromSermon(
     return {
       ...s,
       content: wasSuppressed ? "" : content,
+      contentHtml: wasSuppressed ? "" : plainToHtml(content),
       visible: wasSuppressed ? false : content.trim().length > 0,
       suppressed: wasSuppressed,
     };
@@ -106,13 +125,13 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
 
   useEffect(() => { setTitleDraft(title); }, [title]);
 
-  const updateSection = useCallback((id: string, content: string) => {
-    onSectionsChange(sections.map(s => s.id === id ? { ...s, content } : s));
+  const updateSection = useCallback((id: string, html: string, plain: string) => {
+    onSectionsChange(sections.map(s => s.id === id ? { ...s, contentHtml: html, content: plain } : s));
   }, [sections, onSectionsChange]);
 
   const suppressSection = useCallback((id: string) => {
     const section = sections.find(s => s.id === id);
-    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: false, suppressed: true, content: "" } : s));
+    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: false, suppressed: true, content: "", contentHtml: "" } : s));
     toast(`${section?.label || "Section"} removed`, { description: "It won't return on rebuild" });
   }, [sections, onSectionsChange]);
 
@@ -134,7 +153,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
 
   const visibleSections = sections.filter(s => s.visible);
   const hiddenSections = sections.filter(s => !s.visible);
-  const hasContent = sections.some(s => s.content.trim().length > 0);
+  const hasContent = sections.some(s => (s.contentHtml || s.content).trim().length > 0);
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-card/20 to-background/60">
@@ -207,7 +226,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
           <div key={section.id} className="transition-all duration-300 ease-in-out">
             <SectionBlock
               section={section}
-              onContentChange={(content) => updateSection(section.id, content)}
+              onContentChange={(html, plain) => updateSection(section.id, html, plain)}
               onMoveUp={() => moveSection(section.id, -1)}
               onMoveDown={() => moveSection(section.id, 1)}
               onSuppress={() => suppressSection(section.id)}
@@ -249,7 +268,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
 
 interface SectionBlockProps {
   section: DraftSection;
-  onContentChange: (content: string) => void;
+  onContentChange: (html: string, plain: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onSuppress: () => void;
@@ -260,17 +279,6 @@ interface SectionBlockProps {
 
 function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, isFirst, isLast }: SectionBlockProps) {
   const [showCoachMenu, setShowCoachMenu] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-
-  // Auto-grow textarea to fit all content — no scrollbar
-  const autosize = useCallback(() => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight}px`;
-  }, []);
-
-  useEffect(() => { autosize(); }, [section.content, autosize]);
 
   const coachActions = [
     "Make this stronger",
@@ -280,6 +288,9 @@ function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppre
     "Build this out further",
     "Add more revelation here",
   ];
+
+  // Editor seed: prefer durable HTML; fall back to plain text converted to HTML.
+  const seedHtml = section.contentHtml || (section.content ? plainToHtml(section.content) : "");
 
   return (
     <div className="group rounded-xl border border-border/10 bg-card/25 hover:border-border/20 hover:bg-card/35 transition-all duration-300 ease-in-out">
@@ -332,16 +343,12 @@ function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppre
         </div>
       )}
 
-      {/* Section content — always fully expanded, auto-growing */}
+      {/* Section content — rich editor (bold/italic/underline/highlight/headings/lists) */}
       <div className="px-5 py-4">
-        <Textarea
-          ref={textareaRef}
-          value={section.content}
-          onChange={e => { onContentChange(e.target.value); autosize(); }}
-          onInput={autosize}
-          rows={1}
-          className="w-full text-[15px] bg-transparent border-none focus:ring-0 resize-none leading-[1.95] placeholder:text-muted-foreground/25 font-serif overflow-hidden p-0 min-h-[60px]"
+        <SectionRichEditor
+          contentHtml={seedHtml}
           placeholder={`Write your ${section.label.toLowerCase()} here…`}
+          onChange={onContentChange}
         />
       </div>
     </div>
