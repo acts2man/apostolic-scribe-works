@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
-import { BarChart3, ChevronDown, Check, AlertTriangle, Loader2, Shield } from "lucide-react";
+import { BarChart3, ChevronDown, Check, AlertTriangle, Loader2, Anchor } from "lucide-react";
+import SectionIconMap from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -32,10 +33,11 @@ const OVERALL_LABELS: Record<string, string> = {
   overall_authenticity: "Overall",
 };
 
-const SECTION_ICONS: Record<string, string> = {
-  opening: "🤝", context: "🌍", tension: "⚡", revelation: "💡",
-  anchor: "🎯", application: "💬", build: "🔥", altar: "🙏",
-};
+function SectionIconInline({ sectionKey }: { sectionKey: string }) {
+  const Icon = SectionIconMap[sectionKey as keyof typeof SectionIconMap];
+  if (!Icon) return <span className="text-muted-foreground">•</span>;
+  return <Icon className="h-3.5 w-3.5 text-accent/70 inline" />;
+}
 
 function ScoreBar({ value, label }: { value: number; label: string }) {
   const color = value >= 70 ? "bg-green-500" : value >= 50 ? "bg-amber-500" : "bg-red-400";
