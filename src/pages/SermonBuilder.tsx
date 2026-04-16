@@ -86,11 +86,17 @@ export default function SermonBuilder() {
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
 
-  // Read back changes from ManuscriptWorkspace on return
+  // Read back changes from ManuscriptWorkspace on return.
+  // The Preach editor is the source of truth while it's open — we mirror its
+  // saved state (and the freshly-persisted DB row) back into Builder so that
+  // manuscript view, preach view, and "My Sermons" all show the same content.
   useEffect(() => {
     const returnFlag = sessionStorage.getItem("manuscript_workspace_return");
-    if (returnFlag === "true") {
-      sessionStorage.removeItem("manuscript_workspace_return");
+    if (returnFlag !== "true") return;
+    sessionStorage.removeItem("manuscript_workspace_return");
+
+    (async () => {
+      let returnedSermonId: string | null = null;
       try {
         const raw = sessionStorage.getItem("manuscript_workspace_data");
         if (raw) {
@@ -98,11 +104,56 @@ export default function SermonBuilder() {
           if (data.title) setDraftTitle(data.title);
           if (data.anchorStatement !== undefined) setAnchorStatement(data.anchorStatement);
           if (data.sections) setDraftSections(data.sections);
-          if ("sermonId" in data) setActiveSermonId(data.sermonId ?? null);
+          if ("sermonId" in data) {
+            returnedSermonId = data.sermonId ?? null;
+            setActiveSermonId(returnedSermonId);
+          }
           setWorkspaceMode("manuscript");
+
+          // Mirror manuscript edits onto the in-memory sermon object so the
+          // outline view, preach mode, and a subsequent Save all reflect the
+          // latest content (no stale state, no duplicate sermon on save).
+          setSermon(prev => {
+            if (!prev) return prev;
+            const merged: SermonContentWithManuscript = {
+              ...(prev as SermonContentWithManuscript),
+              title: data.title || prev.title,
+              anchorStatement: data.anchorStatement ?? (prev as any).anchorStatement,
+              manuscript: {
+                title: data.title || prev.title || "",
+                anchorStatement: data.anchorStatement ?? "",
+                sections: data.sections || [],
+                updated_at: new Date().toISOString(),
+              },
+            };
+            return merged as GeneratedSermon;
+          });
         }
       } catch {}
-    }
+
+      // Pull the freshest copy from the DB so Builder is never behind Preach.
+      if (returnedSermonId) {
+        try {
+          const { data: row } = await supabase
+            .from("sermons")
+            .select("id, title, content, status, updated_at")
+            .eq("id", returnedSermonId)
+            .maybeSingle();
+          if (row) {
+            const content = row.content as unknown as SermonContentWithManuscript;
+            const savedManuscript = content?.manuscript;
+            setSermon(content as GeneratedSermon);
+            setDraftTitle(savedManuscript?.title || content?.title || row.title || "");
+            setAnchorStatement(savedManuscript?.anchorStatement || (content as any)?.anchorStatement || "");
+            if (Array.isArray(savedManuscript?.sections) && savedManuscript.sections.length > 0) {
+              setDraftSections(savedManuscript.sections);
+            }
+            if (row.status) setCurrentStatus(row.status);
+            setLastSaved(new Date(row.updated_at));
+          }
+        } catch {}
+      }
+    })();
   }, []);
 
   const workspace = useWorkspaceSession({
