@@ -61,22 +61,128 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
 
   if (!content || (typeof content === "string" && !content.trim())) return null;
 
+  // Detect a "scripture chain item" shape: { reference, contribution|note|summary|relevance|... }
+  const isChainItem = (obj: any): boolean => {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
+    const keys = Object.keys(obj);
+    return keys.includes("reference") && keys.length <= 6;
+  };
+
+  const renderChainItem = (item: any, i: number): React.ReactNode => {
+    const ref = item.reference;
+    const note =
+      item.contribution ||
+      item.note ||
+      item.summary ||
+      item.relevance ||
+      item.explanation ||
+      item.connection ||
+      item.verse_text ||
+      item.text ||
+      "";
+    const role = item.progression_role || item.role || "";
+    return (
+      <div key={i} className="flex gap-3 rounded-xl border border-border/40 bg-muted/30 p-3">
+        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
+          {i + 1}
+        </div>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-sm font-semibold text-foreground">{ref}</span>
+            {role && (
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{role}</span>
+            )}
+          </div>
+          {note && <p className="text-sm leading-relaxed text-foreground/80">{note}</p>}
+        </div>
+      </div>
+    );
+  };
+
+  const formatPrimitive = (v: any): string => {
+    if (v === null || v === undefined) return "";
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") return String(v);
+    return "";
+  };
+
+  const renderValue = (v: any, depth = 0): React.ReactNode => {
+    if (v === null || v === undefined || v === "") return null;
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      return <span className="text-sm text-foreground/85 whitespace-pre-wrap">{String(v)}</span>;
+    }
+    if (Array.isArray(v)) {
+      if (v.length === 0) return <span className="text-sm text-muted-foreground italic">None</span>;
+      // Array of chain items → render as scripture chain
+      if (v.every(isChainItem)) {
+        return <div className="space-y-2 mt-1 w-full">{v.map((it, i) => renderChainItem(it, i))}</div>;
+      }
+      // Array of primitives
+      if (v.every((it) => typeof it !== "object" || it === null)) {
+        return (
+          <div className="space-y-1 w-full">
+            {v.map((it, i) => (
+              <p key={i} className="text-sm text-foreground/85 leading-relaxed">• {formatPrimitive(it)}</p>
+            ))}
+          </div>
+        );
+      }
+      // Array of generic objects
+      return (
+        <div className="space-y-2 w-full">
+          {v.map((it, i) => (
+            <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
+              {typeof it === "object" && it !== null
+                ? Object.entries(it).map(([k, val]) => (
+                    <div key={k} className="flex flex-col gap-0.5">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                        {k.replace(/_/g, " ")}
+                      </span>
+                      <div>{renderValue(val, depth + 1)}</div>
+                    </div>
+                  ))
+                : <span className="text-sm text-foreground/85">{formatPrimitive(it)}</span>}
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (typeof v === "object") {
+      return (
+        <div className="space-y-1 w-full">
+          {Object.entries(v).map(([k, val]) => (
+            <div key={k} className="flex flex-col gap-0.5">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                {k.replace(/_/g, " ")}
+              </span>
+              <div>{renderValue(val, depth + 1)}</div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
+
   const renderContent = (data: any): React.ReactNode => {
     if (typeof data === "string") return <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{data}</p>;
     if (Array.isArray(data)) {
+      // Top-level array of chain items
+      if (data.length > 0 && data.every(isChainItem)) {
+        return <div className="space-y-2">{data.map((it, i) => renderChainItem(it, i))}</div>;
+      }
       return (
         <div className="space-y-2">
           {data.map((item, i) => {
             if (typeof item === "string") return <p key={i} className="text-sm text-foreground/85 leading-relaxed">• {item}</p>;
             if (typeof item === "object" && item !== null) {
               return (
-                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
+                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-2">
                   {Object.entries(item).map(([k, v]) => (
-                    <div key={k} className="flex gap-2">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium shrink-0 mt-0.5 min-w-[80px]">
+                    <div key={k} className="flex flex-col gap-1">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
                         {k.replace(/_/g, " ")}
                       </span>
-                      <span className="text-sm text-foreground/85">{String(v)}</span>
+                      <div>{renderValue(v)}</div>
                     </div>
                   ))}
                 </div>
@@ -91,11 +197,11 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
       return (
         <div className="space-y-2">
           {Object.entries(data).map(([k, v]) => (
-            <div key={k} className="flex gap-2">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium shrink-0 mt-0.5 min-w-[100px]">
+            <div key={k} className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
                 {k.replace(/_/g, " ")}
               </span>
-              <span className="text-sm text-foreground/85">{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+              <div>{renderValue(v)}</div>
             </div>
           ))}
         </div>
