@@ -1,0 +1,209 @@
+// Hook: load a verse and its interlinear words from the database, with Bible API fallback.
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { searchBible } from "@/services/bibleApi";
+
+export interface InterlinearWord {
+  position: number;
+  english_word: string | null;
+  greek_word: string | null;
+  transliteration: string | null;
+  strongs_number: string | null;
+}
+
+export interface VerseRecord {
+  id: string;
+  book: string;
+  chapter: number;
+  verse: number;
+  text_kjv: string;
+}
+
+export interface LexiconEntry {
+  strongs_number: string;
+  word: string | null;
+  definition: string | null;
+  extended_definition: string | null;
+}
+
+export interface RelatedVerseRow {
+  verse_id: string;
+  english_word: string | null;
+  text?: string | null;
+}
+
+export interface InterlinearData {
+  verse: VerseRecord;
+  words: InterlinearWord[];
+  isFromDatabase: boolean; // false when fetched from Bible API fallback
+}
+
+// Parse "Romans 1:16" or "Romans_1_16" → { book, chapter, verse, id }
+export function parseReference(input: string): { book: string; chapter: number; verse: number; id: string } | null {
+  const cleaned = input.trim();
+  // Underscore form
+  const u = cleaned.match(/^([1-3]?\s*[A-Za-z]+)_(\d+)_(\d+)$/);
+  if (u) {
+    const book = u[1].replace(/\s+/g, "");
+    return { book, chapter: parseInt(u[2], 10), verse: parseInt(u[3], 10), id: `${book}_${u[2]}_${u[3]}` };
+  }
+  // Standard form "Book C:V"
+  const m = cleaned.match(/^([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)$/);
+  if (m) {
+    const book = m[1].trim().replace(/\s+/g, " ");
+    const idBook = book.replace(/\s+/g, "");
+    return { book, chapter: parseInt(m[2], 10), verse: parseInt(m[3], 10), id: `${idBook}_${m[2]}_${m[3]}` };
+  }
+  return null;
+}
+
+export function formatReference(verse: VerseRecord): string {
+  return `${verse.book} ${verse.chapter}:${verse.verse}`;
+}
+
+export function useInterlinear(initialReference: string) {
+  const [data, setData] = useState<InterlinearData | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadVerse = useCallback(async (reference: string) => {
+    const parsed = parseReference(reference);
+    if (!parsed) {
+      setError("Could not parse reference. Use a format like 'Romans 1:16'.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    try {
+      // 1. Try DB
+      const { data: verseRow, error: verseErr } = await supabase
+        .from("verses")
+        .select("*")
+        .eq("id", parsed.id)
+        .maybeSingle();
+
+      if (verseErr) throw verseErr;
+
+      if (verseRow) {
+        const { data: wordRows, error: wordErr } = await supabase
+          .from("words")
+          .select("position, english_word, greek_word, transliteration, strongs_number")
+          .eq("verse_id", parsed.id)
+          .order("position", { ascending: true });
+        if (wordErr) throw wordErr;
+
+        setData({
+          verse: verseRow as VerseRecord,
+          words: (wordRows ?? []) as InterlinearWord[],
+          isFromDatabase: true,
+        });
+        return;
+      }
+
+      // 2. Fallback to Bible API
+      const apiResp = await searchBible(`${parsed.book} ${parsed.chapter}:${parsed.verse}`, "kjv");
+      const v = apiResp.verses?.[0];
+      if (!v) throw new Error("Verse not found in database or Bible API.");
+
+      const fallbackVerse: VerseRecord = {
+        id: parsed.id,
+        book: parsed.book,
+        chapter: parsed.chapter,
+        verse: parsed.verse,
+        text_kjv: v.text.trim(),
+      };
+
+      // Build a lightweight word strip from the verse text (no Strong's data)
+      const fallbackWords: InterlinearWord[] = v.text
+        .replace(/[\n\r]+/g, " ")
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w, i) => ({
+          position: i + 1,
+          english_word: w.replace(/[.,;:!?"']/g, ""),
+          greek_word: null,
+          transliteration: null,
+          strongs_number: null,
+        }));
+
+      setData({ verse: fallbackVerse, words: fallbackWords, isFromDatabase: false });
+    } catch (e) {
+      console.error("loadVerse error", e);
+      setError(e instanceof Error ? e.message : "Failed to load verse");
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadVerse(initialReference);
+  }, [initialReference, loadVerse]);
+
+  return { data, loading, error, loadVerse };
+}
+
+// Lookup a Strong's number in lexicon
+export async function fetchLexicon(strongs: string): Promise<LexiconEntry | null> {
+  const { data, error } = await supabase
+    .from("lexicon")
+    .select("*")
+    .eq("strongs_number", strongs)
+    .maybeSingle();
+  if (error) {
+    console.error("fetchLexicon error", error);
+    return null;
+  }
+  return (data as LexiconEntry) ?? null;
+}
+
+// Find every verse where this Strong's number appears (joined with verse text)
+export async function fetchRelatedVerses(strongs: string, excludeVerseId?: string): Promise<RelatedVerseRow[]> {
+  const { data, error } = await supabase
+    .from("words")
+    .select("verse_id, english_word, verses!inner(text_kjv)")
+    .eq("strongs_number", strongs)
+    .limit(50);
+  if (error) {
+    console.error("fetchRelatedVerses error", error);
+    return [];
+  }
+  // Dedup by verse_id and exclude current
+  const seen = new Set<string>();
+  const rows: RelatedVerseRow[] = [];
+  for (const row of (data ?? []) as any[]) {
+    if (row.verse_id === excludeVerseId) continue;
+    if (seen.has(row.verse_id)) continue;
+    seen.add(row.verse_id);
+    rows.push({
+      verse_id: row.verse_id,
+      english_word: row.english_word,
+      text: row.verses?.text_kjv ?? null,
+    });
+  }
+  return rows;
+}
+
+// Cross references for current verse
+export async function fetchCrossReferences(verseId: string): Promise<{ target_verse: string; text?: string }[]> {
+  const { data, error } = await supabase
+    .from("cross_references")
+    .select("target_verse")
+    .eq("source_verse", verseId);
+  if (error) {
+    console.error("fetchCrossReferences error", error);
+    return [];
+  }
+  const targets = Array.from(new Set((data ?? []).map((r: any) => r.target_verse as string)));
+  if (targets.length === 0) return [];
+
+  // Hydrate with verse text
+  const { data: verses } = await supabase
+    .from("verses")
+    .select("id, text_kjv")
+    .in("id", targets);
+  const textMap = new Map<string, string>();
+  (verses ?? []).forEach((v: any) => textMap.set(v.id, v.text_kjv));
+  return targets.map(t => ({ target_verse: t, text: textMap.get(t) }));
+}
