@@ -953,6 +953,128 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
       });
     }
 
+    if (action === "promote_correction") {
+      // Long-term promotion of a live correction into the right memory layer.
+      // Body: { user_message, assistant_message, sermon_title?, suggested_kind?, suggested_label?, suggested_summary?, suggested_section? }
+      const { user_message, assistant_message, sermon_title, suggested_kind, suggested_label, suggested_summary, suggested_section } = body;
+      if (!user_message || typeof user_message !== "string") {
+        return new Response(JSON.stringify({ error: "user_message required" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // If the model already gave us a clean classification, trust it; otherwise classify now.
+      let routed: {
+        kind: PromoteKind; title: string; guidance: string;
+        section?: SectionKey; is_preferred: boolean; preference_type?: string; tags: string[];
+      };
+      const validKind = (["knowledge_base", "voice_preference", "correction_memory"] as const).includes(suggested_kind);
+      const validSection = (SECTION_KEYS as readonly string[]).includes(suggested_section);
+
+      if (validKind && typeof suggested_summary === "string" && suggested_summary.trim().length > 0) {
+        routed = {
+          kind: suggested_kind as PromoteKind,
+          title: (suggested_label || suggested_summary).slice(0, 80),
+          guidance: suggested_summary.trim(),
+          section: validSection ? suggested_section as SectionKey : undefined,
+          is_preferred: true,
+          preference_type: validSection ? "section_rule" : "general",
+          tags: validSection ? [suggested_section] : [],
+        };
+      } else {
+        try {
+          routed = await classifyPromotion({
+            apiKey: OPENAI_API_KEY,
+            userMessage: user_message,
+            assistantMessage: assistant_message || "",
+            sermonTitle: sermon_title,
+          });
+        } catch (e) {
+          console.error("classifyPromotion failed:", e);
+          // Fallback: store as correction_memory with raw text so nothing is lost.
+          routed = {
+            kind: "correction_memory",
+            title: user_message.slice(0, 80),
+            guidance: user_message.trim(),
+            is_preferred: true,
+            preference_type: "general",
+            tags: [],
+          };
+        }
+      }
+
+      // Section-specific guidance always lives in voice_preferences with a section tag,
+      // so the right rule is loaded for the right section at generation time.
+      const finalKind: PromoteKind = routed.section ? "voice_preference" : routed.kind;
+      const tags = Array.from(new Set([
+        ...routed.tags,
+        ...(routed.section ? [routed.section] : []),
+        "voice-coach",
+      ]));
+
+      let savedTo = "knowledge base";
+      let confirmation = "";
+
+      if (finalKind === "knowledge_base") {
+        const { error } = await supabase.from("knowledge_base_entries").insert({
+          user_id: userId,
+          title: routed.title,
+          content: routed.guidance,
+          tags,
+        });
+        if (error) throw error;
+        savedTo = "your knowledge base";
+        confirmation = `Saved to ${savedTo}. I'll carry this into future messages.`;
+      } else if (finalKind === "voice_preference") {
+        const ctx = routed.section ? `section:${routed.section}` : (routed.preference_type || "general");
+        const { error } = await supabase.from("voice_preferences").insert({
+          user_id: userId,
+          content: routed.guidance,
+          context: ctx,
+          preference_type: routed.preference_type || "general",
+          is_preferred: routed.is_preferred,
+          strength: 0.7,
+        });
+        if (error) throw error;
+        savedTo = routed.section
+          ? `your ${routed.section} section preferences`
+          : "your voice preferences";
+        confirmation = routed.is_preferred
+          ? `Saved as a voice preference. I'll apply this going forward${routed.section ? ` when building ${routed.section} sections` : ""}.`
+          : `Saved. I'll avoid this pattern going forward${routed.section ? ` in ${routed.section} sections` : ""}.`;
+      } else {
+        // correction_memory
+        const { error } = await supabase.from("correction_memory").insert({
+          user_id: userId,
+          correction_text: routed.guidance,
+          correction_type: routed.preference_type || "long_term_rule",
+          preferred_pattern: routed.is_preferred ? routed.guidance : null,
+          artifact_type: "sermon",
+          source_feature: "voice_coach",
+          applicable_engines: ["draft_engine", "voice_realization", "study_engine", "victory_assist"],
+          confidence_level: 0.9,
+          source_output_id: sermon_id || null,
+          context: routed.section ? `Section: ${routed.section}` : null,
+        });
+        if (error) throw error;
+        savedTo = "long-term correction memory";
+        confirmation = `Saved. I'll keep this rule active across future messages${routed.section ? ` (especially in ${routed.section} sections)` : ""}.`;
+      }
+
+      return new Response(JSON.stringify({
+        ok: true,
+        saved_to: savedTo,
+        kind: finalKind,
+        title: routed.title,
+        guidance: routed.guidance,
+        section: routed.section || null,
+        is_preferred: routed.is_preferred,
+        confirmation,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ error: "Unknown action" }), {
       status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
