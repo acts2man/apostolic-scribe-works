@@ -1100,8 +1100,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const body = await req.json();
     const { action, input, studyMode, outputStyle, sectionTitle, sectionContent, question, sectionContext, verseRef, verseText, word } = body;
@@ -1613,6 +1613,6 @@ Return ONLY valid JSON:
     }
   } catch (e) {
     console.error("Study engine error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error", ok: false }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error", ok: false }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });
