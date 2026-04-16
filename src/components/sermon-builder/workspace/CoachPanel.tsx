@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, ArrowRight, Wand2, MessageSquare, BookOpen, Flame, Zap, Heart, Mic, FileText, ChevronUp, ChevronDown, Check, Replace } from "lucide-react";
+import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, ArrowRight, Wand2, MessageSquare, BookOpen, Flame, Zap, Heart, Mic, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
