@@ -1,6 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText } from "lucide-react";
+import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
+import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
+import InlinePreachMode from "@/components/sermon-builder/workspace/InlinePreachMode";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -72,6 +75,7 @@ export default function SermonBuilder() {
   const [showPreaching, setShowPreaching] = useState(false);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
 
   const workspace = useWorkspaceSession({
     sessionType: "sermon_builder",
@@ -322,6 +326,7 @@ export default function SermonBuilder() {
     );
   }
 
+  // Legacy fullscreen preach mode kept for backward compat
   if (showPreaching && sermon) {
     return (
       <PreachingMode
@@ -384,9 +389,7 @@ export default function SermonBuilder() {
 
           {sermon && (
             <>
-              <Button variant="outline" size="sm" onClick={() => setShowPreaching(true)} className="gap-1.5 text-xs">
-                <Monitor className="h-3.5 w-3.5" /> Preach
-              </Button>
+              <WorkspaceModeSwitcher mode={workspaceMode} onChange={setWorkspaceMode} />
               {lastSaved && (
                 <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
               )}
@@ -446,15 +449,30 @@ export default function SermonBuilder() {
           />
         }
         draftPanel={
-          <DraftCanvas
-            sermon={sermon ?? null}
-            title={draftTitle}
-            onTitleChange={setDraftTitle}
-            sections={draftSections}
-            onSectionsChange={setDraftSections}
-            anchorStatement={anchorStatement}
-            onAnchorChange={setAnchorStatement}
-          />
+          workspaceMode === "outline" ? (
+            <OutlineMode
+              title={draftTitle}
+              anchorStatement={anchorStatement}
+              sections={draftSections}
+              onSectionsChange={setDraftSections}
+            />
+          ) : workspaceMode === "preach" ? (
+            <InlinePreachMode
+              title={draftTitle}
+              anchorStatement={anchorStatement}
+              sections={draftSections}
+            />
+          ) : (
+            <DraftCanvas
+              sermon={sermon ?? null}
+              title={draftTitle}
+              onTitleChange={setDraftTitle}
+              sections={draftSections}
+              onSectionsChange={setDraftSections}
+              anchorStatement={anchorStatement}
+              onAnchorChange={setAnchorStatement}
+            />
+          )
         }
       />
     </div>
