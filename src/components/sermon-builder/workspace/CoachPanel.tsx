@@ -689,22 +689,29 @@ export default function CoachPanel({
                   : "border-accent/50"
               )}
             />
-            <button
-              type="submit"
-              disabled={!input.trim() || isStreaming}
-              className={cn(
-                "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
-                input.trim() && !isStreaming
-                  ? "text-accent hover:text-accent/80"
-                  : "text-accent/30 cursor-not-allowed"
-              )}
-            >
-              {isStreaming ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
+            {isStreaming ? (
+              <button
+                type="button"
+                onClick={handleAbort}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
+                title="Stop generating"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                className={cn(
+                  "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
+                  input.trim()
+                    ? "text-accent hover:text-accent/80"
+                    : "text-accent/30 cursor-not-allowed"
+                )}
+              >
                 <Send className="h-4 w-4" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
         </form>
       </div>
