@@ -238,9 +238,19 @@ export default function SermonBuilder() {
   const handleSendToSection = useCallback((sectionId: string, content: string) => {
     setDraftSections(prev =>
       prev.map(s => s.id === sectionId
-        ? { ...s, content: s.content ? s.content + "\n\n" + content : content }
+        ? { ...s, content: s.content ? s.content + "\n\n" + content : content, visible: true, suppressed: false }
         : s
       )
+    );
+  }, []);
+
+  const handleConvertToDraft = useCallback((sectionMap: Partial<Record<string, string>>) => {
+    setDraftSections(prev =>
+      prev.map(s => {
+        const newContent = sectionMap[s.id];
+        if (!newContent) return s;
+        return { ...s, content: s.content ? s.content + "\n\n" + newContent : newContent, visible: true, suppressed: false };
+      })
     );
   }, []);
 
