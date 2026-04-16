@@ -344,21 +344,24 @@ export default function SermonBuilder() {
     }
   }, [sermon, activeSermonId]);
 
+  // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
+  // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
   const handleSendToSection = useCallback((sectionId: string, content: string) => {
     setDraftSections(prev =>
       prev.map(s => s.id === sectionId
-        ? { ...s, content: s.content ? s.content + "\n\n" + content : content, visible: true, suppressed: false }
+        ? { ...s, content, contentHtml: "", visible: true, suppressed: false }
         : s
       )
     );
   }, []);
 
+  // Convert-to-draft also REPLACES (wipes prior content for each mapped section).
   const handleConvertToDraft = useCallback((sectionMap: Partial<Record<string, string>>) => {
     setDraftSections(prev =>
       prev.map(s => {
         const newContent = sectionMap[s.id];
         if (!newContent) return s;
-        return { ...s, content: s.content ? s.content + "\n\n" + newContent : newContent, visible: true, suppressed: false };
+        return { ...s, content: newContent, contentHtml: "", visible: true, suppressed: false };
       })
     );
   }, []);
