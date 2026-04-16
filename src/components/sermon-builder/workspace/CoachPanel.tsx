@@ -600,8 +600,8 @@ export default function CoachPanel({
         </div>
       )}
 
-      {/* ── Input Area ── */}
-      <div className="px-5 py-4 border-t border-border/20 bg-card">
+      {/* ── Input Area — gold-tinted bg ── */}
+      <div className="px-5 py-4 border-t border-accent/15 bg-accent/8">
         {hasSermon && (
           <button
             onClick={() => setShowQuickActions(!showQuickActions)}
@@ -616,7 +616,7 @@ export default function CoachPanel({
         <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
           <MicButton
             onTranscript={(text) => setInput(prev => prev ? prev + " " + text : text)}
-            className="shrink-0 self-end mb-0.5"
+            className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
           />
           <div className="flex-1 relative">
             <input
@@ -627,10 +627,10 @@ export default function CoachPanel({
               onKeyDown={handleKeyDown}
               placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
               className={cn(
-                "w-full bg-muted/15 border rounded-full py-3 pl-4 pr-12 text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200",
+                "w-full bg-background border rounded-full py-3 pl-4 pr-12 text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200",
                 isFocused
-                  ? "border-accent/40 ring-2 ring-accent/15"
-                  : "border-border/30"
+                  ? "border-accent/50 ring-2 ring-accent/20"
+                  : "border-accent/20"
               )}
             />
             <button
