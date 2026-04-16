@@ -90,8 +90,8 @@ export default function FeaturesPage() {
           {[
             { icon: BookOpen, label: "Study scripture with depth" },
             { icon: Layers, label: "Build messages with clarity" },
-            { icon: Heart, label: "Grow in your personal walk" },
-            { icon: Target, label: "Apply truth consistently" },
+            { icon: HandHeart, label: "Grow in your personal walk" },
+            { icon: Waypoints, label: "Apply truth consistently" },
           ].map((c, i) => (
             <div key={i} className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
               <c.icon className="w-4 h-4 text-accent flex-shrink-0" />
@@ -238,7 +238,7 @@ function StudyEngineGrid() {
     { icon: Layers, title: "Context & Structure", desc: "Understand the framework around every passage and how it fits the larger narrative." },
     { icon: Languages, title: "Greek & Hebrew", desc: "Access original language insights that reveal deeper meaning behind key words." },
     { icon: Search, title: "Cross-References", desc: "See how scripture connects across the Bible with automated cross-referencing." },
-    { icon: Sparkles, title: "Revelation-Focused", desc: "Interpretation that goes beyond explanation to uncover what God is producing." },
+    { icon: Ungroup, title: "Revelation-Focused", desc: "Interpretation that goes beyond explanation to uncover what God is producing." },
   ];
   return (
     <section ref={ref} className="py-24 md:py-32 bg-white">
