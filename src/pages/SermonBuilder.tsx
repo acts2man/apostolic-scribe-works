@@ -75,6 +75,7 @@ export default function SermonBuilder() {
   const [showPreaching, setShowPreaching] = useState(false);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
 
   const workspace = useWorkspaceSession({
     sessionType: "sermon_builder",
