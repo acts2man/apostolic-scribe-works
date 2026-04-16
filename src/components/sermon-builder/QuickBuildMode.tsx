@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles, Loader2, Zap, AlertCircle } from "lucide-react";
+import { PenLine, Loader2, Zap, AlertCircle, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -135,7 +135,7 @@ export default function QuickBuildMode({ onGenerate, isGenerating, hasVoiceProfi
           </>
         ) : (
           <>
-            <Sparkles className="h-4 w-4" /> Generate Sermon
+            <PenLine className="h-4 w-4" /> Generate Sermon
           </>
         )}
       </Button>
@@ -146,7 +146,7 @@ export default function QuickBuildMode({ onGenerate, isGenerating, hasVoiceProfi
           <div className="relative mx-auto w-16 h-16">
             <div className="absolute inset-0 rounded-full bg-accent/20 pulse-soft" />
             <div className="absolute inset-2 rounded-full bg-accent/10 flex items-center justify-center">
-              <Sparkles className="h-6 w-6 text-accent animate-pulse" />
+              <ScrollText className="h-6 w-6 text-accent animate-pulse" />
             </div>
           </div>
           <div>

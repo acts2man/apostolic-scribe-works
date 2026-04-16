@@ -1,4 +1,4 @@
-import { Sparkles, SlidersHorizontal } from "lucide-react";
+import { Compass, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type BuilderMode = "natural" | "guided";
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const modes = [
-  { key: "natural" as const, label: "Natural", icon: Sparkles, desc: "System infers direction from your voice" },
+  { key: "natural" as const, label: "Natural", icon: Compass, desc: "System infers direction from your voice" },
   { key: "guided" as const, label: "Guided", icon: SlidersHorizontal, desc: "Choose tone and goal before generating" },
 ];
 

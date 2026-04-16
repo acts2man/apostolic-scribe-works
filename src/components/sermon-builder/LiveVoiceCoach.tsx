@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Loader2, MessageCircle, Sparkles, ChevronDown, RefreshCw, RotateCcw, Check, Save, ArrowDown, Zap } from "lucide-react";
+import { Send, Loader2, MessageCircle, ChevronDown, RefreshCw, RotateCcw, Check, Save, ArrowDown, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -350,7 +350,7 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
             {messages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
                 <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center">
-                  <Sparkles className="h-5 w-5 text-accent" />
+                  <MessageCircle className="h-5 w-5 text-accent" />
                 </div>
                 <div>
                   <p className="text-sm font-medium text-foreground mb-1">Voice Refinement Coach</p>

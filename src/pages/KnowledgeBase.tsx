@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Brain, Upload, FileText, Mic, Search, Calendar,
-  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles,
+  BookOpen, Plus, Edit3, Trash2, Eye,
 } from "lucide-react";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import HeroPromptScene from "@/components/ui/HeroPromptScene";
@@ -478,7 +478,7 @@ export default function KnowledgeBase() {
                         disabled={isAnalyzingTone || !content || content.trim().length < 50}
                         onClick={handleAnalyzeTone}
                       >
-                        <Sparkles className={cn("h-3.5 w-3.5", isAnalyzingTone && "animate-spin")} />
+                        <Search className={cn("h-3.5 w-3.5", isAnalyzingTone && "animate-spin")} />
                         {isAnalyzingTone ? "Analyzing…" : "Detect Tone"}
                       </Button>
                     </div>

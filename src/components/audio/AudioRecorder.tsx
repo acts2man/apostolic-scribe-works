@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Mic, Square, Loader2, Sparkles, RotateCcw, FileText, Play, Pause } from "lucide-react";
+import { Mic, Square, Loader2, ArrowRight, RotateCcw, FileText, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -404,7 +404,7 @@ export default function AudioRecorder({
                   className="h-auto flex-col items-start gap-2 py-3 text-left"
                 >
                   <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4" />
                     <span className="font-semibold">Turn Into Sermon</span>
                   </div>
                   <span className="text-xs font-normal opacity-80">

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import { Sparkles, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText } from "lucide-react";
+import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -356,7 +356,7 @@ export default function SermonBuilder() {
                 <div className="flex gap-2">
                   <Input placeholder="Enter a theme or keyword..." value={topicKeyword} onChange={e => setTopicKeyword(e.target.value)} onKeyDown={e => e.key === "Enter" && handleTopicGenerate()} />
                   <Button onClick={handleTopicGenerate} disabled={isGenerating} className="shrink-0 bg-accent text-accent-foreground hover:bg-accent/90">
-                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
                   </Button>
                 </div>
                 {topicIdeas.length > 0 && (
@@ -411,7 +411,7 @@ export default function SermonBuilder() {
             <div className="relative w-14 h-14 mx-auto">
               <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
               <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
-                <Sparkles className="h-6 w-6 text-accent" />
+                <ScrollText className="h-6 w-6 text-accent" />
               </div>
             </div>
             <p className="text-sm font-semibold text-foreground">Preparing your message…</p>

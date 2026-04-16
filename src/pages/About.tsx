@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { CheckCircle, X as XIcon, ArrowRight, BookOpen, Layers, Target, Heart, Sparkles, Crown, Users } from "lucide-react";
+import { CheckCircle, X as XIcon, ArrowRight, BookOpen, Layers, Target, Heart, PenLine, Crown, Users } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import InlineCTA from "@/components/marketing/InlineCTA";
@@ -107,7 +107,7 @@ export default function About() {
             { icon: Layers, label: "Organizing what God gives you" },
             { icon: Target, label: "Structuring what you are building" },
             { icon: BookOpen, label: "Accessing deeper understanding of scripture" },
-            { icon: Sparkles, label: "Refining how you communicate truth" },
+            { icon: PenLine, label: "Refining how you communicate truth" },
             { icon: Heart, label: "Applying truth to your life consistently" },
           ].map((c, i) => (
             <div key={i} className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-xl p-3">

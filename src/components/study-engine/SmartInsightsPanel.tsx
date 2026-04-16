@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   BookOpen, Languages, Link2, Lightbulb, Loader2, ChevronDown, ChevronUp,
-  Sparkles, X, Heart, Eye, FileText, Scale, Search, Shield
+  Compass, X, Heart, Eye, FileText, Scale, Search, Shield
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -133,7 +133,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
       <div className="flex items-center justify-between px-5 pt-5 pb-3">
         <div className="flex items-center gap-2">
           <div className="h-7 w-7 rounded-lg bg-accent/10 flex items-center justify-center">
-            <Sparkles className="h-3.5 w-3.5 text-accent" />
+            <Compass className="h-3.5 w-3.5 text-accent" />
           </div>
           <div>
             <div className="flex items-center gap-1.5">
@@ -362,7 +362,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
 
             {/* Revelatory Center */}
             {insight.revelatory_center && (
-              <InsightSection title="Revelatory Center" icon={Sparkles}>
+              <InsightSection title="Revelatory Center" icon={Compass}>
                 <div className="bg-accent/5 border border-accent/15 rounded-xl p-3">
                   <p className="text-sm text-foreground font-medium leading-relaxed">{insight.revelatory_center}</p>
                 </div>
@@ -392,7 +392,7 @@ export default function SmartInsightsPanel({ book, chapter, selectedVerse, verse
 
             {/* Governing Truth */}
             {insight.governing_truth && (
-              <InsightSection title="Governing Truth" icon={Sparkles}>
+              <InsightSection title="Governing Truth" icon={Compass}>
                 <div className="bg-accent/5 border border-accent/15 rounded-xl p-3">
                   <p className="text-sm text-foreground font-medium leading-relaxed">{insight.governing_truth}</p>
                 </div>

@@ -1,4 +1,4 @@
-import { Check, ArrowRight, Sparkles, Crown, Loader2, ExternalLink } from "lucide-react";
+import { Check, ArrowRight, Crown, Loader2, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAuth } from "@/contexts/AuthContext";
@@ -135,7 +135,7 @@ export default function Pricing() {
                 {p.highlight && (
                   <div className="absolute -top-3 left-1/2 -translate-x-1/2">
                     <span className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                      <Sparkles className="h-3 w-3" /> Most Popular
+                      <Crown className="h-3 w-3" /> Most Popular
                     </span>
                   </div>
                 )}
