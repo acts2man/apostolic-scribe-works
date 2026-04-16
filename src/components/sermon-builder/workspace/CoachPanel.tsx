@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
 import KbProofPanel, { type KbProofEntry } from "./KbProofPanel";
+import PromotePanel, { type PromoteSuggestion } from "./PromotePanel";
 
 interface SermonBlock {
   section: string;
@@ -28,6 +29,10 @@ interface Message {
   content: string;
   sermonBlocks?: SermonBlock[];
   kbUsage?: KbUsage;
+  /** Set when the model flagged this turn as containing reusable long-term guidance. */
+  promote?: PromoteSuggestion;
+  /** The user message that produced this assistant response — needed for promotion. */
+  triggeringUserMessage?: string;
 }
 
 interface Props {
