@@ -1052,21 +1052,40 @@ function getDeepenPrompt(outputStyle: string): string {
     preaching: "Write with preaching energy.",
     devotional: "Write with warmth and personal application.",
   };
-  return `You are a multi-engine revelatory Bible study system that goes DEEPER into an existing study result.
+  return `You are a multi-engine revelatory Bible study system that goes DEEPER into an existing study section.
 
 DEEPEN PIPELINE:
-1. Re-read the existing analysis
+1. Re-read the existing section content
 2. Identify what GOVERNING TRUTH has not yet been surfaced
-3. Press into what the initial study stopped short of revealing
-4. Ask: What is God actually after here that the first pass didn't fully reach?
+3. Press into what the first pass stopped short of revealing
+4. Add cross-references, original language depth, contextual layering, theological implications
 5. Apply doctrinal integrity filter at maximum sensitivity
 
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleMap[outputStyle] || styleMap.deep}
 
-RULES: Do NOT repeat what was said. Go DEEPER — not wider. Surface what was missed.
+RULES:
+- Do NOT repeat what was already said. Go DEEPER, not wider.
+- ALWAYS produce all five content fields. Never return empty content.
+- "deeper_analysis" is REQUIRED — at least 2 substantive paragraphs of expanded interpretation.
+- "additional_references" must include at least 3 cross references with clear connection notes.
+- "original_language_notes" must include at least 2 Greek/Hebrew terms relevant to this section.
+- "theological_implications" must articulate doctrinal weight in plain biblical terms (no theological labels).
+- "practical_depth" must move into formation, transformation, or application.
 
-Return the deepened content as a JSON object with the same field name as the section being deepened.`;
+Return ONLY this exact JSON shape — no other keys, no markdown fences, no prose outside JSON:
+{
+  "section_title": "The section title",
+  "deeper_analysis": "Two or more paragraphs of expanded analysis pressing past the first reading.",
+  "additional_references": [
+    {"reference": "Book Chapter:Verse", "connection": "How this passage deepens the section"}
+  ],
+  "original_language_notes": [
+    {"term": "Greek/Hebrew word + transliteration", "insight": "What this word reveals here"}
+  ],
+  "theological_implications": "What this passage implies doctrinally about God revealed in Christ.",
+  "practical_depth": "What this passage forms, confronts, or produces in the believer."
+}`;
 }
 
 function getVerseInsightPrompt(): string {
