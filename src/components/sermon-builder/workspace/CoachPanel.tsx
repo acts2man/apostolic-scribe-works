@@ -82,12 +82,6 @@ export default function CoachPanel({
     }
   }, [messages, isRegenerating]);
 
-  // Auto-open live draft when content arrives
-  useEffect(() => {
-    if (draftHasContent && !showLiveDraft) {
-      setShowLiveDraft(true);
-    }
-  }, [draftHasContent]);
 
   const corrections = useMemo(() =>
     messages.filter(m => m.role === "user").map(m => m.content),
@@ -214,24 +208,43 @@ export default function CoachPanel({
     }
   }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
 
+  /** Extract only the final sermon-ready content from an assistant message, stripping coaching meta-text */
+  const extractSermonContent = useCallback((raw: string): string => {
+    const lines = raw.split("\n");
+    // Filter out lines that are clearly coaching/meta, not sermon content
+    const coachingPatterns = [
+      /^(would you like|let me know|here'?s what i|i'?ve |i can |shall i|do you want|feel free|let's)/i,
+      /^(this section|this version|i'?m |note:|tip:|coaching:|explanation:)/i,
+      /^(okay|sure|great|alright|absolutely)[,.]?\s/i,
+    ];
+    const filtered = lines.filter(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return true; // keep blank lines for spacing
+      return !coachingPatterns.some(p => p.test(trimmed));
+    });
+    // Trim trailing blank lines
+    let result = filtered.join("\n").trim();
+    // If filtering removed everything, fall back to original
+    if (result.length < 20 && raw.trim().length > 20) result = raw.trim();
+    return result;
+  }, []);
+
   const handleSendToSection = useCallback((sectionId: string) => {
     if (selectedMsgIdx === null || !onSendToSection) return;
     const msg = messages[selectedMsgIdx];
     if (!msg || msg.role !== "assistant") return;
-    onSendToSection(sectionId, msg.content);
+
+    const cleanContent = extractSermonContent(msg.content);
+    onSendToSection(sectionId, cleanContent);
     setSendToTarget(null);
     setSelectedMsgIdx(null);
 
-    // Flash the section in the live draft
     setFlashSection(sectionId);
     setTimeout(() => setFlashSection(null), 2000);
 
-    // Auto-open live draft if closed
-    if (!showLiveDraft) setShowLiveDraft(true);
-
     const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
-    toast.success(`Added to ${label}`, { description: "Draft updated — visible below" });
-  }, [selectedMsgIdx, messages, onSendToSection, showLiveDraft]);
+    toast.success(`${label} updated`, { description: "Section replaced in draft" });
+  }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -242,14 +255,13 @@ export default function CoachPanel({
 
   const handleConvertToDraft = useCallback(() => {
     if (!onConvertToDraft || messages.length < 2) return;
-    const assistantMessages = messages.filter(m => m.role === "assistant").map(m => m.content);
+    const assistantMessages = messages.filter(m => m.role === "assistant").map(m => extractSermonContent(m.content));
     const combined = assistantMessages.join("\n\n");
     onConvertToDraft({ extraNotes: combined });
-    if (!showLiveDraft) setShowLiveDraft(true);
     setFlashSection("extraNotes");
     setTimeout(() => setFlashSection(null), 2000);
     toast.success("Conversation organized into your draft notes");
-  }, [messages, onConvertToDraft, showLiveDraft]);
+  }, [messages, onConvertToDraft, extractSermonContent]);
 
   const handleQuickAction = (action: typeof QUICK_ACTIONS[0]) => {
     if (action.label === "To Notes") {
