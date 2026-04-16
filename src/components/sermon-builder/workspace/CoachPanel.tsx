@@ -15,10 +15,17 @@ interface SermonBlock {
   content: string;
 }
 
+interface KbUsage {
+  used: boolean;
+  count: number;
+  titles: string[];
+}
+
 interface Message {
   role: "user" | "assistant";
   content: string;
   sermonBlocks?: SermonBlock[];
+  kbUsage?: KbUsage;
 }
 
 interface Props {
