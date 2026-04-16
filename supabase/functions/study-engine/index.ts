@@ -1669,12 +1669,12 @@ ${cBlock}
 Return ONLY valid JSON:
 {
   "title": "Doctrinal Insights",
-  "doctrinal_center": "The core doctrine this passage speaks to",
-  "what_this_teaches_about_god": "What this reveals about God's nature",
+  "doctrinal_center": "The core doctrine this passage speaks to (state directly, no labels)",
+  "what_this_teaches_about_god": "What this reveals about the one God and His self-revelation in Christ",
   "what_this_teaches_about_man": "What this reveals about humanity in relation to God",
   "doctrinal_connections": [{"doctrine": "", "how_connected": "", "supporting_scripture": ""}],
-  "common_doctrinal_errors": "How this passage is commonly misused doctrinally",
-  "apostolic_distinctives": "What Apostolic theology uniquely sees in this text",
+  "common_doctrinal_errors": "How this passage is commonly misread doctrinally — correct quietly, do not name traditions",
+  "central_revelation": "The deepest truth this passage reveals about God in Christ — state as plain biblical truth, no theological labels",
   "formation_implications": "How this doctrine shapes spiritual formation",
   "preaching_angles": ["Angles for teaching this with doctrinal depth"]
 }`;
