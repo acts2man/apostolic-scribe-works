@@ -290,6 +290,24 @@ export type Database = {
         }
         Relationships: []
       }
+      cross_references: {
+        Row: {
+          id: string
+          source_verse: string
+          target_verse: string
+        }
+        Insert: {
+          id?: string
+          source_verse: string
+          target_verse: string
+        }
+        Update: {
+          id?: string
+          source_verse?: string
+          target_verse?: string
+        }
+        Relationships: []
+      }
       daily_checkins: {
         Row: {
           checkin_date: string
@@ -431,6 +449,27 @@ export type Database = {
           tone?: string | null
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      lexicon: {
+        Row: {
+          definition: string | null
+          extended_definition: string | null
+          strongs_number: string
+          word: string | null
+        }
+        Insert: {
+          definition?: string | null
+          extended_definition?: string | null
+          strongs_number: string
+          word?: string | null
+        }
+        Update: {
+          definition?: string | null
+          extended_definition?: string | null
+          strongs_number?: string
+          word?: string | null
         }
         Relationships: []
       }
@@ -957,6 +996,30 @@ export type Database = {
           root_causes?: Json
           user_id?: string
           verdict?: Json
+        }
+        Relationships: []
+      }
+      verses: {
+        Row: {
+          book: string
+          chapter: number
+          id: string
+          text_kjv: string
+          verse: number
+        }
+        Insert: {
+          book: string
+          chapter: number
+          id: string
+          text_kjv: string
+          verse: number
+        }
+        Update: {
+          book?: string
+          chapter?: number
+          id?: string
+          text_kjv?: string
+          verse?: number
         }
         Relationships: []
       }
@@ -1540,6 +1603,36 @@ export type Database = {
           id?: string
           user_id?: string
           week_start?: string
+        }
+        Relationships: []
+      }
+      words: {
+        Row: {
+          english_word: string | null
+          greek_word: string | null
+          id: string
+          position: number
+          strongs_number: string | null
+          transliteration: string | null
+          verse_id: string
+        }
+        Insert: {
+          english_word?: string | null
+          greek_word?: string | null
+          id?: string
+          position: number
+          strongs_number?: string | null
+          transliteration?: string | null
+          verse_id: string
+        }
+        Update: {
+          english_word?: string | null
+          greek_word?: string | null
+          id?: string
+          position?: number
+          strongs_number?: string | null
+          transliteration?: string | null
+          verse_id?: string
         }
         Relationships: []
       }
