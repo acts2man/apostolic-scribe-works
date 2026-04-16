@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from "react";
-import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText, Maximize2, Minimize2, ArrowLeft, ArrowRight, Bold, Italic, Underline as UnderlineIcon, Heading2, List, AlignLeft } from "lucide-react";
+import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText } from "lucide-react";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
