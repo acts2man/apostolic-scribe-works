@@ -626,6 +626,26 @@ export default function CoachPanel({
                 )}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
+                      {/* KB usage proof — shown when the response actually retrieved entries */}
+                      {msg.kbUsage && !isStreaming && (
+                        msg.kbUsage.used ? (
+                          <div className="not-prose mb-2 inline-flex items-start gap-1.5 px-2 py-1 rounded-md bg-accent/10 border border-accent/25 text-[10px] text-accent">
+                            <BookOpen className="h-3 w-3 mt-[1px] shrink-0" />
+                            <span>
+                              <strong>Pulled from your knowledge base</strong> ({msg.kbUsage.count}{" "}
+                              {msg.kbUsage.count === 1 ? "entry" : "entries"})
+                              {msg.kbUsage.titles.length > 0 && (
+                                <span className="text-accent/70">: {msg.kbUsage.titles.join(" · ")}</span>
+                              )}
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="not-prose mb-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/30 border border-border/30 text-[10px] text-muted-foreground">
+                            <BookOpen className="h-3 w-3 shrink-0" />
+                            <span>No knowledge base entries matched this question</span>
+                          </div>
+                        )
+                      )}
                       <ReactMarkdown>
                         {stripSermonTags(
                           isStreaming && i === messages.length - 1
