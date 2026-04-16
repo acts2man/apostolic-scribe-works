@@ -429,14 +429,59 @@ export default function CoachPanel({
                 )}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm prose-invert max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90">
-                      <ReactMarkdown>{msg.content}</ReactMarkdown>
+                      <ReactMarkdown>{stripSermonTags(msg.content)}</ReactMarkdown>
                     </div>
                   ) : (
                     <p className="text-[13px] leading-relaxed">{msg.content}</p>
                   )}
 
-                  {/* Actions on assistant messages */}
-                  {msg.role === "assistant" && onSendToSection && !isStreaming && (
+                  {/* Tagged sermon blocks — smart send buttons */}
+                  {msg.role === "assistant" && msg.sermonBlocks && msg.sermonBlocks.length > 0 && !isStreaming && onSendToSection && (
+                    <div className="mt-3 pt-2.5 border-t border-border/10 space-y-1.5">
+                      <p className="text-[9px] text-accent/60 uppercase tracking-wider font-medium">Ready to send</p>
+                      {msg.sermonBlocks.map((block, bi) => {
+                        const target = SECTION_TARGETS.find(t => t.id === block.section);
+                        const draftSection = draftSections.find(s => s.id === block.section);
+                        const hasExisting = draftSection?.content?.trim();
+                        return (
+                          <div key={bi} className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleSendBlock(block)}
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1"
+                            >
+                              <ArrowRight className="h-3 w-3" />
+                              {hasExisting ? "Replace" : "Send to"} {target?.icon} {target?.label || block.section}
+                            </button>
+                            <button
+                              onClick={() => { setSelectedMsgIdx(i); setSendToTarget(`block-${bi}`); }}
+                              className="text-[9px] px-1.5 py-0.5 text-muted-foreground/60 hover:text-accent transition-colors"
+                              title="Send to a different section"
+                            >
+                              other…
+                            </button>
+                            {/* Section chooser for redirecting a block */}
+                            {selectedMsgIdx === i && sendToTarget === `block-${bi}` && (
+                              <div className="flex flex-wrap gap-1 ml-1">
+                                {SECTION_TARGETS.filter(t => t.id !== block.section).map(t => (
+                                  <button
+                                    key={t.id}
+                                    onClick={() => handleSendBlockToSection(t.id, block)}
+                                    className="text-[9px] px-2 py-0.5 rounded bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
+                                  >
+                                    {t.icon} {t.label}
+                                  </button>
+                                ))}
+                                <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Fallback actions for untagged assistant messages */}
+                  {msg.role === "assistant" && (!msg.sermonBlocks || msg.sermonBlocks.length === 0) && onSendToSection && !isStreaming && (
                     <div className="mt-3 pt-2.5 border-t border-border/10">
                       {selectedMsgIdx === i && sendToTarget === "choosing" ? (
                         <div className="space-y-1.5">
