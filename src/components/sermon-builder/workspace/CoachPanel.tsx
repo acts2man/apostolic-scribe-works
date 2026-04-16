@@ -9,6 +9,7 @@ import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
+import KbProofPanel, { type KbProofEntry } from "./KbProofPanel";
 
 interface SermonBlock {
   section: string;
@@ -18,7 +19,8 @@ interface SermonBlock {
 interface KbUsage {
   used: boolean;
   count: number;
-  titles: string[];
+  /** Rich proof — title, excerpt, relevance, and "applied" sentence per entry. */
+  entries: KbProofEntry[];
 }
 
 interface Message {
