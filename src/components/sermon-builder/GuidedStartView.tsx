@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Lightbulb, Heart, MessageSquare, ScrollText, RefreshCw, ArrowRight } from "lucide-react";
+import { BookOpen, Lightbulb, HandHeart, MessageSquare, ScrollText, RefreshCw, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ const entryCards = [
   { key: "topic", label: "Topic", icon: Lightbulb },
   { key: "scripture", label: "Scripture", icon: BookOpen },
   { key: "story", label: "Story", icon: MessageSquare },
-  { key: "burden", label: "Burden", icon: Heart },
+  { key: "burden", label: "Burden", icon: HandHeart },
   { key: "previous", label: "Previous Message", icon: ScrollText },
 ];
 

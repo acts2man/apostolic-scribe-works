@@ -23,17 +23,9 @@ interface Props {
 }
 
 /* ─── Section definitions ─── */
-const SECTION_CHIPS = [
-  { id: "opening", label: "Opening", icon: "🤝" },
-  { id: "context", label: "Context", icon: "🌍" },
-  { id: "tension", label: "Tension", icon: "⚡" },
-  { id: "revelation1", label: "Revelation 1", icon: "💡" },
-  { id: "revelation2", label: "Revelation 2", icon: "💡" },
-  { id: "revelation3", label: "Revelation 3", icon: "💡" },
-  { id: "application", label: "Application", icon: "💬" },
-  { id: "build", label: "Prophetic Build", icon: "🔥" },
-  { id: "altar", label: "Altar Call", icon: "🙏" },
-];
+import { COACH_SECTION_CHIPS } from "@/components/icons/SectionIcons";
+
+const SECTION_CHIPS = COACH_SECTION_CHIPS;
 
 const STARTER_PROMPTS = [
   "Why did you start the message this way?",
@@ -46,7 +38,7 @@ const STARTER_PROMPTS = [
 
 /* ─── Helpers ─── */
 function getNextSections(sectionId: string): string[] {
-  const ids = SECTION_CHIPS.map(s => s.id);
+  const ids = SECTION_CHIPS.map(s => s.id) as string[];
   const idx = ids.indexOf(sectionId);
   if (idx === -1) return [];
   return ids.slice(idx + 1);
@@ -347,7 +339,7 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
                   onClick={() => setSectionFocus(s.id === sectionFocus ? null : s.id)}
                   className={`text-[11px] px-2.5 py-1 rounded-full transition-colors shrink-0 ${sectionFocus === s.id ? "bg-accent text-accent-foreground" : "bg-muted/30 text-muted-foreground hover:bg-muted/50"}`}
                 >
-                  {s.icon} {s.label}
+                  <s.Icon className="h-3 w-3 inline mr-0.5" /> {s.label}
                 </button>
               ))}
             </div>

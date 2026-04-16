@@ -1,8 +1,8 @@
 import {
-  Home, PenTool, Library, Lightbulb, BookMarked,
+  LayoutGrid, PenLine, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, ScrollText, LogOut, LogIn,
-  TrendingUp, Zap, BookOpen, Heart, Swords, Flame, User, Eye, Compass, Fingerprint, Sun,
-  Home as HomeIcon
+  TrendingUp, Zap, BookOpen, Waypoints, GitFork, ChevronsUp, User, Eye, Compass, Fingerprint, Sun,
+  Home as HomeIcon, HandHeart, StickyNote, Anchor
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -25,7 +25,7 @@ interface NavItem {
 }
 
 const homeNav: NavItem[] = [
-  { title: "Dashboard", url: "/dashboard", icon: Home },
+  { title: "Dashboard", url: "/dashboard", icon: LayoutGrid },
   { title: "Journey Map", url: "/journey", icon: Compass },
 ];
 
@@ -58,13 +58,13 @@ const libraryNav: NavItem[] = [
 
 const victoryNav: NavItem[] = [
   { title: "Victory Dashboard", url: "/victory", icon: Sun },
-  { title: "Check-In", url: "/victory/checkin", icon: Heart },
-  { title: "Current Battles", url: "/victory/battles", icon: Swords },
+  { title: "Check-In", url: "/victory/checkin", icon: HandHeart },
+  { title: "Current Battles", url: "/victory/battles", icon: GitFork },
   { title: "My Life Context", url: "/victory/knowledge", icon: Brain },
-  { title: "Pathways", url: "/victory/pathways", icon: Compass },
+  { title: "Pathways", url: "/victory/pathways", icon: Waypoints },
   { title: "Scripture Search", url: "/victory/scripture", icon: BookOpen },
-  { title: "Prayer Builder", url: "/victory/prayer", icon: Flame },
-  { title: "Journal", url: "/victory/journal", icon: PenTool },
+  { title: "Prayer Builder", url: "/victory/prayer", icon: ChevronsUp },
+  { title: "Journal", url: "/victory/journal", icon: PenLine },
   { title: "Identity Builder", url: "/victory/identity", icon: Fingerprint },
   { title: "My Profile", url: "/victory/profile", icon: User },
   { title: "Insights", url: "/victory/insights", icon: Eye },

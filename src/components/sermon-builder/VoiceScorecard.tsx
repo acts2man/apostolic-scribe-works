@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
-import { BarChart3, ChevronDown, Check, AlertTriangle, Loader2, Shield } from "lucide-react";
+import { BarChart3, ChevronDown, Check, AlertTriangle, Loader2, Anchor } from "lucide-react";
+import SectionIconMap from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -32,10 +33,11 @@ const OVERALL_LABELS: Record<string, string> = {
   overall_authenticity: "Overall",
 };
 
-const SECTION_ICONS: Record<string, string> = {
-  opening: "🤝", context: "🌍", tension: "⚡", revelation: "💡",
-  anchor: "🎯", application: "💬", build: "🔥", altar: "🙏",
-};
+function SectionIconInline({ sectionKey }: { sectionKey: string }) {
+  const Icon = SectionIconMap[sectionKey as keyof typeof SectionIconMap];
+  if (!Icon) return <span className="text-muted-foreground">•</span>;
+  return <Icon className="h-3.5 w-3.5 text-accent/70 inline" />;
+}
 
 function ScoreBar({ value, label }: { value: number; label: string }) {
   const color = value >= 70 ? "bg-green-500" : value >= 50 ? "bg-amber-500" : "bg-red-400";
@@ -104,7 +106,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
         className="w-full flex items-center justify-between px-5 py-4 hover:bg-muted/30 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <Shield className="h-5 w-5 text-accent" />
+          <Anchor className="h-5 w-5 text-accent" />
           <div className="text-left">
             <p className="text-sm font-semibold text-foreground">Voice Authenticity Scorecard</p>
             <p className="text-xs text-muted-foreground">
@@ -158,7 +160,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
                   <div key={key} className="bg-muted/20 rounded-lg p-3">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                        <span>{SECTION_ICONS[key] || "📄"}</span> {key.charAt(0).toUpperCase() + key.slice(1)}
+                        <SectionIconInline sectionKey={key} /> {key.charAt(0).toUpperCase() + key.slice(1)}
                       </span>
                       <span className={`text-sm font-bold ${sec.score >= 70 ? "text-green-500" : sec.score >= 50 ? "text-amber-500" : "text-red-400"}`}>
                         {sec.score}%

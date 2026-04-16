@@ -403,26 +403,16 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 }
 
 /* ═══════ SECTION LABELS for UI ═══════ */
-const SECTION_LABELS = [
-  { key: "text", label: "Text", icon: "📖" },
-  { key: "title", label: "Title", icon: "✦" },
-  { key: "connection", label: "Connection", icon: "🤝" },
-  { key: "context", label: "Setting", icon: "🌍" },
-  { key: "tension", label: "Tension", icon: "⚡" },
-  { key: "revelation", label: "Revelation", icon: "💡" },
-  { key: "anchor", label: "Big Line", icon: "🎯" },
-  { key: "application", label: "Response", icon: "💬" },
-  { key: "build", label: "Build", icon: "🔥" },
-  { key: "altar", label: "Altar", icon: "🙏" },
-];
+import { SECTION_LABEL_CONFIG, SECTION_ICONS } from "@/components/icons/SectionIcons";
+import type { LucideIcon } from "lucide-react";
 
-function SectionCard({ label, icon, children, defaultOpen = true }: { label: string; icon: string; children: React.ReactNode; defaultOpen?: boolean }) {
+function SectionCard({ label, Icon, children, defaultOpen = true }: { label: string; Icon: LucideIcon; children: React.ReactNode; defaultOpen?: boolean }) {
   return (
     <Collapsible defaultOpen={defaultOpen}>
       <div className="glass-card p-5">
         <CollapsibleTrigger className="flex items-center justify-between w-full">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider flex items-center gap-2">
-            <span>{icon}</span> {label}
+            <Icon className="h-4 w-4" /> {label}
           </h3>
           <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform" />
         </CollapsibleTrigger>
@@ -447,7 +437,7 @@ function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
 
       <TabsContent value="full" className="space-y-4 mt-4">
         {/* Scripture Text */}
-        <SectionCard label="Scripture Text" icon="📖">
+        <SectionCard label="Scripture Text" Icon={SECTION_ICONS.scripture}>
           <p className="text-foreground leading-relaxed italic">{sermon.scriptureText}</p>
           {sermon.supportingScripture && (
             <p className="text-muted-foreground leading-relaxed italic mt-2">{sermon.supportingScripture}</p>
@@ -456,7 +446,9 @@ function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
 
         {/* Anchor Statement */}
         <div className="glass-card p-5 border-l-4 border-accent">
-          <h3 className="font-display text-xs font-semibold text-accent uppercase tracking-wider mb-2">🎯 Anchor Statement</h3>
+          <h3 className="font-display text-xs font-semibold text-accent uppercase tracking-wider mb-2 flex items-center gap-2">
+            <SECTION_ICONS.anchor className="h-3.5 w-3.5" /> Anchor Statement
+          </h3>
           <p className="text-foreground text-lg font-medium italic">"{sermon.anchorStatement}"</p>
           {sermon.anchorSupports?.length ? (
             <div className="mt-3 space-y-1">
@@ -468,49 +460,49 @@ function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
         </div>
 
         {/* Opening Connection */}
-        <SectionCard label="Opening Connection" icon="🤝">
+        <SectionCard label="Opening Connection" Icon={SECTION_ICONS.connection}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.openingConnection}</p>
         </SectionCard>
 
         {/* Context / Story World */}
-        <SectionCard label="Context / Story World" icon="🌍">
+        <SectionCard label="Context / Story World" Icon={SECTION_ICONS.context}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.context}</p>
         </SectionCard>
 
         {/* Tension */}
-        <SectionCard label="Tension" icon="⚡">
+        <SectionCard label="Tension" Icon={SECTION_ICONS.tension}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.tension}</p>
         </SectionCard>
 
         {/* Revelation Movements */}
         {sermon.revelation1 && (
-          <SectionCard label={`Revelation 1 — ${sermon.revelation1.heading}`} icon="💡">
+          <SectionCard label={`Revelation 1 — ${sermon.revelation1.heading}`} Icon={SECTION_ICONS.revelation}>
             <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation1.content}</p>
           </SectionCard>
         )}
         {sermon.revelation2 && (
-          <SectionCard label={`Revelation 2 — ${sermon.revelation2.heading}`} icon="💡">
+          <SectionCard label={`Revelation 2 — ${sermon.revelation2.heading}`} Icon={SECTION_ICONS.revelation}>
             <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation2.content}</p>
           </SectionCard>
         )}
         {sermon.revelation3 && (
-          <SectionCard label={`Revelation 3 — ${sermon.revelation3.heading}`} icon="💡">
+          <SectionCard label={`Revelation 3 — ${sermon.revelation3.heading}`} Icon={SECTION_ICONS.revelation}>
             <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation3.content}</p>
           </SectionCard>
         )}
 
         {/* Application */}
-        <SectionCard label="Deep Application" icon="💬">
+        <SectionCard label="Deep Application" Icon={SECTION_ICONS.application}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.application}</p>
         </SectionCard>
 
         {/* Prophetic Build */}
-        <SectionCard label="Prophetic Build" icon="🔥">
+        <SectionCard label="Prophetic Build" Icon={SECTION_ICONS.build}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.propheticBuild}</p>
         </SectionCard>
 
         {/* Altar Call */}
-        <SectionCard label="Altar Call" icon="🙏">
+        <SectionCard label="Altar Call" Icon={SECTION_ICONS.altar}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.altarCall}</p>
         </SectionCard>
 
@@ -536,17 +528,17 @@ function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
 
       <TabsContent value="revelation" className="mt-4 space-y-4">
         {sermon.revelation1 && (
-          <SectionCard label={`Movement 1 — ${sermon.revelation1.heading}`} icon="💡">
+          <SectionCard label={`Movement 1 — ${sermon.revelation1.heading}`} Icon={SECTION_ICONS.revelation}>
             <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation1.content}</p>
           </SectionCard>
         )}
         {sermon.revelation2 && (
-          <SectionCard label={`Movement 2 — ${sermon.revelation2.heading}`} icon="💡">
+          <SectionCard label={`Movement 2 — ${sermon.revelation2.heading}`} Icon={SECTION_ICONS.revelation}>
             <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation2.content}</p>
           </SectionCard>
         )}
         {sermon.revelation3 && (
-          <SectionCard label={`Movement 3 — ${sermon.revelation3.heading}`} icon="💡">
+          <SectionCard label={`Movement 3 — ${sermon.revelation3.heading}`} Icon={SECTION_ICONS.revelation}>
             <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.revelation3.content}</p>
           </SectionCard>
         )}
@@ -563,10 +555,10 @@ function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
       </TabsContent>
 
       <TabsContent value="altar" className="mt-4 space-y-4">
-        <SectionCard label="Prophetic Build" icon="🔥">
+        <SectionCard label="Prophetic Build" Icon={SECTION_ICONS.build}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.propheticBuild}</p>
         </SectionCard>
-        <SectionCard label="Altar Call" icon="🙏">
+        <SectionCard label="Altar Call" Icon={SECTION_ICONS.altar}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.altarCall}</p>
         </SectionCard>
       </TabsContent>
@@ -763,12 +755,12 @@ function LegacyOutlineView({ sermon }: { sermon: GeneratedSermon }) {
         </div>
       )}
       {sermon.hook && (
-        <SectionCard label="Opening" icon="📖">
+        <SectionCard label="Opening" Icon={SECTION_ICONS.scripture}>
           <p className="text-foreground leading-relaxed">{sermon.hook}</p>
         </SectionCard>
       )}
       {sermon.points?.map((pt, i) => (
-        <SectionCard key={i} label={pt.title} icon={`${i + 1}`}>
+        <SectionCard key={i} label={pt.title} Icon={SECTION_ICONS.revelation}>
           <p className="text-muted-foreground text-sm mb-2">{pt.sub}</p>
           <div className="flex flex-wrap gap-1.5">
             <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
@@ -776,12 +768,12 @@ function LegacyOutlineView({ sermon }: { sermon: GeneratedSermon }) {
         </SectionCard>
       ))}
       {sermon.application && (
-        <SectionCard label="Application" icon="💬">
+        <SectionCard label="Application" Icon={SECTION_ICONS.application}>
           <p className="text-foreground leading-relaxed">{sermon.application}</p>
         </SectionCard>
       )}
       {sermon.closing && (
-        <SectionCard label="Closing & Altar Call" icon="🙏">
+        <SectionCard label="Closing & Altar Call" Icon={SECTION_ICONS.altar}>
           <p className="text-foreground leading-relaxed">{sermon.closing}</p>
         </SectionCard>
       )}

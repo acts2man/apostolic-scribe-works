@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Sparkles, X, Loader2, ArrowRight, Wand2, BookOpen, Flame, Heart, MessageSquare, Zap, Replace } from "lucide-react";
+import { Send, Sparkles, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -34,20 +34,12 @@ interface Props {
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
 }
 
-const SECTION_TARGETS = [
-  { id: "scripture", label: "Scripture", icon: "📖" },
-  { id: "context", label: "Context", icon: "🌍" },
-  { id: "tension", label: "Tension", icon: "⚡" },
-  { id: "revelation", label: "Revelation", icon: "💡" },
-  { id: "application", label: "Application", icon: "💬" },
-  { id: "propheticBuild", label: "Prophetic Build", icon: "🔥" },
-  { id: "altarCall", label: "Altar Call", icon: "🙏" },
-  { id: "apostolicInsight", label: "Apostolic", icon: "✝" },
-  { id: "extraNotes", label: "Notes", icon: "📝" },
-];
+import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
+
+const SECTION_TARGETS = SECTION_TARGET_CONFIG;
 
 const STARTER_PROMPTS = [
-  { label: "I have a burden about…", icon: Heart },
+  { label: "I have a burden about…", icon: HandHeart },
   { label: "Build from this scripture…", icon: BookOpen },
   { label: "Shape a teaching on…", icon: MessageSquare },
   { label: "Start in the tension…", icon: Zap },
@@ -374,7 +366,7 @@ export default function CoachPanel({
               onClick={handleConvertToDraft}
               className="text-[11px] gap-1.5 text-accent hover:bg-accent/15 rounded-lg h-8"
             >
-              <Wand2 className="h-3 w-3" /> To Notes
+              <PenLine className="h-3 w-3" /> To Notes
             </Button>
           )}
           {messages.length > 0 && (
@@ -455,7 +447,7 @@ export default function CoachPanel({
                               className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1 font-medium"
                             >
                               <ArrowRight className="h-3 w-3" />
-                              {hasExisting ? "Replace" : "Send to"} {target?.icon} {target?.label || block.section}
+                              {hasExisting ? "Replace" : "Send to"} {target && <target.Icon className="h-3 w-3 inline" />} {target?.label || block.section}
                             </button>
                             <button
                               onClick={() => { setSelectedMsgIdx(i); setSendToTarget(`block-${bi}`); }}
@@ -471,7 +463,7 @@ export default function CoachPanel({
                                     onClick={() => handleSendBlockToSection(t.id, block)}
                                     className="text-[9px] px-2 py-0.5 rounded-md bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
                                   >
-                                    {t.icon} {t.label}
+                                    <t.Icon className="h-3 w-3 inline" /> {t.label}
                                   </button>
                                 ))}
                                 <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
@@ -504,7 +496,7 @@ export default function CoachPanel({
                                       : "bg-muted/15 text-muted-foreground hover:bg-accent/10 hover:text-accent"
                                   )}
                                 >
-                                  {t.icon} {t.label}
+                                  <t.Icon className="h-3 w-3 inline" /> {t.label}
                                   {hasContent && <Replace className="h-2.5 w-2.5 opacity-50" />}
                                 </button>
                               );
@@ -529,7 +521,7 @@ export default function CoachPanel({
                             onClick={() => sendMessage("Build from this further")}
                             className="text-[10px] text-muted-foreground/70 hover:text-accent transition-colors flex items-center gap-1"
                           >
-                            <Flame className="h-3 w-3" /> Build From This
+                            <ChevronsUp className="h-3 w-3" /> Build From This
                           </button>
                         </div>
                       )}

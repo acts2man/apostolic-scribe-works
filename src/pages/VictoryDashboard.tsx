@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Heart, Flame, PenTool, TrendingUp, ChevronRight, Swords } from "lucide-react";
+import { BookOpen, HandHeart, ChevronsUp, PenLine, TrendingUp, ChevronRight, GitFork } from "lucide-react";
 import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -20,10 +20,10 @@ const DAILY_VERSES = [
 ];
 
 const quickActions = [
-  { label: "Check In", icon: Heart, route: "/victory/checkin", hint: "Share what you're facing" },
+  { label: "Check In", icon: HandHeart, route: "/victory/checkin", hint: "Share what you're facing" },
   { label: "Find Scripture", icon: BookOpen, route: "/victory/scripture", hint: "Search for a word" },
-  { label: "Prayer Builder", icon: Flame, route: "/victory/prayer", hint: "Build a targeted prayer" },
-  { label: "Journal", icon: PenTool, route: "/victory/journal", hint: "Process through writing" },
+  { label: "Prayer Builder", icon: ChevronsUp, route: "/victory/prayer", hint: "Build a targeted prayer" },
+  { label: "Journal", icon: PenLine, route: "/victory/journal", hint: "Process through writing" },
 ];
 
 export default function VictoryDashboard() {
@@ -118,7 +118,7 @@ export default function VictoryDashboard() {
               {activeBattles.slice(0, 5).map((b: any) => (
                 <div key={b.id} className="flex items-center justify-between p-4 rounded-xl border border-accent/10 bg-white hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-3">
-                    <Swords className="h-4 w-4 text-destructive/60" />
+                    <GitFork className="h-4 w-4 text-destructive/60" />
                     <span className="text-sm font-medium text-charcoal-black">{b.category}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
