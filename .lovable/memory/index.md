@@ -16,3 +16,4 @@ NEVER use Lovable AI Gateway. Always use user's OPENAI_API_KEY with direct OpenA
 - [Specificity + confrontation](mem://features/specificity-confrontation) — Forces naming specific false beliefs and confrontation targets
 - [Cadence delivery](mem://features/cadence-delivery) — Progressive streaming with thinking phases, no bouncing dots
 - [Voice Coach thread persistence](mem://features/voice-coach-thread-persistence) — CoachPanel persists per-sermon via workspace_sessions; collapse never erases; manual reset only
+- [Sermon state unification](mem://features/sermon-state-unification) — Per-section HTML, format-preserving round-trip, autosave, replace-not-append for Send to Draft
