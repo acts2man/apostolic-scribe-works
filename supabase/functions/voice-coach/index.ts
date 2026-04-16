@@ -4,8 +4,42 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles",
+  "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles, x-kb-proof",
 };
+
+/** Pull the most query-relevant ~140 char window from an entry's content. */
+function bestExcerpt(content: string, query: string, maxLen = 180): string {
+  const text = (content || "").trim();
+  if (!text) return "";
+  if (text.length <= maxLen) return text;
+
+  const lower = text.toLowerCase();
+  const tokens = (query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4);
+  let bestIdx = -1;
+  for (const t of tokens) {
+    const idx = lower.indexOf(t);
+    if (idx >= 0) { bestIdx = idx; break; }
+  }
+  if (bestIdx < 0) {
+    // Fall back to the first sentence-ish chunk
+    const firstStop = text.search(/[.!?]\s/);
+    if (firstStop > 40 && firstStop < maxLen) return text.slice(0, firstStop + 1).trim();
+    return text.slice(0, maxLen).trim() + "…";
+  }
+  const start = Math.max(0, bestIdx - 40);
+  const end = Math.min(text.length, start + maxLen);
+  let snippet = text.slice(start, end).trim();
+  if (start > 0) snippet = "…" + snippet;
+  if (end < text.length) snippet = snippet + "…";
+  return snippet;
+}
+
+function relevanceLabel(similarity: number): "Direct match" | "Strong match" | "Related guidance" | "Related entry" {
+  if (similarity >= 0.55) return "Direct match";
+  if (similarity >= 0.40) return "Strong match";
+  if (similarity >= 0.25) return "Related guidance";
+  return "Related entry";
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -313,6 +347,28 @@ These are assistant-tone filler. Strip them. Open with substance — the answer,
 - Conversational but NOT formal, NOT chipper, NOT therapist-style.
 - Minimal filler. No throat-clearing. No mood-management.
 - If you failed to apply the KB on a previous turn, the FIRST line of your reply must be: "I didn't apply your knowledge base correctly. Here's the corrected version." Then deliver it.
+
+## PROOF OF KB APPLICATION (REQUIRED HIDDEN BLOCK)
+
+If — and only if — you actually applied one or more knowledge base entries from the "Knowledge Base Retrieval" section above to shape this response, you MUST end your message with a SINGLE hidden JSON block in this exact format:
+
+<!-- KB_APPLIED
+[
+  { "title": "<exact entry title>", "applied": "<one short sentence in plain English describing how this entry shaped THIS response>" },
+  { "title": "<exact entry title>", "applied": "<…>" }
+]
+KB_APPLIED -->
+
+Rules:
+- Only include entries you actually used. If you used none, OMIT the block entirely (do not output an empty array).
+- "applied" must be specific to what you did THIS turn. Examples:
+  * "Used to swap 'followers' for 'disciples' in the context section."
+  * "Used to reduce adjective-heavy phrasing in the opening."
+  * "Used to keep the Lord/Jesus naming consistent with your stored preference."
+  * "Used the verbatim guidance to answer the question directly."
+- Do NOT mention this block in your visible reply. The user will see a separate proof panel — your prose should not reference it.
+- Use double quotes. Valid JSON only. No comments inside.
+- Place this as the VERY LAST thing in your message, after any SERMON_BLOCK content.
 `;
 
 
@@ -732,6 +788,25 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         kbHeaders["x-kb-titles"] = encodeURIComponent(
           kbHits.map(h => h.title).join(" | ").slice(0, 500)
         );
+
+        // Rich proof payload — title, excerpt, relevance per entry. Base64 the JSON
+        // so unicode in titles/content survives HTTP header transport.
+        const proofPayload = kbHits.slice(0, 5).map(h => ({
+          id: h.id,
+          title: h.title,
+          excerpt: bestExcerpt(h.content || "", lastUserMsg, 200),
+          tags: Array.isArray(h.tags) ? h.tags.slice(0, 4) : [],
+          similarity: typeof h.similarity === "number" ? Math.max(0, Math.min(1, h.similarity)) : 0,
+          relevance: relevanceLabel(h.similarity || 0),
+        }));
+        try {
+          const json = JSON.stringify(proofPayload);
+          // btoa handles latin1 only — encode UTF-8 first
+          const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+          kbHeaders["x-kb-proof"] = b64;
+        } catch (e) {
+          console.error("kb proof encode failed", e);
+        }
       }
       return new Response(response.body, { headers: kbHeaders });
     }

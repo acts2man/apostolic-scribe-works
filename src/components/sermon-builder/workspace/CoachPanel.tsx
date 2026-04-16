@@ -9,6 +9,7 @@ import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
+import KbProofPanel, { type KbProofEntry } from "./KbProofPanel";
 
 interface SermonBlock {
   section: string;
@@ -18,7 +19,8 @@ interface SermonBlock {
 interface KbUsage {
   used: boolean;
   count: number;
-  titles: string[];
+  /** Rich proof — title, excerpt, relevance, and "applied" sentence per entry. */
+  entries: KbProofEntry[];
 }
 
 interface Message {
@@ -256,19 +258,37 @@ export default function CoachPanel({
 
       if (!resp.body) throw new Error("No response stream");
 
-      // Read KB usage proof from response headers
-      const kbUsage: KbUsage = {
-        used: resp.headers.get("x-kb-used") === "true",
-        count: parseInt(resp.headers.get("x-kb-count") || "0", 10),
-        titles: (() => {
-          const raw = resp.headers.get("x-kb-titles");
-          if (!raw) return [];
+      // Read KB usage proof from response headers — rich x-kb-proof carries
+      // per-entry {title, excerpt, relevance, similarity, tags}; we merge in the
+      // model-supplied "applied" sentences (parsed from the streamed body) below.
+      const kbProofEntries: KbProofEntry[] = (() => {
+        const raw = resp.headers.get("x-kb-proof");
+        if (!raw) return [];
+        try {
+          const json = atob(raw);
+          // Decode UTF-8 from the base64-decoded byte string
+          const bytes = Uint8Array.from(json, c => c.charCodeAt(0));
+          const decoded = new TextDecoder().decode(bytes);
+          const parsed = JSON.parse(decoded);
+          return Array.isArray(parsed) ? (parsed as KbProofEntry[]) : [];
+        } catch {
+          // Fallback: legacy x-kb-titles header (no excerpt / relevance)
+          const titlesRaw = resp.headers.get("x-kb-titles");
+          if (!titlesRaw) return [];
           try {
-            return decodeURIComponent(raw).split(" | ").filter(Boolean);
+            return decodeURIComponent(titlesRaw)
+              .split(" | ")
+              .filter(Boolean)
+              .map(title => ({ title, excerpt: "" } as KbProofEntry));
           } catch {
             return [];
           }
-        })(),
+        }
+      })();
+      const kbUsage: KbUsage = {
+        used: resp.headers.get("x-kb-used") === "true",
+        count: parseInt(resp.headers.get("x-kb-count") || "0", 10),
+        entries: kbProofEntries,
       };
 
       // Clear thinking phase once first token arrives
@@ -327,12 +347,22 @@ export default function CoachPanel({
 
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
+        // Merge model-supplied "applied" sentences into the header proof entries.
+        const appliedMap = parseKbApplied(assistantContent);
+        const mergedKbUsage: KbUsage = {
+          ...kbUsage,
+          entries: kbUsage.entries.map(e => {
+            const key = (e.title || "").trim().toLowerCase();
+            const applied = appliedMap.get(key);
+            return applied ? { ...e, applied } : e;
+          }),
+        };
         setMessages(prev => prev.map((m, i) =>
           i === prev.length - 1 && m.role === "assistant"
             ? {
                 ...m,
                 content: assistantContent,
-                kbUsage,
+                kbUsage: mergedKbUsage,
                 ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}),
               }
             : m
@@ -400,10 +430,33 @@ export default function CoachPanel({
     return blocks;
   }, []);
 
+  /** Parse the hidden KB_APPLIED block written by the model:
+   *  <!-- KB_APPLIED [ {title, applied}, ... ] KB_APPLIED -->
+   *  Returns a map of lowercased entry title → applied sentence. */
+  const parseKbApplied = useCallback((raw: string): Map<string, string> => {
+    const out = new Map<string, string>();
+    const m = /<!--\s*KB_APPLIED\s*([\s\S]*?)\s*KB_APPLIED\s*-->/i.exec(raw);
+    if (!m) return out;
+    try {
+      const arr = JSON.parse(m[1].trim());
+      if (Array.isArray(arr)) {
+        for (const item of arr) {
+          if (item && typeof item.title === "string" && typeof item.applied === "string") {
+            out.set(item.title.trim().toLowerCase(), item.applied.trim());
+          }
+        }
+      }
+    } catch {
+      // Model returned malformed JSON — silently ignore, header proof still shows.
+    }
+    return out;
+  }, []);
+
   const stripSermonTags = useCallback((raw: string): string => {
     return raw
       .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
       .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
+      .replace(/<!--\s*KB_APPLIED[\s\S]*?KB_APPLIED\s*-->/gi, "")
       .trim();
   }, []);
 
@@ -626,25 +679,14 @@ export default function CoachPanel({
                 )}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
-                      {/* KB usage proof — shown when the response actually retrieved entries */}
+                      {/* KB Proof of Retrieval — premium collapsible panel.
+                          Shows entry title, excerpt, "how it shaped this", and relevance signal.
+                          Honest "no entries matched" state when retrieval came up empty. */}
                       {msg.kbUsage && !isStreaming && (
-                        msg.kbUsage.used ? (
-                          <div className="not-prose mb-2 inline-flex items-start gap-1.5 px-2 py-1 rounded-md bg-accent/10 border border-accent/25 text-[10px] text-accent">
-                            <BookOpen className="h-3 w-3 mt-[1px] shrink-0" />
-                            <span>
-                              <strong>Pulled from your knowledge base</strong> ({msg.kbUsage.count}{" "}
-                              {msg.kbUsage.count === 1 ? "entry" : "entries"})
-                              {msg.kbUsage.titles.length > 0 && (
-                                <span className="text-accent/70">: {msg.kbUsage.titles.join(" · ")}</span>
-                              )}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="not-prose mb-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted/30 border border-border/30 text-[10px] text-muted-foreground">
-                            <BookOpen className="h-3 w-3 shrink-0" />
-                            <span>No knowledge base entries matched this question</span>
-                          </div>
-                        )
+                        <KbProofPanel
+                          entries={msg.kbUsage.entries}
+                          used={msg.kbUsage.used}
+                        />
                       )}
                       <ReactMarkdown>
                         {stripSermonTags(
