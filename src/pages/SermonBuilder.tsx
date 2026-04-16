@@ -166,17 +166,30 @@ export default function SermonBuilder() {
   const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
   const isAutoBuilding = !!(fromStudy || fromNotes);
 
-  // Sync sermon → draft canvas (preserve user suppressions)
+  // Sync sermon → draft canvas. CRITICAL: only seed sections from a fresh sermon
+  // when we don't already have user-edited sections in flight. This prevents a
+  // regenerate or auto-build from clobbering live manuscript edits.
+  const lastSermonIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!sermon) return;
     const savedManuscript = (sermon as SermonContentWithManuscript).manuscript;
-    setDraftTitle(savedManuscript?.title || sermon.title || "");
-    setAnchorStatement(savedManuscript?.anchorStatement || sermon.anchorStatement || "");
-    setDraftSections(prev =>
-      Array.isArray(savedManuscript?.sections) && savedManuscript.sections.length > 0
-        ? savedManuscript.sections
-        : initSectionsFromSermon(sermon, prev)
-    );
+    const incomingId = (sermon as any).id || sermon.title || null;
+    const isNewSermon = lastSermonIdRef.current !== incomingId;
+    lastSermonIdRef.current = incomingId;
+
+    setDraftTitle(prev => prev && !isNewSermon ? prev : (savedManuscript?.title || sermon.title || ""));
+    setAnchorStatement(prev => prev && !isNewSermon ? prev : (savedManuscript?.anchorStatement || sermon.anchorStatement || ""));
+    setDraftSections(prev => {
+      // Always honor a saved manuscript snapshot if present.
+      if (Array.isArray(savedManuscript?.sections) && savedManuscript.sections.length > 0) {
+        return savedManuscript.sections;
+      }
+      // Otherwise: only re-seed from the raw sermon when this is a NEW sermon
+      // (or the user hasn't typed anything yet). Live edits win.
+      const userHasEdited = prev.some(s => (s.contentHtml || s.content || "").trim().length > 0);
+      if (!isNewSermon && userHasEdited) return prev;
+      return initSectionsFromSermon(sermon, prev);
+    });
   }, [sermon]);
 
   // Restore session
@@ -203,6 +216,28 @@ export default function SermonBuilder() {
       active_payload: { sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus },
     });
   }, [sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus, workspace.isLoading]);
+
+  // ── Silent DB autosave ──
+  // When a sermon already exists in the DB (activeSermonId), debounce-write the
+  // current manuscript snapshot so edits survive across navigation/reload without
+  // requiring the user to click Save. Workspace_sessions still mirrors for instant
+  // restore, but the DB row is the canonical truth.
+  const dbAutosaveRef = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    if (!sermon || !activeSermonId || !user) return;
+    if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current);
+    dbAutosaveRef.current = setTimeout(() => {
+      const persisted = buildPersistedSermonContent();
+      if (!persisted) return;
+      silentUpdateSermon.mutateAsync({
+        id: activeSermonId,
+        title: draftTitle || sermon.title || "Untitled Message",
+        content: persisted as GeneratedSermon,
+      }).then(() => setLastSaved(new Date())).catch(() => {});
+    }, 2500);
+    return () => { if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftTitle, draftSections, anchorStatement, activeSermonId, user]);
 
   const buildPersistedSermonContent = useCallback((): SermonContentWithManuscript | null => {
     if (!sermon) return null;
