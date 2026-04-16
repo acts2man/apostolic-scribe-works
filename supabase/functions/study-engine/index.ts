@@ -1134,13 +1134,13 @@ serve(async (req) => {
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // STEP 1B: Meaning Extraction (before any context analysis)
-      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, baseModel);
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
 
       // STEPS 2-5: Multi-pass reasoning (run sequentially — each feeds the next)
-      const contextResult = await runContextEngine(OPENAI_API_KEY, normalized, baseModel);
-      const lexicalResult = await runLexicalAnalysis(OPENAI_API_KEY, normalized, contextResult, baseModel);
-      const cgmResult = await runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, baseModel);
-      const revelationResult = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+      const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
+      const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
+      const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
+      const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
       // SERVICE 12 + 13: Load benchmarks and corrections in parallel
       let benchmarkBlock = "";
@@ -1165,7 +1165,7 @@ serve(async (req) => {
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
+      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
 
       // ═══════════════════════════════════════════
       // STEP 8B: RECURSIVE SELF-CHALLENGE LAYER
@@ -1204,14 +1204,14 @@ DOCTRINAL FOCUS: ${tabs.doctrinal?.doctrinal_alignment || "N/A"}
 KEY WORDS: ${tabs.greek_hebrew?.key_words?.length || 0} analyzed
 CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
 
-          const challengeRaw = await callAI(OPENAI_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
+          const challengeRaw = await callAI(LOVABLE_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
           const challenge = extractJSON(challengeRaw);
           console.log(`Study Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 80)}`);
 
           // Handle DEEPEN outcome: re-run revelation engine
           if (challenge.outcome === "DEEPEN" && challenge.target_engine === "revelation_engine" && Date.now() - startTime < 70_000) {
             console.log("♻️ Study RECURSION: Deepening revelation...");
-            const deeperRev = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+            const deeperRev = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
             if (deeperRev) {
               // Merge deeper revelation into results
               if (deeperRev.governing_truth) tabs.commentary.governing_truth = deeperRev.governing_truth;
@@ -1249,7 +1249,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       };
 
       // STEP 9: Output Evaluator (non-blocking) with auto-correction loop
-      evaluateStudyOutput(OPENAI_API_KEY, tabs, input).then(async (evaluation) => {
+      evaluateStudyOutput(LOVABLE_API_KEY, tabs, input).then(async (evaluation) => {
         if (evaluation && supabase) {
           try {
             const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -1334,7 +1334,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       const sensitivity = detectHighSensitivity(combinedText);
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       console.log(`Deepening section "${sectionTitle}", pipeline=multi-pass-v3`);
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt,
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt,
         `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -1349,7 +1349,7 @@ ${DOCTRINAL_ENGINE}
 REVELATION ENGINE: Press toward the GOVERNING TRUTH. Surface the revealed center.
 Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
       return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
@@ -1358,7 +1358,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       let systemPrompt = getVerseInsightPrompt();
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -1370,13 +1370,13 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       const userPrompt = `Study this word: "${word}"${verseRef ? ` as it appears in ${verseRef}` : ""}${verseText ? `\nFull verse: "${verseText}"` : ""}`;
       const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query required");
-      const raw = await callAI(OPENAI_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
+      const raw = await callAI(LOVABLE_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -1397,11 +1397,11 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // Steps 1B-5: Core analysis
-      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, baseModel);
-      const contextResult = await runContextEngine(OPENAI_API_KEY, normalized, baseModel);
-      const lexicalResult = await runLexicalAnalysis(OPENAI_API_KEY, normalized, contextResult, baseModel);
-      const cgmResult = await runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, baseModel);
-      const revelationResult = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
+      const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
+      const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
+      const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
+      const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
       // Load benchmarks + corrections
       let benchmarkBlock = "";
@@ -1429,7 +1429,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       };
       const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
 
-      const commentaryRaw = await callAI(OPENAI_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
+      const commentaryRaw = await callAI(LOVABLE_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
 You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
 Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
 
@@ -1601,7 +1601,7 @@ Return ONLY valid JSON:
       }
 
       console.log(`STUDY-TAB: Generating ${tab}...`);
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, baseModel);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, baseModel);
       let tabData: any;
       try { tabData = extractJSON(raw); } catch { tabData = { title: tab, error: "Failed to generate" }; }
       console.log(`STUDY-TAB: ${tab} complete.`);
