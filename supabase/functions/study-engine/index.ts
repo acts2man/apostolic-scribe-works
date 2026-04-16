@@ -17,10 +17,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // 10. Final Output
 // 11. Store Correction
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_STUDY = "gpt-4o";
-const MODEL_QUICK = "gpt-4o-mini";
-const MODEL_LIGHT = "gpt-4o-mini";
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL_STUDY = "google/gemini-2.5-pro";
+const MODEL_QUICK = "google/gemini-2.5-flash";
+const MODEL_LIGHT = "google/gemini-2.5-flash-lite";
+const MODEL_REPAIR = "google/gemini-2.5-flash-lite";
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
@@ -207,7 +208,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
   try {
-    const response = await fetch(OPENAI_API_URL, {
+    const response = await fetch(LOVABLE_AI_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
@@ -227,7 +228,9 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
 
 function extractJSON(text: string): any {
   let clean = text.trim();
-  if (clean.startsWith("```")) clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  // Strip markdown fences
+  clean = clean.replace(/^```(?:json)?\s*/gm, "").replace(/\s*```$/gm, "");
+  // Find outermost JSON structure
   const starts = [clean.indexOf("{"), clean.indexOf("[")].filter(i => i >= 0).sort((a, b) => a - b);
   if (starts.length > 0) {
     const start = starts[0];
@@ -235,9 +238,49 @@ function extractJSON(text: string): any {
     if (end > start) clean = clean.slice(start, end + 1);
   }
   try { return JSON.parse(clean); } catch {
-    const fixed = clean.replace(/,\s*([\]}])/g, "$1");
-    return JSON.parse(fixed);
+    // Repair pass: fix trailing commas, unescaped newlines in strings
+    let fixed = clean
+      .replace(/,\s*([\]}])/g, "$1")
+      .replace(/\n/g, "\\n")
+      .replace(/\t/g, "\\t");
+    try { return JSON.parse(fixed); } catch {
+      // Second repair: try to re-extract after stripping prose around JSON
+      const m = clean.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+      if (m) {
+        const attempt = m[1].replace(/,\s*([\]}])/g, "$1");
+        return JSON.parse(attempt);
+      }
+      throw new Error("JSON parse failed after repair attempts");
+    }
   }
+}
+
+// Retry wrapper: calls callAI + extractJSON with up to 2 retries on parse failure
+async function callAIWithRetry(apiKey: string, systemPrompt: string, userPrompt: string, model: string, tabName: string): Promise<any> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const raw = await callAI(apiKey, systemPrompt, userPrompt, model);
+      return extractJSON(raw);
+    } catch (e: any) {
+      console.error(`[${tabName}] Attempt ${attempt} parse failed: ${e.message}`);
+      if (attempt === 2) {
+        // Final attempt: use repair model with forceful prompt
+        try {
+          console.log(`[${tabName}] Attempting repair call with ${MODEL_REPAIR}...`);
+          const repairRaw = await callAI(apiKey, 
+            `${systemPrompt}\n\nCRITICAL: Return ONLY the raw JSON object. No explanation, no markdown fences, no text before or after. Just the JSON.`,
+            userPrompt, MODEL_REPAIR);
+          return extractJSON(repairRaw);
+        } catch (repairErr: any) {
+          console.error(`[${tabName}] Repair call also failed: ${repairErr.message}`);
+          throw new Error(`Failed to generate ${tabName} after ${attempt} attempts`);
+        }
+      }
+      // Simplify prompt for retry
+      systemPrompt = systemPrompt + "\n\nCRITICAL: Return ONLY valid JSON. No markdown, no explanation, no prose. Just the JSON object.";
+    }
+  }
+  throw new Error(`Failed to generate ${tabName}`);
 }
 
 // ═══════════════════════════════════════════
