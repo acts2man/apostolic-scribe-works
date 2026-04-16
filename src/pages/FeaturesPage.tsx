@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, BookOpen, Mic, Brain, Shield, Sparkles, PenTool, Layers, Target, Eye, BarChart3, FileText, Heart, Zap, Search, Languages } from "lucide-react";
+import { ArrowRight, CheckCircle, BookOpen, Mic, Brain, Anchor, Ungroup, PenLine, Layers, Waypoints, Eye, BarChart3, FileText, HandHeart, Zap, Search, Languages } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import InlineCTA from "@/components/marketing/InlineCTA";

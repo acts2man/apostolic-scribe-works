@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Mic, GraduationCap, BookOpen, Heart } from "lucide-react";
+import { Mic, GraduationCap, BookOpen, HandHeart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -7,7 +7,7 @@ const roles = [
   { value: "minister", label: "Minister / Preacher", desc: "Prepare sermons and lead your congregation", icon: Mic },
   { value: "teacher", label: "Teacher", desc: "Teach and explain scripture to others", icon: GraduationCap },
   { value: "student", label: "Bible Student", desc: "Study scripture and grow in understanding", icon: BookOpen },
-  { value: "believer", label: "Growing in my walk with God", desc: "Personal growth and spiritual development", icon: Heart },
+  { value: "believer", label: "Growing in my walk with God", desc: "Personal growth and spiritual development", icon: HandHeart },
 ];
 
 interface Props {
