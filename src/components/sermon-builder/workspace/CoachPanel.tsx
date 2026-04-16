@@ -70,12 +70,49 @@ export default function CoachPanel({
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
+  // Visible (paced) content for the currently-streaming assistant message — for word-by-word reveal
+  const [visibleStreamContent, setVisibleStreamContent] = useState<string>("");
+  const targetStreamContentRef = useRef<string>("");
+  const visibleStreamLenRef = useRef<number>(0);
+  const paceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
+
+  // ── Word-by-word pacer: reveals assistant content at a natural cadence ──
+  const startPacer = useCallback(() => {
+    if (paceTimerRef.current) return;
+    paceTimerRef.current = setInterval(() => {
+      const target = targetStreamContentRef.current;
+      const cur = visibleStreamLenRef.current;
+      if (cur >= target.length) return;
+      // Reveal in small chunks (3-6 chars) to feel like natural typing without lag
+      const step = Math.min(target.length - cur, 4 + Math.floor(Math.random() * 3));
+      visibleStreamLenRef.current = cur + step;
+      setVisibleStreamContent(target.slice(0, visibleStreamLenRef.current));
+    }, 28); // ~35fps reveal
+  }, []);
+
+  const stopPacer = useCallback(() => {
+    if (paceTimerRef.current) {
+      clearInterval(paceTimerRef.current);
+      paceTimerRef.current = null;
+    }
+  }, []);
+
+  // Flush pacer when streaming ends (reveal everything that's left, then commit)
+  const flushPacer = useCallback(() => {
+    stopPacer();
+    const full = targetStreamContentRef.current;
+    visibleStreamLenRef.current = full.length;
+    setVisibleStreamContent(full);
+  }, [stopPacer]);
+
+  useEffect(() => () => stopPacer(), [stopPacer]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -157,6 +194,11 @@ export default function CoachPanel({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // Reset pacer for this turn
+    targetStreamContentRef.current = "";
+    visibleStreamLenRef.current = 0;
+    setVisibleStreamContent("");
+
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -198,15 +240,16 @@ export default function CoachPanel({
           clearInterval(thinkingInterval);
           setThinkingPhase(null);
           firstToken = false;
+          // Insert the empty assistant message placeholder; pacer will fill it visually
+          setMessages(prev => {
+            const last = prev[prev.length - 1];
+            if (last?.role === "assistant") return prev;
+            return [...prev, { role: "assistant", content: "" }];
+          });
+          startPacer();
         }
         assistantContent += chunk;
-        setMessages(prev => {
-          const last = prev[prev.length - 1];
-          if (last?.role === "assistant") {
-            return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantContent } : m);
-          }
-          return [...prev, { role: "assistant", content: assistantContent }];
-        });
+        targetStreamContentRef.current = assistantContent;
       };
 
       let streamDone = false;
@@ -235,15 +278,16 @@ export default function CoachPanel({
         }
       }
 
+      // Stream finished — let pacer catch up to the full content, then commit
+      flushPacer();
+
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
-        if (blocks.length > 0) {
-          setMessages(prev => prev.map((m, i) =>
-            i === prev.length - 1 && m.role === "assistant"
-              ? { ...m, sermonBlocks: blocks }
-              : m
-          ));
-        }
+        setMessages(prev => prev.map((m, i) =>
+          i === prev.length - 1 && m.role === "assistant"
+            ? { ...m, content: assistantContent, ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}) }
+            : m
+        ));
       }
 
       if (msgText.length > 20) {
@@ -258,23 +302,36 @@ export default function CoachPanel({
       }
     } catch (e: any) {
       if (e.name === "AbortError") {
-        // User interrupted — keep partial content
-        if (!assistantContent) {
+        // User interrupted — flush whatever we had so far and commit it
+        flushPacer();
+        if (assistantContent) {
+          setMessages(prev => prev.map((m, i) =>
+            i === prev.length - 1 && m.role === "assistant"
+              ? { ...m, content: assistantContent }
+              : m
+          ));
+        } else {
           setMessages(prev => prev.slice(0, -1));
         }
       } else {
         toast.error(e.message || "Failed to get response");
+        flushPacer();
         if (!assistantContent) {
           setMessages(prev => prev.slice(0, -1));
         }
       }
     } finally {
       clearInterval(thinkingInterval);
+      stopPacer();
       setThinkingPhase(null);
       setIsStreaming(false);
       abortRef.current = null;
+      // Clear paced buffer so next turn starts fresh
+      targetStreamContentRef.current = "";
+      visibleStreamLenRef.current = 0;
+      setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -503,7 +560,13 @@ export default function CoachPanel({
                 )}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
-                      <ReactMarkdown>{stripSermonTags(msg.content)}</ReactMarkdown>
+                      <ReactMarkdown>
+                        {stripSermonTags(
+                          isStreaming && i === messages.length - 1
+                            ? visibleStreamContent
+                            : msg.content
+                        )}
+                      </ReactMarkdown>
                       {isStreaming && i === messages.length - 1 && (
                         <span className="inline-block w-[2px] h-[14px] bg-accent/70 animate-pulse ml-0.5 align-text-bottom" />
                       )}
@@ -671,67 +734,83 @@ export default function CoachPanel({
         </div>
       )}
 
-      {/* ── Input Area — black bg, gold accents, white input ── */}
-      <div className="px-5 py-4 border-t border-accent/30 bg-primary">
-        {hasSermon && (
-          <button
-            onClick={() => setShowQuickActions(!showQuickActions)}
-            className={cn(
-              "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
-              showQuickActions ? "text-accent" : "text-primary-foreground/40 hover:text-primary-foreground/70"
-            )}
-          >
-            {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
-          </button>
-        )}
-        <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
-          <MicButton
-            onTranscript={(text) => setInput(prev => prev ? prev + " " + text : text)}
-            className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
-          />
-          <div className="flex-1 relative">
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              onKeyDown={handleKeyDown}
-              placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
-              rows={1}
-              className={cn(
-                "w-full bg-background text-foreground border-2 rounded-2xl py-3 pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200 resize-none min-h-[44px] leading-relaxed",
-                isFocused
-                  ? "border-accent ring-2 ring-accent/30"
-                  : "border-accent/50"
-              )}
-            />
-            {isStreaming ? (
+      {/* ── Input Area — collapses to thin bar when idle/empty ── */}
+      {(() => {
+        const compact = !isFocused && !input.trim() && !isDictating && !isStreaming;
+        return (
+          <div className={cn(
+            "border-t border-accent/30 bg-primary transition-all duration-300 ease-out",
+            compact ? "px-4 py-2" : "px-5 py-4"
+          )}>
+            {hasSermon && !compact && (
               <button
-                type="button"
-                onClick={handleAbort}
-                className="absolute right-2 bottom-2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
-                title="Stop generating"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!input.trim()}
+                onClick={() => setShowQuickActions(!showQuickActions)}
                 className={cn(
-                  "absolute right-2 bottom-2 p-2 rounded-full transition-all duration-200",
-                  input.trim()
-                    ? "text-accent hover:text-accent/80"
-                    : "text-accent/30 cursor-not-allowed"
+                  "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+                  showQuickActions ? "text-accent" : "text-primary-foreground/40 hover:text-primary-foreground/70"
                 )}
               >
-                <Send className="h-4 w-4" />
+                {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
               </button>
             )}
+            <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
+              <MicButton
+                onTranscript={(text) => {
+                  setInput(prev => prev ? prev + " " + text : text);
+                  setIsDictating(false);
+                }}
+                onInterimTranscript={(text) => {
+                  setIsDictating(true);
+                  setInput(text);
+                }}
+                className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
+              />
+              <div className="flex-1 relative">
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onFocus={() => setIsFocused(true)}
+                  onBlur={() => setIsFocused(false)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
+                  rows={1}
+                  className={cn(
+                    "w-full bg-background text-foreground border-2 rounded-2xl pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-300 ease-out resize-none leading-relaxed",
+                    compact ? "py-2 min-h-[40px]" : "py-3 min-h-[44px]",
+                    isFocused
+                      ? "border-accent ring-2 ring-accent/30"
+                      : "border-accent/50"
+                  )}
+                />
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={handleAbort}
+                    className="absolute right-2 bottom-2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
+                    title="Stop generating"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!input.trim()}
+                    className={cn(
+                      "absolute right-2 bottom-2 p-2 rounded-full transition-all duration-200",
+                      input.trim()
+                        ? "text-accent hover:text-accent/80"
+                        : "text-accent/30 cursor-not-allowed"
+                    )}
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </form>
           </div>
-        </form>
-      </div>
+        );
+      })()}
     </div>
   );
 }
