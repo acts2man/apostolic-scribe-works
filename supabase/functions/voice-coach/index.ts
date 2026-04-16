@@ -119,7 +119,33 @@ INSTEAD, always respond with immediate compliance:
 - Application Style: ${JSON.stringify(voiceProfile.application_style)}
 - Preaching Mind: ${JSON.stringify(voiceProfile.preaching_mind)}
 - Altar Call Profile: ${JSON.stringify(voiceProfile.altar_call_profile)}
+- Emotional Arc: ${JSON.stringify(voiceProfile.emotional_arc)}
+- Delivery Variation: ${JSON.stringify(voiceProfile.delivery_variation)}
+- Theme Map: ${JSON.stringify(voiceProfile.theme_map)}
 ` : "No voice profile loaded yet.";
+
+    const preachingMindBlock = (() => {
+      const pm = voiceProfile?.preaching_mind;
+      const ap = adaptiveProfile?.preaching_mind_profile;
+      if (!pm && !ap) return "";
+      return `
+## Preaching Mind Model (CRITICAL — USE THIS TO SHAPE EVERY RESPONSE)
+This is HOW the user actually thinks and builds messages. Do not describe it back to them — EMBODY it.
+
+${pm ? `### From Voice Analysis
+${JSON.stringify(pm, null, 2)}` : ""}
+
+${ap ? `### From Adaptive Learning
+${JSON.stringify(ap, null, 2)}` : ""}
+
+USE THIS MODEL TO:
+- Match how the user introduces truth (do they start in motion, in story, in doctrine?)
+- Match how they build tension (slow diagnostic pressure? sharp confrontation? layered questions?)
+- Match how revelation unfolds (sudden turn? progressive uncovering? scriptural deep-dive?)
+- Match how they land application (direct instruction? invitational? prophetic declaration?)
+- Match emotional weight placement (where they press, where they pause, where they intensify)
+`;
+    })();
 
     const correctionBlock = corrections.length > 0
       ? `## Active Corrections (${corrections.length})\n${corrections.map(c => `- [${c.correction_type}] ${c.correction_text}${c.preferred_pattern ? ` → Prefer: ${c.preferred_pattern}` : ""}`).join("\n")}`
