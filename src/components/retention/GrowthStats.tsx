@@ -1,4 +1,4 @@
-import { BookOpen, Mic2, FileText, Shield, Flame, Calendar } from "lucide-react";
+";
 import type { UserStats } from "@/hooks/useRetention";
 
 interface Props {
