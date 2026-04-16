@@ -1429,9 +1429,23 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       };
       const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
 
+      // Passage study enforcement: require verse-by-verse with actual text
+      const isPassageStudy = ["passage", "context", "chain"].includes(normalized.study_mode);
+      const passageEnforcement = isPassageStudy ? `
+CRITICAL PASSAGE STUDY REQUIREMENT:
+You MUST include the actual scripture text for every verse in the passage.
+The "verse_by_verse" array MUST contain an entry for EACH verse with:
+- "reference": the exact verse reference (e.g. "2 Peter 1:3")
+- "text": the ACTUAL scripture text of that verse
+- "commentary": rich commentary on that verse
+- "key_insight": the single most important insight from that verse
+Do NOT skip any verses. Do NOT leave "text" empty. Include the full verse text.
+` : "";
+
       const commentaryRaw = await callAI(LOVABLE_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
 You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
 Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
+${passageEnforcement}
 
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
