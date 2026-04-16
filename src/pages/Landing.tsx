@@ -2,9 +2,9 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import {
-  BookOpen, Mic2, Shield, ArrowRight, CheckCircle,
-  Search, Languages, Layers, Lightbulb,
-  Wand2, AudioLines, Swords, BarChart3, Heart,
+  BookOpen, Mic2, Anchor, ArrowRight, CheckCircle,
+  Search, Languages, Layers, Ungroup,
+  PenLine, AudioLines, GitFork, BarChart3, HandHeart,
   FolderOpen, Zap, PenSquare, Archive, Upload, Ear, MessageSquare, TrendingUp
 } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
@@ -152,7 +152,7 @@ const Landing = () => {
             { icon: Layers, text: "Context and structure" },
             { icon: Languages, text: "Greek and Hebrew insights" },
             { icon: Search, text: "Cross-referenced connections" },
-            { icon: Lightbulb, text: "Revelation-focused interpretation" },
+            { icon: Ungroup, text: "Revelation-focused interpretation" },
             { icon: BookOpen, text: "Formation-based understanding" },
           ].map((c, i) => (
             <div key={i} className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
@@ -237,7 +237,7 @@ function CoreSystemsSection() {
   const sermonCards = [
     { icon: PenSquare, label: "Start with a Burden", desc: "Scripture, topic, or idea" },
     { icon: Layers, label: "Develop Message", desc: "Foundation to altar call" },
-    { icon: Wand2, label: "Refine Tone", desc: "Direction and delivery" },
+    { icon: PenLine, label: "Refine Tone", desc: "Direction and delivery" },
     { icon: Archive, label: "Store & Revisit", desc: "Everything you build" },
   ];
 
