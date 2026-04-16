@@ -400,8 +400,6 @@ export default function ManuscriptWorkspace() {
 
             <div className="w-px h-4 bg-border/15" />
 
-            <MicButton onTranscript={handleTranscript} size="sm" className="h-7 w-7 p-0" />
-
             <Button
               variant="ghost"
               size="sm"
@@ -473,6 +471,12 @@ export default function ManuscriptWorkspace() {
           <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Section Break">
             <Minus className="h-3.5 w-3.5" />
           </ToolBtn>
+
+          <Separator orientation="vertical" className="h-5 mx-1.5" />
+
+          <div className="flex items-center shrink-0">
+            <MicButton onTranscript={handleTranscript} size="sm" className="shrink-0" />
+          </div>
         </div>
       )}
 
