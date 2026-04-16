@@ -334,7 +334,7 @@ function CoreSystemsSection() {
               <div className="flex flex-col gap-6 lg:hidden">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 luxury-gradient rounded-xl flex items-center justify-center">
-                    <Shield className="w-6 h-6 text-charcoal-black" />
+                    <Anchor className="w-6 h-6 text-charcoal-black" />
                   </div>
                   <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
                 </div>
@@ -367,7 +367,7 @@ function CoreSystemsSection() {
                 <div className="space-y-5">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 luxury-gradient rounded-xl flex items-center justify-center">
-                      <Shield className="w-6 h-6 text-charcoal-black" />
+                      <Anchor className="w-6 h-6 text-charcoal-black" />
                     </div>
                     <h3 className="text-2xl font-bold text-warm-white">Victory Assistant</h3>
                   </div>
@@ -425,7 +425,7 @@ function WhoSection() {
               desc: "Whether you're a seasoned pastor or a young minister stepping into your first pulpit assignment, this platform meets you where you are and helps you prepare with excellence.",
             },
             {
-              icon: Heart, title: "For Believers", link: "/for-believers",
+              icon: HandHeart, title: "For Believers", link: "/for-believers",
               items: ["Study scripture with depth and understanding", "Grow in spiritual discipline and consistency", "Track struggles and build real victory", "Strengthen your relationship with God daily"],
               desc: "Not everyone is called to preach, but everyone is called to grow. This platform gives you the tools to study intentionally, apply truth consistently, and build a walk with God that transforms your life.",
             },
