@@ -38,7 +38,7 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
     toast.success(`${section?.label || "Section"} restored`);
   }, [sections, onSectionsChange]);
 
-  const hasContent = sections.some(s => s.content.trim().length > 0);
+  const hasContent = sections.some(s => (s.contentHtml?.trim() || s.content?.trim() || "").length > 0);
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-card/20 to-background/60">
@@ -72,9 +72,14 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
 
         {visibleSections.map((section, idx) => {
           const SIcon = SECTION_ICONS[section.id as keyof typeof SECTION_ICONS];
-          const wordCount = section.content.trim() ? section.content.trim().split(/\s+/).length : 0;
-          const summary = section.content.trim()
-            ? section.content.substring(0, 120).replace(/\n/g, " ") + (section.content.length > 120 ? "…" : "")
+          // Format-aware: strip HTML for summary/word-count so rich formatting (bold, lists, headings)
+          // doesn't show as raw markup or inflate the word count.
+          const plain = section.contentHtml
+            ? new DOMParser().parseFromString(section.contentHtml, "text/html").body.textContent?.trim() || ""
+            : (section.content || "").trim();
+          const wordCount = plain ? plain.split(/\s+/).filter(Boolean).length : 0;
+          const summary = plain
+            ? plain.substring(0, 120).replace(/\s+/g, " ") + (plain.length > 120 ? "…" : "")
             : "";
 
           return (
