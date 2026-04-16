@@ -734,64 +734,78 @@ export default function CoachPanel({
         </div>
       )}
 
-      {/* ── Input Area — black bg, gold accents, white input ── */}
-      <div className="px-5 py-4 border-t border-accent/30 bg-primary">
-        {hasSermon && (
-          <button
-            onClick={() => setShowQuickActions(!showQuickActions)}
-            className={cn(
-              "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
-              showQuickActions ? "text-accent" : "text-primary-foreground/40 hover:text-primary-foreground/70"
-            )}
-          >
-            {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
-          </button>
-        )}
-        <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
-          <MicButton
-            onTranscript={(text) => setInput(prev => prev ? prev + " " + text : text)}
-            className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
-          />
-          <div className="flex-1 relative">
-            <textarea
-              ref={textareaRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
-              onKeyDown={handleKeyDown}
-              placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
-              rows={1}
-              className={cn(
-                "w-full bg-background text-foreground border-2 rounded-2xl py-3 pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200 resize-none min-h-[44px] leading-relaxed",
-                isFocused
-                  ? "border-accent ring-2 ring-accent/30"
-                  : "border-accent/50"
-              )}
-            />
-            {isStreaming ? (
+      {/* ── Input Area — collapses to thin bar when idle/empty ── */}
+      {(() => {
+        const compact = !isFocused && !input.trim() && !isDictating && !isStreaming;
+        return (
+          <div className={cn(
+            "border-t border-accent/30 bg-primary transition-all duration-300 ease-out",
+            compact ? "px-4 py-2" : "px-5 py-4"
+          )}>
+            {hasSermon && !compact && (
               <button
-                type="button"
-                onClick={handleAbort}
-                className="absolute right-2 bottom-2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
-                title="Stop generating"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!input.trim()}
+                onClick={() => setShowQuickActions(!showQuickActions)}
                 className={cn(
-                  "absolute right-2 bottom-2 p-2 rounded-full transition-all duration-200",
-                  input.trim()
-                    ? "text-accent hover:text-accent/80"
-                    : "text-accent/30 cursor-not-allowed"
+                  "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+                  showQuickActions ? "text-accent" : "text-primary-foreground/40 hover:text-primary-foreground/70"
                 )}
               >
-                <Send className="h-4 w-4" />
+                {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
               </button>
             )}
+            <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
+              <MicButton
+                onTranscript={(text) => {
+                  setInput(prev => prev ? prev + " " + text : text);
+                  setIsDictating(false);
+                }}
+                onInterimTranscript={(text) => {
+                  setIsDictating(true);
+                  setInput(text);
+                }}
+                className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
+              />
+              <div className="flex-1 relative">
+                <textarea
+                  ref={textareaRef}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onFocus={() => setIsFocused(true)}
+                  onBlur={() => setIsFocused(false)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
+                  rows={1}
+                  className={cn(
+                    "w-full bg-background text-foreground border-2 rounded-2xl pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-300 ease-out resize-none leading-relaxed",
+                    compact ? "py-2 min-h-[40px]" : "py-3 min-h-[44px]",
+                    isFocused
+                      ? "border-accent ring-2 ring-accent/30"
+                      : "border-accent/50"
+                  )}
+                />
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={handleAbort}
+                    className="absolute right-2 bottom-2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
+                    title="Stop generating"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={!input.trim()}
+                    className={cn(
+                      "absolute right-2 bottom-2 p-2 rounded-full transition-all duration-200",
+                      input.trim()
+                        ? "text-accent hover:text-accent/80"
+                        : "text-accent/30 cursor-not-allowed"
+                    )}
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                )}
           </div>
         </form>
       </div>
