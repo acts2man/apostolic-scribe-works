@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText } from "lucide-react";
 import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
 import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
-import InlinePreachMode from "@/components/sermon-builder/workspace/InlinePreachMode";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
