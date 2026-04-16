@@ -1410,9 +1410,98 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       const sensitivity = detectHighSensitivity(combinedText);
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       console.log(`Deepening section "${sectionTitle}", pipeline=multi-pass-v3`);
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt,
-        `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
-      const results = extractJSON(raw);
+
+      const userPrompt = `Go deeper into this section. Press past the first reading. Surface what was missed. Always return all five content fields populated.
+
+Section title: ${sectionTitle}
+Existing content (do NOT repeat — go beyond it):
+${typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionContent, null, 2)}`;
+
+      // Use callAIWithRetry so we get auto-repair if JSON shape fails
+      let parsed: any = null;
+      try {
+        parsed = await callAIWithRetry(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY, "deepen");
+      } catch (e: any) {
+        console.error(`Deepen primary pass failed: ${e?.message}`);
+      }
+
+      // Normalize the result into the strict UI shape — fall back gracefully so we NEVER return blank.
+      const normalizeDeepen = (raw: any): any => {
+        const out: any = {
+          section_title: sectionTitle,
+          deeper_analysis: "",
+          additional_references: [],
+          original_language_notes: [],
+          theological_implications: "",
+          practical_depth: "",
+        };
+        if (!raw || typeof raw !== "object") return out;
+
+        // deeper_analysis: try several keys, then fall back to any large string field
+        out.deeper_analysis = raw.deeper_analysis || raw.analysis || raw.expanded_analysis ||
+          raw.deepened || raw.content || raw.commentary || "";
+        if (!out.deeper_analysis) {
+          // Concatenate any string-valued fields we don't already map elsewhere
+          const skip = new Set(["section_title","additional_references","cross_references","references",
+            "original_language_notes","greek_hebrew","language_notes","theological_implications","doctrinal_implications",
+            "practical_depth","application","formation"]);
+          const parts: string[] = [];
+          for (const [k, v] of Object.entries(raw)) {
+            if (skip.has(k)) continue;
+            if (typeof v === "string" && v.trim().length > 40) parts.push(v.trim());
+          }
+          out.deeper_analysis = parts.join("\n\n");
+        }
+
+        const refSrc = raw.additional_references || raw.cross_references || raw.references || [];
+        if (Array.isArray(refSrc)) {
+          out.additional_references = refSrc
+            .map((r: any) => typeof r === "string"
+              ? { reference: r, connection: "" }
+              : { reference: r?.reference || r?.ref || r?.passage || "", connection: r?.connection || r?.note || r?.how || r?.relevance || "" })
+            .filter((r: any) => r.reference);
+        }
+
+        const langSrc = raw.original_language_notes || raw.greek_hebrew || raw.language_notes || raw.lexical || [];
+        if (Array.isArray(langSrc)) {
+          out.original_language_notes = langSrc
+            .map((n: any) => typeof n === "string"
+              ? { term: n, insight: "" }
+              : { term: n?.term || n?.word || n?.original || "", insight: n?.insight || n?.meaning || n?.note || n?.definition || "" })
+            .filter((n: any) => n.term);
+        }
+
+        out.theological_implications = raw.theological_implications || raw.doctrinal_implications ||
+          raw.theology || raw.doctrinal_weight || "";
+        out.practical_depth = raw.practical_depth || raw.application || raw.formation ||
+          raw.practical_application || raw.transformation || "";
+        return out;
+      };
+
+      let results = normalizeDeepen(parsed);
+
+      // FAILSAFE: if the model returned nothing usable, run a strict repair pass
+      const isEmpty = !results.deeper_analysis && results.additional_references.length === 0 &&
+        results.original_language_notes.length === 0 && !results.theological_implications && !results.practical_depth;
+      if (isEmpty) {
+        console.log("Deepen result empty — running strict repair pass...");
+        try {
+          const strictPrompt = `${DOCTRINAL_ENGINE}
+You MUST return a deepened study section as valid JSON only. No markdown. No explanation.
+Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), additional_references (3+ items), original_language_notes (2+ items), theological_implications, practical_depth.`;
+          const repairRaw = await callAI(OPENAI_API_KEY, strictPrompt, userPrompt, MODEL_REPAIR);
+          const repairParsed = extractJSON(repairRaw);
+          results = normalizeDeepen(repairParsed);
+        } catch (e: any) {
+          console.error(`Deepen repair failed: ${e?.message}`);
+        }
+      }
+
+      // Final guarantee: if STILL empty, give the user a graceful message rather than nothing
+      if (!results.deeper_analysis) {
+        results.deeper_analysis = "We could not surface additional depth on this section right now. Try rephrasing the section or running the study in a different mode.";
+      }
+
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
