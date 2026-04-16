@@ -323,7 +323,15 @@ export default function SermonBuilder() {
   }
 
   if (showPreaching && sermon) {
-    return <PreachingMode sermon={sermon} onClose={() => setShowPreaching(false)} />;
+    return (
+      <PreachingMode
+        sermon={sermon}
+        onClose={() => setShowPreaching(false)}
+        draftSections={draftSections}
+        title={draftTitle}
+        anchorStatement={anchorStatement}
+      />
+    );
   }
 
   // ── MAIN WORKSPACE ──
