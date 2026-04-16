@@ -38,7 +38,7 @@ const STARTER_PROMPTS = [
 
 /* ─── Helpers ─── */
 function getNextSections(sectionId: string): string[] {
-  const ids = SECTION_CHIPS.map(s => s.id);
+  const ids = SECTION_CHIPS.map(s => s.id) as string[];
   const idx = ids.indexOf(sectionId);
   if (idx === -1) return [];
   return ids.slice(idx + 1);
