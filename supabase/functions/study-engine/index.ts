@@ -1394,9 +1394,9 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) console.log(`PROGRESSIVE: HIGH-SENSITIVITY MODE (${sensitivity.category})`);
 
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
-      // Use FAST models for pre-analysis steps to avoid timeout
-      const preAnalysisModel = MODEL_LIGHT; // Flash-Lite for extraction steps
-      const synthesisModel = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK; // Flash for synthesis
+      // Use faster OpenAI models for pre-analysis steps to avoid timeout
+      const preAnalysisModel = MODEL_LIGHT; // Lightweight extraction/classification steps
+      const synthesisModel = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK; // Faster synthesis when appropriate
       const commentaryModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // Step 1B: Meaning extraction (fast)
