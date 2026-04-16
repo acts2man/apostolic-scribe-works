@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
 import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText } from "lucide-react";
 import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
 import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
-import InlinePreachMode from "@/components/sermon-builder/workspace/InlinePreachMode";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -75,7 +75,24 @@ export default function SermonBuilder() {
   const [showPreaching, setShowPreaching] = useState(false);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
-  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("outline");
+
+  // Read back changes from ManuscriptWorkspace on return
+  useEffect(() => {
+    const returnFlag = sessionStorage.getItem("manuscript_workspace_return");
+    if (returnFlag === "true") {
+      sessionStorage.removeItem("manuscript_workspace_return");
+      try {
+        const raw = sessionStorage.getItem("manuscript_workspace_data");
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.title) setDraftTitle(data.title);
+          if (data.anchorStatement !== undefined) setAnchorStatement(data.anchorStatement);
+          if (data.sections) setDraftSections(data.sections);
+        }
+      } catch {}
+    }
+  }, []);
 
   const workspace = useWorkspaceSession({
     sessionType: "sermon_builder",
@@ -389,7 +406,16 @@ export default function SermonBuilder() {
 
           {sermon && (
             <>
-              <WorkspaceModeSwitcher mode={workspaceMode} onChange={setWorkspaceMode} />
+              <WorkspaceModeSwitcher mode={workspaceMode} onChange={(m) => {
+                if (m === "preach" || m === "manuscript") {
+                  // Navigate to full-page manuscript workspace
+                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: m };
+                  sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
+                  navigate("/manuscript");
+                } else {
+                  setWorkspaceMode(m);
+                }
+              }} />
               {lastSaved && (
                 <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
               )}
@@ -455,12 +481,6 @@ export default function SermonBuilder() {
               anchorStatement={anchorStatement}
               sections={draftSections}
               onSectionsChange={setDraftSections}
-            />
-          ) : workspaceMode === "preach" ? (
-            <InlinePreachMode
-              title={draftTitle}
-              anchorStatement={anchorStatement}
-              sections={draftSections}
             />
           ) : (
             <DraftCanvas
