@@ -83,18 +83,20 @@ export default function CoachPanel({
 
   const hasSermon = !!sermon?.scriptureText;
 
-  // ── Word-by-word pacer: reveals assistant content at a natural cadence ──
+  // ── Word-by-word pacer: reveals assistant content at a natural reading cadence ──
+  // We pace ~1 character every ~18ms (~55 cps / ~10 wps) so the reveal is clearly visible
+  // even when the network response arrives in one burst.
   const startPacer = useCallback(() => {
     if (paceTimerRef.current) return;
     paceTimerRef.current = setInterval(() => {
       const target = targetStreamContentRef.current;
       const cur = visibleStreamLenRef.current;
       if (cur >= target.length) return;
-      // Reveal in small chunks (3-6 chars) to feel like natural typing without lag
-      const step = Math.min(target.length - cur, 4 + Math.floor(Math.random() * 3));
+      // Reveal 1–2 chars per tick for a natural typewriter feel
+      const step = Math.min(target.length - cur, 1 + Math.floor(Math.random() * 2));
       visibleStreamLenRef.current = cur + step;
       setVisibleStreamContent(target.slice(0, visibleStreamLenRef.current));
-    }, 28); // ~35fps reveal
+    }, 18);
   }, []);
 
   const stopPacer = useCallback(() => {
