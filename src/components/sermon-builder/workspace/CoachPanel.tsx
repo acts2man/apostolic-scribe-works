@@ -265,19 +265,48 @@ export default function CoachPanel({
     return result;
   }, []);
 
+  /** Send a specific tagged block directly to its section */
+  const handleSendBlock = useCallback((block: SermonBlock) => {
+    if (!onSendToSection) return;
+    onSendToSection(block.section, block.content);
+    setFlashSection(block.section);
+    setTimeout(() => setFlashSection(null), 2000);
+    const label = SECTION_TARGETS.find(t => t.id === block.section)?.label || "draft";
+    toast.success(`${label} updated`, { description: "Section replaced in draft" });
+  }, [onSendToSection]);
+
+  /** Send a tagged block to a user-chosen section (override target) */
+  const handleSendBlockToSection = useCallback((sectionId: string, block: SermonBlock) => {
+    if (!onSendToSection) return;
+    onSendToSection(sectionId, block.content);
+    setFlashSection(sectionId);
+    setTimeout(() => setFlashSection(null), 2000);
+    const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
+    toast.success(`${label} updated`, { description: "Section replaced in draft" });
+    setSendToTarget(null);
+    setSelectedMsgIdx(null);
+  }, [onSendToSection]);
+
+  /** Fallback: send untagged message to a chosen section */
   const handleSendToSection = useCallback((sectionId: string) => {
     if (selectedMsgIdx === null || !onSendToSection) return;
     const msg = messages[selectedMsgIdx];
     if (!msg || msg.role !== "assistant") return;
 
-    const cleanContent = extractSermonContent(msg.content);
-    onSendToSection(sectionId, cleanContent);
+    // If message has tagged blocks, send the first one that matches, or all combined
+    if (msg.sermonBlocks && msg.sermonBlocks.length > 0) {
+      const matching = msg.sermonBlocks.find(b => b.section === sectionId);
+      const content = matching ? matching.content : msg.sermonBlocks.map(b => b.content).join("\n\n");
+      onSendToSection(sectionId, content);
+    } else {
+      const cleanContent = extractSermonContent(msg.content);
+      onSendToSection(sectionId, cleanContent);
+    }
+
     setSendToTarget(null);
     setSelectedMsgIdx(null);
-
     setFlashSection(sectionId);
     setTimeout(() => setFlashSection(null), 2000);
-
     const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
   }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
