@@ -73,6 +73,7 @@ export default function CoachPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
 
@@ -355,6 +356,20 @@ export default function CoachPanel({
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
   }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
 
+  // Auto-resize textarea
+  const resizeTextarea = useCallback(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = "44px";
+    const scrollH = ta.scrollHeight;
+    ta.style.height = `${Math.min(Math.max(44, scrollH), 200)}px`;
+    ta.style.overflow = scrollH > 200 ? "auto" : "hidden";
+  }, []);
+
+  useEffect(() => {
+    resizeTextarea();
+  }, [input, resizeTextarea]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -472,7 +487,7 @@ export default function CoachPanel({
         ) : (
           /* ── Conversation ── */
           <div className="space-y-4">
-            {messages.map((msg, i) => (
+            {messages.filter(m => m.role === "user" || m.role === "assistant").map((msg, i) => (
               <div
                 key={i}
                 className={cn(
@@ -675,15 +690,17 @@ export default function CoachPanel({
             className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
           />
           <div className="flex-1 relative">
-            <input
+            <textarea
+              ref={textareaRef}
               value={input}
               onChange={e => setInput(e.target.value)}
               onFocus={() => setIsFocused(true)}
               onBlur={() => setIsFocused(false)}
               onKeyDown={handleKeyDown}
               placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
+              rows={1}
               className={cn(
-                "w-full bg-background text-foreground border-2 rounded-full py-3 pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200",
+                "w-full bg-background text-foreground border-2 rounded-2xl py-3 pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200 resize-none min-h-[44px] leading-relaxed",
                 isFocused
                   ? "border-accent ring-2 ring-accent/30"
                   : "border-accent/50"
@@ -693,7 +710,7 @@ export default function CoachPanel({
               <button
                 type="button"
                 onClick={handleAbort}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
+                className="absolute right-2 bottom-2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
                 title="Stop generating"
               >
                 <X className="h-4 w-4" />
@@ -703,7 +720,7 @@ export default function CoachPanel({
                 type="submit"
                 disabled={!input.trim()}
                 className={cn(
-                  "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
+                  "absolute right-2 bottom-2 p-2 rounded-full transition-all duration-200",
                   input.trim()
                     ? "text-accent hover:text-accent/80"
                     : "text-accent/30 cursor-not-allowed"
