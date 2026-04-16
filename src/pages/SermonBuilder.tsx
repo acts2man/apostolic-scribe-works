@@ -75,7 +75,7 @@ export default function SermonBuilder() {
   const [showPreaching, setShowPreaching] = useState(false);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
-  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("outline");
 
   // Read back changes from ManuscriptWorkspace on return
   useEffect(() => {
