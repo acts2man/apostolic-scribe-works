@@ -462,7 +462,7 @@ export default function SermonBuilder() {
 
       {/* ═══ SPLIT-SCREEN WORKSPACE ═══ */}
       <MobileAwareWorkspace
-        coachPanel={
+        renderCoach={(onAutoCollapse) => (
           <CoachPanel
             sermon={sermon ?? null}
             sermonId={activeSermonId}
@@ -474,8 +474,9 @@ export default function SermonBuilder() {
             onInitialBuild={handleInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
+            onAutoCollapse={onAutoCollapse}
           />
-        }
+        )}
         draftPanel={
           workspaceMode === "outline" ? (
             <OutlineMode
