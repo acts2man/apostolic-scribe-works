@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Eye, Target, Heart, Shield, BarChart3, Sparkles, Layers, PenTool } from "lucide-react";
+import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Eye, Waypoints, HandHeart, Anchor, BarChart3, Ungroup, Layers, PenLine } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import InlineCTA from "@/components/marketing/InlineCTA";

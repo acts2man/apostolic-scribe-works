@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Sparkles, X, Loader2, ArrowRight, Wand2, BookOpen, Flame, Heart, MessageSquare, Zap, Replace } from "lucide-react";
+import { Send, Sparkles, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -39,7 +39,7 @@ import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
 const SECTION_TARGETS = SECTION_TARGET_CONFIG;
 
 const STARTER_PROMPTS = [
-  { label: "I have a burden about…", icon: Heart },
+  { label: "I have a burden about…", icon: HandHeart },
   { label: "Build from this scripture…", icon: BookOpen },
   { label: "Shape a teaching on…", icon: MessageSquare },
   { label: "Start in the tension…", icon: Zap },
