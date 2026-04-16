@@ -10,9 +10,15 @@ import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
 
+interface SermonBlock {
+  section: string;
+  content: string;
+}
+
 interface Message {
   role: "user" | "assistant";
   content: string;
+  sermonBlocks?: SermonBlock[];
 }
 
 interface Props {
@@ -188,6 +194,18 @@ export default function CoachPanel({
         }
       }
 
+      // After streaming completes, parse sermon blocks from the final content
+      if (assistantContent) {
+        const blocks = parseSermonBlocks(assistantContent);
+        if (blocks.length > 0) {
+          setMessages(prev => prev.map((m, i) =>
+            i === prev.length - 1 && m.role === "assistant"
+              ? { ...m, sermonBlocks: blocks }
+              : m
+          ));
+        }
+      }
+
       if (msgText.length > 20) {
         supabase.functions.invoke("voice-coach", {
           body: {
@@ -208,10 +226,30 @@ export default function CoachPanel({
     }
   }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
 
-  /** Extract only the final sermon-ready content from an assistant message, stripping coaching meta-text */
+  /** Parse SERMON_BLOCK tags from raw AI output */
+  const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
+    const blocks: SermonBlock[] = [];
+    const regex = /<!-- SERMON_BLOCK section="([^"]+)" -->\s*([\s\S]*?)\s*<!-- \/SERMON_BLOCK -->/g;
+    let match;
+    while ((match = regex.exec(raw)) !== null) {
+      const section = match[1].trim();
+      const content = match[2].trim();
+      if (content.length > 0) blocks.push({ section, content });
+    }
+    return blocks;
+  }, []);
+
+  /** Strip SERMON_BLOCK tags from the display text — user sees clean conversation */
+  const stripSermonTags = useCallback((raw: string): string => {
+    return raw
+      .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
+      .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
+      .trim();
+  }, []);
+
+  /** Legacy fallback: extract sermon content from untagged messages */
   const extractSermonContent = useCallback((raw: string): string => {
     const lines = raw.split("\n");
-    // Filter out lines that are clearly coaching/meta, not sermon content
     const coachingPatterns = [
       /^(would you like|let me know|here'?s what i|i'?ve |i can |shall i|do you want|feel free|let's)/i,
       /^(this section|this version|i'?m |note:|tip:|coaching:|explanation:)/i,
@@ -219,29 +257,56 @@ export default function CoachPanel({
     ];
     const filtered = lines.filter(line => {
       const trimmed = line.trim();
-      if (!trimmed) return true; // keep blank lines for spacing
+      if (!trimmed) return true;
       return !coachingPatterns.some(p => p.test(trimmed));
     });
-    // Trim trailing blank lines
     let result = filtered.join("\n").trim();
-    // If filtering removed everything, fall back to original
     if (result.length < 20 && raw.trim().length > 20) result = raw.trim();
     return result;
   }, []);
 
+  /** Send a specific tagged block directly to its section */
+  const handleSendBlock = useCallback((block: SermonBlock) => {
+    if (!onSendToSection) return;
+    onSendToSection(block.section, block.content);
+    setFlashSection(block.section);
+    setTimeout(() => setFlashSection(null), 2000);
+    const label = SECTION_TARGETS.find(t => t.id === block.section)?.label || "draft";
+    toast.success(`${label} updated`, { description: "Section replaced in draft" });
+  }, [onSendToSection]);
+
+  /** Send a tagged block to a user-chosen section (override target) */
+  const handleSendBlockToSection = useCallback((sectionId: string, block: SermonBlock) => {
+    if (!onSendToSection) return;
+    onSendToSection(sectionId, block.content);
+    setFlashSection(sectionId);
+    setTimeout(() => setFlashSection(null), 2000);
+    const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
+    toast.success(`${label} updated`, { description: "Section replaced in draft" });
+    setSendToTarget(null);
+    setSelectedMsgIdx(null);
+  }, [onSendToSection]);
+
+  /** Fallback: send untagged message to a chosen section */
   const handleSendToSection = useCallback((sectionId: string) => {
     if (selectedMsgIdx === null || !onSendToSection) return;
     const msg = messages[selectedMsgIdx];
     if (!msg || msg.role !== "assistant") return;
 
-    const cleanContent = extractSermonContent(msg.content);
-    onSendToSection(sectionId, cleanContent);
+    // If message has tagged blocks, send the first one that matches, or all combined
+    if (msg.sermonBlocks && msg.sermonBlocks.length > 0) {
+      const matching = msg.sermonBlocks.find(b => b.section === sectionId);
+      const content = matching ? matching.content : msg.sermonBlocks.map(b => b.content).join("\n\n");
+      onSendToSection(sectionId, content);
+    } else {
+      const cleanContent = extractSermonContent(msg.content);
+      onSendToSection(sectionId, cleanContent);
+    }
+
     setSendToTarget(null);
     setSelectedMsgIdx(null);
-
     setFlashSection(sectionId);
     setTimeout(() => setFlashSection(null), 2000);
-
     const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
   }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
@@ -364,14 +429,59 @@ export default function CoachPanel({
                 )}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm prose-invert max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90">
-                      <ReactMarkdown>{msg.content}</ReactMarkdown>
+                      <ReactMarkdown>{stripSermonTags(msg.content)}</ReactMarkdown>
                     </div>
                   ) : (
                     <p className="text-[13px] leading-relaxed">{msg.content}</p>
                   )}
 
-                  {/* Actions on assistant messages */}
-                  {msg.role === "assistant" && onSendToSection && !isStreaming && (
+                  {/* Tagged sermon blocks — smart send buttons */}
+                  {msg.role === "assistant" && msg.sermonBlocks && msg.sermonBlocks.length > 0 && !isStreaming && onSendToSection && (
+                    <div className="mt-3 pt-2.5 border-t border-border/10 space-y-1.5">
+                      <p className="text-[9px] text-accent/60 uppercase tracking-wider font-medium">Ready to send</p>
+                      {msg.sermonBlocks.map((block, bi) => {
+                        const target = SECTION_TARGETS.find(t => t.id === block.section);
+                        const draftSection = draftSections.find(s => s.id === block.section);
+                        const hasExisting = draftSection?.content?.trim();
+                        return (
+                          <div key={bi} className="flex items-center gap-1.5">
+                            <button
+                              onClick={() => handleSendBlock(block)}
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1"
+                            >
+                              <ArrowRight className="h-3 w-3" />
+                              {hasExisting ? "Replace" : "Send to"} {target?.icon} {target?.label || block.section}
+                            </button>
+                            <button
+                              onClick={() => { setSelectedMsgIdx(i); setSendToTarget(`block-${bi}`); }}
+                              className="text-[9px] px-1.5 py-0.5 text-muted-foreground/60 hover:text-accent transition-colors"
+                              title="Send to a different section"
+                            >
+                              other…
+                            </button>
+                            {/* Section chooser for redirecting a block */}
+                            {selectedMsgIdx === i && sendToTarget === `block-${bi}` && (
+                              <div className="flex flex-wrap gap-1 ml-1">
+                                {SECTION_TARGETS.filter(t => t.id !== block.section).map(t => (
+                                  <button
+                                    key={t.id}
+                                    onClick={() => handleSendBlockToSection(t.id, block)}
+                                    className="text-[9px] px-2 py-0.5 rounded bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
+                                  >
+                                    {t.icon} {t.label}
+                                  </button>
+                                ))}
+                                <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Fallback actions for untagged assistant messages */}
+                  {msg.role === "assistant" && (!msg.sermonBlocks || msg.sermonBlocks.length === 0) && onSendToSection && !isStreaming && (
                     <div className="mt-3 pt-2.5 border-t border-border/10">
                       {selectedMsgIdx === i && sendToTarget === "choosing" ? (
                         <div className="space-y-1.5">
