@@ -449,6 +449,9 @@ export default function CoachPanel({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      // Blur so the input collapses back to its compact bar after submit
+      textareaRef.current?.blur();
+      setIsFocused(false);
       sendMessage();
     }
   };
