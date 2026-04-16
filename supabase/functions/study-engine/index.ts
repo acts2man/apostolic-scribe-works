@@ -17,10 +17,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // 10. Final Output
 // 11. Store Correction
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_STUDY = "gpt-4o";
-const MODEL_QUICK = "gpt-4o-mini";
-const MODEL_LIGHT = "gpt-4o-mini";
+const LOVABLE_AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL_STUDY = "google/gemini-2.5-pro";
+const MODEL_QUICK = "google/gemini-2.5-flash";
+const MODEL_LIGHT = "google/gemini-2.5-flash-lite";
+const MODEL_REPAIR = "google/gemini-2.5-flash-lite";
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
@@ -207,7 +208,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
   try {
-    const response = await fetch(OPENAI_API_URL, {
+    const response = await fetch(LOVABLE_AI_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
@@ -227,7 +228,9 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
 
 function extractJSON(text: string): any {
   let clean = text.trim();
-  if (clean.startsWith("```")) clean = clean.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  // Strip markdown fences
+  clean = clean.replace(/^```(?:json)?\s*/gm, "").replace(/\s*```$/gm, "");
+  // Find outermost JSON structure
   const starts = [clean.indexOf("{"), clean.indexOf("[")].filter(i => i >= 0).sort((a, b) => a - b);
   if (starts.length > 0) {
     const start = starts[0];
@@ -235,9 +238,49 @@ function extractJSON(text: string): any {
     if (end > start) clean = clean.slice(start, end + 1);
   }
   try { return JSON.parse(clean); } catch {
-    const fixed = clean.replace(/,\s*([\]}])/g, "$1");
-    return JSON.parse(fixed);
+    // Repair pass: fix trailing commas, unescaped newlines in strings
+    let fixed = clean
+      .replace(/,\s*([\]}])/g, "$1")
+      .replace(/\n/g, "\\n")
+      .replace(/\t/g, "\\t");
+    try { return JSON.parse(fixed); } catch {
+      // Second repair: try to re-extract after stripping prose around JSON
+      const m = clean.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
+      if (m) {
+        const attempt = m[1].replace(/,\s*([\]}])/g, "$1");
+        return JSON.parse(attempt);
+      }
+      throw new Error("JSON parse failed after repair attempts");
+    }
   }
+}
+
+// Retry wrapper: calls callAI + extractJSON with up to 2 retries on parse failure
+async function callAIWithRetry(apiKey: string, systemPrompt: string, userPrompt: string, model: string, tabName: string): Promise<any> {
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const raw = await callAI(apiKey, systemPrompt, userPrompt, model);
+      return extractJSON(raw);
+    } catch (e: any) {
+      console.error(`[${tabName}] Attempt ${attempt} parse failed: ${e.message}`);
+      if (attempt === 2) {
+        // Final attempt: use repair model with forceful prompt
+        try {
+          console.log(`[${tabName}] Attempting repair call with ${MODEL_REPAIR}...`);
+          const repairRaw = await callAI(apiKey, 
+            `${systemPrompt}\n\nCRITICAL: Return ONLY the raw JSON object. No explanation, no markdown fences, no text before or after. Just the JSON.`,
+            userPrompt, MODEL_REPAIR);
+          return extractJSON(repairRaw);
+        } catch (repairErr: any) {
+          console.error(`[${tabName}] Repair call also failed: ${repairErr.message}`);
+          throw new Error(`Failed to generate ${tabName} after ${attempt} attempts`);
+        }
+      }
+      // Simplify prompt for retry
+      systemPrompt = systemPrompt + "\n\nCRITICAL: Return ONLY valid JSON. No markdown, no explanation, no prose. Just the JSON object.";
+    }
+  }
+  throw new Error(`Failed to generate ${tabName}`);
 }
 
 // ═══════════════════════════════════════════
@@ -695,7 +738,7 @@ function buildStudyBenchmarkBlock(benchmarks: BenchmarkEntry[], input: string): 
   if (relevant.length === 0) return "";
   let block = `\n═══ BENCHMARK LIBRARY (gold-standard reference — match this quality and doctrinal precision) ═══\n`;
   for (const b of relevant) {
-    block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 1500)}\n`;
+    block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 500)}\n`;
   }
   block += `\n═══ END BENCHMARKS — Use these as quality/doctrinal reference, not for copying ═══\n`;
   return block;
@@ -870,13 +913,18 @@ Return ONLY valid JSON:
 }`, `Build topical chains from: ${input.raw_text}`, model),
   ]);
 
-  // Parse all tabs
+  // Parse all tabs with retry — extractJSON now has multi-pass repair
   const tabs: any = {};
-  try { tabs.commentary = extractJSON(commentaryRaw); } catch { console.error("Commentary tab parse failed"); tabs.commentary = { title: "Commentary", error: "Failed to generate" }; }
-  try { tabs.greek_hebrew = extractJSON(greekHebrewRaw); } catch { console.error("Greek/Hebrew tab parse failed"); tabs.greek_hebrew = { title: "Greek/Hebrew", error: "Failed to generate" }; }
-  try { tabs.cross_references = extractJSON(crossRefsRaw); } catch { console.error("Cross References tab parse failed"); tabs.cross_references = { title: "Cross References", error: "Failed to generate" }; }
-  try { tabs.doctrinal = extractJSON(doctrinalRaw); } catch { console.error("Doctrinal tab parse failed"); tabs.doctrinal = { title: "Doctrinal Insights", error: "Failed to generate" }; }
-  try { tabs.topical_chains = extractJSON(topicalRaw); } catch { console.error("Topical Chains tab parse failed"); tabs.topical_chains = { title: "Topical Chains", error: "Failed to generate" }; }
+  const tabNames = ["commentary", "greek_hebrew", "cross_references", "doctrinal", "topical_chains"];
+  const rawOutputs = [commentaryRaw, greekHebrewRaw, crossRefsRaw, doctrinalRaw, topicalRaw];
+  for (let i = 0; i < tabNames.length; i++) {
+    try { 
+      tabs[tabNames[i]] = extractJSON(rawOutputs[i]); 
+    } catch (e: any) { 
+      console.error(`${tabNames[i]} tab parse failed: ${e.message}`); 
+      tabs[tabNames[i]] = { title: tabNames[i], error: `Failed to generate ${tabNames[i]}` }; 
+    }
+  }
 
   console.log("STEP 8 complete — all 5 tabs generated.");
   return tabs;
@@ -1052,8 +1100,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const body = await req.json();
     const { action, input, studyMode, outputStyle, sectionTitle, sectionContent, question, sectionContext, verseRef, verseText, word } = body;
@@ -1086,13 +1134,13 @@ serve(async (req) => {
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // STEP 1B: Meaning Extraction (before any context analysis)
-      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, baseModel);
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
 
       // STEPS 2-5: Multi-pass reasoning (run sequentially — each feeds the next)
-      const contextResult = await runContextEngine(OPENAI_API_KEY, normalized, baseModel);
-      const lexicalResult = await runLexicalAnalysis(OPENAI_API_KEY, normalized, contextResult, baseModel);
-      const cgmResult = await runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, baseModel);
-      const revelationResult = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+      const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
+      const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
+      const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
+      const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
       // SERVICE 12 + 13: Load benchmarks and corrections in parallel
       let benchmarkBlock = "";
@@ -1117,7 +1165,7 @@ serve(async (req) => {
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
+      const tabs = await generateStudyTabs(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
 
       // ═══════════════════════════════════════════
       // STEP 8B: RECURSIVE SELF-CHALLENGE LAYER
@@ -1156,14 +1204,14 @@ DOCTRINAL FOCUS: ${tabs.doctrinal?.doctrinal_alignment || "N/A"}
 KEY WORDS: ${tabs.greek_hebrew?.key_words?.length || 0} analyzed
 CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
 
-          const challengeRaw = await callAI(OPENAI_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
+          const challengeRaw = await callAI(LOVABLE_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
           const challenge = extractJSON(challengeRaw);
           console.log(`Study Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 80)}`);
 
           // Handle DEEPEN outcome: re-run revelation engine
           if (challenge.outcome === "DEEPEN" && challenge.target_engine === "revelation_engine" && Date.now() - startTime < 70_000) {
             console.log("♻️ Study RECURSION: Deepening revelation...");
-            const deeperRev = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+            const deeperRev = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
             if (deeperRev) {
               // Merge deeper revelation into results
               if (deeperRev.governing_truth) tabs.commentary.governing_truth = deeperRev.governing_truth;
@@ -1201,7 +1249,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       };
 
       // STEP 9: Output Evaluator (non-blocking) with auto-correction loop
-      evaluateStudyOutput(OPENAI_API_KEY, tabs, input).then(async (evaluation) => {
+      evaluateStudyOutput(LOVABLE_API_KEY, tabs, input).then(async (evaluation) => {
         if (evaluation && supabase) {
           try {
             const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -1286,7 +1334,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       const sensitivity = detectHighSensitivity(combinedText);
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       console.log(`Deepening section "${sectionTitle}", pipeline=multi-pass-v3`);
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt,
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt,
         `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -1301,7 +1349,7 @@ ${DOCTRINAL_ENGINE}
 REVELATION ENGINE: Press toward the GOVERNING TRUTH. Surface the revealed center.
 Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
       return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
@@ -1310,7 +1358,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       let systemPrompt = getVerseInsightPrompt();
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -1322,13 +1370,13 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       const userPrompt = `Study this word: "${word}"${verseRef ? ` as it appears in ${verseRef}` : ""}${verseText ? `\nFull verse: "${verseText}"` : ""}`;
       const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
+      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query required");
-      const raw = await callAI(OPENAI_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
+      const raw = await callAI(LOVABLE_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
       const results = extractJSON(raw);
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
@@ -1349,11 +1397,11 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // Steps 1B-5: Core analysis
-      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, baseModel);
-      const contextResult = await runContextEngine(OPENAI_API_KEY, normalized, baseModel);
-      const lexicalResult = await runLexicalAnalysis(OPENAI_API_KEY, normalized, contextResult, baseModel);
-      const cgmResult = await runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, baseModel);
-      const revelationResult = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
+      const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
+      const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
+      const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
+      const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
       // Load benchmarks + corrections
       let benchmarkBlock = "";
@@ -1381,9 +1429,23 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       };
       const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
 
-      const commentaryRaw = await callAI(OPENAI_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
+      // Passage study enforcement: require verse-by-verse with actual text
+      const isPassageStudy = ["passage", "context", "chain"].includes(normalized.study_mode);
+      const passageEnforcement = isPassageStudy ? `
+CRITICAL PASSAGE STUDY REQUIREMENT:
+You MUST include the actual scripture text for every verse in the passage.
+The "verse_by_verse" array MUST contain an entry for EACH verse with:
+- "reference": the exact verse reference (e.g. "2 Peter 1:3")
+- "text": the ACTUAL scripture text of that verse
+- "commentary": rich commentary on that verse
+- "key_insight": the single most important insight from that verse
+Do NOT skip any verses. Do NOT leave "text" empty. Include the full verse text.
+` : "";
+
+      const commentaryRaw = await callAI(LOVABLE_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
 You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
 Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
+${passageEnforcement}
 
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
@@ -1411,7 +1473,22 @@ Return ONLY valid JSON:
 }`, `Study this: ${input}`, baseModel);
 
       let commentary: any;
-      try { commentary = extractJSON(commentaryRaw); } catch { commentary = { title: "Commentary", error: "Failed to generate" }; }
+      try { 
+        commentary = extractJSON(commentaryRaw); 
+      } catch (e: any) { 
+        console.error("Progressive commentary parse failed, retrying with repair...", e.message);
+        // Retry with forceful prompt
+        try {
+          const retryRaw = await callAI(LOVABLE_API_KEY, 
+            `You are a Bible commentary generator. Return ONLY a valid JSON object with these keys: title, overview, verse_by_verse (array), governing_truth, deepest_tension, big_picture_summary, deeper_insight. No explanation, no markdown.`,
+            `Generate a commentary for: ${input}`, MODEL_REPAIR);
+          commentary = extractJSON(retryRaw);
+          console.log("Progressive commentary repair succeeded.");
+        } catch {
+          // Return error at top level so frontend detects it
+          return new Response(JSON.stringify({ error: "Commentary generation failed. Please try again." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
 
       console.log("PROGRESSIVE: Core + Commentary ready.");
 
@@ -1553,9 +1630,13 @@ Return ONLY valid JSON:
       }
 
       console.log(`STUDY-TAB: Generating ${tab}...`);
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, baseModel);
       let tabData: any;
-      try { tabData = extractJSON(raw); } catch { tabData = { title: tab, error: "Failed to generate" }; }
+      try {
+        tabData = await callAIWithRetry(LOVABLE_API_KEY, systemPrompt, userPrompt, baseModel, tab);
+      } catch (e: any) {
+        console.error(`STUDY-TAB: ${tab} failed after retries: ${e.message}`);
+        return new Response(JSON.stringify({ error: e.message || `Failed to generate ${tab}` }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       console.log(`STUDY-TAB: ${tab} complete.`);
 
       return new Response(JSON.stringify({ tab, data: tabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -1565,6 +1646,6 @@ Return ONLY valid JSON:
     }
   } catch (e) {
     console.error("Study engine error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error", ok: false }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error", ok: false }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });

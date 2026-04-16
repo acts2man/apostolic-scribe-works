@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -18,6 +19,8 @@ interface StudyResultsProps {
   deepenResult: DeepenResult | null;
   outputStyle: OutputStyle;
   onBuildMessage?: () => void;
+  tabStates?: Record<string, TabState>;
+  onRetryTab?: (tab: string) => void;
 }
 
 interface SectionProps {
@@ -311,16 +314,51 @@ const TAB_SKIP_KEYS = ["title", "error"];
 // TAB CONTENT RENDERER
 // ═══════════════════════════════════════════
 
-function TabContent({ tabData, onDeepen, isDeepening, deepeningSection, deepenResult, onSaveToKB }: {
+function TabContent({ tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onSaveToKB, onRetry }: {
   tabData: any;
+  tabStatus?: "idle" | "loading" | "loaded" | "error";
   onDeepen: (title: string, content: any) => void;
   isDeepening: boolean;
   deepeningSection: string | null;
   deepenResult: DeepenResult | null;
   onSaveToKB: (title: string, content: string) => void;
+  onRetry?: () => void;
 }) {
+  // Loading skeleton
+  if (tabStatus === "loading") {
+    return (
+      <div className="space-y-4 p-4">
+        <Skeleton className="h-5 w-48" />
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-16 w-full" />
+      </div>
+    );
+  }
+
+  // Error state with retry
+  if (tabStatus === "error" || tabData?.error) {
+    return (
+      <Card className="border-destructive/30 bg-destructive/5 m-2">
+        <CardContent className="p-6 flex flex-col items-center gap-3 text-center">
+          <div className="h-10 w-10 rounded-xl bg-destructive/10 flex items-center justify-center">
+            <RefreshCw className="h-5 w-5 text-destructive" />
+          </div>
+          <p className="text-sm font-medium text-foreground">This section couldn't be generated</p>
+          <p className="text-xs text-muted-foreground max-w-sm">{tabData?.error || "An error occurred during generation. This can happen with complex passages."}</p>
+          {onRetry && (
+            <Button size="sm" variant="outline" onClick={onRetry} className="rounded-xl gap-1.5 text-xs mt-1">
+              <RefreshCw className="h-3 w-3" /> Try Again
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (!tabData) return <p className="text-sm text-muted-foreground p-4">No data available for this tab.</p>;
-  if (tabData.error) return <p className="text-sm text-destructive p-4">{tabData.error}</p>;
 
   const keys = Object.keys(tabData).filter(k => !TAB_SKIP_KEYS.includes(k));
 
@@ -356,7 +394,7 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab }: StudyResultsProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("commentary");
 
@@ -465,11 +503,13 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             <TabsContent key={tab.id} value={tab.id} className="mt-3">
               <TabContent
                 tabData={tab.data}
+                tabStatus={tabStates?.[tab.id]?.status}
                 onDeepen={handleDeepen}
                 isDeepening={isDeepening}
                 deepeningSection={deepeningSection}
                 deepenResult={deepenResult}
                 onSaveToKB={handleSaveToKB}
+                onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
               />
             </TabsContent>
           ))}

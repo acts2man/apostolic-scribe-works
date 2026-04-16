@@ -94,6 +94,11 @@ export function useStudyEngine() {
       if (data?.error) throw new Error(data.error);
       if (abortRef.current) return null;
 
+      // Detect nested error in commentary (soft failure from backend)
+      if (data.commentary?.error) {
+        throw new Error(data.commentary.error);
+      }
+
       // Store core data for tab generation
       const core = {
         prior_analysis: data.prior_analysis,
