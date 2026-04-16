@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check } from "lucide-react";
+import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -11,6 +11,14 @@ import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
 import KbProofPanel, { type KbProofEntry } from "./KbProofPanel";
 import PromotePanel, { type PromoteSuggestion } from "./PromotePanel";
+import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 interface SermonBlock {
   section: string;
@@ -99,6 +107,59 @@ export default function CoachPanel({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
+
+  // ── Persistent per-sermon coaching thread ──
+  // Conversation history persists across collapse, view-switches, and reloads,
+  // tied to the active sermon. Only an explicit "New Conversation" / "Clear"
+  // resets it. When no sermon is active yet, falls back to a single ephemeral
+  // workspace key so the burden-conversation pre-build still survives reloads.
+  const workspaceKey = useMemo(
+    () => sermonId ? `voice_coach:${sermonId}` : "voice_coach:unbound",
+    [sermonId]
+  );
+  const coachSession = useWorkspaceSession({
+    sessionType: "voice_studio",
+    workspaceKey,
+    debounceMs: 1200,
+  });
+  const hasRestoredRef = useRef<string | null>(null);
+
+  // Restore messages when the persisted session loads (or when the active sermon changes)
+  useEffect(() => {
+    if (coachSession.isLoading) return;
+    // Reset restoration tracking when the workspace key changes
+    if (hasRestoredRef.current !== workspaceKey) {
+      hasRestoredRef.current = workspaceKey;
+      const history = coachSession.session?.conversation_history;
+      if (Array.isArray(history) && history.length > 0) {
+        // Hydrate prior thread (skip placeholder/in-flight assistant messages)
+        const hydrated = history.filter((m: any) =>
+          m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
+        ) as Message[];
+        setMessages(hydrated);
+      } else {
+        setMessages([]);
+      }
+    }
+  }, [workspaceKey, coachSession.isLoading, coachSession.session]);
+
+  // Auto-persist conversation whenever messages change (debounced inside the hook).
+  // We avoid persisting empty threads and skip while a stream is in flight to avoid
+  // saving the half-empty assistant placeholder.
+  useEffect(() => {
+    if (coachSession.isLoading) return;
+    if (hasRestoredRef.current !== workspaceKey) return;
+    if (isStreaming) return;
+    if (messages.length === 0 && !coachSession.session) return;
+    coachSession.saveSession({
+      conversation_history: messages,
+      title: sermon?.title
+        ? `Coach — ${sermon.title}`
+        : messages.length > 0 ? "Voice Coach Thread" : "Voice Coach",
+      current_focus: sermon?.scriptureText || null,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, isStreaming, workspaceKey, coachSession.isLoading]);
 
   // ── Word-by-word pacer: reveals assistant content at a natural reading cadence ──
   // We pace ~1 character every ~18ms (~55 cps / ~10 wps) so the reveal is clearly visible
@@ -608,9 +669,44 @@ export default function CoachPanel({
     setShowQuickActions(false);
   };
 
-  const clearChat = () => {
+  // ── Conversation reset controls ──
+  // CLEAR: hide visible thread but keep the persisted record (lightweight reset).
+  // NEW CONVERSATION: archive the current thread and start a fresh one tied to
+  //   the same sermon — prior thread is preserved on the server, just out of view.
+  // REFRESH: reload the persisted thread from storage (useful if it drifted out of sync).
+  const clearChat = useCallback(() => {
     setMessages([]);
-  };
+    // Persist the empty state so collapse/reopen reflects it
+    coachSession.saveSession({
+      conversation_history: [],
+      title: sermon?.title ? `Coach — ${sermon.title}` : "Voice Coach",
+    });
+    toast.success("Conversation cleared", { description: "Your draft and sermon were not affected." });
+  }, [coachSession, sermon?.title]);
+
+  const startNewConversation = useCallback(async () => {
+    // Archive the current thread (preserves it server-side under archived status)
+    await coachSession.archiveSession();
+    setMessages([]);
+    hasRestoredRef.current = null; // allow next save to create a fresh active session
+    toast.success("New coaching thread started", {
+      description: sermon?.title ? `Fresh thread for "${sermon.title}"` : "Your draft is preserved.",
+    });
+  }, [coachSession, sermon?.title]);
+
+  const refreshConversation = useCallback(() => {
+    // Force re-hydration from the persisted record
+    hasRestoredRef.current = null;
+    const history = coachSession.session?.conversation_history;
+    if (Array.isArray(history)) {
+      const hydrated = history.filter((m: any) =>
+        m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
+      ) as Message[];
+      setMessages(hydrated);
+      hasRestoredRef.current = workspaceKey;
+      toast.success("Conversation refreshed");
+    }
+  }, [coachSession.session, workspaceKey]);
 
   // ── Render ──
   return (
@@ -657,13 +753,34 @@ export default function CoachPanel({
             </Button>
           )}
           {messages.length > 0 && (
-            <button
-              onClick={clearChat}
-              className="p-2 rounded-lg text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-colors"
-              title="Clear conversation"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="p-2 rounded-lg text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-colors"
+                  title="Conversation options"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={refreshConversation} className="gap-2 text-xs">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh conversation
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={startNewConversation} className="gap-2 text-xs">
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  Start new conversation
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={clearChat}
+                  className="gap-2 text-xs text-destructive focus:text-destructive"
+                >
+                  <Eraser className="h-3.5 w-3.5" />
+                  Clear conversation
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </div>
