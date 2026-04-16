@@ -38,6 +38,15 @@ import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
 
+type SermonContentWithManuscript = GeneratedSermon & {
+  manuscript?: {
+    title?: string;
+    anchorStatement?: string;
+    sections?: DraftSection[];
+    updated_at?: string;
+  };
+};
+
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -57,7 +66,7 @@ export default function SermonBuilder() {
     sermon, setSermon, topicIdeas,
     generateSermon, quickGenerate, analyzeBurden, enhanceSection, generateTopics,
   } = useSermonGeneration();
-  const { sermons, saveSermon, updateSermon, silentUpdateSermon } = useSermons();
+  const { sermons, saveSermon, updateSermon } = useSermons();
   const { canGenerate } = useSubscription();
   const { user } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
@@ -75,7 +84,7 @@ export default function SermonBuilder() {
   const [showPreaching, setShowPreaching] = useState(false);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
-  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("outline");
+  const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
 
   // Read back changes from ManuscriptWorkspace on return
   useEffect(() => {
@@ -89,6 +98,8 @@ export default function SermonBuilder() {
           if (data.title) setDraftTitle(data.title);
           if (data.anchorStatement !== undefined) setAnchorStatement(data.anchorStatement);
           if (data.sections) setDraftSections(data.sections);
+          if ("sermonId" in data) setActiveSermonId(data.sermonId ?? null);
+          setWorkspaceMode("manuscript");
         }
       } catch {}
     }
@@ -107,10 +118,14 @@ export default function SermonBuilder() {
   // Sync sermon → draft canvas (preserve user suppressions)
   useEffect(() => {
     if (!sermon) return;
-    setDraftTitle(sermon.title || "");
-    setAnchorStatement(sermon.anchorStatement || "");
-    // Pass previous sections so suppressed sections stay suppressed on rebuild
-    setDraftSections(prev => initSectionsFromSermon(sermon, prev));
+    const savedManuscript = (sermon as SermonContentWithManuscript).manuscript;
+    setDraftTitle(savedManuscript?.title || sermon.title || "");
+    setAnchorStatement(savedManuscript?.anchorStatement || sermon.anchorStatement || "");
+    setDraftSections(prev =>
+      Array.isArray(savedManuscript?.sections) && savedManuscript.sections.length > 0
+        ? savedManuscript.sections
+        : initSectionsFromSermon(sermon, prev)
+    );
   }, [sermon]);
 
   // Restore session
@@ -124,6 +139,9 @@ export default function SermonBuilder() {
     if (p?.draftTitle) setDraftTitle(p.draftTitle);
     if (p?.draftSections) setDraftSections(p.draftSections);
     if (p?.anchorStatement) setAnchorStatement(p.anchorStatement);
+    if ("activeSermonId" in (p || {})) setActiveSermonId(p.activeSermonId ?? null);
+    if (p?.workspaceMode === "outline" || p?.workspaceMode === "manuscript") setWorkspaceMode(p.workspaceMode);
+    if (typeof p?.currentStatus === "string") setCurrentStatus(p.currentStatus);
   }, [workspace.isLoading, workspace.isRestored, workspace.session, fromStudy, fromNotes]);
 
   // Auto-save — include draftSections so reorder/suppress persists
@@ -131,9 +149,25 @@ export default function SermonBuilder() {
     if (!sermon || workspace.isLoading) return;
     workspace.saveSession({
       title: draftTitle || "Message Draft",
-      active_payload: { sermon, draftTitle, draftSections, anchorStatement },
+      active_payload: { sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus },
     });
-  }, [sermon, draftTitle, draftSections, anchorStatement]);
+  }, [sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus, workspace.isLoading]);
+
+  const buildPersistedSermonContent = useCallback((): SermonContentWithManuscript | null => {
+    if (!sermon) return null;
+
+    return {
+      ...(sermon as SermonContentWithManuscript),
+      title: draftTitle || sermon.title,
+      anchorStatement,
+      manuscript: {
+        title: draftTitle || sermon.title || "",
+        anchorStatement,
+        sections: draftSections,
+        updated_at: new Date().toISOString(),
+      },
+    };
+  }, [sermon, draftTitle, anchorStatement, draftSections]);
 
   useEffect(() => {
     if (initialScripture) {
@@ -281,17 +315,28 @@ export default function SermonBuilder() {
   const handleSave = async () => {
     if (!user) { toast.error("Please sign in to save"); return; }
     if (!sermon) return;
+    const persistedContent = buildPersistedSermonContent();
+    if (!persistedContent) return;
     setIsSaving(true);
     try {
       if (activeSermonId) {
-        await updateSermon.mutateAsync({ id: activeSermonId, title: draftTitle || sermon.title, content: sermon, status: currentStatus });
+        await updateSermon.mutateAsync({
+          id: activeSermonId,
+          title: draftTitle || sermon.title || "Untitled Message",
+          content: persistedContent as GeneratedSermon,
+          status: currentStatus,
+        });
       } else {
         const result = await saveSermon.mutateAsync({
-          title: draftTitle || sermon.title, topic: draftTitle,
-          scripture: sermon.scriptureText, content: sermon, useVoice: true,
+          title: draftTitle || sermon.title || "Untitled Message",
+          topic: sermon.title || draftTitle,
+          scripture: sermon.scriptureText,
+          content: persistedContent as GeneratedSermon,
+          useVoice: true,
         });
         setActiveSermonId((result as any)?.id || null);
       }
+      setSermon(persistedContent as GeneratedSermon);
       setLastSaved(new Date());
     } finally {
       setIsSaving(false);
@@ -304,13 +349,27 @@ export default function SermonBuilder() {
     setDraftSections(initSectionsFromSermon(null));
     setAnchorStatement("");
     setActiveSermonId(null);
+    setWorkspaceMode("manuscript");
+    setCurrentStatus("idea");
+    setLastSaved(null);
     workspace.clearSession();
   };
 
   const handleLoadSermon = (row: SermonRow) => {
-    setSermon(row.content);
+    const content = row.content as SermonContentWithManuscript;
+    const savedManuscript = content?.manuscript;
+    setSermon(content as GeneratedSermon);
     setActiveSermonId(row.id);
-    setDraftTitle(row.content?.title || row.topic || "");
+    setDraftTitle(savedManuscript?.title || content?.title || row.topic || "");
+    setAnchorStatement(savedManuscript?.anchorStatement || content?.anchorStatement || "");
+    setDraftSections(
+      Array.isArray(savedManuscript?.sections) && savedManuscript.sections.length > 0
+        ? savedManuscript.sections
+        : initSectionsFromSermon(content as GeneratedSermon)
+    );
+    setWorkspaceMode("manuscript");
+    setCurrentStatus(row.status || "idea");
+    setLastSaved(new Date(row.updated_at));
     setSearchParams({});
   };
 
