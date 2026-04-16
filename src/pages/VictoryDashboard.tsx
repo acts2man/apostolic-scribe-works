@@ -118,7 +118,7 @@ export default function VictoryDashboard() {
               {activeBattles.slice(0, 5).map((b: any) => (
                 <div key={b.id} className="flex items-center justify-between p-4 rounded-xl border border-accent/10 bg-white hover:shadow-sm transition-all duration-200">
                   <div className="flex items-center gap-3">
-                    <Swords className="h-4 w-4 text-destructive/60" />
+                    <GitFork className="h-4 w-4 text-destructive/60" />
                     <span className="text-sm font-medium text-charcoal-black">{b.category}</span>
                   </div>
                   <div className="flex items-center gap-2.5">
