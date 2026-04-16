@@ -503,11 +503,13 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             <TabsContent key={tab.id} value={tab.id} className="mt-3">
               <TabContent
                 tabData={tab.data}
+                tabStatus={tabStates?.[tab.id]?.status}
                 onDeepen={handleDeepen}
                 isDeepening={isDeepening}
                 deepeningSection={deepeningSection}
                 deepenResult={deepenResult}
                 onSaveToKB={handleSaveToKB}
+                onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
               />
             </TabsContent>
           ))}
