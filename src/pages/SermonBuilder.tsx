@@ -326,6 +326,7 @@ export default function SermonBuilder() {
     );
   }
 
+  // Legacy fullscreen preach mode kept for backward compat
   if (showPreaching && sermon) {
     return (
       <PreachingMode
