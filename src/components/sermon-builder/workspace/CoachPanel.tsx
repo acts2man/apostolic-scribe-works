@@ -274,7 +274,7 @@ export default function CoachPanel({
     setShowQuickActions(false);
   };
 
-  const visibleDraftSections = draftSections.filter(s => s.visible && s.content.trim().length > 0);
+  
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-card/60 to-card/30">
