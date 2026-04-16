@@ -773,7 +773,20 @@ export default function CoachPanel({
                                 ))}
                                 <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
                               </div>
-                            )}
+                  )}
+
+                  {/* Long-term promotion action — appears when the model detected
+                      a reusable preference/correction in this turn. User must
+                      intentionally click "Remember this going forward". */}
+                  {msg.role === "assistant" && msg.promote && !isStreaming && (
+                    <PromotePanel
+                      suggestion={msg.promote}
+                      userMessage={msg.triggeringUserMessage || ""}
+                      assistantMessage={stripSermonTags(msg.content)}
+                      sermonId={sermonId}
+                      sermonTitle={sermon?.title}
+                    />
+                  )}
                           </div>
                         );
                       })}
