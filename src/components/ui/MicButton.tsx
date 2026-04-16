@@ -12,6 +12,9 @@ interface MicButtonProps {
    *  When provided, the button uses the browser's Web Speech API for live transcription
    *  (with a server-side Whisper fallback if the browser doesn't support it). */
   onInterimTranscript?: (text: string) => void;
+  /** Optional: receives the live MediaStream while listening (null when stopped).
+   *  Use this to render a real-time waveform / amplitude visualisation. */
+  onStream?: (stream: MediaStream | null) => void;
   className?: string;
   size?: "sm" | "default" | "icon";
 }
@@ -22,7 +25,7 @@ const getSpeechRecognition = (): any => {
   return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
 };
 
-export default function MicButton({ onTranscript, onInterimTranscript, className, size = "icon" }: MicButtonProps) {
+export default function MicButton({ onTranscript, onInterimTranscript, onStream, className, size = "icon" }: MicButtonProps) {
   const [status, setStatus] = useState<"idle" | "listening" | "processing">("idle");
   const statusRef = useRef<"idle" | "listening" | "processing">("idle");
   const setStatusBoth = useCallback((s: "idle" | "listening" | "processing") => {
@@ -40,8 +43,15 @@ export default function MicButton({ onTranscript, onInterimTranscript, className
   const usingWebSpeechRef = useRef<boolean>(false);
   const onInterimRef = useRef(onInterimTranscript);
   const onTranscriptRef = useRef(onTranscript);
+  const onStreamRef = useRef(onStream);
   useEffect(() => { onInterimRef.current = onInterimTranscript; }, [onInterimTranscript]);
   useEffect(() => { onTranscriptRef.current = onTranscript; }, [onTranscript]);
+  useEffect(() => { onStreamRef.current = onStream; }, [onStream]);
+
+  // Helper: publish current stream to consumer (or null when stopped)
+  const publishStream = useCallback((stream: MediaStream | null) => {
+    onStreamRef.current?.(stream);
+  }, []);
 
   // ───── Web Speech API path (live word-by-word) ─────
   const startWebSpeech = useCallback(() => {
@@ -104,28 +114,87 @@ export default function MicButton({ onTranscript, onInterimTranscript, className
     if (recognition) {
       try { recognition.onend = null; recognition.stop(); } catch { /* noop */ }
     }
+    // Release the visualisation stream we kept open
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    publishStream(null);
     const finalText = finalTranscriptRef.current.trim();
     finalTranscriptRef.current = "";
     usingWebSpeechRef.current = false;
     return finalText;
-  }, []);
+  }, [publishStream]);
 
   // ───── Whisper fallback path ─────
+
   const stopAndTranscribe = useCallback(async () => {
     const recorder = mediaRecorderRef.current;
     if (!recorder || recorder.state === "inactive") {
       setStatusBoth("idle");
       return;
     }
-
     return new Promise<void>((resolve) => {
+      // The onstop handler set in startListening will resolve via setStatusBoth.
+      // Re-bind here to capture the resolve closure.
+      recorder.addEventListener("stop", () => resolve(), { once: true });
+      recorder.stop();
+    });
+  }, [setStatusBoth]);
+
+  const startListening = useCallback(async () => {
+    // Prefer Web Speech API when caller wants live interim transcripts AND browser supports it
+    const canUseWebSpeech = !!onInterimRef.current && !!getSpeechRecognition();
+
+    // ALWAYS request mic permission first inside the user gesture.
+    let stream: MediaStream | null = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e: any) {
+      console.error("Mic access error:", e);
+      if (e?.name === "NotAllowedError" || e?.name === "SecurityError") {
+        toast.error("Microphone access denied. Please enable it in your browser settings.");
+      } else if (e?.name === "NotFoundError") {
+        toast.error("No microphone found. Please connect a microphone and try again.");
+      } else {
+        toast.error("Could not access microphone. Please check your device.");
+      }
+      return;
+    }
+
+    if (canUseWebSpeech) {
+      // Keep the stream open ONLY for waveform visualisation; SpeechRecognition opens its own.
+      streamRef.current = stream;
+      publishStream(stream);
+      setStatusBoth("listening");
+      const ok = startWebSpeech();
+      if (ok) return;
+      // Fallthrough: Web Speech failed — reuse the stream for Whisper recording
+      setStatusBoth("idle");
+    }
+
+    // ─ Whisper fallback ─
+    try {
+      streamRef.current = stream;
+      publishStream(stream);
+
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/mp4")
+          ? "audio/mp4"
+          : "audio/webm";
+
+      const recorder = new MediaRecorder(stream, { mimeType });
+      mediaRecorderRef.current = recorder;
+      chunksRef.current = [];
+
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
+      // Pre-bind onstop here so we can transcribe when stopAndTranscribe is called
       recorder.onstop = async () => {
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
+        publishStream(null);
         mediaRecorderRef.current = null;
 
         const chunks = chunksRef.current;
@@ -133,12 +202,10 @@ export default function MicButton({ onTranscript, onInterimTranscript, className
 
         if (chunks.length === 0) {
           setStatusBoth("idle");
-          resolve();
           return;
         }
 
         setStatusBoth("processing");
-
         try {
           const blob = new Blob(chunks, { type: chunks[0].type || "audio/webm" });
           const buffer = await blob.arrayBuffer();
@@ -164,68 +231,7 @@ export default function MicButton({ onTranscript, onInterimTranscript, className
           toast.error("Transcription failed. Please try again.");
         } finally {
           setStatusBoth("idle");
-          resolve();
         }
-      };
-
-      recorder.stop();
-    });
-  }, [setStatusBoth]);
-
-  const startListening = useCallback(async () => {
-    // Prefer Web Speech API when caller wants live interim transcripts AND browser supports it
-    const canUseWebSpeech = !!onInterimRef.current && !!getSpeechRecognition();
-
-    // ALWAYS request mic permission first inside the user gesture.
-    // For Web Speech we release immediately; for Whisper we keep the stream.
-    let stream: MediaStream | null = null;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (e: any) {
-      console.error("Mic access error:", e);
-      if (e?.name === "NotAllowedError" || e?.name === "SecurityError") {
-        toast.error("Microphone access denied. Please enable it in your browser settings.");
-      } else if (e?.name === "NotFoundError") {
-        toast.error("No microphone found. Please connect a microphone and try again.");
-      } else {
-        toast.error("Could not access microphone. Please check your device.");
-      }
-      return;
-    }
-
-    if (canUseWebSpeech) {
-      // Release the stream — SpeechRecognition opens its own
-      stream.getTracks().forEach((t) => t.stop());
-      // Set status BEFORE starting so the onend handler sees "listening"
-      setStatusBoth("listening");
-      const ok = startWebSpeech();
-      if (ok) return;
-      // Fallthrough to Whisper if Web Speech failed to start — re-acquire stream
-      setStatusBoth("idle");
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch {
-        toast.error("Could not access microphone.");
-        return;
-      }
-    }
-
-    // ─ Whisper fallback ─
-    try {
-      streamRef.current = stream;
-
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : MediaRecorder.isTypeSupported("audio/mp4")
-          ? "audio/mp4"
-          : "audio/webm";
-
-      const recorder = new MediaRecorder(stream, { mimeType });
-      mediaRecorderRef.current = recorder;
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
       };
 
       recorder.start(250);
@@ -234,9 +240,11 @@ export default function MicButton({ onTranscript, onInterimTranscript, className
       console.error("MediaRecorder error:", e);
       toast.error("Could not start recording. Please try again.");
       stream?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      publishStream(null);
       setStatusBoth("idle");
     }
-  }, [startWebSpeech, setStatusBoth]);
+  }, [startWebSpeech, setStatusBoth, publishStream]);
 
   const stopListening = useCallback(async () => {
     if (usingWebSpeechRef.current) {

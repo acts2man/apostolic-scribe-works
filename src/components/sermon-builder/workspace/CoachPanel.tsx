@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import MicButton from "@/components/ui/MicButton";
+import AudioWaveform from "@/components/ui/AudioWaveform";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
@@ -73,6 +74,7 @@ export default function CoachPanel({
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
+  const [micStream, setMicStream] = useState<MediaStream | null>(null);
   // Visible (paced) content for the currently-streaming assistant message — for word-by-word reveal
   const [visibleStreamContent, setVisibleStreamContent] = useState<string>("");
   const targetStreamContentRef = useRef<string>("");
@@ -806,6 +808,7 @@ export default function CoachPanel({
                   setIsDictating(true);
                   setInput(text);
                 }}
+                onStream={setMicStream}
                 className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
               />
               <div className="flex-1 relative">
@@ -821,11 +824,31 @@ export default function CoachPanel({
                   className={cn(
                     "w-full bg-background text-foreground border-2 rounded-2xl pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-300 ease-out resize-none leading-relaxed",
                     compact ? "py-2 min-h-[40px]" : "py-3 min-h-[44px]",
-                    isFocused
-                      ? "border-accent ring-2 ring-accent/30"
-                      : "border-accent/50"
+                    micStream
+                      ? "border-accent ring-2 ring-accent/40"
+                      : isFocused
+                        ? "border-accent ring-2 ring-accent/30"
+                        : "border-accent/50"
                   )}
                 />
+                {/* Live waveform overlay while dictating */}
+                {micStream && (
+                  <div className="absolute inset-0 flex items-center justify-between gap-3 pointer-events-none px-4 pr-12 rounded-2xl bg-background/95 backdrop-blur-sm animate-fade-in">
+                    <div className="flex items-center gap-2 text-accent shrink-0">
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+                      </span>
+                      <span className="text-[11px] font-semibold uppercase tracking-wider">Listening</span>
+                    </div>
+                    <AudioWaveform stream={micStream} />
+                    {input && (
+                      <span className="text-xs text-muted-foreground truncate max-w-[40%] italic">
+                        {input.length > 60 ? "…" + input.slice(-58) : input}
+                      </span>
+                    )}
+                  </div>
+                )}
                 {isStreaming ? (
                   <button
                     type="button"
