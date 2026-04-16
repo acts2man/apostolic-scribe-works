@@ -41,7 +41,7 @@ function sermonToHTML(sermon: GeneratedSermon): string {
     parts.push(`<p><strong>"${sermon.anchorStatement}"</strong></p>`);
     parts.push(`<h2>Opening Connection</h2>`);
     parts.push(`<p>${sermon.openingConnection}</p>`);
-    parts.push(`<h2>Context / Story World</h2>`);
+    parts.push(`<h2>Context</h2>`);
     parts.push(`<p>${sermon.context}</p>`);
     parts.push(`<h2>Tension</h2>`);
     parts.push(`<p>${sermon.tension}</p>`);
@@ -464,8 +464,8 @@ function NewOutlineView({ sermon }: { sermon: GeneratedSermon }) {
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.openingConnection}</p>
         </SectionCard>
 
-        {/* Context / Story World */}
-        <SectionCard label="Context / Story World" Icon={SECTION_ICONS.context}>
+        {/* Context */}
+        <SectionCard label="Context" Icon={SECTION_ICONS.context}>
           <p className="text-foreground leading-relaxed whitespace-pre-line">{sermon.context}</p>
         </SectionCard>
 

@@ -23,7 +23,7 @@ import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCa
 
 const SECTION_HEADINGS: Record<string, string> = {
   scripture: "Scripture",
-  context: "Setting",
+  context: "Context",
   tension: "Tension",
   revelation: "Revelation",
   application: "Application",
@@ -344,7 +344,7 @@ export default function ManuscriptWorkspace() {
       {/* ═══ DOCUMENT CANVAS ═══ */}
       <div className="flex-1 min-h-0 overflow-y-auto manuscript-scroll-area">
         <div className={cn(
-          "mx-auto transition-all duration-300 max-w-[780px] px-6 md:px-10",
+          "mx-auto transition-all duration-300 max-w-[1020px] px-6 md:px-10",
           focusMode ? "py-16 md:py-24" : "py-10 md:py-14",
         )}>
           <div

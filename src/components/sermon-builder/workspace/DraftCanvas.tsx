@@ -19,7 +19,7 @@ export interface DraftSection {
 
 const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "scripture", label: "Scripture", icon: "📖", visible: true },
-  { id: "context", label: "Context / Story World", icon: "🌍", visible: true },
+  { id: "context", label: "Context", icon: "🌍", visible: true },
   { id: "tension", label: "Tension", icon: "⚡", visible: true },
   { id: "revelation", label: "Revelation", icon: "💡", visible: true },
   { id: "application", label: "Deep Application", icon: "💬", visible: true },
