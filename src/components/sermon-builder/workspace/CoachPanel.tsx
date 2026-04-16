@@ -366,7 +366,7 @@ export default function CoachPanel({
               onClick={handleConvertToDraft}
               className="text-[11px] gap-1.5 text-accent hover:bg-accent/15 rounded-lg h-8"
             >
-              <Wand2 className="h-3 w-3" /> To Notes
+              <PenLine className="h-3 w-3" /> To Notes
             </Button>
           )}
           {messages.length > 0 && (
@@ -521,7 +521,7 @@ export default function CoachPanel({
                             onClick={() => sendMessage("Build from this further")}
                             className="text-[10px] text-muted-foreground/70 hover:text-accent transition-colors flex items-center gap-1"
                           >
-                            <Flame className="h-3 w-3" /> Build From This
+                            <ChevronsUp className="h-3 w-3" /> Build From This
                           </button>
                         </div>
                       )}
