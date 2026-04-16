@@ -25,7 +25,7 @@ const getSpeechRecognition = (): any => {
   return (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition || null;
 };
 
-export default function MicButton({ onTranscript, onInterimTranscript, className, size = "icon" }: MicButtonProps) {
+export default function MicButton({ onTranscript, onInterimTranscript, onStream, className, size = "icon" }: MicButtonProps) {
   const [status, setStatus] = useState<"idle" | "listening" | "processing">("idle");
   const statusRef = useRef<"idle" | "listening" | "processing">("idle");
   const setStatusBoth = useCallback((s: "idle" | "listening" | "processing") => {
@@ -43,8 +43,15 @@ export default function MicButton({ onTranscript, onInterimTranscript, className
   const usingWebSpeechRef = useRef<boolean>(false);
   const onInterimRef = useRef(onInterimTranscript);
   const onTranscriptRef = useRef(onTranscript);
+  const onStreamRef = useRef(onStream);
   useEffect(() => { onInterimRef.current = onInterimTranscript; }, [onInterimTranscript]);
   useEffect(() => { onTranscriptRef.current = onTranscript; }, [onTranscript]);
+  useEffect(() => { onStreamRef.current = onStream; }, [onStream]);
+
+  // Helper: publish current stream to consumer (or null when stopped)
+  const publishStream = useCallback((stream: MediaStream | null) => {
+    onStreamRef.current?.(stream);
+  }, []);
 
   // ───── Web Speech API path (live word-by-word) ─────
   const startWebSpeech = useCallback(() => {
