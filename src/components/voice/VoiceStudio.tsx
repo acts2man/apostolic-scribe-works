@@ -257,23 +257,43 @@ export default function VoiceStudio() {
 
         <div className="border-t border-border/40 p-4">
           <div className="flex gap-2 items-end">
-            <MicButton
-              onTranscript={(text) => setInput((prev) => (prev ? prev + " " + text : text))}
-              className="h-11 w-11 rounded-xl flex-shrink-0"
-              size="icon"
-            />
-            <Textarea
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ask about your voice, test a sample, or refine your profile..."
-              className="min-h-[44px] max-h-[120px] resize-none rounded-xl border-border/40 bg-background/50 text-sm"
-              rows={1}
-              disabled={isLoading}
-            />
-            <Button onClick={handleSend} disabled={!input.trim() || isLoading} size="icon" className="h-11 w-11 rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground flex-shrink-0">
-              <Send className="h-4 w-4" />
-            </Button>
+            {isRecording ? (
+              <div className="flex-1">
+                <MicButton
+                  onTranscript={(text) => {
+                    setInput((prev) => (prev ? prev + " " + text : text));
+                    setIsRecording(false);
+                  }}
+                  onStream={(s) => setIsRecording(!!s)}
+                  className="w-full h-11"
+                  size="icon"
+                />
+              </div>
+            ) : (
+              <>
+                <MicButton
+                  onTranscript={(text) => {
+                    setInput((prev) => (prev ? prev + " " + text : text));
+                    setIsRecording(false);
+                  }}
+                  onStream={(s) => setIsRecording(!!s)}
+                  className="h-11 w-11 rounded-xl flex-shrink-0"
+                  size="icon"
+                />
+                <Textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Ask about your voice, test a sample, or refine your profile..."
+                  className="min-h-[44px] max-h-[120px] resize-none rounded-xl border-border/40 bg-background/50 text-sm"
+                  rows={1}
+                  disabled={isLoading}
+                />
+                <Button onClick={handleSend} disabled={!input.trim() || isLoading} size="icon" className="h-11 w-11 rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground flex-shrink-0">
+                  <Send className="h-4 w-4" />
+                </Button>
+              </>
+            )}
           </div>
           {messages.length > 0 && (
             <div className="flex gap-1.5 mt-2.5 flex-wrap">
