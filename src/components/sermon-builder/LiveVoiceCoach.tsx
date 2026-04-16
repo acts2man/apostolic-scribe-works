@@ -339,7 +339,7 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
                   onClick={() => setSectionFocus(s.id === sectionFocus ? null : s.id)}
                   className={`text-[11px] px-2.5 py-1 rounded-full transition-colors shrink-0 ${sectionFocus === s.id ? "bg-accent text-accent-foreground" : "bg-muted/30 text-muted-foreground hover:bg-muted/50"}`}
                 >
-                  {s.icon} {s.label}
+                  <s.Icon className="h-3 w-3 inline mr-0.5" /> {s.label}
                 </button>
               ))}
             </div>
