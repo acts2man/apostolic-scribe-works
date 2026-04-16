@@ -256,6 +256,21 @@ export default function CoachPanel({
 
       if (!resp.body) throw new Error("No response stream");
 
+      // Read KB usage proof from response headers
+      const kbUsage: KbUsage = {
+        used: resp.headers.get("x-kb-used") === "true",
+        count: parseInt(resp.headers.get("x-kb-count") || "0", 10),
+        titles: (() => {
+          const raw = resp.headers.get("x-kb-titles");
+          if (!raw) return [];
+          try {
+            return decodeURIComponent(raw).split(" | ").filter(Boolean);
+          } catch {
+            return [];
+          }
+        })(),
+      };
+
       // Clear thinking phase once first token arrives
       let firstToken = true;
 
