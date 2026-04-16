@@ -362,13 +362,17 @@ export default function CoachPanel({
             return applied ? { ...e, applied } : e;
           }),
         };
+        // Detect long-term promotion suggestion emitted by the model.
+        const promote = parsePromoteSuggestion(assistantContent);
         setMessages(prev => prev.map((m, i) =>
           i === prev.length - 1 && m.role === "assistant"
             ? {
                 ...m,
                 content: assistantContent,
                 kbUsage: mergedKbUsage,
+                triggeringUserMessage: msgText,
                 ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}),
+                ...(promote ? { promote } : {}),
               }
             : m
         ));
