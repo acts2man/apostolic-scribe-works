@@ -1,7 +1,6 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, ArrowRight, Wand2, MessageSquare, BookOpen, Flame, Zap, Heart, Mic, Replace } from "lucide-react";
+import { Send, Sparkles, X, Loader2, ArrowRight, Wand2, BookOpen, Flame, Heart, MessageSquare, Zap, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import MicButton from "@/components/ui/MicButton";
@@ -77,23 +76,22 @@ export default function CoachPanel({
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [flashSection, setFlashSection] = useState<string | null>(null);
+  const [isFocused, setIsFocused] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
 
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isRegenerating]);
-
 
   const corrections = useMemo(() =>
     messages.filter(m => m.role === "user").map(m => m.content),
     [messages]
   );
 
+  // ── Streaming chat logic ──
   const sendMessage = useCallback(async (text?: string) => {
     const msgText = (text || input).trim();
     if (!msgText || isStreaming) return;
@@ -194,7 +192,6 @@ export default function CoachPanel({
         }
       }
 
-      // After streaming completes, parse sermon blocks from the final content
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
         if (blocks.length > 0) {
@@ -226,7 +223,7 @@ export default function CoachPanel({
     }
   }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
 
-  /** Parse SERMON_BLOCK tags from raw AI output */
+  // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
     const blocks: SermonBlock[] = [];
     const regex = /<!-- SERMON_BLOCK section="([^"]+)" -->\s*([\s\S]*?)\s*<!-- \/SERMON_BLOCK -->/g;
@@ -239,7 +236,6 @@ export default function CoachPanel({
     return blocks;
   }, []);
 
-  /** Strip SERMON_BLOCK tags from the display text — user sees clean conversation */
   const stripSermonTags = useCallback((raw: string): string => {
     return raw
       .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
@@ -247,7 +243,6 @@ export default function CoachPanel({
       .trim();
   }, []);
 
-  /** Legacy fallback: extract sermon content from untagged messages */
   const extractSermonContent = useCallback((raw: string): string => {
     const lines = raw.split("\n");
     const coachingPatterns = [
@@ -265,7 +260,7 @@ export default function CoachPanel({
     return result;
   }, []);
 
-  /** Send a specific tagged block directly to its section */
+  // ── Send-to-section handlers ──
   const handleSendBlock = useCallback((block: SermonBlock) => {
     if (!onSendToSection) return;
     onSendToSection(block.section, block.content);
@@ -275,7 +270,6 @@ export default function CoachPanel({
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
   }, [onSendToSection]);
 
-  /** Send a tagged block to a user-chosen section (override target) */
   const handleSendBlockToSection = useCallback((sectionId: string, block: SermonBlock) => {
     if (!onSendToSection) return;
     onSendToSection(sectionId, block.content);
@@ -287,13 +281,11 @@ export default function CoachPanel({
     setSelectedMsgIdx(null);
   }, [onSendToSection]);
 
-  /** Fallback: send untagged message to a chosen section */
   const handleSendToSection = useCallback((sectionId: string) => {
     if (selectedMsgIdx === null || !onSendToSection) return;
     const msg = messages[selectedMsgIdx];
     if (!msg || msg.role !== "assistant") return;
 
-    // If message has tagged blocks, send the first one that matches, or all combined
     if (msg.sermonBlocks && msg.sermonBlocks.length > 0) {
       const matching = msg.sermonBlocks.find(b => b.section === sectionId);
       const content = matching ? matching.content : msg.sermonBlocks.map(b => b.content).join("\n\n");
@@ -339,69 +331,93 @@ export default function CoachPanel({
     setShowQuickActions(false);
   };
 
-  
+  const clearChat = () => {
+    setMessages([]);
+  };
 
+  // ── Render ──
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-card/60 to-card/30">
-      {/* Header */}
-      <div className="px-5 py-3.5 border-b border-border/15 bg-card/50 backdrop-blur-sm">
+    <div className="flex flex-col h-full rounded-2xl bg-card border border-border/30 shadow-lg overflow-hidden">
+      {/* ── Header ── */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border/20 bg-card">
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-accent/20 to-accent/5 flex items-center justify-center shadow-sm">
-            <Sparkles className="h-4 w-4 text-accent" />
+          <div className="relative">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-accent/25 to-accent/10 flex items-center justify-center">
+              <Sparkles className="h-5 w-5 text-accent" />
+            </div>
+            {(isStreaming || isGenerating) && (
+              <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-accent animate-pulse" />
+            )}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground tracking-tight">Voice Coach</p>
-            <p className="text-[11px] text-muted-foreground truncate">
-              {isStreaming ? "Responding…" : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live coaching active" : "Ready to build"}
+          <div>
+            <h3 className="text-sm font-bold text-foreground tracking-tight">Voice Assistant</h3>
+            <p className="text-[11px] text-muted-foreground">
+              {isStreaming ? "Responding…" : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
             </p>
           </div>
+        </div>
+
+        <div className="flex items-center gap-1.5">
           {messages.length >= 2 && onConvertToDraft && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={handleConvertToDraft}
-              className="text-[11px] gap-1.5 border-accent/20 text-accent hover:bg-accent/10 rounded-lg h-8"
+              className="text-[11px] gap-1.5 text-accent hover:bg-accent/10 rounded-lg h-8"
             >
               <Wand2 className="h-3 w-3" /> To Notes
             </Button>
           )}
+          {messages.length > 0 && (
+            <button
+              onClick={clearChat}
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors"
+              title="Clear conversation"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
+      </div>
 
-        {hasSermon && sermon && (
-          <div className="mt-2.5 flex items-center gap-2 text-[10px] text-muted-foreground">
+      {/* Scripture context chip */}
+      {hasSermon && sermon && (
+        <div className="px-5 py-2 border-b border-border/10 bg-card/80">
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
             {sermon.scriptureText && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-accent/8 text-accent/80">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/8 text-accent/80 font-medium">
                 <BookOpen className="h-2.5 w-2.5" />
                 {sermon.scriptureText.slice(0, 40)}{sermon.scriptureText.length > 40 ? "…" : ""}
               </span>
             )}
             {corrections.length > 0 && (
-              <span className="px-2 py-0.5 rounded-md bg-muted/30">
-                {corrections.length} coaching input{corrections.length > 1 ? "s" : ""}
+              <span className="px-2 py-1 rounded-lg bg-muted/20 font-medium">
+                {corrections.length} input{corrections.length > 1 ? "s" : ""}
               </span>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-4 min-h-0">
+      {/* ── Messages Area ── */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-5 space-y-4 min-h-0">
         {messages.length === 0 && !isGenerating ? (
-          <div className="h-full flex flex-col items-center justify-center text-center space-y-6 py-8">
+          /* ── Empty State ── */
+          <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-8">
             <div className="relative">
-              <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-accent/15 to-accent/5 flex items-center justify-center shadow-sm">
-                <Sparkles className="h-7 w-7 text-accent/70" />
+              <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-accent/20 to-accent/5 flex items-center justify-center">
+                <Sparkles className="h-7 w-7 text-accent/60" />
               </div>
-              <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-accent/20 animate-pulse" />
+              <div className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-accent/15 animate-pulse" />
             </div>
             <div className="space-y-2">
-              <p className="text-base font-semibold text-foreground tracking-tight">
-                {hasSermon ? "Let's Refine This Message" : "What's On Your Heart?"}
-              </p>
+              <h3 className="text-base font-bold text-foreground tracking-tight">
+                {hasSermon ? "Let's Refine This Message" : "How can I help you today?"}
+              </h3>
               <p className="text-sm text-muted-foreground max-w-[280px] leading-relaxed">
                 {hasSermon
-                  ? "Challenge, reshape, or deepen any part of this message. I'll work with you until it feels right."
-                  : "Share a burden, scripture, or direction. We'll build the message together, one conversation at a time."}
+                  ? "Challenge, reshape, or deepen any part of this message."
+                  : "Ask me anything and I'll do my best to assist you!"}
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2 w-full max-w-sm">
@@ -409,7 +425,7 @@ export default function CoachPanel({
                 <button
                   key={i}
                   onClick={() => setInput(label)}
-                  className="flex items-center gap-2 text-left text-[12px] px-3.5 py-2.5 rounded-xl bg-muted/20 border border-border/10 text-muted-foreground hover:bg-accent/8 hover:text-accent hover:border-accent/15 transition-all duration-200"
+                  className="flex items-center gap-2 text-left text-[12px] px-3.5 py-2.5 rounded-xl bg-muted/15 border border-border/15 text-muted-foreground hover:bg-accent/8 hover:text-accent hover:border-accent/20 transition-all duration-200"
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0 opacity-60" />
                   <span>{label}</span>
@@ -418,36 +434,43 @@ export default function CoachPanel({
             </div>
           </div>
         ) : (
-          <>
+          /* ── Conversation ── */
+          <div className="space-y-4">
             {messages.map((msg, i) => (
-              <div key={i} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
+              <div
+                key={i}
+                className={cn(
+                  "flex animate-in fade-in slide-in-from-bottom-2 duration-300",
+                  msg.role === "user" ? "justify-end" : "justify-start"
+                )}
+              >
                 <div className={cn(
-                  "max-w-[88%] rounded-2xl transition-all duration-200",
+                  "max-w-[85%] rounded-2xl transition-all duration-200",
                   msg.role === "user"
                     ? "bg-accent text-accent-foreground px-4 py-3 shadow-sm"
-                    : "bg-card/80 border border-border/15 text-foreground px-4 py-3.5 shadow-sm"
+                    : "bg-muted/20 border border-border/15 text-foreground px-4 py-3.5"
                 )}>
                   {msg.role === "assistant" ? (
-                    <div className="prose prose-sm prose-invert max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90">
+                    <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
                       <ReactMarkdown>{stripSermonTags(msg.content)}</ReactMarkdown>
                     </div>
                   ) : (
                     <p className="text-[13px] leading-relaxed">{msg.content}</p>
                   )}
 
-                  {/* Tagged sermon blocks — smart send buttons */}
+                  {/* ── Tagged sermon blocks — smart send ── */}
                   {msg.role === "assistant" && msg.sermonBlocks && msg.sermonBlocks.length > 0 && !isStreaming && onSendToSection && (
                     <div className="mt-3 pt-2.5 border-t border-border/10 space-y-1.5">
-                      <p className="text-[9px] text-accent/60 uppercase tracking-wider font-medium">Ready to send</p>
+                      <p className="text-[9px] text-accent/60 uppercase tracking-wider font-semibold">Ready to send</p>
                       {msg.sermonBlocks.map((block, bi) => {
                         const target = SECTION_TARGETS.find(t => t.id === block.section);
                         const draftSection = draftSections.find(s => s.id === block.section);
                         const hasExisting = draftSection?.content?.trim();
                         return (
-                          <div key={bi} className="flex items-center gap-1.5">
+                          <div key={bi} className="flex items-center gap-1.5 flex-wrap">
                             <button
                               onClick={() => handleSendBlock(block)}
-                              className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1"
+                              className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1 font-medium"
                             >
                               <ArrowRight className="h-3 w-3" />
                               {hasExisting ? "Replace" : "Send to"} {target?.icon} {target?.label || block.section}
@@ -455,18 +478,16 @@ export default function CoachPanel({
                             <button
                               onClick={() => { setSelectedMsgIdx(i); setSendToTarget(`block-${bi}`); }}
                               className="text-[9px] px-1.5 py-0.5 text-muted-foreground/60 hover:text-accent transition-colors"
-                              title="Send to a different section"
                             >
                               other…
                             </button>
-                            {/* Section chooser for redirecting a block */}
                             {selectedMsgIdx === i && sendToTarget === `block-${bi}` && (
                               <div className="flex flex-wrap gap-1 ml-1">
                                 {SECTION_TARGETS.filter(t => t.id !== block.section).map(t => (
                                   <button
                                     key={t.id}
                                     onClick={() => handleSendBlockToSection(t.id, block)}
-                                    className="text-[9px] px-2 py-0.5 rounded bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
+                                    className="text-[9px] px-2 py-0.5 rounded-md bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
                                   >
                                     {t.icon} {t.label}
                                   </button>
@@ -480,12 +501,12 @@ export default function CoachPanel({
                     </div>
                   )}
 
-                  {/* Fallback actions for untagged assistant messages */}
+                  {/* ── Fallback actions for untagged messages ── */}
                   {msg.role === "assistant" && (!msg.sermonBlocks || msg.sermonBlocks.length === 0) && onSendToSection && !isStreaming && (
                     <div className="mt-3 pt-2.5 border-t border-border/10">
                       {selectedMsgIdx === i && sendToTarget === "choosing" ? (
                         <div className="space-y-1.5">
-                          <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">Send to section</p>
+                          <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-semibold">Send to section</p>
                           <div className="flex flex-wrap gap-1">
                             {SECTION_TARGETS.map(t => {
                               const section = draftSections.find(s => s.id === t.id);
@@ -498,7 +519,7 @@ export default function CoachPanel({
                                     "text-[10px] px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1",
                                     hasContent
                                       ? "bg-accent/10 text-accent hover:bg-accent/20"
-                                      : "bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent"
+                                      : "bg-muted/15 text-muted-foreground hover:bg-accent/10 hover:text-accent"
                                   )}
                                 >
                                   {t.icon} {t.label}
@@ -536,17 +557,14 @@ export default function CoachPanel({
               </div>
             ))}
 
-            {/* Streaming indicator */}
+            {/* Typing indicator */}
             {isStreaming && messages[messages.length - 1]?.role !== "assistant" && (
-              <div className="flex justify-start">
-                <div className="bg-card/80 border border-border/15 rounded-2xl px-4 py-3 shadow-sm">
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1">
-                      <div className="h-1.5 w-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: "0ms" }} />
-                      <div className="h-1.5 w-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: "150ms" }} />
-                      <div className="h-1.5 w-1.5 rounded-full bg-accent animate-bounce" style={{ animationDelay: "300ms" }} />
-                    </div>
-                    <span className="text-[11px] text-muted-foreground">Coach is shaping a response…</span>
+              <div className="flex justify-start animate-in fade-in duration-200">
+                <div className="bg-muted/20 border border-border/15 rounded-2xl px-4 py-3">
+                  <div className="flex items-center gap-1.5">
+                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "0ms" }} />
+                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "150ms" }} />
+                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "300ms" }} />
                   </div>
                 </div>
               </div>
@@ -554,8 +572,8 @@ export default function CoachPanel({
 
             {/* Generating indicator */}
             {isGenerating && (
-              <div className="flex justify-start">
-                <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3 shadow-sm">
+              <div className="flex justify-start animate-in fade-in duration-200">
+                <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   <div>
                     <span className="text-sm text-foreground font-medium">Preparing your message…</span>
@@ -567,67 +585,31 @@ export default function CoachPanel({
 
             {/* Regenerating indicator */}
             {isRegenerating && (
-              <div className="flex justify-start">
-                <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3 shadow-sm">
+              <div className="flex justify-start animate-in fade-in duration-200">
+                <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   <div>
-                    <span className="text-sm text-foreground font-medium">Rebuilding with your coaching…</span>
+                    <span className="text-sm text-foreground font-medium">Rebuilding with your input…</span>
                     <p className="text-[10px] text-muted-foreground mt-0.5">Applying corrections and preserving your direction</p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* Rebuild actions */}
-            {hasSermon && corrections.length > 0 && !isStreaming && !isRegenerating && (
-              <div className="rounded-xl bg-gradient-to-r from-accent/5 to-transparent border border-accent/10 p-3.5 space-y-2.5">
-                <p className="text-[10px] text-accent/70 uppercase tracking-[0.12em] font-semibold">Apply Coaching</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {onRegenerateSermon && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onRegenerateSermon(corrections)}
-                      disabled={isRegenerating}
-                      className="text-[11px] gap-1.5 bg-accent/10 border-accent/20 text-accent hover:bg-accent/20 rounded-lg h-7"
-                    >
-                      <RefreshCw className="h-3 w-3" /> Rebuild Full Message
-                    </Button>
-                  )}
-                  {onRegenerateSection && (
-                    <>
-                      {draftSections.filter(s => s.visible && s.content).map(sec => (
-                        <Button
-                          key={sec.id}
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onRegenerateSection(sec.id, corrections)}
-                          disabled={isRegenerating}
-                          className="text-[11px] gap-1 border-border/20 text-muted-foreground hover:bg-muted/20 hover:text-foreground rounded-lg h-7"
-                        >
-                          <RotateCcw className="h-3 w-3" /> {sec.label}
-                        </Button>
-                      ))}
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-          </>
+            <div ref={messagesEndRef} />
+          </div>
         )}
       </div>
 
-
-
-      {/* Quick actions bar */}
+      {/* ── Quick Actions Bar ── */}
       {hasSermon && showQuickActions && (
-        <div className="px-4 py-2 border-t border-border/10 bg-card/40">
+        <div className="px-5 py-2.5 border-t border-border/10 bg-card/60">
           <div className="flex flex-wrap gap-1.5">
             {QUICK_ACTIONS.map((action, i) => (
               <button
                 key={i}
                 onClick={() => handleQuickAction(action)}
-                className="text-[11px] px-3 py-1.5 rounded-lg bg-muted/20 border border-border/10 text-muted-foreground hover:bg-accent/10 hover:text-accent hover:border-accent/15 transition-all"
+                className="text-[11px] px-3 py-1.5 rounded-lg bg-muted/15 border border-border/10 text-muted-foreground hover:bg-accent/10 hover:text-accent hover:border-accent/15 transition-all"
               >
                 {action.label}
               </button>
@@ -636,44 +618,57 @@ export default function CoachPanel({
         </div>
       )}
 
-      {/* Input area */}
-      <div className="px-4 py-3 border-t border-border/15 bg-card/50 backdrop-blur-sm">
+      {/* ── Input Area ── */}
+      <div className="px-5 py-4 border-t border-border/20 bg-card">
         {hasSermon && (
           <button
             onClick={() => setShowQuickActions(!showQuickActions)}
             className={cn(
-              "mb-2 text-[10px] font-medium uppercase tracking-wider transition-colors",
-              showQuickActions ? "text-accent" : "text-muted-foreground/60 hover:text-muted-foreground"
+              "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
+              showQuickActions ? "text-accent" : "text-muted-foreground/50 hover:text-muted-foreground"
             )}
           >
             {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
           </button>
         )}
-        <div className="flex items-end gap-2">
+        <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
           <MicButton
             onTranscript={(text) => setInput(prev => prev ? prev + " " + text : text)}
             className="shrink-0 self-end mb-0.5"
           />
           <div className="flex-1 relative">
-            <Textarea
-              ref={textareaRef}
+            <input
               value={input}
               onChange={e => setInput(e.target.value)}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
               onKeyDown={handleKeyDown}
-              placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Share your burden, scripture, or direction…"}
-              className="min-h-[44px] max-h-[120px] text-sm resize-none rounded-xl pr-12 bg-muted/20 border-border/15 focus:border-accent/30 focus:ring-accent/10"
-              rows={1}
+              placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
+              className={cn(
+                "w-full bg-muted/15 border rounded-full py-3 pl-4 pr-12 text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200",
+                isFocused
+                  ? "border-accent/40 ring-2 ring-accent/15"
+                  : "border-border/30"
+              )}
             />
+            <button
+              type="submit"
+              disabled={!input.trim() || isStreaming}
+              className={cn(
+                "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
+                input.trim() && !isStreaming
+                  ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                  : "bg-muted/20 text-muted-foreground/40 cursor-not-allowed"
+              )}
+            >
+              {isStreaming ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </button>
           </div>
-          <Button
-            size="icon"
-            onClick={() => sendMessage()}
-            disabled={!input.trim() || isStreaming}
-            className="shrink-0 h-10 w-10 rounded-xl bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
-          >
-            {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          </Button>
-        </div>
+        </form>
       </div>
     </div>
   );
