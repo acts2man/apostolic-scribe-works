@@ -404,7 +404,9 @@ export default function CoachPanel({
           <div>
             <h3 className="text-sm font-bold tracking-tight">Voice Assistant</h3>
             <p className="text-[11px] text-primary-foreground/60">
-              {isStreaming ? "Responding…" : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
+              {isStreaming
+                ? thinkingPhase || "Responding…"
+                : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
             </p>
           </div>
         </div>
