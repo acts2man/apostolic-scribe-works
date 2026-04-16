@@ -753,13 +753,34 @@ export default function CoachPanel({
             </Button>
           )}
           {messages.length > 0 && (
-            <button
-              onClick={clearChat}
-              className="p-2 rounded-lg text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-colors"
-              title="Clear conversation"
-            >
-              <X className="h-4 w-4" />
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="p-2 rounded-lg text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-colors"
+                  title="Conversation options"
+                >
+                  <MoreHorizontal className="h-4 w-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={refreshConversation} className="gap-2 text-xs">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Refresh conversation
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={startNewConversation} className="gap-2 text-xs">
+                  <MessageSquarePlus className="h-3.5 w-3.5" />
+                  Start new conversation
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={clearChat}
+                  className="gap-2 text-xs text-destructive focus:text-destructive"
+                >
+                  <Eraser className="h-3.5 w-3.5" />
+                  Clear conversation
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </div>
