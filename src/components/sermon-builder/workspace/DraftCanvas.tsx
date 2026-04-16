@@ -137,9 +137,40 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
 
   const restoreSection = useCallback((id: string) => {
     const section = sections.find(s => s.id === id);
-    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: true, suppressed: false } : s));
+    // Re-seed from the original sermon if this section was emptied during suppression.
+    let reseededContent = section?.content || "";
+    let reseededHtml = section?.contentHtml || "";
+    const needsReseed = !reseededHtml.trim() && !reseededContent.trim() && sermon;
+    if (needsReseed) {
+      const revelationContent = [
+        sermon.revelation1 && `**${sermon.revelation1.heading}**\n${sermon.revelation1.content}`,
+        sermon.revelation2 && `**${sermon.revelation2.heading}**\n${sermon.revelation2.content}`,
+        sermon.revelation3 && `**${sermon.revelation3.heading}**\n${sermon.revelation3.content}`,
+      ].filter(Boolean).join("\n\n");
+      const apostolicContent = sermon.apostolicInsight
+        ? [
+            sermon.apostolicInsight.doctrinalConnections?.join("\n• "),
+            sermon.apostolicInsight.emphasisPoints?.join(", "),
+            sermon.apostolicInsight.preachingDirection,
+          ].filter(Boolean).join("\n\n")
+        : "";
+      const map: Record<string, string> = {
+        scripture: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+        context: sermon.context || "",
+        tension: sermon.tension || "",
+        revelation: revelationContent,
+        application: sermon.application || "",
+        propheticBuild: sermon.propheticBuild || "",
+        altarCall: sermon.altarCall || "",
+        apostolicInsight: apostolicContent,
+        extraNotes: "",
+      };
+      reseededContent = map[id] || "";
+      reseededHtml = plainToHtml(reseededContent);
+    }
+    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: true, suppressed: false, content: reseededContent, contentHtml: reseededHtml } : s));
     toast.success(`${section?.label || "Section"} restored`);
-  }, [sections, onSectionsChange]);
+  }, [sections, onSectionsChange, sermon]);
 
   const moveSection = useCallback((id: string, dir: -1 | 1) => {
     const idx = sections.findIndex(s => s.id === id);
