@@ -347,12 +347,22 @@ export default function CoachPanel({
 
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
+        // Merge model-supplied "applied" sentences into the header proof entries.
+        const appliedMap = parseKbApplied(assistantContent);
+        const mergedKbUsage: KbUsage = {
+          ...kbUsage,
+          entries: kbUsage.entries.map(e => {
+            const key = (e.title || "").trim().toLowerCase();
+            const applied = appliedMap.get(key);
+            return applied ? { ...e, applied } : e;
+          }),
+        };
         setMessages(prev => prev.map((m, i) =>
           i === prev.length - 1 && m.role === "assistant"
             ? {
                 ...m,
                 content: assistantContent,
-                kbUsage,
+                kbUsage: mergedKbUsage,
                 ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}),
               }
             : m
@@ -420,10 +430,33 @@ export default function CoachPanel({
     return blocks;
   }, []);
 
+  /** Parse the hidden KB_APPLIED block written by the model:
+   *  <!-- KB_APPLIED [ {title, applied}, ... ] KB_APPLIED -->
+   *  Returns a map of lowercased entry title → applied sentence. */
+  const parseKbApplied = useCallback((raw: string): Map<string, string> => {
+    const out = new Map<string, string>();
+    const m = /<!--\s*KB_APPLIED\s*([\s\S]*?)\s*KB_APPLIED\s*-->/i.exec(raw);
+    if (!m) return out;
+    try {
+      const arr = JSON.parse(m[1].trim());
+      if (Array.isArray(arr)) {
+        for (const item of arr) {
+          if (item && typeof item.title === "string" && typeof item.applied === "string") {
+            out.set(item.title.trim().toLowerCase(), item.applied.trim());
+          }
+        }
+      }
+    } catch {
+      // Model returned malformed JSON — silently ignore, header proof still shows.
+    }
+    return out;
+  }, []);
+
   const stripSermonTags = useCallback((raw: string): string => {
     return raw
       .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
       .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
+      .replace(/<!--\s*KB_APPLIED[\s\S]*?KB_APPLIED\s*-->/gi, "")
       .trim();
   }, []);
 
