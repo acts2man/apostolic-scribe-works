@@ -488,6 +488,10 @@ Rules:
 - Do NOT mention this block in your visible reply. The UI surfaces a "Remember this going forward" action automatically.
 - Place AFTER SERMON_BLOCK and KB_APPLIED if those exist.
 - Valid JSON, double quotes only.
+`;
+
+
+    // Build sermon context
     const sermonBlock = sermon ? `
 ## The Generated Sermon
 Title: ${sermon.title || "Untitled"}
