@@ -504,9 +504,49 @@ export default function SermonBuilder() {
 
 /* ── Mobile-Aware Workspace ── */
 
-function MobileAwareWorkspace({ coachPanel, draftPanel }: { coachPanel: React.ReactNode; draftPanel: React.ReactNode }) {
+function MobileAwareWorkspace({
+  renderCoach,
+  draftPanel,
+}: {
+  renderCoach: (onAutoCollapse: () => void) => React.ReactNode;
+  draftPanel: React.ReactNode;
+}) {
   const isMobile = useIsMobile();
-  const [activePanel, setActivePanel] = useState<"coach" | "draft">("coach");
+  const [activePanel, setActivePanel] = useState<"coach" | "draft">("draft");
+
+  // Desktop: Voice Assistant starts collapsed; opens on demand.
+  const [coachExpanded, setCoachExpanded] = useState(false);
+  const coachWrapperRef = useRef<HTMLDivElement>(null);
+
+  const collapseCoach = useCallback(() => setCoachExpanded(false), []);
+  const openCoach = useCallback(() => setCoachExpanded(true), []);
+
+  // ESC closes the coach (desktop only)
+  useEffect(() => {
+    if (!coachExpanded || isMobile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") collapseCoach();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [coachExpanded, isMobile, collapseCoach]);
+
+  // Outside click closes the coach (desktop only)
+  useEffect(() => {
+    if (!coachExpanded || isMobile) return;
+    const onClick = (e: MouseEvent) => {
+      const el = coachWrapperRef.current;
+      if (!el) return;
+      if (!el.contains(e.target as Node)) {
+        collapseCoach();
+      }
+    };
+    const t = setTimeout(() => document.addEventListener("mousedown", onClick), 0);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [coachExpanded, isMobile, collapseCoach]);
 
   if (isMobile) {
     return (
@@ -537,23 +577,55 @@ function MobileAwareWorkspace({ coachPanel, draftPanel }: { coachPanel: React.Re
           </button>
         </div>
         <div className="flex-1 min-h-0">
-          {activePanel === "coach" ? coachPanel : draftPanel}
+          {activePanel === "coach" ? renderCoach(() => setActivePanel("draft")) : draftPanel}
         </div>
       </div>
     );
   }
 
+  // Desktop: draft fills the workspace; coach overlays from the left when expanded.
   return (
-    <div className="flex-1 min-h-0">
-      <ResizablePanelGroup direction="horizontal" className="h-full">
-        <ResizablePanel defaultSize={50} minSize={30} maxSize={70}>
-          {coachPanel}
-        </ResizablePanel>
-        <ResizableHandle withHandle />
-        <ResizablePanel defaultSize={50} minSize={30} maxSize={70}>
-          {draftPanel}
-        </ResizablePanel>
-      </ResizablePanelGroup>
+    <div className="flex-1 min-h-0 relative">
+      <div className="h-full">{draftPanel}</div>
+
+      {/* Backdrop when expanded */}
+      <div
+        className={cn(
+          "absolute inset-0 z-30 bg-background/40 backdrop-blur-[1px] transition-opacity duration-300",
+          coachExpanded ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+        )}
+        aria-hidden
+      />
+
+      {/* Coach panel — slides in from the left */}
+      <div
+        ref={coachWrapperRef}
+        className={cn(
+          "absolute top-0 left-0 z-40 h-full w-full max-w-[560px] p-3 transition-transform duration-300 ease-out",
+          coachExpanded ? "translate-x-0" : "-translate-x-[105%]"
+        )}
+      >
+        <div className="h-full shadow-2xl rounded-2xl overflow-hidden">
+          {renderCoach(collapseCoach)}
+        </div>
+      </div>
+
+      {/* Compact launcher pinned to the bottom-left when collapsed */}
+      <button
+        type="button"
+        onClick={openCoach}
+        className={cn(
+          "absolute left-4 bottom-6 z-20 group flex items-center gap-2.5 rounded-full pl-3 pr-4 py-2.5",
+          "bg-primary text-primary-foreground shadow-lg shadow-primary/20 border border-accent/30",
+          "hover:bg-primary/90 hover:shadow-accent/20 transition-all duration-300",
+          coachExpanded ? "opacity-0 pointer-events-none translate-x-[-8px]" : "opacity-100 animate-fade-in"
+        )}
+      >
+        <span className="h-7 w-7 rounded-full bg-accent/20 flex items-center justify-center">
+          <Mic className="h-3.5 w-3.5 text-accent" />
+        </span>
+        <span className="text-xs font-semibold tracking-tight">Voice Assistant</span>
+      </button>
     </div>
   );
 }
