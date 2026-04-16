@@ -1612,9 +1612,10 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
         }
       });
 
-      console.log(`STEP 10: Final output ready (recursions: ${recursion_count}).`);
+      console.log(`STEP 10: Final output ready (recursions: ${recursion_count}). Running Doctrinal Integrity Gate...`);
+      const gatedResults = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `study:${studyMode}:${(input || "").slice(0,80)}`);
       return new Response(JSON.stringify({
-        results,
+        results: gatedResults,
         highSensitivity: sensitivity.isSensitive,
         sensitivityCategory: sensitivity.category,
         pipeline: "multi-pass-v3-recursive",
@@ -1749,7 +1750,8 @@ Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), a
         results.deeper_analysis = "We could not surface additional depth on this section right now. Try rephrasing the section or running the study in a different mode.";
       }
 
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gatedDeepen = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `deepen:${sectionTitle}`);
+      return new Response(JSON.stringify({ results: gatedDeepen }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
       if (!question) throw new Error("Question is required");
@@ -1762,7 +1764,8 @@ REVELATION ENGINE: Press toward the GOVERNING TRUTH. Surface the revealed center
 Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
-      return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gatedAnswer = await applyDoctrinalIntegrityGateText(OPENAI_API_KEY, raw, `question:${(question || "").slice(0,80)}`);
+      return new Response(JSON.stringify({ answer: gatedAnswer }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
       if (!verseRef) throw new Error("Verse reference required");
@@ -1772,7 +1775,8 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `verse-insight:${verseRef}`);
+      return new Response(JSON.stringify({ results: gated, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "word-insight") {
       if (!word) throw new Error("Word is required");
@@ -1784,13 +1788,15 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `word-insight:${word}`);
+      return new Response(JSON.stringify({ results: gated, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query required");
       const raw = await callAI(OPENAI_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `smart-search:${(input || "").slice(0,80)}`);
+      return new Response(JSON.stringify({ results: gated }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
     // ACTION: STUDY-PROGRESSIVE — Core analysis + Commentary only
@@ -1919,10 +1925,11 @@ Return ONLY valid JSON:
         }
       }
 
-      console.log("PROGRESSIVE: Core + Commentary ready.");
+      console.log("PROGRESSIVE: Core + Commentary ready. Running Doctrinal Integrity Gate on commentary...");
+      const gatedCommentary = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, commentary, `study-progressive:commentary:${(input || "").slice(0,80)}`);
 
       return new Response(JSON.stringify({
-        commentary,
+        commentary: gatedCommentary,
         prior_analysis: {
           meaning_extraction: studyMeaning,
           context: contextResult,
@@ -1934,10 +1941,10 @@ Return ONLY valid JSON:
         model: commentaryModel,
         benchmarkBlock,
         correctionBlock,
-        title: commentary?.title || `Study: ${input.slice(0, 50)}`,
-        governing_truth: revelationResult?.governing_truth || commentary?.governing_truth,
-        deepest_tension: revelationResult?.deepest_tension || commentary?.deepest_tension,
-        formation_purpose: revelationResult?.formation_purpose || commentary?.formation_purpose,
+        title: gatedCommentary?.title || `Study: ${input.slice(0, 50)}`,
+        governing_truth: revelationResult?.governing_truth || gatedCommentary?.governing_truth,
+        deepest_tension: revelationResult?.deepest_tension || gatedCommentary?.deepest_tension,
+        formation_purpose: revelationResult?.formation_purpose || gatedCommentary?.formation_purpose,
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
@@ -2066,9 +2073,10 @@ Return ONLY valid JSON:
         console.error(`STUDY-TAB: ${tab} failed after retries: ${e.message}`);
         return new Response(JSON.stringify({ error: e.message || `Failed to generate ${tab}` }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      console.log(`STUDY-TAB: ${tab} complete.`);
+      console.log(`STUDY-TAB: ${tab} complete. Running Doctrinal Integrity Gate...`);
+      const gatedTabData = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, tabData, `study-tab:${tab}:${(input || "").slice(0,80)}`);
 
-      return new Response(JSON.stringify({ tab, data: tabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ tab, data: gatedTabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
