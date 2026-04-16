@@ -469,7 +469,7 @@ export default function SermonBuilder() {
               sections={draftSections}
               onSectionsChange={setDraftSections}
               anchorStatement={anchorStatement}
-              onAnchorChange={setAnchorChange}
+              onAnchorChange={setAnchorStatement}
             />
           )
         }
