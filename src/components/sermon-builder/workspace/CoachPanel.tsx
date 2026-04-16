@@ -32,6 +32,8 @@ interface Props {
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
+  /** Triggered when the assistant should auto-collapse back to its compact state. */
+  onAutoCollapse?: () => void;
 }
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
@@ -59,7 +61,7 @@ const QUICK_ACTIONS = [
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine,
+  onConvertToDraft, onRequestSectionRefine, onAutoCollapse,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
