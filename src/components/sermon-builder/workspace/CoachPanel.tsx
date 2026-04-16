@@ -329,7 +329,12 @@ export default function CoachPanel({
         const blocks = parseSermonBlocks(assistantContent);
         setMessages(prev => prev.map((m, i) =>
           i === prev.length - 1 && m.role === "assistant"
-            ? { ...m, content: assistantContent, ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}) }
+            ? {
+                ...m,
+                content: assistantContent,
+                kbUsage,
+                ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}),
+              }
             : m
         ));
       }
