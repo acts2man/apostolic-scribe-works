@@ -403,26 +403,16 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 }
 
 /* ═══════ SECTION LABELS for UI ═══════ */
-const SECTION_LABELS = [
-  { key: "text", label: "Text", icon: "📖" },
-  { key: "title", label: "Title", icon: "✦" },
-  { key: "connection", label: "Connection", icon: "🤝" },
-  { key: "context", label: "Setting", icon: "🌍" },
-  { key: "tension", label: "Tension", icon: "⚡" },
-  { key: "revelation", label: "Revelation", icon: "💡" },
-  { key: "anchor", label: "Big Line", icon: "🎯" },
-  { key: "application", label: "Response", icon: "💬" },
-  { key: "build", label: "Build", icon: "🔥" },
-  { key: "altar", label: "Altar", icon: "🙏" },
-];
+import { SECTION_LABEL_CONFIG, SECTION_ICONS } from "@/components/icons/SectionIcons";
+import type { LucideIcon } from "lucide-react";
 
-function SectionCard({ label, icon, children, defaultOpen = true }: { label: string; icon: string; children: React.ReactNode; defaultOpen?: boolean }) {
+function SectionCard({ label, Icon, children, defaultOpen = true }: { label: string; Icon: LucideIcon; children: React.ReactNode; defaultOpen?: boolean }) {
   return (
     <Collapsible defaultOpen={defaultOpen}>
       <div className="glass-card p-5">
         <CollapsibleTrigger className="flex items-center justify-between w-full">
           <h3 className="font-display text-sm font-semibold text-accent uppercase tracking-wider flex items-center gap-2">
-            <span>{icon}</span> {label}
+            <Icon className="h-4 w-4" /> {label}
           </h3>
           <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform" />
         </CollapsibleTrigger>

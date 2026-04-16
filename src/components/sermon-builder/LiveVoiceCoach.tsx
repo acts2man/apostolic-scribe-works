@@ -23,17 +23,9 @@ interface Props {
 }
 
 /* ─── Section definitions ─── */
-const SECTION_CHIPS = [
-  { id: "opening", label: "Opening", icon: "🤝" },
-  { id: "context", label: "Context", icon: "🌍" },
-  { id: "tension", label: "Tension", icon: "⚡" },
-  { id: "revelation1", label: "Revelation 1", icon: "💡" },
-  { id: "revelation2", label: "Revelation 2", icon: "💡" },
-  { id: "revelation3", label: "Revelation 3", icon: "💡" },
-  { id: "application", label: "Application", icon: "💬" },
-  { id: "build", label: "Prophetic Build", icon: "🔥" },
-  { id: "altar", label: "Altar Call", icon: "🙏" },
-];
+import { COACH_SECTION_CHIPS } from "@/components/icons/SectionIcons";
+
+const SECTION_CHIPS = COACH_SECTION_CHIPS;
 
 const STARTER_PROMPTS = [
   "Why did you start the message this way?",

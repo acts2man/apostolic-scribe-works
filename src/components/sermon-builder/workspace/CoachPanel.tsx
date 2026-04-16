@@ -34,17 +34,9 @@ interface Props {
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
 }
 
-const SECTION_TARGETS = [
-  { id: "scripture", label: "Scripture", icon: "📖" },
-  { id: "context", label: "Context", icon: "🌍" },
-  { id: "tension", label: "Tension", icon: "⚡" },
-  { id: "revelation", label: "Revelation", icon: "💡" },
-  { id: "application", label: "Application", icon: "💬" },
-  { id: "propheticBuild", label: "Prophetic Build", icon: "🔥" },
-  { id: "altarCall", label: "Altar Call", icon: "🙏" },
-  { id: "apostolicInsight", label: "Apostolic", icon: "✝" },
-  { id: "extraNotes", label: "Notes", icon: "📝" },
-];
+import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
+
+const SECTION_TARGETS = SECTION_TARGET_CONFIG;
 
 const STARTER_PROMPTS = [
   { label: "I have a burden about…", icon: Heart },
