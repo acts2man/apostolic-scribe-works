@@ -260,7 +260,7 @@ export default function ManuscriptWorkspace() {
         };
         const { error } = await supabase
           .from("sermons")
-          .update({ title: newTitle || "Untitled Message", content: merged })
+          .update({ title: newTitle || "Untitled Message", content: merged as any })
           .eq("id", sermonId);
         if (error) {
           console.error("[Manuscript] save failed:", error);
