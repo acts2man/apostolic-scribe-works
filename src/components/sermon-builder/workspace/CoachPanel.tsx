@@ -64,6 +64,7 @@ export default function CoachPanel({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
+  const [thinkingPhase, setThinkingPhase] = useState<string | null>(null);
   const [sendToTarget, setSendToTarget] = useState<string | null>(null);
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
@@ -71,6 +72,7 @@ export default function CoachPanel({
   const [isFocused, setIsFocused] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const hasSermon = !!sermon?.scriptureText;
 
@@ -82,6 +84,32 @@ export default function CoachPanel({
     messages.filter(m => m.role === "user").map(m => m.content),
     [messages]
   );
+
+  // ── Thinking phase labels ──
+  const getThinkingLabel = useCallback((msgText: string): string[] => {
+    const lower = msgText.toLowerCase();
+    if (lower.includes("rebuild") || lower.includes("full message")) 
+      return ["Working through the structure…", "Shaping the message…", "Refining voice alignment…"];
+    if (lower.includes("opening") || lower.includes("start"))
+      return ["Considering the entry point…", "Building the opening…"];
+    if (lower.includes("tension") || lower.includes("press"))
+      return ["Sitting in the tension…", "Finding the pressure point…"];
+    if (lower.includes("revelation") || lower.includes("truth"))
+      return ["Uncovering what's underneath…", "Building toward revelation…"];
+    if (lower.includes("altar") || lower.includes("close"))
+      return ["Working toward the invitation…"];
+    if (lower.includes("scripture") || lower.includes("verse"))
+      return ["Studying the text…", "Drawing from the passage…"];
+    return ["Working through this…"];
+  }, []);
+
+  // ── Abort handler ──
+  const handleAbort = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+  }, []);
 
   // ── Streaming chat logic ──
   const sendMessage = useCallback(async (text?: string) => {
@@ -113,7 +141,20 @@ export default function CoachPanel({
     setInput("");
     setIsStreaming(true);
 
+    // Start thinking phase
+    const thinkingLabels = getThinkingLabel(msgText);
+    setThinkingPhase(thinkingLabels[0]);
+    let thinkingIdx = 0;
+    const thinkingInterval = setInterval(() => {
+      thinkingIdx++;
+      if (thinkingIdx < thinkingLabels.length) {
+        setThinkingPhase(thinkingLabels[thinkingIdx]);
+      }
+    }, 2200);
+
     let assistantContent = "";
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -134,6 +175,7 @@ export default function CoachPanel({
           sermon_id: sermonId,
           messages: updatedMessages,
         }),
+        signal: controller.signal,
       });
 
       if (!resp.ok) {
@@ -143,11 +185,19 @@ export default function CoachPanel({
 
       if (!resp.body) throw new Error("No response stream");
 
+      // Clear thinking phase once first token arrives
+      let firstToken = true;
+
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let textBuffer = "";
 
       const upsertAssistant = (chunk: string) => {
+        if (firstToken) {
+          clearInterval(thinkingInterval);
+          setThinkingPhase(null);
+          firstToken = false;
+        }
         assistantContent += chunk;
         setMessages(prev => {
           const last = prev[prev.length - 1];
@@ -206,14 +256,24 @@ export default function CoachPanel({
         }).catch(() => {});
       }
     } catch (e: any) {
-      toast.error(e.message || "Failed to get response");
-      if (!assistantContent) {
-        setMessages(prev => prev.slice(0, -1));
+      if (e.name === "AbortError") {
+        // User interrupted — keep partial content
+        if (!assistantContent) {
+          setMessages(prev => prev.slice(0, -1));
+        }
+      } else {
+        toast.error(e.message || "Failed to get response");
+        if (!assistantContent) {
+          setMessages(prev => prev.slice(0, -1));
+        }
       }
     } finally {
+      clearInterval(thinkingInterval);
+      setThinkingPhase(null);
       setIsStreaming(false);
+      abortRef.current = null;
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -344,7 +404,9 @@ export default function CoachPanel({
           <div>
             <h3 className="text-sm font-bold tracking-tight">Voice Assistant</h3>
             <p className="text-[11px] text-primary-foreground/60">
-              {isStreaming ? "Responding…" : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
+              {isStreaming
+                ? thinkingPhase || "Responding…"
+                : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
             </p>
           </div>
         </div>
@@ -427,6 +489,9 @@ export default function CoachPanel({
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
                       <ReactMarkdown>{stripSermonTags(msg.content)}</ReactMarkdown>
+                      {isStreaming && i === messages.length - 1 && (
+                        <span className="inline-block w-[2px] h-[14px] bg-accent/70 animate-pulse ml-0.5 align-text-bottom" />
+                      )}
                     </div>
                   ) : (
                     <p className="text-[13px] leading-relaxed">{msg.content}</p>
@@ -531,15 +596,14 @@ export default function CoachPanel({
               </div>
             ))}
 
-            {/* Typing indicator */}
-            {isStreaming && messages[messages.length - 1]?.role !== "assistant" && (
-              <div className="flex justify-start animate-in fade-in duration-200">
-                <div className="bg-muted/20 border border-border/15 rounded-2xl px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "300ms" }} />
-                  </div>
+            {/* Thinking phase indicator */}
+            {thinkingPhase && (
+              <div className="flex justify-start animate-in fade-in duration-300">
+                <div className="bg-muted/10 border border-border/10 rounded-2xl px-4 py-3 flex items-center gap-2.5">
+                  <span className="inline-block w-[2px] h-[14px] bg-accent/60 animate-pulse" />
+                  <span className="text-[12px] text-muted-foreground/70 italic transition-all duration-500">
+                    {thinkingPhase}
+                  </span>
                 </div>
               </div>
             )}
@@ -625,22 +689,29 @@ export default function CoachPanel({
                   : "border-accent/50"
               )}
             />
-            <button
-              type="submit"
-              disabled={!input.trim() || isStreaming}
-              className={cn(
-                "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
-                input.trim() && !isStreaming
-                  ? "text-accent hover:text-accent/80"
-                  : "text-accent/30 cursor-not-allowed"
-              )}
-            >
-              {isStreaming ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
+            {isStreaming ? (
+              <button
+                type="button"
+                onClick={handleAbort}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
+                title="Stop generating"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                className={cn(
+                  "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
+                  input.trim()
+                    ? "text-accent hover:text-accent/80"
+                    : "text-accent/30 cursor-not-allowed"
+                )}
+              >
                 <Send className="h-4 w-4" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
         </form>
       </div>
