@@ -7,6 +7,98 @@ const corsHeaders = {
   "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles, x-kb-proof",
 };
 
+/** Sections the system recognizes for section-specific long-term memory. */
+const SECTION_KEYS = [
+  "scripture", "context", "tension", "revelation",
+  "application", "propheticBuild", "altarCall", "apostolicInsight",
+] as const;
+type SectionKey = typeof SECTION_KEYS[number];
+
+/** Routes a promotion to the right long-term store. */
+type PromoteKind = "knowledge_base" | "voice_preference" | "correction_memory";
+
+/** Classify a user correction into the right long-term destination, plus a clean
+ *  structured restatement, plus optional section-targeting and avoid/prefer polarity. */
+async function classifyPromotion(args: {
+  apiKey: string;
+  userMessage: string;
+  assistantMessage: string;
+  sermonTitle?: string;
+}): Promise<{
+  kind: PromoteKind;
+  title: string;
+  guidance: string;     // the clean, structured long-term instruction
+  section?: SectionKey;  // present if section-specific
+  is_preferred: boolean; // false = avoid pattern
+  preference_type?: string;
+  tags: string[];
+}> {
+  const sys = `You translate a live preaching-coach correction into a clean, durable long-term instruction for the system to obey on FUTURE sermons.
+
+Return JSON ONLY in this exact shape (no prose, no code fences):
+{
+  "kind": "knowledge_base" | "voice_preference" | "correction_memory",
+  "title": "short label (max 60 chars)",
+  "guidance": "one or two sentences of clean, structured guidance the system can apply going forward. NEVER quote the raw conversation. Restate it as a stable rule.",
+  "section": "scripture" | "context" | "tension" | "revelation" | "application" | "propheticBuild" | "altarCall" | "apostolicInsight" | null,
+  "is_preferred": true | false,
+  "preference_type": "tone" | "cadence" | "wording" | "naming" | "structure" | "section_rule" | "general",
+  "tags": ["short", "lowercase", "tags"]
+}
+
+Routing rules:
+- "knowledge_base": broad voice/style/identity guidance the user wants the whole system to know (e.g. "use 'the Lord' more than 'Jesus' in narrative", "context should be grounded and direct").
+- "voice_preference": tight prefer/avoid patterns about wording, cadence, or phrasing.
+- "correction_memory": fixes for a recurring failure mode the system keeps making (e.g. "stop adding anchor statements", "don't over-explain context").
+
+Polarity:
+- "is_preferred": true means "do this going forward". false means "avoid this going forward".
+
+Section: set ONLY if the correction is clearly about one section. Otherwise null.
+
+Examples of clean structured guidance:
+- "Context sections should remain grounded, direct, and lightly descriptive. Avoid adjective-heavy or overly story-like language."
+- "Prefer 'the Lord' over 'Jesus' in narrative framing throughout messages."
+- "Do not include anchor statements unless explicitly requested."
+- "Use 'disciples' in place of 'followers' when referring to the original twelve."`;
+
+  const user = `LIVE CORRECTION:
+User said: """${args.userMessage}"""
+Assistant confirmed: """${args.assistantMessage.slice(0, 1200)}"""
+${args.sermonTitle ? `Sermon context: "${args.sermonTitle}"` : ""}
+
+Translate this into the JSON object described above. JSON only.`;
+
+  const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${args.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+      response_format: { type: "json_object" },
+      temperature: 0.2,
+    }),
+  });
+  if (!resp.ok) throw new Error(`classify failed ${resp.status}`);
+  const j = await resp.json();
+  const raw = j?.choices?.[0]?.message?.content || "{}";
+  const parsed = JSON.parse(raw);
+
+  const kind: PromoteKind = (["knowledge_base", "voice_preference", "correction_memory"] as const)
+    .includes(parsed.kind) ? parsed.kind : "knowledge_base";
+  const section = (SECTION_KEYS as readonly string[]).includes(parsed.section) ? parsed.section as SectionKey : undefined;
+
+  return {
+    kind,
+    title: String(parsed.title || "Voice preference").slice(0, 80),
+    guidance: String(parsed.guidance || "").trim() || args.userMessage.trim(),
+    section,
+    is_preferred: parsed.is_preferred !== false,
+    preference_type: typeof parsed.preference_type === "string" ? parsed.preference_type : "general",
+    tags: Array.isArray(parsed.tags) ? parsed.tags.map((t: any) => String(t).toLowerCase()).slice(0, 6) : [],
+  };
+}
+
 /** Pull the most query-relevant ~140 char window from an entry's content. */
 function bestExcerpt(content: string, query: string, maxLen = 180): string {
   const text = (content || "").trim();
