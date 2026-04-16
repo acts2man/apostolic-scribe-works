@@ -126,12 +126,86 @@ export default function ManuscriptWorkspace() {
     }
   }, [contentLoaded, editor]);
 
-  // Save changes back to sessionStorage
+  // Convert the editor HTML back into the sections structure so edits persist
+  const extractSectionsFromEditor = useCallback((): { newTitle: string; newAnchor: string; newSections: DraftSection[] } => {
+    if (!editor) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
+    const html = editor.getHTML();
+    // Parse via a temporary DOM
+    const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+    const root = doc.body.firstChild as HTMLElement | null;
+    if (!root) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
+
+    // Build a label → id map (case/space insensitive)
+    const labelToId: Record<string, string> = {};
+    Object.entries(SECTION_HEADINGS).forEach(([id, label]) => {
+      labelToId[label.toLowerCase().trim()] = id;
+    });
+    sections.forEach(s => {
+      labelToId[(s.label || "").toLowerCase().trim()] = s.id;
+    });
+
+    // Walk children: collect title (h1), anchor (first <p><em>), then group by h2 sections
+    let extractedTitle = title;
+    let extractedAnchor = anchorStatement;
+    const sectionContent: Record<string, string[]> = {};
+    let currentSectionId: string | null = null;
+    let sawTitle = false;
+    let sawAnchor = false;
+
+    const blockToText = (el: Element): string => {
+      // Convert <br/> to \n, paragraphs become text
+      const clone = el.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
+      return (clone.textContent || "").trim();
+    };
+
+    Array.from(root.children).forEach(child => {
+      const tag = child.tagName.toLowerCase();
+      if (tag === "h1" && !sawTitle) {
+        extractedTitle = (child.textContent || "").trim() || title;
+        sawTitle = true;
+        return;
+      }
+      if (!sawAnchor && tag === "p" && child.querySelector("em")) {
+        const t = (child.textContent || "").trim().replace(/^["']|["']$/g, "");
+        if (t) extractedAnchor = t;
+        sawAnchor = true;
+        return;
+      }
+      if (tag === "hr") return;
+      if (tag === "h2") {
+        const label = (child.textContent || "").toLowerCase().trim();
+        currentSectionId = labelToId[label] || null;
+        if (currentSectionId && !sectionContent[currentSectionId]) {
+          sectionContent[currentSectionId] = [];
+        }
+        return;
+      }
+      if (currentSectionId) {
+        const text = blockToText(child as Element);
+        if (text) sectionContent[currentSectionId].push(text);
+      }
+    });
+
+    const newSections = sections.map(s =>
+      sectionContent[s.id] !== undefined
+        ? { ...s, content: sectionContent[s.id].join("\n\n"), visible: true, suppressed: false }
+        : s
+    );
+
+    return { newTitle: extractedTitle, newAnchor: extractedAnchor, newSections };
+  }, [editor, sections, title, anchorStatement]);
+
+  // Save changes back to sessionStorage (extracts current editor HTML into sections)
   const syncBack = useCallback(() => {
-    const data = { title, anchorStatement, sections, mode: "preach" };
+    const { newTitle, newAnchor, newSections } = extractSectionsFromEditor();
+    setTitle(newTitle);
+    setAnchorStatement(newAnchor);
+    setSections(newSections);
+    const data = { title: newTitle, anchorStatement: newAnchor, sections: newSections, mode: "preach" };
     sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
     setSaved(true);
-  }, [title, anchorStatement, sections]);
+  }, [extractSectionsFromEditor]);
 
   const handleBack = () => {
     syncBack();
