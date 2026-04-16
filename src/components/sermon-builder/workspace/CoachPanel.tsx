@@ -214,10 +214,30 @@ export default function CoachPanel({
     }
   }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
 
-  /** Extract only the final sermon-ready content from an assistant message, stripping coaching meta-text */
+  /** Parse SERMON_BLOCK tags from raw AI output */
+  const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
+    const blocks: SermonBlock[] = [];
+    const regex = /<!-- SERMON_BLOCK section="([^"]+)" -->\s*([\s\S]*?)\s*<!-- \/SERMON_BLOCK -->/g;
+    let match;
+    while ((match = regex.exec(raw)) !== null) {
+      const section = match[1].trim();
+      const content = match[2].trim();
+      if (content.length > 0) blocks.push({ section, content });
+    }
+    return blocks;
+  }, []);
+
+  /** Strip SERMON_BLOCK tags from the display text — user sees clean conversation */
+  const stripSermonTags = useCallback((raw: string): string => {
+    return raw
+      .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
+      .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
+      .trim();
+  }, []);
+
+  /** Legacy fallback: extract sermon content from untagged messages */
   const extractSermonContent = useCallback((raw: string): string => {
     const lines = raw.split("\n");
-    // Filter out lines that are clearly coaching/meta, not sermon content
     const coachingPatterns = [
       /^(would you like|let me know|here'?s what i|i'?ve |i can |shall i|do you want|feel free|let's)/i,
       /^(this section|this version|i'?m |note:|tip:|coaching:|explanation:)/i,
@@ -225,12 +245,10 @@ export default function CoachPanel({
     ];
     const filtered = lines.filter(line => {
       const trimmed = line.trim();
-      if (!trimmed) return true; // keep blank lines for spacing
+      if (!trimmed) return true;
       return !coachingPatterns.some(p => p.test(trimmed));
     });
-    // Trim trailing blank lines
     let result = filtered.join("\n").trim();
-    // If filtering removed everything, fall back to original
     if (result.length < 20 && raw.trim().length > 20) result = raw.trim();
     return result;
   }, []);
