@@ -258,19 +258,37 @@ export default function CoachPanel({
 
       if (!resp.body) throw new Error("No response stream");
 
-      // Read KB usage proof from response headers
-      const kbUsage: KbUsage = {
-        used: resp.headers.get("x-kb-used") === "true",
-        count: parseInt(resp.headers.get("x-kb-count") || "0", 10),
-        titles: (() => {
-          const raw = resp.headers.get("x-kb-titles");
-          if (!raw) return [];
+      // Read KB usage proof from response headers — rich x-kb-proof carries
+      // per-entry {title, excerpt, relevance, similarity, tags}; we merge in the
+      // model-supplied "applied" sentences (parsed from the streamed body) below.
+      const kbProofEntries: KbProofEntry[] = (() => {
+        const raw = resp.headers.get("x-kb-proof");
+        if (!raw) return [];
+        try {
+          const json = atob(raw);
+          // Decode UTF-8 from the base64-decoded byte string
+          const bytes = Uint8Array.from(json, c => c.charCodeAt(0));
+          const decoded = new TextDecoder().decode(bytes);
+          const parsed = JSON.parse(decoded);
+          return Array.isArray(parsed) ? (parsed as KbProofEntry[]) : [];
+        } catch {
+          // Fallback: legacy x-kb-titles header (no excerpt / relevance)
+          const titlesRaw = resp.headers.get("x-kb-titles");
+          if (!titlesRaw) return [];
           try {
-            return decodeURIComponent(raw).split(" | ").filter(Boolean);
+            return decodeURIComponent(titlesRaw)
+              .split(" | ")
+              .filter(Boolean)
+              .map(title => ({ title, excerpt: "" } as KbProofEntry));
           } catch {
             return [];
           }
-        })(),
+        }
+      })();
+      const kbUsage: KbUsage = {
+        used: resp.headers.get("x-kb-used") === "true",
+        count: parseInt(resp.headers.get("x-kb-count") || "0", 10),
+        entries: kbProofEntries,
       };
 
       // Clear thinking phase once first token arrives
