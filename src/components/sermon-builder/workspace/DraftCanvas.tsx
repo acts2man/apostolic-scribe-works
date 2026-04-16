@@ -1,9 +1,10 @@
 import { useState, useCallback } from "react";
-import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff } from "lucide-react";
+import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 
 export interface DraftSection {
@@ -12,14 +13,9 @@ export interface DraftSection {
   icon: string;
   content: string;
   visible: boolean;
-  /** If true, section was explicitly suppressed by user and should NOT reappear on rebuild */
   suppressed?: boolean;
 }
 
-/**
- * All possible sections — but none are mandatory.
- * The architecture proposes these; the user decides which to keep.
- */
 const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "scripture", label: "Scripture", icon: "📖", visible: true },
   { id: "context", label: "Context / Story World", icon: "🌍", visible: true },
@@ -32,16 +28,10 @@ const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "extraNotes", label: "Extra Notes", icon: "📝", visible: true },
 ];
 
-/**
- * Initialize sections from a generated sermon.
- * Sections without content start hidden — architecture suggests, user decides.
- * Sections previously suppressed by the user stay suppressed.
- */
 export function initSectionsFromSermon(
   sermon: GeneratedSermon | null,
   previousSections?: DraftSection[],
 ): DraftSection[] {
-  // Build suppression set from previous user actions
   const suppressedIds = new Set(
     (previousSections || []).filter(s => s.suppressed).map(s => s.id)
   );
@@ -84,8 +74,6 @@ export function initSectionsFromSermon(
   return ALL_SECTIONS.map(s => {
     const content = contentMap[s.id] || "";
     const wasSuppressed = suppressedIds.has(s.id);
-    // If suppressed by user, stay hidden regardless of content
-    // If not suppressed, show only if there's content (flexible architecture)
     return {
       ...s,
       content: wasSuppressed ? "" : content,
@@ -103,9 +91,11 @@ interface Props {
   onSectionsChange: (sections: DraftSection[]) => void;
   anchorStatement?: string;
   onAnchorChange?: (a: string) => void;
+  /** Ask the Voice Coach to refine a specific section */
+  onAskCoach?: (sectionId: string, instruction: string) => void;
 }
 
-export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange }: Props) {
+export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach }: Props) {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(title);
@@ -114,14 +104,16 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
     onSectionsChange(sections.map(s => s.id === id ? { ...s, content } : s));
   }, [sections, onSectionsChange]);
 
-  /** User explicitly suppresses a section — it won't come back on rebuild */
   const suppressSection = useCallback((id: string) => {
+    const section = sections.find(s => s.id === id);
     onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: false, suppressed: true, content: "" } : s));
+    toast(`${section?.label || "Section"} removed`, { description: "It won't return on rebuild" });
   }, [sections, onSectionsChange]);
 
-  /** User restores a previously hidden/suppressed section */
   const restoreSection = useCallback((id: string) => {
+    const section = sections.find(s => s.id === id);
     onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: true, suppressed: false } : s));
+    toast.success(`${section?.label || "Section"} restored`);
   }, [sections, onSectionsChange]);
 
   const moveSection = useCallback((id: string, dir: -1 | 1) => {
@@ -139,22 +131,28 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
   const hasContent = sections.some(s => s.content.trim().length > 0);
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full bg-gradient-to-b from-card/40 to-background/80">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-border/20 bg-card/40">
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">Message Draft</span>
+      <div className="px-5 py-3.5 border-b border-border/15 bg-card/50 backdrop-blur-sm">
+        <div className="flex items-center justify-between mb-1.5">
+          <div className="flex items-center gap-2">
+            <FileText className="h-4 w-4 text-accent/60" />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">Message Draft</span>
+          </div>
           {visibleSections.length < sections.length && (
-            <span className="text-[10px] text-muted-foreground">{visibleSections.length} of {sections.length} sections active</span>
+            <span className="text-[10px] text-muted-foreground/70 bg-muted/20 px-2 py-0.5 rounded-md">
+              {visibleSections.length} of {sections.length} sections
+            </span>
           )}
         </div>
+
         {/* Editable Title */}
         {editingTitle ? (
           <div className="flex items-center gap-2">
             <Input
               value={titleDraft}
               onChange={e => setTitleDraft(e.target.value)}
-              className="text-lg font-bold bg-transparent border-accent/30 text-foreground h-10"
+              className="text-lg font-bold bg-transparent border-accent/30 text-foreground h-10 rounded-lg"
               autoFocus
               onKeyDown={e => {
                 if (e.key === "Enter") { onTitleChange(titleDraft); setEditingTitle(false); }
@@ -170,14 +168,13 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
           </div>
         ) : (
           <button onClick={() => { setTitleDraft(title); setEditingTitle(true); }} className="group flex items-center gap-2 text-left w-full">
-            <h2 className="text-lg font-bold text-foreground truncate">{title || "Untitled Message"}</h2>
-            <Edit3 className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+            <h2 className="text-lg font-bold text-foreground truncate tracking-tight">{title || "Untitled Message"}</h2>
+            <Edit3 className="h-3.5 w-3.5 text-muted-foreground/40 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
           </button>
         )}
 
-        {/* Anchor statement — only show if provided and not empty */}
         {anchorStatement && anchorStatement.trim() && (
-          <p className="text-sm text-accent/80 italic mt-1.5 border-l-2 border-accent/30 pl-3">
+          <p className="text-[13px] text-accent/70 italic mt-2 border-l-2 border-accent/25 pl-3 leading-relaxed">
             "{anchorStatement}"
           </p>
         )}
@@ -186,74 +183,49 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
       {/* Sections */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
         {!hasContent && (
-          <div className="flex flex-col items-center justify-center h-full text-center py-16 space-y-3">
-            <div className="h-12 w-12 rounded-full bg-accent/10 flex items-center justify-center">
-              <Edit3 className="h-5 w-5 text-accent/50" />
+          <div className="flex flex-col items-center justify-center h-full text-center py-16 space-y-4">
+            <div className="relative">
+              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-accent/10 to-accent/5 flex items-center justify-center shadow-sm">
+                <Edit3 className="h-6 w-6 text-accent/40" />
+              </div>
+              <div className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full bg-muted/30 animate-pulse" />
             </div>
-            <p className="text-sm text-muted-foreground max-w-xs">
-              Start a conversation with the Voice Coach on the left. Content will flow into these sections as you build.
-            </p>
-            <p className="text-xs text-muted-foreground/60 max-w-xs">
-              Sections are flexible — add, remove, or reorder them as your message takes shape.
+            <div className="space-y-1.5">
+              <p className="text-sm font-medium text-foreground tracking-tight">
+                Your message canvas is ready
+              </p>
+              <p className="text-[13px] text-muted-foreground max-w-[260px] leading-relaxed">
+                Start a conversation with the Voice Coach. Content will flow here as you build together.
+              </p>
+            </div>
+            <p className="text-[11px] text-muted-foreground/50 max-w-[240px]">
+              Sections are flexible — add, remove, or reorder as your message takes shape.
             </p>
           </div>
         )}
 
-        {visibleSections.map(section => (
-          <div key={section.id} className="group rounded-xl border border-border/20 bg-card/30 hover:border-accent/15 transition-colors">
-            {/* Section header */}
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/10">
-              <div className="flex items-center gap-2">
-                <GripVertical className="h-3.5 w-3.5 text-muted-foreground/40 cursor-grab" />
-                <span className="text-sm">{section.icon}</span>
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{section.label}</span>
-              </div>
-              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                <button onClick={() => moveSection(section.id, -1)} className="p-1 hover:bg-muted/40 rounded" title="Move up">
-                  <ChevronUp className="h-3 w-3 text-muted-foreground" />
-                </button>
-                <button onClick={() => moveSection(section.id, 1)} className="p-1 hover:bg-muted/40 rounded" title="Move down">
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                </button>
-                <button onClick={() => suppressSection(section.id)} className="p-1 hover:bg-muted/40 rounded" title="Remove section">
-                  <EyeOff className="h-3 w-3 text-muted-foreground" />
-                </button>
-              </div>
-            </div>
-
-            {/* Section content */}
-            {editingSection === section.id ? (
-              <div className="p-3">
-                <Textarea
-                  value={section.content}
-                  onChange={e => updateSection(section.id, e.target.value)}
-                  className="min-h-[120px] text-sm bg-transparent border-none focus:ring-0 resize-none"
-                  autoFocus
-                  onBlur={() => setEditingSection(null)}
-                />
-              </div>
-            ) : (
-              <button
-                onClick={() => setEditingSection(section.id)}
-                className="w-full text-left px-4 py-3 min-h-[60px]"
-              >
-                {section.content ? (
-                  <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-line line-clamp-6">
-                    {section.content}
-                  </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground/50 italic">Click to add content or send from the coach…</p>
-                )}
-              </button>
-            )}
-          </div>
+        {visibleSections.map((section, idx) => (
+          <SectionBlock
+            key={section.id}
+            section={section}
+            isEditing={editingSection === section.id}
+            onStartEdit={() => setEditingSection(section.id)}
+            onStopEdit={() => setEditingSection(null)}
+            onContentChange={(content) => updateSection(section.id, content)}
+            onMoveUp={() => moveSection(section.id, -1)}
+            onMoveDown={() => moveSection(section.id, 1)}
+            onSuppress={() => suppressSection(section.id)}
+            onAskCoach={onAskCoach ? (instruction) => onAskCoach(section.id, instruction) : undefined}
+            isFirst={idx === 0}
+            isLast={idx === visibleSections.length - 1}
+          />
         ))}
 
-        {/* Show hidden/suppressed sections */}
-        {hiddenSections.length > 0 && (
-          <div className="pt-2">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">
-              {hiddenSections.some(s => s.suppressed) ? "Removed Sections" : "Available Sections"}
+        {/* Hidden/suppressed sections */}
+        {hiddenSections.length > 0 && hasContent && (
+          <div className="pt-3">
+            <p className="text-[10px] text-muted-foreground/60 uppercase tracking-wider mb-2.5 font-medium">
+              Available Sections
             </p>
             <div className="flex flex-wrap gap-1.5">
               {hiddenSections.map(s => (
@@ -261,20 +233,131 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
                   key={s.id}
                   onClick={() => restoreSection(s.id)}
                   className={cn(
-                    "text-[11px] px-2.5 py-1 rounded-full flex items-center gap-1 transition-colors",
+                    "text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all border",
                     s.suppressed
-                      ? "bg-destructive/10 text-muted-foreground hover:bg-accent/10 hover:text-accent"
-                      : "bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent"
+                      ? "bg-muted/10 border-border/10 text-muted-foreground/60 hover:bg-accent/8 hover:text-accent hover:border-accent/15"
+                      : "bg-muted/15 border-border/10 text-muted-foreground hover:bg-accent/8 hover:text-accent hover:border-accent/15"
                   )}
                 >
                   <Plus className="h-3 w-3" /> {s.label}
-                  {s.suppressed && <span className="text-[9px] opacity-60">(removed)</span>}
                 </button>
               ))}
             </div>
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ── Section Block Component ── */
+
+interface SectionBlockProps {
+  section: DraftSection;
+  isEditing: boolean;
+  onStartEdit: () => void;
+  onStopEdit: () => void;
+  onContentChange: (content: string) => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onSuppress: () => void;
+  onAskCoach?: (instruction: string) => void;
+  isFirst: boolean;
+  isLast: boolean;
+}
+
+function SectionBlock({ section, isEditing, onStartEdit, onStopEdit, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, isFirst, isLast }: SectionBlockProps) {
+  const [showCoachMenu, setShowCoachMenu] = useState(false);
+
+  const coachActions = [
+    "Make this stronger",
+    "Rewrite this section",
+    "Slow this down",
+    "Make this more direct",
+    "Build this out further",
+    "Add more revelation here",
+  ];
+
+  return (
+    <div className="group rounded-xl border border-border/15 bg-card/40 hover:border-accent/10 hover:shadow-sm transition-all duration-200">
+      {/* Section header */}
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/8">
+        <div className="flex items-center gap-2.5">
+          <GripVertical className="h-3.5 w-3.5 text-muted-foreground/30 cursor-grab" />
+          <span className="text-sm">{section.icon}</span>
+          <span className="text-[11px] font-semibold text-muted-foreground/80 uppercase tracking-wider">{section.label}</span>
+        </div>
+        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+          {onAskCoach && (
+            <button
+              onClick={() => setShowCoachMenu(!showCoachMenu)}
+              className="p-1.5 hover:bg-accent/10 rounded-lg transition-colors"
+              title="Ask coach about this section"
+            >
+              <MessageSquare className="h-3 w-3 text-accent/60" />
+            </button>
+          )}
+          {!isFirst && (
+            <button onClick={onMoveUp} className="p-1.5 hover:bg-muted/40 rounded-lg" title="Move up">
+              <ChevronUp className="h-3 w-3 text-muted-foreground" />
+            </button>
+          )}
+          {!isLast && (
+            <button onClick={onMoveDown} className="p-1.5 hover:bg-muted/40 rounded-lg" title="Move down">
+              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+            </button>
+          )}
+          <button onClick={onSuppress} className="p-1.5 hover:bg-destructive/10 rounded-lg" title="Remove section">
+            <EyeOff className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+          </button>
+        </div>
+      </div>
+
+      {/* Coach action menu */}
+      {showCoachMenu && onAskCoach && (
+        <div className="px-4 py-2 border-b border-border/8 bg-accent/3">
+          <p className="text-[9px] text-accent/60 uppercase tracking-wider font-medium mb-1.5">Ask the Coach</p>
+          <div className="flex flex-wrap gap-1">
+            {coachActions.map((action, i) => (
+              <button
+                key={i}
+                onClick={() => { onAskCoach(action); setShowCoachMenu(false); }}
+                className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/8 text-accent/80 hover:bg-accent/15 transition-colors"
+              >
+                {action}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Section content */}
+      {isEditing ? (
+        <div className="p-3">
+          <Textarea
+            value={section.content}
+            onChange={e => onContentChange(e.target.value)}
+            className="min-h-[120px] text-[13px] bg-transparent border-none focus:ring-0 resize-none leading-relaxed"
+            autoFocus
+            onBlur={onStopEdit}
+          />
+        </div>
+      ) : (
+        <button
+          onClick={onStartEdit}
+          className="w-full text-left px-4 py-3 min-h-[52px] group/content"
+        >
+          {section.content ? (
+            <p className="text-[13px] text-foreground/85 leading-relaxed whitespace-pre-line line-clamp-8">
+              {section.content}
+            </p>
+          ) : (
+            <p className="text-[12px] text-muted-foreground/40 italic flex items-center gap-2">
+              <Edit3 className="h-3 w-3" /> Click to add content or send from the coach…
+            </p>
+          )}
+        </button>
+      )}
     </div>
   );
 }
