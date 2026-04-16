@@ -720,9 +720,20 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         throw new Error("Chat failed");
       }
 
-      return new Response(response.body, {
-        headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
-      });
+      // Surface KB usage to the client via headers (non-breaking with the SSE stream)
+      const kbHeaders: Record<string, string> = {
+        ...corsHeaders,
+        "Content-Type": "text/event-stream",
+        "x-kb-used": kbHits.length > 0 ? "true" : "false",
+        "x-kb-count": String(kbHits.length),
+      };
+      if (kbHits.length > 0) {
+        // ASCII-safe titles only (HTTP headers can't carry arbitrary unicode reliably)
+        kbHeaders["x-kb-titles"] = encodeURIComponent(
+          kbHits.map(h => h.title).join(" | ").slice(0, 500)
+        );
+      }
+      return new Response(response.body, { headers: kbHeaders });
     }
 
     if (action === "ingest_correction") {
