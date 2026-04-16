@@ -77,6 +77,23 @@ export default function SermonBuilder() {
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
 
+  // Read back changes from ManuscriptWorkspace on return
+  useEffect(() => {
+    const returnFlag = sessionStorage.getItem("manuscript_workspace_return");
+    if (returnFlag === "true") {
+      sessionStorage.removeItem("manuscript_workspace_return");
+      try {
+        const raw = sessionStorage.getItem("manuscript_workspace_data");
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.title) setDraftTitle(data.title);
+          if (data.anchorStatement !== undefined) setAnchorStatement(data.anchorStatement);
+          if (data.sections) setDraftSections(data.sections);
+        }
+      } catch {}
+    }
+  }, []);
+
   const workspace = useWorkspaceSession({
     sessionType: "sermon_builder",
     workspaceKey: "sermon_builder_current",
