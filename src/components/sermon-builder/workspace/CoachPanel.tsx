@@ -832,6 +832,18 @@ export default function CoachPanel({
                       )}
                     </div>
                   )}
+
+                  {/* Long-term promotion action — appears when the model detected
+                      a reusable preference/correction in this turn. */}
+                  {msg.role === "assistant" && msg.promote && !isStreaming && (
+                    <PromotePanel
+                      suggestion={msg.promote}
+                      userMessage={msg.triggeringUserMessage || ""}
+                      assistantMessage={stripSermonTags(msg.content)}
+                      sermonId={sermonId}
+                      sermonTitle={sermon?.title}
+                    />
+                  )}
                 </div>
               </div>
             ))}
