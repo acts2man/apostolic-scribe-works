@@ -11,7 +11,7 @@ import {
   ChevronUp, ChevronDown, List, X, Check, ArrowLeft,
   Bold, Italic, Underline as UnderlineIcon, Heading1, Heading2, Heading3,
   AlignLeft, AlignCenter, AlignRight, ListOrdered, Undo2, Redo2,
-  Highlighter, FileText, Edit3, Eye, Minus, Plus, Save, Mic
+  Highlighter, FileText, Edit3, Eye, Minus, Save
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,8 +33,6 @@ const SECTION_HEADINGS: Record<string, string> = {
   extraNotes: "Notes",
 };
 
-type ViewMode = "manuscript" | "preach";
-
 /** Convert sections to a single HTML document for the TipTap editor */
 function sectionsToHTML(sections: DraftSection[], title: string, anchorStatement: string): string {
   let html = "";
@@ -45,7 +43,6 @@ function sectionsToHTML(sections: DraftSection[], title: string, anchorStatement
   for (const section of visible) {
     const heading = SECTION_HEADINGS[section.id] || section.label;
     html += `<h2>${heading}</h2>`;
-    // Convert newlines to paragraphs
     const paragraphs = section.content.split(/\n\n+/).filter(Boolean);
     for (const p of paragraphs) {
       const lines = p.split(/\n/).join("<br/>");
@@ -63,14 +60,13 @@ export default function ManuscriptWorkspace() {
   const [title, setTitle] = useState("");
   const [anchorStatement, setAnchorStatement] = useState("");
   const [sections, setSections] = useState<DraftSection[]>([]);
-  const [viewMode, setViewMode] = useState<ViewMode>("manuscript");
-  const [zoomIndex, setZoomIndex] = useState(1); // default 100%
+  const [zoomIndex, setZoomIndex] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [navOpen, setNavOpen] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [focusMode, setFocusMode] = useState(false);
   const [saved, setSaved] = useState(true);
+  const [contentLoaded, setContentLoaded] = useState(false);
 
   const zoom = ZOOM_LEVELS[zoomIndex];
   const fontSize = zoom / 100;
@@ -85,7 +81,7 @@ export default function ManuscriptWorkspace() {
       setTitleDraft(data.title || "Untitled Message");
       setAnchorStatement(data.anchorStatement || "");
       setSections(data.sections || []);
-      if (data.mode === "preach") setViewMode("preach");
+      setContentLoaded(true);
     } catch {
       navigate("/sermons");
     }
@@ -120,22 +116,22 @@ export default function ManuscriptWorkspace() {
     },
   });
 
-  // Set content once sections are loaded
+  // Set content once sections are loaded and editor is ready
   useEffect(() => {
-    if (editor && sections.length > 0) {
+    if (editor && contentLoaded && sections.length > 0) {
       const html = sectionsToHTML(sections, title, anchorStatement);
-      if (html && editor.getHTML() !== html) {
+      if (html) {
         editor.commands.setContent(html, { emitUpdate: false });
       }
     }
-  }, [sections, title, anchorStatement, editor]);
+  }, [contentLoaded, editor]);
 
   // Save changes back to sessionStorage
   const syncBack = useCallback(() => {
-    const data = { title, anchorStatement, sections, mode: viewMode };
+    const data = { title, anchorStatement, sections, mode: "preach" };
     sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
     setSaved(true);
-  }, [title, anchorStatement, sections, viewMode]);
+  }, [title, anchorStatement, sections]);
 
   const handleBack = () => {
     syncBack();
@@ -143,9 +139,9 @@ export default function ManuscriptWorkspace() {
     navigate("/sermons");
   };
 
-  const handleSave = () => {
+  const handleSave = useCallback(() => {
     syncBack();
-  };
+  }, [syncBack]);
 
   const zoomIn = () => setZoomIndex(prev => Math.min(prev + 1, ZOOM_LEVELS.length - 1));
   const zoomOut = () => setZoomIndex(prev => Math.max(prev - 1, 0));
@@ -166,11 +162,6 @@ export default function ManuscriptWorkspace() {
     }
   }, [editor]);
 
-  // Section nav for preach mode
-  const visibleSections = sections.filter(s => s.visible && !s.suppressed && s.content.trim());
-
-  const isManuscript = viewMode === "manuscript";
-
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -187,7 +178,7 @@ export default function ManuscriptWorkspace() {
   if (!editor) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[hsl(var(--manuscript-bg,40_6%_96%))] dark:bg-[hsl(0_0%_8%)] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-[hsl(var(--background))] flex flex-col">
       {/* ═══ TOP WORKSPACE BAR ═══ */}
       {!focusMode && (
         <header className="flex items-center justify-between px-4 md:px-6 py-2 border-b border-border/20 bg-card/60 backdrop-blur-md shrink-0">
@@ -216,45 +207,23 @@ export default function ManuscriptWorkspace() {
               </div>
             ) : (
               <button
-                onClick={() => { if (isManuscript) { setTitleDraft(title); setEditingTitle(true); } }}
+                onClick={() => { setTitleDraft(title); setEditingTitle(true); }}
                 className="group flex items-center gap-1.5 min-w-0"
               >
                 <FileText className="h-3.5 w-3.5 text-accent/50 shrink-0" />
                 <span className="text-sm font-display font-semibold text-foreground truncate max-w-[240px]">{title}</span>
-                {isManuscript && <Edit3 className="h-3 w-3 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />}
+                <Edit3 className="h-3 w-3 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
               </button>
             )}
           </div>
 
-          {/* Center: mode toggle */}
-          <div className="hidden md:flex items-center rounded-lg bg-card/50 border border-border/15 p-0.5">
-            <button
-              onClick={() => setViewMode("manuscript")}
-              className={cn(
-                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all",
-                isManuscript
-                  ? "bg-accent/10 text-accent border border-accent/15 shadow-sm"
-                  : "text-muted-foreground/60 hover:text-foreground border border-transparent"
-              )}
-            >
-              <Edit3 className="h-3 w-3" /> Manuscript
-            </button>
-            <button
-              onClick={() => setViewMode("preach")}
-              className={cn(
-                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold transition-all",
-                !isManuscript
-                  ? "bg-accent/10 text-accent border border-accent/15 shadow-sm"
-                  : "text-muted-foreground/60 hover:text-foreground border border-transparent"
-              )}
-            >
-              <BookOpen className="h-3 w-3" /> Preach
-            </button>
+          {/* Center: Preach Mode label */}
+          <div className="hidden md:flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold text-accent bg-accent/8 border border-accent/12">
+            <BookOpen className="h-3 w-3" /> Preach Editor
           </div>
 
           {/* Right: controls */}
           <div className="flex items-center gap-1.5">
-            {/* Save */}
             <Button
               variant="ghost"
               size="sm"
@@ -267,7 +236,6 @@ export default function ManuscriptWorkspace() {
 
             <div className="w-px h-4 bg-border/15" />
 
-            {/* Undo / Redo */}
             <Button variant="ghost" size="sm" onClick={() => editor.chain().focus().undo().run()} className="h-7 w-7 p-0">
               <Undo2 className="h-3.5 w-3.5" />
             </Button>
@@ -277,7 +245,6 @@ export default function ManuscriptWorkspace() {
 
             <div className="w-px h-4 bg-border/15" />
 
-            {/* Zoom */}
             <Button variant="ghost" size="sm" onClick={zoomOut} disabled={zoomIndex === 0} className="h-7 w-7 p-0 disabled:opacity-20">
               <ZoomOut className="h-3.5 w-3.5" />
             </Button>
@@ -288,12 +255,8 @@ export default function ManuscriptWorkspace() {
 
             <div className="w-px h-4 bg-border/15" />
 
-            {/* Dictation */}
-            {isManuscript && (
-              <MicButton onTranscript={handleTranscript} size="sm" className="h-7 w-7 p-0" />
-            )}
+            <MicButton onTranscript={handleTranscript} size="sm" className="h-7 w-7 p-0" />
 
-            {/* Focus Mode */}
             <Button
               variant="ghost"
               size="sm"
@@ -304,7 +267,6 @@ export default function ManuscriptWorkspace() {
               <Eye className="h-3.5 w-3.5" />
             </Button>
 
-            {/* Fullscreen */}
             <Button variant="ghost" size="sm" onClick={toggleFullscreen} className="h-7 w-7 p-0">
               {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </Button>
@@ -313,113 +275,57 @@ export default function ManuscriptWorkspace() {
       )}
 
       {/* ═══ RICH EDITOR TOOLBAR ═══ */}
-      {isManuscript && !focusMode && (
+      {!focusMode && (
         <div className="flex flex-wrap items-center gap-0.5 px-4 md:px-6 py-1.5 border-b border-border/15 bg-card/30 shrink-0">
-          {/* Text formatting */}
-          <ToolBtn
-            active={editor.isActive("bold")}
-            onClick={() => editor.chain().focus().toggleBold().run()}
-            title="Bold (⌘B)"
-          >
+          <ToolBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold (⌘B)">
             <Bold className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive("italic")}
-            onClick={() => editor.chain().focus().toggleItalic().run()}
-            title="Italic (⌘I)"
-          >
+          <ToolBtn active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic (⌘I)">
             <Italic className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive("underline")}
-            onClick={() => editor.chain().focus().toggleUnderline().run()}
-            title="Underline (⌘U)"
-          >
+          <ToolBtn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline (⌘U)">
             <UnderlineIcon className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive("highlight")}
-            onClick={() => editor.chain().focus().toggleHighlight().run()}
-            title="Highlight"
-          >
+          <ToolBtn active={editor.isActive("highlight")} onClick={() => editor.chain().focus().toggleHighlight().run()} title="Highlight">
             <Highlighter className="h-3.5 w-3.5" />
           </ToolBtn>
 
           <Separator orientation="vertical" className="h-5 mx-1.5" />
 
-          {/* Headings */}
-          <ToolBtn
-            active={editor.isActive("heading", { level: 1 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-            title="Title"
-          >
+          <ToolBtn active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Title">
             <Heading1 className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive("heading", { level: 2 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            title="Section Heading"
-          >
+          <ToolBtn active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Section Heading">
             <Heading2 className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive("heading", { level: 3 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-            title="Sub-Heading"
-          >
+          <ToolBtn active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} title="Sub-Heading">
             <Heading3 className="h-3.5 w-3.5" />
           </ToolBtn>
 
           <Separator orientation="vertical" className="h-5 mx-1.5" />
 
-          {/* Alignment */}
-          <ToolBtn
-            active={editor.isActive({ textAlign: "left" })}
-            onClick={() => editor.chain().focus().setTextAlign("left").run()}
-            title="Align Left"
-          >
+          <ToolBtn active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align Left">
             <AlignLeft className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive({ textAlign: "center" })}
-            onClick={() => editor.chain().focus().setTextAlign("center").run()}
-            title="Align Center"
-          >
+          <ToolBtn active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} title="Align Center">
             <AlignCenter className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive({ textAlign: "right" })}
-            onClick={() => editor.chain().focus().setTextAlign("right").run()}
-            title="Align Right"
-          >
+          <ToolBtn active={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} title="Align Right">
             <AlignRight className="h-3.5 w-3.5" />
           </ToolBtn>
 
           <Separator orientation="vertical" className="h-5 mx-1.5" />
 
-          {/* Lists */}
-          <ToolBtn
-            active={editor.isActive("bulletList")}
-            onClick={() => editor.chain().focus().toggleBulletList().run()}
-            title="Bullet List"
-          >
+          <ToolBtn active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet List">
             <List className="h-3.5 w-3.5" />
           </ToolBtn>
-          <ToolBtn
-            active={editor.isActive("orderedList")}
-            onClick={() => editor.chain().focus().toggleOrderedList().run()}
-            title="Numbered List"
-          >
+          <ToolBtn active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Numbered List">
             <ListOrdered className="h-3.5 w-3.5" />
           </ToolBtn>
 
           <Separator orientation="vertical" className="h-5 mx-1.5" />
 
-          {/* Horizontal rule (section break) */}
-          <ToolBtn
-            onClick={() => editor.chain().focus().setHorizontalRule().run()}
-            title="Section Break"
-          >
+          <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Section Break">
             <Minus className="h-3.5 w-3.5" />
           </ToolBtn>
         </div>
@@ -437,98 +343,21 @@ export default function ManuscriptWorkspace() {
 
       {/* ═══ DOCUMENT CANVAS ═══ */}
       <div className="flex-1 min-h-0 overflow-y-auto manuscript-scroll-area">
-        <div
-          className={cn(
-            "mx-auto transition-all duration-300",
-            focusMode ? "py-16 md:py-24" : "py-10 md:py-14",
-            isManuscript
-              ? "max-w-[780px] px-6 md:px-10"
-              : "max-w-[680px] px-6 md:px-10"
-          )}
-        >
-          {/* The "page" surface — gives the Word-document feeling */}
+        <div className={cn(
+          "mx-auto transition-all duration-300 max-w-[780px] px-6 md:px-10",
+          focusMode ? "py-16 md:py-24" : "py-10 md:py-14",
+        )}>
           <div
-            className={cn(
-              "manuscript-page rounded-xl min-h-[85vh] transition-all duration-300",
-              isManuscript
-                ? "bg-[hsl(0_0%_100%)] dark:bg-[hsl(0_0%_6.5%)] border border-border/20 px-12 md:px-20 py-14 md:py-20"
-                : "bg-transparent px-6 md:px-10 py-10 md:py-14"
-            )}
+            className="manuscript-page rounded-xl min-h-[85vh] bg-[hsl(0_0%_100%)] dark:bg-[hsl(0_0%_6.5%)] border border-border/20 px-12 md:px-20 py-14 md:py-20 transition-all duration-300"
             style={{
               fontSize: `${fontSize}rem`,
-              lineHeight: isManuscript ? "1.95" : "2.15",
-              boxShadow: isManuscript
-                ? "0 1px 3px hsl(0 0% 0% / 0.04), 0 4px 20px hsl(0 0% 0% / 0.06), 0 12px 48px hsl(0 0% 0% / 0.04)"
-                : "none",
+              lineHeight: "1.95",
+              boxShadow: "0 1px 3px hsl(0 0% 0% / 0.04), 0 4px 20px hsl(0 0% 0% / 0.06), 0 12px 48px hsl(0 0% 0% / 0.04)",
             }}
           >
-            {isManuscript ? (
-              /* ── MANUSCRIPT MODE: Rich TipTap editor ── */
-              <div className="manuscript-editor-content">
-                <EditorContent editor={editor} />
-              </div>
-            ) : (
-              /* ── PREACH MODE: Clean read-only view ── */
-              <div className="space-y-8">
-                {/* Title Block */}
-                <div className="text-center space-y-3 pb-8 border-b border-border/12">
-                  <h1
-                    className="font-display font-bold text-foreground tracking-tight"
-                    style={{ fontSize: `${fontSize * 1.8}rem`, lineHeight: "1.2" }}
-                  >
-                    {title || "Untitled Message"}
-                  </h1>
-                  {anchorStatement && (
-                    <p className="text-accent italic font-medium font-display" style={{ fontSize: `${fontSize * 0.85}rem` }}>
-                      "{anchorStatement}"
-                    </p>
-                  )}
-                </div>
-
-                {visibleSections.length === 0 && (
-                  <div className="text-center py-16">
-                    <BookOpen className="h-10 w-10 text-muted-foreground/20 mx-auto mb-4" />
-                    <p className="text-sm text-muted-foreground/50">No content yet. Return to the builder to craft your message.</p>
-                  </div>
-                )}
-
-                {visibleSections.map((section, idx) => {
-                  const heading = SECTION_HEADINGS[section.id] || section.label;
-                  const isAltar = section.id === "altarCall";
-                  const isScripture = section.id === "scripture";
-
-                  return (
-                    <div
-                      key={section.id}
-                      className={cn(
-                        "space-y-3 transition-all duration-300",
-                        isAltar && "border-t border-accent/20 pt-8",
-                      )}
-                    >
-                      <h2
-                        className={cn(
-                          "font-display font-bold tracking-tight",
-                          isAltar ? "text-accent" : "text-foreground"
-                        )}
-                        style={{ fontSize: `${fontSize * 1.3}rem`, lineHeight: "1.3" }}
-                      >
-                        {heading}
-                      </h2>
-                      <div
-                        className={cn(
-                          "text-foreground/85 whitespace-pre-line",
-                          isScripture && "italic text-accent/80"
-                        )}
-                      >
-                        {section.content}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                <div className="h-24" />
-              </div>
-            )}
+            <div className="manuscript-editor-content">
+              <EditorContent editor={editor} />
+            </div>
           </div>
         </div>
       </div>
