@@ -6,6 +6,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DraftSection } from "./DraftCanvas";
+import { sanitizeSectionHtml } from "./SectionRichEditor";
 
 const SECTION_HEADINGS: Record<string, string> = {
   scripture: "Scripture",
@@ -35,7 +36,7 @@ export default function InlinePreachMode({ title, anchorStatement, sections }: P
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
-  const visibleSections = sections.filter(s => s.visible && !s.suppressed && s.content.trim());
+  const visibleSections = sections.filter(s => s.visible && !s.suppressed && (s.contentHtml?.trim() || s.content?.trim()));
 
   const zoomIn = () => setFontSize(prev => Math.min(prev + 0.15, 2.5));
   const zoomOut = () => setFontSize(prev => Math.max(prev - 0.15, 0.85));
@@ -297,12 +298,22 @@ export default function InlinePreachMode({ title, anchorStatement, sections }: P
                   >
                     {heading}
                   </h2>
-                  <div className={cn(
-                    "text-foreground/85 whitespace-pre-line",
-                    isScripture && "italic text-accent/80"
-                  )}>
-                    {section.content}
-                  </div>
+                  {section.contentHtml ? (
+                    <div
+                      className={cn(
+                        "preach-rich-content text-foreground/85 [&_p]:my-3 [&_strong]:text-foreground [&_h2]:text-foreground [&_h2]:font-display [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_mark]:bg-accent/20 [&_mark]:text-foreground [&_mark]:px-0.5 [&_mark]:rounded-sm [&_u]:underline",
+                        isScripture && "italic text-accent/80"
+                      )}
+                      dangerouslySetInnerHTML={{ __html: sanitizeSectionHtml(section.contentHtml) }}
+                    />
+                  ) : (
+                    <div className={cn(
+                      "text-foreground/85 whitespace-pre-line",
+                      isScripture && "italic text-accent/80"
+                    )}>
+                      {section.content}
+                    </div>
+                  )}
                 </div>
               );
             })}
