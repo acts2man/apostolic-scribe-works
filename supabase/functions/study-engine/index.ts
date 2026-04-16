@@ -738,7 +738,7 @@ function buildStudyBenchmarkBlock(benchmarks: BenchmarkEntry[], input: string): 
   if (relevant.length === 0) return "";
   let block = `\n═══ BENCHMARK LIBRARY (gold-standard reference — match this quality and doctrinal precision) ═══\n`;
   for (const b of relevant) {
-    block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 1500)}\n`;
+    block += `\n[${b.category}] "${b.title}" ${b.scripture_refs.length ? `(${b.scripture_refs.join(", ")})` : ""}\n${b.content.slice(0, 500)}\n`;
   }
   block += `\n═══ END BENCHMARKS — Use these as quality/doctrinal reference, not for copying ═══\n`;
   return block;
