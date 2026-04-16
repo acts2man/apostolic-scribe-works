@@ -179,6 +179,17 @@ export default function ManuscriptWorkspace() {
     const root = doc.body.firstChild as HTMLElement | null;
     if (!root) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
 
+  // Convert the editor HTML back into the sections structure so edits persist.
+  // CRITICAL: We preserve the inner HTML of each section (bold/italic/underline/
+  // highlight/headings/lists) — never strip to plain text. The plain `content`
+  // is derived as a fallback for AI engines and the outline summary.
+  const extractSectionsFromEditor = useCallback((): { newTitle: string; newAnchor: string; newSections: DraftSection[] } => {
+    if (!editor) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
+    const html = editor.getHTML();
+    const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+    const root = doc.body.firstChild as HTMLElement | null;
+    if (!root) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
+
     // Build a label → id map (case/space insensitive)
     const labelToId: Record<string, string> = {};
     Object.entries(SECTION_HEADINGS).forEach(([id, label]) => {
@@ -188,16 +199,15 @@ export default function ManuscriptWorkspace() {
       labelToId[(s.label || "").toLowerCase().trim()] = s.id;
     });
 
-    // Walk children: collect title (h1), anchor (first <p><em>), then group by h2 sections
     let extractedTitle = title;
     let extractedAnchor = anchorStatement;
-    const sectionContent: Record<string, string[]> = {};
+    // For each section we collect a list of HTML element strings (preserving inline formatting).
+    const sectionHtml: Record<string, string[]> = {};
     let currentSectionId: string | null = null;
     let sawTitle = false;
     let sawAnchor = false;
 
     const blockToText = (el: Element): string => {
-      // Convert <br/> to \n, paragraphs become text
       const clone = el.cloneNode(true) as HTMLElement;
       clone.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
       return (clone.textContent || "").trim();
@@ -220,22 +230,41 @@ export default function ManuscriptWorkspace() {
       if (tag === "h2") {
         const label = (child.textContent || "").toLowerCase().trim();
         currentSectionId = labelToId[label] || null;
-        if (currentSectionId && !sectionContent[currentSectionId]) {
-          sectionContent[currentSectionId] = [];
+        if (currentSectionId && !sectionHtml[currentSectionId]) {
+          sectionHtml[currentSectionId] = [];
         }
         return;
       }
       if (currentSectionId) {
-        const text = blockToText(child as Element);
-        if (text) sectionContent[currentSectionId].push(text);
+        // Preserve the full outerHTML of this child (with <strong>, <em>, <u>, <mark>, <ul>, <li>, …)
+        const outer = (child as HTMLElement).outerHTML?.trim();
+        if (outer) sectionHtml[currentSectionId].push(outer);
       }
     });
 
-    const newSections = sections.map(s =>
-      sectionContent[s.id] !== undefined
-        ? { ...s, content: sectionContent[s.id].join("\n\n"), visible: true, suppressed: false }
-        : s
-    );
+    const newSections = sections.map(s => {
+      const blocks = sectionHtml[s.id];
+      if (blocks === undefined) return s; // section header not present in editor — leave it alone
+      const joinedHtml = blocks.join("");
+      // Derive plain text from the HTML for AI/outline use
+      const plainDoc = new DOMParser().parseFromString(`<div>${joinedHtml}</div>`, "text/html");
+      const plainRoot = plainDoc.body.firstChild as HTMLElement | null;
+      if (plainRoot) {
+        plainRoot.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
+        // Insert blank line between block-level children for paragraph spacing
+        Array.from(plainRoot.children).forEach((c, i) => {
+          if (i > 0) c.before(plainDoc.createTextNode("\n\n"));
+        });
+      }
+      const plain = (plainRoot?.textContent || "").trim();
+      return {
+        ...s,
+        content: plain,
+        contentHtml: joinedHtml,
+        visible: true,
+        suppressed: false,
+      };
+    });
 
     return { newTitle: extractedTitle, newAnchor: extractedAnchor, newSections };
   }, [editor, sections, title, anchorStatement]);
