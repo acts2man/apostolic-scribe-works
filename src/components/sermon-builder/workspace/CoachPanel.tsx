@@ -487,7 +487,7 @@ export default function CoachPanel({
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
                       <ReactMarkdown>{stripSermonTags(msg.content)}</ReactMarkdown>
-                      {isStreaming && i === prev_length_hack && (
+                      {isStreaming && i === messages.length - 1 && (
                         <span className="inline-block w-[2px] h-[14px] bg-accent/70 animate-pulse ml-0.5 align-text-bottom" />
                       )}
                     </div>
