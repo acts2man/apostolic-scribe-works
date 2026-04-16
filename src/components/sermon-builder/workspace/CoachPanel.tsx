@@ -108,6 +108,59 @@ export default function CoachPanel({
 
   const hasSermon = !!sermon?.scriptureText;
 
+  // ── Persistent per-sermon coaching thread ──
+  // Conversation history persists across collapse, view-switches, and reloads,
+  // tied to the active sermon. Only an explicit "New Conversation" / "Clear"
+  // resets it. When no sermon is active yet, falls back to a single ephemeral
+  // workspace key so the burden-conversation pre-build still survives reloads.
+  const workspaceKey = useMemo(
+    () => sermonId ? `voice_coach:${sermonId}` : "voice_coach:unbound",
+    [sermonId]
+  );
+  const coachSession = useWorkspaceSession({
+    sessionType: "voice_studio",
+    workspaceKey,
+    debounceMs: 1200,
+  });
+  const hasRestoredRef = useRef<string | null>(null);
+
+  // Restore messages when the persisted session loads (or when the active sermon changes)
+  useEffect(() => {
+    if (coachSession.isLoading) return;
+    // Reset restoration tracking when the workspace key changes
+    if (hasRestoredRef.current !== workspaceKey) {
+      hasRestoredRef.current = workspaceKey;
+      const history = coachSession.session?.conversation_history;
+      if (Array.isArray(history) && history.length > 0) {
+        // Hydrate prior thread (skip placeholder/in-flight assistant messages)
+        const hydrated = history.filter((m: any) =>
+          m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
+        ) as Message[];
+        setMessages(hydrated);
+      } else {
+        setMessages([]);
+      }
+    }
+  }, [workspaceKey, coachSession.isLoading, coachSession.session]);
+
+  // Auto-persist conversation whenever messages change (debounced inside the hook).
+  // We avoid persisting empty threads and skip while a stream is in flight to avoid
+  // saving the half-empty assistant placeholder.
+  useEffect(() => {
+    if (coachSession.isLoading) return;
+    if (hasRestoredRef.current !== workspaceKey) return;
+    if (isStreaming) return;
+    if (messages.length === 0 && !coachSession.session) return;
+    coachSession.saveSession({
+      conversation_history: messages,
+      title: sermon?.title
+        ? `Coach — ${sermon.title}`
+        : messages.length > 0 ? "Voice Coach Thread" : "Voice Coach",
+      current_focus: sermon?.scriptureText || null,
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, isStreaming, workspaceKey, coachSession.isLoading]);
+
   // ── Word-by-word pacer: reveals assistant content at a natural reading cadence ──
   // We pace ~1 character every ~18ms (~55 cps / ~10 wps) so the reveal is clearly visible
   // even when the network response arrives in one burst.
