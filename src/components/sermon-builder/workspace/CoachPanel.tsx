@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace } from "lucide-react";
+import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -769,27 +769,27 @@ export default function CoachPanel({
         </div>
       )}
 
-      {/* ── Input Area — collapses to thin bar when idle/empty ── */}
+      {/* ── Lovable-Style Input Area ── */}
       {(() => {
-        // Stay compact unless the user is actively engaging the input.
-        // Streaming responses do NOT keep the input expanded.
-        const compact = !isFocused && !input.trim() && !isDictating;
+        const compact = !isFocused && !input.trim() && !isDictating && !micStream;
+        const isListening = !!micStream;
         return (
           <div className={cn(
-            "border-t border-accent/30 bg-primary transition-all duration-300 ease-out",
-            compact ? "px-4 py-2" : "px-5 py-4"
+            "border-t border-border/20 bg-card/60 backdrop-blur-sm transition-all duration-300 ease-out",
+            compact ? "px-3 py-2.5" : "px-4 py-3"
           )}>
-            {hasSermon && !compact && (
+            {hasSermon && !compact && !isListening && (
               <button
                 onClick={() => setShowQuickActions(!showQuickActions)}
                 className={cn(
                   "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
-                  showQuickActions ? "text-accent" : "text-primary-foreground/40 hover:text-primary-foreground/70"
+                  showQuickActions ? "text-accent" : "text-muted-foreground/60 hover:text-foreground"
                 )}
               >
                 {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
               </button>
             )}
+
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -797,81 +797,104 @@ export default function CoachPanel({
                 setIsFocused(false);
                 sendMessage();
               }}
-              className="flex items-end gap-2.5"
+              className={cn(
+                "relative rounded-2xl border-2 bg-background transition-all duration-300",
+                isListening
+                  ? "border-accent shadow-[0_0_0_4px_hsl(var(--accent)/0.15)]"
+                  : isFocused
+                    ? "border-accent/70 shadow-[0_0_0_3px_hsl(var(--accent)/0.12)]"
+                    : "border-border/40 hover:border-border/70"
+              )}
             >
-              <MicButton
-                onTranscript={(text) => {
-                  setInput(prev => prev ? prev + " " + text : text);
-                  setIsDictating(false);
-                }}
-                onInterimTranscript={(text) => {
-                  setIsDictating(true);
-                  setInput(text);
-                }}
-                onStream={setMicStream}
-                className="shrink-0 self-end mb-0.5 text-accent hover:text-accent/80"
-              />
-              <div className="flex-1 relative">
-                <textarea
-                  ref={textareaRef}
-                  value={input}
-                  onChange={e => setInput(e.target.value)}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  onKeyDown={handleKeyDown}
-                  placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
-                  rows={1}
-                  className={cn(
-                    "w-full bg-background text-foreground border-2 rounded-2xl pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-300 ease-out resize-none leading-relaxed",
-                    compact ? "py-2 min-h-[40px]" : "py-3 min-h-[44px]",
-                    micStream
-                      ? "border-accent ring-2 ring-accent/40"
-                      : isFocused
-                        ? "border-accent ring-2 ring-accent/30"
-                        : "border-accent/50"
-                  )}
-                />
-                {/* Live waveform overlay while dictating */}
-                {micStream && (
-                  <div className="absolute inset-0 flex items-center justify-between gap-3 pointer-events-none px-4 pr-12 rounded-2xl bg-background/95 backdrop-blur-sm animate-fade-in">
-                    <div className="flex items-center gap-2 text-accent shrink-0">
-                      <span className="relative flex h-2 w-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-70" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-                      </span>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider">Listening</span>
-                    </div>
-                    <AudioWaveform stream={micStream} />
-                    {input && (
-                      <span className="text-xs text-muted-foreground truncate max-w-[40%] italic">
-                        {input.length > 60 ? "…" + input.slice(-58) : input}
-                      </span>
-                    )}
-                  </div>
-                )}
-                {isStreaming ? (
-                  <button
-                    type="button"
-                    onClick={handleAbort}
-                    className="absolute right-2 bottom-2 p-2 rounded-full text-accent hover:text-accent/80 transition-all duration-200"
-                    title="Stop generating"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
+              {/* ── Main content area: textarea OR live waveform ── */}
+              <div className="relative px-4 pt-3 pb-2 min-h-[60px]">
+                {isListening ? (
+                  <LiveWaveformRow stream={micStream!} interimText={input} />
                 ) : (
-                  <button
-                    type="submit"
-                    disabled={!input.trim()}
+                  <textarea
+                    ref={textareaRef}
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onFocus={() => setIsFocused(true)}
+                    onBlur={() => setIsFocused(false)}
+                    onKeyDown={handleKeyDown}
+                    placeholder={hasSermon ? "Challenge, refine, or reshape…" : "What's on your heart? Speak or type your burden…"}
+                    rows={compact ? 1 : 2}
                     className={cn(
-                      "absolute right-2 bottom-2 p-2 rounded-full transition-all duration-200",
-                      input.trim()
-                        ? "text-accent hover:text-accent/80"
-                        : "text-accent/30 cursor-not-allowed"
+                      "w-full bg-transparent text-foreground border-0 outline-none resize-none text-sm placeholder:text-muted-foreground/50 leading-relaxed transition-all duration-300",
+                      compact ? "min-h-[24px]" : "min-h-[40px]"
                     )}
-                  >
-                    <Send className="h-4 w-4" />
-                  </button>
+                  />
                 )}
+              </div>
+
+              {/* ── Bottom action row: mic on left, stop/send on right ── */}
+              <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
+                <div className="flex items-center gap-1">
+                  <MicButton
+                    onTranscript={(text) => {
+                      setInput(prev => prev ? prev + " " + text : text);
+                      setIsDictating(false);
+                    }}
+                    onInterimTranscript={(text) => {
+                      setIsDictating(true);
+                      setInput(text);
+                    }}
+                    onStream={setMicStream}
+                    className={cn(
+                      "shrink-0 h-8 w-8 rounded-full transition-all",
+                      isListening
+                        ? "bg-accent/15 text-accent hover:bg-accent/25"
+                        : "text-muted-foreground hover:text-accent hover:bg-accent/10"
+                    )}
+                  />
+                  {isListening && (
+                    <span className="text-[10px] font-medium text-accent uppercase tracking-wider animate-pulse ml-1">
+                      Listening…
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  {isStreaming ? (
+                    <button
+                      type="button"
+                      onClick={handleAbort}
+                      className="h-8 w-8 rounded-full flex items-center justify-center bg-foreground text-background hover:bg-foreground/85 transition-colors"
+                      title="Stop generating"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : isListening ? (
+                    <button
+                      type="submit"
+                      disabled={!input.trim()}
+                      className={cn(
+                        "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                        input.trim()
+                          ? "bg-foreground text-background hover:bg-foreground/85"
+                          : "bg-muted text-muted-foreground/40 cursor-not-allowed"
+                      )}
+                      title="Send"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={!input.trim()}
+                      className={cn(
+                        "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                        input.trim()
+                          ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                          : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
+                      )}
+                      title="Send message"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             </form>
           </div>
@@ -880,3 +903,103 @@ export default function CoachPanel({
     </div>
   );
 }
+
+/* ── Lovable-style live waveform row ── */
+function LiveWaveformRow({ stream, interimText }: { stream: MediaStream; interimText: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 animate-fade-in">
+      <div className="w-full flex items-center justify-center h-[40px]">
+        <FullWidthWaveform stream={stream} />
+      </div>
+      {interimText && (
+        <p className="text-xs text-muted-foreground italic line-clamp-2 px-1">
+          {interimText}
+        </p>
+      )}
+    </div>
+  );
+}
+
+import { useEffect as useFxEffect, useRef as useFxRef } from "react";
+
+function FullWidthWaveform({ stream }: { stream: MediaStream }) {
+  const canvasRef = useFxRef<HTMLCanvasElement>(null);
+  const animRef = useFxRef<number>(0);
+  const containerRef = useFxRef<HTMLDivElement>(null);
+
+  useFxEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    // Match container width
+    const resize = () => {
+      const rect = container.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = 40 * window.devicePixelRatio;
+      canvas.style.width = `${rect.width}px`;
+      canvas.style.height = `40px`;
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const audioCtx = new AudioContext();
+    const source = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+
+    const draw = () => {
+      animRef.current = requestAnimationFrame(draw);
+      analyser.getByteFrequencyData(dataArray);
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const barCount = Math.floor(w / (4 * window.devicePixelRatio));
+      const barGap = 2 * window.devicePixelRatio;
+      const barWidth = (w - barGap * (barCount - 1)) / barCount;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "30 55% 48%";
+
+      for (let i = 0; i < barCount; i++) {
+        const dataIndex = Math.floor((i / barCount) * bufferLength);
+        const value = dataArray[dataIndex] / 255;
+        const minHeight = 2 * window.devicePixelRatio;
+        const barHeight = Math.max(minHeight, value * h * 0.95);
+
+        const x = i * (barWidth + barGap);
+        const y = (h - barHeight) / 2;
+
+        ctx.fillStyle = `hsl(${accent} / ${0.5 + value * 0.5})`;
+        ctx.beginPath();
+        const r = Math.min(barWidth / 2, barHeight / 2);
+        ctx.roundRect(x, y, barWidth, barHeight, r);
+        ctx.fill();
+      }
+    };
+
+    draw();
+
+    return () => {
+      cancelAnimationFrame(animRef.current);
+      ro.disconnect();
+      try { source.disconnect(); } catch {}
+      try { audioCtx.close(); } catch {}
+    };
+  }, [stream]);
+
+  return (
+    <div ref={containerRef} className="w-full">
+      <canvas ref={canvasRef} />
+    </div>
+  );
+}
+
