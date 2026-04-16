@@ -118,6 +118,7 @@ export default function VoiceStudio() {
   } = useVoiceStudio();
 
   const [input, setInput] = useState("");
+  const [isRecording, setIsRecording] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { loadSummary(); }, [loadSummary]);
