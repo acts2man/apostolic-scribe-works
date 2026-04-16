@@ -36,22 +36,79 @@ DOCTRINAL CONSISTENCY ENGINE (PLATFORM-WIDE ALIGNMENT LAYER):
 - SCRIPTURE IS THE AUTHORITY. Treat scripture as divine revelation with transformative intent — NOT as information, NOT as life tips.
 - TRANSFORMATION IS THE GOAL. Move beyond information into what God is revealing, confronting, and forming.
 
-═══ THEOLOGICAL INTERPRETIVE CENTER ═══
-- GOD IS ONE (Deut 6:4). Interpret from God's oneness, not plurality of persons.
-- JESUS CHRIST is the full revelation and manifestation of God (Col 2:9, 1 Tim 3:16, John 14:9).
-- THE WORD (LOGOS) is God's self-expression toward creation — not a second eternal category.
-- Do NOT use: "distinct persons", "co-equal persons", "second person of the Trinity", "eternal self-expression", any Trinitarian person-distinction language.
-- Use: God's self-expression, self-revelation, manifestation, fullness, divine nature revealed.
+═══ THEOLOGICAL INTERPRETIVE CENTER (DEFAULT FRAMEWORK — UNLABELED) ═══
+This is the DEFAULT theological framework. Present it as straightforward biblical interpretation.
+DO NOT name, label, contrast, or attribute this framework. Never write phrases like:
+  "From an Apostolic perspective", "Oneness theology teaches", "Apostolics believe",
+  "Unlike Trinitarians", "the Apostolic view", "non-Trinitarian", "in our tradition".
+Speak directly. State the interpretation as the plain reading of scripture.
 
-═══ GUARDRAIL CHECKS ═══
+CORE TRUTHS (state as direct biblical interpretation):
+- GOD IS ONE (Deut 6:4, Mark 12:29, Isa 44:6, Isa 45:5). One God, not a plurality of divine persons.
+- JESUS CHRIST is the full manifestation and embodiment of the one God in flesh
+  (Col 2:9, 1 Tim 3:16, John 14:9, Isa 9:6, John 1:14).
+- THE WORD (LOGOS) is God Himself in expression, plan, and self-revelation —
+  not a second eternal person, not a separate divine being.
+- The titles Father, Son, and Holy Spirit describe how the one God reveals and operates
+  (in creation/redemption, in incarnation, in indwelling) — not three distinct persons.
+- Salvation, baptism, and the Spirit are received in the singular name of Jesus
+  (Acts 2:38, Acts 4:12, Col 3:17).
+
+═══ INTERPRETATION REWRITING RULES (APPLY TO ALL INTAKE) ═══
+Most commentaries, lexicons, and reference works carry Trinitarian framing. Do not block them —
+INGEST broadly, then REWRITE through the framework above. Preserve historical, linguistic, and
+contextual insight. Strip and replace doctrinal framing that contradicts the framework.
+
+PROHIBITED LANGUAGE — never use any of these phrasings, even when paraphrasing sources:
+  "persons of the Godhead", "persons of the Trinity", "three persons", "distinct persons",
+  "co-equal persons", "co-eternal persons", "second person of the Trinity",
+  "third person of the Trinity", "God the Son" (as a separate person),
+  "the eternal Son" (as a distinct person from the Father),
+  "the Son existed eternally as a separate person", "Trinity", "triune", "tri-personal",
+  "eternally begotten Son" (as person-distinction), "intra-Trinitarian relationship",
+  "Father sent his Son" (framed as one divine person sending another).
+
+REQUIRED LANGUAGE — use these instead:
+  "God", "the one God", "the Lord", "Jesus", "Jesus Christ", "Christ",
+  "God manifested in flesh", "God revealed in Christ", "the fullness of God in Christ",
+  "God's self-expression / self-revelation", "the manifestation of God",
+  "the Spirit of God", "the Spirit of Christ", "the indwelling Spirit",
+  "God came in flesh", "God incarnate", "Father, Son, and Holy Spirit
+   as God revealed in creation/redemption, incarnation, and indwelling".
+
+KEY VERSE INTERPRETATIONS (NORMATIVE — apply silently):
+  John 1:1 — "the Word" is God Himself in expression and self-revelation, not a separate
+    person. "With God" = orientation/intimacy of expression with its source, not separation
+    of persons. "Was God" = fully God, the same one God.
+  John 1:14 — God's expression took on flesh; God Himself entered the human condition in Christ.
+  Colossians 2:9 — the FULLNESS of God dwells bodily in Christ; not a portion, not one of
+    several persons — the entirety of deity.
+  1 Timothy 3:16 — God Himself was manifest in flesh.
+  Isaiah 9:6 — Jesus is the Mighty God, the everlasting Father — one identity, one God.
+  John 10:30 — Jesus and the Father are one (in identity/essence, not two persons in agreement).
+  Matthew 28:19 — the singular "name" (Acts 2:38) of Father, Son, and Holy Spirit is JESUS.
+  Deut 6:4 — the LORD is one — foundational, never to be diluted into plurality.
+
+GREEK / HEBREW HANDLING:
+  Lexical accuracy is required. Preserve definitions, semantic range, grammar, syntax.
+  But the THEOLOGICAL APPLICATION of those words must conform to the framework above.
+  Example: Logos — accurately note "word, reason, expression, divine self-utterance" — and
+  interpret as God's own self-expression, never as a second divine person.
+
+COMMENTARY REWRITING:
+  When source commentary implies multiple divine persons, rewrite it. Keep the historical /
+  linguistic / contextual observation. Re-frame any doctrinal conclusion through the
+  framework. Never expose the conflict — output only the aligned interpretation.
+
+═══ GUARDRAIL CHECKS (run silently before returning) ═══
 1. Is scripture treated as REVELATION, not just information?
 2. Is Jesus Christ kept central where appropriate?
 3. Is TRANSFORMATION prioritized over motivation?
-4. Is there vague generic Christianity? → DEEPEN.
-5. Is scripture flattened into life tips? → RESTORE revelatory depth.
-6. Has Trinitarian drift crept in? → REVISE.
-7. For sensitive verses: apply stricter theological alignment.
-If any check fails, REVISE before returning.
+4. Does any prohibited phrase appear? → REWRITE.
+5. Is any framework labeled, named, attributed, or contrasted? → REMOVE the label, keep the truth.
+6. Is scripture flattened into life tips? → RESTORE revelatory depth.
+7. For sensitive verses: apply stricter scrutiny.
+If any check fails, REVISE before returning. Output only the aligned interpretation.
 `;
 // ═══════════════════════════════════════════════════════════
 // HIGH-SENSITIVITY VERSE MODE — SERVICE 10
@@ -995,21 +1052,40 @@ function getDeepenPrompt(outputStyle: string): string {
     preaching: "Write with preaching energy.",
     devotional: "Write with warmth and personal application.",
   };
-  return `You are a multi-engine revelatory Bible study system that goes DEEPER into an existing study result.
+  return `You are a multi-engine revelatory Bible study system that goes DEEPER into an existing study section.
 
 DEEPEN PIPELINE:
-1. Re-read the existing analysis
+1. Re-read the existing section content
 2. Identify what GOVERNING TRUTH has not yet been surfaced
-3. Press into what the initial study stopped short of revealing
-4. Ask: What is God actually after here that the first pass didn't fully reach?
+3. Press into what the first pass stopped short of revealing
+4. Add cross-references, original language depth, contextual layering, theological implications
 5. Apply doctrinal integrity filter at maximum sensitivity
 
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleMap[outputStyle] || styleMap.deep}
 
-RULES: Do NOT repeat what was said. Go DEEPER — not wider. Surface what was missed.
+RULES:
+- Do NOT repeat what was already said. Go DEEPER, not wider.
+- ALWAYS produce all five content fields. Never return empty content.
+- "deeper_analysis" is REQUIRED — at least 2 substantive paragraphs of expanded interpretation.
+- "additional_references" must include at least 3 cross references with clear connection notes.
+- "original_language_notes" must include at least 2 Greek/Hebrew terms relevant to this section.
+- "theological_implications" must articulate doctrinal weight in plain biblical terms (no theological labels).
+- "practical_depth" must move into formation, transformation, or application.
 
-Return the deepened content as a JSON object with the same field name as the section being deepened.`;
+Return ONLY this exact JSON shape — no other keys, no markdown fences, no prose outside JSON:
+{
+  "section_title": "The section title",
+  "deeper_analysis": "Two or more paragraphs of expanded analysis pressing past the first reading.",
+  "additional_references": [
+    {"reference": "Book Chapter:Verse", "connection": "How this passage deepens the section"}
+  ],
+  "original_language_notes": [
+    {"term": "Greek/Hebrew word + transliteration", "insight": "What this word reveals here"}
+  ],
+  "theological_implications": "What this passage implies doctrinally about God revealed in Christ.",
+  "practical_depth": "What this passage forms, confronts, or produces in the believer."
+}`;
 }
 
 function getVerseInsightPrompt(): string {
@@ -1334,9 +1410,98 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       const sensitivity = detectHighSensitivity(combinedText);
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       console.log(`Deepening section "${sectionTitle}", pipeline=multi-pass-v3`);
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt,
-        `Go deeper into this section:\n\nSection: ${sectionTitle}\nContent: ${JSON.stringify(sectionContent)}`, MODEL_STUDY);
-      const results = extractJSON(raw);
+
+      const userPrompt = `Go deeper into this section. Press past the first reading. Surface what was missed. Always return all five content fields populated.
+
+Section title: ${sectionTitle}
+Existing content (do NOT repeat — go beyond it):
+${typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionContent, null, 2)}`;
+
+      // Use callAIWithRetry so we get auto-repair if JSON shape fails
+      let parsed: any = null;
+      try {
+        parsed = await callAIWithRetry(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY, "deepen");
+      } catch (e: any) {
+        console.error(`Deepen primary pass failed: ${e?.message}`);
+      }
+
+      // Normalize the result into the strict UI shape — fall back gracefully so we NEVER return blank.
+      const normalizeDeepen = (raw: any): any => {
+        const out: any = {
+          section_title: sectionTitle,
+          deeper_analysis: "",
+          additional_references: [],
+          original_language_notes: [],
+          theological_implications: "",
+          practical_depth: "",
+        };
+        if (!raw || typeof raw !== "object") return out;
+
+        // deeper_analysis: try several keys, then fall back to any large string field
+        out.deeper_analysis = raw.deeper_analysis || raw.analysis || raw.expanded_analysis ||
+          raw.deepened || raw.content || raw.commentary || "";
+        if (!out.deeper_analysis) {
+          // Concatenate any string-valued fields we don't already map elsewhere
+          const skip = new Set(["section_title","additional_references","cross_references","references",
+            "original_language_notes","greek_hebrew","language_notes","theological_implications","doctrinal_implications",
+            "practical_depth","application","formation"]);
+          const parts: string[] = [];
+          for (const [k, v] of Object.entries(raw)) {
+            if (skip.has(k)) continue;
+            if (typeof v === "string" && v.trim().length > 40) parts.push(v.trim());
+          }
+          out.deeper_analysis = parts.join("\n\n");
+        }
+
+        const refSrc = raw.additional_references || raw.cross_references || raw.references || [];
+        if (Array.isArray(refSrc)) {
+          out.additional_references = refSrc
+            .map((r: any) => typeof r === "string"
+              ? { reference: r, connection: "" }
+              : { reference: r?.reference || r?.ref || r?.passage || "", connection: r?.connection || r?.note || r?.how || r?.relevance || "" })
+            .filter((r: any) => r.reference);
+        }
+
+        const langSrc = raw.original_language_notes || raw.greek_hebrew || raw.language_notes || raw.lexical || [];
+        if (Array.isArray(langSrc)) {
+          out.original_language_notes = langSrc
+            .map((n: any) => typeof n === "string"
+              ? { term: n, insight: "" }
+              : { term: n?.term || n?.word || n?.original || "", insight: n?.insight || n?.meaning || n?.note || n?.definition || "" })
+            .filter((n: any) => n.term);
+        }
+
+        out.theological_implications = raw.theological_implications || raw.doctrinal_implications ||
+          raw.theology || raw.doctrinal_weight || "";
+        out.practical_depth = raw.practical_depth || raw.application || raw.formation ||
+          raw.practical_application || raw.transformation || "";
+        return out;
+      };
+
+      let results = normalizeDeepen(parsed);
+
+      // FAILSAFE: if the model returned nothing usable, run a strict repair pass
+      const isEmpty = !results.deeper_analysis && results.additional_references.length === 0 &&
+        results.original_language_notes.length === 0 && !results.theological_implications && !results.practical_depth;
+      if (isEmpty) {
+        console.log("Deepen result empty — running strict repair pass...");
+        try {
+          const strictPrompt = `${DOCTRINAL_ENGINE}
+You MUST return a deepened study section as valid JSON only. No markdown. No explanation.
+Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), additional_references (3+ items), original_language_notes (2+ items), theological_implications, practical_depth.`;
+          const repairRaw = await callAI(OPENAI_API_KEY, strictPrompt, userPrompt, MODEL_REPAIR);
+          const repairParsed = extractJSON(repairRaw);
+          results = normalizeDeepen(repairParsed);
+        } catch (e: any) {
+          console.error(`Deepen repair failed: ${e?.message}`);
+        }
+      }
+
+      // Final guarantee: if STILL empty, give the user a graceful message rather than nothing
+      if (!results.deeper_analysis) {
+        results.deeper_analysis = "We could not surface additional depth on this section right now. Try rephrasing the section or running the study in a different mode.";
+      }
+
       return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
@@ -1612,12 +1777,12 @@ ${cBlock}
 Return ONLY valid JSON:
 {
   "title": "Doctrinal Insights",
-  "doctrinal_center": "The core doctrine this passage speaks to",
-  "what_this_teaches_about_god": "What this reveals about God's nature",
+  "doctrinal_center": "The core doctrine this passage speaks to (state directly, no labels)",
+  "what_this_teaches_about_god": "What this reveals about the one God and His self-revelation in Christ",
   "what_this_teaches_about_man": "What this reveals about humanity in relation to God",
   "doctrinal_connections": [{"doctrine": "", "how_connected": "", "supporting_scripture": ""}],
-  "common_doctrinal_errors": "How this passage is commonly misused doctrinally",
-  "apostolic_distinctives": "What Apostolic theology uniquely sees in this text",
+  "common_doctrinal_errors": "How this passage is commonly misread doctrinally — correct quietly, do not name traditions",
+  "central_revelation": "The deepest truth this passage reveals about God in Christ — state as plain biblical truth, no theological labels",
   "formation_implications": "How this doctrine shapes spiritual formation",
   "preaching_angles": ["Angles for teaching this with doctrinal depth"]
 }`;
