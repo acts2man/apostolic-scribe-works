@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText, Download } from "lucide-react";
+import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -284,7 +285,7 @@ function SectionBlock({ section, isEditing, onStartEdit, onStopEdit, onContentCh
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/8">
         <div className="flex items-center gap-2.5">
           <GripVertical className="h-3.5 w-3.5 text-muted-foreground/30 cursor-grab" />
-          <span className="text-sm">{section.icon}</span>
+          {(() => { const SIcon = SECTION_ICONS[section.id as keyof typeof SECTION_ICONS]; return SIcon ? <SIcon className="h-4 w-4 text-accent/70" /> : <span className="text-sm">{section.icon}</span>; })()}
           <span className="text-[11px] font-semibold text-muted-foreground/80 uppercase tracking-wider">{section.label}</span>
         </div>
         <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
