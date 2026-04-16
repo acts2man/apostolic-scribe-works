@@ -4,8 +4,42 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles",
+  "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles, x-kb-proof",
 };
+
+/** Pull the most query-relevant ~140 char window from an entry's content. */
+function bestExcerpt(content: string, query: string, maxLen = 180): string {
+  const text = (content || "").trim();
+  if (!text) return "";
+  if (text.length <= maxLen) return text;
+
+  const lower = text.toLowerCase();
+  const tokens = (query || "").toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4);
+  let bestIdx = -1;
+  for (const t of tokens) {
+    const idx = lower.indexOf(t);
+    if (idx >= 0) { bestIdx = idx; break; }
+  }
+  if (bestIdx < 0) {
+    // Fall back to the first sentence-ish chunk
+    const firstStop = text.search(/[.!?]\s/);
+    if (firstStop > 40 && firstStop < maxLen) return text.slice(0, firstStop + 1).trim();
+    return text.slice(0, maxLen).trim() + "…";
+  }
+  const start = Math.max(0, bestIdx - 40);
+  const end = Math.min(text.length, start + maxLen);
+  let snippet = text.slice(start, end).trim();
+  if (start > 0) snippet = "…" + snippet;
+  if (end < text.length) snippet = snippet + "…";
+  return snippet;
+}
+
+function relevanceLabel(similarity: number): "Direct match" | "Strong match" | "Related guidance" | "Related entry" {
+  if (similarity >= 0.55) return "Direct match";
+  if (similarity >= 0.40) return "Strong match";
+  if (similarity >= 0.25) return "Related guidance";
+  return "Related entry";
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
