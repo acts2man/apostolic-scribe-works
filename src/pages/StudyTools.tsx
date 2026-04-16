@@ -29,7 +29,7 @@ interface DoctrinalPayload {
   doctrinal_insight: string;
   theological_meaning: string;
   preaching_points: string[];
-  topical_chains: { theme: string; summary: string; scriptures: string[] }[];
+  topical_chains: { theme: string; summary: string; scriptures: string[]; progression_note?: string }[];
   commentary: string;
 }
 
@@ -393,18 +393,39 @@ export default function StudyTools() {
                   {doctrinalLoading && !doctrinal ? (
                     <PanelLoading label="Mapping topical chains…" />
                   ) : doctrinal?.topical_chains?.length ? (
-                    <div className="space-y-3">
+                    <div className="grid gap-3 md:grid-cols-2">
                       {doctrinal.topical_chains.map((chain, i) => (
-                        <div key={i} className="rounded-xl border border-border bg-muted/20 p-4">
-                          <div className="font-serif text-base text-foreground mb-1">{chain.theme}</div>
-                          <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{chain.summary}</p>
-                          <div className="flex flex-wrap gap-1.5">
+                        <div
+                          key={i}
+                          className="group relative rounded-xl border border-border bg-gradient-to-br from-muted/30 via-background to-muted/10 p-5 transition-all hover:border-accent/40 hover:shadow-lg hover:shadow-accent/5"
+                        >
+                          <div className="flex items-start gap-2 mb-2">
+                            <span className="mt-1 text-accent">🔹</span>
+                            <h4 className="font-serif text-base leading-snug text-foreground">{chain.theme}</h4>
+                          </div>
+                          <p className="text-sm text-muted-foreground leading-relaxed mb-4 pl-6">
+                            {chain.summary}
+                          </p>
+                          <div className="space-y-1.5 pl-6 mb-3">
                             {chain.scriptures.map((s, j) => (
-                              <Badge key={j} variant="outline" className="text-xs font-mono border-accent/30 text-accent/90">
+                              <div
+                                key={j}
+                                className="flex items-center gap-2 text-sm font-mono text-accent/90 hover:text-accent cursor-pointer transition-colors"
+                                onClick={() => loadVerse(s)}
+                              >
+                                <span className="h-1 w-1 rounded-full bg-accent/60" />
                                 {s}
-                              </Badge>
+                              </div>
                             ))}
                           </div>
+                          {chain.progression_note && (
+                            <div className="pl-6 pt-3 border-t border-border/50">
+                              <p className="text-xs italic text-muted-foreground/80 leading-relaxed">
+                                <span className="text-accent/70 not-italic font-medium">Progression: </span>
+                                {chain.progression_note}
+                              </p>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
