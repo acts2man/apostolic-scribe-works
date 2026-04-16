@@ -147,7 +147,7 @@ export default function BibleReader() {
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card/50 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card backdrop-blur-sm relative z-30">
           {/* Book picker */}
           <div className="relative">
             <Button
@@ -162,7 +162,7 @@ export default function BibleReader() {
             {showBookPicker && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setShowBookPicker(false)} />
-                <div className="absolute top-full left-0 mt-1 z-50 w-[340px] bg-background border border-border rounded-xl shadow-xl p-3 max-h-[400px] overflow-auto animate-fade-in" style={{ opacity: 1 }}>
+                <div className="absolute top-full left-0 mt-1 z-50 w-[340px] border border-border rounded-xl shadow-xl p-3 max-h-[400px] overflow-auto animate-fade-in" style={{ opacity: 1, background: 'hsl(var(--background))' }}>
                   <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Old Testament</p>
                   <div className="grid grid-cols-4 gap-1 mb-3">
                     {OT_BOOKS.map(b => (
