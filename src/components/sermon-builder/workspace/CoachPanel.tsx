@@ -194,6 +194,11 @@ export default function CoachPanel({
     const controller = new AbortController();
     abortRef.current = controller;
 
+    // Reset pacer for this turn
+    targetStreamContentRef.current = "";
+    visibleStreamLenRef.current = 0;
+    setVisibleStreamContent("");
+
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -235,15 +240,16 @@ export default function CoachPanel({
           clearInterval(thinkingInterval);
           setThinkingPhase(null);
           firstToken = false;
+          // Insert the empty assistant message placeholder; pacer will fill it visually
+          setMessages(prev => {
+            const last = prev[prev.length - 1];
+            if (last?.role === "assistant") return prev;
+            return [...prev, { role: "assistant", content: "" }];
+          });
+          startPacer();
         }
         assistantContent += chunk;
-        setMessages(prev => {
-          const last = prev[prev.length - 1];
-          if (last?.role === "assistant") {
-            return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantContent } : m);
-          }
-          return [...prev, { role: "assistant", content: assistantContent }];
-        });
+        targetStreamContentRef.current = assistantContent;
       };
 
       let streamDone = false;
