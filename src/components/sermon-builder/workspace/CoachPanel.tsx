@@ -64,6 +64,7 @@ export default function CoachPanel({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
+  const [thinkingPhase, setThinkingPhase] = useState<string | null>(null);
   const [sendToTarget, setSendToTarget] = useState<string | null>(null);
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
@@ -71,6 +72,7 @@ export default function CoachPanel({
   const [isFocused, setIsFocused] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const hasSermon = !!sermon?.scriptureText;
 
