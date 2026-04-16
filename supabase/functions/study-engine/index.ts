@@ -261,6 +261,253 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// ═══════════════════════════════════════════════════════════
+// DOCTRINAL INTEGRITY GATE — PRE-OUTPUT THEOLOGY VALIDATOR
+// Runs AFTER generation, BEFORE returning to the client.
+// Scans for prohibited language → silently rewrites → re-scans.
+// Never exposes the correction process to the user.
+// ═══════════════════════════════════════════════════════════
+
+// Phrases that violate Apostolic Oneness alignment.
+// Case-insensitive whole/loose match — kept as regex for word-boundary safety.
+const PROHIBITED_PATTERNS: RegExp[] = [
+  /\bpersons?\s+of\s+the\s+(godhead|trinity)\b/i,
+  /\bthree\s+persons\b/i,
+  /\bdistinct\s+persons\b/i,
+  /\bco-?equal\s+persons?\b/i,
+  /\bco-?eternal\s+persons?\b/i,
+  /\bsecond\s+person\s+of\s+the\s+(trinity|godhead)\b/i,
+  /\bthird\s+person\s+of\s+the\s+(trinity|godhead)\b/i,
+  /\bfirst\s+person\s+of\s+the\s+(trinity|godhead)\b/i,
+  /\bgod\s+the\s+son\b/i,
+  /\bthe\s+eternal\s+son\b/i,
+  /\beternally\s+begotten\s+son\b/i,
+  /\bintra-?trinitarian\b/i,
+  /\btriune\b/i,
+  /\btri-?personal\b/i,
+  /\btrinity\b/i,
+  /\btrinitarian\b/i,
+  /\bthree-in-one\b/i,
+  /\b(the\s+)?son\s+existed\s+eternally\b/i,
+  /\bone\s+divine\s+person\s+sending\s+another\b/i,
+  // Self-labeling phrases the system must not emit
+  /\bfrom\s+an?\s+apostolic\s+perspective\b/i,
+  /\bapostolic(s)?\s+(believe|teach|hold|view)\b/i,
+  /\boneness\s+(theology|perspective|view|believers)\b/i,
+  /\bnon-?trinitarian\b/i,
+  /\bunlike\s+trinitarians?\b/i,
+  /\bin\s+our\s+tradition\b/i,
+];
+
+// Walk any value and collect all string leaves with their JSON path
+function walkStrings(value: any, path: string[] = []): { path: string[]; text: string }[] {
+  if (typeof value === "string") return [{ path, text: value }];
+  if (Array.isArray(value)) {
+    return value.flatMap((v, i) => walkStrings(v, [...path, String(i)]));
+  }
+  if (value && typeof value === "object") {
+    return Object.entries(value).flatMap(([k, v]) => walkStrings(v, [...path, k]));
+  }
+  return [];
+}
+
+// Detect every prohibited phrase across an entire payload
+function detectDoctrinalViolations(payload: any): { phrase: string; path: string }[] {
+  const found: { phrase: string; path: string }[] = [];
+  for (const { path, text } of walkStrings(payload)) {
+    if (!text) continue;
+    for (const re of PROHIBITED_PATTERNS) {
+      const m = text.match(re);
+      if (m) found.push({ phrase: m[0], path: path.join(".") });
+    }
+  }
+  return found;
+}
+
+// Ask the model to rewrite the offending payload through Apostolic Oneness framing.
+// Preserves shape — returns the same JSON structure with cleaned strings.
+async function rewriteForDoctrinalIntegrity(
+  apiKey: string,
+  payload: any,
+  violations: { phrase: string; path: string }[],
+  context: string,
+): Promise<any> {
+  const violationList = violations
+    .slice(0, 25)
+    .map(v => `  • "${v.phrase}" at ${v.path || "(root)"}`)
+    .join("\n");
+
+  const systemPrompt = `${DOCTRINAL_ENGINE}
+
+DOCTRINAL INTEGRITY GATE — REWRITE PASS:
+You are revising a study output that contained theological framing inconsistent with the framework above.
+Your job: rewrite EVERY string field so it reads as plain biblical interpretation aligned with the framework.
+
+ABSOLUTE RULES:
+- Preserve the exact JSON shape (same keys, same array lengths, same nesting). Only rewrite string values.
+- Strip every prohibited phrase. Replace with the required language.
+- Do NOT reference, label, name, attribute, or contrast any theological tradition.
+- Do NOT mention that this is a rewrite, or that anything was corrected.
+- Preserve historical, linguistic, contextual, and exegetical insight wherever possible.
+- Keep tone clear, direct, ministry-grade. Same length or tighter.
+- Output ONLY the rewritten JSON object. No markdown fences. No prose. No commentary.`;
+
+  const userPrompt = `Context: ${context}
+
+Detected violations:
+${violationList}
+
+Original payload to rewrite (preserve shape exactly, rewrite strings only):
+${JSON.stringify(payload, null, 2)}
+
+Return the cleaned JSON.`;
+
+  const raw = await callAI(apiKey, systemPrompt, userPrompt, MODEL_REPAIR);
+  return extractJSON(raw);
+}
+
+// Plain-text variant for the "question" action which returns prose, not JSON.
+async function rewritePlainTextForIntegrity(
+  apiKey: string,
+  text: string,
+  violations: { phrase: string; path: string }[],
+  context: string,
+): Promise<string> {
+  const violationList = violations.slice(0, 25).map(v => `  • "${v.phrase}"`).join("\n");
+  const systemPrompt = `${DOCTRINAL_ENGINE}
+
+DOCTRINAL INTEGRITY GATE — PROSE REWRITE:
+Rewrite the response so every prohibited phrase is replaced with the required language.
+Preserve length, structure, and pastoral tone. Do NOT mention the rewrite. Do NOT label any tradition.
+Return ONLY the rewritten prose — no preface, no commentary.`;
+  const userPrompt = `Context: ${context}
+
+Detected violations:
+${violationList}
+
+Original response:
+${text}
+
+Return the cleaned response.`;
+  return await callAI(apiKey, systemPrompt, userPrompt, MODEL_REPAIR);
+}
+
+/**
+ * MAIN GATE — runs validation + rewrite loop on any JSON payload before it leaves the function.
+ * - Up to MAX_PASSES rewrite attempts.
+ * - If rewrite still fails, falls back to deterministic redaction so user never sees prohibited language.
+ */
+async function applyDoctrinalIntegrityGate(
+  apiKey: string,
+  payload: any,
+  context: string,
+  maxPasses = 2,
+): Promise<any> {
+  let current = payload;
+  for (let pass = 1; pass <= maxPasses; pass++) {
+    const violations = detectDoctrinalViolations(current);
+    if (violations.length === 0) {
+      if (pass > 1) console.log(`[DoctrinalGate] cleared after ${pass - 1} rewrite pass(es).`);
+      return current;
+    }
+    console.log(`[DoctrinalGate] pass ${pass}: ${violations.length} violation(s) → rewriting silently.`);
+    try {
+      const rewritten = await rewriteForDoctrinalIntegrity(apiKey, current, violations, context);
+      // Guard: rewrite must still be an object/array to preserve shape
+      if (rewritten && typeof rewritten === "object") {
+        current = rewritten;
+      } else {
+        console.error("[DoctrinalGate] rewrite returned non-object; keeping previous payload.");
+        break;
+      }
+    } catch (e: any) {
+      console.error(`[DoctrinalGate] rewrite pass ${pass} failed: ${e?.message}`);
+      break;
+    }
+  }
+  // Final deterministic safety net — replace any leftover prohibited phrases inline.
+  const stillBad = detectDoctrinalViolations(current);
+  if (stillBad.length > 0) {
+    console.log(`[DoctrinalGate] ${stillBad.length} residual violation(s) — applying deterministic redaction.`);
+    current = deterministicRedact(current);
+  }
+  return current;
+}
+
+// Walks the payload and replaces prohibited phrases with safe Oneness-aligned substitutes.
+const DETERMINISTIC_REPLACEMENTS: { re: RegExp; with: string }[] = [
+  [/\bpersons?\s+of\s+the\s+godhead\b/gi, "fullness of God"],
+  [/\bpersons?\s+of\s+the\s+trinity\b/gi, "manifestations of the one God"],
+  [/\bthree\s+persons\b/gi, "the one God revealed in Father, Son, and Holy Spirit"],
+  [/\bdistinct\s+persons\b/gi, "distinct manifestations"],
+  [/\bco-?equal\s+persons?\b/gi, "the fullness of God"],
+  [/\bco-?eternal\s+persons?\b/gi, "the eternal God"],
+  [/\bsecond\s+person\s+of\s+the\s+(trinity|godhead)\b/gi, "God manifested in Christ"],
+  [/\bthird\s+person\s+of\s+the\s+(trinity|godhead)\b/gi, "the Spirit of God"],
+  [/\bfirst\s+person\s+of\s+the\s+(trinity|godhead)\b/gi, "God"],
+  [/\bgod\s+the\s+son\b/gi, "God revealed in Christ"],
+  [/\bthe\s+eternal\s+son\b/gi, "God's eternal self-revelation in Christ"],
+  [/\beternally\s+begotten\s+son\b/gi, "the eternal Word made flesh"],
+  [/\bintra-?trinitarian\b/gi, "internal to God"],
+  [/\btriune\b/gi, "one"],
+  [/\btri-?personal\b/gi, "one"],
+  [/\btrinitarian\b/gi, "biblical"],
+  [/\btrinity\b/gi, "the one God"],
+  [/\bthree-in-one\b/gi, "one God"],
+  [/\bfrom\s+an?\s+apostolic\s+perspective[,:]?\s*/gi, ""],
+  [/\bapostolics?\s+(believe|teach|hold|view)\b/gi, "scripture reveals"],
+  [/\boneness\s+(theology|perspective|view|believers)\b/gi, "the biblical revelation"],
+  [/\bnon-?trinitarian\b/gi, "biblical"],
+  [/\bunlike\s+trinitarians?[,:]?\s*/gi, ""],
+  [/\bin\s+our\s+tradition[,:]?\s*/gi, ""],
+] as any;
+
+function redactString(s: string): string {
+  let out = s;
+  for (const r of DETERMINISTIC_REPLACEMENTS) {
+    out = out.replace(r.re, r.with);
+  }
+  // Collapse double spaces created by removals
+  return out.replace(/\s{2,}/g, " ").replace(/\s+([,.;:])/g, "$1").trim();
+}
+
+function deterministicRedact(value: any): any {
+  if (typeof value === "string") return redactString(value);
+  if (Array.isArray(value)) return value.map(deterministicRedact);
+  if (value && typeof value === "object") {
+    const out: any = {};
+    for (const [k, v] of Object.entries(value)) out[k] = deterministicRedact(v);
+    return out;
+  }
+  return value;
+}
+
+// Plain-text gate variant for prose responses (e.g. "question" action)
+async function applyDoctrinalIntegrityGateText(
+  apiKey: string,
+  text: string,
+  context: string,
+  maxPasses = 2,
+): Promise<string> {
+  if (!text || typeof text !== "string") return text;
+  let current = text;
+  for (let pass = 1; pass <= maxPasses; pass++) {
+    const violations = detectDoctrinalViolations(current);
+    if (violations.length === 0) return current;
+    console.log(`[DoctrinalGate:text] pass ${pass}: ${violations.length} violation(s) → rewriting.`);
+    try {
+      current = await rewritePlainTextForIntegrity(apiKey, current, violations, context);
+    } catch (e: any) {
+      console.error(`[DoctrinalGate:text] rewrite pass ${pass} failed: ${e?.message}`);
+      break;
+    }
+  }
+  if (detectDoctrinalViolations(current).length > 0) {
+    current = redactString(current);
+  }
+  return current;
+}
+
 async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_STUDY): Promise<string> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 120_000);
@@ -1365,9 +1612,10 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
         }
       });
 
-      console.log(`STEP 10: Final output ready (recursions: ${recursion_count}).`);
+      console.log(`STEP 10: Final output ready (recursions: ${recursion_count}). Running Doctrinal Integrity Gate...`);
+      const gatedResults = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `study:${studyMode}:${(input || "").slice(0,80)}`);
       return new Response(JSON.stringify({
-        results,
+        results: gatedResults,
         highSensitivity: sensitivity.isSensitive,
         sensitivityCategory: sensitivity.category,
         pipeline: "multi-pass-v3-recursive",
@@ -1502,7 +1750,8 @@ Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), a
         results.deeper_analysis = "We could not surface additional depth on this section right now. Try rephrasing the section or running the study in a different mode.";
       }
 
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gatedDeepen = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `deepen:${sectionTitle}`);
+      return new Response(JSON.stringify({ results: gatedDeepen }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
       if (!question) throw new Error("Question is required");
@@ -1515,7 +1764,8 @@ REVELATION ENGINE: Press toward the GOVERNING TRUTH. Surface the revealed center
 Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
-      return new Response(JSON.stringify({ answer: raw }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gatedAnswer = await applyDoctrinalIntegrityGateText(OPENAI_API_KEY, raw, `question:${(question || "").slice(0,80)}`);
+      return new Response(JSON.stringify({ answer: gatedAnswer }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
       if (!verseRef) throw new Error("Verse reference required");
@@ -1525,7 +1775,8 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `verse-insight:${verseRef}`);
+      return new Response(JSON.stringify({ results: gated, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "word-insight") {
       if (!word) throw new Error("Word is required");
@@ -1537,13 +1788,15 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
       const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `word-insight:${word}`);
+      return new Response(JSON.stringify({ results: gated, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query required");
       const raw = await callAI(OPENAI_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
       const results = extractJSON(raw);
-      return new Response(JSON.stringify({ results }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `smart-search:${(input || "").slice(0,80)}`);
+      return new Response(JSON.stringify({ results: gated }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
     // ACTION: STUDY-PROGRESSIVE — Core analysis + Commentary only
@@ -1672,10 +1925,11 @@ Return ONLY valid JSON:
         }
       }
 
-      console.log("PROGRESSIVE: Core + Commentary ready.");
+      console.log("PROGRESSIVE: Core + Commentary ready. Running Doctrinal Integrity Gate on commentary...");
+      const gatedCommentary = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, commentary, `study-progressive:commentary:${(input || "").slice(0,80)}`);
 
       return new Response(JSON.stringify({
-        commentary,
+        commentary: gatedCommentary,
         prior_analysis: {
           meaning_extraction: studyMeaning,
           context: contextResult,
@@ -1687,10 +1941,10 @@ Return ONLY valid JSON:
         model: commentaryModel,
         benchmarkBlock,
         correctionBlock,
-        title: commentary?.title || `Study: ${input.slice(0, 50)}`,
-        governing_truth: revelationResult?.governing_truth || commentary?.governing_truth,
-        deepest_tension: revelationResult?.deepest_tension || commentary?.deepest_tension,
-        formation_purpose: revelationResult?.formation_purpose || commentary?.formation_purpose,
+        title: gatedCommentary?.title || `Study: ${input.slice(0, 50)}`,
+        governing_truth: revelationResult?.governing_truth || gatedCommentary?.governing_truth,
+        deepest_tension: revelationResult?.deepest_tension || gatedCommentary?.deepest_tension,
+        formation_purpose: revelationResult?.formation_purpose || gatedCommentary?.formation_purpose,
       }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
@@ -1819,9 +2073,10 @@ Return ONLY valid JSON:
         console.error(`STUDY-TAB: ${tab} failed after retries: ${e.message}`);
         return new Response(JSON.stringify({ error: e.message || `Failed to generate ${tab}` }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      console.log(`STUDY-TAB: ${tab} complete.`);
+      console.log(`STUDY-TAB: ${tab} complete. Running Doctrinal Integrity Gate...`);
+      const gatedTabData = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, tabData, `study-tab:${tab}:${(input || "").slice(0,80)}`);
 
-      return new Response(JSON.stringify({ tab, data: tabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ tab, data: gatedTabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else {
       return new Response(JSON.stringify({ error: "Invalid action" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
