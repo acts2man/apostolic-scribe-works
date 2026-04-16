@@ -634,6 +634,8 @@ When the user gives structural feedback (remove a section, change opening style,
 - Say what's preserved: "The current scripture, burden, and direction stay the same."
 - Be actionable: "I can now rebuild just the opening, or the full message with this change applied."
 
+${kbEnforcement}
+${kbBlock}
 ${leaningBlock}
 ${voiceBlock}
 ${preachingMindBlock}
