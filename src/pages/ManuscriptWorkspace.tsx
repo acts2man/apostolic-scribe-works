@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import MicButton from "@/components/ui/MicButton";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 
 const SECTION_HEADINGS: Record<string, string> = {
@@ -67,24 +69,56 @@ export default function ManuscriptWorkspace() {
   const [focusMode, setFocusMode] = useState(false);
   const [saved, setSaved] = useState(true);
   const [contentLoaded, setContentLoaded] = useState(false);
+  const [sermonId, setSermonId] = useState<string | null>(null);
+  const [isPersisting, setIsPersisting] = useState(false);
 
   const zoom = ZOOM_LEVELS[zoomIndex];
   const fontSize = zoom / 100;
 
-  // Load data from sessionStorage on mount
+  // Load data from sessionStorage on mount; if a sermonId is present,
+  // refresh from the database so we always have the latest persisted version.
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem("manuscript_workspace_data");
-      if (!raw) { navigate("/sermons"); return; }
-      const data = JSON.parse(raw);
-      setTitle(data.title || "Untitled Message");
-      setTitleDraft(data.title || "Untitled Message");
-      setAnchorStatement(data.anchorStatement || "");
-      setSections(data.sections || []);
-      setContentLoaded(true);
-    } catch {
-      navigate("/sermons");
-    }
+    (async () => {
+      try {
+        const raw = sessionStorage.getItem("manuscript_workspace_data");
+        if (!raw) { navigate("/sermons"); return; }
+        const data = JSON.parse(raw);
+        const sId: string | null = data.sermonId ?? null;
+        setSermonId(sId);
+
+        let nextTitle = data.title || "Untitled Message";
+        let nextAnchor = data.anchorStatement || "";
+        let nextSections: DraftSection[] = data.sections || [];
+
+        if (sId) {
+          const { data: row, error } = await supabase
+            .from("sermons")
+            .select("title, content")
+            .eq("id", sId)
+            .maybeSingle();
+          if (!error && row) {
+            const content = (row.content as Record<string, any>) || {};
+            if (content.manuscript) {
+              nextTitle = content.manuscript.title || row.title || nextTitle;
+              nextAnchor = content.manuscript.anchorStatement ?? nextAnchor;
+              if (Array.isArray(content.manuscript.sections) && content.manuscript.sections.length > 0) {
+                nextSections = content.manuscript.sections;
+              }
+            } else if (row.title) {
+              nextTitle = row.title;
+            }
+          }
+        }
+
+        setTitle(nextTitle);
+        setTitleDraft(nextTitle);
+        setAnchorStatement(nextAnchor);
+        setSections(nextSections);
+        setContentLoaded(true);
+      } catch {
+        navigate("/sermons");
+      }
+    })();
   }, [navigate]);
 
   // TipTap editor
@@ -196,25 +230,62 @@ export default function ManuscriptWorkspace() {
     return { newTitle: extractedTitle, newAnchor: extractedAnchor, newSections };
   }, [editor, sections, title, anchorStatement]);
 
-  // Save changes back to sessionStorage (extracts current editor HTML into sections)
-  const syncBack = useCallback(() => {
+  // Save changes back to sessionStorage AND persist to the sermons table
+  // so manuscript edits survive a page refresh.
+  const syncBack = useCallback(async (opts?: { showToast?: boolean }) => {
     const { newTitle, newAnchor, newSections } = extractSectionsFromEditor();
     setTitle(newTitle);
     setAnchorStatement(newAnchor);
     setSections(newSections);
-    const data = { title: newTitle, anchorStatement: newAnchor, sections: newSections, mode: "preach" };
+    const data = { title: newTitle, anchorStatement: newAnchor, sections: newSections, mode: "preach", sermonId };
     sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
+
+    if (sermonId) {
+      setIsPersisting(true);
+      try {
+        const { data: row } = await supabase
+          .from("sermons")
+          .select("content")
+          .eq("id", sermonId)
+          .maybeSingle();
+        const existing = (row?.content as Record<string, any>) || {};
+        const merged = {
+          ...existing,
+          manuscript: {
+            title: newTitle,
+            anchorStatement: newAnchor,
+            sections: newSections,
+            updated_at: new Date().toISOString(),
+          },
+        };
+        const { error } = await supabase
+          .from("sermons")
+          .update({ title: newTitle || "Untitled Message", content: merged as any })
+          .eq("id", sermonId);
+        if (error) {
+          console.error("[Manuscript] save failed:", error);
+          if (opts?.showToast) toast.error("Could not save changes. Please try again.");
+          return;
+        }
+        if (opts?.showToast) toast.success("Manuscript saved");
+      } finally {
+        setIsPersisting(false);
+      }
+    } else if (opts?.showToast) {
+      toast.info("Saved locally — open from a saved sermon to persist across refreshes.");
+    }
+
     setSaved(true);
-  }, [extractSectionsFromEditor]);
+  }, [extractSectionsFromEditor, sermonId]);
 
   const handleBack = () => {
-    syncBack();
+    void syncBack();
     sessionStorage.setItem("manuscript_workspace_return", "true");
     navigate("/sermons");
   };
 
   const handleSave = useCallback(() => {
-    syncBack();
+    void syncBack({ showToast: true });
   }, [syncBack]);
 
   const zoomIn = () => setZoomIndex(prev => Math.min(prev + 1, ZOOM_LEVELS.length - 1));

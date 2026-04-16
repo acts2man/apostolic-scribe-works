@@ -410,7 +410,7 @@ export default function SermonBuilder() {
               <WorkspaceModeSwitcher mode={workspaceMode} onChange={(m) => {
                 if (m === "preach") {
                   // Only Preach navigates to full-page rich editor
-                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: "preach" };
+                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: "preach", sermonId: activeSermonId || null };
                   sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
                   navigate("/manuscript");
                 } else {
