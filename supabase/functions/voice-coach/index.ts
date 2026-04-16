@@ -788,6 +788,25 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         kbHeaders["x-kb-titles"] = encodeURIComponent(
           kbHits.map(h => h.title).join(" | ").slice(0, 500)
         );
+
+        // Rich proof payload — title, excerpt, relevance per entry. Base64 the JSON
+        // so unicode in titles/content survives HTTP header transport.
+        const proofPayload = kbHits.slice(0, 5).map(h => ({
+          id: h.id,
+          title: h.title,
+          excerpt: bestExcerpt(h.content || "", lastUserMsg, 200),
+          tags: Array.isArray(h.tags) ? h.tags.slice(0, 4) : [],
+          similarity: typeof h.similarity === "number" ? Math.max(0, Math.min(1, h.similarity)) : 0,
+          relevance: relevanceLabel(h.similarity || 0),
+        }));
+        try {
+          const json = JSON.stringify(proofPayload);
+          // btoa handles latin1 only — encode UTF-8 first
+          const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
+          kbHeaders["x-kb-proof"] = b64;
+        } catch (e) {
+          console.error("kb proof encode failed", e);
+        }
       }
       return new Response(response.body, { headers: kbHeaders });
     }
