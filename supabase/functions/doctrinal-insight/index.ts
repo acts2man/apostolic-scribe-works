@@ -62,7 +62,14 @@ Deno.serve(async (req) => {
 You write with conviction, scriptural depth, and pastoral clarity — never generic, never wishy-washy.
 You ground every insight in the text and the original-language meaning when given.
 You write for a minister preparing to teach or preach.
-Output strictly through the provided tool — never plain prose.`;
+Output strictly through the provided tool — never plain prose.
+
+TOPICAL CHAIN STANDARDS — non-negotiable:
+- NEVER return one-word or shallow themes ("Faith", "Love", "Hope", "Salvation"). Each theme must be a specific, doctrinal or transformational statement (e.g., "The Power of the Gospel Unto Salvation", "Righteousness Revealed Through Faith", "From Shame to Boldness in Christ").
+- Each chain must have 3–5 scriptures that show clear PROGRESSION — promise → fulfillment, problem → answer, shadow → substance, or doctrine built across covenants. Never a random pile of verses.
+- Every scripture must genuinely support the stated theme. No filler. No "see also" verses that only loosely relate.
+- Chains must be preachable immediately — a minister should be able to build a sermon from any one of them without further research.
+- Prefer chains that move the hearer (transformation, identity, authority, kingdom, covenant, Spirit, gospel) over abstract topical study.`;
 
     const userPrompt = `Verse: ${body.verse_reference}
 "${body.verse_text}"
