@@ -125,67 +125,6 @@ export default function MicButton({ onTranscript, onInterimTranscript, onStream,
   }, [publishStream]);
 
   // ───── Whisper fallback path ─────
-  const stopAndTranscribe = useCallback(async () => {
-    const recorder = mediaRecorderRef.current;
-    if (!recorder || recorder.state === "inactive") {
-      setStatusBoth("idle");
-      return;
-    }
-
-    return new Promise<void>((resolve) => {
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-
-      recorder.onstop = async () => {
-        streamRef.current?.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-        publishStream(null);
-        mediaRecorderRef.current = null;
-
-        const chunks = chunksRef.current;
-        chunksRef.current = [];
-
-        if (chunks.length === 0) {
-          setStatusBoth("idle");
-          resolve();
-          return;
-        }
-
-        setStatusBoth("processing");
-
-        try {
-          const blob = new Blob(chunks, { type: chunks[0].type || "audio/webm" });
-          const buffer = await blob.arrayBuffer();
-          const base64 = btoa(
-            new Uint8Array(buffer).reduce((s, b) => s + String.fromCharCode(b), "")
-          );
-
-          const { data, error } = await supabase.functions.invoke("transcribe-audio", {
-            body: { audioBase64: base64, mimeType: blob.type },
-          });
-
-          if (error) throw error;
-
-          if (data?.transcript?.trim()) {
-            onTranscriptRef.current(data.transcript.trim());
-          } else if (data?.noSpeech) {
-            toast.info("No speech detected. Try speaking louder or closer to the mic.");
-          } else {
-            toast.info("Could not understand audio. Please try again.");
-          }
-        } catch (e: any) {
-          console.error("Transcription failed:", e);
-          toast.error("Transcription failed. Please try again.");
-        } finally {
-          setStatusBoth("idle");
-          resolve();
-        }
-      };
-
-      recorder.stop();
-    });
-  }, [setStatusBoth]);
 
   const stopAndTranscribe = useCallback(async () => {
     const recorder = mediaRecorderRef.current;
