@@ -758,7 +758,9 @@ export default function CoachPanel({
 
       {/* ── Input Area — collapses to thin bar when idle/empty ── */}
       {(() => {
-        const compact = !isFocused && !input.trim() && !isDictating && !isStreaming;
+        // Stay compact unless the user is actively engaging the input.
+        // Streaming responses do NOT keep the input expanded.
+        const compact = !isFocused && !input.trim() && !isDictating;
         return (
           <div className={cn(
             "border-t border-accent/30 bg-primary transition-all duration-300 ease-out",
@@ -775,7 +777,15 @@ export default function CoachPanel({
                 {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
               </button>
             )}
-            <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                textareaRef.current?.blur();
+                setIsFocused(false);
+                sendMessage();
+              }}
+              className="flex items-end gap-2.5"
+            >
               <MicButton
                 onTranscript={(text) => {
                   setInput(prev => prev ? prev + " " + text : text);
