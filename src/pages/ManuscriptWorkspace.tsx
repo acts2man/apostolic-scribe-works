@@ -170,15 +170,6 @@ export default function ManuscriptWorkspace() {
     }
   }, [contentLoaded, editor]);
 
-  // Convert the editor HTML back into the sections structure so edits persist
-  const extractSectionsFromEditor = useCallback((): { newTitle: string; newAnchor: string; newSections: DraftSection[] } => {
-    if (!editor) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
-    const html = editor.getHTML();
-    // Parse via a temporary DOM
-    const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
-    const root = doc.body.firstChild as HTMLElement | null;
-    if (!root) return { newTitle: title, newAnchor: anchorStatement, newSections: sections };
-
   // Convert the editor HTML back into the sections structure so edits persist.
   // CRITICAL: We preserve the inner HTML of each section (bold/italic/underline/
   // highlight/headings/lists) — never strip to plain text. The plain `content`
