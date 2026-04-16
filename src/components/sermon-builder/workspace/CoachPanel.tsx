@@ -443,15 +443,20 @@ export default function CoachPanel({
     if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
   }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent, onAutoCollapse]);
 
-  // Auto-resize textarea
+  // Auto-resize textarea — collapses to a single line when empty
   const resizeTextarea = useCallback(() => {
     const ta = textareaRef.current;
     if (!ta) return;
-    ta.style.height = "44px";
+    if (!input.trim()) {
+      ta.style.height = "24px";
+      ta.style.overflow = "hidden";
+      return;
+    }
+    ta.style.height = "24px";
     const scrollH = ta.scrollHeight;
-    ta.style.height = `${Math.min(Math.max(44, scrollH), 200)}px`;
-    ta.style.overflow = scrollH > 200 ? "auto" : "hidden";
-  }, []);
+    ta.style.height = `${Math.min(Math.max(24, scrollH), 160)}px`;
+    ta.style.overflow = scrollH > 160 ? "auto" : "hidden";
+  }, [input]);
 
   useEffect(() => {
     resizeTextarea();
@@ -770,7 +775,9 @@ export default function CoachPanel({
 
       {/* ── Lovable-Style Input Area ── */}
       {(() => {
-        const compact = !isFocused && !input.trim() && !micStream;
+        // Stay compact unless the user has actually typed something or is recording.
+        // Focus alone shouldn't expand the input — it should only grow with content.
+        const compact = !input.trim() && !micStream;
         const isListening = !!micStream;
         return (
           <div className={cn(
@@ -806,7 +813,10 @@ export default function CoachPanel({
               )}
             >
               {/* ── Main content area: textarea (always — recorder lives in the action row) ── */}
-              <div className="relative px-4 pt-3 pb-2 min-h-[60px]">
+              <div className={cn(
+                "relative px-4 transition-all duration-200",
+                compact ? "pt-2 pb-1" : "pt-3 pb-2"
+              )}>
                 <textarea
                   ref={textareaRef}
                   value={input}
@@ -822,11 +832,8 @@ export default function CoachPanel({
                         ? "Challenge, refine, or reshape…"
                         : "What's on your heart? Speak or type your burden…"
                   }
-                  rows={compact ? 1 : 2}
-                  className={cn(
-                    "w-full bg-transparent text-foreground border-0 outline-none resize-none text-sm placeholder:text-muted-foreground/50 leading-relaxed transition-all duration-300 disabled:opacity-50",
-                    compact ? "min-h-[24px]" : "min-h-[40px]"
-                  )}
+                  rows={1}
+                  className="w-full bg-transparent text-foreground border-0 outline-none resize-none text-sm placeholder:text-muted-foreground/50 leading-relaxed disabled:opacity-50"
                 />
               </div>
 
