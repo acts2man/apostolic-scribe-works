@@ -2,7 +2,7 @@ import { Editor } from "@tiptap/react";
 import {
   Bold, Italic, Underline, Highlighter, List, ListOrdered,
   Heading1, Heading2, Heading3, AlignLeft, AlignCenter,
-  Undo, Redo, Sparkles, BookOpen, ArrowRightLeft, Lightbulb, Loader2, Lock
+  Undo, Redo, PenLine, BookOpen, ArrowRightLeft, Lightbulb, Loader2, Lock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -99,7 +99,7 @@ export default function EditorToolbar({ editor, onInsertAI, isEnhancing }: Props
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="gap-1.5 text-xs border-accent/30 text-accent" disabled={isEnhancing}>
-            {isEnhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+            {isEnhancing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <PenLine className="h-3.5 w-3.5" />}
             Insert with Assistance
           </Button>
         </DropdownMenuTrigger>

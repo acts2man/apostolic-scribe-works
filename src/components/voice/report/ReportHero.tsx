@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
-import { Shield, Sparkles, Brain, TrendingUp } from "lucide-react";
+import { Shield, Mic, Brain, TrendingUp } from "lucide-react";
 import { VoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
 
 const MATURITY_STAGES = [
@@ -42,7 +42,7 @@ export default function ReportHero({ profile }: Props) {
       {/* Title row */}
       <div className="space-y-1">
         <div className="flex items-center gap-2.5">
-          <Sparkles className="h-5 w-5 text-accent" />
+          <Mic className="h-5 w-5 text-accent" />
           <h2 className="text-2xl font-bold tracking-tight text-foreground">
             Voice Intelligence Report
           </h2>

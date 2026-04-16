@@ -1,4 +1,4 @@
-import { Sparkles, Lightbulb, ArrowRightLeft, Megaphone, Eye, Layers, Loader2 } from "lucide-react";
+import { PenLine, Lightbulb, ArrowRightLeft, Megaphone, Eye, Layers, Loader2 } from "lucide-react";
 
 interface Props {
   onAction: (action: string) => void;
@@ -17,7 +17,7 @@ export default function AIBubbleMenu({ onAction, isEnhancing }: Props) {
   return (
     <div className="flex items-center gap-0.5 bg-popover border border-border rounded-lg shadow-xl p-1">
       <span className="text-accent px-1.5">
-        <Sparkles className="h-3.5 w-3.5" />
+        <PenLine className="h-3.5 w-3.5" />
       </span>
       {actions.map(a => (
         <button

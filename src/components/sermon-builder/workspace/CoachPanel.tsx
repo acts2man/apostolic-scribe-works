@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Sparkles, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace } from "lucide-react";
+import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -335,7 +335,7 @@ export default function CoachPanel({
         <div className="flex items-center gap-3">
           <div className="relative">
             <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center">
-              <Sparkles className="h-5 w-5 text-accent" />
+              <Mic className="h-5 w-5 text-accent" />
             </div>
             {(isStreaming || isGenerating) && (
               <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-accent animate-pulse" />

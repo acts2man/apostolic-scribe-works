@@ -1,4 +1,4 @@
-import { Sparkles, ArrowRight, SlidersHorizontal } from "lucide-react";
+import { Target, ArrowRight, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export interface BurdenSummary {
@@ -34,7 +34,7 @@ export default function BurdenSummaryCard({
         <div className="px-6 py-5 border-b border-border/20 bg-accent/[0.03]">
           <div className="flex items-center gap-2.5">
             <div className="h-8 w-8 rounded-lg bg-accent/10 flex items-center justify-center">
-              <Sparkles className="h-4 w-4 text-accent" />
+              <Target className="h-4 w-4 text-accent" />
             </div>
             <div>
               <h3 className="text-sm font-semibold text-foreground">Here's What's Forming</h3>
