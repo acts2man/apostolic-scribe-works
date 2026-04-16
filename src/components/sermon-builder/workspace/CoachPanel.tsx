@@ -770,7 +770,9 @@ export default function CoachPanel({
 
       {/* ── Lovable-Style Input Area ── */}
       {(() => {
-        const compact = !isFocused && !input.trim() && !micStream;
+        // Stay compact unless the user has actually typed something or is recording.
+        // Focus alone shouldn't expand the input — it should only grow with content.
+        const compact = !input.trim() && !micStream;
         const isListening = !!micStream;
         return (
           <div className={cn(
