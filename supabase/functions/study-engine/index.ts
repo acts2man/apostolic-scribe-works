@@ -913,13 +913,18 @@ Return ONLY valid JSON:
 }`, `Build topical chains from: ${input.raw_text}`, model),
   ]);
 
-  // Parse all tabs
+  // Parse all tabs with retry — extractJSON now has multi-pass repair
   const tabs: any = {};
-  try { tabs.commentary = extractJSON(commentaryRaw); } catch { console.error("Commentary tab parse failed"); tabs.commentary = { title: "Commentary", error: "Failed to generate" }; }
-  try { tabs.greek_hebrew = extractJSON(greekHebrewRaw); } catch { console.error("Greek/Hebrew tab parse failed"); tabs.greek_hebrew = { title: "Greek/Hebrew", error: "Failed to generate" }; }
-  try { tabs.cross_references = extractJSON(crossRefsRaw); } catch { console.error("Cross References tab parse failed"); tabs.cross_references = { title: "Cross References", error: "Failed to generate" }; }
-  try { tabs.doctrinal = extractJSON(doctrinalRaw); } catch { console.error("Doctrinal tab parse failed"); tabs.doctrinal = { title: "Doctrinal Insights", error: "Failed to generate" }; }
-  try { tabs.topical_chains = extractJSON(topicalRaw); } catch { console.error("Topical Chains tab parse failed"); tabs.topical_chains = { title: "Topical Chains", error: "Failed to generate" }; }
+  const tabNames = ["commentary", "greek_hebrew", "cross_references", "doctrinal", "topical_chains"];
+  const rawOutputs = [commentaryRaw, greekHebrewRaw, crossRefsRaw, doctrinalRaw, topicalRaw];
+  for (let i = 0; i < tabNames.length; i++) {
+    try { 
+      tabs[tabNames[i]] = extractJSON(rawOutputs[i]); 
+    } catch (e: any) { 
+      console.error(`${tabNames[i]} tab parse failed: ${e.message}`); 
+      tabs[tabNames[i]] = { title: tabNames[i], error: `Failed to generate ${tabNames[i]}` }; 
+    }
+  }
 
   console.log("STEP 8 complete — all 5 tabs generated.");
   return tabs;
