@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace } from "lucide-react";
+import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
