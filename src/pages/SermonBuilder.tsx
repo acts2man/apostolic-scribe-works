@@ -140,7 +140,7 @@ export default function SermonBuilder() {
             .eq("id", returnedSermonId)
             .maybeSingle();
           if (row) {
-            const content = row.content as SermonContentWithManuscript;
+            const content = row.content as unknown as SermonContentWithManuscript;
             const savedManuscript = content?.manuscript;
             setSermon(content as GeneratedSermon);
             setDraftTitle(savedManuscript?.title || content?.title || row.title || "");
