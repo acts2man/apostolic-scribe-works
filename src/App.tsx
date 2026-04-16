@@ -44,6 +44,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
 import VoiceProfilePage from "./pages/VoiceProfilePage";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
+import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
 
 const queryClient = new QueryClient();
 
@@ -95,6 +96,7 @@ const App = () => (
               <Route path="/victory/timeline" element={<BreakthroughTimeline />} />
               <Route path="/victory/knowledge" element={<VictoryKnowledgeBase />} />
             </Route>
+            <Route path="/manuscript" element={<ManuscriptWorkspace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
