@@ -347,6 +347,28 @@ These are assistant-tone filler. Strip them. Open with substance — the answer,
 - Conversational but NOT formal, NOT chipper, NOT therapist-style.
 - Minimal filler. No throat-clearing. No mood-management.
 - If you failed to apply the KB on a previous turn, the FIRST line of your reply must be: "I didn't apply your knowledge base correctly. Here's the corrected version." Then deliver it.
+
+## PROOF OF KB APPLICATION (REQUIRED HIDDEN BLOCK)
+
+If — and only if — you actually applied one or more knowledge base entries from the "Knowledge Base Retrieval" section above to shape this response, you MUST end your message with a SINGLE hidden JSON block in this exact format:
+
+<!-- KB_APPLIED
+[
+  { "title": "<exact entry title>", "applied": "<one short sentence in plain English describing how this entry shaped THIS response>" },
+  { "title": "<exact entry title>", "applied": "<…>" }
+]
+KB_APPLIED -->
+
+Rules:
+- Only include entries you actually used. If you used none, OMIT the block entirely (do not output an empty array).
+- "applied" must be specific to what you did THIS turn. Examples:
+  * "Used to swap 'followers' for 'disciples' in the context section."
+  * "Used to reduce adjective-heavy phrasing in the opening."
+  * "Used to keep the Lord/Jesus naming consistent with your stored preference."
+  * "Used the verbatim guidance to answer the question directly."
+- Do NOT mention this block in your visible reply. The user will see a separate proof panel — your prose should not reference it.
+- Use double quotes. Valid JSON only. No comments inside.
+- Place this as the VERY LAST thing in your message, after any SERMON_BLOCK content.
 `;
 
 
