@@ -443,15 +443,20 @@ export default function CoachPanel({
     if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
   }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent, onAutoCollapse]);
 
-  // Auto-resize textarea
+  // Auto-resize textarea — collapses to a single line when empty
   const resizeTextarea = useCallback(() => {
     const ta = textareaRef.current;
     if (!ta) return;
-    ta.style.height = "44px";
+    if (!input.trim()) {
+      ta.style.height = "24px";
+      ta.style.overflow = "hidden";
+      return;
+    }
+    ta.style.height = "24px";
     const scrollH = ta.scrollHeight;
-    ta.style.height = `${Math.min(Math.max(44, scrollH), 200)}px`;
-    ta.style.overflow = scrollH > 200 ? "auto" : "hidden";
-  }, []);
+    ta.style.height = `${Math.min(Math.max(24, scrollH), 160)}px`;
+    ta.style.overflow = scrollH > 160 ? "auto" : "hidden";
+  }, [input]);
 
   useEffect(() => {
     resizeTextarea();
