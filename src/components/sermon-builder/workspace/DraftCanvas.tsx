@@ -101,8 +101,6 @@ interface Props {
 }
 
 export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach }: Props) {
-  const [editingSection, setEditingSection] = useState<string | null>(null);
-  const [focusedSection, setFocusedSection] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(title);
 
@@ -116,8 +114,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
     const section = sections.find(s => s.id === id);
     onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: false, suppressed: true, content: "" } : s));
     toast(`${section?.label || "Section"} removed`, { description: "It won't return on rebuild" });
-    if (focusedSection === id) setFocusedSection(null);
-  }, [sections, onSectionsChange, focusedSection]);
+  }, [sections, onSectionsChange]);
 
   const restoreSection = useCallback((id: string) => {
     const section = sections.find(s => s.id === id);
@@ -138,27 +135,6 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
   const visibleSections = sections.filter(s => s.visible);
   const hiddenSections = sections.filter(s => !s.visible);
   const hasContent = sections.some(s => s.content.trim().length > 0);
-
-  const focusedIdx = focusedSection ? visibleSections.findIndex(s => s.id === focusedSection) : -1;
-  const canGoPrev = focusedIdx > 0;
-  const canGoNext = focusedIdx >= 0 && focusedIdx < visibleSections.length - 1;
-
-  const goToSection = useCallback((dir: -1 | 1) => {
-    if (focusedIdx < 0) return;
-    const nextIdx = focusedIdx + dir;
-    if (nextIdx >= 0 && nextIdx < visibleSections.length) {
-      setFocusedSection(visibleSections[nextIdx].id);
-    }
-  }, [focusedIdx, visibleSections]);
-
-  useEffect(() => {
-    if (!focusedSection) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFocusedSection(null);
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [focusedSection]);
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-card/20 to-background/60">
