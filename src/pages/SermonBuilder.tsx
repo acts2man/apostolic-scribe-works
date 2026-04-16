@@ -462,7 +462,7 @@ export default function SermonBuilder() {
 
       {/* ═══ SPLIT-SCREEN WORKSPACE ═══ */}
       <MobileAwareWorkspace
-        renderCoach={(onAutoCollapse) => (
+        renderCoach={() => (
           <CoachPanel
             sermon={sermon ?? null}
             sermonId={activeSermonId}
@@ -474,7 +474,6 @@ export default function SermonBuilder() {
             onInitialBuild={handleInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
-            onAutoCollapse={onAutoCollapse}
           />
         )}
         draftPanel={
