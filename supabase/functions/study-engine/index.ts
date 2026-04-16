@@ -1459,7 +1459,22 @@ Return ONLY valid JSON:
 }`, `Study this: ${input}`, baseModel);
 
       let commentary: any;
-      try { commentary = extractJSON(commentaryRaw); } catch { commentary = { title: "Commentary", error: "Failed to generate" }; }
+      try { 
+        commentary = extractJSON(commentaryRaw); 
+      } catch (e: any) { 
+        console.error("Progressive commentary parse failed, retrying with repair...", e.message);
+        // Retry with forceful prompt
+        try {
+          const retryRaw = await callAI(LOVABLE_API_KEY, 
+            `You are a Bible commentary generator. Return ONLY a valid JSON object with these keys: title, overview, verse_by_verse (array), governing_truth, deepest_tension, big_picture_summary, deeper_insight. No explanation, no markdown.`,
+            `Generate a commentary for: ${input}`, MODEL_REPAIR);
+          commentary = extractJSON(retryRaw);
+          console.log("Progressive commentary repair succeeded.");
+        } catch {
+          // Return error at top level so frontend detects it
+          return new Response(JSON.stringify({ error: "Commentary generation failed. Please try again." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+        }
+      }
 
       console.log("PROGRESSIVE: Core + Commentary ready.");
 
@@ -1601,9 +1616,13 @@ Return ONLY valid JSON:
       }
 
       console.log(`STUDY-TAB: Generating ${tab}...`);
-      const raw = await callAI(LOVABLE_API_KEY, systemPrompt, userPrompt, baseModel);
       let tabData: any;
-      try { tabData = extractJSON(raw); } catch { tabData = { title: tab, error: "Failed to generate" }; }
+      try {
+        tabData = await callAIWithRetry(LOVABLE_API_KEY, systemPrompt, userPrompt, baseModel, tab);
+      } catch (e: any) {
+        console.error(`STUDY-TAB: ${tab} failed after retries: ${e.message}`);
+        return new Response(JSON.stringify({ error: e.message || `Failed to generate ${tab}` }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       console.log(`STUDY-TAB: ${tab} complete.`);
 
       return new Response(JSON.stringify({ tab, data: tabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
