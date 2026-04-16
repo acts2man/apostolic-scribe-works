@@ -3,7 +3,7 @@ import {
   BookMarked, Languages, Link2, Map, Cross, BookOpen,
   ChevronDown, ChevronUp, Save,
   StickyNote, MessageSquare, ArrowRight, Search,
-  Loader2, RefreshCw, AlertTriangle, RotateCcw, Eye, Compass, Languages, Shield, BookOpen as BookOpenIcon,
+  Loader2, RefreshCw, AlertTriangle, RotateCcw, Eye, Compass, Shield,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
