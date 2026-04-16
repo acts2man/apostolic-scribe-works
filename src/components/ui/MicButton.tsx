@@ -12,6 +12,9 @@ interface MicButtonProps {
    *  When provided, the button uses the browser's Web Speech API for live transcription
    *  (with a server-side Whisper fallback if the browser doesn't support it). */
   onInterimTranscript?: (text: string) => void;
+  /** Optional: receives the live MediaStream while listening (null when stopped).
+   *  Use this to render a real-time waveform / amplitude visualisation. */
+  onStream?: (stream: MediaStream | null) => void;
   className?: string;
   size?: "sm" | "default" | "icon";
 }
