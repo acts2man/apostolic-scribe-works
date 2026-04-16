@@ -447,7 +447,7 @@ export default function CoachPanel({
                               className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1 font-medium"
                             >
                               <ArrowRight className="h-3 w-3" />
-                              {hasExisting ? "Replace" : "Send to"} {target?.icon} {target?.label || block.section}
+                              {hasExisting ? "Replace" : "Send to"} {target && <target.Icon className="h-3 w-3 inline" />} {target?.label || block.section}
                             </button>
                             <button
                               onClick={() => { setSelectedMsgIdx(i); setSendToTarget(`block-${bi}`); }}
@@ -463,7 +463,7 @@ export default function CoachPanel({
                                     onClick={() => handleSendBlockToSection(t.id, block)}
                                     className="text-[9px] px-2 py-0.5 rounded-md bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
                                   >
-                                    {t.icon} {t.label}
+                                    <t.Icon className="h-3 w-3 inline" /> {t.label}
                                   </button>
                                 ))}
                                 <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
@@ -496,7 +496,7 @@ export default function CoachPanel({
                                       : "bg-muted/15 text-muted-foreground hover:bg-accent/10 hover:text-accent"
                                   )}
                                 >
-                                  {t.icon} {t.label}
+                                  <t.Icon className="h-3 w-3 inline" /> {t.label}
                                   {hasContent && <Replace className="h-2.5 w-2.5 opacity-50" />}
                                 </button>
                               );
