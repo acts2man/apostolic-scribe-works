@@ -356,6 +356,20 @@ export default function CoachPanel({
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
   }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
 
+  // Auto-resize textarea
+  const resizeTextarea = useCallback(() => {
+    const ta = textareaRef.current;
+    if (!ta) return;
+    ta.style.height = "44px";
+    const scrollH = ta.scrollHeight;
+    ta.style.height = `${Math.min(Math.max(44, scrollH), 200)}px`;
+    ta.style.overflow = scrollH > 200 ? "auto" : "hidden";
+  }, []);
+
+  useEffect(() => {
+    resizeTextarea();
+  }, [input, resizeTextarea]);
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
