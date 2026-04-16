@@ -487,7 +487,7 @@ export default function CoachPanel({
         ) : (
           /* ── Conversation ── */
           <div className="space-y-4">
-            {messages.map((msg, i) => (
+            {messages.filter(m => m.role === "user" || m.role === "assistant").map((msg, i) => (
               <div
                 key={i}
                 className={cn(
