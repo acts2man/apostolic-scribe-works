@@ -461,11 +461,36 @@ export default function CoachPanel({
     return out;
   }, []);
 
+  /** Parse the hidden PROMOTE_SUGGESTION block — surfaces the "Remember this going
+   *  forward" action when the model thinks the user just gave a reusable preference. */
+  const parsePromoteSuggestion = useCallback((raw: string): PromoteSuggestion | undefined => {
+    const m = /<!--\s*PROMOTE_SUGGESTION\s*([\s\S]*?)\s*PROMOTE_SUGGESTION\s*-->/i.exec(raw);
+    if (!m) return undefined;
+    try {
+      const obj = JSON.parse(m[1].trim());
+      if (obj && obj.detected === true && typeof obj.summary === "string" && obj.summary.trim().length > 0) {
+        const validKinds = ["knowledge_base", "voice_preference", "correction_memory"] as const;
+        const kind = (validKinds as readonly string[]).includes(obj.kind) ? obj.kind : "knowledge_base";
+        return {
+          detected: true,
+          kind: kind as PromoteSuggestion["kind"],
+          label: typeof obj.label === "string" && obj.label.trim() ? obj.label.trim() : obj.summary.slice(0, 60),
+          summary: obj.summary.trim(),
+          section: typeof obj.section === "string" && obj.section !== "null" ? obj.section : null,
+        };
+      }
+    } catch {
+      // Malformed — silently skip; user can still type the rule manually.
+    }
+    return undefined;
+  }, []);
+
   const stripSermonTags = useCallback((raw: string): string => {
     return raw
       .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
       .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
       .replace(/<!--\s*KB_APPLIED[\s\S]*?KB_APPLIED\s*-->/gi, "")
+      .replace(/<!--\s*PROMOTE_SUGGESTION[\s\S]*?PROMOTE_SUGGESTION\s*-->/gi, "")
       .trim();
   }, []);
 
