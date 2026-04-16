@@ -585,13 +585,13 @@ export default function CoachPanel({
 
       {/* ── Quick Actions Bar ── */}
       {hasSermon && showQuickActions && (
-        <div className="px-5 py-2.5 border-t border-border/10 bg-card/60">
+        <div className="px-5 py-2.5 border-t border-accent/30 bg-primary">
           <div className="flex flex-wrap gap-1.5">
             {QUICK_ACTIONS.map((action, i) => (
               <button
                 key={i}
                 onClick={() => handleQuickAction(action)}
-                className="text-[11px] px-3 py-1.5 rounded-lg bg-muted/15 border border-border/10 text-muted-foreground hover:bg-accent/10 hover:text-accent hover:border-accent/15 transition-all"
+                className="text-[11px] px-3 py-1.5 rounded-lg bg-primary-foreground/10 border border-accent/20 text-primary-foreground/70 hover:bg-accent/20 hover:text-accent hover:border-accent/40 transition-all"
               >
                 {action.label}
               </button>
@@ -600,14 +600,14 @@ export default function CoachPanel({
         </div>
       )}
 
-      {/* ── Input Area — gold-tinted bg ── */}
-      <div className="px-5 py-4 border-t border-accent/15 bg-accent/8">
+      {/* ── Input Area — black bg, gold accents, white input ── */}
+      <div className="px-5 py-4 border-t border-accent/30 bg-primary">
         {hasSermon && (
           <button
             onClick={() => setShowQuickActions(!showQuickActions)}
             className={cn(
               "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
-              showQuickActions ? "text-accent" : "text-muted-foreground/50 hover:text-muted-foreground"
+              showQuickActions ? "text-accent" : "text-primary-foreground/40 hover:text-primary-foreground/70"
             )}
           >
             {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
@@ -627,10 +627,10 @@ export default function CoachPanel({
               onKeyDown={handleKeyDown}
               placeholder={hasSermon ? "Challenge, refine, or reshape…" : "Type your message..."}
               className={cn(
-                "w-full bg-background border rounded-full py-3 pl-4 pr-12 text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200",
+                "w-full bg-background text-foreground border-2 rounded-full py-3 pl-4 pr-12 text-sm placeholder:text-muted-foreground/50 focus:outline-none transition-all duration-200",
                 isFocused
-                  ? "border-accent/50 ring-2 ring-accent/20"
-                  : "border-accent/20"
+                  ? "border-accent ring-2 ring-accent/30"
+                  : "border-accent/50"
               )}
             />
             <button
@@ -639,8 +639,8 @@ export default function CoachPanel({
               className={cn(
                 "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full transition-all duration-200",
                 input.trim() && !isStreaming
-                  ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
-                  : "bg-muted/20 text-muted-foreground/40 cursor-not-allowed"
+                  ? "text-accent hover:text-accent/80"
+                  : "text-accent/30 cursor-not-allowed"
               )}
             >
               {isStreaming ? (
