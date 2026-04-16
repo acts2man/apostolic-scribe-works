@@ -434,6 +434,7 @@ export default function SermonBuilder() {
               draftSections={draftSections}
               onInitialBuild={handleInitialBuild}
               isGenerating={isGenerating}
+              onConvertToDraft={handleConvertToDraft}
             />
           </ResizablePanel>
 
