@@ -106,7 +106,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
         className="w-full flex items-center justify-between px-5 py-4 hover:bg-muted/30 transition-colors"
       >
         <div className="flex items-center gap-3">
-          <Shield className="h-5 w-5 text-accent" />
+          <Anchor className="h-5 w-5 text-accent" />
           <div className="text-left">
             <p className="text-sm font-semibold text-foreground">Voice Authenticity Scorecard</p>
             <p className="text-xs text-muted-foreground">
@@ -160,7 +160,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
                   <div key={key} className="bg-muted/20 rounded-lg p-3">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                        <span>{SECTION_ICONS[key] || "📄"}</span> {key.charAt(0).toUpperCase() + key.slice(1)}
+                        <span>{<SectionIconInline sectionKey={key} />}</span> {key.charAt(0).toUpperCase() + key.slice(1)}
                       </span>
                       <span className={`text-sm font-bold ${sec.score >= 70 ? "text-green-500" : sec.score >= 50 ? "text-amber-500" : "text-red-400"}`}>
                         {sec.score}%
