@@ -507,65 +507,7 @@ export default function CoachPanel({
         )}
       </div>
 
-      {/* ═══ LIVE DRAFT PREVIEW ═══ */}
-      {draftHasContent && (
-        <div className="border-t border-border/15 bg-card/50 backdrop-blur-sm">
-          <button
-            onClick={() => setShowLiveDraft(!showLiveDraft)}
-            className="w-full flex items-center justify-between px-4 py-2 hover:bg-muted/10 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <FileText className="h-3.5 w-3.5 text-accent/60" />
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Current Draft
-              </span>
-              <span className="text-[10px] text-accent/60 bg-accent/8 px-1.5 py-0.5 rounded-md">
-                {visibleDraftSections.length} section{visibleDraftSections.length !== 1 ? "s" : ""}
-              </span>
-            </div>
-            {showLiveDraft ? (
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/50" />
-            ) : (
-              <ChevronUp className="h-3.5 w-3.5 text-muted-foreground/50" />
-            )}
-          </button>
 
-          {showLiveDraft && (
-            <div className="max-h-[220px] overflow-y-auto px-3 pb-3 space-y-1.5">
-              {visibleDraftSections.map(section => {
-                const target = SECTION_TARGETS.find(t => t.id === section.id);
-                const isFlashing = flashSection === section.id;
-                return (
-                  <div
-                    key={section.id}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 transition-all duration-500",
-                      isFlashing
-                        ? "border-accent/40 bg-accent/10 shadow-[0_0_12px_hsl(var(--accent)/0.15)]"
-                        : "border-border/10 bg-card/30"
-                    )}
-                  >
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="text-[10px]">{target?.icon || section.icon}</span>
-                      <span className="text-[10px] font-semibold text-muted-foreground/80 uppercase tracking-wider">
-                        {section.label}
-                      </span>
-                      {isFlashing && (
-                        <span className="text-[9px] text-accent font-medium flex items-center gap-0.5 ml-auto animate-fade-in">
-                          <Check className="h-2.5 w-2.5" /> Updated
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-foreground/70 leading-relaxed line-clamp-3 whitespace-pre-line">
-                      {section.content}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Quick actions bar */}
       {hasSermon && showQuickActions && (
