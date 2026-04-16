@@ -755,12 +755,12 @@ function LegacyOutlineView({ sermon }: { sermon: GeneratedSermon }) {
         </div>
       )}
       {sermon.hook && (
-        <SectionCard label="Opening" icon="📖">
+        <SectionCard label="Opening" Icon={SECTION_ICONS.scripture}>
           <p className="text-foreground leading-relaxed">{sermon.hook}</p>
         </SectionCard>
       )}
       {sermon.points?.map((pt, i) => (
-        <SectionCard key={i} label={pt.title} icon={`${i + 1}`}>
+        <SectionCard key={i} label={pt.title} Icon={SECTION_ICONS.revelation}>
           <p className="text-muted-foreground text-sm mb-2">{pt.sub}</p>
           <div className="flex flex-wrap gap-1.5">
             <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{pt.scripture}</span>
@@ -768,12 +768,12 @@ function LegacyOutlineView({ sermon }: { sermon: GeneratedSermon }) {
         </SectionCard>
       ))}
       {sermon.application && (
-        <SectionCard label="Application" icon="💬">
+        <SectionCard label="Application" Icon={SECTION_ICONS.application}>
           <p className="text-foreground leading-relaxed">{sermon.application}</p>
         </SectionCard>
       )}
       {sermon.closing && (
-        <SectionCard label="Closing & Altar Call" icon="🙏">
+        <SectionCard label="Closing & Altar Call" Icon={SECTION_ICONS.altar}>
           <p className="text-foreground leading-relaxed">{sermon.closing}</p>
         </SectionCard>
       )}
