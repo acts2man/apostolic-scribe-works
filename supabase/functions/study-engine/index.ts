@@ -1394,16 +1394,31 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) console.log(`PROGRESSIVE: HIGH-SENSITIVITY MODE (${sensitivity.category})`);
 
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
-      const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      // Use FAST models for pre-analysis steps to avoid timeout
+      const preAnalysisModel = MODEL_LIGHT; // Flash-Lite for extraction steps
+      const synthesisModel = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK; // Flash for synthesis
+      const commentaryModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
-      // Steps 1B-5: Core analysis
-      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, baseModel);
-      const contextResult = await runContextEngine(LOVABLE_API_KEY, normalized, baseModel);
-      const lexicalResult = await runLexicalAnalysis(LOVABLE_API_KEY, normalized, contextResult, baseModel);
-      const cgmResult = await runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, baseModel);
-      const revelationResult = await runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+      // Step 1B: Meaning extraction (fast)
+      const studyMeaning = await extractStudyMeaning(LOVABLE_API_KEY, normalized, preAnalysisModel);
 
-      // Load benchmarks + corrections
+      // Steps 2 + 3: PARALLEL (they're independent)
+      console.log("STEPS 2+3: Running Context + Lexical in PARALLEL...");
+      const [contextResult, lexicalResult] = await Promise.all([
+        runContextEngine(LOVABLE_API_KEY, normalized, preAnalysisModel),
+        runLexicalAnalysis(LOVABLE_API_KEY, normalized, null, preAnalysisModel),
+      ]);
+      console.log("STEPS 2+3: Both complete.");
+
+      // Steps 4 + 5: PARALLEL (4 needs 2+3, 5 needs 2+3 — both available now)
+      console.log("STEPS 4+5: Running CGM + Revelation in PARALLEL...");
+      const [cgmResult, revelationResult] = await Promise.all([
+        runContextGovernsMeaning(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, synthesisModel),
+        runRevelationEngine(LOVABLE_API_KEY, normalized, contextResult, lexicalResult, null, synthesisModel),
+      ]);
+      console.log("STEPS 4+5: Both complete.");
+
+      // Load benchmarks + corrections IN PARALLEL with nothing (already done)
       let benchmarkBlock = "";
       let correctionBlock = "";
       if (supabase) {
@@ -1429,7 +1444,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       };
       const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
 
-      // Passage study enforcement: require verse-by-verse with actual text
+      // Passage study enforcement
       const isPassageStudy = ["passage", "context", "chain"].includes(normalized.study_mode);
       const passageEnforcement = isPassageStudy ? `
 CRITICAL PASSAGE STUDY REQUIREMENT:
@@ -1442,6 +1457,10 @@ The "verse_by_verse" array MUST contain an entry for EACH verse with:
 Do NOT skip any verses. Do NOT leave "text" empty. Include the full verse text.
 ` : "";
 
+      // Trim benchmark+correction blocks to reduce prompt size
+      const trimmedBenchmark = benchmarkBlock.slice(0, 1500);
+      const trimmedCorrection = correctionBlock.slice(0, 800);
+
       const commentaryRaw = await callAI(LOVABLE_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
 You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
 Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
@@ -1450,8 +1469,8 @@ ${passageEnforcement}
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
-${benchmarkBlock}
-${correctionBlock}
+${trimmedBenchmark}
+${trimmedCorrection}
 
 INTEGRITY FILTER: Before returning, silently check for prohibited phrases, Trinitarian drift, generic language. Revise if found.
 
@@ -1470,14 +1489,13 @@ Return ONLY valid JSON:
   "corruption_confronted": "What corruption this text confronts",
   "spiritual_formation_arc": "How this passage reveals God's purpose in formation",
   "highest_takeaway": "The one insight that moves beyond explanation"` : ""}
-}`, `Study this: ${input}`, baseModel);
+}`, `Study this: ${input}`, commentaryModel);
 
       let commentary: any;
       try { 
         commentary = extractJSON(commentaryRaw); 
       } catch (e: any) { 
         console.error("Progressive commentary parse failed, retrying with repair...", e.message);
-        // Retry with forceful prompt
         try {
           const retryRaw = await callAI(LOVABLE_API_KEY, 
             `You are a Bible commentary generator. Return ONLY a valid JSON object with these keys: title, overview, verse_by_verse (array), governing_truth, deepest_tension, big_picture_summary, deeper_insight. No explanation, no markdown.`,
@@ -1485,7 +1503,6 @@ Return ONLY valid JSON:
           commentary = extractJSON(retryRaw);
           console.log("Progressive commentary repair succeeded.");
         } catch {
-          // Return error at top level so frontend detects it
           return new Response(JSON.stringify({ error: "Commentary generation failed. Please try again." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
       }
@@ -1502,7 +1519,7 @@ Return ONLY valid JSON:
           revelation: revelationResult,
         },
         sensitivity,
-        model: baseModel,
+        model: commentaryModel,
         benchmarkBlock,
         correctionBlock,
         title: commentary?.title || `Study: ${input.slice(0, 50)}`,
