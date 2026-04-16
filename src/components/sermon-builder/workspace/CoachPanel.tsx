@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, ArrowRight, Wand2, MessageSquare, BookOpen, Flame, Zap, Heart, Mic, FileText, ChevronUp, ChevronDown, Check, Replace } from "lucide-react";
+import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, ArrowRight, Wand2, MessageSquare, BookOpen, Flame, Zap, Heart, Mic, Replace } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -70,13 +70,11 @@ export default function CoachPanel({
   const [sendToTarget, setSendToTarget] = useState<string | null>(null);
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
-  const [showLiveDraft, setShowLiveDraft] = useState(false);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasSermon = !!sermon?.scriptureText;
-  const draftHasContent = draftSections.some(s => s.visible && s.content.trim().length > 0);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -84,12 +82,6 @@ export default function CoachPanel({
     }
   }, [messages, isRegenerating]);
 
-  // Auto-open live draft when content arrives
-  useEffect(() => {
-    if (draftHasContent && !showLiveDraft) {
-      setShowLiveDraft(true);
-    }
-  }, [draftHasContent]);
 
   const corrections = useMemo(() =>
     messages.filter(m => m.role === "user").map(m => m.content),
@@ -216,24 +208,43 @@ export default function CoachPanel({
     }
   }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
 
+  /** Extract only the final sermon-ready content from an assistant message, stripping coaching meta-text */
+  const extractSermonContent = useCallback((raw: string): string => {
+    const lines = raw.split("\n");
+    // Filter out lines that are clearly coaching/meta, not sermon content
+    const coachingPatterns = [
+      /^(would you like|let me know|here'?s what i|i'?ve |i can |shall i|do you want|feel free|let's)/i,
+      /^(this section|this version|i'?m |note:|tip:|coaching:|explanation:)/i,
+      /^(okay|sure|great|alright|absolutely)[,.]?\s/i,
+    ];
+    const filtered = lines.filter(line => {
+      const trimmed = line.trim();
+      if (!trimmed) return true; // keep blank lines for spacing
+      return !coachingPatterns.some(p => p.test(trimmed));
+    });
+    // Trim trailing blank lines
+    let result = filtered.join("\n").trim();
+    // If filtering removed everything, fall back to original
+    if (result.length < 20 && raw.trim().length > 20) result = raw.trim();
+    return result;
+  }, []);
+
   const handleSendToSection = useCallback((sectionId: string) => {
     if (selectedMsgIdx === null || !onSendToSection) return;
     const msg = messages[selectedMsgIdx];
     if (!msg || msg.role !== "assistant") return;
-    onSendToSection(sectionId, msg.content);
+
+    const cleanContent = extractSermonContent(msg.content);
+    onSendToSection(sectionId, cleanContent);
     setSendToTarget(null);
     setSelectedMsgIdx(null);
 
-    // Flash the section in the live draft
     setFlashSection(sectionId);
     setTimeout(() => setFlashSection(null), 2000);
 
-    // Auto-open live draft if closed
-    if (!showLiveDraft) setShowLiveDraft(true);
-
     const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
-    toast.success(`Added to ${label}`, { description: "Draft updated — visible below" });
-  }, [selectedMsgIdx, messages, onSendToSection, showLiveDraft]);
+    toast.success(`${label} updated`, { description: "Section replaced in draft" });
+  }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -244,14 +255,13 @@ export default function CoachPanel({
 
   const handleConvertToDraft = useCallback(() => {
     if (!onConvertToDraft || messages.length < 2) return;
-    const assistantMessages = messages.filter(m => m.role === "assistant").map(m => m.content);
+    const assistantMessages = messages.filter(m => m.role === "assistant").map(m => extractSermonContent(m.content));
     const combined = assistantMessages.join("\n\n");
     onConvertToDraft({ extraNotes: combined });
-    if (!showLiveDraft) setShowLiveDraft(true);
     setFlashSection("extraNotes");
     setTimeout(() => setFlashSection(null), 2000);
     toast.success("Conversation organized into your draft notes");
-  }, [messages, onConvertToDraft, showLiveDraft]);
+  }, [messages, onConvertToDraft, extractSermonContent]);
 
   const handleQuickAction = (action: typeof QUICK_ACTIONS[0]) => {
     if (action.label === "To Notes") {
@@ -264,7 +274,7 @@ export default function CoachPanel({
     setShowQuickActions(false);
   };
 
-  const visibleDraftSections = draftSections.filter(s => s.visible && s.content.trim().length > 0);
+  
 
   return (
     <div className="flex flex-col h-full bg-gradient-to-b from-card/60 to-card/30">
@@ -497,65 +507,7 @@ export default function CoachPanel({
         )}
       </div>
 
-      {/* ═══ LIVE DRAFT PREVIEW ═══ */}
-      {draftHasContent && (
-        <div className="border-t border-border/15 bg-card/50 backdrop-blur-sm">
-          <button
-            onClick={() => setShowLiveDraft(!showLiveDraft)}
-            className="w-full flex items-center justify-between px-4 py-2 hover:bg-muted/10 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <FileText className="h-3.5 w-3.5 text-accent/60" />
-              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Current Draft
-              </span>
-              <span className="text-[10px] text-accent/60 bg-accent/8 px-1.5 py-0.5 rounded-md">
-                {visibleDraftSections.length} section{visibleDraftSections.length !== 1 ? "s" : ""}
-              </span>
-            </div>
-            {showLiveDraft ? (
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/50" />
-            ) : (
-              <ChevronUp className="h-3.5 w-3.5 text-muted-foreground/50" />
-            )}
-          </button>
 
-          {showLiveDraft && (
-            <div className="max-h-[220px] overflow-y-auto px-3 pb-3 space-y-1.5">
-              {visibleDraftSections.map(section => {
-                const target = SECTION_TARGETS.find(t => t.id === section.id);
-                const isFlashing = flashSection === section.id;
-                return (
-                  <div
-                    key={section.id}
-                    className={cn(
-                      "rounded-lg border px-3 py-2 transition-all duration-500",
-                      isFlashing
-                        ? "border-accent/40 bg-accent/10 shadow-[0_0_12px_hsl(var(--accent)/0.15)]"
-                        : "border-border/10 bg-card/30"
-                    )}
-                  >
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="text-[10px]">{target?.icon || section.icon}</span>
-                      <span className="text-[10px] font-semibold text-muted-foreground/80 uppercase tracking-wider">
-                        {section.label}
-                      </span>
-                      {isFlashing && (
-                        <span className="text-[9px] text-accent font-medium flex items-center gap-0.5 ml-auto animate-fade-in">
-                          <Check className="h-2.5 w-2.5" /> Updated
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-foreground/70 leading-relaxed line-clamp-3 whitespace-pre-line">
-                      {section.content}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Quick actions bar */}
       {hasSermon && showQuickActions && (
