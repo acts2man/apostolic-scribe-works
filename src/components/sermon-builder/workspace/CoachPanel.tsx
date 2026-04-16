@@ -278,15 +278,16 @@ export default function CoachPanel({
         }
       }
 
+      // Stream finished — let pacer catch up to the full content, then commit
+      flushPacer();
+
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
-        if (blocks.length > 0) {
-          setMessages(prev => prev.map((m, i) =>
-            i === prev.length - 1 && m.role === "assistant"
-              ? { ...m, sermonBlocks: blocks }
-              : m
-          ));
-        }
+        setMessages(prev => prev.map((m, i) =>
+          i === prev.length - 1 && m.role === "assistant"
+            ? { ...m, content: assistantContent, ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}) }
+            : m
+        ));
       }
 
       if (msgText.length > 20) {
@@ -301,23 +302,36 @@ export default function CoachPanel({
       }
     } catch (e: any) {
       if (e.name === "AbortError") {
-        // User interrupted — keep partial content
-        if (!assistantContent) {
+        // User interrupted — flush whatever we had so far and commit it
+        flushPacer();
+        if (assistantContent) {
+          setMessages(prev => prev.map((m, i) =>
+            i === prev.length - 1 && m.role === "assistant"
+              ? { ...m, content: assistantContent }
+              : m
+          ));
+        } else {
           setMessages(prev => prev.slice(0, -1));
         }
       } else {
         toast.error(e.message || "Failed to get response");
+        flushPacer();
         if (!assistantContent) {
           setMessages(prev => prev.slice(0, -1));
         }
       }
     } finally {
       clearInterval(thinkingInterval);
+      stopPacer();
       setThinkingPhase(null);
       setIsStreaming(false);
       abortRef.current = null;
+      // Clear paced buffer so next turn starts fresh
+      targetStreamContentRef.current = "";
+      visibleStreamLenRef.current = 0;
+      setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
