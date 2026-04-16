@@ -35,23 +35,33 @@ const SECTION_HEADINGS: Record<string, string> = {
   extraNotes: "Notes",
 };
 
-/** Convert sections to a single HTML document for the TipTap editor */
+/** Convert sections to a single HTML document for the TipTap editor.
+ *  Prefers the durable per-section `contentHtml`; falls back to plain `content`. */
 function sectionsToHTML(sections: DraftSection[], title: string, anchorStatement: string): string {
   let html = "";
-  if (title) html += `<h1>${title}</h1>`;
-  if (anchorStatement) html += `<p><em>"${anchorStatement}"</em></p><hr/>`;
+  if (title) html += `<h1>${escapeHtml(title)}</h1>`;
+  if (anchorStatement) html += `<p><em>"${escapeHtml(anchorStatement)}"</em></p><hr/>`;
 
-  const visible = sections.filter(s => s.visible && !s.suppressed && s.content.trim());
+  const visible = sections.filter(s => s.visible && !s.suppressed && (s.contentHtml?.trim() || s.content?.trim()));
   for (const section of visible) {
     const heading = SECTION_HEADINGS[section.id] || section.label;
-    html += `<h2>${heading}</h2>`;
-    const paragraphs = section.content.split(/\n\n+/).filter(Boolean);
-    for (const p of paragraphs) {
-      const lines = p.split(/\n/).join("<br/>");
-      html += `<p>${lines}</p>`;
+    html += `<h2>${escapeHtml(heading)}</h2>`;
+    if (section.contentHtml && section.contentHtml.trim()) {
+      // Use the durable rich content as-is — keeps bold/italic/lists/highlight intact.
+      html += section.contentHtml;
+    } else {
+      const paragraphs = (section.content || "").split(/\n\n+/).filter(Boolean);
+      for (const p of paragraphs) {
+        const lines = p.split(/\n/).map(escapeHtml).join("<br/>");
+        html += `<p>${lines}</p>`;
+      }
     }
   }
   return html;
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 const ZOOM_LEVELS = [85, 100, 115, 130, 150];
