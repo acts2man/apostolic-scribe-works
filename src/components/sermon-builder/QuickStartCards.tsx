@@ -1,4 +1,4 @@
-import { Heart, BookOpen, Lightbulb, ScrollText } from "lucide-react";
+import { HandHeart, BookOpen, Lightbulb, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface QuickStartCardsProps {
@@ -10,7 +10,7 @@ const starters = [
     key: "burden" as const,
     title: "From a Burden",
     description: "Something's on your heart — let's shape it into a message.",
-    icon: Heart,
+    icon: HandHeart,
   },
   {
     key: "scripture" as const,

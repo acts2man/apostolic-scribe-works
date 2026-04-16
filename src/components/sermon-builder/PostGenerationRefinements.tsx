@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flame, BookOpen, Shield, Heart, Zap, SlidersHorizontal } from "lucide-react";
+import { ChevronsUp, BookOpen, Anchor, HandHeart, Zap, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -10,10 +10,10 @@ interface Props {
 
 const refinements = [
   { key: "doctrinal", label: "More Doctrinal Weight", icon: BookOpen, description: "Deepen theological grounding" },
-  { key: "prophetic", label: "More Prophetic Intensity", icon: Flame, description: "Increase urgency and prophetic edge" },
-  { key: "identity", label: "More Identity Emphasis", icon: Shield, description: "Strengthen who-you-are-in-Christ focus" },
+  { key: "prophetic", label: "More Prophetic Intensity", icon: ChevronsUp, description: "Increase urgency and prophetic edge" },
+  { key: "identity", label: "More Identity Emphasis", icon: Anchor, description: "Strengthen who-you-are-in-Christ focus" },
   { key: "conviction", label: "Strengthen Conviction", icon: Zap, description: "Sharpen confrontation and challenge" },
-  { key: "restoration", label: "Soften Toward Restoration", icon: Heart, description: "More tenderness and healing tone" },
+  { key: "restoration", label: "Soften Toward Restoration", icon: HandHeart, description: "More tenderness and healing tone" },
 ];
 
 export default function PostGenerationRefinements({ onRefine, isRefining }: Props) {

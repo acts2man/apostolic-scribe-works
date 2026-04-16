@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  BookOpen, PenTool, FileText, ArrowRight, Mic, Plus, Brain, LogIn, Clock,
-  TrendingUp, Zap, ChevronRight, ScrollText, Heart
+  BookOpen, PenLine, FileText, ArrowRight, Mic, Plus, Brain, LogIn, Clock,
+  TrendingUp, Zap, ChevronRight, ScrollText, HandHeart
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -143,7 +143,7 @@ export default function Dashboard() {
             <QuickActionRow icon={<Mic className="h-4 w-4" />} title="New Sermon" sub="Start message builder" onClick={() => navigate("/sermons")} />
             <QuickActionRow icon={<Brain className="h-4 w-4" />} title="Knowledge Base" sub="Upload & train your voice" onClick={() => navigate("/knowledge")} />
             <QuickActionRow icon={<BookOpen className="h-4 w-4" />} title="Bible Reader" sub="Study scripture" onClick={() => navigate("/bible")} />
-            <QuickActionRow icon={<Heart className="h-4 w-4" />} title="Victory Check-In" sub="Spiritual growth" onClick={() => navigate("/victory/checkin")} />
+            <QuickActionRow icon={<HandHeart className="h-4 w-4" />} title="Victory Check-In" sub="Spiritual growth" onClick={() => navigate("/victory/checkin")} />
             <QuickActionRow icon={<FileText className="h-4 w-4" />} title="Notes" sub="Your workspace" onClick={() => navigate("/notes")} />
           </div>
         </div>
@@ -171,7 +171,7 @@ export default function Dashboard() {
             </div>
           ) : sermons.length === 0 ? (
             <div className="py-12 text-center space-y-3">
-              <PenTool className="h-7 w-7 text-charcoal-black/20 mx-auto" />
+              <PenLine className="h-7 w-7 text-charcoal-black/20 mx-auto" />
               <h3 className="text-sm font-medium text-charcoal-black">No sermons yet</h3>
               <p className="text-charcoal-black/40 text-xs max-w-xs mx-auto">
                 Start building your first message.
