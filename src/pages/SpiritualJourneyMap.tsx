@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
 import {
-  Sprout, BookOpen, Mic2, Shield, Calendar, ArrowRight,
-  TrendingUp, Compass, Clock, Swords, FileText, Heart,
-  ChevronRight, Sparkles
+  Sprout, BookOpen, Mic2, Anchor, Calendar, ArrowRight,
+  TrendingUp, Compass, Clock, GitFork, FileText, HandHeart,
+  ChevronRight, Ungroup
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useJourneyMap, type JourneyEvent, type ActiveChallenge } from "@/hooks/useJourneyMap";
@@ -14,8 +14,8 @@ const categoryMeta: Record<string, { label: string; icon: React.ElementType }> =
   consistency: { label: "Consistency", icon: Calendar },
   depth: { label: "Depth", icon: BookOpen },
   clarity: { label: "Clarity", icon: Mic2 },
-  discipline: { label: "Discipline", icon: Shield },
-  victory: { label: "Victory", icon: Shield },
+  discipline: { label: "Discipline", icon: Anchor },
+  victory: { label: "Victory", icon: Anchor },
   understanding: { label: "Understanding", icon: BookOpen },
   application: { label: "Application", icon: Sprout },
 };
@@ -24,9 +24,9 @@ const eventIcons: Record<string, React.ElementType> = {
   study: BookOpen,
   sermon: Mic2,
   note: FileText,
-  checkin: Heart,
+  checkin: HandHeart,
   victory: TrendingUp,
-  battle: Swords,
+  battle: GitFork,
 };
 
 export default function SpiritualJourneyMap() {

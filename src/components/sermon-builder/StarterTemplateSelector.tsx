@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { STARTER_TEMPLATES, type StarterTemplate } from "@/data/starterTemplates";
-import { BookOpen, Heart, GraduationCap, Flame, Swords, BookMarked } from "lucide-react";
+import { BookOpen, HandHeart, GraduationCap, ChevronsUp, GitFork, BookMarked } from "lucide-react";
 
 const ICONS: Record<string, React.ElementType> = {
   doctrinal_revelatory: BookOpen,
-  pastoral_encouraging: Heart,
+  pastoral_encouraging: HandHeart,
   teaching_expository: GraduationCap,
-  evangelistic_direct: Flame,
-  prophetic_high_intensity: Swords,
+  evangelistic_direct: ChevronsUp,
+  prophetic_high_intensity: GitFork,
   narrative_story_driven: BookMarked,
 };
 

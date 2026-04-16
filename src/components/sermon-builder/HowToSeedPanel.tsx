@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronUp, Copy, Check, Lightbulb, Target, Heart, Scale, Swords, Compass, Sparkles, Music } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, Copy, Check, Lightbulb, Waypoints, HandHeart, Anchor, GitFork, Compass, Ungroup, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 

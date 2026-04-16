@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import {
-  MessageSquare, Send, Sparkles, RotateCcw, Mic2, BookOpen,
-  Target, Flame, ArrowRight, Shield, TrendingUp, Zap, Eye,
+  MessageSquare, Send, Ungroup, RotateCcw, Mic2, BookOpen,
+  Waypoints, ChevronsUp, ArrowRight, Anchor, TrendingUp, Zap, Eye,
   GitBranch, CheckCircle2, XCircle, AlertCircle, Save, Clock,
 } from "lucide-react";
 import MicButton from "@/components/ui/MicButton";
@@ -16,8 +16,8 @@ import ReactMarkdown from "react-markdown";
 const QUICK_ACTIONS = [
   { label: "Ask About My Voice", icon: Mic2, prompt: "What do you know about my preaching style? Summarize my voice profile in a way that helps me understand how the system sees me." },
   { label: "Test an Opening", icon: BookOpen, prompt: "Generate an opening paragraph for a message — write it in my voice based on what you know about how I begin messages." },
-  { label: "Test a Mid-Message", icon: Target, prompt: "Write a mid-message paragraph in my voice. Show how I would develop a concept and build tension." },
-  { label: "Test a Closing", icon: Flame, prompt: "Write a closing / altar call in my voice. Show how I bring a message to its conclusion." },
+  { label: "Test a Mid-Message", icon: Waypoints, prompt: "Write a mid-message paragraph in my voice. Show how I would develop a concept and build tension." },
+  { label: "Test a Closing", icon: ChevronsUp, prompt: "Write a closing / altar call in my voice. Show how I bring a message to its conclusion." },
   { label: "Show My Gaps", icon: TrendingUp, prompt: "What are the gaps or underdeveloped areas in my voice profile? Where could my preaching voice grow stronger?" },
   { label: "Compare Styles", icon: GitBranch, prompt: "Show me two different ways I might open a message — one that matches my current profile closely and one that lightly strengthens a gap area. Explain the difference." },
 ];
