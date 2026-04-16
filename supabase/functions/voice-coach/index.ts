@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles",
 };
 
 serve(async (req) => {
@@ -36,6 +37,86 @@ serve(async (req) => {
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+
+    // ── KB RETRIEVAL ─────────────────────────────────────────────────────────
+    // Pull the latest user turn — that's the query for KB lookup.
+    const lastUserMsg: string = (() => {
+      if (!Array.isArray(messages)) return "";
+      for (let i = messages.length - 1; i >= 0; i--) {
+        if (messages[i]?.role === "user" && typeof messages[i]?.content === "string") {
+          return messages[i].content;
+        }
+      }
+      return "";
+    })();
+
+    // Detect when the user is explicitly asking ABOUT the knowledge base — these
+    // questions require us to LEAD with "Here's what you said in your knowledge base…"
+    const kbDirectQuestion = (() => {
+      const t = lastUserMsg.toLowerCase();
+      return /(knowledge\s*base|\bkb\b|what (did|do) (i|you) say|are you (using|pulling|reading)|did you (use|pull|read|check))/i.test(t);
+    })();
+
+    // Embed the user's latest message and run the RPC matcher.
+    type KbHit = { id: string; title: string; content: string; tags: string[]; scripture_refs: string[]; tone: string | null; similarity: number };
+    let kbHits: KbHit[] = [];
+    let kbRetrievalError: string | null = null;
+
+    if (lastUserMsg.trim().length > 0 && (action === "chat" || action === "analyze")) {
+      try {
+        const embedResp = await fetch("https://api.openai.com/v1/embeddings", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "text-embedding-3-small",
+            input: lastUserMsg.slice(0, 8000),
+            dimensions: 768,
+          }),
+        });
+        if (embedResp.ok) {
+          const embedJson = await embedResp.json();
+          const embedding = embedJson?.data?.[0]?.embedding;
+          if (Array.isArray(embedding) && embedding.length === 768) {
+            const { data: matches, error: matchErr } = await supabase.rpc("match_knowledge_base", {
+              query_embedding: JSON.stringify(embedding),
+              match_threshold: 0.25,
+              match_count: 6,
+              p_user_id: userId,
+            });
+            if (matchErr) {
+              kbRetrievalError = matchErr.message;
+              console.error("KB RPC error:", matchErr);
+            } else if (Array.isArray(matches)) {
+              kbHits = matches as KbHit[];
+            }
+          }
+        } else {
+          kbRetrievalError = `embedding ${embedResp.status}`;
+        }
+      } catch (e: any) {
+        kbRetrievalError = e?.message || "kb retrieval failed";
+        console.error("KB retrieval exception:", e);
+      }
+
+      // Fallback: keyword search across the user's KB if vector match returned nothing
+      // (happens when the user just enabled KB and entries lack embeddings, or the
+      // question phrasing is too short for vector similarity).
+      if (kbHits.length === 0) {
+        const tokens = lastUserMsg.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4).slice(0, 6);
+        if (tokens.length > 0) {
+          const orFilter = tokens.map(t => `content.ilike.%${t}%,title.ilike.%${t}%,tags.cs.{${t}}`).join(",");
+          const { data: kw } = await supabase
+            .from("knowledge_base_entries")
+            .select("id,title,content,tags,scripture_refs,tone")
+            .eq("user_id", userId)
+            .or(orFilter)
+            .limit(4);
+          if (Array.isArray(kw)) {
+            kbHits = kw.map(e => ({ ...e, similarity: 0 } as KbHit));
+          }
+        }
+      }
+    }
 
     // Load user context
     const [voiceProfileRes, correctionsRes, preferencesRes, sessionRes, adaptiveRes, gapRes] = await Promise.all([
@@ -158,6 +239,82 @@ USE THIS MODEL TO:
     const sessionBlock = liveSession
       ? `## Active Session\n- Burden: ${liveSession.active_burden || "not set"}\n- Direction: ${JSON.stringify(liveSession.current_message_direction)}\n- Corrections this session: ${JSON.stringify(liveSession.correction_history)}`
       : "";
+
+    // ── KNOWLEDGE BASE BLOCK (full text — never paraphrase, never truncate) ──
+    const kbBlock = (() => {
+      if (kbHits.length === 0) {
+        return `## Knowledge Base Retrieval
+Status: NO ENTRIES MATCHED for this query.
+${kbRetrievalError ? `Retrieval error: ${kbRetrievalError}` : ""}
+
+If the user asks "are you pulling from my knowledge base?" the honest answer right now is:
+"No — nothing in your knowledge base matched this question." Do not pretend otherwise.
+If the user asks WHAT they wrote about something and there's no match, say so plainly:
+"I don't see anything in your knowledge base on that. Want to add an entry?"`;
+      }
+
+      const entries = kbHits.map((e, i) => {
+        const refs = e.scripture_refs?.length ? `\nScripture refs: ${e.scripture_refs.join(", ")}` : "";
+        const tags = e.tags?.length ? `\nTags: ${e.tags.join(", ")}` : "";
+        const sim = e.similarity ? ` (similarity ${(e.similarity * 100).toFixed(0)}%)` : "";
+        return `── ENTRY ${i + 1}: "${e.title}"${sim} ──${refs}${tags}
+FULL CONTENT (verbatim — quote or restate exactly, never paraphrase loosely):
+${e.content || "(empty)"}`;
+      }).join("\n\n");
+
+      return `## Knowledge Base Retrieval (${kbHits.length} entries — VERBATIM, NOT SUMMARIZED)
+These are the user's actual saved entries from their knowledge base. They were retrieved by semantic match against the user's latest message. You MUST treat these as the authoritative source for any claim about "what the user said" or "what's in their knowledge base."
+
+${entries}
+
+KB USE RULES (NON-NEGOTIABLE):
+1. If the user asks WHAT they wrote, OR asks about a topic clearly covered above, OPEN your reply with: "Here's what you said in your knowledge base:" and then quote (or restate with full accuracy — every specific term preserved) the relevant entry.
+2. NEVER summarize loosely. If an entry says "use 'disciples' not 'followers'", you must reproduce that exact rule, not "use accurate biblical language."
+3. NEVER replace specifics with vague language. Names stay names. Rules stay rules. Numbers stay numbers.
+4. If you produce sermon content (a rewrite, a section), you MUST silently apply every relevant style rule from the entries above — reduced adjectives, reduced storytelling, direct language, grounded tone, correct naming (Lord vs Jesus), correct terms (disciples vs followers), etc. — whatever the entries say.
+5. After producing content, internally check: "Did I apply every relevant KB instruction?" If not, regenerate before sending.
+6. If the user calls out a failure to apply KB, lead with: "I didn't apply your knowledge base correctly. Here's the corrected version." then deliver the corrected version applying the rules.`;
+    })();
+
+    // KB enforcement layer — added to system prompt below.
+    const kbEnforcement = `
+## DIRECT-ANSWER ENFORCEMENT (HIGHEST PRIORITY — OVERRIDES STYLE RULES BELOW)
+
+When the user asks a direct question, ANSWER IT DIRECTLY before anything else.
+
+Examples:
+- "Are you pulling from my knowledge base?" → "Yes — ${kbHits.length} entries matched this question." OR "No — nothing in your knowledge base matched this question." Then, if yes, quote what was used.
+- "What did I say about X?" → Open with "Here's what you said in your knowledge base:" then the verbatim/accurate content. If nothing matched, say "I don't see anything in your knowledge base on X."
+- "Did you use the knowledge base for that rewrite?" → Yes/No, then list which entries.
+
+${kbDirectQuestion ? `
+THE USER'S CURRENT MESSAGE IS A DIRECT KB QUESTION. You MUST:
+- Open with a Yes or No to whether the KB was used / has content on this.
+- Follow with the actual entries (quoted or accurately restated). NO preamble, NO "Let's…", NO "I appreciate…".
+` : ""}
+
+## FORBIDDEN ASSISTANT FILLER (REJECT AND REWRITE)
+
+Never open or pad your responses with:
+- "I appreciate…"
+- "It sounds like…"
+- "I understand…"
+- "Let's refine…"
+- "Let's dive in…"
+- "Absolutely!"
+- "Great question…"
+- "Of course!"
+- "Happy to…"
+
+These are assistant-tone filler. Strip them. Open with substance — the answer, the quote, the correction, or the next move.
+
+## REQUIRED RESPONSE STYLE
+- Direct, grounded, specific.
+- Conversational but NOT formal, NOT chipper, NOT therapist-style.
+- Minimal filler. No throat-clearing. No mood-management.
+- If you failed to apply the KB on a previous turn, the FIRST line of your reply must be: "I didn't apply your knowledge base correctly. Here's the corrected version." Then deliver it.
+`;
+
 
     // Build sermon context
     const sermonBlock = sermon ? `
@@ -478,6 +635,8 @@ When the user gives structural feedback (remove a section, change opening style,
 - Say what's preserved: "The current scripture, burden, and direction stay the same."
 - Be actionable: "I can now rebuild just the opening, or the full message with this change applied."
 
+${kbEnforcement}
+${kbBlock}
 ${leaningBlock}
 ${voiceBlock}
 ${preachingMindBlock}
@@ -561,9 +720,20 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         throw new Error("Chat failed");
       }
 
-      return new Response(response.body, {
-        headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
-      });
+      // Surface KB usage to the client via headers (non-breaking with the SSE stream)
+      const kbHeaders: Record<string, string> = {
+        ...corsHeaders,
+        "Content-Type": "text/event-stream",
+        "x-kb-used": kbHits.length > 0 ? "true" : "false",
+        "x-kb-count": String(kbHits.length),
+      };
+      if (kbHits.length > 0) {
+        // ASCII-safe titles only (HTTP headers can't carry arbitrary unicode reliably)
+        kbHeaders["x-kb-titles"] = encodeURIComponent(
+          kbHits.map(h => h.title).join(" | ").slice(0, 500)
+        );
+      }
+      return new Response(response.body, { headers: kbHeaders });
     }
 
     if (action === "ingest_correction") {
