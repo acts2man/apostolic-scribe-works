@@ -7,5 +7,4 @@ NEVER use "AI" language. Frame as "system/assistant that helps you." Keep it spi
 
 ## Memories
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
-- [Workspace Sessions](mem://features/workspace-sessions) — Persistent session state across navigation for Voice Studio, Sermon Builder, Study Engine
-- [Voice Leaning](mem://features/voice-leaning) — Confidence-gated adaptation system that suppresses generic defaults when evidence is strong
+- [Architecture as hidden intelligence](mem://features/architecture-as-hidden-intelligence) — Sermon engines are hidden; sections flexible/optional/suppressible; voice coach is primary creative engine
