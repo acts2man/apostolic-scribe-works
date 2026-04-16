@@ -19,6 +19,8 @@ import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import MicButton from "@/components/ui/MicButton";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 
 const SECTION_HEADINGS: Record<string, string> = {
