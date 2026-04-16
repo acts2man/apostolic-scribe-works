@@ -406,7 +406,16 @@ export default function SermonBuilder() {
 
           {sermon && (
             <>
-              <WorkspaceModeSwitcher mode={workspaceMode} onChange={setWorkspaceMode} />
+              <WorkspaceModeSwitcher mode={workspaceMode} onChange={(m) => {
+                if (m === "preach" || m === "manuscript") {
+                  // Navigate to full-page manuscript workspace
+                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: m };
+                  sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
+                  navigate("/manuscript");
+                } else {
+                  setWorkspaceMode(m);
+                }
+              }} />
               {lastSaved && (
                 <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
               )}
