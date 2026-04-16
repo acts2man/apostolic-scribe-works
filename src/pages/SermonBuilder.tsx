@@ -81,12 +81,13 @@ export default function SermonBuilder() {
   const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
   const isAutoBuilding = !!(fromStudy || fromNotes);
 
-  // Sync sermon → draft canvas
+  // Sync sermon → draft canvas (preserve user suppressions)
   useEffect(() => {
     if (!sermon) return;
     setDraftTitle(sermon.title || "");
     setAnchorStatement(sermon.anchorStatement || "");
-    setDraftSections(initSectionsFromSermon(sermon));
+    // Pass previous sections so suppressed sections stay suppressed on rebuild
+    setDraftSections(prev => initSectionsFromSermon(sermon, prev));
   }, [sermon]);
 
   // Restore session
