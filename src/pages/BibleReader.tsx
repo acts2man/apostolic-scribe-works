@@ -147,7 +147,7 @@ export default function BibleReader() {
       {/* Main content area */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card/50 backdrop-blur-sm">
+        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card backdrop-blur-sm relative z-30">
           {/* Book picker */}
           <div className="relative">
             <Button
