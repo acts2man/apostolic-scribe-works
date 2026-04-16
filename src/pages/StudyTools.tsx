@@ -162,6 +162,11 @@ export default function StudyTools() {
     if (!data || didAutoSelectRef.current) return;
     didAutoSelectRef.current = true;
 
+    // If no interlinear data, switch away from the Greek/Hebrew tab
+    if (!data.isFromDatabase && activePanel === "doctrinal") {
+      setActivePanel("commentary");
+    }
+
     if (activeReference === DEFAULT_REFERENCE) {
       const target = data.words.find(w => w.strongs_number === DEFAULT_STRONGS);
       if (target) {
@@ -251,7 +256,12 @@ export default function StudyTools() {
             {/* Study panels — Greek/Hebrew first */}
             <Tabs value={activePanel} onValueChange={(v) => setActivePanel(v as typeof activePanel)}>
               <TabsList className="bg-card border border-border">
-                <TabsTrigger value="doctrinal" className="gap-2">
+                <TabsTrigger
+                  value="doctrinal"
+                  disabled={!data.isFromDatabase}
+                  className={cn("gap-2", !data.isFromDatabase && "opacity-50 cursor-not-allowed")}
+                  title={!data.isFromDatabase ? "Interlinear data not available for this passage" : undefined}
+                >
                   <Languages className="h-3.5 w-3.5" /> Greek / Hebrew
                 </TabsTrigger>
                 <TabsTrigger value="commentary" className="gap-2">
@@ -267,6 +277,15 @@ export default function StudyTools() {
 
               {/* Greek/Hebrew word cards */}
               <TabsContent value="doctrinal" className="mt-4 space-y-4">
+                {!data.isFromDatabase && (
+                  <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/20 px-4 py-3">
+                    <Cloud className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      Interlinear and word study data is not yet available for this passage.
+                      Doctrinal, commentary, and topical insights are still active below.
+                    </p>
+                  </div>
+                )}
                 <PanelCard>
                   <SectionHeading icon={<Languages className="h-3.5 w-3.5" />}>
                     Tap a word to open its study
