@@ -83,18 +83,20 @@ export default function CoachPanel({
 
   const hasSermon = !!sermon?.scriptureText;
 
-  // ── Word-by-word pacer: reveals assistant content at a natural cadence ──
+  // ── Word-by-word pacer: reveals assistant content at a natural reading cadence ──
+  // We pace ~1 character every ~18ms (~55 cps / ~10 wps) so the reveal is clearly visible
+  // even when the network response arrives in one burst.
   const startPacer = useCallback(() => {
     if (paceTimerRef.current) return;
     paceTimerRef.current = setInterval(() => {
       const target = targetStreamContentRef.current;
       const cur = visibleStreamLenRef.current;
       if (cur >= target.length) return;
-      // Reveal in small chunks (3-6 chars) to feel like natural typing without lag
-      const step = Math.min(target.length - cur, 4 + Math.floor(Math.random() * 3));
+      // Reveal 1–2 chars per tick for a natural typewriter feel
+      const step = Math.min(target.length - cur, 1 + Math.floor(Math.random() * 2));
       visibleStreamLenRef.current = cur + step;
       setVisibleStreamContent(target.slice(0, visibleStreamLenRef.current));
-    }, 28); // ~35fps reveal
+    }, 18);
   }, []);
 
   const stopPacer = useCallback(() => {
@@ -104,13 +106,29 @@ export default function CoachPanel({
     }
   }, []);
 
-  // Flush pacer when streaming ends (reveal everything that's left, then commit)
+  // Flush pacer immediately (used only on user-abort or hard error — reveal everything left)
   const flushPacer = useCallback(() => {
     stopPacer();
     const full = targetStreamContentRef.current;
     visibleStreamLenRef.current = full.length;
     setVisibleStreamContent(full);
   }, [stopPacer]);
+
+  // Wait for the pacer to catch up to the full target (so the typewriter remains visible
+  // even when the network response arrives in one burst)
+  const waitForPacer = useCallback((): Promise<void> => {
+    return new Promise((resolve) => {
+      const check = () => {
+        const target = targetStreamContentRef.current;
+        if (visibleStreamLenRef.current >= target.length) {
+          resolve();
+        } else {
+          setTimeout(check, 60);
+        }
+      };
+      check();
+    });
+  }, []);
 
   useEffect(() => () => stopPacer(), [stopPacer]);
 
@@ -278,8 +296,9 @@ export default function CoachPanel({
         }
       }
 
-      // Stream finished — let pacer catch up to the full content, then commit
-      flushPacer();
+      // Network stream finished — wait for the typewriter pacer to catch up before committing
+      await waitForPacer();
+      stopPacer();
 
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
@@ -331,7 +350,7 @@ export default function CoachPanel({
       visibleStreamLenRef.current = 0;
       setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer, waitForPacer]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -430,6 +449,9 @@ export default function CoachPanel({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
+      // Blur so the input collapses back to its compact bar after submit
+      textareaRef.current?.blur();
+      setIsFocused(false);
       sendMessage();
     }
   };
@@ -736,7 +758,9 @@ export default function CoachPanel({
 
       {/* ── Input Area — collapses to thin bar when idle/empty ── */}
       {(() => {
-        const compact = !isFocused && !input.trim() && !isDictating && !isStreaming;
+        // Stay compact unless the user is actively engaging the input.
+        // Streaming responses do NOT keep the input expanded.
+        const compact = !isFocused && !input.trim() && !isDictating;
         return (
           <div className={cn(
             "border-t border-accent/30 bg-primary transition-all duration-300 ease-out",
@@ -753,7 +777,15 @@ export default function CoachPanel({
                 {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
               </button>
             )}
-            <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }} className="flex items-end gap-2.5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                textareaRef.current?.blur();
+                setIsFocused(false);
+                sendMessage();
+              }}
+              className="flex items-end gap-2.5"
+            >
               <MicButton
                 onTranscript={(text) => {
                   setInput(prev => prev ? prev + " " + text : text);
