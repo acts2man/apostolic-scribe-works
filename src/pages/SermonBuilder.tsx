@@ -123,16 +123,17 @@ export default function SermonBuilder() {
     if (p?.sermon) setSermon(p.sermon);
     if (p?.draftTitle) setDraftTitle(p.draftTitle);
     if (p?.draftSections) setDraftSections(p.draftSections);
+    if (p?.anchorStatement) setAnchorStatement(p.anchorStatement);
   }, [workspace.isLoading, workspace.isRestored, workspace.session, fromStudy, fromNotes]);
 
-  // Auto-save
+  // Auto-save — include draftSections so reorder/suppress persists
   useEffect(() => {
     if (!sermon || workspace.isLoading) return;
     workspace.saveSession({
       title: draftTitle || "Message Draft",
-      active_payload: { sermon, draftTitle, draftSections },
+      active_payload: { sermon, draftTitle, draftSections, anchorStatement },
     });
-  }, [sermon, draftTitle]);
+  }, [sermon, draftTitle, draftSections, anchorStatement]);
 
   useEffect(() => {
     if (initialScripture) {
@@ -407,12 +408,13 @@ export default function SermonBuilder() {
           {sermon && (
             <>
               <WorkspaceModeSwitcher mode={workspaceMode} onChange={(m) => {
-                if (m === "preach" || m === "manuscript") {
-                  // Navigate to full-page manuscript workspace
-                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: m };
+                if (m === "preach") {
+                  // Only Preach navigates to full-page rich editor
+                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: "preach" };
                   sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
                   navigate("/manuscript");
                 } else {
+                  // Outline and Manuscript stay in split view
                   setWorkspaceMode(m);
                 }
               }} />
