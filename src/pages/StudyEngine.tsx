@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Save, Loader2, Sparkles, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
+  Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
   ChevronLeft, ChevronRight, Highlighter, Bookmark, Columns, Minus, Plus,
   ChevronDown, PanelRight, Check, PanelLeft,
 } from "lucide-react";
@@ -378,7 +378,7 @@ export default function StudyEngine() {
               onClick={() => setViewMode("study")}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${viewMode === "study" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             >
-              <Sparkles className="h-3.5 w-3.5 inline mr-1.5" />Study
+              <Search className="h-3.5 w-3.5 inline mr-1.5" />Study
             </button>
             <button
               onClick={() => setViewMode("search")}

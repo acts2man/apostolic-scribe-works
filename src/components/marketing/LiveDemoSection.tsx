@@ -1,6 +1,6 @@
 import { useState, useRef } from "react";
 import { motion, AnimatePresence, useInView } from "framer-motion";
-import { Mic2, BookOpen, Shield, AudioLines, ChevronRight, Sparkles, ArrowRight } from "lucide-react";
+import { Mic2, BookOpen, Shield, AudioLines, ChevronRight, Compass, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 /* ── tab data ── */
@@ -169,7 +169,7 @@ function SermonPreview() {
       <MockCard>
         <MockLabel>Your Starting Point</MockLabel>
         <div className="mt-2 flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-accent" />
+          <Compass className="w-4 h-4 text-accent" />
           <p className="text-warm-white/80 text-sm font-medium">"Walking by faith"</p>
         </div>
       </MockCard>
@@ -255,7 +255,7 @@ function StudyPreview() {
 
       <MockCard className="border-accent/20 bg-accent/5">
         <div className="flex items-start gap-3">
-          <Sparkles className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
+          <Compass className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
           <div>
             <p className="text-accent font-bold text-xs mb-1">Revealed Insight</p>
             <p className="text-warm-white/60 text-[11px] leading-relaxed">

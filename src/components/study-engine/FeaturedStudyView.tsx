@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronUp, ArrowDown, Sparkles, MessageSquare, Link2, Languages, Eye, Layers, Target, ShieldAlert } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, ArrowDown, Layers, MessageSquare, Link2, Languages, Eye, Target, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -156,7 +156,7 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
       </Section>
 
       {/* Key Themes */}
-      <Section title="Key Themes" icon={<Sparkles className="h-4 w-4 text-accent" />} defaultOpen>
+      <Section title="Key Themes" icon={<Layers className="h-4 w-4 text-accent" />} defaultOpen>
         <div className="space-y-3">
           {s.keyThemes.map((t, i) => (
             <div key={i} className="bg-muted/30 rounded-xl p-3.5">

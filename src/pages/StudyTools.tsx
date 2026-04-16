@@ -3,7 +3,7 @@ import {
   BookMarked, Languages, Link2, Map, Cross, BookOpen,
   ChevronDown, ChevronUp, Save,
   StickyNote, MessageSquare, ArrowRight, Search,
-  Loader2, RefreshCw, Sparkles, AlertTriangle, RotateCcw,
+  Loader2, RefreshCw, AlertTriangle, RotateCcw, Eye, Compass, Languages, Shield, BookOpen as BookOpenIcon,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -125,7 +125,7 @@ function CommentaryTab({ data }: { data: any }) {
         </CollapsibleSection>
       )}
       {data.big_picture_summary && (
-        <CollapsibleSection title="Big Picture Summary" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+        <CollapsibleSection title="Big Picture Summary" icon={<Eye className="h-4 w-4 text-accent" />}>
           <TextBlock text={data.big_picture_summary} />
         </CollapsibleSection>
       )}
@@ -150,7 +150,7 @@ function CommentaryTab({ data }: { data: any }) {
           </div>
         </CollapsibleSection>
       )}
-      <CollapsibleSection title="Governing Truth & Revelation" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+      <CollapsibleSection title="Governing Truth & Revelation" icon={<Compass className="h-4 w-4 text-accent" />}>
         <div className="space-y-4">
           <LabeledField label="Governing Truth" value={data.governing_truth} />
           <LabeledField label="Deepest Tension" value={data.deepest_tension} />
@@ -210,7 +210,7 @@ function GreekHebrewTab({ data }: { data: any }) {
         </CollapsibleSection>
       )}
       {data.original_language_reveals && (
-        <CollapsibleSection title="What the Original Language Reveals" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+        <CollapsibleSection title="What the Original Language Reveals" icon={<Languages className="h-4 w-4 text-accent" />}>
           <TextBlock text={data.original_language_reveals} />
         </CollapsibleSection>
       )}
@@ -269,7 +269,7 @@ function CrossReferencesTab({ data }: { data: any }) {
         </CollapsibleSection>
       )}
       {data.progressive_revelation && (
-        <CollapsibleSection title="Progressive Revelation" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+        <CollapsibleSection title="Progressive Revelation" icon={<Compass className="h-4 w-4 text-accent" />}>
           <TextBlock text={data.progressive_revelation} />
         </CollapsibleSection>
       )}
@@ -313,7 +313,7 @@ function DoctrinalTab({ data }: { data: any }) {
         </CollapsibleSection>
       )}
       {data.apostolic_distinctives && (
-        <CollapsibleSection title="Apostolic Distinctives" icon={<Sparkles className="h-4 w-4 text-accent" />}>
+        <CollapsibleSection title="Apostolic Distinctives" icon={<Shield className="h-4 w-4 text-accent" />}>
           <TextBlock text={data.apostolic_distinctives} />
         </CollapsibleSection>
       )}
@@ -392,7 +392,7 @@ function TopicalChainsTab({ data }: { data: any }) {
         </CollapsibleSection>
       )}
       {data.suggested_deep_studies?.length > 0 && (
-        <CollapsibleSection title="Suggested Deep Studies" icon={<Sparkles className="h-4 w-4 text-accent" />} defaultOpen={false}>
+        <CollapsibleSection title="Suggested Deep Studies" icon={<BookOpenIcon className="h-4 w-4 text-accent" />} defaultOpen={false}>
           <div className="space-y-3">
             {data.suggested_deep_studies.map((s: any, i: number) => (
               <div key={i} className="bg-muted/30 rounded-xl p-4 space-y-1.5">
