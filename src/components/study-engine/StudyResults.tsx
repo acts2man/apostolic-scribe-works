@@ -1,10 +1,11 @@
 import { useState, useCallback } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DeepenResult, OutputStyle } from "@/hooks/useStudyEngine";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -18,6 +19,8 @@ interface StudyResultsProps {
   deepenResult: DeepenResult | null;
   outputStyle: OutputStyle;
   onBuildMessage?: () => void;
+  tabStates?: Record<string, TabState>;
+  onRetryTab?: (tab: string) => void;
 }
 
 interface SectionProps {
