@@ -461,10 +461,33 @@ Rules:
 - Do NOT mention this block in your visible reply. The user will see a separate proof panel — your prose should not reference it.
 - Use double quotes. Valid JSON only. No comments inside.
 - Place this as the VERY LAST thing in your message, after any SERMON_BLOCK content.
-`;
 
+## LONG-TERM PROMOTION DETECTION (HIDDEN BLOCK)
 
-    // Build sermon context
+If the user's CURRENT message contains a correction, refinement, or preference that would be valuable BEYOND this single sermon — i.e. a stable rule about their voice, wording, naming, cadence, structure, or section style — emit a SINGLE hidden block at the very end of your message:
+
+<!-- PROMOTE_SUGGESTION
+{ "detected": true, "kind": "knowledge_base" | "voice_preference" | "correction_memory", "label": "<short human label, max 60 chars>", "summary": "<one-sentence clean restatement the user can confirm>", "section": "scripture|context|tension|revelation|application|propheticBuild|altarCall|apostolicInsight|null" }
+PROMOTE_SUGGESTION -->
+
+When to emit:
+- User states a wording preference ("I'd say 'the Lord' here, not 'Jesus'")
+- User states a structural rule ("don't use anchor statements", "I move from scripture to story faster")
+- User states a tone/cadence rule ("less adjectives in context", "press harder on revelation")
+- User states a naming/terminology preference ("disciples not followers")
+- User confirms a recurring fix ("yeah, always avoid that pattern")
+
+When NOT to emit:
+- The user only asked a question
+- The user gave a one-off edit ("change this word to that word in this paragraph")
+- The change clearly applies only to THIS sermon ("for this message, skip the opening")
+- You're already producing a sermon section block and there's no broader rule
+
+Rules:
+- Output the block ONLY when there's something meaningfully reusable. Skip it otherwise — empty blocks are forbidden.
+- Do NOT mention this block in your visible reply. The UI surfaces a "Remember this going forward" action automatically.
+- Place AFTER SERMON_BLOCK and KB_APPLIED if those exist.
+- Valid JSON, double quotes only.
     const sermonBlock = sermon ? `
 ## The Generated Sermon
 Title: ${sermon.title || "Untitled"}
