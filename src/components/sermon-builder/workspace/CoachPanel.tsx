@@ -594,15 +594,14 @@ export default function CoachPanel({
               </div>
             ))}
 
-            {/* Typing indicator */}
-            {isStreaming && messages[messages.length - 1]?.role !== "assistant" && (
-              <div className="flex justify-start animate-in fade-in duration-200">
-                <div className="bg-muted/20 border border-border/15 rounded-2xl px-4 py-3">
-                  <div className="flex items-center gap-1.5">
-                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "0ms" }} />
-                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "150ms" }} />
-                    <div className="h-2 w-2 rounded-full bg-accent/60 animate-bounce" style={{ animationDelay: "300ms" }} />
-                  </div>
+            {/* Thinking phase indicator */}
+            {thinkingPhase && (
+              <div className="flex justify-start animate-in fade-in duration-300">
+                <div className="bg-muted/10 border border-border/10 rounded-2xl px-4 py-3 flex items-center gap-2.5">
+                  <span className="inline-block w-[2px] h-[14px] bg-accent/60 animate-pulse" />
+                  <span className="text-[12px] text-muted-foreground/70 italic transition-all duration-500">
+                    {thinkingPhase}
+                  </span>
                 </div>
               </div>
             )}
