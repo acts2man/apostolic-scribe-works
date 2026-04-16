@@ -30,7 +30,7 @@ function MessageBubble({ message }: { message: StudioMessage }) {
     <div className={cn("flex gap-3 mb-4", isUser ? "justify-end" : "justify-start")}>
       {!isUser && (
         <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center mt-1">
-          <Sparkles className="h-4 w-4 text-accent" />
+          <Ungroup className="h-4 w-4 text-accent" />
         </div>
       )}
       <div className={cn(
@@ -48,7 +48,7 @@ function MessageBubble({ message }: { message: StudioMessage }) {
         )}
         {message.profileUpdated && (
           <div className="mt-2 pt-2 border-t border-accent/20 flex items-center gap-1.5">
-            <Shield className="h-3 w-3 text-accent" />
+            <Anchor className="h-3 w-3 text-accent" />
             <span className="text-[11px] text-accent font-medium">Profile refined</span>
             {message.updateNotes && (
               <span className="text-[11px] text-muted-foreground ml-1">— {message.updateNotes}</span>
@@ -97,7 +97,7 @@ function TypingIndicator() {
   return (
     <div className="flex gap-3 mb-4 justify-start">
       <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent/10 flex items-center justify-center mt-1">
-        <Sparkles className="h-4 w-4 text-accent animate-pulse" />
+        <Ungroup className="h-4 w-4 text-accent animate-pulse" />
       </div>
       <div className="bg-card/80 border border-border/40 rounded-2xl px-4 py-3">
         <div className="flex gap-1.5">
@@ -226,7 +226,7 @@ export default function VoiceStudio() {
           {messages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-6">
               <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center">
-                <Sparkles className="h-7 w-7 text-accent" />
+                <Ungroup className="h-7 w-7 text-accent" />
               </div>
               <div className="space-y-2 max-w-md">
                 <h3 className="text-base font-semibold text-foreground">Voice Studio</h3>

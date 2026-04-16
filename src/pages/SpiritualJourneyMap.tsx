@@ -86,7 +86,7 @@ export default function SpiritualJourneyMap() {
               >
                 <div className="flex items-center gap-3">
                   <div className="h-9 w-9 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-                    <Sparkles className="h-4 w-4 text-accent" />
+                    <Ungroup className="h-4 w-4 text-accent" />
                   </div>
                   <h3 className="text-sm font-semibold text-charcoal-black">{theme.title}</h3>
                 </div>
@@ -209,7 +209,7 @@ export default function SpiritualJourneyMap() {
                 >
                   <div className="flex items-center gap-3">
                     <div className="h-8 w-8 rounded-lg bg-accent/10 flex items-center justify-center">
-                      <Swords className="h-3.5 w-3.5 text-accent/70" />
+                      <GitFork className="h-3.5 w-3.5 text-accent/70" />
                     </div>
                     <div>
                       <p className="text-sm font-medium text-charcoal-black capitalize">{ch.category}</p>

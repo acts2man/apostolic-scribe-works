@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronUp, Copy, Check, Lightbulb, Waypoints, HandHeart, Anchor, GitFork, Compass, Ungroup, Music } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, Copy, Check, Lightbulb, Waypoints, HandHandHeart, Anchor, GitFork, Compass, Ungroup, Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -46,11 +46,11 @@ Build it with depth, clear movement, and strong connection to the text.`;
 const checklistItems = [
   { key: "Topic", icon: Lightbulb, desc: "What is the message about on the surface?" },
   { key: "Text", icon: BookOpen, desc: "What scripture governs the message?" },
-  { key: "Burden", icon: Heart, desc: "What is stirring in you? What are you trying to expose, reveal, correct, or build?" },
-  { key: "Truth", icon: Scale, desc: "What is the central truth, principle, law, or mechanism behind the message?" },
-  { key: "Tension", icon: Swords, desc: "What false assumption, contradiction, or struggle is the message confronting?" },
+  { key: "Burden", icon: HandHeart, desc: "What is stirring in you? What are you trying to expose, reveal, correct, or build?" },
+  { key: "Truth", icon: Anchor, desc: "What is the central truth, principle, law, or mechanism behind the message?" },
+  { key: "Tension", icon: GitFork, desc: "What false assumption, contradiction, or struggle is the message confronting?" },
   { key: "Direction", icon: Compass, desc: "How should the message develop from beginning to end?" },
-  { key: "Outcome", icon: Target, desc: "What should this produce in the hearer?" },
+  { key: "Outcome", icon: Waypoints, desc: "What should this produce in the hearer?" },
   { key: "Tone", icon: Music, desc: "How should the message feel? (teaching, revelatory, exhortational, diagnostic, pastoral, corrective)" },
 ];
 
@@ -99,7 +99,7 @@ export default function HowToSeedPanel() {
       {/* ─── HEADER ─── */}
       <div className="space-y-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-accent" />
+          <Ungroup className="h-5 w-5 text-accent" />
           <h2 className="text-lg font-semibold text-foreground tracking-tight">How To Seed A Message Well</h2>
         </div>
         <p className="text-sm text-muted-foreground leading-relaxed">
