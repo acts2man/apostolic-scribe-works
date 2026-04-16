@@ -806,9 +806,11 @@ export default function CoachPanel({
                     <Send className="h-4 w-4" />
                   </button>
                 )}
+              </div>
+            </form>
           </div>
-        </form>
-      </div>
+        );
+      })()}
     </div>
   );
 }
