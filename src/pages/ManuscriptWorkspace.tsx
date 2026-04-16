@@ -327,8 +327,13 @@ export default function ManuscriptWorkspace() {
     setSaved(true);
   }, [extractSectionsFromEditor, sermonId]);
 
-  const handleBack = () => {
-    void syncBack();
+  const handleBack = async () => {
+    // CRITICAL: await the save before navigating. Otherwise the Builder will
+    // re-fetch the DB row before our update has landed and overwrite the
+    // freshly-edited sessionStorage payload with the stale pre-save version.
+    try {
+      await syncBack();
+    } catch {}
     sessionStorage.setItem("manuscript_workspace_return", "true");
     navigate("/sermons");
   };
