@@ -394,7 +394,7 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab }: StudyResultsProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("commentary");
 
