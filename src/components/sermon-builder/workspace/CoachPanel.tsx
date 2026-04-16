@@ -669,9 +669,44 @@ export default function CoachPanel({
     setShowQuickActions(false);
   };
 
-  const clearChat = () => {
+  // ── Conversation reset controls ──
+  // CLEAR: hide visible thread but keep the persisted record (lightweight reset).
+  // NEW CONVERSATION: archive the current thread and start a fresh one tied to
+  //   the same sermon — prior thread is preserved on the server, just out of view.
+  // REFRESH: reload the persisted thread from storage (useful if it drifted out of sync).
+  const clearChat = useCallback(() => {
     setMessages([]);
-  };
+    // Persist the empty state so collapse/reopen reflects it
+    coachSession.saveSession({
+      conversation_history: [],
+      title: sermon?.title ? `Coach — ${sermon.title}` : "Voice Coach",
+    });
+    toast.success("Conversation cleared", { description: "Your draft and sermon were not affected." });
+  }, [coachSession, sermon?.title]);
+
+  const startNewConversation = useCallback(async () => {
+    // Archive the current thread (preserves it server-side under archived status)
+    await coachSession.archiveSession();
+    setMessages([]);
+    hasRestoredRef.current = null; // allow next save to create a fresh active session
+    toast.success("New coaching thread started", {
+      description: sermon?.title ? `Fresh thread for "${sermon.title}"` : "Your draft is preserved.",
+    });
+  }, [coachSession, sermon?.title]);
+
+  const refreshConversation = useCallback(() => {
+    // Force re-hydration from the persisted record
+    hasRestoredRef.current = null;
+    const history = coachSession.session?.conversation_history;
+    if (Array.isArray(history)) {
+      const hydrated = history.filter((m: any) =>
+        m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
+      ) as Message[];
+      setMessages(hydrated);
+      hasRestoredRef.current = workspaceKey;
+      toast.success("Conversation refreshed");
+    }
+  }, [coachSession.session, workspaceKey]);
 
   // ── Render ──
   return (
