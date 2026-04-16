@@ -10,3 +10,6 @@ Premium icon system: outline Lucide only, no emojis, abstract/symbolic. See desi
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
 - [Premium design](mem://design/premium-system) — Deep black + gold palette, layered shadows, 14px radius
 - [Icon system](mem://design/icon-system) — Unified Lucide icon mapping, forbidden icons list
+- [Non-generic enforcement](mem://features/non-generic-enforcement) — Uniqueness filter rejecting generic voice descriptions
+- [Specificity + confrontation](mem://features/specificity-confrontation) — Forces naming specific false beliefs and confrontation targets
+- [Cadence delivery](mem://features/cadence-delivery) — Progressive streaming with thinking phases, no bouncing dots
