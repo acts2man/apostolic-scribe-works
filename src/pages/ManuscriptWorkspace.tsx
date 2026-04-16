@@ -233,16 +233,27 @@ export default function ManuscriptWorkspace() {
       }
     });
 
-    const newSections = sections.map(s => {
+    // Determine the order in which sections appear in the editor (so reorders persist).
+    const editorOrder: string[] = [];
+    Array.from(root.children).forEach(child => {
+      if (child.tagName.toLowerCase() === "h2") {
+        const id = labelToId[(child.textContent || "").toLowerCase().trim()];
+        if (id && !editorOrder.includes(id)) editorOrder.push(id);
+      }
+    });
+
+    const updated = sections.map(s => {
       const blocks = sectionHtml[s.id];
-      if (blocks === undefined) return s; // section header not present in editor — leave it alone
+      if (blocks === undefined) {
+        // Section header is no longer present in the editor → user removed it. Suppress it
+        // so it stays removed across modes (Draft / Outline / Preach).
+        return { ...s, visible: false, suppressed: true, content: "", contentHtml: "" };
+      }
       const joinedHtml = blocks.join("");
-      // Derive plain text from the HTML for AI/outline use
       const plainDoc = new DOMParser().parseFromString(`<div>${joinedHtml}</div>`, "text/html");
       const plainRoot = plainDoc.body.firstChild as HTMLElement | null;
       if (plainRoot) {
         plainRoot.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
-        // Insert blank line between block-level children for paragraph spacing
         Array.from(plainRoot.children).forEach((c, i) => {
           if (i > 0) c.before(plainDoc.createTextNode("\n\n"));
         });
@@ -256,6 +267,14 @@ export default function ManuscriptWorkspace() {
         suppressed: false,
       };
     });
+
+    // Reorder: sections present in the editor follow the editor order; suppressed/missing
+    // ones keep their relative order at the end so restoring them preserves intent.
+    const inEditor = editorOrder
+      .map(id => updated.find(s => s.id === id))
+      .filter(Boolean) as DraftSection[];
+    const notInEditor = updated.filter(s => !editorOrder.includes(s.id));
+    const newSections = [...inEditor, ...notInEditor];
 
     return { newTitle: extractedTitle, newAnchor: extractedAnchor, newSections };
   }, [editor, sections, title, anchorStatement]);
