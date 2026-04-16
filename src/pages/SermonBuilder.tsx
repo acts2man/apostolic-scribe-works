@@ -388,9 +388,7 @@ export default function SermonBuilder() {
 
           {sermon && (
             <>
-              <Button variant="outline" size="sm" onClick={() => setShowPreaching(true)} className="gap-1.5 text-xs">
-                <Monitor className="h-3.5 w-3.5" /> Preach
-              </Button>
+              <WorkspaceModeSwitcher mode={workspaceMode} onChange={setWorkspaceMode} />
               {lastSaved && (
                 <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
               )}
