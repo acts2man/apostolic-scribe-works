@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import { Sparkles, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle } from "lucide-react";
+import { Sparkles, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -420,40 +422,89 @@ export default function SermonBuilder() {
       )}
 
       {/* ═══ SPLIT-SCREEN WORKSPACE ═══ */}
-      <div className="flex-1 min-h-0">
-        <ResizablePanelGroup direction="horizontal" className="h-full">
-          {/* LEFT — Voice Coach */}
-          <ResizablePanel defaultSize={50} minSize={30} maxSize={70}>
-            <CoachPanel
-              sermon={sermon ?? null}
-              sermonId={activeSermonId}
-              onRegenerateSection={sermon ? handleRegenerateSection : undefined}
-              onRegenerateSermon={sermon ? handleRegenerateSermon : undefined}
-              isRegenerating={isRegenerating}
-              onSendToSection={handleSendToSection}
-              draftSections={draftSections}
-              onInitialBuild={handleInitialBuild}
-              isGenerating={isGenerating}
-              onConvertToDraft={handleConvertToDraft}
-            />
-          </ResizablePanel>
+      <MobileAwareWorkspace
+        coachPanel={
+          <CoachPanel
+            sermon={sermon ?? null}
+            sermonId={activeSermonId}
+            onRegenerateSection={sermon ? handleRegenerateSection : undefined}
+            onRegenerateSermon={sermon ? handleRegenerateSermon : undefined}
+            isRegenerating={isRegenerating}
+            onSendToSection={handleSendToSection}
+            draftSections={draftSections}
+            onInitialBuild={handleInitialBuild}
+            isGenerating={isGenerating}
+            onConvertToDraft={handleConvertToDraft}
+          />
+        }
+        draftPanel={
+          <DraftCanvas
+            sermon={sermon ?? null}
+            title={draftTitle}
+            onTitleChange={setDraftTitle}
+            sections={draftSections}
+            onSectionsChange={setDraftSections}
+            anchorStatement={anchorStatement}
+            onAnchorChange={setAnchorStatement}
+          />
+        }
+      />
+    </div>
+  );
+}
 
-          <ResizableHandle withHandle />
+/* ── Mobile-Aware Workspace ── */
 
-          {/* RIGHT — Draft Canvas */}
-          <ResizablePanel defaultSize={50} minSize={30} maxSize={70}>
-            <DraftCanvas
-              sermon={sermon ?? null}
-              title={draftTitle}
-              onTitleChange={setDraftTitle}
-              sections={draftSections}
-              onSectionsChange={setDraftSections}
-              anchorStatement={anchorStatement}
-              onAnchorChange={setAnchorStatement}
-            />
-          </ResizablePanel>
-        </ResizablePanelGroup>
+function MobileAwareWorkspace({ coachPanel, draftPanel }: { coachPanel: React.ReactNode; draftPanel: React.ReactNode }) {
+  const isMobile = useIsMobile();
+  const [activePanel, setActivePanel] = useState<"coach" | "draft">("coach");
+
+  if (isMobile) {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col">
+        {/* Sticky switcher */}
+        <div className="flex border-b border-border/15 bg-card/40 shrink-0">
+          <button
+            onClick={() => setActivePanel("coach")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-colors",
+              activePanel === "coach"
+                ? "text-accent border-b-2 border-accent bg-accent/5"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <MessageSquare className="h-3.5 w-3.5" /> Voice Coach
+          </button>
+          <button
+            onClick={() => setActivePanel("draft")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-colors",
+              activePanel === "draft"
+                ? "text-accent border-b-2 border-accent bg-accent/5"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <FileText className="h-3.5 w-3.5" /> Message Notes
+          </button>
+        </div>
+        <div className="flex-1 min-h-0">
+          {activePanel === "coach" ? coachPanel : draftPanel}
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 min-h-0">
+      <ResizablePanelGroup direction="horizontal" className="h-full">
+        <ResizablePanel defaultSize={50} minSize={30} maxSize={70}>
+          {coachPanel}
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={50} minSize={30} maxSize={70}>
+          {draftPanel}
+        </ResizablePanel>
+      </ResizablePanelGroup>
     </div>
   );
 }
