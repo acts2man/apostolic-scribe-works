@@ -119,20 +119,25 @@ Generate a deep, ministry-grade study payload for this verse and word.`;
                 },
                 topical_chains: {
                   type: "array",
-                  description: "3–5 topical themes connected to this verse, each with 2–4 supporting scripture references.",
+                  description: "3–5 strong, preachable topical chains drawn from this verse, its cross references, and (if given) the selected word's lexical meaning. Each chain must obey the TOPICAL CHAIN STANDARDS in the system prompt.",
                   items: {
                     type: "object",
                     properties: {
-                      theme: { type: "string" },
-                      summary: { type: "string", description: "One-sentence description of the theme." },
+                      theme: { type: "string", description: "A specific, doctrinal or transformational statement — never a single abstract noun. Example: 'The Power of the Gospel Unto Salvation' (good), 'Faith' (bad)." },
+                      summary: { type: "string", description: "1–2 sentences describing the spiritual progression this chain traces and why it matters for preaching." },
                       scriptures: {
                         type: "array",
+                        description: "3–5 scripture references arranged in deliberate progression (promise → fulfillment, problem → answer, shadow → substance, etc.). Each must directly support the theme.",
                         items: { type: "string", description: "Scripture reference like 'Romans 5:1'" },
-                        minItems: 2,
-                        maxItems: 4,
+                        minItems: 3,
+                        maxItems: 5,
+                      },
+                      progression_note: {
+                        type: "string",
+                        description: "One sentence explaining the logical or redemptive progression between the listed scriptures.",
                       },
                     },
-                    required: ["theme", "summary", "scriptures"],
+                    required: ["theme", "summary", "scriptures", "progression_note"],
                     additionalProperties: false,
                   },
                   minItems: 3,
