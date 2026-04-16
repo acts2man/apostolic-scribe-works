@@ -160,7 +160,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
                   <div key={key} className="bg-muted/20 rounded-lg p-3">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                        <span>{<SectionIconInline sectionKey={key} />}</span> {key.charAt(0).toUpperCase() + key.slice(1)}
+                        <SectionIconInline sectionKey={key} /> {key.charAt(0).toUpperCase() + key.slice(1)}
                       </span>
                       <span className={`text-sm font-bold ${sec.score >= 70 ? "text-green-500" : sec.score >= 50 ? "text-amber-500" : "text-red-400"}`}>
                         {sec.score}%
