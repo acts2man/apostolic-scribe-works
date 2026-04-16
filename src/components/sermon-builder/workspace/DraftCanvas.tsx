@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, Edit3, Check, X } from "lucide-react";
+import { GripVertical, Plus, Trash2, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -12,9 +12,15 @@ export interface DraftSection {
   icon: string;
   content: string;
   visible: boolean;
+  /** If true, section was explicitly suppressed by user and should NOT reappear on rebuild */
+  suppressed?: boolean;
 }
 
-const DEFAULT_SECTIONS: Omit<DraftSection, "content">[] = [
+/**
+ * All possible sections — but none are mandatory.
+ * The architecture proposes these; the user decides which to keep.
+ */
+const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "scripture", label: "Scripture", icon: "📖", visible: true },
   { id: "context", label: "Context / Story World", icon: "🌍", visible: true },
   { id: "tension", label: "Tension", icon: "⚡", visible: true },
@@ -26,10 +32,29 @@ const DEFAULT_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "extraNotes", label: "Extra Notes", icon: "📝", visible: true },
 ];
 
-function initSectionsFromSermon(sermon: GeneratedSermon | null): DraftSection[] {
+/**
+ * Initialize sections from a generated sermon.
+ * Sections without content start hidden — architecture suggests, user decides.
+ * Sections previously suppressed by the user stay suppressed.
+ */
+export function initSectionsFromSermon(
+  sermon: GeneratedSermon | null,
+  previousSections?: DraftSection[],
+): DraftSection[] {
+  // Build suppression set from previous user actions
+  const suppressedIds = new Set(
+    (previousSections || []).filter(s => s.suppressed).map(s => s.id)
+  );
+
   if (!sermon) {
-    return DEFAULT_SECTIONS.map(s => ({ ...s, content: "" }));
+    return ALL_SECTIONS.map(s => ({
+      ...s,
+      content: "",
+      visible: !suppressedIds.has(s.id),
+      suppressed: suppressedIds.has(s.id),
+    }));
   }
+
   const revelationContent = [
     sermon.revelation1 && `**${sermon.revelation1.heading}**\n${sermon.revelation1.content}`,
     sermon.revelation2 && `**${sermon.revelation2.heading}**\n${sermon.revelation2.content}`,
@@ -44,17 +69,30 @@ function initSectionsFromSermon(sermon: GeneratedSermon | null): DraftSection[] 
       ].filter(Boolean).join("\n\n")
     : "";
 
-  return [
-    { id: "scripture", label: "Scripture", icon: "📖", content: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"), visible: true },
-    { id: "context", label: "Context / Story World", icon: "🌍", content: sermon.context || "", visible: true },
-    { id: "tension", label: "Tension", icon: "⚡", content: sermon.tension || "", visible: true },
-    { id: "revelation", label: "Revelation", icon: "💡", content: revelationContent, visible: true },
-    { id: "application", label: "Deep Application", icon: "💬", content: sermon.application || "", visible: true },
-    { id: "propheticBuild", label: "Prophetic Build", icon: "🔥", content: sermon.propheticBuild || "", visible: true },
-    { id: "altarCall", label: "Altar Call", icon: "🙏", content: sermon.altarCall || "", visible: true },
-    { id: "apostolicInsight", label: "Apostolic Insight", icon: "✝", content: apostolicContent, visible: true },
-    { id: "extraNotes", label: "Extra Notes", icon: "📝", content: "", visible: true },
-  ];
+  const contentMap: Record<string, string> = {
+    scripture: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+    context: sermon.context || "",
+    tension: sermon.tension || "",
+    revelation: revelationContent,
+    application: sermon.application || "",
+    propheticBuild: sermon.propheticBuild || "",
+    altarCall: sermon.altarCall || "",
+    apostolicInsight: apostolicContent,
+    extraNotes: "",
+  };
+
+  return ALL_SECTIONS.map(s => {
+    const content = contentMap[s.id] || "";
+    const wasSuppressed = suppressedIds.has(s.id);
+    // If suppressed by user, stay hidden regardless of content
+    // If not suppressed, show only if there's content (flexible architecture)
+    return {
+      ...s,
+      content: wasSuppressed ? "" : content,
+      visible: wasSuppressed ? false : content.trim().length > 0,
+      suppressed: wasSuppressed,
+    };
+  });
 }
 
 interface Props {
@@ -67,8 +105,6 @@ interface Props {
   onAnchorChange?: (a: string) => void;
 }
 
-export { initSectionsFromSermon };
-
 export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange }: Props) {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -78,8 +114,14 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
     onSectionsChange(sections.map(s => s.id === id ? { ...s, content } : s));
   }, [sections, onSectionsChange]);
 
-  const toggleSection = useCallback((id: string) => {
-    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: !s.visible } : s));
+  /** User explicitly suppresses a section — it won't come back on rebuild */
+  const suppressSection = useCallback((id: string) => {
+    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: false, suppressed: true, content: "" } : s));
+  }, [sections, onSectionsChange]);
+
+  /** User restores a previously hidden/suppressed section */
+  const restoreSection = useCallback((id: string) => {
+    onSectionsChange(sections.map(s => s.id === id ? { ...s, visible: true, suppressed: false } : s));
   }, [sections, onSectionsChange]);
 
   const moveSection = useCallback((id: string, dir: -1 | 1) => {
@@ -92,6 +134,8 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
     onSectionsChange(next);
   }, [sections, onSectionsChange]);
 
+  const visibleSections = sections.filter(s => s.visible);
+  const hiddenSections = sections.filter(s => !s.visible);
   const hasContent = sections.some(s => s.content.trim().length > 0);
 
   return (
@@ -100,6 +144,9 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
       <div className="px-5 py-4 border-b border-border/20 bg-card/40">
         <div className="flex items-center justify-between mb-1">
           <span className="text-[10px] font-medium uppercase tracking-[0.15em] text-muted-foreground">Message Draft</span>
+          {visibleSections.length < sections.length && (
+            <span className="text-[10px] text-muted-foreground">{visibleSections.length} of {sections.length} sections active</span>
+          )}
         </div>
         {/* Editable Title */}
         {editingTitle ? (
@@ -128,8 +175,8 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
           </button>
         )}
 
-        {/* Anchor statement */}
-        {anchorStatement && (
+        {/* Anchor statement — only show if provided and not empty */}
+        {anchorStatement && anchorStatement.trim() && (
           <p className="text-sm text-accent/80 italic mt-1.5 border-l-2 border-accent/30 pl-3">
             "{anchorStatement}"
           </p>
@@ -146,10 +193,13 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
             <p className="text-sm text-muted-foreground max-w-xs">
               Start a conversation with the Voice Coach on the left. Content will flow into these sections as you build.
             </p>
+            <p className="text-xs text-muted-foreground/60 max-w-xs">
+              Sections are flexible — add, remove, or reorder them as your message takes shape.
+            </p>
           </div>
         )}
 
-        {sections.filter(s => s.visible).map(section => (
+        {visibleSections.map(section => (
           <div key={section.id} className="group rounded-xl border border-border/20 bg-card/30 hover:border-accent/15 transition-colors">
             {/* Section header */}
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/10">
@@ -165,8 +215,8 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
                 <button onClick={() => moveSection(section.id, 1)} className="p-1 hover:bg-muted/40 rounded" title="Move down">
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </button>
-                <button onClick={() => toggleSection(section.id)} className="p-1 hover:bg-muted/40 rounded" title="Hide section">
-                  <Trash2 className="h-3 w-3 text-muted-foreground" />
+                <button onClick={() => suppressSection(section.id)} className="p-1 hover:bg-muted/40 rounded" title="Remove section">
+                  <EyeOff className="h-3 w-3 text-muted-foreground" />
                 </button>
               </div>
             </div>
@@ -199,18 +249,26 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
           </div>
         ))}
 
-        {/* Show hidden sections */}
-        {sections.some(s => !s.visible) && (
+        {/* Show hidden/suppressed sections */}
+        {hiddenSections.length > 0 && (
           <div className="pt-2">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">Hidden Sections</p>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-2">
+              {hiddenSections.some(s => s.suppressed) ? "Removed Sections" : "Available Sections"}
+            </p>
             <div className="flex flex-wrap gap-1.5">
-              {sections.filter(s => !s.visible).map(s => (
+              {hiddenSections.map(s => (
                 <button
                   key={s.id}
-                  onClick={() => toggleSection(s.id)}
-                  className="text-[11px] px-2.5 py-1 rounded-full bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors flex items-center gap-1"
+                  onClick={() => restoreSection(s.id)}
+                  className={cn(
+                    "text-[11px] px-2.5 py-1 rounded-full flex items-center gap-1 transition-colors",
+                    s.suppressed
+                      ? "bg-destructive/10 text-muted-foreground hover:bg-accent/10 hover:text-accent"
+                      : "bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent"
+                  )}
                 >
                   <Plus className="h-3 w-3" /> {s.label}
+                  {s.suppressed && <span className="text-[9px] opacity-60">(removed)</span>}
                 </button>
               ))}
             </div>

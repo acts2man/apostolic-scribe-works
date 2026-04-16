@@ -81,12 +81,13 @@ export default function SermonBuilder() {
   const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
   const isAutoBuilding = !!(fromStudy || fromNotes);
 
-  // Sync sermon → draft canvas
+  // Sync sermon → draft canvas (preserve user suppressions)
   useEffect(() => {
     if (!sermon) return;
     setDraftTitle(sermon.title || "");
     setAnchorStatement(sermon.anchorStatement || "");
-    setDraftSections(initSectionsFromSermon(sermon));
+    // Pass previous sections so suppressed sections stay suppressed on rebuild
+    setDraftSections(prev => initSectionsFromSermon(sermon, prev));
   }, [sermon]);
 
   // Restore session
@@ -237,9 +238,19 @@ export default function SermonBuilder() {
   const handleSendToSection = useCallback((sectionId: string, content: string) => {
     setDraftSections(prev =>
       prev.map(s => s.id === sectionId
-        ? { ...s, content: s.content ? s.content + "\n\n" + content : content }
+        ? { ...s, content: s.content ? s.content + "\n\n" + content : content, visible: true, suppressed: false }
         : s
       )
+    );
+  }, []);
+
+  const handleConvertToDraft = useCallback((sectionMap: Partial<Record<string, string>>) => {
+    setDraftSections(prev =>
+      prev.map(s => {
+        const newContent = sectionMap[s.id];
+        if (!newContent) return s;
+        return { ...s, content: s.content ? s.content + "\n\n" + newContent : newContent, visible: true, suppressed: false };
+      })
     );
   }, []);
 
@@ -423,6 +434,7 @@ export default function SermonBuilder() {
               draftSections={draftSections}
               onInitialBuild={handleInitialBuild}
               isGenerating={isGenerating}
+              onConvertToDraft={handleConvertToDraft}
             />
           </ResizablePanel>
 
