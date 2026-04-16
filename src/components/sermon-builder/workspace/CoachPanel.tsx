@@ -85,6 +85,32 @@ export default function CoachPanel({
     [messages]
   );
 
+  // ── Thinking phase labels ──
+  const getThinkingLabel = useCallback((msgText: string): string[] => {
+    const lower = msgText.toLowerCase();
+    if (lower.includes("rebuild") || lower.includes("full message")) 
+      return ["Working through the structure…", "Shaping the message…", "Refining voice alignment…"];
+    if (lower.includes("opening") || lower.includes("start"))
+      return ["Considering the entry point…", "Building the opening…"];
+    if (lower.includes("tension") || lower.includes("press"))
+      return ["Sitting in the tension…", "Finding the pressure point…"];
+    if (lower.includes("revelation") || lower.includes("truth"))
+      return ["Uncovering what's underneath…", "Building toward revelation…"];
+    if (lower.includes("altar") || lower.includes("close"))
+      return ["Working toward the invitation…"];
+    if (lower.includes("scripture") || lower.includes("verse"))
+      return ["Studying the text…", "Drawing from the passage…"];
+    return ["Working through this…"];
+  }, []);
+
+  // ── Abort handler ──
+  const handleAbort = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+  }, []);
+
   // ── Streaming chat logic ──
   const sendMessage = useCallback(async (text?: string) => {
     const msgText = (text || input).trim();
@@ -115,7 +141,20 @@ export default function CoachPanel({
     setInput("");
     setIsStreaming(true);
 
+    // Start thinking phase
+    const thinkingLabels = getThinkingLabel(msgText);
+    setThinkingPhase(thinkingLabels[0]);
+    let thinkingIdx = 0;
+    const thinkingInterval = setInterval(() => {
+      thinkingIdx++;
+      if (thinkingIdx < thinkingLabels.length) {
+        setThinkingPhase(thinkingLabels[thinkingIdx]);
+      }
+    }, 2200);
+
     let assistantContent = "";
+    const controller = new AbortController();
+    abortRef.current = controller;
 
     try {
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -136,6 +175,7 @@ export default function CoachPanel({
           sermon_id: sermonId,
           messages: updatedMessages,
         }),
+        signal: controller.signal,
       });
 
       if (!resp.ok) {
@@ -145,11 +185,19 @@ export default function CoachPanel({
 
       if (!resp.body) throw new Error("No response stream");
 
+      // Clear thinking phase once first token arrives
+      let firstToken = true;
+
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let textBuffer = "";
 
       const upsertAssistant = (chunk: string) => {
+        if (firstToken) {
+          clearInterval(thinkingInterval);
+          setThinkingPhase(null);
+          firstToken = false;
+        }
         assistantContent += chunk;
         setMessages(prev => {
           const last = prev[prev.length - 1];
@@ -208,14 +256,24 @@ export default function CoachPanel({
         }).catch(() => {});
       }
     } catch (e: any) {
-      toast.error(e.message || "Failed to get response");
-      if (!assistantContent) {
-        setMessages(prev => prev.slice(0, -1));
+      if (e.name === "AbortError") {
+        // User interrupted — keep partial content
+        if (!assistantContent) {
+          setMessages(prev => prev.slice(0, -1));
+        }
+      } else {
+        toast.error(e.message || "Failed to get response");
+        if (!assistantContent) {
+          setMessages(prev => prev.slice(0, -1));
+        }
       }
     } finally {
+      clearInterval(thinkingInterval);
+      setThinkingPhase(null);
       setIsStreaming(false);
+      abortRef.current = null;
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
