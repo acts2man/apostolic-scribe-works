@@ -321,6 +321,11 @@ export default function CoachPanel({
           },
         }).catch(() => {});
       }
+
+      // Auto-collapse after the response has had time to be read (~1.8s)
+      if (onAutoCollapse) {
+        setTimeout(() => onAutoCollapse(), 1800);
+      }
     } catch (e: any) {
       if (e.name === "AbortError") {
         // User interrupted — flush whatever we had so far and commit it
