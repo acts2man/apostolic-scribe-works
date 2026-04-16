@@ -10,9 +10,15 @@ import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
 
+interface SermonBlock {
+  section: string;
+  content: string;
+}
+
 interface Message {
   role: "user" | "assistant";
   content: string;
+  sermonBlocks?: SermonBlock[];
 }
 
 interface Props {
