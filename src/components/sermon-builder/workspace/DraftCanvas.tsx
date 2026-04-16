@@ -227,43 +227,23 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
           </div>
         )}
 
-        {visibleSections.map((section, idx) => {
-          const isFocused = focusedSection === section.id;
-          const isHiddenByFocus = focusedSection !== null && !isFocused;
-
-          return (
-            <div
-              key={section.id}
-              className={cn(
-                "transition-all duration-300 ease-in-out",
-                isHiddenByFocus && "opacity-0 h-0 overflow-hidden m-0 p-0 pointer-events-none",
-                isFocused && "flex-1 flex flex-col"
-              )}
-            >
-              <SectionBlock
-                section={section}
-                isEditing={editingSection === section.id || isFocused}
-                isFocused={isFocused}
-                onStartEdit={() => setEditingSection(section.id)}
-                onStopEdit={() => { if (!isFocused) setEditingSection(null); }}
-                onContentChange={(content) => updateSection(section.id, content)}
-                onMoveUp={() => moveSection(section.id, -1)}
-                onMoveDown={() => moveSection(section.id, 1)}
-                onSuppress={() => suppressSection(section.id)}
-                onAskCoach={onAskCoach ? (instruction) => onAskCoach(section.id, instruction) : undefined}
-                onFocus={() => setFocusedSection(section.id)}
-                onExitFocus={() => setFocusedSection(null)}
-                onPrev={canGoPrev ? () => goToSection(-1) : undefined}
-                onNext={canGoNext ? () => goToSection(1) : undefined}
-                isFirst={idx === 0}
-                isLast={idx === visibleSections.length - 1}
-              />
-            </div>
-          );
-        })}
+        {visibleSections.map((section, idx) => (
+          <div key={section.id} className="transition-all duration-300 ease-in-out">
+            <SectionBlock
+              section={section}
+              onContentChange={(content) => updateSection(section.id, content)}
+              onMoveUp={() => moveSection(section.id, -1)}
+              onMoveDown={() => moveSection(section.id, 1)}
+              onSuppress={() => suppressSection(section.id)}
+              onAskCoach={onAskCoach ? (instruction) => onAskCoach(section.id, instruction) : undefined}
+              isFirst={idx === 0}
+              isLast={idx === visibleSections.length - 1}
+            />
+          </div>
+        ))}
 
         {/* Hidden/suppressed sections */}
-        {hiddenSections.length > 0 && hasContent && !focusedSection && (
+        {hiddenSections.length > 0 && hasContent && (
           <div className="pt-6 border-t border-border/8 mt-4">
             <p className="text-[10px] text-muted-foreground/50 uppercase tracking-[0.2em] mb-3 font-semibold">Available Sections</p>
             <div className="flex flex-wrap gap-1.5">
@@ -293,32 +273,28 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
 
 interface SectionBlockProps {
   section: DraftSection;
-  isEditing: boolean;
-  isFocused: boolean;
-  onStartEdit: () => void;
-  onStopEdit: () => void;
   onContentChange: (content: string) => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
   onSuppress: () => void;
   onAskCoach?: (instruction: string) => void;
-  onFocus: () => void;
-  onExitFocus: () => void;
-  onPrev?: () => void;
-  onNext?: () => void;
   isFirst: boolean;
   isLast: boolean;
 }
 
-function SectionBlock({ section, isEditing, isFocused, onStartEdit, onStopEdit, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, onFocus, onExitFocus, onPrev, onNext, isFirst, isLast }: SectionBlockProps) {
+function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, isFirst, isLast }: SectionBlockProps) {
   const [showCoachMenu, setShowCoachMenu] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    if (isFocused && textareaRef.current) {
-      textareaRef.current.focus();
-    }
-  }, [isFocused]);
+  // Auto-grow textarea to fit all content — no scrollbar
+  const autosize = useCallback(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, []);
+
+  useEffect(() => { autosize(); }, [section.content, autosize]);
 
   const coachActions = [
     "Make this stronger",
@@ -330,75 +306,35 @@ function SectionBlock({ section, isEditing, isFocused, onStartEdit, onStopEdit, 
   ];
 
   return (
-    <div className={cn(
-      "group rounded-xl border transition-all duration-300 ease-in-out",
-      isFocused
-        ? "border-accent/20 bg-card/50 shadow-lg shadow-accent/5 flex flex-col flex-1"
-        : "border-border/10 bg-card/25 hover:border-border/20 hover:bg-card/35"
-    )}>
+    <div className="group rounded-xl border border-border/10 bg-card/25 hover:border-border/20 hover:bg-card/35 transition-all duration-300 ease-in-out">
       {/* Section header — manuscript style */}
-      <div className={cn(
-        "flex items-center justify-between px-5 border-b",
-        isFocused ? "py-3 border-accent/12 bg-accent/3" : "py-2.5 border-border/5"
-      )}>
+      <div className="flex items-center justify-between px-5 py-2.5 border-b border-border/5">
         <div className="flex items-center gap-2.5">
-          {!isFocused && <GripVertical className="h-3 w-3 text-muted-foreground/20 cursor-grab" />}
-          {(() => { const SIcon = SECTION_ICONS[section.id as keyof typeof SECTION_ICONS]; return SIcon ? <SIcon className={cn("h-3.5 w-3.5", isFocused ? "text-accent" : "text-accent/50")} /> : null; })()}
-          <span className={cn(
-            "font-display font-semibold uppercase tracking-[0.15em]",
-            isFocused ? "text-xs text-accent" : "text-[10px] text-muted-foreground/60"
-          )}>{section.label}</span>
-          {isFocused && (
-            <span className="text-[9px] uppercase tracking-[0.2em] text-accent/40 bg-accent/5 px-2 py-0.5 rounded-md font-medium ml-1">Focus</span>
-          )}
+          <GripVertical className="h-3 w-3 text-muted-foreground/20 cursor-grab" />
+          {(() => { const SIcon = SECTION_ICONS[section.id as keyof typeof SECTION_ICONS]; return SIcon ? <SIcon className="h-3.5 w-3.5 text-accent/50" /> : null; })()}
+          <span className="font-display font-semibold uppercase tracking-[0.15em] text-[10px] text-muted-foreground/60">{section.label}</span>
         </div>
         <div className="flex items-center gap-0.5">
-          {isFocused ? (
-            <>
-              {onPrev && (
-                <button onClick={onPrev} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Previous section">
-                  <ArrowLeft className="h-3.5 w-3.5 text-accent/50" />
-                </button>
-              )}
-              {onNext && (
-                <button onClick={onNext} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Next section">
-                  <ArrowRight className="h-3.5 w-3.5 text-accent/50" />
-                </button>
-              )}
-              {onAskCoach && (
-                <button onClick={() => setShowCoachMenu(!showCoachMenu)} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Ask coach">
-                  <MessageSquare className="h-3.5 w-3.5 text-accent/50" />
-                </button>
-              )}
-              <button onClick={onExitFocus} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors ml-1" title="Exit focus (Esc)">
-                <Minimize2 className="h-3.5 w-3.5 text-accent/50" />
+          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            {onAskCoach && (
+              <button onClick={() => setShowCoachMenu(!showCoachMenu)} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Ask coach about this section">
+                <MessageSquare className="h-3 w-3 text-accent/50" />
               </button>
-            </>
-          ) : (
-            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={onFocus} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Expand section">
-                <Maximize2 className="h-3 w-3 text-accent/50" />
+            )}
+            {!isFirst && (
+              <button onClick={onMoveUp} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move up">
+                <ChevronUp className="h-3 w-3 text-muted-foreground/50" />
               </button>
-              {onAskCoach && (
-                <button onClick={() => setShowCoachMenu(!showCoachMenu)} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Ask coach about this section">
-                  <MessageSquare className="h-3 w-3 text-accent/50" />
-                </button>
-              )}
-              {!isFirst && (
-                <button onClick={onMoveUp} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move up">
-                  <ChevronUp className="h-3 w-3 text-muted-foreground/50" />
-                </button>
-              )}
-              {!isLast && (
-                <button onClick={onMoveDown} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move down">
-                  <ChevronDown className="h-3 w-3 text-muted-foreground/50" />
-                </button>
-              )}
-              <button onClick={onSuppress} className="p-1.5 hover:bg-destructive/8 rounded-lg" title="Remove section">
-                <EyeOff className="h-3 w-3 text-muted-foreground/40 hover:text-destructive/70" />
+            )}
+            {!isLast && (
+              <button onClick={onMoveDown} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move down">
+                <ChevronDown className="h-3 w-3 text-muted-foreground/50" />
               </button>
-            </div>
-          )}
+            )}
+            <button onClick={onSuppress} className="p-1.5 hover:bg-destructive/8 rounded-lg" title="Remove section">
+              <EyeOff className="h-3 w-3 text-muted-foreground/40 hover:text-destructive/70" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -420,43 +356,18 @@ function SectionBlock({ section, isEditing, isFocused, onStartEdit, onStopEdit, 
         </div>
       )}
 
-      {/* Section content — manuscript writing area */}
-      {isFocused ? (
-        <div className="flex-1 p-5 flex flex-col">
-          <Textarea
-            ref={textareaRef}
-            value={section.content}
-            onChange={e => onContentChange(e.target.value)}
-            className="flex-1 text-[15px] bg-transparent border-none focus:ring-0 resize-none leading-[2] placeholder:text-muted-foreground/25 font-serif"
-            placeholder={`Write your ${section.label.toLowerCase()} here…`}
-          />
-        </div>
-      ) : isEditing ? (
-        <div className="p-4">
-          <Textarea
-            value={section.content}
-            onChange={e => onContentChange(e.target.value)}
-            className="min-h-[140px] text-[14px] bg-transparent border-none focus:ring-0 resize-none leading-[1.9] font-serif"
-            autoFocus
-            onBlur={onStopEdit}
-          />
-        </div>
-      ) : (
-        <button
-          onClick={onStartEdit}
-          className="w-full text-left px-5 py-4 min-h-[56px] group/content"
-        >
-          {section.content ? (
-            <p className="text-[14px] text-foreground/80 leading-[1.85] whitespace-pre-line line-clamp-10 font-serif">
-              {section.content}
-            </p>
-          ) : (
-            <p className="text-[12px] text-muted-foreground/30 italic flex items-center gap-2">
-              <Edit3 className="h-3 w-3" /> Click to add content or send from the coach…
-            </p>
-          )}
-        </button>
-      )}
+      {/* Section content — always fully expanded, auto-growing */}
+      <div className="px-5 py-4">
+        <Textarea
+          ref={textareaRef}
+          value={section.content}
+          onChange={e => { onContentChange(e.target.value); autosize(); }}
+          onInput={autosize}
+          rows={1}
+          className="w-full text-[15px] bg-transparent border-none focus:ring-0 resize-none leading-[1.95] placeholder:text-muted-foreground/25 font-serif overflow-hidden p-0 min-h-[60px]"
+          placeholder={`Write your ${section.label.toLowerCase()} here…`}
+        />
+      </div>
     </div>
   );
 }
