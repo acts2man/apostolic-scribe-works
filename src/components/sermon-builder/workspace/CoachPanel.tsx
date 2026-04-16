@@ -357,7 +357,7 @@ export default function CoachPanel({
       visibleStreamLenRef.current = 0;
       setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer, waitForPacer]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer, waitForPacer, onAutoCollapse]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -404,7 +404,8 @@ export default function CoachPanel({
     setTimeout(() => setFlashSection(null), 2000);
     const label = SECTION_TARGETS.find(t => t.id === block.section)?.label || "draft";
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
-  }, [onSendToSection]);
+    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
+  }, [onSendToSection, onAutoCollapse]);
 
   const handleSendBlockToSection = useCallback((sectionId: string, block: SermonBlock) => {
     if (!onSendToSection) return;
@@ -415,7 +416,8 @@ export default function CoachPanel({
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
     setSendToTarget(null);
     setSelectedMsgIdx(null);
-  }, [onSendToSection]);
+    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
+  }, [onSendToSection, onAutoCollapse]);
 
   const handleSendToSection = useCallback((sectionId: string) => {
     if (selectedMsgIdx === null || !onSendToSection) return;
@@ -437,7 +439,8 @@ export default function CoachPanel({
     setTimeout(() => setFlashSection(null), 2000);
     const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
     toast.success(`${label} updated`, { description: "Section replaced in draft" });
-  }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent]);
+    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
+  }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent, onAutoCollapse]);
 
   // Auto-resize textarea
   const resizeTextarea = useCallback(() => {
@@ -471,7 +474,8 @@ export default function CoachPanel({
     setFlashSection("extraNotes");
     setTimeout(() => setFlashSection(null), 2000);
     toast.success("Conversation organized into your draft notes");
-  }, [messages, onConvertToDraft, extractSermonContent]);
+    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
+  }, [messages, onConvertToDraft, extractSermonContent, onAutoCollapse]);
 
   const handleQuickAction = (action: typeof QUICK_ACTIONS[0]) => {
     if (action.label === "To Notes") {
