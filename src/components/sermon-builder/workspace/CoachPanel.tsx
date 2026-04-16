@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, Save, ArrowRight, Mic, ChevronDown } from "lucide-react";
+import { Send, Loader2, Sparkles, RefreshCw, RotateCcw, ArrowRight, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,6 +25,8 @@ interface Props {
   /** Called when user starts the initial build from conversation */
   onInitialBuild?: (prompt: string) => void;
   isGenerating?: boolean;
+  /** Called to convert conversation into structured draft sections */
+  onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
 }
 
 const SECTION_TARGETS = [
@@ -52,14 +54,17 @@ const REFINE_PROMPTS = [
   "Make the opening more direct",
   "Stay in the tension longer",
   "The revelation needs to hit harder",
-  "Remove the anchor statement — go straight to context",
+  "Remove the anchor statement",
   "This doesn't sound like how I preach",
   "Build a stronger prophetic close",
+  "Convert this conversation into message notes",
+  "Make this outline looser",
 ];
 
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
+  onConvertToDraft,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -211,6 +216,17 @@ export default function CoachPanel({
     }
   };
 
+  // Detect if user asks to convert conversation to notes
+  const handleConvertToDraft = useCallback(() => {
+    if (!onConvertToDraft || messages.length < 2) return;
+    // Gather all assistant content
+    const assistantMessages = messages.filter(m => m.role === "assistant").map(m => m.content);
+    const combined = assistantMessages.join("\n\n");
+    // Send to the extra notes section as a starting point
+    onConvertToDraft({ extraNotes: combined });
+    toast.success("Conversation content added to draft notes");
+  }, [messages, onConvertToDraft]);
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -219,12 +235,22 @@ export default function CoachPanel({
           <div className="h-8 w-8 rounded-full bg-accent/15 flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-accent" />
           </div>
-          <div>
+          <div className="flex-1">
             <p className="text-sm font-semibold text-foreground">Voice Coach</p>
             <p className="text-[11px] text-muted-foreground">
               {hasSermon ? "Refine, challenge, and reshape your message" : "Describe your burden — let's build together"}
             </p>
           </div>
+          {messages.length >= 2 && onConvertToDraft && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleConvertToDraft}
+              className="text-[11px] gap-1.5 border-accent/25 text-accent hover:bg-accent/10"
+            >
+              <Wand2 className="h-3 w-3" /> To Notes
+            </Button>
+          )}
         </div>
       </div>
 
@@ -241,7 +267,7 @@ export default function CoachPanel({
               </p>
               <p className="text-xs text-muted-foreground max-w-xs">
                 {hasSermon
-                  ? "Challenge the structure, adjust the tone, or reshape any section."
+                  ? "Challenge the structure, adjust the tone, reshape any section, or say 'convert to notes' to push content into your draft."
                   : "Share a burden, scripture, topic, or story. The system will begin building from your voice."}
               </p>
             </div>
@@ -338,7 +364,7 @@ export default function CoachPanel({
               </div>
             )}
 
-            {/* Rebuild actions — show when there's a sermon and user has given feedback */}
+            {/* Rebuild actions */}
             {hasSermon && corrections.length > 0 && !isStreaming && !isRegenerating && (
               <div className="rounded-xl bg-accent/5 border border-accent/15 p-3 space-y-2">
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Apply Coaching</p>
@@ -356,16 +382,16 @@ export default function CoachPanel({
                   )}
                   {onRegenerateSection && (
                     <>
-                      {["opening", "context", "tension", "revelation1", "application", "build", "altar"].map(sec => (
+                      {draftSections.filter(s => s.visible && s.content).map(sec => (
                         <Button
-                          key={sec}
+                          key={sec.id}
                           size="sm"
                           variant="outline"
-                          onClick={() => onRegenerateSection(sec, corrections)}
+                          onClick={() => onRegenerateSection(sec.id, corrections)}
                           disabled={isRegenerating}
                           className="text-[11px] gap-1 border-border/30 text-muted-foreground hover:bg-muted/30 hover:text-foreground"
                         >
-                          <RotateCcw className="h-3 w-3" /> {sec.charAt(0).toUpperCase() + sec.slice(1)}
+                          <RotateCcw className="h-3 w-3" /> {sec.label}
                         </Button>
                       ))}
                     </>
