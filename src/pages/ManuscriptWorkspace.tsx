@@ -198,25 +198,62 @@ export default function ManuscriptWorkspace() {
     return { newTitle: extractedTitle, newAnchor: extractedAnchor, newSections };
   }, [editor, sections, title, anchorStatement]);
 
-  // Save changes back to sessionStorage (extracts current editor HTML into sections)
-  const syncBack = useCallback(() => {
+  // Save changes back to sessionStorage AND persist to the sermons table
+  // so manuscript edits survive a page refresh.
+  const syncBack = useCallback(async (opts?: { showToast?: boolean }) => {
     const { newTitle, newAnchor, newSections } = extractSectionsFromEditor();
     setTitle(newTitle);
     setAnchorStatement(newAnchor);
     setSections(newSections);
-    const data = { title: newTitle, anchorStatement: newAnchor, sections: newSections, mode: "preach" };
+    const data = { title: newTitle, anchorStatement: newAnchor, sections: newSections, mode: "preach", sermonId };
     sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
+
+    if (sermonId) {
+      setIsPersisting(true);
+      try {
+        const { data: row } = await supabase
+          .from("sermons")
+          .select("content")
+          .eq("id", sermonId)
+          .maybeSingle();
+        const existing = (row?.content as Record<string, any>) || {};
+        const merged = {
+          ...existing,
+          manuscript: {
+            title: newTitle,
+            anchorStatement: newAnchor,
+            sections: newSections,
+            updated_at: new Date().toISOString(),
+          },
+        };
+        const { error } = await supabase
+          .from("sermons")
+          .update({ title: newTitle || "Untitled Message", content: merged })
+          .eq("id", sermonId);
+        if (error) {
+          console.error("[Manuscript] save failed:", error);
+          if (opts?.showToast) toast.error("Could not save changes. Please try again.");
+          return;
+        }
+        if (opts?.showToast) toast.success("Manuscript saved");
+      } finally {
+        setIsPersisting(false);
+      }
+    } else if (opts?.showToast) {
+      toast.info("Saved locally — open from a saved sermon to persist across refreshes.");
+    }
+
     setSaved(true);
-  }, [extractSectionsFromEditor]);
+  }, [extractSectionsFromEditor, sermonId]);
 
   const handleBack = () => {
-    syncBack();
+    void syncBack();
     sessionStorage.setItem("manuscript_workspace_return", "true");
     navigate("/sermons");
   };
 
   const handleSave = useCallback(() => {
-    syncBack();
+    void syncBack({ showToast: true });
   }, [syncBack]);
 
   const zoomIn = () => setZoomIndex(prev => Math.min(prev + 1, ZOOM_LEVELS.length - 1));
