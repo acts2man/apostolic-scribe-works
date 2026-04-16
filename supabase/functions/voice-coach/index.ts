@@ -37,6 +37,86 @@ serve(async (req) => {
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
 
+    // ── KB RETRIEVAL ─────────────────────────────────────────────────────────
+    // Pull the latest user turn — that's the query for KB lookup.
+    const lastUserMsg: string = (() => {
+      if (!Array.isArray(messages)) return "";
+      for (let i = messages.length - 1; i >= 0; i--) {
+        if (messages[i]?.role === "user" && typeof messages[i]?.content === "string") {
+          return messages[i].content;
+        }
+      }
+      return "";
+    })();
+
+    // Detect when the user is explicitly asking ABOUT the knowledge base — these
+    // questions require us to LEAD with "Here's what you said in your knowledge base…"
+    const kbDirectQuestion = (() => {
+      const t = lastUserMsg.toLowerCase();
+      return /(knowledge\s*base|\bkb\b|what (did|do) (i|you) say|are you (using|pulling|reading)|did you (use|pull|read|check))/i.test(t);
+    })();
+
+    // Embed the user's latest message and run the RPC matcher.
+    type KbHit = { id: string; title: string; content: string; tags: string[]; scripture_refs: string[]; tone: string | null; similarity: number };
+    let kbHits: KbHit[] = [];
+    let kbRetrievalError: string | null = null;
+
+    if (lastUserMsg.trim().length > 0 && (action === "chat" || action === "analyze")) {
+      try {
+        const embedResp = await fetch("https://api.openai.com/v1/embeddings", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "text-embedding-3-small",
+            input: lastUserMsg.slice(0, 8000),
+            dimensions: 768,
+          }),
+        });
+        if (embedResp.ok) {
+          const embedJson = await embedResp.json();
+          const embedding = embedJson?.data?.[0]?.embedding;
+          if (Array.isArray(embedding) && embedding.length === 768) {
+            const { data: matches, error: matchErr } = await supabase.rpc("match_knowledge_base", {
+              query_embedding: JSON.stringify(embedding),
+              match_threshold: 0.25,
+              match_count: 6,
+              p_user_id: userId,
+            });
+            if (matchErr) {
+              kbRetrievalError = matchErr.message;
+              console.error("KB RPC error:", matchErr);
+            } else if (Array.isArray(matches)) {
+              kbHits = matches as KbHit[];
+            }
+          }
+        } else {
+          kbRetrievalError = `embedding ${embedResp.status}`;
+        }
+      } catch (e: any) {
+        kbRetrievalError = e?.message || "kb retrieval failed";
+        console.error("KB retrieval exception:", e);
+      }
+
+      // Fallback: keyword search across the user's KB if vector match returned nothing
+      // (happens when the user just enabled KB and entries lack embeddings, or the
+      // question phrasing is too short for vector similarity).
+      if (kbHits.length === 0) {
+        const tokens = lastUserMsg.toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length >= 4).slice(0, 6);
+        if (tokens.length > 0) {
+          const orFilter = tokens.map(t => `content.ilike.%${t}%,title.ilike.%${t}%,tags.cs.{${t}}`).join(",");
+          const { data: kw } = await supabase
+            .from("knowledge_base_entries")
+            .select("id,title,content,tags,scripture_refs,tone")
+            .eq("user_id", userId)
+            .or(orFilter)
+            .limit(4);
+          if (Array.isArray(kw)) {
+            kbHits = kw.map(e => ({ ...e, similarity: 0 } as KbHit));
+          }
+        }
+      }
+    }
+
     // Load user context
     const [voiceProfileRes, correctionsRes, preferencesRes, sessionRes, adaptiveRes, gapRes] = await Promise.all([
       supabase.from("voice_profiles").select("*").eq("user_id", userId).maybeSingle(),
