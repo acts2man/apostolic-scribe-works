@@ -448,15 +448,30 @@ export default function SermonBuilder() {
           />
         }
         draftPanel={
-          <DraftCanvas
-            sermon={sermon ?? null}
-            title={draftTitle}
-            onTitleChange={setDraftTitle}
-            sections={draftSections}
-            onSectionsChange={setDraftSections}
-            anchorStatement={anchorStatement}
-            onAnchorChange={setAnchorStatement}
-          />
+          workspaceMode === "outline" ? (
+            <OutlineMode
+              title={draftTitle}
+              anchorStatement={anchorStatement}
+              sections={draftSections}
+              onSectionsChange={setDraftSections}
+            />
+          ) : workspaceMode === "preach" ? (
+            <InlinePreachMode
+              title={draftTitle}
+              anchorStatement={anchorStatement}
+              sections={draftSections}
+            />
+          ) : (
+            <DraftCanvas
+              sermon={sermon ?? null}
+              title={draftTitle}
+              onTitleChange={setDraftTitle}
+              sections={draftSections}
+              onSectionsChange={setDraftSections}
+              anchorStatement={anchorStatement}
+              onAnchorChange={setAnchorChange}
+            />
+          )
         }
       />
     </div>
