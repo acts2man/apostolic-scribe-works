@@ -69,24 +69,56 @@ export default function ManuscriptWorkspace() {
   const [focusMode, setFocusMode] = useState(false);
   const [saved, setSaved] = useState(true);
   const [contentLoaded, setContentLoaded] = useState(false);
+  const [sermonId, setSermonId] = useState<string | null>(null);
+  const [isPersisting, setIsPersisting] = useState(false);
 
   const zoom = ZOOM_LEVELS[zoomIndex];
   const fontSize = zoom / 100;
 
-  // Load data from sessionStorage on mount
+  // Load data from sessionStorage on mount; if a sermonId is present,
+  // refresh from the database so we always have the latest persisted version.
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem("manuscript_workspace_data");
-      if (!raw) { navigate("/sermons"); return; }
-      const data = JSON.parse(raw);
-      setTitle(data.title || "Untitled Message");
-      setTitleDraft(data.title || "Untitled Message");
-      setAnchorStatement(data.anchorStatement || "");
-      setSections(data.sections || []);
-      setContentLoaded(true);
-    } catch {
-      navigate("/sermons");
-    }
+    (async () => {
+      try {
+        const raw = sessionStorage.getItem("manuscript_workspace_data");
+        if (!raw) { navigate("/sermons"); return; }
+        const data = JSON.parse(raw);
+        const sId: string | null = data.sermonId ?? null;
+        setSermonId(sId);
+
+        let nextTitle = data.title || "Untitled Message";
+        let nextAnchor = data.anchorStatement || "";
+        let nextSections: DraftSection[] = data.sections || [];
+
+        if (sId) {
+          const { data: row, error } = await supabase
+            .from("sermons")
+            .select("title, content")
+            .eq("id", sId)
+            .maybeSingle();
+          if (!error && row) {
+            const content = (row.content as Record<string, any>) || {};
+            if (content.manuscript) {
+              nextTitle = content.manuscript.title || row.title || nextTitle;
+              nextAnchor = content.manuscript.anchorStatement ?? nextAnchor;
+              if (Array.isArray(content.manuscript.sections) && content.manuscript.sections.length > 0) {
+                nextSections = content.manuscript.sections;
+              }
+            } else if (row.title) {
+              nextTitle = row.title;
+            }
+          }
+        }
+
+        setTitle(nextTitle);
+        setTitleDraft(nextTitle);
+        setAnchorStatement(nextAnchor);
+        setSections(nextSections);
+        setContentLoaded(true);
+      } catch {
+        navigate("/sermons");
+      }
+    })();
   }, [navigate]);
 
   // TipTap editor
