@@ -194,6 +194,18 @@ export default function CoachPanel({
         }
       }
 
+      // After streaming completes, parse sermon blocks from the final content
+      if (assistantContent) {
+        const blocks = parseSermonBlocks(assistantContent);
+        if (blocks.length > 0) {
+          setMessages(prev => prev.map((m, i) =>
+            i === prev.length - 1 && m.role === "assistant"
+              ? { ...m, sermonBlocks: blocks }
+              : m
+          ));
+        }
+      }
+
       if (msgText.length > 20) {
         supabase.functions.invoke("voice-coach", {
           body: {
