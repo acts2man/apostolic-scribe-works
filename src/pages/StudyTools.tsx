@@ -1,14 +1,14 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
-  Loader2, AlertTriangle, MousePointerClick, Database, Cloud,
+  Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -33,6 +33,8 @@ interface DoctrinalPayload {
   commentary: string;
 }
 
+const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
+
 export default function StudyTools() {
   const [searchInput, setSearchInput] = useState(DEFAULT_REFERENCE);
   const [activeReference, setActiveReference] = useState(DEFAULT_REFERENCE);
@@ -45,10 +47,11 @@ export default function StudyTools() {
   const [doctrinal, setDoctrinal] = useState<DoctrinalPayload | null>(null);
   const [doctrinalLoading, setDoctrinalLoading] = useState(false);
   const [doctrinalError, setDoctrinalError] = useState<string | null>(null);
-  const [activePanel, setActivePanel] = useState<"commentary" | "cross_refs" | "doctrinal" | "topical">("doctrinal");
+  const [activePanel, setActivePanel] = useState<"doctrinal" | "commentary" | "cross_refs" | "topical">("doctrinal");
+  const [detailOpen, setDetailOpen] = useState(false);
 
-  // Track the current AI request so newer selections cancel older responses
   const doctrinalReqIdRef = useRef(0);
+  const didAutoSelectRef = useRef(false);
 
   const handleSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -56,35 +59,25 @@ export default function StudyTools() {
     if (!ref) return;
     setActiveReference(ref);
     loadVerse(ref);
-    // Reset selection state for the new verse
     setSelectedWord(null);
     setLexicon(null);
     setRelatedVerses([]);
     setDoctrinal(null);
     setDoctrinalError(null);
+    didAutoSelectRef.current = false;
   };
 
-  // Auto-select default word once verse loads (only on first load of default verse)
-  const didAutoSelectRef = useRef(false);
-  useEffect(() => {
-    if (!data || didAutoSelectRef.current) return;
-    if (activeReference !== DEFAULT_REFERENCE) return;
-    const target = data.words.find(w => w.strongs_number === DEFAULT_STRONGS);
-    if (target) {
-      didAutoSelectRef.current = true;
-      handleWordClick(target);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, activeReference]);
-
-  // Load cross references whenever verse changes
-  useEffect(() => {
-    if (!data) {
-      setCrossRefs([]);
-      return;
-    }
-    fetchCrossReferences(data.verse.id).then(setCrossRefs);
-  }, [data]);
+  const navigateToVerse = (ref: string) => {
+    setSearchInput(ref);
+    setActiveReference(ref);
+    loadVerse(ref);
+    setSelectedWord(null);
+    setLexicon(null);
+    setRelatedVerses([]);
+    setDoctrinal(null);
+    setDetailOpen(false);
+    didAutoSelectRef.current = false;
+  };
 
   const fetchDoctrinal = useCallback(async (
     verse: { id: string; ref: string; text: string },
@@ -113,7 +106,6 @@ export default function StudyTools() {
           cross_references: xrefs.map(x => x.target_verse),
         },
       });
-      // Only commit if this is still the most recent request
       if (reqId !== doctrinalReqIdRef.current) return;
       if (invokeErr) throw invokeErr;
       if ((resp as any)?.error) throw new Error((resp as any).error);
@@ -127,10 +119,11 @@ export default function StudyTools() {
     }
   }, []);
 
-  const handleWordClick = useCallback(async (word: InterlinearWord) => {
+  const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
     setSelectedWord(word);
     setLexicon(null);
     setRelatedVerses([]);
+    if (openDetail) setDetailOpen(true);
 
     if (!data) return;
 
@@ -146,7 +139,6 @@ export default function StudyTools() {
       setRelatedVerses(related);
     }
 
-    // Trigger doctrinal AI panel
     fetchDoctrinal(
       { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
       word,
@@ -155,6 +147,35 @@ export default function StudyTools() {
       crossRefs,
     );
   }, [data, crossRefs, fetchDoctrinal]);
+
+  // Load cross references whenever verse changes
+  useEffect(() => {
+    if (!data) {
+      setCrossRefs([]);
+      return;
+    }
+    fetchCrossReferences(data.verse.id).then(setCrossRefs);
+  }, [data]);
+
+  // Auto-select default word on first load OR generate verse-level study otherwise
+  useEffect(() => {
+    if (!data || didAutoSelectRef.current) return;
+    didAutoSelectRef.current = true;
+
+    if (activeReference === DEFAULT_REFERENCE) {
+      const target = data.words.find(w => w.strongs_number === DEFAULT_STRONGS);
+      if (target) {
+        handleWordClick(target, false); // don't auto-open the sheet
+        return;
+      }
+    }
+    // Otherwise: fire a verse-level study so panels are never blank
+    fetchDoctrinal(
+      { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
+      null, null, [], crossRefs,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, activeReference]);
 
   const verseRef = data ? formatReference(data.verse) : activeReference;
 
@@ -172,7 +193,7 @@ export default function StudyTools() {
             Study Tools
           </h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
-            Search any verse, tap a word to see its Greek/Hebrew root, lexical meaning,
+            Search any verse, tap a word card to open its Greek/Hebrew root, lexical meaning,
             related passages, and a doctrinal study generated from the original-language data.
           </p>
         </header>
@@ -203,8 +224,8 @@ export default function StudyTools() {
         {data && (
           <>
             {/* Verse display */}
-            <section className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-              <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-muted/30">
+            <section className="rounded-2xl border border-border bg-card shadow-[var(--shadow-card)] overflow-hidden">
+              <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-muted/20">
                 <div className="flex items-center gap-3">
                   <BookOpen className="h-4 w-4 text-accent" />
                   <h2 className="font-serif text-lg text-foreground">{verseRef}</h2>
@@ -220,163 +241,21 @@ export default function StudyTools() {
                   {data.isFromDatabase ? <><Database className="h-3 w-3" /> Interlinear loaded</> : <><Cloud className="h-3 w-3" /> Bible API · no interlinear data yet</>}
                 </Badge>
               </div>
-              <div className="p-6 space-y-5">
+              <div className="p-6">
                 <p className="font-serif text-xl leading-relaxed text-foreground">
                   {data.verse.text_kjv}
                 </p>
-
-                {/* Interlinear word strip */}
-                <div className="border-t border-border pt-5">
-                  <div className="flex items-center gap-2 mb-3">
-                    <MousePointerClick className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">
-                      Tap a word to study it
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {data.words.map((w) => {
-                      const isSelected = selectedWord?.position === w.position;
-                      const hasStrongs = !!w.strongs_number;
-                      return (
-                        <button
-                          key={w.position}
-                          onClick={() => handleWordClick(w)}
-                          disabled={!hasStrongs && !data.isFromDatabase}
-                          className={cn(
-                            "group relative px-2.5 py-1.5 rounded-md text-sm transition-all border",
-                            isSelected
-                              ? "bg-accent text-accent-foreground border-accent shadow-sm"
-                              : hasStrongs
-                                ? "bg-card hover:bg-accent/10 border-border hover:border-accent/40"
-                                : "bg-muted/30 border-transparent text-muted-foreground cursor-default",
-                          )}
-                          title={hasStrongs ? `${w.greek_word} · ${w.transliteration} · ${w.strongs_number}` : undefined}
-                        >
-                          <span className="font-medium">{w.english_word}</span>
-                          {hasStrongs && (
-                            <span className={cn(
-                              "ml-1.5 text-[10px] font-mono opacity-60",
-                              isSelected ? "text-accent-foreground" : "text-muted-foreground",
-                            )}>
-                              {w.strongs_number}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
             </section>
 
-            {/* Selected word card */}
-            {selectedWord && (
-              <section className="rounded-2xl border border-accent/30 bg-accent/5 p-6 space-y-4">
-                <div className="flex items-start justify-between gap-4 flex-wrap">
-                  <div>
-                    <div className="text-[11px] uppercase tracking-[0.18em] text-accent font-semibold mb-1">
-                      Word Study
-                    </div>
-                    <div className="flex items-baseline gap-3 flex-wrap">
-                      <span className="font-serif text-2xl text-foreground">
-                        {selectedWord.english_word}
-                      </span>
-                      {selectedWord.greek_word && (
-                        <span className="font-serif text-xl text-accent">
-                          {selectedWord.greek_word}
-                        </span>
-                      )}
-                      {selectedWord.transliteration && (
-                        <span className="text-sm italic text-muted-foreground">
-                          {selectedWord.transliteration}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {selectedWord.strongs_number && (
-                    <Badge variant="outline" className="font-mono text-xs">
-                      Strong's {selectedWord.strongs_number}
-                    </Badge>
-                  )}
-                </div>
-
-                {lexicon ? (
-                  <div className="space-y-3 pt-2 border-t border-accent/20">
-                    {lexicon.definition && (
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-                          Definition
-                        </div>
-                        <p className="text-base font-medium text-foreground">{lexicon.definition}</p>
-                      </div>
-                    )}
-                    {lexicon.extended_definition && (
-                      <div>
-                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
-                          Extended
-                        </div>
-                        <p className="text-sm text-foreground/80 leading-relaxed">
-                          {lexicon.extended_definition}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                ) : selectedWord.strongs_number ? (
-                  <p className="text-sm text-muted-foreground italic">
-                    No lexicon entry loaded for {selectedWord.strongs_number} yet.
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground italic">
-                    No Strong's data for this word yet — interlinear data hasn't been imported for this verse.
-                  </p>
-                )}
-
-                {relatedVerses.length > 0 && (
-                  <div className="pt-3 border-t border-accent/20">
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-2">
-                      Related verses ({relatedVerses.length}) — same root word
-                    </div>
-                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-2">
-                      {relatedVerses.map((rv) => (
-                        <button
-                          key={rv.verse_id}
-                          onClick={() => {
-                            const niceRef = rv.verse_id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
-                            setSearchInput(niceRef);
-                            setActiveReference(niceRef);
-                            loadVerse(niceRef);
-                            setSelectedWord(null);
-                            setLexicon(null);
-                            setRelatedVerses([]);
-                          }}
-                          className="w-full text-left rounded-md px-3 py-2 text-sm hover:bg-accent/10 transition-colors group"
-                        >
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-mono text-xs text-accent shrink-0">
-                              {rv.verse_id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2")}
-                            </span>
-                            {rv.text && (
-                              <span className="text-foreground/70 line-clamp-1 group-hover:text-foreground">
-                                "{rv.text}"
-                              </span>
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* Study panels */}
+            {/* Study panels — Greek/Hebrew first */}
             <Tabs value={activePanel} onValueChange={(v) => setActivePanel(v as typeof activePanel)}>
               <TabsList className="bg-card border border-border">
                 <TabsTrigger value="doctrinal" className="gap-2">
-                  <Sparkles className="h-3.5 w-3.5" /> Doctrinal
+                  <Languages className="h-3.5 w-3.5" /> Greek / Hebrew
                 </TabsTrigger>
                 <TabsTrigger value="commentary" className="gap-2">
-                  <BookOpen className="h-3.5 w-3.5" /> Commentary
+                  <Sparkles className="h-3.5 w-3.5" /> Doctrinal
                 </TabsTrigger>
                 <TabsTrigger value="cross_refs" className="gap-2">
                   <Link2 className="h-3.5 w-3.5" /> Cross References
@@ -386,53 +265,97 @@ export default function StudyTools() {
                 </TabsTrigger>
               </TabsList>
 
-              <TabsContent value="doctrinal" className="mt-4">
+              {/* Greek/Hebrew word cards */}
+              <TabsContent value="doctrinal" className="mt-4 space-y-4">
+                <PanelCard>
+                  <SectionHeading icon={<Languages className="h-3.5 w-3.5" />}>
+                    Tap a word to open its study
+                  </SectionHeading>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                    {data.words.map((w) => {
+                      const isSelected = selectedWord?.position === w.position;
+                      const hasStrongs = !!w.strongs_number;
+                      return (
+                        <button
+                          key={w.position}
+                          onClick={() => handleWordClick(w)}
+                          disabled={!hasStrongs && !data.isFromDatabase}
+                          className={cn(
+                            "group relative text-left rounded-xl border p-3 transition-all",
+                            "bg-card hover:shadow-[var(--shadow-soft)]",
+                            isSelected
+                              ? "border-accent bg-accent/10 shadow-[var(--shadow-soft)]"
+                              : hasStrongs
+                                ? "border-border hover:border-accent/50 hover:bg-accent/[0.04]"
+                                : "border-border/50 opacity-60 cursor-default",
+                          )}
+                        >
+                          <div className="flex items-baseline justify-between gap-2 mb-1">
+                            <span className="font-serif text-base text-foreground leading-tight">
+                              {w.english_word}
+                            </span>
+                            {hasStrongs && (
+                              <span className="text-[9px] font-mono text-accent/70 shrink-0">
+                                {w.strongs_number}
+                              </span>
+                            )}
+                          </div>
+                          {w.greek_word && (
+                            <div className="font-serif text-sm text-accent leading-tight">
+                              {w.greek_word}
+                            </div>
+                          )}
+                          {w.transliteration && (
+                            <div className="text-[11px] italic text-muted-foreground mt-0.5">
+                              {w.transliteration}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </PanelCard>
+              </TabsContent>
+
+              {/* Doctrinal */}
+              <TabsContent value="commentary" className="mt-4">
                 <DoctrinalPanel
                   loading={doctrinalLoading}
                   error={doctrinalError}
                   data={doctrinal}
-                  hasSelection={!!selectedWord}
                 />
               </TabsContent>
 
-              <TabsContent value="commentary" className="mt-4">
-                <PanelCard>
-                  {doctrinalLoading && !doctrinal ? (
-                    <PanelLoading label="Building commentary…" />
-                  ) : doctrinal?.commentary ? (
-                    <div className="prose prose-sm max-w-none text-foreground">
-                      <p className="whitespace-pre-wrap leading-relaxed">{doctrinal.commentary}</p>
-                    </div>
-                  ) : (
-                    <PanelEmpty>Tap a word to generate commentary for this verse.</PanelEmpty>
-                  )}
-                </PanelCard>
-              </TabsContent>
-
+              {/* Cross references */}
               <TabsContent value="cross_refs" className="mt-4">
                 <PanelCard>
+                  <SectionHeading icon={<Link2 className="h-3.5 w-3.5" />}>
+                    Cross References for {verseRef}
+                  </SectionHeading>
                   {crossRefs.length === 0 ? (
-                    <PanelEmpty>No cross references loaded for this verse yet.</PanelEmpty>
+                    <p className="text-sm text-muted-foreground italic py-4">
+                      No cross references loaded for this verse yet.
+                    </p>
                   ) : (
                     <div className="space-y-2">
                       {crossRefs.map((xr) => {
-                        const niceRef = xr.target_verse.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
+                        const ref = niceRef(xr.target_verse);
                         return (
                           <button
                             key={xr.target_verse}
-                            onClick={() => {
-                              setSearchInput(niceRef);
-                              setActiveReference(niceRef);
-                              loadVerse(niceRef);
-                              setSelectedWord(null);
-                            }}
-                            className="w-full text-left rounded-lg border border-border bg-card hover:bg-accent/5 hover:border-accent/30 px-4 py-3 transition-colors group"
+                            onClick={() => navigateToVerse(ref)}
+                            className="w-full text-left rounded-lg border border-border bg-card hover:bg-accent/5 hover:border-accent/40 px-4 py-3 transition-all group"
                           >
-                            <div className="text-xs font-semibold text-accent mb-1">{niceRef}</div>
-                            {xr.text && (
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                              <span className="text-xs font-semibold text-accent">{ref}</span>
+                              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                            {xr.text ? (
                               <p className="text-sm text-foreground/80 leading-relaxed group-hover:text-foreground">
                                 {xr.text}
                               </p>
+                            ) : (
+                              <p className="text-xs italic text-muted-foreground">Verse text not loaded yet — tap to open.</p>
                             )}
                           </button>
                         );
@@ -442,19 +365,23 @@ export default function StudyTools() {
                 </PanelCard>
               </TabsContent>
 
+              {/* Topical chains */}
               <TabsContent value="topical" className="mt-4">
                 <PanelCard>
+                  <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>
+                    Topical Chains {selectedWord?.strongs_number ? `· ${selectedWord.english_word} (${selectedWord.strongs_number})` : `· ${verseRef}`}
+                  </SectionHeading>
                   {doctrinalLoading && !doctrinal ? (
                     <PanelLoading label="Mapping topical chains…" />
                   ) : doctrinal?.topical_chains?.length ? (
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                       {doctrinal.topical_chains.map((chain, i) => (
-                        <div key={i} className="rounded-lg border border-border bg-muted/20 p-4">
+                        <div key={i} className="rounded-xl border border-border bg-muted/20 p-4">
                           <div className="font-serif text-base text-foreground mb-1">{chain.theme}</div>
-                          <p className="text-sm text-muted-foreground mb-3">{chain.summary}</p>
+                          <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{chain.summary}</p>
                           <div className="flex flex-wrap gap-1.5">
                             {chain.scriptures.map((s, j) => (
-                              <Badge key={j} variant="outline" className="text-xs font-mono">
+                              <Badge key={j} variant="outline" className="text-xs font-mono border-accent/30 text-accent/90">
                                 {s}
                               </Badge>
                             ))}
@@ -463,13 +390,118 @@ export default function StudyTools() {
                       ))}
                     </div>
                   ) : (
-                    <PanelEmpty>Tap a word to generate topical chains for this verse.</PanelEmpty>
+                    <PanelLoading label="Building topical chains…" />
                   )}
                 </PanelCard>
               </TabsContent>
             </Tabs>
           </>
         )}
+
+        {/* Word Detail Sheet */}
+        <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
+          <SheetContent side="right" className="w-full sm:max-w-md p-0 bg-card border-l border-border">
+            <SheetHeader className="px-6 pt-6 pb-4 border-b border-border">
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-accent font-semibold">
+                <Languages className="h-3 w-3" /> Word Study
+              </div>
+              <SheetTitle className="font-serif text-2xl text-foreground text-left">
+                {selectedWord?.english_word ?? "—"}
+              </SheetTitle>
+            </SheetHeader>
+
+            <ScrollArea className="h-[calc(100vh-7.5rem)]">
+              <div className="px-6 py-5 space-y-5">
+                {selectedWord && (
+                  <>
+                    {/* Original language block */}
+                    <div className="rounded-xl border border-accent/20 bg-accent/[0.04] p-4 space-y-2">
+                      {selectedWord.greek_word && (
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="font-serif text-2xl text-accent">{selectedWord.greek_word}</span>
+                          {selectedWord.strongs_number && (
+                            <Badge variant="outline" className="font-mono text-xs border-accent/40 text-accent">
+                              Strong's {selectedWord.strongs_number}
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+                      {selectedWord.transliteration && (
+                        <div className="text-sm italic text-muted-foreground">
+                          {selectedWord.transliteration}
+                        </div>
+                      )}
+                      {!selectedWord.greek_word && !selectedWord.strongs_number && (
+                        <p className="text-xs italic text-muted-foreground">
+                          No original-language data loaded for this word yet.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Lexicon */}
+                    {lexicon ? (
+                      <div className="space-y-3">
+                        {lexicon.definition && (
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+                              Definition
+                            </div>
+                            <p className="text-base font-medium text-foreground leading-relaxed">
+                              {lexicon.definition}
+                            </p>
+                          </div>
+                        )}
+                        {lexicon.extended_definition && (
+                          <div>
+                            <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-1">
+                              Extended
+                            </div>
+                            <p className="text-sm text-foreground/80 leading-relaxed">
+                              {lexicon.extended_definition}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : selectedWord.strongs_number ? (
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground italic">
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                        Loading lexicon entry…
+                      </div>
+                    ) : null}
+
+                    {/* Related verses */}
+                    {relatedVerses.length > 0 && (
+                      <div>
+                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mb-2">
+                          Related verses · same root ({relatedVerses.length})
+                        </div>
+                        <div className="space-y-1.5">
+                          {relatedVerses.map((rv) => {
+                            const ref = niceRef(rv.verse_id);
+                            return (
+                              <button
+                                key={rv.verse_id}
+                                onClick={() => navigateToVerse(ref)}
+                                className="w-full text-left rounded-lg px-3 py-2 text-sm hover:bg-accent/10 border border-transparent hover:border-accent/30 transition-all group"
+                              >
+                                <div className="font-mono text-xs text-accent mb-0.5">{ref}</div>
+                                {rv.text && (
+                                  <p className="text-foreground/70 line-clamp-2 group-hover:text-foreground text-[13px] leading-relaxed">
+                                    "{rv.text}"
+                                  </p>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </ScrollArea>
+          </SheetContent>
+        </Sheet>
       </div>
     </div>
   );
@@ -479,7 +511,7 @@ export default function StudyTools() {
 
 function PanelCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
+    <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-card)]">
       {children}
     </div>
   );
@@ -494,21 +526,12 @@ function PanelLoading({ label }: { label: string }) {
   );
 }
 
-function PanelEmpty({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-center py-8 text-sm text-muted-foreground italic">
-      {children}
-    </div>
-  );
-}
-
 function DoctrinalPanel({
-  loading, error, data, hasSelection,
+  loading, error, data,
 }: {
   loading: boolean;
   error: string | null;
   data: DoctrinalPayload | null;
-  hasSelection: boolean;
 }) {
   if (loading && !data) {
     return <PanelCard><PanelLoading label="Building doctrinal study…" /></PanelCard>;
@@ -524,13 +547,7 @@ function DoctrinalPanel({
     );
   }
   if (!data) {
-    return (
-      <PanelCard>
-        <PanelEmpty>
-          {hasSelection ? "Generating insight…" : "Tap a word above to generate a doctrinal study."}
-        </PanelEmpty>
-      </PanelCard>
-    );
+    return <PanelCard><PanelLoading label="Preparing study…" /></PanelCard>;
   }
   return (
     <div className="space-y-4">
@@ -550,6 +567,12 @@ function DoctrinalPanel({
           ))}
         </ol>
       </PanelCard>
+      {data.commentary && (
+        <PanelCard>
+          <SectionHeading icon={<BookOpen className="h-3.5 w-3.5" />}>Commentary</SectionHeading>
+          <p className="whitespace-pre-wrap leading-relaxed text-foreground">{data.commentary}</p>
+        </PanelCard>
+      )}
     </div>
   );
 }
