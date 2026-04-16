@@ -106,13 +106,29 @@ export default function CoachPanel({
     }
   }, []);
 
-  // Flush pacer when streaming ends (reveal everything that's left, then commit)
+  // Flush pacer immediately (used only on user-abort or hard error — reveal everything left)
   const flushPacer = useCallback(() => {
     stopPacer();
     const full = targetStreamContentRef.current;
     visibleStreamLenRef.current = full.length;
     setVisibleStreamContent(full);
   }, [stopPacer]);
+
+  // Wait for the pacer to catch up to the full target (so the typewriter remains visible
+  // even when the network response arrives in one burst)
+  const waitForPacer = useCallback((): Promise<void> => {
+    return new Promise((resolve) => {
+      const check = () => {
+        const target = targetStreamContentRef.current;
+        if (visibleStreamLenRef.current >= target.length) {
+          resolve();
+        } else {
+          setTimeout(check, 60);
+        }
+      };
+      check();
+    });
+  }, []);
 
   useEffect(() => () => stopPacer(), [stopPacer]);
 
