@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
 import KbProofPanel, { type KbProofEntry } from "./KbProofPanel";
+import PromotePanel, { type PromoteSuggestion } from "./PromotePanel";
 
 interface SermonBlock {
   section: string;
@@ -28,6 +29,10 @@ interface Message {
   content: string;
   sermonBlocks?: SermonBlock[];
   kbUsage?: KbUsage;
+  /** Set when the model flagged this turn as containing reusable long-term guidance. */
+  promote?: PromoteSuggestion;
+  /** The user message that produced this assistant response — needed for promotion. */
+  triggeringUserMessage?: string;
 }
 
 interface Props {
@@ -357,13 +362,17 @@ export default function CoachPanel({
             return applied ? { ...e, applied } : e;
           }),
         };
+        // Detect long-term promotion suggestion emitted by the model.
+        const promote = parsePromoteSuggestion(assistantContent);
         setMessages(prev => prev.map((m, i) =>
           i === prev.length - 1 && m.role === "assistant"
             ? {
                 ...m,
                 content: assistantContent,
                 kbUsage: mergedKbUsage,
+                triggeringUserMessage: msgText,
                 ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}),
+                ...(promote ? { promote } : {}),
               }
             : m
         ));
@@ -452,11 +461,36 @@ export default function CoachPanel({
     return out;
   }, []);
 
+  /** Parse the hidden PROMOTE_SUGGESTION block — surfaces the "Remember this going
+   *  forward" action when the model thinks the user just gave a reusable preference. */
+  const parsePromoteSuggestion = useCallback((raw: string): PromoteSuggestion | undefined => {
+    const m = /<!--\s*PROMOTE_SUGGESTION\s*([\s\S]*?)\s*PROMOTE_SUGGESTION\s*-->/i.exec(raw);
+    if (!m) return undefined;
+    try {
+      const obj = JSON.parse(m[1].trim());
+      if (obj && obj.detected === true && typeof obj.summary === "string" && obj.summary.trim().length > 0) {
+        const validKinds = ["knowledge_base", "voice_preference", "correction_memory"] as const;
+        const kind = (validKinds as readonly string[]).includes(obj.kind) ? obj.kind : "knowledge_base";
+        return {
+          detected: true,
+          kind: kind as PromoteSuggestion["kind"],
+          label: typeof obj.label === "string" && obj.label.trim() ? obj.label.trim() : obj.summary.slice(0, 60),
+          summary: obj.summary.trim(),
+          section: typeof obj.section === "string" && obj.section !== "null" ? obj.section : null,
+        };
+      }
+    } catch {
+      // Malformed — silently skip; user can still type the rule manually.
+    }
+    return undefined;
+  }, []);
+
   const stripSermonTags = useCallback((raw: string): string => {
     return raw
       .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
       .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
       .replace(/<!--\s*KB_APPLIED[\s\S]*?KB_APPLIED\s*-->/gi, "")
+      .replace(/<!--\s*PROMOTE_SUGGESTION[\s\S]*?PROMOTE_SUGGESTION\s*-->/gi, "")
       .trim();
   }, []);
 
@@ -737,7 +771,7 @@ export default function CoachPanel({
                                     <t.Icon className="h-3 w-3 inline" /> {t.label}
                                   </button>
                                 ))}
-                                <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
+                                 <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
                               </div>
                             )}
                           </div>
@@ -797,6 +831,18 @@ export default function CoachPanel({
                         </div>
                       )}
                     </div>
+                  )}
+
+                  {/* Long-term promotion action — appears when the model detected
+                      a reusable preference/correction in this turn. */}
+                  {msg.role === "assistant" && msg.promote && !isStreaming && (
+                    <PromotePanel
+                      suggestion={msg.promote}
+                      userMessage={msg.triggeringUserMessage || ""}
+                      assistantMessage={stripSermonTags(msg.content)}
+                      sermonId={sermonId}
+                      sermonTitle={sermon?.title}
+                    />
                   )}
                 </div>
               </div>

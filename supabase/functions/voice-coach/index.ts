@@ -7,6 +7,98 @@ const corsHeaders = {
   "Access-Control-Expose-Headers": "x-kb-used, x-kb-count, x-kb-titles, x-kb-proof",
 };
 
+/** Sections the system recognizes for section-specific long-term memory. */
+const SECTION_KEYS = [
+  "scripture", "context", "tension", "revelation",
+  "application", "propheticBuild", "altarCall", "apostolicInsight",
+] as const;
+type SectionKey = typeof SECTION_KEYS[number];
+
+/** Routes a promotion to the right long-term store. */
+type PromoteKind = "knowledge_base" | "voice_preference" | "correction_memory";
+
+/** Classify a user correction into the right long-term destination, plus a clean
+ *  structured restatement, plus optional section-targeting and avoid/prefer polarity. */
+async function classifyPromotion(args: {
+  apiKey: string;
+  userMessage: string;
+  assistantMessage: string;
+  sermonTitle?: string;
+}): Promise<{
+  kind: PromoteKind;
+  title: string;
+  guidance: string;     // the clean, structured long-term instruction
+  section?: SectionKey;  // present if section-specific
+  is_preferred: boolean; // false = avoid pattern
+  preference_type?: string;
+  tags: string[];
+}> {
+  const sys = `You translate a live preaching-coach correction into a clean, durable long-term instruction for the system to obey on FUTURE sermons.
+
+Return JSON ONLY in this exact shape (no prose, no code fences):
+{
+  "kind": "knowledge_base" | "voice_preference" | "correction_memory",
+  "title": "short label (max 60 chars)",
+  "guidance": "one or two sentences of clean, structured guidance the system can apply going forward. NEVER quote the raw conversation. Restate it as a stable rule.",
+  "section": "scripture" | "context" | "tension" | "revelation" | "application" | "propheticBuild" | "altarCall" | "apostolicInsight" | null,
+  "is_preferred": true | false,
+  "preference_type": "tone" | "cadence" | "wording" | "naming" | "structure" | "section_rule" | "general",
+  "tags": ["short", "lowercase", "tags"]
+}
+
+Routing rules:
+- "knowledge_base": broad voice/style/identity guidance the user wants the whole system to know (e.g. "use 'the Lord' more than 'Jesus' in narrative", "context should be grounded and direct").
+- "voice_preference": tight prefer/avoid patterns about wording, cadence, or phrasing.
+- "correction_memory": fixes for a recurring failure mode the system keeps making (e.g. "stop adding anchor statements", "don't over-explain context").
+
+Polarity:
+- "is_preferred": true means "do this going forward". false means "avoid this going forward".
+
+Section: set ONLY if the correction is clearly about one section. Otherwise null.
+
+Examples of clean structured guidance:
+- "Context sections should remain grounded, direct, and lightly descriptive. Avoid adjective-heavy or overly story-like language."
+- "Prefer 'the Lord' over 'Jesus' in narrative framing throughout messages."
+- "Do not include anchor statements unless explicitly requested."
+- "Use 'disciples' in place of 'followers' when referring to the original twelve."`;
+
+  const user = `LIVE CORRECTION:
+User said: """${args.userMessage}"""
+Assistant confirmed: """${args.assistantMessage.slice(0, 1200)}"""
+${args.sermonTitle ? `Sermon context: "${args.sermonTitle}"` : ""}
+
+Translate this into the JSON object described above. JSON only.`;
+
+  const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${args.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "gpt-4o-mini",
+      messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+      response_format: { type: "json_object" },
+      temperature: 0.2,
+    }),
+  });
+  if (!resp.ok) throw new Error(`classify failed ${resp.status}`);
+  const j = await resp.json();
+  const raw = j?.choices?.[0]?.message?.content || "{}";
+  const parsed = JSON.parse(raw);
+
+  const kind: PromoteKind = (["knowledge_base", "voice_preference", "correction_memory"] as const)
+    .includes(parsed.kind) ? parsed.kind : "knowledge_base";
+  const section = (SECTION_KEYS as readonly string[]).includes(parsed.section) ? parsed.section as SectionKey : undefined;
+
+  return {
+    kind,
+    title: String(parsed.title || "Voice preference").slice(0, 80),
+    guidance: String(parsed.guidance || "").trim() || args.userMessage.trim(),
+    section,
+    is_preferred: parsed.is_preferred !== false,
+    preference_type: typeof parsed.preference_type === "string" ? parsed.preference_type : "general",
+    tags: Array.isArray(parsed.tags) ? parsed.tags.map((t: any) => String(t).toLowerCase()).slice(0, 6) : [],
+  };
+}
+
 /** Pull the most query-relevant ~140 char window from an entry's content. */
 function bestExcerpt(content: string, query: string, maxLen = 180): string {
   const text = (content || "").trim();
@@ -369,6 +461,33 @@ Rules:
 - Do NOT mention this block in your visible reply. The user will see a separate proof panel — your prose should not reference it.
 - Use double quotes. Valid JSON only. No comments inside.
 - Place this as the VERY LAST thing in your message, after any SERMON_BLOCK content.
+
+## LONG-TERM PROMOTION DETECTION (HIDDEN BLOCK)
+
+If the user's CURRENT message contains a correction, refinement, or preference that would be valuable BEYOND this single sermon — i.e. a stable rule about their voice, wording, naming, cadence, structure, or section style — emit a SINGLE hidden block at the very end of your message:
+
+<!-- PROMOTE_SUGGESTION
+{ "detected": true, "kind": "knowledge_base" | "voice_preference" | "correction_memory", "label": "<short human label, max 60 chars>", "summary": "<one-sentence clean restatement the user can confirm>", "section": "scripture|context|tension|revelation|application|propheticBuild|altarCall|apostolicInsight|null" }
+PROMOTE_SUGGESTION -->
+
+When to emit:
+- User states a wording preference ("I'd say 'the Lord' here, not 'Jesus'")
+- User states a structural rule ("don't use anchor statements", "I move from scripture to story faster")
+- User states a tone/cadence rule ("less adjectives in context", "press harder on revelation")
+- User states a naming/terminology preference ("disciples not followers")
+- User confirms a recurring fix ("yeah, always avoid that pattern")
+
+When NOT to emit:
+- The user only asked a question
+- The user gave a one-off edit ("change this word to that word in this paragraph")
+- The change clearly applies only to THIS sermon ("for this message, skip the opening")
+- You're already producing a sermon section block and there's no broader rule
+
+Rules:
+- Output the block ONLY when there's something meaningfully reusable. Skip it otherwise — empty blocks are forbidden.
+- Do NOT mention this block in your visible reply. The UI surfaces a "Remember this going forward" action automatically.
+- Place AFTER SERMON_BLOCK and KB_APPLIED if those exist.
+- Valid JSON, double quotes only.
 `;
 
 
@@ -830,6 +949,128 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
       }
 
       return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "promote_correction") {
+      // Long-term promotion of a live correction into the right memory layer.
+      // Body: { user_message, assistant_message, sermon_title?, suggested_kind?, suggested_label?, suggested_summary?, suggested_section? }
+      const { user_message, assistant_message, sermon_title, suggested_kind, suggested_label, suggested_summary, suggested_section } = body;
+      if (!user_message || typeof user_message !== "string") {
+        return new Response(JSON.stringify({ error: "user_message required" }), {
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // If the model already gave us a clean classification, trust it; otherwise classify now.
+      let routed: {
+        kind: PromoteKind; title: string; guidance: string;
+        section?: SectionKey; is_preferred: boolean; preference_type?: string; tags: string[];
+      };
+      const validKind = (["knowledge_base", "voice_preference", "correction_memory"] as const).includes(suggested_kind);
+      const validSection = (SECTION_KEYS as readonly string[]).includes(suggested_section);
+
+      if (validKind && typeof suggested_summary === "string" && suggested_summary.trim().length > 0) {
+        routed = {
+          kind: suggested_kind as PromoteKind,
+          title: (suggested_label || suggested_summary).slice(0, 80),
+          guidance: suggested_summary.trim(),
+          section: validSection ? suggested_section as SectionKey : undefined,
+          is_preferred: true,
+          preference_type: validSection ? "section_rule" : "general",
+          tags: validSection ? [suggested_section] : [],
+        };
+      } else {
+        try {
+          routed = await classifyPromotion({
+            apiKey: OPENAI_API_KEY,
+            userMessage: user_message,
+            assistantMessage: assistant_message || "",
+            sermonTitle: sermon_title,
+          });
+        } catch (e) {
+          console.error("classifyPromotion failed:", e);
+          // Fallback: store as correction_memory with raw text so nothing is lost.
+          routed = {
+            kind: "correction_memory",
+            title: user_message.slice(0, 80),
+            guidance: user_message.trim(),
+            is_preferred: true,
+            preference_type: "general",
+            tags: [],
+          };
+        }
+      }
+
+      // Section-specific guidance always lives in voice_preferences with a section tag,
+      // so the right rule is loaded for the right section at generation time.
+      const finalKind: PromoteKind = routed.section ? "voice_preference" : routed.kind;
+      const tags = Array.from(new Set([
+        ...routed.tags,
+        ...(routed.section ? [routed.section] : []),
+        "voice-coach",
+      ]));
+
+      let savedTo = "knowledge base";
+      let confirmation = "";
+
+      if (finalKind === "knowledge_base") {
+        const { error } = await supabase.from("knowledge_base_entries").insert({
+          user_id: userId,
+          title: routed.title,
+          content: routed.guidance,
+          tags,
+        });
+        if (error) throw error;
+        savedTo = "your knowledge base";
+        confirmation = `Saved to ${savedTo}. I'll carry this into future messages.`;
+      } else if (finalKind === "voice_preference") {
+        const ctx = routed.section ? `section:${routed.section}` : (routed.preference_type || "general");
+        const { error } = await supabase.from("voice_preferences").insert({
+          user_id: userId,
+          content: routed.guidance,
+          context: ctx,
+          preference_type: routed.preference_type || "general",
+          is_preferred: routed.is_preferred,
+          strength: 0.7,
+        });
+        if (error) throw error;
+        savedTo = routed.section
+          ? `your ${routed.section} section preferences`
+          : "your voice preferences";
+        confirmation = routed.is_preferred
+          ? `Saved as a voice preference. I'll apply this going forward${routed.section ? ` when building ${routed.section} sections` : ""}.`
+          : `Saved. I'll avoid this pattern going forward${routed.section ? ` in ${routed.section} sections` : ""}.`;
+      } else {
+        // correction_memory
+        const { error } = await supabase.from("correction_memory").insert({
+          user_id: userId,
+          correction_text: routed.guidance,
+          correction_type: routed.preference_type || "long_term_rule",
+          preferred_pattern: routed.is_preferred ? routed.guidance : null,
+          artifact_type: "sermon",
+          source_feature: "voice_coach",
+          applicable_engines: ["draft_engine", "voice_realization", "study_engine", "victory_assist"],
+          confidence_level: 0.9,
+          source_output_id: sermon_id || null,
+          context: routed.section ? `Section: ${routed.section}` : null,
+        });
+        if (error) throw error;
+        savedTo = "long-term correction memory";
+        confirmation = `Saved. I'll keep this rule active across future messages${routed.section ? ` (especially in ${routed.section} sections)` : ""}.`;
+      }
+
+      return new Response(JSON.stringify({
+        ok: true,
+        saved_to: savedTo,
+        kind: finalKind,
+        title: routed.title,
+        guidance: routed.guidance,
+        section: routed.section || null,
+        is_preferred: routed.is_preferred,
+        confirmation,
+      }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
