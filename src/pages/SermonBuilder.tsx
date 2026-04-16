@@ -482,12 +482,6 @@ export default function SermonBuilder() {
               sections={draftSections}
               onSectionsChange={setDraftSections}
             />
-          ) : workspaceMode === "preach" ? (
-            <InlinePreachMode
-              title={draftTitle}
-              anchorStatement={anchorStatement}
-              sections={draftSections}
-            />
           ) : (
             <DraftCanvas
               sermon={sermon ?? null}
