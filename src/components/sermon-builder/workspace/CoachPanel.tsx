@@ -296,8 +296,9 @@ export default function CoachPanel({
         }
       }
 
-      // Stream finished — let pacer catch up to the full content, then commit
-      flushPacer();
+      // Network stream finished — wait for the typewriter pacer to catch up before committing
+      await waitForPacer();
+      stopPacer();
 
       if (assistantContent) {
         const blocks = parseSermonBlocks(assistantContent);
@@ -349,7 +350,7 @@ export default function CoachPanel({
       visibleStreamLenRef.current = 0;
       setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer]);
+  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer, waitForPacer]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
