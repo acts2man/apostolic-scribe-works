@@ -1198,18 +1198,33 @@ Return ONLY valid JSON:
 
     // TAB 5: TOPICAL CHAINS
     callAI(apiKey, `${sensitivityPrefix}You are the TOPICAL CHAINS tab of a multi-engine Bible study system.
-Your job: Build topical study chains from this passage — connecting themes across scripture.
+Your job: Build TEACHING-DRIVEN topical chains — connecting themes across scripture in a way that feels intentional, not a random verse list.
 
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
+
+CHAIN CONSTRUCTION RULES (CRITICAL):
+- Each chain item = scripture reference + ONE tight contribution line + role tag.
+- Chains move logically: foundation → development → expansion → fulfillment (or similar).
+- 3–6 chain items per theme. Never fewer than 3 unless truly impossible.
+- "contribution" is ONE clear line (max ~20 words) on what THIS verse uniquely adds. Be specific. Avoid filler like "this verse talks about" or "this verse shows".
+- "progression_role" is one of: Foundation, Development, Expansion, Continuation, Fulfillment, Clarification, Contrast, Climax, Application.
+- "progression" summary MUST narrate the same movement the chain items show — no contradictions.
+- If a chain genuinely cannot be formed for a theme, OMIT that theme entirely. Never emit filler verses.
 
 Return ONLY valid JSON:
 {
   "title": "Topical Chains",
   "primary_theme": "The main theme of this passage",
   "theme_chains": [
-    {"theme": "", "chain": [{"reference": "", "contribution": ""}], "progression": "How this theme develops across these passages"}
+    {
+      "theme": "",
+      "chain": [
+        {"reference": "Book 0:0", "contribution": "One tight line on what this verse uniquely adds.", "progression_role": "Foundation"}
+      ],
+      "progression": "One paragraph narrating the movement that matches the chain order."
+    }
   ],
   "related_topics": [{"topic": "", "key_passage": "", "connection_to_study": ""}],
   "suggested_deep_studies": [{"title": "", "description": "", "starting_passage": "", "study_mode": "verse|word|passage|theme|context|chain|character"}],
@@ -2043,18 +2058,33 @@ Return ONLY valid JSON:
         userPrompt = `Analyze the doctrinal implications of: ${input}`;
       } else if (tab === "topical_chains") {
         systemPrompt = `${sensitivityPrefix}You are the TOPICAL CHAINS tab of a multi-engine Bible study system.
-Your job: Build topical study chains from this passage — connecting themes across scripture.
+Your job: Build TEACHING-DRIVEN topical chains — connecting themes across scripture in a way that feels intentional, not a random verse list.
 
 ${DOCTRINAL_ENGINE}
 OUTPUT STYLE: ${styleInstruction}
 ${priorBlock}
+
+CHAIN CONSTRUCTION RULES (CRITICAL):
+- Each chain item = scripture reference + ONE tight contribution line + role tag.
+- Chains move logically: foundation → development → expansion → fulfillment (or similar).
+- 3–6 chain items per theme. Never fewer than 3 unless truly impossible.
+- "contribution" is ONE clear line (max ~20 words) on what THIS verse uniquely adds. Be specific. Avoid filler like "this verse talks about" or "this verse shows".
+- "progression_role" is one of: Foundation, Development, Expansion, Continuation, Fulfillment, Clarification, Contrast, Climax, Application.
+- "progression" summary MUST narrate the same movement the chain items show — no contradictions.
+- If a chain genuinely cannot be formed for a theme, OMIT that theme entirely. Never emit filler verses.
 
 Return ONLY valid JSON:
 {
   "title": "Topical Chains",
   "primary_theme": "The main theme of this passage",
   "theme_chains": [
-    {"theme": "", "chain": [{"reference": "", "contribution": ""}], "progression": "How this theme develops across these passages"}
+    {
+      "theme": "",
+      "chain": [
+        {"reference": "Book 0:0", "contribution": "One tight line on what this verse uniquely adds.", "progression_role": "Foundation"}
+      ],
+      "progression": "One paragraph narrating the movement that matches the chain order."
+    }
   ],
   "related_topics": [{"topic": "", "key_passage": "", "connection_to_study": ""}],
   "suggested_deep_studies": [{"title": "", "description": "", "starting_passage": "", "study_mode": "verse|word|passage|theme|context|chain|character"}],

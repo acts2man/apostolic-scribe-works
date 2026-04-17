@@ -86,11 +86,13 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
           {i + 1}
         </div>
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-baseline gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-foreground">{ref}</span>
             {role && (
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{role}</span>
+              <Badge variant="outline" className="h-5 border-primary/30 bg-primary/5 px-2 text-[10px] font-medium uppercase tracking-wider text-primary">
+                {role}
+              </Badge>
             )}
           </div>
           {note && <p className="text-sm leading-relaxed text-foreground/80">{note}</p>}
