@@ -2,8 +2,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_GUIDANCE = "gpt-4o-mini";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_GUIDANCE = "claude-haiku-4-5-20251001";
+const MODEL_DEEP = MODEL_GUIDANCE;
 
 // ═══════════════════════════════════════════════════════════
 // DOCTRINAL INTEGRITY FILTER — SERVICE 9
@@ -61,38 +63,35 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string): Promise<string> {
-  const response = await fetch(OPENAI_API_URL, {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_GUIDANCE, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: MODEL_GUIDANCE,
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ],
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
     }),
   });
-
   if (!response.ok) {
     const t = await response.text();
-    console.error("AI error:", response.status, t);
-    if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-    if (response.status === 402) throw new Error("Usage limit reached");
-    throw new Error("Failed to get AI response");
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
   }
-
   const result = await response.json();
-  let text = result.choices?.[0]?.message?.content || "";
-  text = text.trim();
-  if (text.startsWith("```")) {
-    text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  }
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
   return text;
 }
+
+
 
 // ═══════════════════════════════════════════
 // PERSONAL KNOWLEDGE BASE LOADER
@@ -227,7 +226,7 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY")!;
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },

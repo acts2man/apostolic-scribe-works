@@ -69,19 +69,19 @@ ${args.sermonTitle ? `Sermon context: "${args.sermonTitle}"` : ""}
 
 Translate this into the JSON object described above. JSON only.`;
 
-  const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+  const resp = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    headers: { Authorization: `Bearer ${args.apiKey}`, "Content-Type": "application/json" },
+    headers: { "x-api-key": args.apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [{ role: "system", content: sys }, { role: "user", content: user }],
-      response_format: { type: "json_object" },
-      temperature: 0.2,
+      model: "claude-haiku-4-5-20251001",
+      max_tokens: 8192,
+      system: sys,
+      messages: [{ role: "user", content: user }],
     }),
   });
   if (!resp.ok) throw new Error(`classify failed ${resp.status}`);
   const j = await resp.json();
-  const raw = j?.choices?.[0]?.message?.content || "{}";
+  const raw = j?.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "{}";
   const parsed = JSON.parse(raw);
 
   const kind: PromoteKind = (["knowledge_base", "voice_preference", "correction_memory"] as const)
@@ -162,7 +162,8 @@ serve(async (req) => {
     }
 
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
     // ── KB RETRIEVAL ─────────────────────────────────────────────────────────
     // Pull the latest user turn — that's the query for KB lookup.
@@ -192,7 +193,7 @@ serve(async (req) => {
       try {
         const embedResp = await fetch("https://api.openai.com/v1/embeddings", {
           method: "POST",
-          headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+          headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
           body: JSON.stringify({
             model: "text-embedding-3-small",
             input: lastUserMsg.slice(0, 8000),
@@ -841,15 +842,14 @@ ${sectionFocusBlock}`;
 
 Be specific, not generic. Reference actual content from the sermon. Keep it under 600 words total.`;
 
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+        headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: analysisPrompt },
-          ],
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 8192,
+          system: systemPrompt,
+          messages: [{ role: "user", content: analysisPrompt }],
         }),
       });
 
@@ -862,7 +862,7 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
       }
 
       const aiData = await response.json();
-      const analysis = aiData.choices?.[0]?.message?.content || "";
+      const analysis = aiData.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "";
       return new Response(JSON.stringify({ analysis }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -874,15 +874,14 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         role: m.role, content: m.content,
       }));
 
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, "Content-Type": "application/json" },
+        headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...chatMessages,
-          ],
+          model: "claude-haiku-4-5-20251001",
+          max_tokens: 8192,
+          system: systemPrompt,
+          messages: chatMessages.filter((m: any) => m.role !== "system").map((m: any) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content })),
           stream: true,
         }),
       });
@@ -984,7 +983,7 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
       } else {
         try {
           routed = await classifyPromotion({
-            apiKey: OPENAI_API_KEY,
+            apiKey: ANTHROPIC_API_KEY,
             userMessage: user_message,
             assistantMessage: assistant_message || "",
             sermonTitle: sermon_title,

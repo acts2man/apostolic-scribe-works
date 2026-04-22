@@ -1,8 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_INTERPRET = "gpt-4o-mini";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_INTERPRET = "claude-haiku-4-5-20251001";
+const MODEL_DEEP = "claude-sonnet-4-20250514";
 
 // ═══════════════════════════════════════════════════════════
 // DOCTRINAL INTEGRITY FILTER — SERVICE 9
@@ -26,25 +28,35 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_INTERPRET): Promise<string> {
-  const response = await fetch(OPENAI_API_URL, {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_INTERPRET, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
+    }),
   });
   if (!response.ok) {
     const t = await response.text();
-    console.error("AI error:", response.status, t);
-    if (response.status === 429) throw new Error("Rate limited — please try again");
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
     if (response.status === 402) throw new Error("Usage limit reached — please add credits");
-    throw new Error("AI call failed");
+    throw new Error(`Claude call failed: ${response.status}`);
   }
   const result = await response.json();
-  let text = result.choices?.[0]?.message?.content || "";
-  text = text.trim();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
   if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
   return text;
 }
+
+
 
 async function generateEmbedding(apiKey: string, text: string): Promise<number[]> {
   const response = await fetch("https://api.openai.com/v1/embeddings", {
@@ -83,7 +95,9 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const openaiKey = Deno.env.get("OPENAI_API_KEY")!;
+    const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY")!;
     if (!openaiKey) throw new Error("OPENAI_API_KEY is not configured");
+    if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
 
     const supabase = createClient(supabaseUrl, supabaseKey, {
       global: { headers: { Authorization: authHeader } },
@@ -214,7 +228,7 @@ Return ONLY valid JSON:
   "pattern_frequency": [{"pattern":"","count":0,"first_seen":"","last_seen":""}]
 }`;
 
-      const interpreted = await callAI(openaiKey, interpreterPrompt, "Interpret the victory context. Return ONLY valid JSON.");
+      const interpreted = await callAI(anthropicKey, interpreterPrompt, "Interpret the victory context. Return ONLY valid JSON.");
 
       let victoryContext;
       try {
