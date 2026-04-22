@@ -2231,6 +2231,7 @@ ${JSON.stringify(compactDraft, null, 1)}`;
       application: parsed.application || draft.application,
       propheticBuild: parsed.propheticBuild || draft.propheticBuild,
       altarCall: parsed.altarCall || draft.altarCall,
+      apostolicInsight: draft.apostolicInsight,
     };
     return { sermon: realized };
   } catch {
