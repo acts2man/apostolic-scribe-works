@@ -14,10 +14,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const SCHEMA_VERSION = "1.2.0";
 
-// ─── Model Routing (OpenAI Direct) ───
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_DEEP = "gpt-4o";
-const MODEL_MID = "gpt-4o-mini";
+// ─── Model Routing (Anthropic Direct) ───
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP  = "claude-sonnet-4-20250514";
+const MODEL_MID   = "claude-sonnet-4-20250514";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
+const MODEL_FAST  = "claude-sonnet-4-20250514";
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 
 // ─── Time Budgets ───
 const TOTAL_TIME_BUDGET_MS = 95_000;
@@ -275,33 +280,56 @@ function safeParseJSON<T>(text: string, label: string): T {
 // AI CALL
 // ═══════════════════════════════════════════════════════════════
 
-async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxTokens?: number): Promise<string> {
-  const controller = new AbortController();
-  const tid = setTimeout(() => controller.abort(), 60_000);
-  try {
-    const body: any = {
-      model,
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      temperature: 0.7,
-    };
-    if (maxTokens) body.max_tokens = maxTokens;
-
-    const r = await fetch(OPENAI_API_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    if (!r.ok) {
-      const t = await r.text();
-      throw new Error(`AI call failed: ${r.status} — ${t.slice(0, 200)}`);
+async function callAI(
+  apiKey: string,
+  system: string,
+  user: string,
+  model = MODEL_DEEP,
+  maxRetries = 2,
+  maxTokens?: number
+): Promise<string> {
+  const tokens = maxTokens ?? (model === MODEL_LIGHT ? 1000 : 8192);
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(ANTHROPIC_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: tokens,
+          system,
+          messages: [{ role: "user", content: user }],
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        const errMsg = err?.error?.message ?? `HTTP ${response.status}`;
+        const isRetryable = response.status === 529 || response.status === 429;
+        if (isRetryable && attempt < maxRetries) {
+          const delay = Math.pow(2, attempt) * 1000;
+          await new Promise(r => setTimeout(r, delay));
+          continue;
+        }
+        throw new Error(`Claude API error: ${errMsg}`);
+      }
+      const data = await response.json();
+      const text = data.content
+        ?.map((block: { type: string; text?: string }) =>
+          block.type === "text" ? (block.text ?? "") : ""
+        )
+        .join("") ?? "";
+      if (!text) throw new Error("Claude returned empty content");
+      return text;
+    } catch (err: any) {
+      if (attempt === maxRetries) throw err;
+      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
     }
-    const j = await r.json();
-    let text = (j.choices?.[0]?.message?.content || "").trim();
-    if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-    if (j.choices?.[0]?.finish_reason === "length") text = repairTruncatedJSON(text);
-    return text;
-  } finally { clearTimeout(tid); }
+  }
+  throw new Error("Max retries exceeded");
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1773,7 +1801,7 @@ Return ONLY valid JSON:
 }`;
 
   try {
-    const raw = await callAI(apiKey, system, `CHALLENGE THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 800);
+    const raw = await callAI(apiKey, system, `CHALLENGE THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 2, 800);
     const result = safeParseJSON<SelfChallengeResult & { depth_score?: number; doctrinal_risk?: number }>(raw, "SelfChallenge");
     
     // Normalize outcome
@@ -1875,7 +1903,7 @@ Return ONLY valid JSON:
 }`;
 
   try {
-    const raw = await callAI(apiKey, system, `STRESS TEST THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 1200);
+    const raw = await callAI(apiKey, system, `STRESS TEST THIS OUTPUT:\n\n${outputText.slice(0, 4000)}`, MODEL_MID, 2, 1200);
     const parsed = safeParseJSON<{ tests: StressTestResult[] }>(raw, "StressTests");
     const results = parsed.tests || [];
     
@@ -2644,10 +2672,9 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");
 
     const authHeader = req.headers.get("authorization") || "";
 
@@ -2707,22 +2734,22 @@ serve(async (req) => {
 
     switch (flow) {
       case "sermon":
-        result = await flowSermon(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowSermon(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "study":
-        result = await flowStudy(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowStudy(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "notes_to_message":
-        result = await flowNotesToMessage(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowNotesToMessage(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "smart_insight":
-        result = await flowSmartInsight(payload, body, context, supabase, OPENAI_API_KEY);
+        result = await flowSmartInsight(payload, body, context, supabase, ANTHROPIC_API_KEY);
         break;
       case "victory":
-        result = await flowVictory(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowVictory(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "refinement":
-        result = await flowRefinement(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowRefinement(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       default:
         throw new Error(`Unknown orchestration flow: ${flow}`);

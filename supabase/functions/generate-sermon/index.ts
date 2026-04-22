@@ -8,6 +8,8 @@ const MODEL_DEEP    = "claude-sonnet-4-20250514";
 const MODEL_MID     = "claude-sonnet-4-20250514";
 const MODEL_LIGHT   = "claude-haiku-4-5-20251001";
 const MODEL_FAST    = "claude-sonnet-4-20250514";
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const RESPONSE_TIME_BUDGET_MS = 90_000;
 const FORMATTER_TIME_BUDGET_MS = 65_000;
 
@@ -229,52 +231,42 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
   const tokens = maxTokens ?? (model === MODEL_LIGHT ? 1000 : 8192);
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
-      const ctrl = new AbortController();
-      const tid = setTimeout(() => ctrl.abort(), 180_000);
-      try {
-        const r = await fetch(ANTHROPIC_API_URL, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-api-key": apiKey,
-            "anthropic-version": ANTHROPIC_VERSION,
-          },
-          body: JSON.stringify({
-            model,
-            max_tokens: tokens,
-            system,
-            messages: [{ role: "user", content: user }],
-          }),
-          signal: ctrl.signal,
-        });
-        if (!r.ok) {
-          const err = await r.json().catch(() => ({}));
-          const errMsg = err?.error?.message ?? `HTTP ${r.status}`;
-          if ((r.status === 429 || r.status === 529) && attempt < maxRetries) {
-            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
-            continue;
-          }
-          if (r.status === 429) throw new Error("Rate limited — please try again in a moment");
-          throw new Error(`Claude API error: ${errMsg}`);
+      const response = await fetch(ANTHROPIC_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: tokens,
+          system,
+          messages: [{ role: "user", content: user }],
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        const errMsg = err?.error?.message ?? `HTTP ${response.status}`;
+        const isRetryable = response.status === 529 || response.status === 429;
+        if (isRetryable && attempt < maxRetries) {
+          const delay = Math.pow(2, attempt) * 1000;
+          await new Promise(r => setTimeout(r, delay));
+          continue;
         }
-        const j = await r.json();
-        const stopReason = j.stop_reason;
-        let text = (j.content || [])
-          .map((block: { type: string; text?: string }) => block.type === "text" ? (block.text ?? "") : "")
-          .join("")
-          .trim();
-        if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-        if (stopReason === "max_tokens") {
-          console.warn(`[callAI] Response truncated (stop_reason=max_tokens) for model ${model}. Attempting JSON repair.`);
-          text = repairTruncatedJSON(text);
-        }
-        if (!text) throw new Error("Claude returned empty content");
-        return text;
-      } finally { clearTimeout(tid); }
-    } catch (e: any) {
-      if (e.message?.includes("Rate limited") || e.message?.includes("Usage limit")) throw e;
-      if (attempt < maxRetries) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
-      else throw e;
+        throw new Error(`Claude API error: ${errMsg}`);
+      }
+      const data = await response.json();
+      const text = data.content
+        ?.map((block: { type: string; text?: string }) =>
+          block.type === "text" ? (block.text ?? "") : ""
+        )
+        .join("") ?? "";
+      if (!text) throw new Error("Claude returned empty content");
+      return text;
+    } catch (err: any) {
+      if (attempt === maxRetries) throw err;
+      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
     }
   }
   throw new Error("Max retries exceeded");
@@ -3187,8 +3179,6 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");

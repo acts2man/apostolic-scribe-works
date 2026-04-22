@@ -1,18 +1,19 @@
 ---
-name: OpenAI Direct API Model Routing
-description: All edge functions use OpenAI API directly with OPENAI_API_KEY — NO Lovable AI Gateway
+name: Anthropic Claude Direct API Model Routing
+description: Generation uses Anthropic Claude directly with ANTHROPIC_API_KEY; OpenAI remains only for embeddings/transcription
 type: feature
 ---
 ## Model Routing (April 2026)
-All calls go through **OpenAI API directly** (`https://api.openai.com/v1/chat/completions`) using OPENAI_API_KEY.
+Generation calls go through **Anthropic API directly** (`https://api.anthropic.com/v1/messages`) using ANTHROPIC_API_KEY.
+OpenAI remains available only for embeddings and transcription workflows that require OPENAI_API_KEY.
 
 | Model | Tier | Usage |
 |---|---|---|
-| gpt-4o | Deep reasoning | High-sensitivity verses, complex study, sermon architecture, drafting, voice realization |
-| gpt-4o-mini | Balanced/Light | Burden analysis, voice evaluation, feedback processing, formatting, classification |
+| claude-sonnet-4-20250514 | Deep/Mid/Fast | High-sensitivity verses, complex study, sermon architecture, drafting, voice realization |
+| claude-haiku-4-5-20251001 | Light | Feedback processing, formatting, classification |
 
 ## Key Rules
-- NO Lovable AI Gateway — all calls direct to OpenAI
-- OPENAI_API_KEY exclusively — no LOVABLE_API_KEY
+- NO Lovable AI Gateway — generation calls direct to Anthropic
+- ANTHROPIC_API_KEY for generation — no LOVABLE_API_KEY
 - Embeddings use OpenAI text-embedding-3-small via generate-embedding edge function
 - Transcription uses OpenAI Whisper via transcribe-audio edge function
