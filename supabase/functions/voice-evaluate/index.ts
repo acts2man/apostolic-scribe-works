@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_SERMON = "claude-sonnet-4-20250514";
+const MODEL_SERMON = "claude-3-5-sonnet-20241022";
 const MODEL_DEEP = MODEL_SERMON;
 
 const corsHeaders = {
@@ -230,7 +230,7 @@ Return ONLY valid JSON:
   "additional_non_native": ["AI phrases the eval missed"]
 }`;
 
-        const challengeRaw = await callAI(apiKey, challengeSystem, `EVALUATION:\n${JSON.stringify(result).slice(0, 3000)}\n\nSERMON EXCERPT:\n${JSON.stringify(sermon_content).slice(0, 2000)}`, "claude-haiku-4-5-20251001");
+        const challengeRaw = await callAI(apiKey, challengeSystem, `EVALUATION:\n${JSON.stringify(result).slice(0, 3000)}\n\nSERMON EXCERPT:\n${JSON.stringify(sermon_content).slice(0, 2000)}`, "claude-3-5-haiku-20241022");
         const challenge = JSON.parse(challengeRaw);
 
         // Apply score adjustment if evaluation was inflated
