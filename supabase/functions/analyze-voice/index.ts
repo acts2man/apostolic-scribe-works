@@ -1,9 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_DEEP = "gpt-4o";
-const MODEL_LIGHT = "gpt-4o-mini";
+// ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP = "claude-sonnet-4-20250514";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -207,20 +208,18 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     const timeoutId = setTimeout(() => controller.abort(), 90_000);
 
     try {
-      const response = await fetch(OPENAI_API_URL, {
+      const response = await fetch(ANTHROPIC_API_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${apiKey}`,
+          "x-api-key": apiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           model,
-          temperature: 0.2,
-          response_format: { type: "json_object" },
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userPrompt },
-          ],
+          max_tokens: 8192,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }],
         }),
         signal: controller.signal,
       });
@@ -230,8 +229,8 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
       const retryAfterMs = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds * 1000 : 0;
 
       if (!response.ok) {
-        console.error("AI error:", response.status, responseText);
-        if (response.status === 429 && attempt < maxAttempts) {
+        console.error("Claude error:", response.status, responseText);
+        if ((response.status === 429 || response.status === 529) && attempt < maxAttempts) {
           await wait(Math.max(retryAfterMs, attempt * 2500));
           continue;
         }
@@ -239,13 +238,13 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
           await wait(attempt * 2000);
           continue;
         }
-        if (response.status === 429) throw new Error("OpenAI rate limited this analysis. Please try again in a moment.");
-        if (response.status === 402) throw new Error("OpenAI usage limit reached — please add credits.");
-        throw new Error(`OpenAI request failed (${response.status})`);
+        if (response.status === 429) throw new Error("Claude rate limited this analysis. Please try again in a moment.");
+        if (response.status === 402) throw new Error("Claude usage limit reached — please add credits.");
+        throw new Error(`Claude request failed (${response.status})`);
       }
 
-      const result = safeParseJSON<any>(responseText, "OpenAI response");
-      let text = String(result.choices?.[0]?.message?.content || "").trim();
+      const result = safeParseJSON<any>(responseText, "Claude response");
+      let text = String(result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
       if (text.startsWith("```")) {
         text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
       }
@@ -269,18 +268,19 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
     }
   }
 
-  throw new Error("OpenAI request failed after retries");
+  throw new Error("Claude request failed after retries");
 }
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
     if (!SUPABASE_SERVICE_ROLE_KEY) throw new Error("SUPABASE_SERVICE_ROLE_KEY not configured");
 
     const authHeader = req.headers.get("authorization") || "";
@@ -352,7 +352,7 @@ serve(async (req) => {
         });
       }
       const toneResult = await callAI(
-        OPENAI_API_KEY,
+        ANTHROPIC_API_KEY,
         `You are a preaching tone classifier. Analyze and return ONE tone from: teaching, revival, pastoral, prophetic, evangelistic. Return ONLY JSON: {"tone": "<one>", "reason": "<one sentence>"}`,
         `Classify:\n\n${textToAnalyze.slice(0, 4000)}`,
         MODEL_LIGHT
@@ -723,14 +723,14 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         allowEmpty?: boolean;
       }): Promise<T> => {
         try {
-          const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
+          const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, model);
           return safeParseJSON<T>(raw, label);
         } catch (error) {
           const message = getErrorMessage(error);
 
           if (isTransientAnalysisError(message) && hasUsableFallback(fallback)) {
             console.warn(`${label} failed — reusing existing profile data`, message);
-            analysisWarnings.push(`${label} was preserved from your last successful analysis while OpenAI cooled down.`);
+            analysisWarnings.push(`${label} was preserved from your last successful analysis while Claude cooled down.`);
             usedFallbackSections.push(label);
             return fallback;
           }

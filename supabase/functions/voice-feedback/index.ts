@@ -2,8 +2,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_GUIDANCE = "gpt-4o-mini";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_GUIDANCE = "claude-haiku-4-5-20251001";
+const MODEL_DEEP = MODEL_GUIDANCE;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,22 +21,35 @@ function getSupabase(authHeader: string) {
   );
 }
 
-async function callAI(apiKey: string, system: string, user: string): Promise<string> {
-  const resp = await fetch(OPENAI_API_URL, {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_GUIDANCE, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({
-      model: MODEL_GUIDANCE,
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
     }),
   });
-  if (!resp.ok) throw new Error("AI call failed");
-  const r = await resp.json();
-  let t = r.choices?.[0]?.message?.content || "";
-  t = t.trim();
-  if (t.startsWith("```")) t = t.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-  return t;
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
+  }
+  const result = await response.json();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  return text;
 }
+
+
 
 // Maps feedback types to voice profile layers
 const FEEDBACK_LAYER_MAP: Record<string, string[]> = {
@@ -67,7 +82,7 @@ serve(async (req) => {
     const { action } = body;
     const authHeader = req.headers.get("authorization") || "";
     const supabase = getSupabase(authHeader);
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 
     // ═══════ SUBMIT FEEDBACK ═══════
     if (action === "submit") {
@@ -179,7 +194,7 @@ serve(async (req) => {
       }
 
       // Use AI to interpret patterns and suggest profile adjustments
-      if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+      if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
       const analysisPrompt = `Analyze this user feedback on generated sermons and suggest specific voice profile adjustments.
 
@@ -209,7 +224,7 @@ Return JSON:
   "summary": "human-readable summary of what the system learned"
 }`;
 
-      const analysisRaw = await callAI(OPENAI_API_KEY, "You are a voice profile adjustment engine. Analyze feedback patterns and suggest precise, conservative adjustments. Do not overreact to single feedback items — look for patterns. Return ONLY valid JSON.", analysisPrompt);
+      const analysisRaw = await callAI(ANTHROPIC_API_KEY, "You are a voice profile adjustment engine. Analyze feedback patterns and suggest precise, conservative adjustments. Do not overreact to single feedback items — look for patterns. Return ONLY valid JSON.", analysisPrompt);
 
       let analysis;
       try { analysis = JSON.parse(analysisRaw); }
@@ -315,7 +330,7 @@ Return JSON:
     // ═══════ GET REVISION SUGGESTIONS ═══════
     } else if (action === "suggest_revisions") {
       const { sermon_content, feedback_types } = body;
-      if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+      if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
       const suggestions = [];
       for (const ft of (feedback_types || [])) {

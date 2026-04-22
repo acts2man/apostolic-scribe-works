@@ -16,7 +16,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 //   - correction_validation: Verify corrections are applied
 // ═══════════════════════════════════════════════════════════════
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP = "claude-sonnet-4-20250514";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -255,21 +258,19 @@ Return ONLY valid JSON:
   "engine_failures": []
 }`;
 
-  const r = await fetch(OPENAI_API_URL, {
+  const r = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: { "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [
-        { role: "system", content: prompt },
-        { role: "user", content: "Evaluate now." },
-      ],
-      temperature: 0.1,
+      model: MODEL_LIGHT,
+      max_tokens: 8192,
+      system: prompt,
+      messages: [{ role: "user", content: "Evaluate now." }],
     }),
   });
   if (!r.ok) throw new Error(`Evaluation AI call failed: ${r.status}`);
   const j = await r.json();
-  let text = (j.choices?.[0]?.message?.content || "").trim();
+  let text = (j.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
   if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
 
   const parsed = JSON.parse(text);
@@ -417,8 +418,8 @@ serve(async (req) => {
   }
 
   try {
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) throw new Error("OPENAI_API_KEY not configured");
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!apiKey) throw new Error("ANTHROPIC_API_KEY not configured");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

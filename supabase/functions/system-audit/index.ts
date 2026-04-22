@@ -8,8 +8,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 //  NOT user-facing. Internal diagnostic only.
 // ═══════════════════════════════════════════════════════════════
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL = "gpt-4o";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL = "claude-sonnet-4-20250514";
+const MODEL_DEEP = MODEL;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -40,34 +42,35 @@ interface AuditResult {
   verdict: AuditVerdict;
 }
 
-async function callAI(apiKey: string, system: string, user: string): Promise<string> {
-  const controller = new AbortController();
-  const tid = setTimeout(() => controller.abort(), 55_000);
-  try {
-    const r = await fetch(OPENAI_API_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [
-          { role: "system", content: system },
-          { role: "user", content: user },
-        ],
-        temperature: 0.3,
-        max_tokens: 4000,
-      }),
-      signal: controller.signal,
-    });
-    if (!r.ok) {
-      const t = await r.text();
-      throw new Error(`AI call failed: ${r.status} — ${t.slice(0, 200)}`);
-    }
-    const j = await r.json();
-    return (j.choices?.[0]?.message?.content || "").trim();
-  } finally {
-    clearTimeout(tid);
+async function callAI(apiKey: string, system: string, user: string, model = MODEL, maxTokens = 4000): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
+    }),
+  });
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
   }
+  const result = await response.json();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  return text;
 }
+
+
 
 function extractJSON(text: string): any {
   let clean = text.trim();
@@ -143,8 +146,8 @@ serve(async (req) => {
   }
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -186,7 +189,7 @@ ${voiceInfo}
 
 Perform the full 10-category audit now. Be strict. Do not be generous.`;
 
-    const rawResult = await callAI(OPENAI_API_KEY, AUDIT_SYSTEM_PROMPT, userPrompt);
+    const rawResult = await callAI(ANTHROPIC_API_KEY, AUDIT_SYSTEM_PROMPT, userPrompt);
     const auditResult: AuditResult = extractJSON(rawResult);
 
     // Validate structure

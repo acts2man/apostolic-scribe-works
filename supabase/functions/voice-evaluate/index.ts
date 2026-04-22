@@ -2,8 +2,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_SERMON = "gpt-4o";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_SERMON = "claude-sonnet-4-20250514";
+const MODEL_DEEP = MODEL_SERMON;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -26,22 +28,35 @@ function getSupabase(authHeader: string) {
   );
 }
 
-async function callAI(apiKey: string, system: string, user: string, model = MODEL_SERMON): Promise<string> {
-  const res = await fetch(OPENAI_API_URL, {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_SERMON, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
+    }),
   });
-  if (!res.ok) {
-    if (res.status === 429) throw new Error("Rate limited — please try again");
-    if (res.status === 402) throw new Error("Usage limit reached — please add credits");
-    throw new Error(`AI error ${res.status}`);
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
   }
-  const data = await res.json();
-  let text = data.choices?.[0]?.message?.content || "";
-  text = text.trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  const result = await response.json();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
   return text;
 }
+
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -49,7 +64,7 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const apiKey = Deno.env.get("OPENAI_API_KEY")!;
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY")!;
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

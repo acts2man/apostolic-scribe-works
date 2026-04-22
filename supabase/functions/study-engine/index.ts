@@ -17,11 +17,12 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // 10. Final Output
 // 11. Store Correction
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_STUDY = "gpt-4o";
-const MODEL_QUICK = "gpt-4o-mini";
-const MODEL_LIGHT = "gpt-4o-mini";
-const MODEL_REPAIR = "gpt-4o-mini";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_STUDY = "claude-sonnet-4-20250514";
+const MODEL_QUICK = "claude-haiku-4-5-20251001";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
+const MODEL_REPAIR = "claude-haiku-4-5-20251001";
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
@@ -508,27 +509,35 @@ async function applyDoctrinalIntegrityGateText(
   return current;
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_STUDY): Promise<string> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 120_000);
-  try {
-    const response = await fetch(OPENAI_API_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }] }),
-      signal: controller.signal,
-    });
-    if (!response.ok) {
-      if (response.status === 429) throw new Error("Rate limited — please try again in a moment");
-      if (response.status === 402) throw new Error("Usage limit reached — please add credits");
-      throw new Error(`AI returned ${response.status}`);
-    }
-    const result = await response.json();
-    return result.choices?.[0]?.message?.content || "";
-  } finally {
-    clearTimeout(timeoutId);
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_STUDY, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
+    }),
+  });
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
   }
+  const result = await response.json();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  return text;
 }
+
+
 
 function extractJSON(text: string): any {
   let clean = text.trim();
@@ -1438,8 +1447,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
     const body = await req.json();
     const { action, input, studyMode, outputStyle, sectionTitle, sectionContent, question, sectionContext, verseRef, verseText, word } = body;
@@ -1472,13 +1481,13 @@ serve(async (req) => {
       const baseModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // STEP 1B: Meaning Extraction (before any context analysis)
-      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, baseModel);
+      const studyMeaning = await extractStudyMeaning(ANTHROPIC_API_KEY, normalized, baseModel);
 
       // STEPS 2-5: Multi-pass reasoning (run sequentially — each feeds the next)
-      const contextResult = await runContextEngine(OPENAI_API_KEY, normalized, baseModel);
-      const lexicalResult = await runLexicalAnalysis(OPENAI_API_KEY, normalized, contextResult, baseModel);
-      const cgmResult = await runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, baseModel);
-      const revelationResult = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+      const contextResult = await runContextEngine(ANTHROPIC_API_KEY, normalized, baseModel);
+      const lexicalResult = await runLexicalAnalysis(ANTHROPIC_API_KEY, normalized, contextResult, baseModel);
+      const cgmResult = await runContextGovernsMeaning(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, baseModel);
+      const revelationResult = await runRevelationEngine(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
 
       // SERVICE 12 + 13: Load benchmarks and corrections in parallel
       let benchmarkBlock = "";
@@ -1503,7 +1512,7 @@ serve(async (req) => {
       // STEP 7 (Doctrinal Integrity) is embedded in each tab generation prompt
 
       // STEP 8: Generate 5 study tabs
-      const tabs = await generateStudyTabs(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
+      const tabs = await generateStudyTabs(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, cgmResult, revelationResult, sensitivity, baseModel, benchmarkBlock, correctionBlock);
 
       // ═══════════════════════════════════════════
       // STEP 8B: RECURSIVE SELF-CHALLENGE LAYER
@@ -1542,14 +1551,14 @@ DOCTRINAL FOCUS: ${tabs.doctrinal?.doctrinal_alignment || "N/A"}
 KEY WORDS: ${tabs.greek_hebrew?.key_words?.length || 0} analyzed
 CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
 
-          const challengeRaw = await callAI(OPENAI_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
+          const challengeRaw = await callAI(ANTHROPIC_API_KEY, challengeSystem, studySummary, MODEL_LIGHT);
           const challenge = extractJSON(challengeRaw);
           console.log(`Study Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 80)}`);
 
           // Handle DEEPEN outcome: re-run revelation engine
           if (challenge.outcome === "DEEPEN" && challenge.target_engine === "revelation_engine" && Date.now() - startTime < 70_000) {
             console.log("♻️ Study RECURSION: Deepening revelation...");
-            const deeperRev = await runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
+            const deeperRev = await runRevelationEngine(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, cgmResult, baseModel);
             if (deeperRev) {
               // Merge deeper revelation into results
               if (deeperRev.governing_truth) tabs.commentary.governing_truth = deeperRev.governing_truth;
@@ -1587,7 +1596,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       };
 
       // STEP 9: Output Evaluator (non-blocking) with auto-correction loop
-      evaluateStudyOutput(OPENAI_API_KEY, tabs, input).then(async (evaluation) => {
+      evaluateStudyOutput(ANTHROPIC_API_KEY, tabs, input).then(async (evaluation) => {
         if (evaluation && supabase) {
           try {
             const userId = (await supabase.auth.getUser()).data?.user?.id;
@@ -1628,7 +1637,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
       });
 
       console.log(`STEP 10: Final output ready (recursions: ${recursion_count}). Running Doctrinal Integrity Gate...`);
-      const gatedResults = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `study:${studyMode}:${(input || "").slice(0,80)}`);
+      const gatedResults = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, results, `study:${studyMode}:${(input || "").slice(0,80)}`);
       return new Response(JSON.stringify({
         results: gatedResults,
         highSensitivity: sensitivity.isSensitive,
@@ -1683,7 +1692,7 @@ ${typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionCo
       // Use callAIWithRetry so we get auto-repair if JSON shape fails
       let parsed: any = null;
       try {
-        parsed = await callAIWithRetry(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY, "deepen");
+        parsed = await callAIWithRetry(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_STUDY, "deepen");
       } catch (e: any) {
         console.error(`Deepen primary pass failed: ${e?.message}`);
       }
@@ -1752,7 +1761,7 @@ ${typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionCo
           const strictPrompt = `${DOCTRINAL_ENGINE}
 You MUST return a deepened study section as valid JSON only. No markdown. No explanation.
 Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), additional_references (3+ items), original_language_notes (2+ items), theological_implications, practical_depth.`;
-          const repairRaw = await callAI(OPENAI_API_KEY, strictPrompt, userPrompt, MODEL_REPAIR);
+          const repairRaw = await callAI(ANTHROPIC_API_KEY, strictPrompt, userPrompt, MODEL_REPAIR);
           const repairParsed = extractJSON(repairRaw);
           results = normalizeDeepen(repairParsed);
         } catch (e: any) {
@@ -1765,7 +1774,7 @@ Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), a
         results.deeper_analysis = "We could not surface additional depth on this section right now. Try rephrasing the section or running the study in a different mode.";
       }
 
-      const gatedDeepen = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `deepen:${sectionTitle}`);
+      const gatedDeepen = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, results, `deepen:${sectionTitle}`);
       return new Response(JSON.stringify({ results: gatedDeepen }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
@@ -1778,8 +1787,8 @@ ${DOCTRINAL_ENGINE}
 REVELATION ENGINE: Press toward the GOVERNING TRUTH. Surface the revealed center.
 Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSON.`;
       const contextStr = sectionContext ? `\n\nContext:\nSection: ${sectionTitle || "General"}\nContent: ${JSON.stringify(sectionContext)}` : "";
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
-      const gatedAnswer = await applyDoctrinalIntegrityGateText(OPENAI_API_KEY, raw, `question:${(question || "").slice(0,80)}`);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, `${contextStr}\n\nQuestion:\n${question}`, MODEL_STUDY);
+      const gatedAnswer = await applyDoctrinalIntegrityGateText(ANTHROPIC_API_KEY, raw, `question:${(question || "").slice(0,80)}`);
       return new Response(JSON.stringify({ answer: gatedAnswer }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "verse-insight") {
@@ -1788,9 +1797,9 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       let systemPrompt = getVerseInsightPrompt();
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       const userPrompt = `Provide insights for: ${verseRef}${verseText ? `\nVerse text: "${verseText}"` : ""}`;
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_STUDY);
       const results = extractJSON(raw);
-      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `verse-insight:${verseRef}`);
+      const gated = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, results, `verse-insight:${verseRef}`);
       return new Response(JSON.stringify({ results: gated, highSensitivity: sensitivity.isSensitive, sensitivityCategory: sensitivity.category }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "word-insight") {
@@ -1801,16 +1810,16 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) systemPrompt = HIGH_SENSITIVITY_PROMPT + "\n" + systemPrompt;
       const userPrompt = `Study this word: "${word}"${verseRef ? ` as it appears in ${verseRef}` : ""}${verseText ? `\nFull verse: "${verseText}"` : ""}`;
       const model = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, model);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, model);
       const results = extractJSON(raw);
-      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `word-insight:${word}`);
+      const gated = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, results, `word-insight:${word}`);
       return new Response(JSON.stringify({ results: gated, highSensitivity: sensitivity.isSensitive }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "smart-search") {
       if (!input) throw new Error("Search query required");
-      const raw = await callAI(OPENAI_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
+      const raw = await callAI(ANTHROPIC_API_KEY, getSmartSearchPrompt(), `Answer this: ${input}`, MODEL_QUICK);
       const results = extractJSON(raw);
-      const gated = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, results, `smart-search:${(input || "").slice(0,80)}`);
+      const gated = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, results, `smart-search:${(input || "").slice(0,80)}`);
       return new Response(JSON.stringify({ results: gated }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
@@ -1833,21 +1842,21 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const commentaryModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // Step 1B: Meaning extraction (fast)
-      const studyMeaning = await extractStudyMeaning(OPENAI_API_KEY, normalized, preAnalysisModel);
+      const studyMeaning = await extractStudyMeaning(ANTHROPIC_API_KEY, normalized, preAnalysisModel);
 
       // Steps 2 + 3: PARALLEL (they're independent)
       console.log("STEPS 2+3: Running Context + Lexical in PARALLEL...");
       const [contextResult, lexicalResult] = await Promise.all([
-        runContextEngine(OPENAI_API_KEY, normalized, preAnalysisModel),
-        runLexicalAnalysis(OPENAI_API_KEY, normalized, null, preAnalysisModel),
+        runContextEngine(ANTHROPIC_API_KEY, normalized, preAnalysisModel),
+        runLexicalAnalysis(ANTHROPIC_API_KEY, normalized, null, preAnalysisModel),
       ]);
       console.log("STEPS 2+3: Both complete.");
 
       // Steps 4 + 5: PARALLEL (4 needs 2+3, 5 needs 2+3 — both available now)
       console.log("STEPS 4+5: Running CGM + Revelation in PARALLEL...");
       const [cgmResult, revelationResult] = await Promise.all([
-        runContextGovernsMeaning(OPENAI_API_KEY, normalized, contextResult, lexicalResult, synthesisModel),
-        runRevelationEngine(OPENAI_API_KEY, normalized, contextResult, lexicalResult, null, synthesisModel),
+        runContextGovernsMeaning(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, synthesisModel),
+        runRevelationEngine(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, null, synthesisModel),
       ]);
       console.log("STEPS 4+5: Both complete.");
 
@@ -1894,7 +1903,7 @@ Do NOT skip any verses. Do NOT leave "text" empty. Include the full verse text.
       const trimmedBenchmark = benchmarkBlock.slice(0, 1500);
       const trimmedCorrection = correctionBlock.slice(0, 800);
 
-      const commentaryRaw = await callAI(OPENAI_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
+      const commentaryRaw = await callAI(ANTHROPIC_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
 You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
 Your job: Provide a rich, verse-by-verse or concept-by-concept commentary.
 ${passageEnforcement}
@@ -1930,7 +1939,7 @@ Return ONLY valid JSON:
       } catch (e: any) { 
         console.error("Progressive commentary parse failed, retrying with repair...", e.message);
         try {
-          const retryRaw = await callAI(OPENAI_API_KEY, 
+          const retryRaw = await callAI(ANTHROPIC_API_KEY, 
             `You are a Bible commentary generator. Return ONLY a valid JSON object with these keys: title, overview, verse_by_verse (array), governing_truth, deepest_tension, big_picture_summary, deeper_insight. No explanation, no markdown.`,
             `Generate a commentary for: ${input}`, MODEL_REPAIR);
           commentary = extractJSON(retryRaw);
@@ -1941,7 +1950,7 @@ Return ONLY valid JSON:
       }
 
       console.log("PROGRESSIVE: Core + Commentary ready. Running Doctrinal Integrity Gate on commentary...");
-      const gatedCommentary = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, commentary, `study-progressive:commentary:${(input || "").slice(0,80)}`);
+      const gatedCommentary = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, commentary, `study-progressive:commentary:${(input || "").slice(0,80)}`);
 
       return new Response(JSON.stringify({
         commentary: gatedCommentary,
@@ -2098,13 +2107,13 @@ Return ONLY valid JSON:
       console.log(`STUDY-TAB: Generating ${tab}...`);
       let tabData: any;
       try {
-        tabData = await callAIWithRetry(OPENAI_API_KEY, systemPrompt, userPrompt, baseModel, tab);
+        tabData = await callAIWithRetry(ANTHROPIC_API_KEY, systemPrompt, userPrompt, baseModel, tab);
       } catch (e: any) {
         console.error(`STUDY-TAB: ${tab} failed after retries: ${e.message}`);
         return new Response(JSON.stringify({ error: e.message || `Failed to generate ${tab}` }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       console.log(`STUDY-TAB: ${tab} complete. Running Doctrinal Integrity Gate...`);
-      const gatedTabData = await applyDoctrinalIntegrityGate(OPENAI_API_KEY, tabData, `study-tab:${tab}:${(input || "").slice(0,80)}`);
+      const gatedTabData = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, tabData, `study-tab:${tab}:${(input || "").slice(0,80)}`);
 
       return new Response(JSON.stringify({ tab, data: gatedTabData }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 

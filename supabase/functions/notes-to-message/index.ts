@@ -6,10 +6,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════════════════════════════════════════
 // Pipeline: Normalize → Interpret → Preaching Mind → Structure → Build → Theological Review → Format
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_INTERPRET = "gpt-4o";
-const MODEL_STRUCTURE = "gpt-4o-mini";
-const MODEL_LIGHT = "gpt-4o-mini";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_INTERPRET = "claude-sonnet-4-20250514";
+const MODEL_STRUCTURE = "claude-haiku-4-5-20251001";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -29,34 +30,35 @@ function extractJSON(text: string): string {
   return clean;
 }
 
-async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, model: string): Promise<string> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 120_000);
-  try {
-    const res = await fetch(OPENAI_API_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        temperature: 0.7,
-      }),
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      if (res.status === 429) throw new Error("Rate limited — please try again in a moment.");
-      if (res.status === 402) throw new Error("Usage limit reached — please add credits.");
-      throw new Error(`AI call failed: ${res.status}`);
-    }
-    const data = await res.json();
-    return data.choices?.[0]?.message?.content || "";
-  } finally {
-    clearTimeout(timeoutId);
+async function callAI(apiKey: string, system: string, user: string, model: string = MODEL_INTERPRET, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
+    }),
+  });
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
   }
+  const result = await response.json();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+  if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+  return text;
 }
+
+
 
 // ═══════════════════════════════════════════
 // DOCTRINAL ENGINE
@@ -181,8 +183,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
     const authHeader = req.headers.get("authorization") || "";
@@ -269,7 +271,7 @@ THINKING PATTERN: ${directionData?.detected_thinking_pattern || "Not detected"}
 
 How would THIS preacher naturally think through this? Return ONLY valid JSON.`;
 
-              const mindRaw = await callAI(OPENAI_API_KEY, mindSystem, mindUser, "gpt-4o");
+              const mindRaw = await callAI(ANTHROPIC_API_KEY, mindSystem, mindUser, "gpt-4o");
               const directives = JSON.parse(extractJSON(mindRaw));
               cognitiveDirectivesBlock = `
 
@@ -378,7 +380,7 @@ This engine operates BEFORE any structuring or drafting.
 
 Analyze these and extract the real burden and meaning.`;
 
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
       const parsed = JSON.parse(extractJSON(raw));
       return new Response(JSON.stringify({ results: parsed }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -451,7 +453,7 @@ ${direction?.adjustment ? `USER ADJUSTMENT: ${direction.adjustment}` : ""}
 
 Generate the structure now.`;
 
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_STRUCTURE);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_STRUCTURE);
       const parsed = JSON.parse(extractJSON(raw));
       return new Response(JSON.stringify({ results: parsed }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -500,7 +502,7 @@ CLOSING: ${structure?.closing_direction || ""}
 
 Generate the ${buildType} now.`;
 
-      const raw = await callAI(OPENAI_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_INTERPRET);
       let parsed = JSON.parse(extractJSON(raw));
 
       // ═══ SELF-CHALLENGE for build output ═══
@@ -524,14 +526,14 @@ Return ONLY valid JSON:
   "thinking_pattern_fidelity": 0.0-1.0
 }`;
 
-          const challengeRaw = await callAI(OPENAI_API_KEY, challengeSystem, `CHALLENGE:\n${parsed.content?.slice(0, 2000) || JSON.stringify(parsed).slice(0, 2000)}`, "gpt-4o-mini");
+          const challengeRaw = await callAI(ANTHROPIC_API_KEY, challengeSystem, `CHALLENGE:\n${parsed.content?.slice(0, 2000) || JSON.stringify(parsed).slice(0, 2000)}`, "gpt-4o-mini");
           const challenge = JSON.parse(extractJSON(challengeRaw));
           console.log(`[Notes-to-Message] Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 60)}`);
 
           if (challenge.outcome === "DEEPEN" && challenge.depth_score < 0.7) {
             console.log("♻️ Notes-to-Message RECURSION: Deepening build output...");
             const deepenSystem = `${systemPrompt}\n\nCRITICAL REVISION INSTRUCTION: The previous draft was challenged for being too shallow. Deepen the revelation and governing truth. Challenge reason: "${challenge.reason}". Make the output more revelatory, not just informational.`;
-            const deeperRaw = await callAI(OPENAI_API_KEY, deepenSystem, userPrompt, MODEL_INTERPRET);
+            const deeperRaw = await callAI(ANTHROPIC_API_KEY, deepenSystem, userPrompt, MODEL_INTERPRET);
             parsed = JSON.parse(extractJSON(deeperRaw));
             recursion_count++;
             console.log("♻️ Deepened build output generated.");

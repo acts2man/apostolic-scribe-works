@@ -13,7 +13,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 //   learn_from_history — analyze sermons/studies/notes for patterns
 // ═══════════════════════════════════════════════════════════════
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP = "claude-sonnet-4-20250514";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -74,22 +76,35 @@ const SIGNAL_WEIGHTS: Record<string, number> = {
 };
 
 // ─── AI helper ───
-async function callAI(apiKey: string, system: string, user: string): Promise<string> {
-  const r = await fetch(OPENAI_API_URL, {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxTokens = 8192): Promise<string> {
+  const response = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": ANTHROPIC_VERSION,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({
-      model: "gpt-4o-mini",
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      temperature: 0.2,
+      model,
+      max_tokens: Math.min(maxTokens, 8192),
+      system,
+      messages: [{ role: "user", content: user }],
     }),
   });
-  if (!r.ok) throw new Error(`AI call failed: ${r.status}`);
-  const j = await r.json();
-  let text = (j.choices?.[0]?.message?.content || "").trim();
+  if (!response.ok) {
+    const t = await response.text();
+    console.error("Claude error:", response.status, t);
+    if (response.status === 429 || response.status === 529) throw new Error("Rate limited — please try again");
+    if (response.status === 402) throw new Error("Usage limit reached — please add credits");
+    throw new Error(`Claude call failed: ${response.status}`);
+  }
+  const result = await response.json();
+  let text = (result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
   if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
   return text;
 }
+
+
 
 function safeJSON<T>(text: string, fallback: T): T {
   try {
@@ -143,8 +158,8 @@ serve(async (req) => {
   }
 
   try {
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) throw new Error("OPENAI_API_KEY not configured");
+    const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!apiKey) throw new Error("ANTHROPIC_API_KEY not configured");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
