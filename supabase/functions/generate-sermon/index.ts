@@ -1,12 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_DEEP    = "gpt-4o";
-const MODEL_MID     = "gpt-4o-mini";
-const MODEL_LIGHT   = "gpt-4o-mini";
-const MODEL_FAST    = "gpt-4o";
+// ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP    = "claude-sonnet-4-20250514";
+const MODEL_MID     = "claude-sonnet-4-20250514";
+const MODEL_LIGHT   = "claude-haiku-4-5-20251001";
+const MODEL_FAST    = "claude-sonnet-4-20250514";
 const RESPONSE_TIME_BUDGET_MS = 90_000;
 const FORMATTER_TIME_BUDGET_MS = 65_000;
 
@@ -225,50 +226,66 @@ function safeParseJSON<T>(text: string, label: string): T {
 }
 
 async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2, maxTokens?: number): Promise<string> {
-  let lastErr: Error | null = null;
+  const tokens = maxTokens ?? (model === MODEL_LIGHT ? 1000 : 8192);
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const ctrl = new AbortController();
       const tid = setTimeout(() => ctrl.abort(), 180_000);
       try {
-        const payload: any = { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
-        if (maxTokens) payload.max_tokens = maxTokens;
-        const r = await fetch(OPENAI_API_URL, {
+        const r = await fetch(ANTHROPIC_API_URL, {
           method: "POST",
-          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": ANTHROPIC_VERSION,
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: tokens,
+            system,
+            messages: [{ role: "user", content: user }],
+          }),
           signal: ctrl.signal,
         });
         if (!r.ok) {
-          const t = await r.text();
+          const err = await r.json().catch(() => ({}));
+          const errMsg = err?.error?.message ?? `HTTP ${r.status}`;
+          if ((r.status === 429 || r.status === 529) && attempt < maxRetries) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
+            continue;
+          }
           if (r.status === 429) throw new Error("Rate limited — please try again in a moment");
-          if (r.status === 402) throw new Error("Usage limit reached — please add credits in Settings > Workspace > Usage");
-          throw new Error(`AI returned ${r.status}: ${t.slice(0, 200)}`);
+          throw new Error(`Claude API error: ${errMsg}`);
         }
         const j = await r.json();
-        const finishReason = j.choices?.[0]?.finish_reason;
-        let text = (j.choices?.[0]?.message?.content || "").trim();
+        const stopReason = j.stop_reason;
+        let text = (j.content || [])
+          .map((block: { type: string; text?: string }) => block.type === "text" ? (block.text ?? "") : "")
+          .join("")
+          .trim();
         if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-        if (finishReason === "length") {
-          console.warn(`[callAI] Response truncated (finish_reason=length) for model ${model}. Attempting JSON repair.`);
+        if (stopReason === "max_tokens") {
+          console.warn(`[callAI] Response truncated (stop_reason=max_tokens) for model ${model}. Attempting JSON repair.`);
           text = repairTruncatedJSON(text);
         }
+        if (!text) throw new Error("Claude returned empty content");
         return text;
       } finally { clearTimeout(tid); }
     } catch (e: any) {
-      lastErr = e;
       if (e.message?.includes("Rate limited") || e.message?.includes("Usage limit")) throw e;
       if (attempt < maxRetries) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+      else throw e;
     }
   }
-  throw lastErr || new Error("AI call failed");
+  throw new Error("Max retries exceeded");
 }
 
-function callAIStream(apiKey: string, system: string, user: string, model = MODEL_DEEP): Promise<Response> {
-  return fetch(OPENAI_API_URL, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }], stream: true }),
+async function callAIStream(apiKey: string, system: string, user: string, model = MODEL_DEEP): Promise<Response> {
+  const text = await callAI(apiKey, system, user, model);
+  const streamPayload = `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`;
+  return new Response(streamPayload, {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream" },
   });
 }
 
@@ -2214,6 +2231,7 @@ ${JSON.stringify(compactDraft, null, 1)}`;
       application: parsed.application || draft.application,
       propheticBuild: parsed.propheticBuild || draft.propheticBuild,
       altarCall: parsed.altarCall || draft.altarCall,
+      apostolicInsight: draft.apostolicInsight,
     };
     return { sermon: realized };
   } catch {
@@ -3169,10 +3187,12 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");
+    if (!OPENAI_API_KEY) console.warn("OPENAI_API_KEY is not configured; embedding-backed retrieval may fall back to keyword matching");
     const authHeader = req.headers.get("authorization") || "";
 
     // SERVICE 1: Input Normalizer
@@ -3191,12 +3211,12 @@ serve(async (req) => {
       let data: LoadedData | null = null;
       if (supabase) data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
 
-      const burden = await meaningExtractor({ normalized, apiKey: OPENAI_API_KEY });
+      const burden = await meaningExtractor({ normalized, apiKey: ANTHROPIC_API_KEY });
       console.log("Burden analyzed:", burden.burden_statement?.slice(0, 80));
 
       let openingPreview: string | undefined;
       if (normalized.metadata.previewOpening) {
-        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: OPENAI_API_KEY }) : null;
+        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: ANTHROPIC_API_KEY }) : null;
         const correctionBlock = data ? buildCorrectionBlock(data.corrections) : "";
 
         const previewSystem = `You are generating ONLY the opening of a sermon — the first 2-4 paragraphs.
@@ -3229,7 +3249,7 @@ Scripture: ${normalized.scripture || "Not specified"}
 
 Write ONLY the opening 2-4 paragraphs.`;
 
-        try { openingPreview = await callAI(OPENAI_API_KEY, previewSystem, previewUser, MODEL_MID); }
+        try { openingPreview = await callAI(ANTHROPIC_API_KEY, previewSystem, previewUser, MODEL_MID); }
         catch (e) { console.error("Opening preview failed:", e); }
       }
 
@@ -3244,7 +3264,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       const adaptationSource = data.voiceProfile ? "voice_profile" : normalized.metadata.starterTemplate ? "starter_template" : "universal_only";
       console.log(`Starting 14-service orchestration... adaptation: ${adaptationSource}`);
 
-      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now(), body._orchestrator_payload);
+      const { sermon, voiceMatch, savedSermonId } = await orchestrate(ANTHROPIC_API_KEY, normalized, data, supabase, Date.now(), body._orchestrator_payload);
       return new Response(JSON.stringify({ ...sermon, _savedSermonId: savedSermonId, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -3254,7 +3274,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       let correctionBlock = "";
       if (supabase) {
         const data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
-        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: OPENAI_API_KEY });
+        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: ANTHROPIC_API_KEY });
         voiceBlock = pm.voiceBlock;
         correctionBlock = buildCorrectionBlock(data.corrections);
       }
@@ -3277,7 +3297,7 @@ ${DOCTRINAL_ENGINE}
 ${voiceBlock ? `\n${voiceBlock}` : ""}
 ${correctionBlock}
 Return ONLY the enhanced text. No JSON, no markdown.`;
-      const response = await callAIStream(OPENAI_API_KEY, sys,
+      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
         `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`, MODEL_MID);
       if (!response.ok) throw new Error("Enhancement failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -3293,7 +3313,7 @@ Ground in Oneness Pentecostal theology.
 ${DOCTRINAL_ENGINE}
 ${kbContext ? "\nReference the preacher's theological emphasis." : ""}
 Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
-      const response = await callAIStream(OPENAI_API_KEY, sys,
+      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
         `Apostolic insight for: "${body.prompt}"\nReturn ONLY valid JSON.`, MODEL_MID);
       if (!response.ok) throw new Error("Insight generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -3307,7 +3327,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
       const sys = `You are a sermon topic generator for Apostolic ministers. Never say AI.
 Titles: short, direct, weighty.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
-      const response = await callAIStream(OPENAI_API_KEY, sys,
+      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
         `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`, MODEL_MID);
       if (!response.ok) throw new Error("Topic generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -3330,7 +3350,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         goal: "",
       };
 
-      const { sermon, voiceMatch } = await orchestrate(OPENAI_API_KEY, previewNormalized, data, supabase);
+      const { sermon, voiceMatch } = await orchestrate(ANTHROPIC_API_KEY, previewNormalized, data, supabase);
 
       const sectionMap: Record<string, string> = {
         opening: sermon.openingConnection || sermon.context || "",
