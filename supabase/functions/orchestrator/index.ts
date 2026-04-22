@@ -280,33 +280,56 @@ function safeParseJSON<T>(text: string, label: string): T {
 // AI CALL
 // ═══════════════════════════════════════════════════════════════
 
-async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxTokens?: number): Promise<string> {
-  const controller = new AbortController();
-  const tid = setTimeout(() => controller.abort(), 60_000);
-  try {
-    const body: any = {
-      model,
-      messages: [{ role: "system", content: system }, { role: "user", content: user }],
-      temperature: 0.7,
-    };
-    if (maxTokens) body.max_tokens = maxTokens;
-
-    const r = await fetch(OPENAI_API_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    if (!r.ok) {
-      const t = await r.text();
-      throw new Error(`AI call failed: ${r.status} — ${t.slice(0, 200)}`);
+async function callAI(
+  apiKey: string,
+  system: string,
+  user: string,
+  model = MODEL_DEEP,
+  maxRetries = 2,
+  maxTokens?: number
+): Promise<string> {
+  const tokens = maxTokens ?? (model === MODEL_LIGHT ? 1000 : 8192);
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(ANTHROPIC_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: tokens,
+          system,
+          messages: [{ role: "user", content: user }],
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        const errMsg = err?.error?.message ?? `HTTP ${response.status}`;
+        const isRetryable = response.status === 529 || response.status === 429;
+        if (isRetryable && attempt < maxRetries) {
+          const delay = Math.pow(2, attempt) * 1000;
+          await new Promise(r => setTimeout(r, delay));
+          continue;
+        }
+        throw new Error(`Claude API error: ${errMsg}`);
+      }
+      const data = await response.json();
+      const text = data.content
+        ?.map((block: { type: string; text?: string }) =>
+          block.type === "text" ? (block.text ?? "") : ""
+        )
+        .join("") ?? "";
+      if (!text) throw new Error("Claude returned empty content");
+      return text;
+    } catch (err: any) {
+      if (attempt === maxRetries) throw err;
+      await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
     }
-    const j = await r.json();
-    let text = (j.choices?.[0]?.message?.content || "").trim();
-    if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-    if (j.choices?.[0]?.finish_reason === "length") text = repairTruncatedJSON(text);
-    return text;
-  } finally { clearTimeout(tid); }
+  }
+  throw new Error("Max retries exceeded");
 }
 
 // ═══════════════════════════════════════════════════════════════
