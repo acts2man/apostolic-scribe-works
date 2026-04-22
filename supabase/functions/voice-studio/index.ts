@@ -1,8 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL = "gpt-4o";
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL = "claude-sonnet-4-20250514";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -478,8 +479,8 @@ serve(async (req) => {
     const userId = await getUserId(authHeader);
     const { action, messages, conversationHistory, sessionState: clientSessionState } = await req.json();
 
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
     if (action === "chat") {
       const latestUserMsg = messages?.[messages.length - 1]?.content || "";
@@ -504,7 +505,7 @@ serve(async (req) => {
       const systemPrompt = buildRuntimeSystemPrompt(ctx, classification, sessionState);
 
       // Build message history
-      const aiMessages: any[] = [{ role: "system", content: systemPrompt }];
+      const aiMessages: any[] = [];
 
       if (conversationHistory?.length) {
         for (const msg of conversationHistory) {
@@ -518,28 +519,29 @@ serve(async (req) => {
       }
 
       // Call OpenAI
-      const aiResponse = await fetch(OPENAI_API_URL, {
+      const aiResponse = await fetch(ANTHROPIC_API_URL, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${OPENAI_API_KEY}`,
+          "x-api-key": ANTHROPIC_API_KEY,
+          "anthropic-version": ANTHROPIC_VERSION,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           model: MODEL,
-          messages: aiMessages,
-          temperature: 0.7,
           max_tokens: 2500,
+          system: systemPrompt,
+          messages: aiMessages.filter((m: any) => m.role !== "system").map((m: any) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content })),
         }),
       });
 
       if (!aiResponse.ok) {
         const errText = await aiResponse.text();
-        console.error("OpenAI error:", aiResponse.status, errText);
-        throw new Error(`OpenAI API error: ${aiResponse.status}`);
+        console.error("Claude error:", aiResponse.status, errText);
+        throw new Error(`Claude API error: ${aiResponse.status}`);
       }
 
       const aiData = await aiResponse.json();
-      const rawContent = aiData.choices?.[0]?.message?.content || "";
+      const rawContent = aiData.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "";
 
       // Parse structured response
       const parsed = extractJSON(rawContent);

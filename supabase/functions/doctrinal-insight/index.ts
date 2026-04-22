@@ -31,9 +31,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-    if (!OPENAI_API_KEY) {
-      return new Response(JSON.stringify({ error: "OpenAI key not configured" }), {
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) {
+      return new Response(JSON.stringify({ error: "Anthropic key not configured" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -82,98 +82,39 @@ ${xrefLine}
 
 Generate a deep, ministry-grade study payload for this verse and word.`;
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "deliver_study",
-            description: "Return doctrinal insight, theological meaning, preaching points, and topical chains.",
-            parameters: {
-              type: "object",
-              properties: {
-                doctrinal_insight: {
-                  type: "string",
-                  description: "2–4 paragraph doctrinal explanation of what this verse and word reveal. Anchored in the text.",
-                },
-                theological_meaning: {
-                  type: "string",
-                  description: "1–2 paragraph explanation of the broader theological significance and how this connects to the redemptive arc of scripture.",
-                },
-                preaching_points: {
-                  type: "array",
-                  description: "3–5 sharp, preachable points a minister could build a message around. Each point is one declarative sentence followed by a one-sentence explanation.",
-                  items: { type: "string" },
-                  minItems: 3,
-                  maxItems: 5,
-                },
-                topical_chains: {
-                  type: "array",
-                  description: "3–5 strong, preachable topical chains drawn from this verse, its cross references, and (if given) the selected word's lexical meaning. Each chain must obey the TOPICAL CHAIN STANDARDS in the system prompt.",
-                  items: {
-                    type: "object",
-                    properties: {
-                      theme: { type: "string", description: "A specific, doctrinal or transformational statement — never a single abstract noun. Example: 'The Power of the Gospel Unto Salvation' (good), 'Faith' (bad)." },
-                      summary: { type: "string", description: "1–2 sentences describing the spiritual progression this chain traces and why it matters for preaching." },
-                      scriptures: {
-                        type: "array",
-                        description: "3–5 scripture references arranged in deliberate progression (promise → fulfillment, problem → answer, shadow → substance, etc.). Each must directly support the theme.",
-                        items: { type: "string", description: "Scripture reference like 'Romans 5:1'" },
-                        minItems: 3,
-                        maxItems: 5,
-                      },
-                      progression_note: {
-                        type: "string",
-                        description: "One sentence explaining the logical or redemptive progression between the listed scriptures.",
-                      },
-                    },
-                    required: ["theme", "summary", "scriptures", "progression_note"],
-                    additionalProperties: false,
-                  },
-                  minItems: 3,
-                  maxItems: 5,
-                },
-                commentary: {
-                  type: "string",
-                  description: "1–2 paragraph verse-level commentary explaining the historical, literary, and pastoral context.",
-                },
-              },
-              required: ["doctrinal_insight", "theological_meaning", "preaching_points", "topical_chains", "commentary"],
-              additionalProperties: false,
-            },
-          },
-        }],
-        tool_choice: { type: "function", function: { name: "deliver_study" } },
-        temperature: 0.7,
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 8192,
+        system: systemPrompt,
+        messages: [{ role: "user", content: `${userPrompt}
+
+Return ONLY valid JSON with this exact shape: {"doctrinal_insight":"","theological_meaning":"","preaching_points":[],"topical_chains":[{"theme":"","summary":"","scriptures":[],"progression_note":""}],"commentary":""}` }],
       }),
     });
 
     if (!response.ok) {
       const txt = await response.text();
-      console.error("OpenAI error:", response.status, txt);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limited by OpenAI. Please retry shortly." }), {
+      console.error("Claude error:", response.status, txt);
+      if (response.status === 429 || response.status === 529) {
+        return new Response(JSON.stringify({ error: "Rate limited by Claude. Please retry shortly." }), {
           status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      return new Response(JSON.stringify({ error: "OpenAI request failed", detail: txt }), {
+      return new Response(JSON.stringify({ error: "Claude request failed", detail: txt }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const data = await response.json();
-    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall?.function?.arguments) {
+    const text = data.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") ?? "";
+    if (!text) {
       return new Response(JSON.stringify({ error: "Model returned no structured output" }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -181,7 +122,8 @@ Generate a deep, ministry-grade study payload for this verse and word.`;
 
     let parsed: any;
     try {
-      parsed = JSON.parse(toolCall.function.arguments);
+      const clean = text.trim().replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+      parsed = JSON.parse(clean);
     } catch {
       return new Response(JSON.stringify({ error: "Failed to parse model output" }), {
         status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
