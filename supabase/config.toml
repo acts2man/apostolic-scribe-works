@@ -1,1 +1,9 @@
 project_id = "bhcshmgugozscdkxaqep"
+
+[functions.generate-sermon]
+verify_jwt = true
+execution_timeout_ms = 300000
+
+[functions.orchestrator]
+verify_jwt = true
+execution_timeout_ms = 300000
