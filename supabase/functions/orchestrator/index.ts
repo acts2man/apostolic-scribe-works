@@ -14,10 +14,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const SCHEMA_VERSION = "1.2.0";
 
-// ─── Model Routing (OpenAI Direct) ───
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_DEEP = "gpt-4o";
-const MODEL_MID = "gpt-4o-mini";
+// ─── Model Routing (Anthropic Direct) ───
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP  = "claude-sonnet-4-20250514";
+const MODEL_MID   = "claude-sonnet-4-20250514";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
+const MODEL_FAST  = "claude-sonnet-4-20250514";
+const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 
 // ─── Time Budgets ───
 const TOTAL_TIME_BUDGET_MS = 95_000;
