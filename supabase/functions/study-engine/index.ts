@@ -1562,7 +1562,7 @@ CROSS REFS: ${tabs.cross_references?.cross_references?.length || 0}`;
             if (deeperRev) {
               // Merge deeper revelation into results
               if (deeperRev.governing_truth) tabs.commentary.governing_truth = deeperRev.governing_truth;
-              if (deeperRev.what_god_is_revealing) tabs.commentary.what_god_is_revealing = deeperRev.what_god_is_revealing;
+              if ((deeperRev as any).what_god_is_revealing) tabs.commentary.what_god_is_revealing = (deeperRev as any).what_god_is_revealing;
               recursion_count++;
               recursion_log.push({ cycle: 1, trigger: "self_challenge", target: "revelation_engine", reason: challenge.reason });
               console.log("♻️ Study revelation deepened.");

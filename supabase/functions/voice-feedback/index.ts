@@ -332,7 +332,7 @@ Return JSON:
       const { sermon_content, feedback_types } = body;
       if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY not configured");
 
-      const suggestions = [];
+      const suggestions: string[] = [];
       for (const ft of (feedback_types || [])) {
         const map: Record<string, string> = {
           "too_polished": "soften_language",

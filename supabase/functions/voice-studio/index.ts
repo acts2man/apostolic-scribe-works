@@ -164,7 +164,7 @@ async function hydrateContext(userId: string, classification: ClassifiedTurn): P
   if (classification.testSection) needs.add("benchmarks").add("contrastive");
 
   // Parallel fetches
-  const promises: Record<string, Promise<any>> = {};
+  const promises: Record<string, any> = {};
 
   promises.voice_profile = sb.from("voice_profiles").select("*").eq("user_id", userId).maybeSingle();
 

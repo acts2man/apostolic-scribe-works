@@ -357,8 +357,8 @@ serve(async (req) => {
         `Classify:\n\n${textToAnalyze.slice(0, 4000)}`,
         MODEL_LIGHT
       );
-      let parsed;
-      try { parsed = safeParseJSON(toneResult, "Tone analysis"); } catch { parsed = { tone: "teaching", reason: "Could not determine tone" }; }
+      let parsed: Record<string, unknown>;
+      try { parsed = safeParseJSON<Record<string, unknown>>(toneResult, "Tone analysis"); } catch { parsed = { tone: "teaching", reason: "Could not determine tone" }; }
       return respond(true, parsed);
     }
 
