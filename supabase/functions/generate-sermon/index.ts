@@ -4,10 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_DEEP    = "claude-3-5-sonnet-20241022";
-const MODEL_MID     = "claude-3-5-sonnet-20241022";
-const MODEL_LIGHT   = "claude-3-5-haiku-20241022";
-const MODEL_FAST    = "claude-3-5-sonnet-20241022";
+const MODEL_DEEP    = "claude-sonnet-4-6";
+const MODEL_MID     = "claude-sonnet-4-6";
+const MODEL_LIGHT   = "claude-haiku-4-5-20251001";
+const MODEL_FAST    = "claude-sonnet-4-6";
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const RESPONSE_TIME_BUDGET_MS = 90_000;
