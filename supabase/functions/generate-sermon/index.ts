@@ -3186,10 +3186,12 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const { action } = body;
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");
+    if (!OPENAI_API_KEY) console.warn("OPENAI_API_KEY is not configured; embedding-backed retrieval may fall back to keyword matching");
     const authHeader = req.headers.get("authorization") || "";
 
     // SERVICE 1: Input Normalizer
@@ -3208,12 +3210,12 @@ serve(async (req) => {
       let data: LoadedData | null = null;
       if (supabase) data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
 
-      const burden = await meaningExtractor({ normalized, apiKey: OPENAI_API_KEY });
+      const burden = await meaningExtractor({ normalized, apiKey: ANTHROPIC_API_KEY });
       console.log("Burden analyzed:", burden.burden_statement?.slice(0, 80));
 
       let openingPreview: string | undefined;
       if (normalized.metadata.previewOpening) {
-        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: OPENAI_API_KEY }) : null;
+        const preachingMind = data ? await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: normalized.metadata.starterTemplate, burden, normalizedInput: normalized, apiKey: ANTHROPIC_API_KEY }) : null;
         const correctionBlock = data ? buildCorrectionBlock(data.corrections) : "";
 
         const previewSystem = `You are generating ONLY the opening of a sermon — the first 2-4 paragraphs.
@@ -3246,7 +3248,7 @@ Scripture: ${normalized.scripture || "Not specified"}
 
 Write ONLY the opening 2-4 paragraphs.`;
 
-        try { openingPreview = await callAI(OPENAI_API_KEY, previewSystem, previewUser, MODEL_MID); }
+        try { openingPreview = await callAI(ANTHROPIC_API_KEY, previewSystem, previewUser, MODEL_MID); }
         catch (e) { console.error("Opening preview failed:", e); }
       }
 
@@ -3261,7 +3263,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       const adaptationSource = data.voiceProfile ? "voice_profile" : normalized.metadata.starterTemplate ? "starter_template" : "universal_only";
       console.log(`Starting 14-service orchestration... adaptation: ${adaptationSource}`);
 
-      const { sermon, voiceMatch, savedSermonId } = await orchestrate(OPENAI_API_KEY, normalized, data, supabase, Date.now(), body._orchestrator_payload);
+      const { sermon, voiceMatch, savedSermonId } = await orchestrate(ANTHROPIC_API_KEY, normalized, data, supabase, Date.now(), body._orchestrator_payload);
       return new Response(JSON.stringify({ ...sermon, _savedSermonId: savedSermonId, _voiceMatch: { ...voiceMatch, adaptation_source: adaptationSource } }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -3271,7 +3273,7 @@ Write ONLY the opening 2-4 paragraphs.`;
       let correctionBlock = "";
       if (supabase) {
         const data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
-        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: OPENAI_API_KEY });
+        const pm = await preachingMindEngine({ voiceProfile: data.voiceProfile, starterTemplate: null, burden: null, normalizedInput: normalized, apiKey: ANTHROPIC_API_KEY });
         voiceBlock = pm.voiceBlock;
         correctionBlock = buildCorrectionBlock(data.corrections);
       }
@@ -3294,7 +3296,7 @@ ${DOCTRINAL_ENGINE}
 ${voiceBlock ? `\n${voiceBlock}` : ""}
 ${correctionBlock}
 Return ONLY the enhanced text. No JSON, no markdown.`;
-      const response = await callAIStream(OPENAI_API_KEY, sys,
+      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
         `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`, MODEL_MID);
       if (!response.ok) throw new Error("Enhancement failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -3310,7 +3312,7 @@ Ground in Oneness Pentecostal theology.
 ${DOCTRINAL_ENGINE}
 ${kbContext ? "\nReference the preacher's theological emphasis." : ""}
 Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThemes":["..."],"supportingScriptures":[{"reference":"...","connection":"..."}],"preachingAngles":["..."],"relatedResources":["..."]}`;
-      const response = await callAIStream(OPENAI_API_KEY, sys,
+      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
         `Apostolic insight for: "${body.prompt}"\nReturn ONLY valid JSON.`, MODEL_MID);
       if (!response.ok) throw new Error("Insight generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -3324,7 +3326,7 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
       const sys = `You are a sermon topic generator for Apostolic ministers. Never say AI.
 Titles: short, direct, weighty.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
-      const response = await callAIStream(OPENAI_API_KEY, sys,
+      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
         `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`, MODEL_MID);
       if (!response.ok) throw new Error("Topic generation failed");
       return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
@@ -3347,7 +3349,7 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
         goal: "",
       };
 
-      const { sermon, voiceMatch } = await orchestrate(OPENAI_API_KEY, previewNormalized, data, supabase);
+      const { sermon, voiceMatch } = await orchestrate(ANTHROPIC_API_KEY, previewNormalized, data, supabase);
 
       const sectionMap: Record<string, string> = {
         opening: sermon.openingConnection || sermon.context || "",
