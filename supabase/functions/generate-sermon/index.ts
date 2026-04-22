@@ -1,12 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-// ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const MODEL_DEEP    = "gpt-4o";
-const MODEL_MID     = "gpt-4o-mini";
-const MODEL_LIGHT   = "gpt-4o-mini";
-const MODEL_FAST    = "gpt-4o";
+// ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL_DEEP    = "claude-sonnet-4-20250514";
+const MODEL_MID     = "claude-sonnet-4-20250514";
+const MODEL_LIGHT   = "claude-haiku-4-5-20251001";
+const MODEL_FAST    = "claude-sonnet-4-20250514";
 const RESPONSE_TIME_BUDGET_MS = 90_000;
 const FORMATTER_TIME_BUDGET_MS = 65_000;
 
@@ -225,50 +226,66 @@ function safeParseJSON<T>(text: string, label: string): T {
 }
 
 async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2, maxTokens?: number): Promise<string> {
-  let lastErr: Error | null = null;
+  const tokens = maxTokens ?? (model === MODEL_LIGHT ? 1000 : 8192);
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const ctrl = new AbortController();
       const tid = setTimeout(() => ctrl.abort(), 180_000);
       try {
-        const payload: any = { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
-        if (maxTokens) payload.max_tokens = maxTokens;
-        const r = await fetch(OPENAI_API_URL, {
+        const r = await fetch(ANTHROPIC_API_URL, {
           method: "POST",
-          headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": ANTHROPIC_VERSION,
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: tokens,
+            system,
+            messages: [{ role: "user", content: user }],
+          }),
           signal: ctrl.signal,
         });
         if (!r.ok) {
-          const t = await r.text();
+          const err = await r.json().catch(() => ({}));
+          const errMsg = err?.error?.message ?? `HTTP ${r.status}`;
+          if ((r.status === 429 || r.status === 529) && attempt < maxRetries) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
+            continue;
+          }
           if (r.status === 429) throw new Error("Rate limited — please try again in a moment");
-          if (r.status === 402) throw new Error("Usage limit reached — please add credits in Settings > Workspace > Usage");
-          throw new Error(`AI returned ${r.status}: ${t.slice(0, 200)}`);
+          throw new Error(`Claude API error: ${errMsg}`);
         }
         const j = await r.json();
-        const finishReason = j.choices?.[0]?.finish_reason;
-        let text = (j.choices?.[0]?.message?.content || "").trim();
+        const stopReason = j.stop_reason;
+        let text = (j.content || [])
+          .map((block: { type: string; text?: string }) => block.type === "text" ? (block.text ?? "") : "")
+          .join("")
+          .trim();
         if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
-        if (finishReason === "length") {
-          console.warn(`[callAI] Response truncated (finish_reason=length) for model ${model}. Attempting JSON repair.`);
+        if (stopReason === "max_tokens") {
+          console.warn(`[callAI] Response truncated (stop_reason=max_tokens) for model ${model}. Attempting JSON repair.`);
           text = repairTruncatedJSON(text);
         }
+        if (!text) throw new Error("Claude returned empty content");
         return text;
       } finally { clearTimeout(tid); }
     } catch (e: any) {
-      lastErr = e;
       if (e.message?.includes("Rate limited") || e.message?.includes("Usage limit")) throw e;
       if (attempt < maxRetries) await new Promise(r => setTimeout(r, 1000 * Math.pow(2, attempt)));
+      else throw e;
     }
   }
-  throw lastErr || new Error("AI call failed");
+  throw new Error("Max retries exceeded");
 }
 
-function callAIStream(apiKey: string, system: string, user: string, model = MODEL_DEEP): Promise<Response> {
-  return fetch(OPENAI_API_URL, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model, messages: [{ role: "system", content: system }, { role: "user", content: user }], stream: true }),
+async function callAIStream(apiKey: string, system: string, user: string, model = MODEL_DEEP): Promise<Response> {
+  const text = await callAI(apiKey, system, user, model);
+  const streamPayload = `data: ${JSON.stringify({ choices: [{ delta: { content: text } }] })}\n\ndata: [DONE]\n\n`;
+  return new Response(streamPayload, {
+    status: 200,
+    headers: { "Content-Type": "text/event-stream" },
   });
 }
 
