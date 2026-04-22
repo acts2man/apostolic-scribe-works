@@ -2672,10 +2672,9 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
-    if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY is not configured");
+    if (!ANTHROPIC_API_KEY) throw new Error("ANTHROPIC_API_KEY is not configured");
 
     const authHeader = req.headers.get("authorization") || "";
 
@@ -2735,22 +2734,22 @@ serve(async (req) => {
 
     switch (flow) {
       case "sermon":
-        result = await flowSermon(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowSermon(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "study":
-        result = await flowStudy(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowStudy(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "notes_to_message":
-        result = await flowNotesToMessage(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowNotesToMessage(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "smart_insight":
-        result = await flowSmartInsight(payload, body, context, supabase, OPENAI_API_KEY);
+        result = await flowSmartInsight(payload, body, context, supabase, ANTHROPIC_API_KEY);
         break;
       case "victory":
-        result = await flowVictory(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowVictory(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       case "refinement":
-        result = await flowRefinement(payload, body, context, supabase, OPENAI_API_KEY, authHeader);
+        result = await flowRefinement(payload, body, context, supabase, ANTHROPIC_API_KEY, authHeader);
         break;
       default:
         throw new Error(`Unknown orchestration flow: ${flow}`);
