@@ -441,7 +441,7 @@ Only set fields where you have clear evidence. Use null for uncertain fields.`,
         JSON.stringify(correctionSummary)
       );
 
-      const updates_from_ai = safeJSON(analysis, {});
+      const updates_from_ai = safeJSON<any>(analysis, {});
       const profileUpdates: any = { profile_version: (profile.profile_version || 1) + 1 };
       const confScores = { ...(profile.confidence_scores || {}) };
 
@@ -530,7 +530,7 @@ Return JSON:
         JSON.stringify(historyData)
       );
 
-      const learned = safeJSON(analysis, {});
+      const learned = safeJSON<any>(analysis, {});
       const profileUpdates: any = { profile_version: (profile.profile_version || 1) + 1 };
       const confScores = { ...(profile.confidence_scores || {}) };
 

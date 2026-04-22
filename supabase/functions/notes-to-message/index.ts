@@ -271,7 +271,7 @@ THINKING PATTERN: ${directionData?.detected_thinking_pattern || "Not detected"}
 
 How would THIS preacher naturally think through this? Return ONLY valid JSON.`;
 
-              const mindRaw = await callAI(ANTHROPIC_API_KEY, mindSystem, mindUser, "gpt-4o");
+              const mindRaw = await callAI(ANTHROPIC_API_KEY, mindSystem, mindUser, "claude-sonnet-4-20250514");
               const directives = JSON.parse(extractJSON(mindRaw));
               cognitiveDirectivesBlock = `
 
@@ -526,7 +526,7 @@ Return ONLY valid JSON:
   "thinking_pattern_fidelity": 0.0-1.0
 }`;
 
-          const challengeRaw = await callAI(ANTHROPIC_API_KEY, challengeSystem, `CHALLENGE:\n${parsed.content?.slice(0, 2000) || JSON.stringify(parsed).slice(0, 2000)}`, "gpt-4o-mini");
+          const challengeRaw = await callAI(ANTHROPIC_API_KEY, challengeSystem, `CHALLENGE:\n${parsed.content?.slice(0, 2000) || JSON.stringify(parsed).slice(0, 2000)}`, "claude-haiku-4-5-20251001");
           const challenge = JSON.parse(extractJSON(challengeRaw));
           console.log(`[Notes-to-Message] Self-Challenge: ${challenge.outcome} — ${challenge.reason?.slice(0, 60)}`);
 

@@ -230,7 +230,7 @@ Return ONLY valid JSON:
   "additional_non_native": ["AI phrases the eval missed"]
 }`;
 
-        const challengeRaw = await callAI(apiKey, challengeSystem, `EVALUATION:\n${JSON.stringify(result).slice(0, 3000)}\n\nSERMON EXCERPT:\n${JSON.stringify(sermon_content).slice(0, 2000)}`, "gpt-4o-mini");
+        const challengeRaw = await callAI(apiKey, challengeSystem, `EVALUATION:\n${JSON.stringify(result).slice(0, 3000)}\n\nSERMON EXCERPT:\n${JSON.stringify(sermon_content).slice(0, 2000)}`, "claude-haiku-4-5-20251001");
         const challenge = JSON.parse(challengeRaw);
 
         // Apply score adjustment if evaluation was inflated
