@@ -24,33 +24,26 @@ serve(async (req) => {
   try {
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
-    if (!supabaseUrl || !supabaseServiceKey || !supabaseAnonKey) throw new Error("Backend configuration is missing");
+    if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
 
-    const authHeader = req.headers.get("Authorization");
+    const { scripture, topic, userId } = await req.json();
 
-    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader ?? "" } },
-    });
-    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
-    if (authError || !user) {
+    if (!userId) {
       return new Response(
-        JSON.stringify({ success: false, error: "Unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        JSON.stringify({ success: false, error: "userId is required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-
-    const { scripture, topic } = await req.json();
 
     if (!scripture && !topic) {
       throw new Error("scripture or topic is required");
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    const resolvedUserId = user.id;
+    const resolvedUserId = userId;
 
     // Load voice profile
     const { data: profile } = await supabase
