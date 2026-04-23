@@ -980,19 +980,30 @@ export default function CoachPanel({
                       </button>
                     ) : (
                       <>
-                        <button
-                          type="submit"
-                          disabled={!input.trim()}
-                          className={cn(
-                            "h-8 w-8 rounded-full flex items-center justify-center transition-all",
-                            input.trim()
-                              ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
-                              : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
-                          )}
-                          title="Send message"
-                        >
-                          <Send className="h-3.5 w-3.5" />
-                        </button>
+                        {!hasSermon ? (
+                          <Button
+                            type="submit"
+                            size="sm"
+                            disabled={!input.trim() || isGenerating}
+                            className="h-8 rounded-full px-4 text-[11px] bg-accent text-accent-foreground hover:bg-accent/90"
+                          >
+                            Generate
+                          </Button>
+                        ) : (
+                          <button
+                            type="submit"
+                            disabled={!input.trim()}
+                            className={cn(
+                              "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                              input.trim()
+                                ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                                : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
+                            )}
+                            title="Send message"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </>
                     )}
                   </div>
