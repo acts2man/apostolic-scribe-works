@@ -81,6 +81,11 @@ serve(async (req) => {
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
 
+    console.log("Selected sermons:", scoredSermons.map(s => ({
+      title: s.title,
+      contentLength: s.content?.length ?? 0
+    })));
+
     // Load active corrections
     const { data: corrections } = await supabase
       .from("correction_memory")
