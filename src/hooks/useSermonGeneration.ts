@@ -204,7 +204,16 @@ export function useSermonGeneration() {
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Quick generation failed");
 
-      const parsed: GeneratedSermon = {
+      const manuscriptSections = [{
+        id: "revelation",
+        label: "Revelation",
+        icon: "💡",
+        content: data.sermon || "",
+        contentHtml: "",
+        visible: true,
+      }];
+
+      const parsed = {
         scriptureText: params.scripture || "",
         title: params.topic || params.scripture || "Quick Generated Message",
         openingConnection: "",
@@ -218,7 +227,13 @@ export function useSermonGeneration() {
         propheticBuild: "",
         altarCall: "",
         fullText: data.sermon || "",
-      };
+        manuscript: {
+          title: params.topic || params.scripture || "Quick Generated Message",
+          anchorStatement: "",
+          sections: manuscriptSections,
+          updated_at: new Date().toISOString(),
+        },
+      } as GeneratedSermon;
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
