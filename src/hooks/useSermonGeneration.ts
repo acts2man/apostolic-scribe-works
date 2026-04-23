@@ -197,8 +197,12 @@ export function useSermonGeneration() {
     setGenerationStep(3);
     setGenerationPhase("Quick generating manuscript…");
     try {
+      const { data: { session } } = await supabase.auth.getSession();
       const { data, error } = await supabase.functions.invoke("simple-generate", {
-        body: params,
+        body: { scripture: params.scripture, topic: params.topic, userId: session?.user?.id },
+        headers: {
+          Authorization: `Bearer ${session?.access_token}`,
+        },
       });
 
       if (error) throw error;

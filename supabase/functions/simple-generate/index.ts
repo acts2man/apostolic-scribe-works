@@ -26,7 +26,6 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
     if (!supabaseUrl || !supabaseServiceKey || !supabaseAnonKey) throw new Error("Backend configuration is missing");
@@ -44,17 +43,10 @@ serve(async (req) => {
       );
     }
 
-    const { scripture, topic, userId } = await req.json();
+    const { scripture, topic } = await req.json();
 
     if (!scripture && !topic) {
       throw new Error("scripture or topic is required");
-    }
-
-    if (userId && userId !== user.id) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Forbidden" }),
-        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
     }
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
