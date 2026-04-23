@@ -29,7 +29,7 @@ serve(async (req) => {
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
     if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
 
-    const { scripture, topic, userId } = await req.json();
+    const { scripture, topic, userId, mode, currentSection } = await req.json();
 
     if (!userId) {
       return new Response(
@@ -41,6 +41,8 @@ serve(async (req) => {
     if (!scripture && !topic) {
       throw new Error("scripture or topic is required");
     }
+
+    const isRefineMode = mode === "refine";
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
     const resolvedUserId = userId;
@@ -80,11 +82,6 @@ serve(async (req) => {
       .filter(s => s.score > 500)
       .sort((a, b) => b.score - a.score)
       .slice(0, 8);
-
-    console.log("Selected sermons:", scoredSermons.map(s => ({
-      title: s.title,
-      contentLength: s.content?.length ?? 0
-    })));
 
     // Load active corrections
     const { data: corrections } = await supabase
@@ -203,7 +200,18 @@ ABSOLUTE RULES
 - Write in Apostolic/Pentecostal voice — Holy Ghost,
   repentance, Jesus Name, the supernatural`;
 
-    const userPrompt = `Write a full sermon manuscript for this preacher.
+    const userPrompt = isRefineMode ? `Refine this specific section for this preacher.
+
+Scripture: ${scripture ?? ""}
+Request: ${topic ?? ""}
+
+Current section:
+${currentSection ?? ""}
+
+Rewrite only this section.
+Match the same voice, rhythm, conviction, and Apostolic/Pentecostal style.
+Return only the refined section text.
+Do not include a title, explanation, notes, bullets, or a full sermon.` : `Write a full sermon manuscript for this preacher.
 
 Scripture: ${scripture ?? ""}
 Topic/Burden: ${topic ?? ""}

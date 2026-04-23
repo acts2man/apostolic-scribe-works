@@ -64,7 +64,7 @@ export default function SermonBuilder() {
   const {
     isGenerating, generationPhase, generationStep,
     sermon, setSermon, topicIdeas,
-    generateSermon, quickGenerate, simpleGenerate, analyzeBurden, enhanceSection, generateTopics,
+    generateSermon, simpleGenerate, generateTopics,
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon } = useSermons();
   const { canGenerate } = useSubscription();
@@ -326,71 +326,6 @@ export default function SermonBuilder() {
     } catch {}
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon]);
 
-  const handleQuickInitialBuild = useCallback(async (prompt: string) => {
-    if (!user) { toast.error("Please sign in to generate"); return; }
-    const scriptureMatch = prompt.match(/(?:scripture|text)\s*:\s*([^\n.]+)/i);
-    const scripture = scriptureMatch?.[1]?.trim() || initialScripture || "";
-    const topic = prompt.replace(/(?:scripture|text)\s*:\s*[^\n.]+[\n.]?/i, "").trim() || prompt;
-    try {
-      await simpleGenerate({ scripture, topic, userId: user.id });
-      setWorkspaceMode("manuscript");
-      toast.success("Quick manuscript generated");
-    } catch {}
-  }, [initialScripture, simpleGenerate, user]);
-
-  const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
-    if (!sermon) return;
-    setIsRegenerating(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
-          action: "regenerate-section",
-          source_feature: "voice-coach",
-          sermon, sermon_id: activeSermonId,
-          target_section: section, corrections,
-          useVoice: true,
-          topic: sermon.title, scripture: sermon.scriptureText,
-        },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      const updated = { ...sermon, ...data, title: sermon.title, scriptureText: sermon.scriptureText };
-      setSermon(updated);
-      toast.success(`${section} rebuilt with your coaching`);
-    } catch (e: any) {
-      toast.error(e.message || "Failed to rebuild section");
-    } finally {
-      setIsRegenerating(false);
-    }
-  }, [sermon, activeSermonId]);
-
-  const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
-    if (!sermon) return;
-    setIsRegenerating(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
-          action: "regenerate",
-          source_feature: "voice-coach",
-          sermon, sermon_id: activeSermonId,
-          corrections, useVoice: true,
-          topic: sermon.title, scripture: sermon.scriptureText,
-        },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      const updated = data as GeneratedSermon;
-      updated.title = sermon.title || updated.title;
-      updated.scriptureText = sermon.scriptureText || updated.scriptureText;
-      setSermon(updated);
-      toast.success("Message rebuilt with your coaching");
-    } catch (e: any) {
-      toast.error(e.message || "Failed to rebuild");
-    } finally {
-      setIsRegenerating(false);
-    }
-  }, [sermon, activeSermonId]);
-
   // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
   // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
   const handleSendToSection = useCallback((sectionId: string, content: string) => {
@@ -401,6 +336,64 @@ export default function SermonBuilder() {
       )
     );
   }, []);
+
+  const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
+    if (!sermon) return;
+    setIsRegenerating(true);
+    try {
+      const target = draftSections.find(s => s.id === section) || draftSections.find(s => s.label.toLowerCase() === section.toLowerCase());
+      if (!target || !user) return;
+      const refined = await simpleGenerate({
+        scripture: sermon.scriptureText || initialScripture || "",
+        topic: corrections.join("\n") || `Refine the ${target.label} section`,
+        userId: user.id,
+        mode: "refine",
+        currentSection: target.content || "",
+      }) as unknown as string;
+      handleSendToSection(target.id, refined);
+      toast.success(`${section} rebuilt with your coaching`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to rebuild section");
+    } finally {
+      setIsRegenerating(false);
+    }
+  }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
+
+  const handleRequestSectionRefine = useCallback(async (sectionId: string, instruction: string) => {
+    if (!sermon || !user) return;
+    const section = draftSections.find(s => s.id === sectionId);
+    if (!section) return;
+    setIsRegenerating(true);
+    try {
+      const refined = await simpleGenerate({
+        scripture: sermon.scriptureText || initialScripture || "",
+        topic: instruction,
+        userId: user.id,
+        mode: "refine",
+        currentSection: section.content || "",
+      }) as unknown as string;
+      handleSendToSection(sectionId, refined);
+      toast.success(`${section.label} updated`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to refine section");
+    } finally {
+      setIsRegenerating(false);
+    }
+  }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
+
+  const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
+    if (!sermon) return;
+    try {
+      await simpleGenerate({
+        scripture: sermon.scriptureText || initialScripture || "",
+        topic: corrections.join("\n") || sermon.title || draftTitle,
+        userId: user?.id || "",
+      });
+      toast.success("Message rebuilt with your coaching");
+    } catch (e: any) {
+      toast.error(e.message || "Failed to rebuild");
+    }
+  }, [sermon, simpleGenerate, initialScripture, user, draftTitle]);
 
   // Convert-to-draft also REPLACES (wipes prior content for each mapped section).
   const handleConvertToDraft = useCallback((sectionMap: Partial<Record<string, string>>) => {
@@ -613,7 +606,7 @@ export default function SermonBuilder() {
                 <ScrollText className="h-6 w-6 text-accent" />
               </div>
             </div>
-            <p className="text-sm font-semibold text-foreground">Preparing your message…</p>
+            <p className="text-sm font-semibold text-foreground">Building your message...</p>
             <p className="text-xs text-muted-foreground">{generationPhase || "Starting"}</p>
             <SermonProgress currentStep={generationStep} labels={PROGRESS_LABELS} />
           </div>
@@ -632,9 +625,9 @@ export default function SermonBuilder() {
             onSendToSection={handleSendToSection}
             draftSections={draftSections}
             onInitialBuild={handleInitialBuild}
-            onQuickInitialBuild={handleQuickInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
+            onRequestSectionRefine={handleRequestSectionRefine}
           />
         )}
         draftPanel={
@@ -688,7 +681,7 @@ function MobileAwareWorkspace({
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <MessageSquare className="h-3.5 w-3.5" /> Voice Coach
+            <MessageSquare className="h-3.5 w-3.5" /> Message Assistant
           </button>
           <button
             onClick={() => setActivePanel("draft")}
@@ -709,7 +702,7 @@ function MobileAwareWorkspace({
     );
   }
 
-  // Desktop: Voice Assistant (left) + Draft (right) — resizable split panes
+  // Desktop: Message Assistant (left) + Draft (right) — resizable split panes
   return (
     <div className="flex-1 min-h-0">
       <ResizablePanelGroup direction="horizontal" className="h-full">

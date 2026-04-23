@@ -52,7 +52,6 @@ interface Props {
   onSendToSection?: (sectionId: string, content: string) => void;
   draftSections: DraftSection[];
   onInitialBuild?: (prompt: string) => void;
-  onQuickInitialBuild?: (prompt: string) => void;
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
@@ -85,7 +84,7 @@ const QUICK_ACTIONS = [
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onAutoCollapse, onQuickInitialBuild,
+  onConvertToDraft, onRequestSectionRefine, onAutoCollapse,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -155,8 +154,8 @@ export default function CoachPanel({
     coachSession.saveSession({
       conversation_history: messages,
       title: sermon?.title
-        ? `Coach — ${sermon.title}`
-        : messages.length > 0 ? "Voice Coach Thread" : "Voice Coach",
+        ? `Message Assistant — ${sermon.title}`
+        : messages.length > 0 ? "Message Assistant Thread" : "Message Assistant",
       current_focus: sermon?.scriptureText || null,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,6 +218,18 @@ export default function CoachPanel({
     messages.filter(m => m.role === "user").map(m => m.content),
     [messages]
   );
+
+  const getRequestedSectionId = useCallback((text: string): string => {
+    const lower = text.toLowerCase();
+    const explicit = SECTION_TARGETS.find(target =>
+      lower.includes(target.id.toLowerCase()) || lower.includes(target.label.toLowerCase())
+    );
+    if (explicit) return explicit.id;
+    if (lower.includes("open") || lower.includes("start")) return "revelation";
+    if (lower.includes("close") || lower.includes("altar")) return "altarCall";
+    if (lower.includes("build")) return "propheticBuild";
+    return draftSections.find(s => s.content?.trim())?.id || "revelation";
+  }, [draftSections]);
 
   // ── Thinking phase labels ──
   const getThinkingLabel = useCallback((msgText: string): string[] => {
@@ -297,161 +308,15 @@ export default function CoachPanel({
     setVisibleStreamContent("");
 
     try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-      const session = await supabase.auth.getSession();
-      const token = session.data.session?.access_token;
+      if (!onRequestSectionRefine) throw new Error("Message Assistant is not ready");
+      const targetSectionId = getRequestedSectionId(msgText);
+      const targetLabel = SECTION_TARGETS.find(t => t.id === targetSectionId)?.label || "section";
+      clearInterval(thinkingInterval);
+      setThinkingPhase(null);
+      await onRequestSectionRefine(targetSectionId, msgText);
+      assistantContent = `${targetLabel} updated.`;
+      setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
 
-      const resp = await fetch(`${supabaseUrl}/functions/v1/voice-coach`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token || supabaseKey}`,
-          apikey: supabaseKey,
-        },
-        body: JSON.stringify({
-          action: "chat",
-          sermon,
-          sermon_id: sermonId,
-          messages: updatedMessages,
-        }),
-        signal: controller.signal,
-      });
-
-      if (!resp.ok) {
-        const errData = await resp.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to connect");
-      }
-
-      if (!resp.body) throw new Error("No response stream");
-
-      // Read KB usage proof from response headers — rich x-kb-proof carries
-      // per-entry {title, excerpt, relevance, similarity, tags}; we merge in the
-      // model-supplied "applied" sentences (parsed from the streamed body) below.
-      const kbProofEntries: KbProofEntry[] = (() => {
-        const raw = resp.headers.get("x-kb-proof");
-        if (!raw) return [];
-        try {
-          const json = atob(raw);
-          // Decode UTF-8 from the base64-decoded byte string
-          const bytes = Uint8Array.from(json, c => c.charCodeAt(0));
-          const decoded = new TextDecoder().decode(bytes);
-          const parsed = JSON.parse(decoded);
-          return Array.isArray(parsed) ? (parsed as KbProofEntry[]) : [];
-        } catch {
-          // Fallback: legacy x-kb-titles header (no excerpt / relevance)
-          const titlesRaw = resp.headers.get("x-kb-titles");
-          if (!titlesRaw) return [];
-          try {
-            return decodeURIComponent(titlesRaw)
-              .split(" | ")
-              .filter(Boolean)
-              .map(title => ({ title, excerpt: "" } as KbProofEntry));
-          } catch {
-            return [];
-          }
-        }
-      })();
-      const kbUsage: KbUsage = {
-        used: resp.headers.get("x-kb-used") === "true",
-        count: parseInt(resp.headers.get("x-kb-count") || "0", 10),
-        entries: kbProofEntries,
-      };
-
-      // Clear thinking phase once first token arrives
-      let firstToken = true;
-
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let textBuffer = "";
-
-      const upsertAssistant = (chunk: string) => {
-        if (firstToken) {
-          clearInterval(thinkingInterval);
-          setThinkingPhase(null);
-          firstToken = false;
-          // Insert the empty assistant message placeholder; pacer will fill it visually
-          setMessages(prev => {
-            const last = prev[prev.length - 1];
-            if (last?.role === "assistant") return prev;
-            return [...prev, { role: "assistant", content: "" }];
-          });
-          startPacer();
-        }
-        assistantContent += chunk;
-        targetStreamContentRef.current = assistantContent;
-      };
-
-      let streamDone = false;
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        textBuffer += decoder.decode(value, { stream: true });
-
-        let newlineIndex: number;
-        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, newlineIndex);
-          textBuffer = textBuffer.slice(newlineIndex + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") { streamDone = true; break; }
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const content = parsed.choices?.[0]?.delta?.content;
-            if (content) upsertAssistant(content);
-          } catch {
-            textBuffer = line + "\n" + textBuffer;
-            break;
-          }
-        }
-      }
-
-      // Network stream finished — wait for the typewriter pacer to catch up before committing
-      await waitForPacer();
-      stopPacer();
-
-      if (assistantContent) {
-        const blocks = parseSermonBlocks(assistantContent);
-        // Merge model-supplied "applied" sentences into the header proof entries.
-        const appliedMap = parseKbApplied(assistantContent);
-        const mergedKbUsage: KbUsage = {
-          ...kbUsage,
-          entries: kbUsage.entries.map(e => {
-            const key = (e.title || "").trim().toLowerCase();
-            const applied = appliedMap.get(key);
-            return applied ? { ...e, applied } : e;
-          }),
-        };
-        // Detect long-term promotion suggestion emitted by the model.
-        const promote = parsePromoteSuggestion(assistantContent);
-        setMessages(prev => prev.map((m, i) =>
-          i === prev.length - 1 && m.role === "assistant"
-            ? {
-                ...m,
-                content: assistantContent,
-                kbUsage: mergedKbUsage,
-                triggeringUserMessage: msgText,
-                ...(blocks.length > 0 ? { sermonBlocks: blocks } : {}),
-                ...(promote ? { promote } : {}),
-              }
-            : m
-        ));
-      }
-
-      if (msgText.length > 20) {
-        supabase.functions.invoke("voice-coach", {
-          body: {
-            action: "ingest_correction",
-            sermon_id: sermonId,
-            correction_text: msgText,
-            correction_type: "conversational",
-          },
-        }).catch(() => {});
-      }
-
-      // Auto-collapse after the response has had time to be read (~1.8s)
       if (onAutoCollapse) {
         setTimeout(() => onAutoCollapse(), 1800);
       }
@@ -486,7 +351,7 @@ export default function CoachPanel({
       visibleStreamLenRef.current = 0;
       setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer, waitForPacer, onAutoCollapse]);
+  }, [input, messages, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, stopPacer, flushPacer, onAutoCollapse, onRequestSectionRefine, getRequestedSectionId]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -680,7 +545,7 @@ export default function CoachPanel({
     // Persist the empty state so collapse/reopen reflects it
     coachSession.saveSession({
       conversation_history: [],
-      title: sermon?.title ? `Coach — ${sermon.title}` : "Voice Coach",
+      title: sermon?.title ? `Message Assistant — ${sermon.title}` : "Message Assistant",
     });
     toast.success("Conversation cleared", { description: "Your draft and sermon were not affected." });
   }, [coachSession, sermon?.title]);
@@ -724,11 +589,11 @@ export default function CoachPanel({
             )}
           </div>
           <div>
-            <h3 className="text-sm font-bold tracking-tight">Voice Assistant</h3>
+            <h3 className="text-sm font-bold tracking-tight">Message Assistant</h3>
             <p className="text-[11px] text-primary-foreground/60">
               {isStreaming
                 ? thinkingPhase || "Responding…"
-                : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
+                : isRegenerating ? "Rebuilding…" : isGenerating ? "Building your message..." : hasSermon ? "Live session active" : "Ready to build"}
             </p>
           </div>
         </div>
@@ -984,7 +849,7 @@ export default function CoachPanel({
                 <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   <div>
-                    <span className="text-sm text-foreground font-medium">Preparing your message…</span>
+                    <span className="text-sm text-foreground font-medium">Building your message...</span>
                     <p className="text-[10px] text-muted-foreground mt-0.5">Working through the burden, structure, and voice</p>
                   </div>
                 </div>
@@ -1115,32 +980,30 @@ export default function CoachPanel({
                       </button>
                     ) : (
                       <>
-                        {!hasSermon && onQuickInitialBuild && (
+                        {!hasSermon ? (
                           <Button
-                            type="button"
+                            type="submit"
                             size="sm"
-                            variant="outline"
                             disabled={!input.trim() || isGenerating}
-                            onClick={() => onQuickInitialBuild(input.trim())}
-                            className="h-8 rounded-full px-3 text-[11px] gap-1.5 border-accent/30 text-accent hover:bg-accent/10"
+                            className="h-8 rounded-full px-4 text-[11px] bg-accent text-accent-foreground hover:bg-accent/90"
                           >
-                            {isGenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
-                            Quick Generate (Beta)
+                            Generate
                           </Button>
+                        ) : (
+                          <button
+                            type="submit"
+                            disabled={!input.trim()}
+                            className={cn(
+                              "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                              input.trim()
+                                ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                                : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
+                            )}
+                            title="Send message"
+                          >
+                            <Send className="h-3.5 w-3.5" />
+                          </button>
                         )}
-                        <button
-                          type="submit"
-                          disabled={!input.trim()}
-                          className={cn(
-                            "h-8 w-8 rounded-full flex items-center justify-center transition-all",
-                            input.trim()
-                              ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
-                              : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
-                          )}
-                          title="Send message"
-                        >
-                          <Send className="h-3.5 w-3.5" />
-                        </button>
                       </>
                     )}
                   </div>

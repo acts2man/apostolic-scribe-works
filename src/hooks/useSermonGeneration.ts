@@ -80,16 +80,6 @@ export interface BurdenPreviewResult {
   openingPreview?: string;
 }
 
-const PHASE_LABELS = [
-  "Interpreting burden…",
-  "Building structure…",
-  "Developing revelation…",
-  "Drafting message…",
-  "Refining in your voice…",
-  "Validating voice alignment…",
-  "Formatting final message…",
-];
-
 function parseJSON<T>(text: string): T {
   let clean = text.trim();
   if (clean.startsWith("```")) {
@@ -107,106 +97,31 @@ export function useSermonGeneration() {
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
   const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
 
-  const startPhaseSimulation = useCallback(() => {
-    const durations = [3000, 5000, 5000, 8000, 6000, 4000, 3000];
-    let currentStep = 0;
-    setGenerationStep(0);
-    setGenerationPhase(PHASE_LABELS[0]);
-
-    const advance = () => {
-      currentStep++;
-      if (currentStep < PHASE_LABELS.length) {
-        setGenerationStep(currentStep);
-        setGenerationPhase(PHASE_LABELS[currentStep]);
-        setTimeout(advance, durations[currentStep] || 4000);
-      }
-    };
-    setTimeout(advance, durations[0]);
-  }, []);
-
-  const generateSermon = useCallback(async (params: {
-    topic: string;
-    scripture: string;
-    context: string;
-    audience: string;
-    tone: string;
-    goal: string;
-    useVoice: boolean;
-    voiceProfile?: any;
-    emphasis?: string;
-    direction?: string;
-    outputType?: string;
-    starterTemplate?: any;
-  }) => {
-    setIsGenerating(true);
-    startPhaseSimulation();
-    try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
-          action: "generate",
-          source_feature: "sermon-builder",
-          ...params,
-          useVoice: true,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.ok === false) throw new Error(data.error || "Generation failed");
-      if (data?.error) throw new Error(data.error);
-
-      const parsed = data as GeneratedSermon;
-      setSermon(parsed);
-      return parsed;
-    } catch (e: any) {
-      toast.error(e.message || "Failed to generate sermon");
-      throw e;
-    } finally {
-      setIsGenerating(false);
-      setGenerationPhase("");
-      setGenerationStep(0);
-    }
-  }, [startPhaseSimulation]);
-
-  const quickGenerate = useCallback(async (prompt: string) => {
-    setIsGenerating(true);
-    startPhaseSimulation();
-    try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "quick-generate", source_feature: "sermon-builder", prompt, useVoice: true },
-      });
-
-      if (error) throw error;
-      if (data?.ok === false) throw new Error(data.error || "Generation failed");
-      if (data?.error) throw new Error(data.error);
-
-      const parsed = data as GeneratedSermon;
-      setSermon(parsed);
-      return parsed;
-    } catch (e: any) {
-      toast.error(e.message || "Failed to generate sermon");
-      throw e;
-    } finally {
-      setIsGenerating(false);
-      setGenerationPhase("");
-      setGenerationStep(0);
-    }
-  }, [startPhaseSimulation]);
-
-  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string }) => {
+  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string }) => {
     setIsGenerating(true);
     setGenerationStep(3);
-    setGenerationPhase("Quick generating manuscript…");
+    setGenerationPhase("Building your message...");
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const { data, error } = await supabase.functions.invoke("simple-generate", {
-        body: { scripture: params.scripture, topic: params.topic, userId: session?.user?.id },
+        body: {
+          scripture: params.scripture,
+          topic: params.topic,
+          userId: session?.user?.id || params.userId,
+          mode: params.mode,
+          currentSection: params.currentSection,
+        },
         headers: {
           Authorization: `Bearer ${session?.access_token}`,
         },
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Quick generation failed");
+      if (!data?.success) throw new Error(data?.error || "Generation failed");
+
+      if (params.mode === "refine") {
+        return (data.sermon || "") as unknown as GeneratedSermon;
+      }
 
       const manuscriptSections = [{
         id: "revelation",
@@ -241,7 +156,7 @@ export function useSermonGeneration() {
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
-      toast.error(e.message || "Failed to quick generate sermon");
+      toast.error(e.message || "Failed to generate sermon");
       throw e;
     } finally {
       setIsGenerating(false);
@@ -249,6 +164,31 @@ export function useSermonGeneration() {
       setGenerationStep(0);
     }
   }, []);
+
+  const generateSermon = useCallback(async (params: {
+    topic: string;
+    scripture: string;
+    context: string;
+    audience: string;
+    tone: string;
+    goal: string;
+    useVoice: boolean;
+    voiceProfile?: any;
+    emphasis?: string;
+    direction?: string;
+    outputType?: string;
+    starterTemplate?: any;
+  }) => {
+    return simpleGenerate({
+      scripture: params.scripture,
+      topic: [params.topic, params.context].filter(Boolean).join("\n\n"),
+      userId: "",
+    });
+  }, [simpleGenerate]);
+
+  const quickGenerate = useCallback(async (prompt: string) => {
+    return simpleGenerate({ scripture: "", topic: prompt, userId: "" });
+  }, [simpleGenerate]);
 
   const analyzeBurden = useCallback(async (params: {
     mainInput: string;
