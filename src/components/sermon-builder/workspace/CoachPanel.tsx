@@ -52,6 +52,7 @@ interface Props {
   onSendToSection?: (sectionId: string, content: string) => void;
   draftSections: DraftSection[];
   onInitialBuild?: (prompt: string) => void;
+  onQuickInitialBuild?: (prompt: string) => void;
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
@@ -84,7 +85,7 @@ const QUICK_ACTIONS = [
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onAutoCollapse,
+  onConvertToDraft, onRequestSectionRefine, onAutoCollapse, onQuickInitialBuild,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -1113,19 +1114,34 @@ export default function CoachPanel({
                         <X className="h-3.5 w-3.5" />
                       </button>
                     ) : (
-                      <button
-                        type="submit"
-                        disabled={!input.trim()}
-                        className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center transition-all",
-                          input.trim()
-                            ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
-                            : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
+                      <>
+                        {!hasSermon && onQuickInitialBuild && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!input.trim() || isGenerating}
+                            onClick={() => onQuickInitialBuild(input.trim())}
+                            className="h-8 rounded-full px-3 text-[11px] gap-1.5 border-accent/30 text-accent hover:bg-accent/10"
+                          >
+                            {isGenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
+                            Quick Generate (Beta)
+                          </Button>
                         )}
-                        title="Send message"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                      </button>
+                        <button
+                          type="submit"
+                          disabled={!input.trim()}
+                          className={cn(
+                            "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                            input.trim()
+                              ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
+                              : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
+                          )}
+                          title="Send message"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                        </button>
+                      </>
                     )}
                   </div>
                 )}
