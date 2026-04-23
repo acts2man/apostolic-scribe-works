@@ -254,10 +254,15 @@ this preacher wrote themselves.`;
     );
 
   } catch (err: any) {
+    console.error("simple-generate error:", err);
+    console.error("error message:", err.message);
+    console.error("error stack:", err.stack);
+
     return new Response(
       JSON.stringify({
         success: false,
-        error: err.message
+        error: err.message,
+        detail: err.stack
       }),
       {
         status: 500,
