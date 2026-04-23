@@ -97,27 +97,6 @@ export function useSermonGeneration() {
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
   const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
 
-  const generateSermon = useCallback(async (params: {
-    topic: string;
-    scripture: string;
-    context: string;
-    audience: string;
-    tone: string;
-    goal: string;
-    useVoice: boolean;
-    voiceProfile?: any;
-    emphasis?: string;
-    direction?: string;
-    outputType?: string;
-    starterTemplate?: any;
-  }) => {
-    return simpleGenerate({ scripture: params.scripture, topic: [params.topic, params.context].filter(Boolean).join("\n\n"), userId: "" });
-  }, []);
-
-  const quickGenerate = useCallback(async (prompt: string) => {
-    return simpleGenerate({ scripture: "", topic: prompt, userId: "" });
-  }, []);
-
   const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string }) => {
     setIsGenerating(true);
     setGenerationStep(3);
@@ -185,6 +164,31 @@ export function useSermonGeneration() {
       setGenerationStep(0);
     }
   }, []);
+
+  const generateSermon = useCallback(async (params: {
+    topic: string;
+    scripture: string;
+    context: string;
+    audience: string;
+    tone: string;
+    goal: string;
+    useVoice: boolean;
+    voiceProfile?: any;
+    emphasis?: string;
+    direction?: string;
+    outputType?: string;
+    starterTemplate?: any;
+  }) => {
+    return simpleGenerate({
+      scripture: params.scripture,
+      topic: [params.topic, params.context].filter(Boolean).join("\n\n"),
+      userId: "",
+    });
+  }, [simpleGenerate]);
+
+  const quickGenerate = useCallback(async (prompt: string) => {
+    return simpleGenerate({ scripture: "", topic: prompt, userId: "" });
+  }, [simpleGenerate]);
 
   const analyzeBurden = useCallback(async (params: {
     mainInput: string;
