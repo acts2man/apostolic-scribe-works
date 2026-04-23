@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
+import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -1114,19 +1114,6 @@ export default function CoachPanel({
                       </button>
                     ) : (
                       <>
-                        {!hasSermon && onQuickInitialBuild && (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={!input.trim() || isGenerating}
-                            onClick={() => onQuickInitialBuild(input.trim())}
-                            className="h-8 rounded-full px-3 text-[11px] gap-1.5 border-accent/30 text-accent hover:bg-accent/10"
-                          >
-                            {isGenerating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Zap className="h-3 w-3" />}
-                            Quick Generate (Beta)
-                          </Button>
-                        )}
                         <button
                           type="submit"
                           disabled={!input.trim()}
