@@ -64,7 +64,7 @@ export default function SermonBuilder() {
   const {
     isGenerating, generationPhase, generationStep,
     sermon, setSermon, topicIdeas,
-    generateSermon, quickGenerate, simpleGenerate, analyzeBurden, enhanceSection, generateTopics,
+    generateSermon, simpleGenerate, generateTopics,
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon } = useSermons();
   const { canGenerate } = useSubscription();
@@ -326,18 +326,6 @@ export default function SermonBuilder() {
     } catch {}
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon]);
 
-  const handleQuickInitialBuild = useCallback(async (prompt: string) => {
-    if (!user) { toast.error("Please sign in to generate"); return; }
-    const scriptureMatch = prompt.match(/(?:scripture|text)\s*:\s*([^\n.]+)/i);
-    const scripture = scriptureMatch?.[1]?.trim() || initialScripture || "";
-    const topic = prompt.replace(/(?:scripture|text)\s*:\s*[^\n.]+[\n.]?/i, "").trim() || prompt;
-    try {
-      await simpleGenerate({ scripture, topic, userId: user.id });
-      setWorkspaceMode("manuscript");
-      toast.success("Quick manuscript generated");
-    } catch {}
-  }, [initialScripture, simpleGenerate, user]);
-
   const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
     if (!sermon) return;
     setIsRegenerating(true);
@@ -363,6 +351,28 @@ export default function SermonBuilder() {
       setIsRegenerating(false);
     }
   }, [sermon, activeSermonId]);
+
+  const handleRequestSectionRefine = useCallback(async (sectionId: string, instruction: string) => {
+    if (!sermon || !user) return;
+    const section = draftSections.find(s => s.id === sectionId);
+    if (!section) return;
+    setIsRegenerating(true);
+    try {
+      const refined = await simpleGenerate({
+        scripture: sermon.scriptureText || initialScripture || "",
+        topic: instruction,
+        userId: user.id,
+        mode: "refine",
+        currentSection: section.content || "",
+      }) as unknown as string;
+      handleSendToSection(sectionId, refined);
+      toast.success(`${section.label} updated`);
+    } catch (e: any) {
+      toast.error(e.message || "Failed to refine section");
+    } finally {
+      setIsRegenerating(false);
+    }
+  }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
 
   const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
     if (!sermon) return;
@@ -613,7 +623,7 @@ export default function SermonBuilder() {
                 <ScrollText className="h-6 w-6 text-accent" />
               </div>
             </div>
-            <p className="text-sm font-semibold text-foreground">Preparing your message…</p>
+            <p className="text-sm font-semibold text-foreground">Building your message...</p>
             <p className="text-xs text-muted-foreground">{generationPhase || "Starting"}</p>
             <SermonProgress currentStep={generationStep} labels={PROGRESS_LABELS} />
           </div>
@@ -632,9 +642,9 @@ export default function SermonBuilder() {
             onSendToSection={handleSendToSection}
             draftSections={draftSections}
             onInitialBuild={handleInitialBuild}
-            onQuickInitialBuild={handleQuickInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
+            onRequestSectionRefine={handleRequestSectionRefine}
           />
         )}
         draftPanel={
@@ -688,7 +698,7 @@ function MobileAwareWorkspace({
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            <MessageSquare className="h-3.5 w-3.5" /> Voice Coach
+            <MessageSquare className="h-3.5 w-3.5" /> Message Assistant
           </button>
           <button
             onClick={() => setActivePanel("draft")}
@@ -709,7 +719,7 @@ function MobileAwareWorkspace({
     );
   }
 
-  // Desktop: Voice Assistant (left) + Draft (right) — resizable split panes
+  // Desktop: Message Assistant (left) + Draft (right) — resizable split panes
   return (
     <div className="flex-1 min-h-0">
       <ResizablePanelGroup direction="horizontal" className="h-full">
