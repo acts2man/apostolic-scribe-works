@@ -7,3 +7,7 @@ execution_timeout_ms = 300000
 [functions.orchestrator]
 verify_jwt = false
 execution_timeout_ms = 300000
+
+[functions.simple-generate]
+verify_jwt = false
+execution_timeout_ms = 300000

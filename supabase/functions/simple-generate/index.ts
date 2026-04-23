@@ -1,0 +1,274 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL = "claude-sonnet-4-20250514";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+function formatProfileValue(value: unknown) {
+  if (value === null || value === undefined) return "";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+
+    if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
+    if (!supabaseUrl || !supabaseKey || !anonKey) throw new Error("Backend configuration is missing");
+
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) throw new Error("Unauthorized");
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: { user }, error: authError } = await authClient.auth.getUser();
+    if (authError || !user) throw new Error("Unauthorized");
+
+    const { scripture, topic, userId } = await req.json();
+
+    if (!scripture && !topic) {
+      throw new Error("scripture or topic is required");
+    }
+
+    if (userId && userId !== user.id) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Forbidden" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    const effectiveUserId = user.id;
+
+    // Load voice profile
+    const { data: profile } = await supabase
+      .from("voice_profiles")
+      .select(`
+        core_identity,
+        tone_profile,
+        structural_profile,
+        cadence_profile,
+        application_style,
+        altar_call_profile,
+        phrasebook,
+        preaching_mind
+      `)
+      .eq("user_id", effectiveUserId)
+      .single();
+
+    // Load top 5 sermons from knowledge base
+    const { data: sermons } = await supabase
+      .from("knowledge_base_entries")
+      .select("title, content, scripture_refs, tone")
+      .eq("user_id", effectiveUserId)
+      .order("created_at", { ascending: false })
+      .limit(5);
+
+    // Load active corrections
+    const { data: corrections } = await supabase
+      .from("correction_memory")
+      .select("correction_type, correction_text, preferred_pattern")
+      .eq("user_id", effectiveUserId)
+      .eq("active", true)
+      .limit(10);
+
+    // Load voice preferences
+    const { data: preferences } = await supabase
+      .from("voice_preferences")
+      .select("preference_type, content, is_preferred")
+      .eq("user_id", effectiveUserId)
+      .limit(10);
+
+    // Build sermon examples block
+    const sermonExamples = sermons?.length
+      ? sermons.map((s, i) => `
+--- SERMON EXAMPLE ${i + 1}: ${s.title} ---
+${s.content?.slice(0, 3000)}
+--- END EXAMPLE ${i + 1} ---`).join("\n")
+      : "";
+
+    // Build corrections block
+    const correctionBlock = corrections?.length
+      ? corrections.map(c =>
+          `- AVOID: ${c.correction_text ?? ""}${
+            c.preferred_pattern
+              ? ` | PREFER: ${c.preferred_pattern}`
+              : ""
+          }`
+        ).join("\n")
+      : "";
+
+    // Build preferences block
+    const preferenceBlock = preferences?.length
+      ? preferences.map(p =>
+          `- ${p.is_preferred ? "DO" : "DO NOT"}: ${p.content}`
+        ).join("\n")
+      : "";
+
+    // Build voice profile block
+    const voiceBlock = profile ? `
+CORE IDENTITY:
+${formatProfileValue(profile.core_identity)}
+
+TONE PROFILE:
+${formatProfileValue(profile.tone_profile)}
+
+STRUCTURAL PROFILE:
+${formatProfileValue(profile.structural_profile)}
+
+CADENCE PROFILE:
+${formatProfileValue(profile.cadence_profile)}
+
+APPLICATION STYLE:
+${formatProfileValue(profile.application_style)}
+
+ALTAR CALL PROFILE:
+${formatProfileValue(profile.altar_call_profile)}
+
+SIGNATURE PHRASES (use sparingly, 1-2 max):
+${JSON.stringify(profile.phrasebook ?? {})}
+
+HOW THIS PREACHER THINKS AND BUILDS REVELATION:
+${JSON.stringify(profile.preaching_mind ?? {})}
+` : "";
+
+    // THE SYSTEM PROMPT
+    const systemPrompt = `You are a sermon ghostwriter. Your only job is to
+write exactly like this preacher. Study every example sermon carefully —
+that is the voice, the rhythm, the structure, the DNA you must replicate.
+
+═══════════════════════════════════════
+THIS PREACHER'S VOICE PROFILE
+═══════════════════════════════════════
+${voiceBlock}
+
+═══════════════════════════════════════
+CORRECTIONS — THINGS TO AVOID
+═══════════════════════════════════════
+${correctionBlock || "None yet."}
+
+═══════════════════════════════════════
+PREFERENCES
+═══════════════════════════════════════
+${preferenceBlock || "None yet."}
+
+═══════════════════════════════════════
+EXAMPLE SERMONS — STUDY THESE DEEPLY
+This is exactly how this preacher sounds.
+Replicate the rhythm, the sentence patterns,
+the way they build and release tension,
+the way they open, the way they apply truth.
+═══════════════════════════════════════
+${sermonExamples || "No examples yet — rely on voice profile."}
+
+═══════════════════════════════════════
+ABSOLUTE RULES
+═══════════════════════════════════════
+- NEVER use numbered steps or bullet lists
+- NEVER say "Here are steps to..."
+- NEVER say "Let me know how this resonates"
+- NEVER say "We tend to..." or "Many people struggle"
+- NEVER use life coach language
+- NEVER write a generic sermon any pastor could preach
+- ALWAYS use KJV scripture references
+- ALWAYS open inside the text or inside a declaration
+- ALWAYS use short punchy sentences after long buildups
+- ALWAYS diagnose before encouraging
+- ALWAYS build to a power statement at section peaks
+- ALWAYS use ellipses for breath and pause like the examples show
+- ALWAYS repeat key phrases like a drumbeat
+- Write congregation engagement: "Turn to somebody and tell them..."
+- Write in Apostolic/Pentecostal voice — Holy Ghost,
+  repentance, Jesus Name, the supernatural`;
+
+    const userPrompt = `Write a full sermon manuscript for this preacher.
+
+Scripture: ${scripture ?? ""}
+Topic/Burden: ${topic ?? ""}
+
+Write the complete message including:
+- Opening (congregation engagement + entering the text)
+- Context (what is happening in this passage)
+- Tension (the problem this text addresses)
+- Revelation (what God is showing — build in layers)
+- Application (identity-based, not a checklist)
+- Prophetic Build (press toward the altar)
+- Altar Call (invitation)
+
+Sound EXACTLY like the example sermons above.
+This should be indistinguishable from something
+this preacher wrote themselves.`;
+
+    // THE ONE CLAUDE CALL
+    const response = await fetch(ANTHROPIC_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": anthropicKey,
+        "anthropic-version": ANTHROPIC_VERSION,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 8192,
+        system: systemPrompt,
+        messages: [{ role: "user", content: userPrompt }],
+      }),
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(
+        `Claude error ${response.status}: ${
+          JSON.stringify(err?.error ?? err)
+        }`
+      );
+    }
+
+    const data = await response.json();
+    const sermon = data.content
+      ?.map((b: { type: string; text?: string }) =>
+        b.type === "text" ? (b.text ?? "") : ""
+      )
+      .join("") ?? "";
+
+    return new Response(
+      JSON.stringify({ success: true, sermon }),
+      {
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/json"
+        }
+      }
+    );
+
+  } catch (err: any) {
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: err.message
+      }),
+      {
+        status: 500,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/json"
+        }
+      }
+    );
+  }
+});

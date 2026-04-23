@@ -64,7 +64,7 @@ export default function SermonBuilder() {
   const {
     isGenerating, generationPhase, generationStep,
     sermon, setSermon, topicIdeas,
-    generateSermon, quickGenerate, analyzeBurden, enhanceSection, generateTopics,
+    generateSermon, quickGenerate, simpleGenerate, analyzeBurden, enhanceSection, generateTopics,
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon } = useSermons();
   const { canGenerate } = useSubscription();
@@ -325,6 +325,18 @@ export default function SermonBuilder() {
       });
     } catch {}
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon]);
+
+  const handleQuickInitialBuild = useCallback(async (prompt: string) => {
+    if (!user) { toast.error("Please sign in to generate"); return; }
+    const scriptureMatch = prompt.match(/(?:scripture|text)\s*:\s*([^\n.]+)/i);
+    const scripture = scriptureMatch?.[1]?.trim() || initialScripture || "";
+    const topic = prompt.replace(/(?:scripture|text)\s*:\s*[^\n.]+[\n.]?/i, "").trim() || prompt;
+    try {
+      await simpleGenerate({ scripture, topic, userId: user.id });
+      setWorkspaceMode("manuscript");
+      toast.success("Quick manuscript generated");
+    } catch {}
+  }, [initialScripture, simpleGenerate, user]);
 
   const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
     if (!sermon) return;
@@ -620,6 +632,7 @@ export default function SermonBuilder() {
             onSendToSection={handleSendToSection}
             draftSections={draftSections}
             onInitialBuild={handleInitialBuild}
+            onQuickInitialBuild={handleQuickInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
           />
