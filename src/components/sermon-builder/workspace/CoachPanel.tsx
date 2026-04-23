@@ -154,8 +154,8 @@ export default function CoachPanel({
     coachSession.saveSession({
       conversation_history: messages,
       title: sermon?.title
-        ? `Coach — ${sermon.title}`
-        : messages.length > 0 ? "Voice Coach Thread" : "Voice Coach",
+        ? `Message Assistant — ${sermon.title}`
+        : messages.length > 0 ? "Message Assistant Thread" : "Message Assistant",
       current_focus: sermon?.scriptureText || null,
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -351,7 +351,7 @@ export default function CoachPanel({
       visibleStreamLenRef.current = 0;
       setVisibleStreamContent("");
     }
-  }, [input, messages, sermon, sermonId, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, startPacer, stopPacer, flushPacer, waitForPacer, onAutoCollapse]);
+  }, [input, messages, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, stopPacer, flushPacer, onAutoCollapse, onRequestSectionRefine, getRequestedSectionId]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -545,7 +545,7 @@ export default function CoachPanel({
     // Persist the empty state so collapse/reopen reflects it
     coachSession.saveSession({
       conversation_history: [],
-      title: sermon?.title ? `Coach — ${sermon.title}` : "Voice Coach",
+      title: sermon?.title ? `Message Assistant — ${sermon.title}` : "Message Assistant",
     });
     toast.success("Conversation cleared", { description: "Your draft and sermon were not affected." });
   }, [coachSession, sermon?.title]);
@@ -589,11 +589,11 @@ export default function CoachPanel({
             )}
           </div>
           <div>
-            <h3 className="text-sm font-bold tracking-tight">Voice Assistant</h3>
+            <h3 className="text-sm font-bold tracking-tight">Message Assistant</h3>
             <p className="text-[11px] text-primary-foreground/60">
               {isStreaming
                 ? thinkingPhase || "Responding…"
-                : isRegenerating ? "Rebuilding…" : isGenerating ? "Preparing your message…" : hasSermon ? "Live session active" : "Ready to build"}
+                : isRegenerating ? "Rebuilding…" : isGenerating ? "Building your message..." : hasSermon ? "Live session active" : "Ready to build"}
             </p>
           </div>
         </div>
@@ -849,7 +849,7 @@ export default function CoachPanel({
                 <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   <div>
-                    <span className="text-sm text-foreground font-medium">Preparing your message…</span>
+                    <span className="text-sm text-foreground font-medium">Building your message...</span>
                     <p className="text-[10px] text-muted-foreground mt-0.5">Working through the burden, structure, and voice</p>
                   </div>
                 </div>
