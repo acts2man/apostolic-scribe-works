@@ -64,10 +64,22 @@ serve(async (req) => {
     // Load top 5 sermons from knowledge base
     const { data: sermons } = await supabase
       .from("knowledge_base_entries")
-      .select("title, content, scripture_refs, tone")
+      .select("title, content, scripture_refs, tone, format")
       .eq("user_id", resolvedUserId)
+      .not("content", "is", null)
       .order("created_at", { ascending: false })
-      .limit(5);
+      .limit(20);
+
+    // After fetching, filter and sort in code
+    // to get the best full manuscripts
+    const scoredSermons = (sermons ?? [])
+      .map(s => ({
+        ...s,
+        score: (s.content?.length ?? 0)
+      }))
+      .filter(s => s.score > 500)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 8);
 
     // Load active corrections
     const { data: corrections } = await supabase
@@ -85,10 +97,10 @@ serve(async (req) => {
       .limit(10);
 
     // Build sermon examples block
-    const sermonExamples = sermons?.length
-      ? sermons.map((s, i) => `
+    const sermonExamples = scoredSermons?.length
+      ? scoredSermons.map((s, i) => `
 --- SERMON EXAMPLE ${i + 1}: ${s.title} ---
-${s.content?.slice(0, 3000)}
+${s.content?.slice(0, 4000)}
 --- END EXAMPLE ${i + 1} ---`).join("\n")
       : "";
 
