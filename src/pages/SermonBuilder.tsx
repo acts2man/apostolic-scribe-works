@@ -326,31 +326,38 @@ export default function SermonBuilder() {
     } catch {}
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon]);
 
+  // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
+  // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
+  const handleSendToSection = useCallback((sectionId: string, content: string) => {
+    setDraftSections(prev =>
+      prev.map(s => s.id === sectionId
+        ? { ...s, content, contentHtml: "", visible: true, suppressed: false }
+        : s
+      )
+    );
+  }, []);
+
   const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
     if (!sermon) return;
     setIsRegenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
-          action: "regenerate-section",
-          source_feature: "voice-coach",
-          sermon, sermon_id: activeSermonId,
-          target_section: section, corrections,
-          useVoice: true,
-          topic: sermon.title, scripture: sermon.scriptureText,
-        },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      const updated = { ...sermon, ...data, title: sermon.title, scriptureText: sermon.scriptureText };
-      setSermon(updated);
+      const target = draftSections.find(s => s.id === section) || draftSections.find(s => s.label.toLowerCase() === section.toLowerCase());
+      if (!target || !user) return;
+      const refined = await simpleGenerate({
+        scripture: sermon.scriptureText || initialScripture || "",
+        topic: corrections.join("\n") || `Refine the ${target.label} section`,
+        userId: user.id,
+        mode: "refine",
+        currentSection: target.content || "",
+      }) as unknown as string;
+      handleSendToSection(target.id, refined);
       toast.success(`${section} rebuilt with your coaching`);
     } catch (e: any) {
       toast.error(e.message || "Failed to rebuild section");
     } finally {
       setIsRegenerating(false);
     }
-  }, [sermon, activeSermonId]);
+  }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
 
   const handleRequestSectionRefine = useCallback(async (sectionId: string, instruction: string) => {
     if (!sermon || !user) return;
@@ -376,41 +383,17 @@ export default function SermonBuilder() {
 
   const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
     if (!sermon) return;
-    setIsRegenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
-          action: "regenerate",
-          source_feature: "voice-coach",
-          sermon, sermon_id: activeSermonId,
-          corrections, useVoice: true,
-          topic: sermon.title, scripture: sermon.scriptureText,
-        },
+      await simpleGenerate({
+        scripture: sermon.scriptureText || initialScripture || "",
+        topic: corrections.join("\n") || sermon.title || draftTitle,
+        userId: user?.id || "",
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      const updated = data as GeneratedSermon;
-      updated.title = sermon.title || updated.title;
-      updated.scriptureText = sermon.scriptureText || updated.scriptureText;
-      setSermon(updated);
       toast.success("Message rebuilt with your coaching");
     } catch (e: any) {
       toast.error(e.message || "Failed to rebuild");
-    } finally {
-      setIsRegenerating(false);
     }
-  }, [sermon, activeSermonId]);
-
-  // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
-  // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
-  const handleSendToSection = useCallback((sectionId: string, content: string) => {
-    setDraftSections(prev =>
-      prev.map(s => s.id === sectionId
-        ? { ...s, content, contentHtml: "", visible: true, suppressed: false }
-        : s
-      )
-    );
-  }, []);
+  }, [sermon, simpleGenerate, initialScripture, user, draftTitle]);
 
   // Convert-to-draft also REPLACES (wipes prior content for each mapped section).
   const handleConvertToDraft = useCallback((sectionMap: Partial<Record<string, string>>) => {
