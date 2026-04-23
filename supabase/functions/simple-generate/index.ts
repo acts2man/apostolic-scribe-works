@@ -24,20 +24,25 @@ serve(async (req) => {
   try {
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
-    if (!supabaseUrl || !supabaseKey || !anonKey) throw new Error("Backend configuration is missing");
+    if (!supabaseUrl || !supabaseServiceKey || !supabaseAnonKey) throw new Error("Backend configuration is missing");
 
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader.startsWith("Bearer ")) throw new Error("Unauthorized");
+    const authHeader = req.headers.get("Authorization");
 
-    const authClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
+    const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader ?? "" } },
     });
-    const { data: { user }, error: authError } = await authClient.auth.getUser();
-    if (authError || !user) throw new Error("Unauthorized");
+    const { data: { user }, error: authError } = await supabaseAuth.auth.getUser();
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     const { scripture, topic, userId } = await req.json();
 
@@ -52,8 +57,8 @@ serve(async (req) => {
       );
     }
 
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    const effectiveUserId = user.id;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const resolvedUserId = user.id;
 
     // Load voice profile
     const { data: profile } = await supabase
@@ -68,14 +73,14 @@ serve(async (req) => {
         phrasebook,
         preaching_mind
       `)
-      .eq("user_id", effectiveUserId)
+      .eq("user_id", resolvedUserId)
       .single();
 
     // Load top 5 sermons from knowledge base
     const { data: sermons } = await supabase
       .from("knowledge_base_entries")
       .select("title, content, scripture_refs, tone")
-      .eq("user_id", effectiveUserId)
+      .eq("user_id", resolvedUserId)
       .order("created_at", { ascending: false })
       .limit(5);
 
@@ -83,7 +88,7 @@ serve(async (req) => {
     const { data: corrections } = await supabase
       .from("correction_memory")
       .select("correction_type, correction_text, preferred_pattern")
-      .eq("user_id", effectiveUserId)
+      .eq("user_id", resolvedUserId)
       .eq("active", true)
       .limit(10);
 
@@ -91,7 +96,7 @@ serve(async (req) => {
     const { data: preferences } = await supabase
       .from("voice_preferences")
       .select("preference_type, content, is_preferred")
-      .eq("user_id", effectiveUserId)
+      .eq("user_id", resolvedUserId)
       .limit(10);
 
     // Build sermon examples block
