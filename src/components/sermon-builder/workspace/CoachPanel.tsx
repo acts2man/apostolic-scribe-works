@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
+import { Send, Mic, X, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -52,7 +52,6 @@ interface Props {
   onSendToSection?: (sectionId: string, content: string) => void;
   draftSections: DraftSection[];
   onInitialBuild?: (prompt: string) => void;
-  onQuickInitialBuild?: (prompt: string) => void;
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
@@ -85,7 +84,7 @@ const QUICK_ACTIONS = [
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onAutoCollapse, onQuickInitialBuild,
+  onConvertToDraft, onRequestSectionRefine, onAutoCollapse,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
