@@ -192,6 +192,45 @@ export function useSermonGeneration() {
     }
   }, [startPhaseSimulation]);
 
+  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string }) => {
+    setIsGenerating(true);
+    setGenerationStep(3);
+    setGenerationPhase("Quick generating manuscript…");
+    try {
+      const { data, error } = await supabase.functions.invoke("simple-generate", {
+        body: params,
+      });
+
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Quick generation failed");
+
+      const parsed: GeneratedSermon = {
+        scriptureText: params.scripture || "",
+        title: params.topic || params.scripture || "Quick Generated Message",
+        openingConnection: "",
+        context: "",
+        tension: "",
+        revelation1: { heading: "Message", content: data.sermon || "" },
+        revelation2: { heading: "", content: "" },
+        revelation3: { heading: "", content: "" },
+        anchorStatement: "",
+        application: "",
+        propheticBuild: "",
+        altarCall: "",
+        fullText: data.sermon || "",
+      };
+      setSermon(parsed);
+      return parsed;
+    } catch (e: any) {
+      toast.error(e.message || "Failed to quick generate sermon");
+      throw e;
+    } finally {
+      setIsGenerating(false);
+      setGenerationPhase("");
+      setGenerationStep(0);
+    }
+  }, []);
+
   const analyzeBurden = useCallback(async (params: {
     mainInput: string;
     title?: string;
@@ -279,6 +318,7 @@ export function useSermonGeneration() {
     setBurdenAnalysis,
     generateSermon,
     quickGenerate,
+    simpleGenerate,
     analyzeBurden,
     enhanceSection,
     generateTopics,
