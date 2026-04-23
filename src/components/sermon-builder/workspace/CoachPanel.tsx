@@ -219,6 +219,18 @@ export default function CoachPanel({
     [messages]
   );
 
+  const getRequestedSectionId = useCallback((text: string): string => {
+    const lower = text.toLowerCase();
+    const explicit = SECTION_TARGETS.find(target =>
+      lower.includes(target.id.toLowerCase()) || lower.includes(target.label.toLowerCase())
+    );
+    if (explicit) return explicit.id;
+    if (lower.includes("open") || lower.includes("start")) return "revelation";
+    if (lower.includes("close") || lower.includes("altar")) return "altarCall";
+    if (lower.includes("build")) return "propheticBuild";
+    return draftSections.find(s => s.content?.trim())?.id || "revelation";
+  }, [draftSections]);
+
   // ── Thinking phase labels ──
   const getThinkingLabel = useCallback((msgText: string): string[] => {
     const lower = msgText.toLowerCase();
