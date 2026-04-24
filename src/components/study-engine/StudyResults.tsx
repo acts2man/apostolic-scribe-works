@@ -584,20 +584,38 @@ function extractText(tabData: any): string {
   return "";
 }
 
-// Try to parse an array out of a text payload that may be JSON in disguise.
-function tryParseArrayFromText(text: string, key?: string): any[] | null {
+// Aggressively try to extract a JSON object from a text blob.
+// Handles: raw JSON, fenced ```json blocks, or JSON embedded inside prose.
+function extractJson(text: string): any {
   if (!text) return null;
   const cleaned = stripCodeFences(text);
   try {
-    const parsed = JSON.parse(cleaned);
-    if (Array.isArray(parsed)) return parsed;
-    if (key && Array.isArray(parsed?.[key])) return parsed[key];
-    if (Array.isArray(parsed?.words)) return parsed.words;
-    if (Array.isArray(parsed?.references)) return parsed.references;
-    if (Array.isArray(parsed?.chains)) return parsed.chains;
+    return JSON.parse(cleaned);
   } catch {
-    /* not JSON */
+    /* fall through to regex extraction */
   }
+  // Last-ditch: find the first {...} block in the string and try parsing it
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (match) {
+    try {
+      return JSON.parse(match[0]);
+    } catch {
+      /* unparseable */
+    }
+  }
+  return null;
+}
+
+// Try to parse an array out of a text payload that may be JSON in disguise.
+function tryParseArrayFromText(text: string, key?: string): any[] | null {
+  if (!text) return null;
+  const parsed = extractJson(text);
+  if (!parsed) return null;
+  if (Array.isArray(parsed)) return parsed;
+  if (key && Array.isArray(parsed?.[key])) return parsed[key];
+  if (Array.isArray(parsed?.words)) return parsed.words;
+  if (Array.isArray(parsed?.references)) return parsed.references;
+  if (Array.isArray(parsed?.chains)) return parsed.chains;
   return null;
 }
 
