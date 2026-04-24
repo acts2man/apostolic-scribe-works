@@ -151,8 +151,24 @@ CORE DOCTRINAL RULES:
   + Holy Ghost with evidence of speaking in tongues
 - Context governs meaning — never import theology 
   into a text; let the text speak
-- Original language meanings matter — always 
-  prioritize what words meant to original audience`;
+- Original language meanings matter — always
+  prioritize what words meant to original audience
+- NEVER use the word "Trinity" or "triune"
+- NEVER reference "God the Father" and "God the Son"
+  as separate beings or persons
+- NEVER use "three persons" language
+- NEVER say "within the Trinity" or
+  "communion within the Trinity"
+- ALWAYS treat Jesus as the full revelation of the
+  Godhead — Father, Son, Holy Ghost are not three
+  separate persons but one God revealed in three dimensions
+- ALWAYS align with Oneness/Apostolic theology:
+  One God, manifested in flesh as Jesus Christ
+- When referencing Acts 2:38, ALWAYS present
+  repentance + baptism in Jesus Name + Holy Ghost
+  as the complete new birth pattern
+- NEVER present baptism in the titles
+  Father Son Holy Ghost as valid`;
 
   // STEP 1 — Update section to processing
   await updateSection(supabase, jobId, userId, "prior_analysis", "processing");
