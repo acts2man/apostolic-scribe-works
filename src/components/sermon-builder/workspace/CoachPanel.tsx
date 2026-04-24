@@ -57,6 +57,8 @@ interface Props {
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
   /** Triggered when the assistant should auto-collapse back to its compact state. */
   onAutoCollapse?: () => void;
+  /** When this object reference changes (new key), the panel auto-sends the text as an assistant prompt. */
+  pendingAutoPrompt?: { text: string; key: number } | null;
 }
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
