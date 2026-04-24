@@ -791,52 +791,83 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   if (!tabData) return <p className="text-sm text-muted-foreground p-4">No data available for this tab.</p>;
 
-  // ─── Markdown prose tabs ───
+  // ─── Markdown prose tabs (commentary + doctrinal) ───
   if (tabId === "commentary" || tabId === "doctrinal") {
-    const text =
-      typeof tabData === "string"
-        ? tabData
-        : typeof tabData?.text === "string"
-          ? tabData.text
-          : typeof tabData?.content === "string"
-            ? tabData.content
-            : "";
-    if (text) {
-      return <MarkdownProse text={text} />;
-    }
-    // Fallback to structured renderer below if shape differs
+    const text = extractText(tabData);
+    if (text) return <MarkdownProse text={text} />;
+    // No usable text → never show raw JSON; show friendly fallback
+    if (typeof tabData === "object") return <UnformattedFallback onRetry={onRetry} />;
   }
 
-  // ─── Structured JSON tabs ───
+  // ─── Greek / Hebrew ───
   if (tabId === "greek_hebrew") {
-    const words = Array.isArray(tabData?.words)
+    let words: any[] = Array.isArray(tabData?.words)
       ? tabData.words
       : Array.isArray(tabData)
         ? tabData
         : [];
+    if (words.length === 0) {
+      // Maybe text is JSON in disguise
+      const text = extractText(tabData);
+      if (text) {
+        const parsed = tryParseArrayFromText(text, "words");
+        if (parsed && parsed.length > 0) words = parsed;
+        else return <MarkdownProse text={text} />;
+      }
+    }
     if (words.length > 0) return <GreekHebrewCards words={words} />;
+    return <UnformattedFallback onRetry={onRetry} />;
   }
 
+  // ─── Cross References ───
   if (tabId === "cross_references") {
-    const refs = Array.isArray(tabData?.references)
+    let refs: any[] = Array.isArray(tabData?.references)
       ? tabData.references
       : Array.isArray(tabData)
         ? tabData
         : [];
+    if (refs.length === 0) {
+      const text = extractText(tabData);
+      if (text) {
+        const parsed = tryParseArrayFromText(text, "references");
+        if (parsed && parsed.length > 0) refs = parsed;
+        else return <MarkdownProse text={text} />;
+      }
+    }
     if (refs.length > 0) return <CrossReferenceCards references={refs} />;
+    return <UnformattedFallback onRetry={onRetry} />;
   }
 
+  // ─── Topical Chains ───
   if (tabId === "topical_chains") {
-    const chains = Array.isArray(tabData?.chains)
+    let chains: any[] = Array.isArray(tabData?.chains)
       ? tabData.chains
       : Array.isArray(tabData)
         ? tabData
         : [];
+    if (chains.length === 0) {
+      const text = extractText(tabData);
+      if (text) {
+        const parsed = tryParseArrayFromText(text, "chains");
+        if (parsed && parsed.length > 0) chains = parsed;
+        else return <MarkdownProse text={text} />;
+      }
+    }
     if (chains.length > 0) return <TopicalChainCards chains={chains} />;
+    return <UnformattedFallback onRetry={onRetry} />;
   }
 
-  // ─── Generic structured fallback ───
+  // ─── Generic structured fallback (for any other tab) ───
+  // Prefer text if available; never expose raw JSON.
+  const fallbackText = extractText(tabData);
+  if (fallbackText) return <MarkdownProse text={fallbackText} />;
+
+  if (typeof tabData !== "object" || tabData === null) {
+    return <UnformattedFallback onRetry={onRetry} />;
+  }
+
   const keys = Object.keys(tabData).filter(k => !TAB_SKIP_KEYS.includes(k));
+  if (keys.length === 0) return <UnformattedFallback onRetry={onRetry} />;
 
   return (
     <div className="space-y-3">
