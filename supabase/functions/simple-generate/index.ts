@@ -29,7 +29,7 @@ serve(async (req) => {
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
     if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
 
-    const { scripture, topic, userId, mode, currentSection } = await req.json();
+    const { scripture, topic, userId, mode, currentSection, studyContext } = await req.json();
 
     if (!userId) {
       return new Response(
