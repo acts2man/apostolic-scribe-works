@@ -699,6 +699,8 @@ Write the full commentary including:
 - Practical application
 - Preaching insights
 
+Be thorough but concise. Target 1500-2000 words. Do not pad with unnecessary repetition.
+
 Be thorough. This is for a minister who 
 studies deeply and preaches with authority.
 Write in flowing prose, not bullet points.`;
