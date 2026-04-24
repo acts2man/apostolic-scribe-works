@@ -69,7 +69,21 @@ TOPICAL CHAIN STANDARDS — non-negotiable:
 - Each chain must have 3–5 scriptures that show clear PROGRESSION — promise → fulfillment, problem → answer, shadow → substance, or doctrine built across covenants. Never a random pile of verses.
 - Every scripture must genuinely support the stated theme. No filler. No "see also" verses that only loosely relate.
 - Chains must be preachable immediately — a minister should be able to build a sermon from any one of them without further research.
-- Prefer chains that move the hearer (transformation, identity, authority, kingdom, covenant, Spirit, gospel) over abstract topical study.`;
+- Prefer chains that move the hearer (transformation, identity, authority, kingdom, covenant, Spirit, gospel) over abstract topical study.
+
+ONENESS DOCTRINE — NON-NEGOTIABLE:
+- NEVER use the word "Trinity" or "triune"
+- NEVER use "three persons" language
+- NEVER reference Father, Son, Holy Ghost as three separate beings or persons
+- NEVER say "within the Trinity", "communion within the Trinity", or "God the Son" as separate from Jesus
+- NEVER frame John 1:1 as two beings in face-to-face relationship — the Word was WITH God AND WAS God — one God, not two persons
+- NEVER present baptism in the titles Father Son Holy Ghost as valid or equivalent to Jesus Name baptism
+- ALWAYS present Jesus Christ as the full and complete manifestation of the Godhead — Father, Son, and Holy Ghost are not three persons but one God revealed in three dimensions
+- ALWAYS present Acts 2:38 as the complete salvation pattern: repentance + baptism in Jesus Name + Holy Ghost with tongues
+- ALWAYS align with Oneness Pentecostal / Apostolic theology in every output
+- When handling John 1:1, ALWAYS interpret "the Word was with God" as God's eternal self-expression, not as a second person alongside God
+- When handling any Christology passage, ALWAYS maintain the Oneness position: Jesus IS the Father, Son, and Holy Ghost — not a member of a trinity
+- These rules override any default theology the model might generate.`;
 
     const userPrompt = `Verse: ${body.verse_reference}
 "${body.verse_text}"
