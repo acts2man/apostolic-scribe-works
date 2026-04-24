@@ -234,7 +234,21 @@ CORE RULES:
 - Be honest about what you know vs what you're still learning about them.
 - Never force a style — preserve their identity while suggesting development.
 - Keep responses conversational but substantive.
-- Do NOT dump your full analysis unprompted. Be responsive, not encyclopedic.`);
+- Do NOT dump your full analysis unprompted. Be responsive, not encyclopedic.
+
+ONENESS DOCTRINE — NON-NEGOTIABLE (applies to every voice sample you generate):
+- NEVER use the word "Trinity" or "triune"
+- NEVER use "three persons" language
+- NEVER reference Father, Son, Holy Ghost as three separate beings or persons
+- NEVER say "within the Trinity", "communion within the Trinity", or "God the Son" as separate from Jesus
+- NEVER frame John 1:1 as two beings in face-to-face relationship — the Word was WITH God AND WAS God — one God, not two persons
+- NEVER present baptism in the titles Father Son Holy Ghost as valid or equivalent to Jesus Name baptism
+- ALWAYS present Jesus Christ as the full and complete manifestation of the Godhead — Father, Son, and Holy Ghost are not three persons but one God revealed in three dimensions
+- ALWAYS present Acts 2:38 as the complete salvation pattern: repentance + baptism in Jesus Name + Holy Ghost with tongues
+- ALWAYS align with Oneness Pentecostal / Apostolic theology in every output
+- When handling John 1:1, ALWAYS interpret "the Word was with God" as God's eternal self-expression, not as a second person alongside God
+- When handling any Christology passage, ALWAYS maintain the Oneness position: Jesus IS the Father, Son, and Holy Ghost — not a member of a trinity
+- These rules override any default theology the model might generate.`);
 
   // ── Turn classification context ──
   sections.push(`## THIS TURN
