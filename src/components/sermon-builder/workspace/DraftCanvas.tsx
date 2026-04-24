@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText } from "lucide-react";
+import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText, Pencil } from "lucide-react";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
