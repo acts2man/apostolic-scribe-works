@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -545,17 +545,17 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
 
     return (
       <div className="space-y-4">
-        {/* Build Message CTA */}
+        {/* Build Message CTA — TOP */}
         {onBuildMessage && (
-          <Card className="border-accent/30 bg-accent/5 hover:border-accent/50 transition-all cursor-pointer group" onClick={onBuildMessage}>
+          <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
             <CardContent className="p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 group-hover:bg-accent/25 transition-colors">
-                  <ArrowRight className="h-5 w-5 text-accent" />
+                <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
+                  <Flame className="h-5 w-5 text-accent" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build Message From This Study</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights into the Message Builder</p>
+                  <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Carry this revelation straight into the Message Builder</p>
                 </div>
               </div>
               <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
@@ -623,6 +623,24 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             </TabsContent>
           ))}
         </Tabs>
+
+        {/* Build Message CTA — BOTTOM */}
+        {onBuildMessage && (
+          <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
+                  <Flame className="h-5 w-5 text-accent" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Take everything you've uncovered into the Message Builder</p>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-accent group-hover:translate-x-0.5 transition-transform" />
+            </CardContent>
+          </Card>
+        )}
       </div>
     );
   }
@@ -640,15 +658,15 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   return (
     <div className="space-y-3">
       {onBuildMessage && (
-        <Card className="border-accent/30 bg-accent/5 hover:border-accent/50 transition-all cursor-pointer group" onClick={onBuildMessage}>
+        <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
           <CardContent className="p-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 group-hover:bg-accent/25 transition-colors">
-                <ArrowRight className="h-5 w-5 text-accent" />
+              <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
+                <Flame className="h-5 w-5 text-accent" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build Message From This Study</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Pass your study insights into the Message Builder</p>
+                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Carry this revelation straight into the Message Builder</p>
               </div>
             </div>
             <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
@@ -682,6 +700,23 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                 </div>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {onBuildMessage && (
+        <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
+                <Flame className="h-5 w-5 text-accent" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Take everything you've uncovered into the Message Builder</p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-accent group-hover:translate-x-0.5 transition-transform" />
           </CardContent>
         </Card>
       )}

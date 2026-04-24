@@ -304,26 +304,70 @@ export default function StudyEngine() {
     runStudy(inputText, mode, outputStyle);
   };
 
-  const handleBuildFromStudy = () => {
+  const handleBuildFromStudy = async () => {
     if (!results) return;
     const commentary = results.tabs?.commentary || {};
-    const studyContext = {
+    const doctrinal = results.tabs?.doctrinal || {};
+    const topical = results.tabs?.topical_chains || {};
+    const greekHebrew = results.tabs?.greek_hebrew || {};
+    const crossRefs = results.tabs?.cross_references || {};
+
+    // Best-effort scripture extraction
+    const scriptureRefs =
+      commentary.verse_by_verse?.[0]?.reference ||
+      commentary.passage_text?.reference ||
+      input;
+
+    const r = results as any;
+    const studyPayload = {
       title: results.title || input,
-      scripture: commentary.verse_by_verse?.[0]?.reference || input,
-      governing_truth: commentary.governing_truth || "",
-      deepest_tension: commentary.deepest_tension || "",
-      god_revealing: commentary.what_god_reveals || "",
-      formation_purpose: commentary.formation_purpose || "",
-      big_picture_summary: commentary.big_picture_summary || "",
-      formation_goal: commentary.formation_purpose || "",
-      deeper_insight: commentary.deeper_insight || "",
-      suggested_directions: results.tabs?.topical_chains?.message_directions || [],
       study_mode: studyMode,
       output_style: outputStyle,
+      scripture_refs: scriptureRefs,
+      governing_truth: commentary.governing_truth || r.governing_truth || "",
+      deepest_tension: commentary.deepest_tension || r.deepest_tension || "",
+      what_god_reveals: commentary.what_god_reveals || commentary.god_revealing || "",
+      what_shallow_readings_miss: commentary.what_shallow_readings_miss || "",
+      formation_purpose: commentary.formation_purpose || r.formation_purpose || "",
+      suggested_message_directions:
+        topical.message_directions ||
+        commentary.suggested_message_directions ||
+        [],
+      commentary,
+      tabs: {
+        commentary,
+        greek_hebrew: greekHebrew,
+        cross_references: crossRefs,
+        doctrinal,
+        topical_chains: topical,
+      },
       user_notes: notes.filter(n => n.note_type === "note").map(n => n.content).join("\n"),
       user_highlights: notes.filter(n => n.note_type === "highlight").map(n => n.highlighted_text).join("\n"),
     };
-    navigate("/sermons", { state: { fromStudy: studyContext } });
+
+    // Try to queue in DB so Message Builder can consume it
+    let queuedOk = false;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { error } = await supabase
+          .from("study_to_message_queue" as any)
+          .insert({
+            user_id: user.id,
+            study_payload: studyPayload as any,
+            consumed: false,
+          });
+        if (!error) queuedOk = true;
+      }
+    } catch {}
+
+    if (!queuedOk) {
+      // Fallback: still pass via location state so the workflow never breaks
+      navigate("/sermons", { state: { fromStudy: studyPayload } });
+      return;
+    }
+
+    navigate("/sermons");
   };
 
   const selectedVerseText = selectedVerse

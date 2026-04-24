@@ -85,6 +85,8 @@ export default function SermonBuilder() {
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
+  const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
+  const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
 
   // Read back changes from ManuscriptWorkspace on return.
   // The Preach editor is the source of truth while it's open — we mirror its
@@ -164,7 +166,7 @@ export default function SermonBuilder() {
 
   const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
   const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
-  const isAutoBuilding = !!(fromStudy || fromNotes);
+  const isAutoBuilding = !!(fromStudy || fromNotes || studyBanner);
 
   // Sync sermon → draft canvas. CRITICAL: only seed sections from a fresh sermon
   // when we don't already have user-edited sections in flight. This prevents a
@@ -305,6 +307,93 @@ export default function SermonBuilder() {
 
     window.history.replaceState({}, document.title);
   }, [fromNotes, isVoiceProfileLoading]);
+
+  // ── Study-to-Message queue consumption ──
+  const queueTriggered = useRef(false);
+  useEffect(() => {
+    if (queueTriggered.current || !user || isVoiceProfileLoading) return;
+    if (fromStudy || fromNotes) return; // location state takes precedence
+    queueTriggered.current = true;
+
+    (async () => {
+      try {
+        const { data: rows, error } = await supabase
+          .from("study_to_message_queue" as any)
+          .select("id, study_payload")
+          .eq("user_id", user.id)
+          .eq("consumed", false)
+          .order("created_at", { ascending: false })
+          .limit(1);
+        if (error || !rows || rows.length === 0) return;
+
+        const row = rows[0] as any;
+        const payload = row.study_payload || {};
+
+        // Mark consumed immediately so refresh doesn't replay
+        await supabase
+          .from("study_to_message_queue" as any)
+          .update({ consumed: true })
+          .eq("id", row.id);
+
+        const scriptureRefs = payload.scripture_refs || "";
+        const directionsText = Array.isArray(payload.suggested_message_directions)
+          ? payload.suggested_message_directions
+              .map((d: any) =>
+                typeof d === "string"
+                  ? `- ${d}`
+                  : `- ${d.direction || d.title || ""}${d.angle ? ` — ${d.angle}` : ""}${d.key_scripture ? ` (${d.key_scripture})` : ""}`
+              )
+              .join("\n")
+          : (payload.suggested_message_directions || "");
+
+        const burdenText = [
+          `GOVERNING TRUTH: ${payload.governing_truth || ""}`,
+          `DEEPEST TENSION: ${payload.deepest_tension || ""}`,
+          `WHAT GOD IS REVEALING: ${payload.what_god_reveals || ""}`,
+          `WHAT SHALLOW READINGS MISS: ${payload.what_shallow_readings_miss || ""}`,
+          `FORMATION PURPOSE: ${payload.formation_purpose || ""}`,
+          `SUGGESTED DIRECTIONS:\n${directionsText}`,
+        ].join("\n\n");
+
+        setStudyBanner({ scripture: scriptureRefs });
+        if (payload.title) setDraftTitle(payload.title);
+
+        // Auto-trigger generation with study context
+        try {
+          await simpleGenerate({
+            scripture: scriptureRefs,
+            topic: burdenText,
+            userId: user.id,
+            studyContext: {
+              governing_truth: payload.governing_truth,
+              deepest_tension: payload.deepest_tension,
+              what_god_reveals: payload.what_god_reveals,
+              what_shallow_readings_miss: payload.what_shallow_readings_miss,
+              formation_purpose: payload.formation_purpose,
+              suggested_message_directions: payload.suggested_message_directions,
+            },
+          });
+
+          // Auto-save once after generation populates
+          if (!autoSavedFromStudy) {
+            setAutoSavedFromStudy(true);
+            try {
+              const result = await saveSermon.mutateAsync({
+                title: payload.title || "Message from Study",
+                topic: payload.title || "",
+                scripture: scriptureRefs,
+                content: (sermon || {}) as GeneratedSermon,
+                useVoice: true,
+              });
+              setActiveSermonId((result as any)?.id || null);
+              toast.success("Message saved to My Sermons");
+            } catch {}
+          }
+        } catch {}
+      } catch {}
+    })();
+  }, [user, isVoiceProfileLoading, fromStudy, fromNotes]);
+
 
   // ── Handlers ──
 
@@ -594,6 +683,22 @@ export default function SermonBuilder() {
           )}
         </div>
       </div>
+
+      {/* Study handoff banner */}
+      {studyBanner && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-accent/30 bg-accent/10 text-accent shrink-0">
+          <p className="text-xs font-medium">
+            📖 Pre-loaded from your study of <span className="font-semibold">{studyBanner.scripture || "scripture"}</span>
+          </p>
+          <button
+            onClick={() => setStudyBanner(null)}
+            className="text-accent/70 hover:text-accent text-xs font-bold px-2"
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Starter template for new users */}
       {needsStarterTemplate && !isAutoBuilding && !sermon && (

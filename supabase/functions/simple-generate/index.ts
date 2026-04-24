@@ -29,7 +29,7 @@ serve(async (req) => {
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
     if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
 
-    const { scripture, topic, userId, mode, currentSection } = await req.json();
+    const { scripture, topic, userId, mode, currentSection, studyContext } = await req.json();
 
     if (!userId) {
       return new Response(
@@ -151,6 +151,50 @@ HOW THIS PREACHER THINKS AND BUILDS REVELATION:
 ${JSON.stringify(profile.preaching_mind ?? {})}
 ` : "";
 
+    // Build study context block — when this message comes from a deep study
+    const formatDirections = (dirs: any): string => {
+      if (!dirs) return "";
+      if (typeof dirs === "string") return dirs;
+      if (Array.isArray(dirs)) {
+        return dirs
+          .map((d: any) => {
+            if (typeof d === "string") return `- ${d}`;
+            const direction = d.direction || d.title || "";
+            const angle = d.angle || d.description || "";
+            const ks = d.key_scripture || d.scripture || "";
+            return `- ${direction}${angle ? ` — ${angle}` : ""}${ks ? ` (${ks})` : ""}`;
+          })
+          .join("\n");
+      }
+      return JSON.stringify(dirs, null, 2);
+    };
+
+    const studyContextBlock = studyContext ? `
+═══════════════════════════════════════
+THIS MESSAGE COMES FROM A DEEP STUDY
+Use this study intelligence as the
+theological foundation for the sermon.
+This is not a generic topic — this is
+revelation that was already uncovered.
+═══════════════════════════════════════
+GOVERNING TRUTH: ${studyContext.governing_truth ?? ""}
+
+DEEPEST TENSION: ${studyContext.deepest_tension ?? ""}
+
+WHAT GOD IS REVEALING: ${studyContext.what_god_reveals ?? studyContext.god_revealing ?? ""}
+
+WHAT SHALLOW READINGS MISS: ${studyContext.what_shallow_readings_miss ?? ""}
+
+FORMATION PURPOSE: ${studyContext.formation_purpose ?? ""}
+
+SUGGESTED DIRECTIONS:
+${formatDirections(studyContext.suggested_message_directions ?? studyContext.suggested_directions)}
+═══════════════════════════════════════
+This means the sermon is built ON TOP OF
+the actual study — not just from a topic
+description.
+` : "";
+
     // THE SYSTEM PROMPT
     const systemPrompt = `You are a sermon ghostwriter. Your only job is to
 write exactly like this preacher. Study every example sermon carefully —
@@ -170,7 +214,7 @@ ${correctionBlock || "None yet."}
 PREFERENCES
 ═══════════════════════════════════════
 ${preferenceBlock || "None yet."}
-
+${studyContextBlock}
 ═══════════════════════════════════════
 EXAMPLE SERMONS — STUDY THESE DEEPLY
 This is exactly how this preacher sounds.
