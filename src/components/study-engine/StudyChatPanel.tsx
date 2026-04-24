@@ -1,0 +1,240 @@
+import { useState, useRef, useEffect } from "react";
+import { Send, Loader2, MessageSquareText, X, Sparkles, Trash2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+export interface StudyChatContext {
+  verse_reference?: string;
+  verse_text?: string;
+  book?: string;
+  chapter?: number;
+  study_title?: string;
+  study_mode?: string;
+  study_results_summary?: string;
+}
+
+interface Message {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface StudyChatPanelProps {
+  context?: StudyChatContext;
+  onClose: () => void;
+}
+
+const STORAGE_KEY = "study-chat-history";
+
+export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps) {
+  const [messages, setMessages] = useState<Message[]>(() => {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [input, setInput] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Persist history across tab switches in same session
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    } catch { /* ignore quota */ }
+  }, [messages]);
+
+  // Auto-scroll on new messages
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, isSending]);
+
+  const handleSend = async () => {
+    const trimmed = input.trim();
+    if (!trimmed || isSending) return;
+
+    const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
+    setMessages(newMessages);
+    setInput("");
+    setIsSending(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("study-chat", {
+        body: { messages: newMessages, context },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      const reply = (data?.reply ?? "").trim();
+      if (!reply) throw new Error("Empty reply");
+      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+    } catch (e: any) {
+      const msg = e?.message || "Chat failed";
+      toast.error(msg);
+      // Roll the user message back so they can retry
+      setMessages(prev => prev.slice(0, -1));
+      setInput(trimmed);
+    } finally {
+      setIsSending(false);
+      requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const clearChat = () => {
+    setMessages([]);
+    sessionStorage.removeItem(STORAGE_KEY);
+  };
+
+  const contextChip = (() => {
+    if (context?.study_title) return `Studying: ${context.study_title}`;
+    if (context?.verse_reference) return `On: ${context.verse_reference}`;
+    if (context?.book && context?.chapter) return `Reading: ${context.book} ${context.chapter}`;
+    return null;
+  })();
+
+  const quickPrompts = context?.verse_reference
+    ? [
+        `Explain ${context.verse_reference} in plain language`,
+        `What's the governing truth here?`,
+        `Show me the original Greek/Hebrew that matters`,
+        `What would I preach from this?`,
+      ]
+    : context?.study_title
+    ? [
+        `What's the deepest tension in this study?`,
+        `Walk me through the strongest angle to preach`,
+        `What cross references should I chase?`,
+        `Where does this land in the gospel?`,
+      ]
+    : [
+        `Help me study Acts 2:38`,
+        `What does grace really mean in Ephesians 2:8?`,
+        `Trace holiness from Genesis to Revelation`,
+        `Walk me through Romans 8:28-39`,
+      ];
+
+  return (
+    <div className="hidden lg:flex w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex-col h-full">
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border/60 shrink-0">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-8 w-8 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+            <MessageSquareText className="h-4 w-4 text-accent" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-foreground leading-tight">Study Chat</p>
+            {contextChip && (
+              <p className="text-[10px] text-muted-foreground truncate mt-0.5">{contextChip}</p>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {messages.length > 0 && (
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={clearChat} title="Clear conversation">
+              <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <ScrollArea className="flex-1" ref={scrollRef as any}>
+        <div className="px-5 py-5 space-y-5">
+          {messages.length === 0 && !isSending && (
+            <div className="space-y-5">
+              <div className="text-center space-y-2 pt-4">
+                <div className="h-12 w-12 rounded-2xl bg-accent/10 mx-auto flex items-center justify-center">
+                  <Sparkles className="h-5 w-5 text-accent" />
+                </div>
+                <p className="text-sm font-medium text-foreground">Study with me</p>
+                <p className="text-xs text-muted-foreground leading-relaxed max-w-[260px] mx-auto">
+                  Ask anything about scripture. I'll walk through it with you — context, original language, and what to preach.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium px-1">
+                  Try asking
+                </p>
+                {quickPrompts.map(p => (
+                  <button
+                    key={p}
+                    onClick={() => { setInput(p); inputRef.current?.focus(); }}
+                    className="w-full text-left text-xs text-foreground/80 hover:text-foreground bg-muted/40 hover:bg-muted/70 px-3 py-2.5 rounded-xl transition-colors"
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {messages.map((m, i) => (
+            <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
+              {m.role === "user" ? (
+                <div className="max-w-[85%] bg-accent/10 text-foreground text-sm rounded-2xl rounded-tr-md px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
+                  {m.content}
+                </div>
+              ) : (
+                <div className="max-w-full">
+                  <div className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed
+                    prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5
+                    prose-headings:font-semibold prose-headings:text-foreground prose-headings:mt-3 prose-headings:mb-1.5
+                    prose-strong:text-foreground prose-strong:font-semibold
+                    prose-code:text-accent prose-code:bg-muted/60 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:before:content-[''] prose-code:after:content-['']
+                    prose-blockquote:border-l-accent prose-blockquote:text-foreground/75">
+                    <ReactMarkdown>{m.content}</ReactMarkdown>
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+
+          {isSending && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Thinking through scripture…</span>
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* Input */}
+      <div className="border-t border-border/60 p-3 shrink-0 bg-card">
+        <div className="relative">
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ask about this passage…"
+            rows={2}
+            disabled={isSending}
+            className="w-full resize-none rounded-xl border border-border/60 bg-background text-sm px-3.5 py-2.5 pr-12 focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/50 placeholder:text-muted-foreground/40 disabled:opacity-60"
+          />
+          <button
+            onClick={handleSend}
+            disabled={isSending || !input.trim()}
+            className="absolute right-2 bottom-2 h-8 w-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-accent/90 transition-colors"
+          >
+            {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+        <p className="text-[10px] text-muted-foreground/50 mt-1.5 px-1">Enter to send · Shift+Enter for newline</p>
+      </div>
+    </div>
+  );
+}

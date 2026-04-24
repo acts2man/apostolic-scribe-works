@@ -3,7 +3,7 @@ import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
   Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
   ChevronLeft, ChevronRight, Highlighter, Bookmark, Columns, Minus, Plus,
-  ChevronDown, PanelRight, Check, PanelLeft,
+  ChevronDown, Check, PanelLeft,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ import SmartInsightsPanel from "@/components/study-engine/SmartInsightsPanel";
 import SmartSearchPanel from "@/components/study-engine/SmartSearchPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
+import StudyChatPanel, { type StudyChatContext } from "@/components/study-engine/StudyChatPanel";
+import { MessageSquareText, Lightbulb } from "lucide-react";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -98,6 +100,7 @@ export default function StudyEngine() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [showInsightsPanel, setShowInsightsPanel] = useState(false);
+  const [rightPanelMode, setRightPanelMode] = useState<"insights" | "chat">("insights");
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
   const [showBookPicker, setShowBookPicker] = useState(false);
@@ -461,15 +464,45 @@ export default function StudyEngine() {
             </>
           )}
 
-          {/* Right panel toggle */}
-          <Button
-            variant={showInsightsPanel ? "secondary" : "ghost"}
-            size="icon"
-            className="h-8 w-8"
-            onClick={() => setShowInsightsPanel(!showInsightsPanel)}
-          >
-            <PanelRight className="h-3.5 w-3.5" />
-          </Button>
+          {/* Right panel toggle: Insights / Chat */}
+          <div className="flex items-center bg-muted/50 rounded-xl p-0.5">
+            <button
+              onClick={() => {
+                if (showInsightsPanel && rightPanelMode === "insights") {
+                  setShowInsightsPanel(false);
+                } else {
+                  setRightPanelMode("insights");
+                  setShowInsightsPanel(true);
+                }
+              }}
+              title="Smart Insights"
+              className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
+                showInsightsPanel && rightPanelMode === "insights"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Lightbulb className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => {
+                if (showInsightsPanel && rightPanelMode === "chat") {
+                  setShowInsightsPanel(false);
+                } else {
+                  setRightPanelMode("chat");
+                  setShowInsightsPanel(true);
+                }
+              }}
+              title="Study Chat"
+              className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
+                showInsightsPanel && rightPanelMode === "chat"
+                  ? "bg-background text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <MessageSquareText className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Compare selector */}
@@ -802,8 +835,8 @@ export default function StudyEngine() {
             )}
           </div>
 
-          {/* RIGHT PANEL — Smart Insights or Notes */}
-          {showInsightsPanel && viewMode === "reader" && (
+          {/* RIGHT PANEL — Smart Insights (reader only) or Study Chat (any view) */}
+          {showInsightsPanel && rightPanelMode === "insights" && viewMode === "reader" && (
             <SmartInsightsPanel
               book={book}
               chapter={chapter}
@@ -813,6 +846,33 @@ export default function StudyEngine() {
               onClose={() => setShowInsightsPanel(false)}
             />
           )}
+
+          {showInsightsPanel && rightPanelMode === "chat" && (() => {
+            const chatContext: StudyChatContext = {
+              book,
+              chapter,
+              ...(selectedVerse && selectedVerseText ? {
+                verse_reference: `${book} ${chapter}:${selectedVerse}`,
+                verse_text: selectedVerseText,
+              } : {}),
+              ...(viewMode === "study" && results ? {
+                study_title: results.title,
+                study_mode: studyMode,
+                study_results_summary: (() => {
+                  const c = results.tabs?.commentary || {};
+                  const parts = [
+                    c.governing_truth && `Governing truth: ${c.governing_truth}`,
+                    c.deepest_tension && `Deepest tension: ${c.deepest_tension}`,
+                    c.what_god_reveals && `What God reveals: ${c.what_god_reveals}`,
+                    c.formation_purpose && `Formation purpose: ${c.formation_purpose}`,
+                    c.big_picture_summary && `Summary: ${c.big_picture_summary}`,
+                  ].filter(Boolean);
+                  return parts.join("\n\n");
+                })(),
+              } : {}),
+            };
+            return <StudyChatPanel context={chatContext} onClose={() => setShowInsightsPanel(false)} />;
+          })()}
 
           {notesOpen && viewMode === "study" && (
             <StudyNotesPanel
