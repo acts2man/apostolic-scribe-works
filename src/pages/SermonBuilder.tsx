@@ -166,7 +166,7 @@ export default function SermonBuilder() {
 
   const hasVoiceProfile = !!voiceProfileData && voiceProfileData.overall_confidence > 15;
   const needsStarterTemplate = !isVoiceProfileLoading && !hasVoiceProfile && !selectedStarterTemplate;
-  const isAutoBuilding = !!(fromStudy || fromNotes);
+  const isAutoBuilding = !!(fromStudy || fromNotes || studyBanner);
 
   // Sync sermon → draft canvas. CRITICAL: only seed sections from a fresh sermon
   // when we don't already have user-edited sections in flight. This prevents a
