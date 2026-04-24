@@ -184,6 +184,11 @@ export function useSermonGeneration() {
         throw new Error("Generation timed out");
       }
 
+      // Wait 1s after completion to ensure sermon_results row is fully written,
+      // then fetch directly from the DB. This serves as a fallback that always
+      // renders content even if a realtime UPDATE event was missed.
+      await new Promise((r) => setTimeout(r, 1000));
+
       // Pull the finished manuscript.
       const { data: result, error: resultError } = await supabase
         .from("sermon_results")

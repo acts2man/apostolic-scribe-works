@@ -12,6 +12,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+function formatProfileValue(value: unknown) {
+  if (value === null || value === undefined) return "";
+  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
+}
+
 async function callClaude(
   system: string,
   user: string,
@@ -333,31 +338,46 @@ async function processSermonJob(
   await updateSection(supabase, jobId, userId, "opening", "processing");
 
   try {
+    // Load voice profile
     const { data: profile } = await supabase
       .from("voice_profiles")
-      .select(
-        `core_identity, tone_profile, structural_profile, cadence_profile, application_style, altar_call_profile, phrasebook, preaching_mind`,
-      )
+      .select(`
+        core_identity,
+        tone_profile,
+        structural_profile,
+        cadence_profile,
+        application_style,
+        altar_call_profile,
+        phrasebook,
+        preaching_mind
+      `)
       .eq("user_id", userId)
       .single();
 
+    // Load top sermons from knowledge base
     const { data: sermons } = await supabase
       .from("knowledge_base_entries")
-      .select("title, content, scripture_refs, tone")
+      .select("title, content, scripture_refs, tone, format")
       .eq("user_id", userId)
       .not("content", "is", null)
       .order("created_at", { ascending: false })
       .limit(20);
 
+    // After fetching, filter and sort in code
+    // to get the best full manuscripts
     const scoredSermons = (sermons ?? [])
       // deno-lint-ignore no-explicit-any
-      .map((s: any) => ({ ...s, score: (s.content?.length ?? 0) }))
+      .map((s: any) => ({
+        ...s,
+        score: (s.content?.length ?? 0),
+      }))
       // deno-lint-ignore no-explicit-any
       .filter((s: any) => s.score > 500)
       // deno-lint-ignore no-explicit-any
       .sort((a: any, b: any) => b.score - a.score)
       .slice(0, 8);
 
+    // Load active corrections
     const { data: corrections } = await supabase
       .from("correction_memory")
       .select("correction_type, correction_text, preferred_pattern")
@@ -365,100 +385,181 @@ async function processSermonJob(
       .eq("active", true)
       .limit(10);
 
+    // Load voice preferences
+    const { data: preferences } = await supabase
+      .from("voice_preferences")
+      .select("preference_type, content, is_preferred")
+      .eq("user_id", userId)
+      .limit(10);
+
+    // Build sermon examples block
     const sermonExamples = scoredSermons?.length
-      ? scoredSermons
-        // deno-lint-ignore no-explicit-any
-        .map((s: any, i: number) =>
-          `\n--- SERMON EXAMPLE ${i + 1}: ${s.title} ---\n${
-            s.content?.slice(0, 4000)
-          }\n--- END EXAMPLE ${i + 1} ---`
-        )
-        .join("\n")
+      // deno-lint-ignore no-explicit-any
+      ? scoredSermons.map((s: any, i: number) => `
+--- SERMON EXAMPLE ${i + 1}: ${s.title} ---
+${s.content?.slice(0, 4000)}
+--- END EXAMPLE ${i + 1} ---`).join("\n")
       : "";
 
+    // Build corrections block
     const correctionBlock = corrections?.length
-      ? corrections
-        // deno-lint-ignore no-explicit-any
-        .map((c: any) =>
-          `- AVOID: ${c.correction_text ?? ""}${
-            c.preferred_pattern ? ` | PREFER: ${c.preferred_pattern}` : ""
-          }`
-        )
-        .join("\n")
+      // deno-lint-ignore no-explicit-any
+      ? corrections.map((c: any) =>
+        `- AVOID: ${c.correction_text ?? ""}${
+          c.preferred_pattern
+            ? ` | PREFER: ${c.preferred_pattern}`
+            : ""
+        }`
+      ).join("\n")
       : "";
 
-    const voiceBlock = profile
-      ? `
-CORE IDENTITY: ${profile.core_identity ?? ""}
-TONE: ${profile.tone_profile ?? ""}
-STRUCTURE: ${profile.structural_profile ?? ""}
-CADENCE: ${profile.cadence_profile ?? ""}
-APPLICATION STYLE: ${profile.application_style ?? ""}
-ALTAR CALL: ${profile.altar_call_profile ?? ""}
-HOW THIS PREACHER THINKS: 
+    // Build preferences block
+    const preferenceBlock = preferences?.length
+      // deno-lint-ignore no-explicit-any
+      ? preferences.map((p: any) =>
+        `- ${p.is_preferred ? "DO" : "DO NOT"}: ${p.content}`
+      ).join("\n")
+      : "";
+
+    // Build voice profile block
+    const voiceBlock = profile ? `
+CORE IDENTITY:
+${formatProfileValue(profile.core_identity)}
+
+TONE PROFILE:
+${formatProfileValue(profile.tone_profile)}
+
+STRUCTURAL PROFILE:
+${formatProfileValue(profile.structural_profile)}
+
+CADENCE PROFILE:
+${formatProfileValue(profile.cadence_profile)}
+
+APPLICATION STYLE:
+${formatProfileValue(profile.application_style)}
+
+ALTAR CALL PROFILE:
+${formatProfileValue(profile.altar_call_profile)}
+
+SIGNATURE PHRASES (use sparingly, 1-2 max):
+${JSON.stringify(profile.phrasebook ?? {})}
+
+HOW THIS PREACHER THINKS AND BUILDS REVELATION:
 ${JSON.stringify(profile.preaching_mind ?? {})}
-`
-      : "";
+` : "";
 
-    const studyContextBlock = study_context
-      ? `
+    // Build study context block — when this message comes from a deep study
+    // deno-lint-ignore no-explicit-any
+    const formatDirections = (dirs: any): string => {
+      if (!dirs) return "";
+      if (typeof dirs === "string") return dirs;
+      if (Array.isArray(dirs)) {
+        return dirs
+          // deno-lint-ignore no-explicit-any
+          .map((d: any) => {
+            if (typeof d === "string") return `- ${d}`;
+            const direction = d.direction || d.title || "";
+            const angle = d.angle || d.description || "";
+            const ks = d.key_scripture || d.scripture || "";
+            return `- ${direction}${angle ? ` — ${angle}` : ""}${ks ? ` (${ks})` : ""}`;
+          })
+          .join("\n");
+      }
+      return JSON.stringify(dirs, null, 2);
+    };
+
+    const studyContextBlock = study_context ? `
 ═══════════════════════════════════════
 THIS MESSAGE COMES FROM A DEEP STUDY
+Use this study intelligence as the
+theological foundation for the sermon.
+This is not a generic topic — this is
+revelation that was already uncovered.
 ═══════════════════════════════════════
 GOVERNING TRUTH: ${study_context.governing_truth ?? ""}
+
 DEEPEST TENSION: ${study_context.deepest_tension ?? ""}
-WHAT GOD IS REVEALING: ${study_context.what_god_reveals ?? ""}
-WHAT SHALLOW READINGS MISS: 
-${study_context.what_shallow_readings_miss ?? ""}
+
+WHAT GOD IS REVEALING: ${study_context.what_god_reveals ?? study_context.god_revealing ?? ""}
+
+WHAT SHALLOW READINGS MISS: ${study_context.what_shallow_readings_miss ?? ""}
+
 FORMATION PURPOSE: ${study_context.formation_purpose ?? ""}
+
+SUGGESTED DIRECTIONS:
+${formatDirections(study_context.suggested_message_directions ?? study_context.suggested_directions)}
 ═══════════════════════════════════════
-`
-      : "";
+This means the sermon is built ON TOP OF
+the actual study — not just from a topic
+description.
+` : "";
 
-    const systemPrompt = `You are a sermon ghostwriter. 
-Write exactly like this preacher. 
-Study every example sermon — that is the voice to replicate.
+    // THE SYSTEM PROMPT
+    const systemPrompt = `You are a sermon ghostwriter. Your only job is to
+write exactly like this preacher. Study every example sermon carefully —
+that is the voice, the rhythm, the structure, the DNA you must replicate.
 
-${studyContextBlock}
-
-VOICE PROFILE:
+═══════════════════════════════════════
+THIS PREACHER'S VOICE PROFILE
+═══════════════════════════════════════
 ${voiceBlock}
 
-CORRECTIONS — AVOID THESE:
+═══════════════════════════════════════
+CORRECTIONS — THINGS TO AVOID
+═══════════════════════════════════════
 ${correctionBlock || "None yet."}
 
-EXAMPLE SERMONS — STUDY THESE:
-${sermonExamples || "Rely on voice profile."}
+═══════════════════════════════════════
+PREFERENCES
+═══════════════════════════════════════
+${preferenceBlock || "None yet."}
+${studyContextBlock}
+═══════════════════════════════════════
+EXAMPLE SERMONS — STUDY THESE DEEPLY
+This is exactly how this preacher sounds.
+Replicate the rhythm, the sentence patterns,
+the way they build and release tension,
+the way they open, the way they apply truth.
+═══════════════════════════════════════
+${sermonExamples || "No examples yet — rely on voice profile."}
 
-ABSOLUTE RULES:
+═══════════════════════════════════════
+ABSOLUTE RULES
+═══════════════════════════════════════
 - NEVER use numbered steps or bullet lists
 - NEVER say "Here are steps to..."
+- NEVER say "Let me know how this resonates"
+- NEVER say "We tend to..." or "Many people struggle"
 - NEVER use life coach language
+- NEVER write a generic sermon any pastor could preach
 - ALWAYS use KJV scripture references
-- ALWAYS open inside the text or a declaration
-- ALWAYS use short punchy sentences after buildups
+- ALWAYS open inside the text or inside a declaration
+- ALWAYS use short punchy sentences after long buildups
 - ALWAYS diagnose before encouraging
-- ALWAYS build to a power statement at peaks
-- ALWAYS use ellipses for breath and pause
+- ALWAYS build to a power statement at section peaks
+- ALWAYS use ellipses for breath and pause like the examples show
 - ALWAYS repeat key phrases like a drumbeat
-- Write congregation engagement lines
-- Write in Apostolic/Pentecostal voice`;
+- Write congregation engagement: "Turn to somebody and tell them..."
+- Write in Apostolic/Pentecostal voice — Holy Ghost,
+  repentance, Jesus Name, the supernatural`;
 
-    const userPrompt = `Write a full sermon manuscript.
+    const userPrompt = `Write a full sermon manuscript for this preacher.
 
 Scripture: ${scripture ?? ""}
 Topic/Burden: ${topic ?? ""}
 
-Include all sections:
-- Opening (congregation engagement + entering text)
-- Context
-- Tension  
-- Revelation (layered, deep)
-- Application (identity-based)
-- Prophetic Build
-- Altar Call
+Write the complete message including:
+- Opening (congregation engagement + entering the text)
+- Context (what is happening in this passage)
+- Tension (the problem this text addresses)
+- Revelation (what God is showing — build in layers)
+- Application (identity-based, not a checklist)
+- Prophetic Build (press toward the altar)
+- Altar Call (invitation)
 
-Sound EXACTLY like the example sermons.`;
+Sound EXACTLY like the example sermons above.
+This should be indistinguishable from something
+this preacher wrote themselves.`;
 
     const sermon = await callClaude(systemPrompt, userPrompt, MODEL_DEEP, 8192);
 
