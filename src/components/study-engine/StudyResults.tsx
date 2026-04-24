@@ -584,29 +584,73 @@ function extractText(tabData: any): string {
   return "";
 }
 
-// Aggressively try to extract a JSON object from a text blob.
-// Handles: raw JSON, fenced ```json blocks, or JSON embedded inside prose.
-function extractJson(text: string): any {
-  if (!text) return null;
-  const cleaned = stripCodeFences(text);
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    /* fall through to regex extraction */
+// Aggressively normalize stored content into a structured object.
+// Handles the exact stored shape: { text: "```json\n{...}\n```" }
+// Returns one of:
+//   - { words: [...] } / { references: [...] } / { chains: [...] }  (parsed)
+//   - { _markdown: string }                                          (text-only fallback)
+//   - the original content                                           (already structured)
+//   - null                                                           (nothing usable)
+function extractJson(content: any): any {
+  if (content === null || content === undefined) return null;
+
+  // Already structured with the shape we want
+  if (typeof content === "object" && !Array.isArray(content)) {
+    if (Array.isArray(content.words)) return content;
+    if (Array.isArray(content.references)) return content;
+    if (Array.isArray(content.chains)) return content;
   }
-  // Last-ditch: find the first {...} block in the string and try parsing it
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  if (match) {
+
+  // Pull a text payload from any of the common wrapper keys
+  const rawText =
+    typeof content === "string"
+      ? content
+      : typeof content?.text === "string"
+        ? content.text
+        : typeof content?.content === "string"
+          ? content.content
+          : typeof content?.markdown === "string"
+            ? content.markdown
+            : typeof content?.body === "string"
+              ? content.body
+              : "";
+
+  if (rawText) {
+    // Strip markdown code fences (```json ... ``` or ``` ... ```)
+    const stripped = rawText
+      .replace(/^\s*```json\s*\n?/m, "")
+      .replace(/^\s*```\s*\n?/m, "")
+      .replace(/\n?\s*```\s*$/m, "")
+      .replace(/```[a-zA-Z]*\n?/g, "")
+      .replace(/```/g, "")
+      .trim();
+
+    // Direct parse
     try {
-      return JSON.parse(match[0]);
+      return JSON.parse(stripped);
     } catch {
-      /* unparseable */
+      /* try regex extraction */
     }
+
+    // Last-ditch: pull the first {...} block
+    const match = stripped.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        return JSON.parse(match[0]);
+      } catch {
+        /* unparseable */
+      }
+    }
+
+    // Couldn't parse JSON — return the original text for markdown rendering
+    return { _markdown: rawText };
   }
-  return null;
+
+  // Object with no text payload — return as-is so callers can inspect
+  return typeof content === "object" ? content : null;
 }
 
-// Try to parse an array out of a text payload that may be JSON in disguise.
+// Try to parse an array out of a content payload that may be JSON in disguise.
 function tryParseArrayFromText(text: string, key?: string): any[] | null {
   if (!text) return null;
   const parsed = extractJson(text);
