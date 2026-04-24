@@ -3,7 +3,7 @@ import { Send, Loader2, MessageSquareText, X, Sparkles, Trash2 } from "lucide-re
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { toast } from "sonner";
 
 export interface StudyChatContext {
@@ -64,10 +64,12 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
     setIsSending(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("study-chat", {
-        body: { messages: newMessages, context },
-      });
-      if (error) throw error;
+      const { data, error } = await invokeEdgeFunction<{ reply?: string; error?: string }>(
+        "study-chat",
+        { messages: newMessages, context },
+        120_000,
+      );
+      if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
       const reply = (data?.reply ?? "").trim();
       if (!reply) throw new Error("Empty reply");
