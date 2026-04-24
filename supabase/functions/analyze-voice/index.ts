@@ -236,7 +236,7 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
         body: JSON.stringify({
           model,
           max_tokens: 8192,
-          system: systemPrompt,
+          system: `${systemPrompt}${ONENESS_DOCTRINE}`,
           messages: [{ role: "user", content: userPrompt }],
         }),
         signal: controller.signal,
