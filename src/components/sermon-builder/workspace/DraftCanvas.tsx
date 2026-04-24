@@ -299,7 +299,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
       </div>
 
       {/* Manuscript body */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 relative">
+      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 relative" data-manuscript-scroller>
         {!hasContent && (
           <div className="flex flex-col items-center justify-center h-full text-center py-20 space-y-5">
             <div className="relative">
@@ -325,6 +325,8 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
               onMoveDown={() => moveSection(section.id, 1)}
               onSuppress={() => suppressSection(section.id)}
               onAskCoach={onAskCoach ? (instruction) => onAskCoach(section.id, instruction) : undefined}
+              onAskAssistant={onAskAssistant ? () => onAskAssistant(section.id) : undefined}
+              isActive={activeEditSectionId === section.id}
               isFirst={idx === 0}
               isLast={idx === visibleSections.length - 1}
             />
