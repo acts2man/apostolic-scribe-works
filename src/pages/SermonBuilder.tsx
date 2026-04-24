@@ -410,6 +410,158 @@ export default function SermonBuilder() {
   }, [user, isVoiceProfileLoading, fromStudy, fromNotes]);
 
 
+  // ── Animated progress bar during generation ──
+  const clearProgressTimers = useCallback(() => {
+    progressTimersRef.current.forEach(clearTimeout);
+    progressTimersRef.current = [];
+  }, []);
+
+  useEffect(() => {
+    if (isGenerating) {
+      setShowProgressOverlay(true);
+      setProgressComplete(false);
+      setProgressError(false);
+      setAnimatedStep(0);
+      clearProgressTimers();
+      PROGRESS_TIMINGS_MS.forEach((ms, idx) => {
+        if (idx === 0) return;
+        const t = setTimeout(() => {
+          setAnimatedStep((prev) => Math.max(prev, idx));
+        }, ms);
+        progressTimersRef.current.push(t);
+      });
+      const parkTimer = setTimeout(() => {
+        setAnimatedStep(PROGRESS_LABELS.length - 1);
+      }, PROGRESS_TIMINGS_MS[PROGRESS_TIMINGS_MS.length - 1] + 2000);
+      progressTimersRef.current.push(parkTimer);
+    } else {
+      clearProgressTimers();
+      if (showProgressOverlay) {
+        setAnimatedStep(PROGRESS_LABELS.length - 1);
+        setProgressComplete(true);
+        const hide = setTimeout(() => {
+          setShowProgressOverlay(false);
+          setProgressComplete(false);
+        }, 900);
+        progressTimersRef.current.push(hide);
+      }
+    }
+    return () => clearProgressTimers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGenerating]);
+
+  // ── Typewriter reveal: when a fresh sermon arrives, animate each section's
+  //    content into the draft cards at ~18 cps so the user sees it being written. ──
+  const sermonIdForTypewriterRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!sermon) return;
+    if (isGenerating) return;
+    const id = (sermon as any).id || sermon.title || sermon.fullText?.slice(0, 40) || null;
+    if (!id || sermonIdForTypewriterRef.current === id) return;
+    sermonIdForTypewriterRef.current = id;
+
+    const parsed = parseSermonIntoSections(sermon.fullText || "");
+    const hasParsedSections = parsed.sections.length > 0;
+
+    const targets: Array<{ draftId: string; content: string }> = [];
+    if (hasParsedSections) {
+      for (const ps of parsed.sections) {
+        const draftId = PARSED_TO_DRAFT_ID[ps.id];
+        if (!draftId) continue;
+        if (!ps.content.trim()) continue;
+        targets.push({ draftId, content: ps.content });
+      }
+    } else {
+      const revelationContent = [
+        sermon.revelation1 && `**${sermon.revelation1.heading}**\n${sermon.revelation1.content}`,
+        sermon.revelation2 && `**${sermon.revelation2.heading}**\n${sermon.revelation2.content}`,
+        sermon.revelation3 && `**${sermon.revelation3.heading}**\n${sermon.revelation3.content}`,
+      ].filter(Boolean).join("\n\n");
+      const slots: Array<[string, string]> = [
+        ["opening", sermon.openingConnection || ""],
+        ["context", sermon.context || ""],
+        ["tension", sermon.tension || ""],
+        ["revelation", revelationContent],
+        ["application", sermon.application || ""],
+        ["propheticBuild", sermon.propheticBuild || ""],
+        ["altarCall", sermon.altarCall || ""],
+      ];
+      for (const [draftId, content] of slots) {
+        if (content && content.trim()) targets.push({ draftId, content });
+      }
+    }
+
+    if (targets.length === 0) return;
+
+    const token = { cancelled: false };
+    if (typewriterAbortRef.current) typewriterAbortRef.current.cancelled = true;
+    typewriterAbortRef.current = token;
+
+    setDraftSections((prev) =>
+      prev.map((s) =>
+        targets.some((t) => t.draftId === s.id)
+          ? { ...s, content: "", contentHtml: "", visible: true, suppressed: false }
+          : s
+      )
+    );
+
+    const run = async () => {
+      const CPS = 18;
+      const TICK_MS = 35;
+      const CHARS_PER_TICK = Math.max(1, Math.round((CPS * TICK_MS) / 1000));
+      for (const tgt of targets) {
+        if (token.cancelled) return;
+        let written = "";
+        const full = tgt.content;
+        while (written.length < full.length) {
+          if (token.cancelled) return;
+          written = full.slice(0, written.length + CHARS_PER_TICK);
+          const snapshot = written;
+          setDraftSections((prev) =>
+            prev.map((s) =>
+              s.id === tgt.draftId ? { ...s, content: snapshot, contentHtml: "", visible: true, suppressed: false } : s
+            )
+          );
+          requestAnimationFrame(() => {
+            const scroller = document.querySelector<HTMLElement>("[data-manuscript-scroller]");
+            if (scroller) scroller.scrollTop = scroller.scrollHeight;
+          });
+          await new Promise((r) => setTimeout(r, TICK_MS));
+        }
+      }
+    };
+    run();
+
+    return () => {
+      token.cancelled = true;
+    };
+  }, [sermon, isGenerating]);
+
+  // ── Edit with Assistant: triggered from a section card's pencil button ──
+  const handleAskAssistant = useCallback((sectionId: string) => {
+    const label = draftSections.find((s) => s.id === sectionId)?.label || "section";
+    setActiveEditSectionId(sectionId);
+    setPendingCoachPrompt({
+      text: `I'm ready to refine your ${label} section. What would you like to change? You can ask me to deepen it, rewrite it, make it stronger, add more scripture, adjust the tone, or anything else.`,
+      key: Date.now(),
+    });
+  }, [draftSections]);
+
+  // Clear the active-edit highlight once the assistant has returned a replacement.
+  const lastSectionSignatureRef = useRef<string>("");
+  useEffect(() => {
+    if (!activeEditSectionId) return;
+    const s = draftSections.find((x) => x.id === activeEditSectionId);
+    if (!s) return;
+    const sig = `${s.id}:${(s.contentHtml || s.content || "").length}`;
+    if (lastSectionSignatureRef.current && lastSectionSignatureRef.current !== sig) {
+      setActiveEditSectionId(null);
+      lastSectionSignatureRef.current = "";
+    } else if (!lastSectionSignatureRef.current) {
+      lastSectionSignatureRef.current = sig;
+    }
+  }, [draftSections, activeEditSectionId]);
+
   // ── Handlers ──
 
   const handleInitialBuild = useCallback(async (prompt: string) => {
