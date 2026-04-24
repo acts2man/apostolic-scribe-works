@@ -835,8 +835,8 @@ export default function StudyEngine() {
             )}
           </div>
 
-          {/* RIGHT PANEL — Smart Insights or Notes */}
-          {showInsightsPanel && viewMode === "reader" && (
+          {/* RIGHT PANEL — Smart Insights (reader only) or Study Chat (any view) */}
+          {showInsightsPanel && rightPanelMode === "insights" && viewMode === "reader" && (
             <SmartInsightsPanel
               book={book}
               chapter={chapter}
@@ -846,6 +846,33 @@ export default function StudyEngine() {
               onClose={() => setShowInsightsPanel(false)}
             />
           )}
+
+          {showInsightsPanel && rightPanelMode === "chat" && (() => {
+            const chatContext: StudyChatContext = {
+              book,
+              chapter,
+              ...(selectedVerse && selectedVerseText ? {
+                verse_reference: `${book} ${chapter}:${selectedVerse}`,
+                verse_text: selectedVerseText,
+              } : {}),
+              ...(viewMode === "study" && results ? {
+                study_title: results.title,
+                study_mode: studyMode,
+                study_results_summary: (() => {
+                  const c = results.tabs?.commentary || {};
+                  const parts = [
+                    c.governing_truth && `Governing truth: ${c.governing_truth}`,
+                    c.deepest_tension && `Deepest tension: ${c.deepest_tension}`,
+                    c.what_god_reveals && `What God reveals: ${c.what_god_reveals}`,
+                    c.formation_purpose && `Formation purpose: ${c.formation_purpose}`,
+                    c.big_picture_summary && `Summary: ${c.big_picture_summary}`,
+                  ].filter(Boolean);
+                  return parts.join("\n\n");
+                })(),
+              } : {}),
+            };
+            return <StudyChatPanel context={chatContext} onClose={() => setShowInsightsPanel(false)} />;
+          })()}
 
           {notesOpen && viewMode === "study" && (
             <StudyNotesPanel
