@@ -863,59 +863,37 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Greek / Hebrew ───
   if (tabId === "greek_hebrew") {
-    let words: any[] = Array.isArray(tabData?.words)
-      ? tabData.words
-      : Array.isArray(tabData)
-        ? tabData
-        : [];
-    if (words.length === 0) {
-      // Maybe text is JSON in disguise
-      const text = extractText(tabData);
-      if (text) {
-        const parsed = tryParseArrayFromText(text, "words");
-        if (parsed && parsed.length > 0) words = parsed;
-        else return <MarkdownProse text={text} />;
-      }
+    const parsed = extractJson(tabData);
+    if (parsed?.words && Array.isArray(parsed.words) && parsed.words.length > 0) {
+      return <GreekHebrewCards words={parsed.words} />;
     }
-    if (words.length > 0) return <GreekHebrewCards words={words} />;
+    if (parsed?._markdown) return <MarkdownProse text={parsed._markdown} />;
+    const fallback = extractText(tabData);
+    if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
 
   // ─── Cross References ───
   if (tabId === "cross_references") {
-    let refs: any[] = Array.isArray(tabData?.references)
-      ? tabData.references
-      : Array.isArray(tabData)
-        ? tabData
-        : [];
-    if (refs.length === 0) {
-      const text = extractText(tabData);
-      if (text) {
-        const parsed = tryParseArrayFromText(text, "references");
-        if (parsed && parsed.length > 0) refs = parsed;
-        else return <MarkdownProse text={text} />;
-      }
+    const parsed = extractJson(tabData);
+    if (parsed?.references && Array.isArray(parsed.references) && parsed.references.length > 0) {
+      return <CrossReferenceCards references={parsed.references} />;
     }
-    if (refs.length > 0) return <CrossReferenceCards references={refs} />;
+    if (parsed?._markdown) return <MarkdownProse text={parsed._markdown} />;
+    const fallback = extractText(tabData);
+    if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
 
   // ─── Topical Chains ───
   if (tabId === "topical_chains") {
-    let chains: any[] = Array.isArray(tabData?.chains)
-      ? tabData.chains
-      : Array.isArray(tabData)
-        ? tabData
-        : [];
-    if (chains.length === 0) {
-      const text = extractText(tabData);
-      if (text) {
-        const parsed = tryParseArrayFromText(text, "chains");
-        if (parsed && parsed.length > 0) chains = parsed;
-        else return <MarkdownProse text={text} />;
-      }
+    const parsed = extractJson(tabData);
+    if (parsed?.chains && Array.isArray(parsed.chains) && parsed.chains.length > 0) {
+      return <TopicalChainCards chains={parsed.chains} />;
     }
-    if (chains.length > 0) return <TopicalChainCards chains={chains} />;
+    if (parsed?._markdown) return <MarkdownProse text={parsed._markdown} />;
+    const fallback = extractText(tabData);
+    if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
 
