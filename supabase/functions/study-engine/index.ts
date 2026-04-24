@@ -19,10 +19,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_STUDY = "claude-3-5-sonnet-20241022";
-const MODEL_QUICK = "claude-3-5-haiku-20241022";
-const MODEL_LIGHT = "claude-3-5-haiku-20241022";
-const MODEL_REPAIR = "claude-3-5-haiku-20241022";
+const MODEL_STUDY = "claude-sonnet-4-5";
+const MODEL_QUICK = "claude-haiku-4-5-20251001";
+const MODEL_LIGHT = "claude-haiku-4-5-20251001";
+const MODEL_REPAIR = "claude-haiku-4-5-20251001";
 
 // ═══════════════════════════════════════════════════════════
 // THEOLOGICAL GUARDRAILS — DOCTRINAL CONSISTENCY ENGINE
