@@ -331,9 +331,21 @@ export default function CoachPanel({
     try {
       if (!onRequestSectionRefine) throw new Error("Message Assistant is not ready");
       const targetSectionId = getRequestedSectionId(msgText);
-      const targetLabel = SECTION_TARGETS.find(t => t.id === targetSectionId)?.label || "section";
       clearInterval(thinkingInterval);
       setThinkingPhase(null);
+
+      // Couldn't confidently identify which section — ask the user instead of guessing.
+      if (!targetSectionId) {
+        const availableLabels = draftSections
+          .filter(s => s.visible || s.content?.trim())
+          .map(s => s.label)
+          .join(", ");
+        assistantContent = `Which section should I refine? You can say things like "rewrite the opening", "deepen the revelation", "sharpen the altar call". Available sections: ${availableLabels || "context, tension, revelation, application, prophetic build, altar call"}.`;
+        setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
+        return;
+      }
+
+      const targetLabel = SECTION_TARGETS.find(t => t.id === targetSectionId)?.label || "section";
       await onRequestSectionRefine(targetSectionId, msgText);
       assistantContent = `${targetLabel} updated.`;
       setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
