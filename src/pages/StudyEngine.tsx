@@ -100,6 +100,7 @@ export default function StudyEngine() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [showInsightsPanel, setShowInsightsPanel] = useState(false);
+  const [rightPanelMode, setRightPanelMode] = useState<"insights" | "chat">("insights");
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
   const [showBookPicker, setShowBookPicker] = useState(false);
