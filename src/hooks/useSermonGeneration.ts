@@ -236,7 +236,7 @@ export function useSermonGeneration() {
 
       const parsed = {
         scriptureText: result.scripture || params.scripture || "",
-        title: result.title || params.topic || params.scripture || "Quick Generated Message",
+        title: cleanTitle,
         openingConnection: "",
         context: "",
         tension: "",
@@ -249,7 +249,7 @@ export function useSermonGeneration() {
         altarCall: "",
         fullText: manuscriptText,
         manuscript: {
-          title: result.title || params.topic || params.scripture || "Quick Generated Message",
+          title: cleanTitle,
           anchorStatement: "",
           sections: manuscriptSections,
           updated_at: new Date().toISOString(),
