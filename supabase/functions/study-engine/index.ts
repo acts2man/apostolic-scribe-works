@@ -1823,8 +1823,9 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       return new Response(JSON.stringify({ results: gated }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ═══════════════════════════════════════════
-    // ACTION: STUDY-PROGRESSIVE — Core analysis + Commentary only
-    // Returns fast so UI can show commentary while other tabs load
+    // ACTION: STUDY-PROGRESSIVE — Steps 1-6 only (fast reasoning pass)
+    // Returns prior_analysis + sensitivity + governing_truth so the
+    // frontend can fire study-commentary and study-tab calls in parallel.
     // ═══════════════════════════════════════════
     } else if (action === "study-progressive") {
       if (!input || !studyMode) throw new Error("Input and study mode are required");
@@ -1836,15 +1837,15 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) console.log(`PROGRESSIVE: HIGH-SENSITIVITY MODE (${sensitivity.category})`);
 
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
-      // Use faster OpenAI models for pre-analysis steps to avoid timeout
-      const preAnalysisModel = MODEL_LIGHT; // Lightweight extraction/classification steps
-      const synthesisModel = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK; // Faster synthesis when appropriate
-      const commentaryModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      const preAnalysisModel = MODEL_LIGHT;
+      const synthesisModel = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      // Hint to the next phase which model to use for commentary/tabs
+      const downstreamModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // Step 1B: Meaning extraction (fast)
       const studyMeaning = await extractStudyMeaning(ANTHROPIC_API_KEY, normalized, preAnalysisModel);
 
-      // Steps 2 + 3: PARALLEL (they're independent)
+      // Steps 2 + 3: PARALLEL
       console.log("STEPS 2+3: Running Context + Lexical in PARALLEL...");
       const [contextResult, lexicalResult] = await Promise.all([
         runContextEngine(ANTHROPIC_API_KEY, normalized, preAnalysisModel),
@@ -1852,7 +1853,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       ]);
       console.log("STEPS 2+3: Both complete.");
 
-      // Steps 4 + 5: PARALLEL (4 needs 2+3, 5 needs 2+3 — both available now)
+      // Steps 4 + 5: PARALLEL (CGM + Revelation)
       console.log("STEPS 4+5: Running CGM + Revelation in PARALLEL...");
       const [cgmResult, revelationResult] = await Promise.all([
         runContextGovernsMeaning(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, synthesisModel),
@@ -1860,7 +1861,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       ]);
       console.log("STEPS 4+5: Both complete.");
 
-      // Load benchmarks + corrections IN PARALLEL with nothing (already done)
+      // Load benchmarks + corrections so the next-phase calls can reuse them
       let benchmarkBlock = "";
       let correctionBlock = "";
       if (supabase) {
@@ -1874,9 +1875,48 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
         if (studyCorrections.length > 0) correctionBlock = buildStudyCorrectionBlock(studyCorrections);
       }
 
-      // Generate ONLY commentary tab
-      const priorBlock = buildPriorAnalysisBlock(contextResult, lexicalResult, cgmResult, revelationResult);
+      console.log("PROGRESSIVE: Phase 1 (steps 1-6) complete. Returning prior_analysis for parallel tab generation.");
+
+      return new Response(JSON.stringify({
+        prior_analysis: {
+          meaning_extraction: studyMeaning,
+          context: contextResult,
+          lexical: lexicalResult,
+          context_governs_meaning: cgmResult,
+          revelation: revelationResult,
+        },
+        sensitivity,
+        model: downstreamModel,
+        benchmarkBlock,
+        correctionBlock,
+        title: `Study: ${input.slice(0, 50)}`,
+        governing_truth: revelationResult?.governing_truth || null,
+        deepest_tension: revelationResult?.deepest_tension || null,
+        formation_purpose: revelationResult?.formation_purpose || null,
+      }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    // ═══════════════════════════════════════════
+    // ACTION: STUDY-COMMENTARY — Generates the commentary tab
+    // using prior_analysis returned by study-progressive.
+    // Runs in parallel with study-tab calls from the frontend.
+    // ═══════════════════════════════════════════
+    } else if (action === "study-commentary") {
+      if (!input || !studyMode) throw new Error("Input and study mode are required");
+      const { priorAnalysis, sensitivityData, benchmarkData, correctionData } = body;
+
+      const normalized = normalizeStudyInput(body);
+      const sensitivity = sensitivityData || detectHighSensitivity(input);
+      const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
+      const commentaryModel = body.model || (isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK);
+
+      const context = priorAnalysis?.context || null;
+      const lexical = priorAnalysis?.lexical || null;
+      const cgm = priorAnalysis?.context_governs_meaning || null;
+      const revelationResult = priorAnalysis?.revelation || null;
+
+      const priorBlock = buildPriorAnalysisBlock(context, lexical, cgm, revelationResult);
       const sensitivityPrefix = sensitivity.isSensitive ? HIGH_SENSITIVITY_PROMPT : "";
+
       const styleMap: Record<string, string> = {
         simple: "Write at a clear, accessible level. Be concise. Still move beyond explanation into what God is revealing.",
         deep: "Go deep. Include original language, cross-references, theological depth. Move beyond lexical meaning into revelatory interpretation.",
@@ -1886,7 +1926,6 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       };
       const styleInstruction = styleMap[normalized.output_style] || styleMap.simple;
 
-      // Passage study enforcement
       const isPassageStudy = ["passage", "context", "chain"].includes(normalized.study_mode);
       const passageEnforcement = isPassageStudy ? `
 CRITICAL PASSAGE STUDY REQUIREMENT:
@@ -1899,9 +1938,8 @@ The "verse_by_verse" array MUST contain an entry for EACH verse with:
 Do NOT skip any verses. Do NOT leave "text" empty. Include the full verse text.
 ` : "";
 
-      // Trim benchmark+correction blocks to reduce prompt size
-      const trimmedBenchmark = benchmarkBlock.slice(0, 1500);
-      const trimmedCorrection = correctionBlock.slice(0, 800);
+      const trimmedBenchmark = (benchmarkData || "").slice(0, 1500);
+      const trimmedCorrection = (correctionData || "").slice(0, 800);
 
       const commentaryRaw = await callAI(ANTHROPIC_API_KEY, `${sensitivityPrefix}You are the COMMENTARY tab of a multi-engine Bible study system.
 You have access to all prior analysis from steps 2-5. USE IT — do not re-derive from scratch.
@@ -1934,37 +1972,26 @@ Return ONLY valid JSON:
 }`, `Study this: ${input}`, commentaryModel);
 
       let commentary: any;
-      try { 
-        commentary = extractJSON(commentaryRaw); 
-      } catch (e: any) { 
-        console.error("Progressive commentary parse failed, retrying with repair...", e.message);
+      try {
+        commentary = extractJSON(commentaryRaw);
+      } catch (e: any) {
+        console.error("Commentary parse failed, retrying with repair...", e.message);
         try {
-          const retryRaw = await callAI(ANTHROPIC_API_KEY, 
+          const retryRaw = await callAI(ANTHROPIC_API_KEY,
             `You are a Bible commentary generator. Return ONLY a valid JSON object with these keys: title, overview, verse_by_verse (array), governing_truth, deepest_tension, big_picture_summary, deeper_insight. No explanation, no markdown.`,
             `Generate a commentary for: ${input}`, MODEL_REPAIR);
           commentary = extractJSON(retryRaw);
-          console.log("Progressive commentary repair succeeded.");
+          console.log("Commentary repair succeeded.");
         } catch {
           return new Response(JSON.stringify({ error: "Commentary generation failed. Please try again." }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
         }
       }
 
-      console.log("PROGRESSIVE: Core + Commentary ready. Running Doctrinal Integrity Gate on commentary...");
-      const gatedCommentary = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, commentary, `study-progressive:commentary:${(input || "").slice(0,80)}`);
+      console.log("STUDY-COMMENTARY: Running Doctrinal Integrity Gate...");
+      const gatedCommentary = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, commentary, `study-commentary:${(input || "").slice(0,80)}`);
 
       return new Response(JSON.stringify({
         commentary: gatedCommentary,
-        prior_analysis: {
-          meaning_extraction: studyMeaning,
-          context: contextResult,
-          lexical: lexicalResult,
-          context_governs_meaning: cgmResult,
-          revelation: revelationResult,
-        },
-        sensitivity,
-        model: commentaryModel,
-        benchmarkBlock,
-        correctionBlock,
         title: gatedCommentary?.title || `Study: ${input.slice(0, 50)}`,
         governing_truth: revelationResult?.governing_truth || gatedCommentary?.governing_truth,
         deepest_tension: revelationResult?.deepest_tension || gatedCommentary?.deepest_tension,
