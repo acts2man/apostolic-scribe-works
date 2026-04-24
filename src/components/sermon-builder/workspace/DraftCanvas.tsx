@@ -214,6 +214,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
         : "";
       const map: Record<string, string> = {
         scripture: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+        opening: sermon.openingConnection || "",
         context: sermon.context || "",
         tension: sermon.tension || "",
         revelation: revelationContent,
