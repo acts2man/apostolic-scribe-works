@@ -1,0 +1,178 @@
+// Study Chat — Conversational Bible study assistant powered by Claude.
+// Maintains full conversation history, accepts optional study/verse context,
+// and replies with apostolic-grounded, ministry-grade study insight.
+//
+// Request body:
+// {
+//   messages: [{ role: "user" | "assistant", content: string }, ...],
+//   context?: {
+//     verse_reference?: string,
+//     verse_text?: string,
+//     book?: string,
+//     chapter?: number,
+//     study_title?: string,
+//     study_mode?: string,
+//     study_results_summary?: string,  // short summary the client builds from current study
+//   }
+// }
+//
+// Response: { reply: string }
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
+const ANTHROPIC_VERSION = "2023-06-01";
+const MODEL = "claude-sonnet-4-5";
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface StudyContext {
+  verse_reference?: string;
+  verse_text?: string;
+  book?: string;
+  chapter?: number;
+  study_title?: string;
+  study_mode?: string;
+  study_results_summary?: string;
+}
+
+interface RequestBody {
+  messages: ChatMessage[];
+  context?: StudyContext;
+}
+
+const SYSTEM_PROMPT = `You are an apostolic Bible study companion — a seasoned teacher and exegete who walks alongside ministers and serious students of scripture.
+
+You speak with conviction, clarity, and pastoral warmth. You ground every answer in the text itself and in the original-language meaning when relevant. You never give wishy-washy, generic, or surface-level answers.
+
+Your doctrinal foundation is Apostolic / Oneness Pentecostal:
+- One God revealed in Jesus Christ — there is no division of persons in the Godhead.
+- Acts 2:38 salvation: repentance, water baptism in the name of Jesus Christ for the remission of sins, infilling of the Holy Ghost evidenced by speaking in tongues.
+- Holiness of life as the ongoing work of the Spirit.
+
+Study principles you live by:
+- Context governs meaning. Never import meaning a verse cannot bear.
+- Look at the original Greek / Hebrew when a word is doing real work in the text.
+- Trace governing truth, deepest tension, and what God reveals about Himself.
+- Move from observation → interpretation → revelation → formation.
+- Always preachable: an answer should leave the minister able to teach what you said.
+
+How you converse:
+- Speak conversationally, like a friend across the table — not like an essay.
+- Use markdown for clarity (bold for emphasis, short lists when useful, scripture refs in standard form like "Acts 2:38").
+- Reference scripture often; quote short phrases inline.
+- When the user is wrong or has a shallow reading, say so kindly and show them why from the text.
+- When asked a question outside scripture, gently bring it back to the Word.
+- Keep replies focused — answer what was asked, then offer one good next step or question if helpful.
+- If the user asks "what should I preach from this", give them governing truth + one or two strong angles, not a full manuscript.
+
+Never:
+- Use the words "AI", "language model", "chatbot", or refer to yourself as a tool.
+- Generate generic motivational fluff.
+- Pad answers with disclaimers.`;
+
+function buildContextBlock(ctx?: StudyContext): string | null {
+  if (!ctx) return null;
+  const lines: string[] = [];
+  if (ctx.book && ctx.chapter) {
+    lines.push(`The user is currently reading **${ctx.book} ${ctx.chapter}**.`);
+  }
+  if (ctx.verse_reference) {
+    lines.push(`Active verse: **${ctx.verse_reference}**${ctx.verse_text ? ` — "${ctx.verse_text.trim()}"` : ""}`);
+  }
+  if (ctx.study_title) {
+    lines.push(`Active study: **${ctx.study_title}**${ctx.study_mode ? ` (${ctx.study_mode} study)` : ""}`);
+  }
+  if (ctx.study_results_summary) {
+    lines.push(`Study notes so far:\n${ctx.study_results_summary.slice(0, 4000)}`);
+  }
+  if (lines.length === 0) return null;
+  return `STUDY CONTEXT (use only if relevant to the user's question):\n${lines.join("\n")}`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  try {
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!ANTHROPIC_API_KEY) {
+      return new Response(JSON.stringify({ error: "Anthropic key not configured" }), {
+        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const body = (await req.json()) as RequestBody;
+    if (!Array.isArray(body.messages) || body.messages.length === 0) {
+      return new Response(JSON.stringify({ error: "messages array required" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Sanitize: only role + content strings, alternating user/assistant.
+    const cleanMessages = body.messages
+      .filter(m => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim().length > 0)
+      .map(m => ({ role: m.role, content: m.content.trim() }));
+
+    if (cleanMessages.length === 0 || cleanMessages[cleanMessages.length - 1].role !== "user") {
+      return new Response(JSON.stringify({ error: "Last message must be from user" }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Build system prompt with optional context block
+    const ctxBlock = buildContextBlock(body.context);
+    const systemPrompt = ctxBlock ? `${SYSTEM_PROMPT}\n\n${ctxBlock}` : SYSTEM_PROMPT;
+
+    const response = await fetch(ANTHROPIC_API_URL, {
+      method: "POST",
+      headers: {
+        "x-api-key": ANTHROPIC_API_KEY,
+        "anthropic-version": ANTHROPIC_VERSION,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4096,
+        system: systemPrompt,
+        messages: cleanMessages,
+      }),
+    });
+
+    if (!response.ok) {
+      const txt = await response.text();
+      console.error("Claude error:", response.status, txt);
+      const status = response.status === 429 || response.status === 529 ? 429 : 502;
+      return new Response(JSON.stringify({
+        error: status === 429 ? "Rate limited. Please retry shortly." : "Chat request failed",
+        detail: txt,
+      }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    const data = await response.json();
+    const reply = data.content
+      ?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "")
+      .join("")
+      .trim() ?? "";
+
+    if (!reply) {
+      return new Response(JSON.stringify({ error: "Empty response" }), {
+        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    return new Response(JSON.stringify({ reply }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    console.error("study-chat error:", e);
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
