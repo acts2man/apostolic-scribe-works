@@ -57,6 +57,8 @@ interface Props {
   onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
   /** Triggered when the assistant should auto-collapse back to its compact state. */
   onAutoCollapse?: () => void;
+  /** When this object reference changes (new key), the panel auto-sends the text as an assistant prompt. */
+  pendingAutoPrompt?: { text: string; key: number } | null;
 }
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
@@ -84,7 +86,7 @@ const QUICK_ACTIONS = [
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onAutoCollapse,
+  onConvertToDraft, onRequestSectionRefine, onAutoCollapse, pendingAutoPrompt,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -209,6 +211,19 @@ export default function CoachPanel({
   }, []);
 
   useEffect(() => () => stopPacer(), [stopPacer]);
+
+  // Auto-inject an assistant-side prompt when the pencil "Edit with Assistant"
+  // button fires. The prompt appears as an assistant message so the user can
+  // reply directly in the input field — no round-trip through the model.
+  const lastAutoPromptKeyRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pendingAutoPrompt) return;
+    if (lastAutoPromptKeyRef.current === pendingAutoPrompt.key) return;
+    lastAutoPromptKeyRef.current = pendingAutoPrompt.key;
+    setMessages(prev => [...prev, { role: "assistant", content: pendingAutoPrompt.text }]);
+    // Focus input so user can type their refinement immediately
+    setTimeout(() => textareaRef.current?.focus(), 50);
+  }, [pendingAutoPrompt]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

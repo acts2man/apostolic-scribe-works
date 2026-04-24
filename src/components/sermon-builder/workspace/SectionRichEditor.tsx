@@ -133,8 +133,8 @@ function ToolBtn({ active, onClick, title, children }: { active?: boolean; onCli
  *  We only ever consume HTML produced by our own TipTap editor (StarterKit +
  *  Underline + Highlight), so we whitelist the exact tags it can emit. */
 const ALLOWED_TAGS = new Set([
-  "p", "br", "strong", "b", "em", "i", "u", "mark",
-  "h2", "h3", "ul", "ol", "li", "blockquote", "code",
+  "p", "br", "strong", "b", "em", "i", "u", "mark", "hr",
+  "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "code",
 ]);
 
 export function sanitizeSectionHtml(html: string): string {

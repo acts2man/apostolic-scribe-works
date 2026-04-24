@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
-import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText } from "lucide-react";
+import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText, Pencil } from "lucide-react";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ export interface DraftSection {
 
 const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "scripture", label: "Scripture", icon: "📖", visible: true },
+  { id: "opening", label: "Opening", icon: "🚪", visible: true },
   { id: "context", label: "Context", icon: "🌍", visible: true },
   { id: "tension", label: "Tension", icon: "⚡", visible: true },
   { id: "revelation", label: "Revelation", icon: "💡", visible: true },
@@ -34,16 +35,72 @@ const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "extraNotes", label: "Extra Notes", icon: "📝", visible: true },
 ];
 
-/** Convert plain text + simple **bold** markdown into safe HTML for first-render. */
+/** Convert plain text + light markdown into safe HTML for first-render.
+ *  Supports: ## / ### headings, **bold**, *italic*, _italic_, --- divider,
+ *  - / * bullet lists. Escapes all other HTML. */
 function plainToHtml(plain: string): string {
   if (!plain) return "";
-  // Escape HTML
+  // Escape HTML first
   const escaped = plain.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  // Convert **bold** → <strong>
-  const bolded = escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  // Split into paragraphs on blank lines, preserve intra-paragraph line breaks as <br/>
-  const paragraphs = bolded.split(/\n{2,}/).map(p => `<p>${p.split(/\n/).join("<br/>")}</p>`);
-  return paragraphs.join("");
+
+  // Split on blank lines into logical blocks
+  const blocks = escaped.split(/\n{2,}/);
+
+  const renderInline = (text: string) =>
+    text
+      // Bold first so **x** wins over *x*
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      // Italic with *...* (avoid matching the inner of already-converted bold via negative lookaround-lite)
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>")
+      // Italic with _..._
+      .replace(/(^|[^_])_([^_\n]+?)_(?!_)/g, "$1<em>$2</em>");
+
+  const html = blocks.map((raw) => {
+    const block = raw.trim();
+    if (!block) return "";
+
+    // Horizontal rule: a line that is just --- or *** or ___
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(block)) {
+      return "<hr/>";
+    }
+
+    // Heading lines (start of block): ## or ###
+    const headingMatch = block.match(/^(#{2,6})\s+(.*)$/);
+    if (headingMatch && !block.includes("\n")) {
+      const level = Math.min(6, headingMatch[1].length);
+      return `<h${level}>${renderInline(headingMatch[2])}</h${level}>`;
+    }
+
+    // Unordered list: all non-empty lines start with - or *
+    const lines = block.split(/\n/);
+    const allBullets = lines.every((l) => /^\s*[-*]\s+/.test(l));
+    if (allBullets && lines.length > 0) {
+      const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*[-*]\s+/, ""))}</li>`).join("");
+      return `<ul>${items}</ul>`;
+    }
+
+    // Ordered list: all non-empty lines start with "1. " etc.
+    const allNumbered = lines.every((l) => /^\s*\d+\.\s+/.test(l));
+    if (allNumbered && lines.length > 0) {
+      const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*\d+\.\s+/, ""))}</li>`).join("");
+      return `<ol>${items}</ol>`;
+    }
+
+    // Mixed block: each line becomes a <br/>-separated paragraph.
+    // If a line is a heading, promote it; otherwise inline-format.
+    const rendered = lines.map((l) => {
+      const hm = l.match(/^(#{2,6})\s+(.*)$/);
+      if (hm) {
+        const lvl = Math.min(6, hm[1].length);
+        return `</p><h${lvl}>${renderInline(hm[2])}</h${lvl}><p>`;
+      }
+      return renderInline(l);
+    }).join("<br/>");
+    // Collapse empty <p></p> that can appear when a heading sits at block start/end
+    return `<p>${rendered}</p>`.replace(/<p><\/p>/g, "").replace(/<p>(<h\d>)/g, "$1").replace(/(<\/h\d>)<\/p>/g, "$1");
+  });
+
+  return html.filter(Boolean).join("");
 }
 
 export function initSectionsFromSermon(
@@ -85,6 +142,7 @@ export function initSectionsFromSermon(
 
   const contentMap: Record<string, string> = {
     scripture: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+    opening: sermon.openingConnection || "",
     context: sermon.context || "",
     tension: sermon.tension || "",
     revelation: revelationContent,
@@ -117,9 +175,13 @@ interface Props {
   anchorStatement?: string;
   onAnchorChange?: (a: string) => void;
   onAskCoach?: (sectionId: string, instruction: string) => void;
+  /** Pencil-button entry point: opens the Message Assistant with an auto-prompt for the targeted section. */
+  onAskAssistant?: (sectionId: string) => void;
+  /** When set, the matching section card shows an active-edit highlight. */
+  activeEditSectionId?: string | null;
 }
 
-export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach }: Props) {
+export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach, onAskAssistant, activeEditSectionId }: Props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(title);
 
@@ -156,6 +218,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
         : "";
       const map: Record<string, string> = {
         scripture: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+        opening: sermon.openingConnection || "",
         context: sermon.context || "",
         tension: sermon.tension || "",
         revelation: revelationContent,
@@ -236,7 +299,7 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
       </div>
 
       {/* Manuscript body */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 relative">
+      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 relative" data-manuscript-scroller>
         {!hasContent && (
           <div className="flex flex-col items-center justify-center h-full text-center py-20 space-y-5">
             <div className="relative">
@@ -262,6 +325,8 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
               onMoveDown={() => moveSection(section.id, 1)}
               onSuppress={() => suppressSection(section.id)}
               onAskCoach={onAskCoach ? (instruction) => onAskCoach(section.id, instruction) : undefined}
+              onAskAssistant={onAskAssistant ? () => onAskAssistant(section.id) : undefined}
+              isActive={activeEditSectionId === section.id}
               isFirst={idx === 0}
               isLast={idx === visibleSections.length - 1}
             />
@@ -304,11 +369,13 @@ interface SectionBlockProps {
   onMoveDown: () => void;
   onSuppress: () => void;
   onAskCoach?: (instruction: string) => void;
+  onAskAssistant?: () => void;
+  isActive?: boolean;
   isFirst: boolean;
   isLast: boolean;
 }
 
-function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, isFirst, isLast }: SectionBlockProps) {
+function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, onAskAssistant, isActive, isFirst, isLast }: SectionBlockProps) {
   const [showCoachMenu, setShowCoachMenu] = useState(false);
 
   const coachActions = [
@@ -324,7 +391,12 @@ function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppre
   const seedHtml = section.contentHtml || (section.content ? plainToHtml(section.content) : "");
 
   return (
-    <div className="group rounded-xl border border-border/10 bg-card/25 hover:border-border/20 hover:bg-card/35 transition-all duration-300 ease-in-out">
+    <div className={cn(
+      "group rounded-xl border bg-card/25 transition-all duration-300 ease-in-out",
+      isActive
+        ? "border-accent/60 bg-accent/5 shadow-[0_0_0_1px_hsl(var(--accent)/0.3)]"
+        : "border-border/10 hover:border-border/20 hover:bg-card/35"
+    )}>
       {/* Section header — manuscript style */}
       <div className="flex items-center justify-between px-5 py-2.5 border-b border-border/5">
         <div className="flex items-center gap-2.5">
@@ -333,6 +405,18 @@ function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppre
           <span className="font-display font-semibold uppercase tracking-[0.15em] text-[10px] text-muted-foreground/60">{section.label}</span>
         </div>
         <div className="flex items-center gap-0.5">
+          {onAskAssistant && (
+            <button
+              onClick={onAskAssistant}
+              className={cn(
+                "p-1.5 rounded-lg transition-colors mr-0.5",
+                isActive ? "bg-accent/15 text-accent" : "text-accent/60 hover:bg-accent/10 hover:text-accent opacity-60 group-hover:opacity-100"
+              )}
+              title="Edit with Assistant"
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          )}
           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
             {onAskCoach && (
               <button onClick={() => setShowCoachMenu(!showCoachMenu)} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Ask coach about this section">
