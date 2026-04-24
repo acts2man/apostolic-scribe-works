@@ -684,6 +684,22 @@ export default function SermonBuilder() {
         </div>
       </div>
 
+      {/* Study handoff banner */}
+      {studyBanner && (
+        <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-accent/30 bg-accent/10 text-accent shrink-0">
+          <p className="text-xs font-medium">
+            📖 Pre-loaded from your study of <span className="font-semibold">{studyBanner.scripture || "scripture"}</span>
+          </p>
+          <button
+            onClick={() => setStudyBanner(null)}
+            className="text-accent/70 hover:text-accent text-xs font-bold px-2"
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Starter template for new users */}
       {needsStarterTemplate && !isAutoBuilding && !sermon && (
         <div className="p-4 border-b border-border/20">
