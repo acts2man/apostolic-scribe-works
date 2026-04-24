@@ -162,7 +162,7 @@ export function parseSermonIntoSections(raw: string): ParsedSermon {
 
 /** Map parsed section ids to the DraftSection ids used by DraftCanvas. */
 export const PARSED_TO_DRAFT_ID: Record<ParsedSectionId, string> = {
-  opening: "context", // "Opening" maps into the Context slot since DraftCanvas has no "opening" section
+  opening: "opening",
   context: "context",
   tension: "tension",
   revelation: "revelation",
