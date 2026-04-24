@@ -20,11 +20,23 @@ export async function invokeEdgeFunction<T = any>(
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
+  const fullUrl = `${SUPABASE_URL}/functions/v1/${functionName}`;
+
   try {
     const { data: { session } } = await supabase.auth.getSession();
 
+    console.log('invokeEdgeFunction starting:', {
+      url: fullUrl,
+      action: (body as any)?.action,
+      hasSession: !!session,
+      hasAccessToken: !!session?.access_token,
+      supabaseUrlPresent: !!SUPABASE_URL,
+      supabaseAnonKeyPresent: !!SUPABASE_ANON_KEY,
+      timestamp: new Date().toISOString(),
+    });
+
     const response = await fetch(
-      `${SUPABASE_URL}/functions/v1/${functionName}`,
+      fullUrl,
       {
         method: "POST",
         headers: {
@@ -39,6 +51,14 @@ export async function invokeEdgeFunction<T = any>(
 
     clearTimeout(timeoutId);
 
+    console.log('invokeEdgeFunction response:', {
+      url: fullUrl,
+      action: (body as any)?.action,
+      status: response.status,
+      ok: response.ok,
+      timestamp: new Date().toISOString(),
+    });
+
     const text = await response.text();
     let data: any = null;
     try { data = text ? JSON.parse(text) : null; } catch { data = null; }
@@ -47,12 +67,25 @@ export async function invokeEdgeFunction<T = any>(
       const msg =
         (data && (data.error || data.message)) ||
         `Edge function ${functionName} returned ${response.status}`;
+      console.error('invokeEdgeFunction non-OK response:', {
+        url: fullUrl,
+        status: response.status,
+        bodyPreview: text?.slice(0, 500),
+        timestamp: new Date().toISOString(),
+      });
       return { data: null, error: { message: msg } };
     }
 
     return { data: data as T, error: null };
   } catch (e: any) {
     clearTimeout(timeoutId);
+    console.error('invokeEdgeFunction error:', {
+      url: fullUrl,
+      action: (body as any)?.action,
+      name: e?.name,
+      message: e?.message,
+      timestamp: new Date().toISOString(),
+    });
     if (e?.name === "AbortError") {
       return { data: null, error: { message: `Request timed out after ${Math.round(timeoutMs / 1000)}s` } };
     }
