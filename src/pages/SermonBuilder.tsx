@@ -1040,17 +1040,29 @@ export default function SermonBuilder() {
               onSectionsChange={setDraftSections}
             />
           ) : (
-            <DraftCanvas
-              sermon={sermon ?? null}
-              title={draftTitle}
-              onTitleChange={setDraftTitle}
-              sections={draftSections}
-              onSectionsChange={setDraftSections}
-              anchorStatement={anchorStatement}
-              onAnchorChange={setAnchorStatement}
-              onAskAssistant={handleAskAssistant}
-              activeEditSectionId={activeEditSectionId}
-            />
+            <div className="relative h-full">
+              {isTypewriting && (
+                <button
+                  type="button"
+                  onClick={handleSkipTypewriter}
+                  className="absolute top-3 right-3 z-30 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-card/90 hover:bg-card text-foreground border border-border/40 shadow-sm backdrop-blur-sm transition-colors"
+                  aria-label="Skip typewriter animation and show all content"
+                >
+                  Skip animation
+                </button>
+              )}
+              <DraftCanvas
+                sermon={sermon ?? null}
+                title={draftTitle}
+                onTitleChange={setDraftTitle}
+                sections={draftSections}
+                onSectionsChange={setDraftSections}
+                anchorStatement={anchorStatement}
+                onAnchorChange={setAnchorStatement}
+                onAskAssistant={handleAskAssistant}
+                activeEditSectionId={activeEditSectionId}
+              />
+            </div>
           )
         }
       />
