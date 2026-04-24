@@ -267,31 +267,31 @@ Return JSON with these exact fields:
         output_style,
         priorAnalysis,
       ),
-      maxTokens: 6000,
+      maxTokens: 4000,
     },
     {
       section: "greek_hebrew",
       model: MODEL_DEEP,
       prompt: buildGreekHebrewPrompt(scripture, priorAnalysis),
-      maxTokens: 3000,
+      maxTokens: 2000,
     },
     {
       section: "cross_references",
       model: MODEL_FAST,
       prompt: buildCrossReferencesPrompt(scripture, priorAnalysis),
-      maxTokens: 2000,
+      maxTokens: 1500,
     },
     {
       section: "doctrinal",
       model: MODEL_DEEP,
       prompt: buildDoctrinalPrompt(scripture, priorAnalysis),
-      maxTokens: 3000,
+      maxTokens: 2000,
     },
     {
       section: "topical_chains",
       model: MODEL_FAST,
       prompt: buildTopicalChainsPrompt(scripture, priorAnalysis),
-      maxTokens: 2000,
+      maxTokens: 1500,
     },
   ];
 
@@ -698,6 +698,8 @@ Write the full commentary including:
 - Key theological insights
 - Practical application
 - Preaching insights
+
+Be thorough but concise. Target 1500-2000 words. Do not pad with unnecessary repetition.
 
 Be thorough. This is for a minister who 
 studies deeply and preaches with authority.

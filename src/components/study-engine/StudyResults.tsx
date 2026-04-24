@@ -420,10 +420,216 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
 const TAB_SKIP_KEYS = ["title", "error"];
 
 // ═══════════════════════════════════════════
+// MARKDOWN RENDERER (mirrors plainToHtml from DraftCanvas)
+// ═══════════════════════════════════════════
+function markdownToHtml(plain: string): string {
+  if (!plain) return "";
+  const escaped = plain.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const blocks = escaped.split(/\n{2,}/);
+
+  const renderInline = (text: string) =>
+    text
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>")
+      .replace(/(^|[^_])_([^_\n]+?)_(?!_)/g, "$1<em>$2</em>");
+
+  const html = blocks.map((raw) => {
+    const block = raw.trim();
+    if (!block) return "";
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(block)) return "<hr/>";
+    const headingMatch = block.match(/^(#{1,6})\s+(.*)$/);
+    if (headingMatch && !block.includes("\n")) {
+      const level = Math.min(6, headingMatch[1].length);
+      return `<h${level}>${renderInline(headingMatch[2])}</h${level}>`;
+    }
+    const lines = block.split(/\n/);
+    const allBullets = lines.every((l) => /^\s*[-*]\s+/.test(l));
+    if (allBullets && lines.length > 0) {
+      const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*[-*]\s+/, ""))}</li>`).join("");
+      return `<ul>${items}</ul>`;
+    }
+    const allNumbered = lines.every((l) => /^\s*\d+\.\s+/.test(l));
+    if (allNumbered && lines.length > 0) {
+      const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*\d+\.\s+/, ""))}</li>`).join("");
+      return `<ol>${items}</ol>`;
+    }
+    const rendered = lines.map((l) => {
+      const hm = l.match(/^(#{1,6})\s+(.*)$/);
+      if (hm) {
+        const lvl = Math.min(6, hm[1].length);
+        return `</p><h${lvl}>${renderInline(hm[2])}</h${lvl}><p>`;
+      }
+      return renderInline(l);
+    }).join("<br/>");
+    return `<p>${rendered}</p>`.replace(/<p><\/p>/g, "").replace(/<p>(<h\d>)/g, "$1").replace(/(<\/h\d>)<\/p>/g, "$1");
+  });
+
+  return html.filter(Boolean).join("");
+}
+
+function MarkdownProse({ text }: { text: string }) {
+  return (
+    <div
+      className="prose prose-sm max-w-none px-4 py-3
+        prose-headings:font-display prose-headings:text-foreground prose-headings:font-semibold
+        prose-h1:text-xl prose-h2:text-lg prose-h3:text-base
+        prose-p:text-sm prose-p:leading-relaxed prose-p:text-foreground/85
+        prose-strong:text-foreground prose-strong:font-semibold
+        prose-em:text-foreground/90
+        prose-hr:border-border/40 prose-hr:my-4
+        prose-ul:text-sm prose-ul:text-foreground/85
+        prose-ol:text-sm prose-ol:text-foreground/85
+        prose-li:my-1"
+      dangerouslySetInnerHTML={{ __html: markdownToHtml(text) }}
+    />
+  );
+}
+
+// ═══════════════════════════════════════════
+// STRUCTURED RENDERERS FOR JSON TABS
+// ═══════════════════════════════════════════
+
+function GreekHebrewCards({ words }: { words: any[] }) {
+  if (!words || words.length === 0) {
+    return <p className="text-sm text-muted-foreground p-4">No word studies available.</p>;
+  }
+  return (
+    <div className="space-y-3 p-1">
+      {words.map((w, i) => (
+        <Card key={i} className="border-border/50 bg-card overflow-hidden">
+          <CardContent className="p-4 space-y-3">
+            <div className="flex items-start justify-between gap-3 flex-wrap">
+              <div className="space-y-1">
+                <h4 className="text-sm font-semibold text-foreground capitalize">
+                  {w.english || "Word"}
+                </h4>
+                {w.original && (
+                  <p className="text-xl font-display text-accent leading-tight">{w.original}</p>
+                )}
+                {w.transliteration && (
+                  <p className="text-xs text-muted-foreground italic">{w.transliteration}</p>
+                )}
+              </div>
+              {w.strongs && (
+                <Badge variant="outline" className="border-accent/30 bg-accent/5 text-accent text-[10px] font-mono">
+                  {w.strongs}
+                </Badge>
+              )}
+            </div>
+            {w.definition && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Definition</span>
+                <p className="text-sm text-foreground/85 leading-relaxed mt-0.5">{w.definition}</p>
+              </div>
+            )}
+            {w.usage && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Usage in Context</span>
+                <p className="text-sm text-foreground/80 leading-relaxed mt-0.5">{w.usage}</p>
+              </div>
+            )}
+            {w.significance && (
+              <div className="rounded-xl bg-accent/5 border border-accent/20 p-3">
+                <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Significance</span>
+                <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{w.significance}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function CrossReferenceCards({ references }: { references: any[] }) {
+  if (!references || references.length === 0) {
+    return <p className="text-sm text-muted-foreground p-4">No cross references available.</p>;
+  }
+  return (
+    <div className="space-y-3 p-1">
+      {references.map((r, i) => (
+        <Card key={i} className="border-border/50 bg-card overflow-hidden">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-start justify-between gap-2 flex-wrap">
+              <h4 className="text-sm font-semibold text-accent">{r.verse || r.reference || "Reference"}</h4>
+              {r.theme && (
+                <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary text-[10px] uppercase tracking-wider">
+                  {r.theme}
+                </Badge>
+              )}
+            </div>
+            {(r.text || r.verse_text) && (
+              <p className="text-sm text-foreground/85 italic leading-relaxed border-l-2 border-accent/30 pl-3">
+                "{r.text || r.verse_text}"
+              </p>
+            )}
+            {r.connection && (
+              <div>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Connection</span>
+                <p className="text-sm text-foreground/80 leading-relaxed mt-0.5">{r.connection}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function TopicalChainCards({ chains }: { chains: any[] }) {
+  if (!chains || chains.length === 0) {
+    return <p className="text-sm text-muted-foreground p-4">No topical chains available.</p>;
+  }
+  return (
+    <div className="space-y-4 p-1">
+      {chains.map((chain, i) => (
+        <Card key={i} className="border-border/50 bg-card overflow-hidden">
+          <CardContent className="p-4 space-y-3">
+            <h3 className="text-base font-display font-semibold text-foreground">
+              {chain.theme || `Chain ${i + 1}`}
+            </h3>
+            {Array.isArray(chain.scriptures) && chain.scriptures.length > 0 && (
+              <div className="space-y-2">
+                {chain.scriptures.map((s: any, j: number) => (
+                  <div key={j} className="flex gap-3 rounded-xl border border-border/40 bg-muted/30 p-3">
+                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
+                      {j + 1}
+                    </div>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <span className="text-sm font-semibold text-accent">{s.verse || s.reference}</span>
+                      {(s.text || s.verse_text) && (
+                        <p className="text-sm text-foreground/80 italic leading-relaxed">"{s.text || s.verse_text}"</p>
+                      )}
+                      {s.connection && (
+                        <p className="text-xs text-muted-foreground leading-relaxed">{s.connection}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {chain.preaching_angle && (
+              <div className="rounded-xl bg-accent/5 border border-accent/20 p-3 mt-2">
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Flame className="h-3 w-3 text-accent" />
+                  <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Preaching Angle</span>
+                </div>
+                <p className="text-sm text-foreground/90 leading-relaxed">{chain.preaching_angle}</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
 // TAB CONTENT RENDERER
 // ═══════════════════════════════════════════
 
-function TabContent({ tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onSaveToKB, onRetry }: {
+function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onSaveToKB, onRetry }: {
+  tabId?: string;
   tabData: any;
   tabStatus?: "idle" | "loading" | "loaded" | "error";
   onDeepen: (title: string, content: any) => void;
@@ -469,6 +675,51 @@ function TabContent({ tabData, tabStatus, onDeepen, isDeepening, deepeningSectio
 
   if (!tabData) return <p className="text-sm text-muted-foreground p-4">No data available for this tab.</p>;
 
+  // ─── Markdown prose tabs ───
+  if (tabId === "commentary" || tabId === "doctrinal") {
+    const text =
+      typeof tabData === "string"
+        ? tabData
+        : typeof tabData?.text === "string"
+          ? tabData.text
+          : typeof tabData?.content === "string"
+            ? tabData.content
+            : "";
+    if (text) {
+      return <MarkdownProse text={text} />;
+    }
+    // Fallback to structured renderer below if shape differs
+  }
+
+  // ─── Structured JSON tabs ───
+  if (tabId === "greek_hebrew") {
+    const words = Array.isArray(tabData?.words)
+      ? tabData.words
+      : Array.isArray(tabData)
+        ? tabData
+        : [];
+    if (words.length > 0) return <GreekHebrewCards words={words} />;
+  }
+
+  if (tabId === "cross_references") {
+    const refs = Array.isArray(tabData?.references)
+      ? tabData.references
+      : Array.isArray(tabData)
+        ? tabData
+        : [];
+    if (refs.length > 0) return <CrossReferenceCards references={refs} />;
+  }
+
+  if (tabId === "topical_chains") {
+    const chains = Array.isArray(tabData?.chains)
+      ? tabData.chains
+      : Array.isArray(tabData)
+        ? tabData
+        : [];
+    if (chains.length > 0) return <TopicalChainCards chains={chains} />;
+  }
+
+  // ─── Generic structured fallback ───
   const keys = Object.keys(tabData).filter(k => !TAB_SKIP_KEYS.includes(k));
 
   return (
@@ -611,6 +862,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           {TAB_CONFIG.map(tab => (
             <TabsContent key={tab.id} value={tab.id} className="mt-3">
               <TabContent
+                tabId={tab.id}
                 tabData={tab.data}
                 tabStatus={tabStates?.[tab.id]?.status}
                 onDeepen={handleDeepen}
