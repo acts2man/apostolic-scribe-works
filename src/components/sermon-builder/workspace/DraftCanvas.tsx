@@ -405,6 +405,18 @@ function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppre
           <span className="font-display font-semibold uppercase tracking-[0.15em] text-[10px] text-muted-foreground/60">{section.label}</span>
         </div>
         <div className="flex items-center gap-0.5">
+          {onAskAssistant && (
+            <button
+              onClick={onAskAssistant}
+              className={cn(
+                "p-1.5 rounded-lg transition-colors mr-0.5",
+                isActive ? "bg-accent/15 text-accent" : "text-accent/60 hover:bg-accent/10 hover:text-accent opacity-60 group-hover:opacity-100"
+              )}
+              title="Edit with Assistant"
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          )}
           <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
             {onAskCoach && (
               <button onClick={() => setShowCoachMenu(!showCoachMenu)} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Ask coach about this section">
