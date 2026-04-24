@@ -522,9 +522,16 @@ export default function SermonBuilder() {
               s.id === tgt.draftId ? { ...s, content: snapshot, contentHtml: "", visible: true, suppressed: false } : s
             )
           );
+          // Only auto-scroll while actively typing AND only if the user
+          // is already near the bottom — otherwise we'd fight their scroll.
           requestAnimationFrame(() => {
             const scroller = document.querySelector<HTMLElement>("[data-manuscript-scroller]");
-            if (scroller) scroller.scrollTop = scroller.scrollHeight;
+            if (!scroller) return;
+            const distanceFromBottom =
+              scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+            if (distanceFromBottom < 120) {
+              scroller.scrollTop = scroller.scrollHeight;
+            }
           });
           await new Promise((r) => setTimeout(r, TICK_MS));
         }
