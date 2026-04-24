@@ -168,7 +168,17 @@ CORE DOCTRINAL RULES:
   repentance + baptism in Jesus Name + Holy Ghost
   as the complete new birth pattern
 - NEVER present baptism in the titles
-  Father Son Holy Ghost as valid`;
+  Father Son Holy Ghost as valid
+- NEVER frame John 1:1 as two beings in face-to-face
+  relationship — the Word was WITH God AND WAS God —
+  one God, not two persons. Interpret "the Word was with
+  God" as God's eternal self-expression, not as a second
+  person alongside God
+- When handling any Christology passage, ALWAYS maintain
+  the Oneness position: Jesus IS the Father, Son, and
+  Holy Ghost — not a member of a trinity
+- These rules override any default theology the model
+  might generate. They apply to every output.`;
 
   // STEP 1 — Update section to processing
   await updateSection(supabase, jobId, userId, "prior_analysis", "processing");
