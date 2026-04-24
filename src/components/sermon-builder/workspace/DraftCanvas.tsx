@@ -142,6 +142,7 @@ export function initSectionsFromSermon(
 
   const contentMap: Record<string, string> = {
     scripture: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+    opening: sermon.openingConnection || "",
     context: sermon.context || "",
     tension: sermon.tension || "",
     revelation: revelationContent,
