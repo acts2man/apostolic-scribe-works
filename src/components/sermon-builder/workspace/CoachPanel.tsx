@@ -219,16 +219,37 @@ export default function CoachPanel({
     [messages]
   );
 
-  const getRequestedSectionId = useCallback((text: string): string => {
+  /** Match the user's plain-English section reference to a draft section id.
+   *  Returns null when nothing confidently matches — the caller will ask the user. */
+  const getRequestedSectionId = useCallback((text: string): string | null => {
     const lower = text.toLowerCase();
-    const explicit = SECTION_TARGETS.find(target =>
-      lower.includes(target.id.toLowerCase()) || lower.includes(target.label.toLowerCase())
-    );
-    if (explicit) return explicit.id;
-    if (lower.includes("open") || lower.includes("start")) return "revelation";
-    if (lower.includes("close") || lower.includes("altar")) return "altarCall";
-    if (lower.includes("build")) return "propheticBuild";
-    return draftSections.find(s => s.content?.trim())?.id || "revelation";
+
+    // 1) Explicit keyword map (per spec).
+    const KEYWORD_MAP: Array<{ keywords: string[]; sectionId: string }> = [
+      { keywords: ["altar call", "altar", "closing", "close"], sectionId: "altarCall" },
+      { keywords: ["prophetic build", "prophetic", "build"], sectionId: "propheticBuild" },
+      { keywords: ["application", "apply", "response"], sectionId: "application" },
+      { keywords: ["revelation", "truth", "main point"], sectionId: "revelation" },
+      { keywords: ["tension", "problem", "press"], sectionId: "tension" },
+      { keywords: ["context", "background", "setup"], sectionId: "context" },
+      // "opening" / "intro" is conventionally the first spoken section — context.
+      { keywords: ["opening", "intro", "introduction", "hook", "start"], sectionId: "context" },
+      { keywords: ["scripture", "verse", "passage", "text"], sectionId: "scripture" },
+      { keywords: ["apostolic insight", "apostolic"], sectionId: "apostolicInsight" },
+      { keywords: ["notes", "extra"], sectionId: "extraNotes" },
+    ];
+
+    for (const { keywords, sectionId } of KEYWORD_MAP) {
+      if (keywords.some(k => lower.includes(k))) {
+        // Prefer the matched section when it exists in the current draft;
+        // otherwise fall back to the first visible section with content
+        // (so e.g. "opening" works even if `context` is hidden).
+        if (draftSections.some(s => s.id === sectionId)) return sectionId;
+        return draftSections.find(s => s.content?.trim())?.id || sectionId;
+      }
+    }
+
+    return null;
   }, [draftSections]);
 
   // ── Thinking phase labels ──
