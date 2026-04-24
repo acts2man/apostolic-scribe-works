@@ -159,47 +159,72 @@ export function useSermonGeneration() {
 
       setGenerationPhase("Building your message...");
 
-      // Poll the ai_jobs row until it completes or fails.
+      // Poll sermon_results every 3s for the finished manuscript. Polling is
+      // more reliable than realtime for this use case — realtime UPDATE events
+      // were occasionally missed, leaving the UI hanging until tab switch.
       const startedAt = Date.now();
       const TIMEOUT_MS = 5 * 60 * 1000;
-      let finalStatus: string = "pending";
-      while (Date.now() - startedAt < TIMEOUT_MS) {
-        await new Promise((r) => setTimeout(r, 2500));
-        const { data: jobRow } = await supabase
-          .from("ai_jobs")
-          .select("status, error_message")
-          .eq("id", jobId)
-          .single();
-        if (jobRow?.status === "completed") {
-          finalStatus = "completed";
-          break;
-        }
-        if (jobRow?.status === "failed") {
-          throw new Error(jobRow.error_message || "Generation failed");
-        }
-        finalStatus = jobRow?.status ?? finalStatus;
-      }
+      const POLL_MS = 3000;
 
-      if (finalStatus !== "completed") {
-        throw new Error("Generation timed out");
-      }
-
-      // Wait 1s after completion to ensure sermon_results row is fully written,
-      // then fetch directly from the DB. This serves as a fallback that always
-      // renders content even if a realtime UPDATE event was missed.
-      await new Promise((r) => setTimeout(r, 1000));
-
-      // Pull the finished manuscript.
-      const { data: result, error: resultError } = await supabase
-        .from("sermon_results")
-        .select("full_manuscript, title, scripture, topic")
-        .eq("job_id", jobId)
-        .single();
-      if (resultError || !result) {
-        throw new Error(resultError?.message || "Could not load generated sermon");
-      }
+      const result = await new Promise<{
+        full_manuscript: string | null;
+        title: string | null;
+        scripture: string | null;
+        topic: string | null;
+      }>((resolve, reject) => {
+        const tick = async () => {
+          if (Date.now() - startedAt > TIMEOUT_MS) {
+            reject(new Error("Generation timed out"));
+            return;
+          }
+          // Check for finished manuscript first.
+          const { data: row } = await supabase
+            .from("sermon_results")
+            .select("full_manuscript, title, scripture, topic")
+            .eq("job_id", jobId)
+            .maybeSingle();
+          if (row?.full_manuscript) {
+            resolve(row);
+            return;
+          }
+          // Also check whether the job failed so we can surface the error.
+          const { data: job } = await supabase
+            .from("ai_jobs")
+            .select("status, error_message")
+            .eq("id", jobId)
+            .maybeSingle();
+          if (job?.status === "failed") {
+            reject(new Error(job.error_message || "Generation failed. Please try again."));
+            return;
+          }
+          setTimeout(tick, POLL_MS);
+        };
+        // Initial delay before first poll so the row has a chance to land.
+        setTimeout(tick, POLL_MS);
+      });
 
       const manuscriptText = result.full_manuscript || "";
+
+      // Derive a clean title. The DB title may be a stored topic blob like
+      // "Scripture: ... Topic/Burden: ..." — never use that. Prefer:
+      //   1) first markdown # heading or ALL-CAPS first line of manuscript
+      //   2) scripture reference
+      //   3) a sane default
+      const deriveTitle = (text: string, scripture?: string | null): string => {
+        const firstLine = (text || "")
+          .split("\n")
+          .map((l) => l.trim())
+          .find((l) => l.length > 0) || "";
+        const headingMatch = firstLine.match(/^#{1,6}\s+(.+)$/);
+        if (headingMatch) return headingMatch[1].trim();
+        if (firstLine && firstLine.length <= 90 && firstLine === firstLine.toUpperCase() && /[A-Z]/.test(firstLine)) {
+          return firstLine;
+        }
+        if (scripture && scripture.trim()) return scripture.trim();
+        return "Generated Message";
+      };
+      const cleanTitle = deriveTitle(manuscriptText, result.scripture || params.scripture);
+
       const manuscriptSections = [{
         id: "revelation",
         label: "Revelation",
