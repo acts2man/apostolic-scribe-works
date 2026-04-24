@@ -1907,6 +1907,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const normalized = normalizeStudyInput(body);
       const sensitivity = sensitivityData || detectHighSensitivity(input);
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
+      // Commentary always uses MODEL_STUDY (sonnet) for the main written output.
       const commentaryModel = body.model || (isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK);
 
       const context = priorAnalysis?.context || null;
@@ -2008,7 +2009,11 @@ Return ONLY valid JSON:
       const normalized = normalizeStudyInput(body);
       const sensitivity = sensitivityData || detectHighSensitivity(input);
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
-      const baseModel = body.model || (isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK);
+      // Per-tab model selection: cross_references + topical_chains use QUICK (haiku);
+      // commentary/greek_hebrew/doctrinal use STUDY (sonnet) when deep/sensitive.
+      const heavyTab = tab === "greek_hebrew" || tab === "doctrinal";
+      const baseModel = body.model
+        || (heavyTab && (isDeepMode || sensitivity.isSensitive) ? MODEL_STUDY : MODEL_QUICK);
 
       // Rebuild prior analysis block from passed data
       const context = priorAnalysis?.context || null;
