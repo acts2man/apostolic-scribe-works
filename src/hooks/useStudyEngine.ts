@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -87,10 +88,12 @@ export function useStudyEngine() {
 
     try {
       // PHASE 1: Get core analysis + commentary
-      const { data, error } = await supabase.functions.invoke("study-engine", {
-        body: { action: "study-progressive", input, studyMode, outputStyle },
-      });
-      if (error) throw error;
+      const { data, error } = await invokeEdgeFunction<any>(
+        "study-engine",
+        { action: "study-progressive", input, studyMode, outputStyle },
+        120_000,
+      );
+      if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
       if (abortRef.current) return null;
 
@@ -117,8 +120,9 @@ export function useStudyEngine() {
       // PHASE 2: Fire remaining 4 tabs in parallel
       const tabPromises = REMAINING_TABS.map(async (tab) => {
         try {
-          const { data: tabResult, error: tabError } = await supabase.functions.invoke("study-engine", {
-            body: {
+          const { data: tabResult, error: tabError } = await invokeEdgeFunction<any>(
+            "study-engine",
+            {
               action: "study-tab",
               tab,
               input,
@@ -130,9 +134,10 @@ export function useStudyEngine() {
               correctionData: core.correctionBlock,
               model: core.model,
             },
-          });
+            120_000,
+          );
           if (abortRef.current) return;
-          if (tabError) throw tabError;
+          if (tabError) throw new Error(tabError.message);
           if (tabResult?.error) throw new Error(tabResult.error);
           updateTab(tab, { status: "loaded", data: tabResult.data });
         } catch (e: any) {
@@ -164,8 +169,9 @@ export function useStudyEngine() {
     if (!coreData) return;
     updateTab(tab, { status: "loading", data: null, error: null });
     try {
-      const { data, error } = await supabase.functions.invoke("study-engine", {
-        body: {
+      const { data, error } = await invokeEdgeFunction<any>(
+        "study-engine",
+        {
           action: "study-tab",
           tab,
           input,
@@ -177,8 +183,9 @@ export function useStudyEngine() {
           correctionData: coreData.correctionBlock,
           model: coreData.model,
         },
-      });
-      if (error) throw error;
+        120_000,
+      );
+      if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
       updateTab(tab, { status: "loaded", data: data.data });
     } catch (e: any) {
@@ -191,10 +198,12 @@ export function useStudyEngine() {
     setDeepeningSection(sectionTitle);
     setDeepenResult(null);
     try {
-      const { data, error } = await supabase.functions.invoke("study-engine", {
-        body: { action: "deepen", sectionTitle, sectionContent, outputStyle },
-      });
-      if (error) throw error;
+      const { data, error } = await invokeEdgeFunction<any>(
+        "study-engine",
+        { action: "deepen", sectionTitle, sectionContent, outputStyle },
+        120_000,
+      );
+      if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
       setDeepenResult(data.results);
       return data.results;
