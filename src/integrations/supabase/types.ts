@@ -71,6 +71,83 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_job_sections: {
+        Row: {
+          content: Json | null
+          created_at: string
+          error_message: string | null
+          id: string
+          job_id: string
+          section_name: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: Json | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          job_id: string
+          section_name: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: Json | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          job_id?: string
+          section_name?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_job_sections_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "ai_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_jobs: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          id: string
+          input_payload: Json
+          job_type: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          input_payload?: Json
+          job_type: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          input_payload?: Json
+          job_type?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       benchmark_library: {
         Row: {
           applies_to_engines: string[]
@@ -682,6 +759,74 @@ export type Database = {
         }
         Relationships: []
       }
+      sermon_results: {
+        Row: {
+          altar_call: string | null
+          application: string | null
+          context_section: string | null
+          created_at: string
+          full_manuscript: string | null
+          id: string
+          job_id: string
+          opening: string | null
+          prophetic_build: string | null
+          revelation: string | null
+          scripture: string | null
+          source: string | null
+          tension: string | null
+          title: string | null
+          topic: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          altar_call?: string | null
+          application?: string | null
+          context_section?: string | null
+          created_at?: string
+          full_manuscript?: string | null
+          id?: string
+          job_id: string
+          opening?: string | null
+          prophetic_build?: string | null
+          revelation?: string | null
+          scripture?: string | null
+          source?: string | null
+          tension?: string | null
+          title?: string | null
+          topic?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          altar_call?: string | null
+          application?: string | null
+          context_section?: string | null
+          created_at?: string
+          full_manuscript?: string | null
+          id?: string
+          job_id?: string
+          opening?: string | null
+          prophetic_build?: string | null
+          revelation?: string | null
+          scripture?: string | null
+          source?: string | null
+          tension?: string | null
+          title?: string | null
+          topic?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sermon_results_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "ai_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sermon_versions: {
         Row: {
           content: Json
@@ -911,6 +1056,71 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      study_results: {
+        Row: {
+          commentary: string | null
+          created_at: string
+          cross_references: Json | null
+          doctrinal: Json | null
+          governing_truth: string | null
+          greek_hebrew: Json | null
+          id: string
+          job_id: string
+          prior_analysis: Json | null
+          scripture: string | null
+          sensitivity: string | null
+          study_mode: string | null
+          title: string | null
+          topical_chains: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          commentary?: string | null
+          created_at?: string
+          cross_references?: Json | null
+          doctrinal?: Json | null
+          governing_truth?: string | null
+          greek_hebrew?: Json | null
+          id?: string
+          job_id: string
+          prior_analysis?: Json | null
+          scripture?: string | null
+          sensitivity?: string | null
+          study_mode?: string | null
+          title?: string | null
+          topical_chains?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          commentary?: string | null
+          created_at?: string
+          cross_references?: Json | null
+          doctrinal?: Json | null
+          governing_truth?: string | null
+          greek_hebrew?: Json | null
+          id?: string
+          job_id?: string
+          prior_analysis?: Json | null
+          scripture?: string | null
+          sensitivity?: string | null
+          study_mode?: string | null
+          title?: string | null
+          topical_chains?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_results_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "ai_jobs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       study_to_message_queue: {
         Row: {
