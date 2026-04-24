@@ -1,0 +1,61 @@
+// Raw fetch wrapper for long-running Supabase edge functions.
+// supabase.functions.invoke uses a fetch with no explicit timeout control and
+// can be aborted by the browser before multi-step pipelines finish. This helper
+// keeps the connection alive with a configurable AbortController timeout.
+import { supabase } from "@/integrations/supabase/client";
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
+export interface InvokeResult<T> {
+  data: T | null;
+  error: { message: string } | null;
+}
+
+export async function invokeEdgeFunction<T = any>(
+  functionName: string,
+  body: Record<string, unknown>,
+  timeoutMs: number = 120_000,
+): Promise<InvokeResult<T>> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const { data: { session } } = await supabase.auth.getSession();
+
+    const response = await fetch(
+      `${SUPABASE_URL}/functions/v1/${functionName}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session?.access_token ?? SUPABASE_ANON_KEY}`,
+          "apikey": SUPABASE_ANON_KEY,
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      },
+    );
+
+    clearTimeout(timeoutId);
+
+    const text = await response.text();
+    let data: any = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+
+    if (!response.ok) {
+      const msg =
+        (data && (data.error || data.message)) ||
+        `Edge function ${functionName} returned ${response.status}`;
+      return { data: null, error: { message: msg } };
+    }
+
+    return { data: data as T, error: null };
+  } catch (e: any) {
+    clearTimeout(timeoutId);
+    if (e?.name === "AbortError") {
+      return { data: null, error: { message: `Request timed out after ${Math.round(timeoutMs / 1000)}s` } };
+    }
+    return { data: null, error: { message: e?.message || "Network error" } };
+  }
+}
