@@ -313,10 +313,23 @@ This is for an Apostolic minister studying scripture.`,
         // deno-lint-ignore no-explicit-any
         let content: any;
         try {
-          const clean = result.replace(/```json|```/g, "").trim();
+          const clean = result
+            .replace(/```json\n?/g, "")
+            .replace(/```\n?/g, "")
+            .trim();
           content = JSON.parse(clean);
         } catch {
-          content = { text: result };
+          // Try one more time with aggressive cleaning — find first {...} block
+          try {
+            const match = result.match(/\{[\s\S]*\}/);
+            if (match) {
+              content = JSON.parse(match[0]);
+            } else {
+              content = { text: result };
+            }
+          } catch {
+            content = { text: result };
+          }
         }
 
         await updateSection(
