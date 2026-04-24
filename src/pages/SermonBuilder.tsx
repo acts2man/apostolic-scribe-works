@@ -35,8 +35,11 @@ import { supabase } from "@/integrations/supabase/client";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 import type { StarterTemplate } from "@/data/starterTemplates";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
+import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
+// When step N begins (ms after generation starts)
+const PROGRESS_TIMINGS_MS = [0, 4000, 8000, 14000, 20000, 26000, 32000];
 
 type SermonContentWithManuscript = GeneratedSermon & {
   manuscript?: {
