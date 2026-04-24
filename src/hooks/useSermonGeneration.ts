@@ -100,55 +100,126 @@ export function useSermonGeneration() {
   const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null }) => {
     setIsGenerating(true);
     setGenerationStep(3);
-    setGenerationPhase("Building your message...");
+    setGenerationPhase("Preparing your message...");
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const { data, error } = await supabase.functions.invoke("simple-generate", {
-        body: {
-          scripture: params.scripture,
-          topic: params.topic,
-          userId: session?.user?.id || params.userId,
-          mode: params.mode,
-          currentSection: params.currentSection,
-          studyContext: params.studyContext ?? undefined,
-        },
-        headers: {
-          Authorization: `Bearer ${session?.access_token}`,
-        },
-      });
-
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Generation failed");
-
+      // Refine mode still goes through the legacy synchronous path —
+      // it operates on already-generated content, not a full build.
       if (params.mode === "refine") {
+        const { data: { session } } = await supabase.auth.getSession();
+        const { data, error } = await supabase.functions.invoke("simple-generate", {
+          body: {
+            scripture: params.scripture,
+            topic: params.topic,
+            userId: session?.user?.id || params.userId,
+            mode: params.mode,
+            currentSection: params.currentSection,
+            studyContext: params.studyContext ?? undefined,
+          },
+          headers: {
+            Authorization: `Bearer ${session?.access_token}`,
+          },
+        });
+        if (error) throw error;
+        if (!data?.success) throw new Error(data?.error || "Generation failed");
         return (data.sermon || "") as unknown as GeneratedSermon;
       }
 
+      // Full builds go through the async job system to avoid edge timeouts.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) throw new Error("Not authenticated");
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL ?? "";
+      const anonKey =
+        (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ??
+        (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ??
+        "";
+
+      const dispatchRes = await fetch(`${supabaseUrl}/functions/v1/job-dispatcher`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+          "apikey": anonKey,
+        },
+        body: JSON.stringify({
+          job_type: "sermon",
+          input_payload: {
+            scripture: params.scripture,
+            topic: params.topic,
+            study_context: params.studyContext ?? null,
+          },
+        }),
+      });
+      if (!dispatchRes.ok) {
+        const err = await dispatchRes.json().catch(() => ({}));
+        throw new Error(err.error || `Dispatcher error ${dispatchRes.status}`);
+      }
+      const dispatchData = await dispatchRes.json();
+      const jobId: string = dispatchData.job_id;
+
+      setGenerationPhase("Building your message...");
+
+      // Poll the ai_jobs row until it completes or fails.
+      const startedAt = Date.now();
+      const TIMEOUT_MS = 5 * 60 * 1000;
+      let finalStatus: string = "pending";
+      while (Date.now() - startedAt < TIMEOUT_MS) {
+        await new Promise((r) => setTimeout(r, 2500));
+        const { data: jobRow } = await supabase
+          .from("ai_jobs")
+          .select("status, error_message")
+          .eq("id", jobId)
+          .single();
+        if (jobRow?.status === "completed") {
+          finalStatus = "completed";
+          break;
+        }
+        if (jobRow?.status === "failed") {
+          throw new Error(jobRow.error_message || "Generation failed");
+        }
+        finalStatus = jobRow?.status ?? finalStatus;
+      }
+
+      if (finalStatus !== "completed") {
+        throw new Error("Generation timed out");
+      }
+
+      // Pull the finished manuscript.
+      const { data: result, error: resultError } = await supabase
+        .from("sermon_results")
+        .select("full_manuscript, title, scripture, topic")
+        .eq("job_id", jobId)
+        .single();
+      if (resultError || !result) {
+        throw new Error(resultError?.message || "Could not load generated sermon");
+      }
+
+      const manuscriptText = result.full_manuscript || "";
       const manuscriptSections = [{
         id: "revelation",
         label: "Revelation",
         icon: "💡",
-        content: data.sermon || "",
+        content: manuscriptText,
         contentHtml: "",
         visible: true,
       }];
 
       const parsed = {
-        scriptureText: params.scripture || "",
-        title: params.topic || params.scripture || "Quick Generated Message",
+        scriptureText: result.scripture || params.scripture || "",
+        title: result.title || params.topic || params.scripture || "Quick Generated Message",
         openingConnection: "",
         context: "",
         tension: "",
-        revelation1: { heading: "Message", content: data.sermon || "" },
+        revelation1: { heading: "Message", content: manuscriptText },
         revelation2: { heading: "", content: "" },
         revelation3: { heading: "", content: "" },
         anchorStatement: "",
         application: "",
         propheticBuild: "",
         altarCall: "",
-        fullText: data.sermon || "",
+        fullText: manuscriptText,
         manuscript: {
-          title: params.topic || params.scripture || "Quick Generated Message",
+          title: result.title || params.topic || params.scripture || "Quick Generated Message",
           anchorStatement: "",
           sections: manuscriptSections,
           updated_at: new Date().toISOString(),
