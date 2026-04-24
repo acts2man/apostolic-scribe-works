@@ -369,11 +369,13 @@ interface SectionBlockProps {
   onMoveDown: () => void;
   onSuppress: () => void;
   onAskCoach?: (instruction: string) => void;
+  onAskAssistant?: () => void;
+  isActive?: boolean;
   isFirst: boolean;
   isLast: boolean;
 }
 
-function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, isFirst, isLast }: SectionBlockProps) {
+function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, onAskAssistant, isActive, isFirst, isLast }: SectionBlockProps) {
   const [showCoachMenu, setShowCoachMenu] = useState(false);
 
   const coachActions = [
@@ -389,7 +391,12 @@ function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppre
   const seedHtml = section.contentHtml || (section.content ? plainToHtml(section.content) : "");
 
   return (
-    <div className="group rounded-xl border border-border/10 bg-card/25 hover:border-border/20 hover:bg-card/35 transition-all duration-300 ease-in-out">
+    <div className={cn(
+      "group rounded-xl border bg-card/25 transition-all duration-300 ease-in-out",
+      isActive
+        ? "border-accent/60 bg-accent/5 shadow-[0_0_0_1px_hsl(var(--accent)/0.3)]"
+        : "border-border/10 hover:border-border/20 hover:bg-card/35"
+    )}>
       {/* Section header — manuscript style */}
       <div className="flex items-center justify-between px-5 py-2.5 border-b border-border/5">
         <div className="flex items-center gap-2.5">
