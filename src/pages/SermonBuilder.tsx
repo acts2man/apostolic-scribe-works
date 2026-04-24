@@ -85,6 +85,8 @@ export default function SermonBuilder() {
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
+  const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
+  const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
 
   // Read back changes from ManuscriptWorkspace on return.
   // The Preach editor is the source of truth while it's open — we mirror its
