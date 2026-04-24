@@ -87,20 +87,15 @@ export function useStudyEngine() {
     });
 
     try {
-      // PHASE 1: Get core analysis + commentary
+      // PHASE 1: Fast reasoning pass (steps 1-6 only) — no tabs generated yet
       const { data, error } = await invokeEdgeFunction<any>(
         "study-engine",
         { action: "study-progressive", input, studyMode, outputStyle },
-        120_000,
+        180_000,
       );
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
       if (abortRef.current) return null;
-
-      // Detect nested error in commentary (soft failure from backend)
-      if (data.commentary?.error) {
-        throw new Error(data.commentary.error);
-      }
 
       // Store core data for tab generation
       const core = {
@@ -112,12 +107,41 @@ export function useStudyEngine() {
       };
       setCoreData(core);
       setResultTitle(data.title || `Study: ${input.slice(0, 50)}`);
+      setIsStudying(false); // Phase 1 done — tabs will fill in progressively
 
-      // Commentary is ready — show it immediately
-      updateTab("commentary", { status: "loaded", data: data.commentary });
-      setIsStudying(false); // Main loading done — commentary visible
+      // PHASE 2: Commentary + 4 remaining tabs in PARALLEL
+      const commentaryPromise = (async () => {
+        try {
+          const { data: cmRes, error: cmErr } = await invokeEdgeFunction<any>(
+            "study-engine",
+            {
+              action: "study-commentary",
+              input,
+              studyMode,
+              outputStyle,
+              priorAnalysis: core.prior_analysis,
+              sensitivityData: core.sensitivity,
+              benchmarkData: core.benchmarkBlock,
+              correctionData: core.correctionBlock,
+              model: core.model,
+            },
+            180_000,
+          );
+          if (abortRef.current) return null;
+          if (cmErr) throw new Error(cmErr.message);
+          if (cmRes?.error) throw new Error(cmRes.error);
+          if (cmRes?.commentary?.error) throw new Error(cmRes.commentary.error);
+          if (cmRes?.title) setResultTitle(cmRes.title);
+          updateTab("commentary", { status: "loaded", data: cmRes.commentary });
+          return cmRes.commentary;
+        } catch (e: any) {
+          if (!abortRef.current) {
+            updateTab("commentary", { status: "error", error: e.message || "Failed to generate commentary" });
+          }
+          return null;
+        }
+      })();
 
-      // PHASE 2: Fire remaining 4 tabs in parallel
       const tabPromises = REMAINING_TABS.map(async (tab) => {
         try {
           const { data: tabResult, error: tabError } = await invokeEdgeFunction<any>(
@@ -134,7 +158,7 @@ export function useStudyEngine() {
               correctionData: core.correctionBlock,
               model: core.model,
             },
-            120_000,
+            180_000,
           );
           if (abortRef.current) return;
           if (tabError) throw new Error(tabError.message);
@@ -147,10 +171,10 @@ export function useStudyEngine() {
         }
       });
 
-      // Don't await — let them fill in progressively
-      Promise.all(tabPromises).catch(() => {});
+      // Don't await — let commentary + tabs fill in progressively
+      Promise.all([commentaryPromise, ...tabPromises]).catch(() => {});
 
-      return data.commentary;
+      return null;
     } catch (e: any) {
       toast.error(e.message || "Study failed");
       setTabStates({
