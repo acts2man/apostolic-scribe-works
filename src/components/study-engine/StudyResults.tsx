@@ -862,6 +862,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           {TAB_CONFIG.map(tab => (
             <TabsContent key={tab.id} value={tab.id} className="mt-3">
               <TabContent
+                tabId={tab.id}
                 tabData={tab.data}
                 tabStatus={tabStates?.[tab.id]?.status}
                 onDeepen={handleDeepen}
