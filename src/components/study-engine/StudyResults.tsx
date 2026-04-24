@@ -420,11 +420,49 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
 const TAB_SKIP_KEYS = ["title", "error"];
 
 // ═══════════════════════════════════════════
-// MARKDOWN RENDERER (mirrors plainToHtml from DraftCanvas)
+// MARKDOWN RENDERER — gold headings, scripture blockquotes, proper paragraph spacing
 // ═══════════════════════════════════════════
+
+// Strip ```json / ``` code fences and any leading/trailing whitespace.
+function stripCodeFences(input: string): string {
+  if (!input) return "";
+  let s = input.trim();
+  // Remove triple-backtick fenced blocks (```json ... ``` or ``` ... ```)
+  s = s.replace(/```[a-zA-Z]*\n?/g, "").replace(/```/g, "");
+  return s.trim();
+}
+
+// Heuristic: is this an ALL-CAPS heading line?
+function isAllCapsHeading(line: string): boolean {
+  const trimmed = line.trim();
+  if (trimmed.length < 3 || trimmed.length > 80) return false;
+  // Must contain at least one letter
+  if (!/[A-Z]/.test(trimmed)) return false;
+  // Letters present must be uppercase; allow numbers, spaces, punctuation
+  const letters = trimmed.replace(/[^a-zA-Z]/g, "");
+  if (letters.length < 3) return false;
+  if (letters !== letters.toUpperCase()) return false;
+  // Don't treat a sentence ending in . as a heading
+  if (/[.!?]$/.test(trimmed) && trimmed.split(" ").length > 6) return false;
+  return true;
+}
+
+// Heuristic: looks like a scripture quote line (starts with " or surrounded by ")
+function isScriptureQuote(line: string): boolean {
+  const trimmed = line.trim();
+  if (trimmed.length < 8) return false;
+  // Wrapped in straight or curly quotes
+  if (/^["“][^"]*["”][^"]*$/.test(trimmed)) return true;
+  if (/^["“]/.test(trimmed) && /["”]\s*[—-]?\s*\(?[A-Z][a-z]+\s+\d+:\d+/.test(trimmed)) return true;
+  // Markdown blockquote
+  if (/^>\s+/.test(trimmed)) return true;
+  return false;
+}
+
 function markdownToHtml(plain: string): string {
   if (!plain) return "";
-  const escaped = plain.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const cleaned = stripCodeFences(plain);
+  const escaped = cleaned.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const blocks = escaped.split(/\n{2,}/);
 
   const renderInline = (text: string) =>
@@ -437,12 +475,32 @@ function markdownToHtml(plain: string): string {
     const block = raw.trim();
     if (!block) return "";
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(block)) return "<hr/>";
+
+    // Markdown ## heading (single-line block)
     const headingMatch = block.match(/^(#{1,6})\s+(.*)$/);
     if (headingMatch && !block.includes("\n")) {
       const level = Math.min(6, headingMatch[1].length);
       return `<h${level}>${renderInline(headingMatch[2])}</h${level}>`;
     }
+
+    // ALL-CAPS standalone line → treat as heading
+    if (!block.includes("\n") && isAllCapsHeading(block)) {
+      return `<h2>${renderInline(block)}</h2>`;
+    }
+
+    // Markdown blockquote block (every line starts with >)
     const lines = block.split(/\n/);
+    if (lines.every((l) => /^>\s?/.test(l))) {
+      const inner = lines.map((l) => renderInline(l.replace(/^>\s?/, ""))).join("<br/>");
+      return `<blockquote>${inner}</blockquote>`;
+    }
+
+    // Single-line scripture quote → blockquote
+    if (!block.includes("\n") && isScriptureQuote(block)) {
+      const cleanedQuote = block.replace(/^>\s+/, "");
+      return `<blockquote>${renderInline(cleanedQuote)}</blockquote>`;
+    }
+
     const allBullets = lines.every((l) => /^\s*[-*]\s+/.test(l));
     if (allBullets && lines.length > 0) {
       const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*[-*]\s+/, ""))}</li>`).join("");
@@ -453,11 +511,15 @@ function markdownToHtml(plain: string): string {
       const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*\d+\.\s+/, ""))}</li>`).join("");
       return `<ol>${items}</ol>`;
     }
+
     const rendered = lines.map((l) => {
       const hm = l.match(/^(#{1,6})\s+(.*)$/);
       if (hm) {
         const lvl = Math.min(6, hm[1].length);
         return `</p><h${lvl}>${renderInline(hm[2])}</h${lvl}><p>`;
+      }
+      if (isAllCapsHeading(l)) {
+        return `</p><h2>${renderInline(l.trim())}</h2><p>`;
       }
       return renderInline(l);
     }).join("<br/>");
@@ -470,19 +532,73 @@ function markdownToHtml(plain: string): string {
 function MarkdownProse({ text }: { text: string }) {
   return (
     <div
-      className="prose prose-sm max-w-none px-4 py-3
-        prose-headings:font-display prose-headings:text-foreground prose-headings:font-semibold
-        prose-h1:text-xl prose-h2:text-lg prose-h3:text-base
-        prose-p:text-sm prose-p:leading-relaxed prose-p:text-foreground/85
-        prose-strong:text-foreground prose-strong:font-semibold
-        prose-em:text-foreground/90
-        prose-hr:border-border/40 prose-hr:my-4
-        prose-ul:text-sm prose-ul:text-foreground/85
-        prose-ol:text-sm prose-ol:text-foreground/85
-        prose-li:my-1"
+      className="max-w-none px-5 py-4 space-y-4
+        [&>h1]:font-display [&>h1]:text-xl [&>h1]:font-semibold [&>h1]:text-accent [&>h1]:mt-6 [&>h1]:mb-2 [&>h1]:tracking-tight
+        [&>h2]:font-display [&>h2]:text-lg [&>h2]:font-semibold [&>h2]:text-accent [&>h2]:mt-6 [&>h2]:mb-2 [&>h2]:tracking-tight
+        [&>h3]:font-display [&>h3]:text-base [&>h3]:font-semibold [&>h3]:text-accent [&>h3]:mt-5 [&>h3]:mb-1.5
+        [&>h4]:font-display [&>h4]:text-sm [&>h4]:font-semibold [&>h4]:text-accent [&>h4]:mt-4 [&>h4]:mb-1
+        [&>h5]:text-sm [&>h5]:font-semibold [&>h5]:text-accent [&>h5]:mt-4 [&>h5]:mb-1
+        [&>h6]:text-xs [&>h6]:uppercase [&>h6]:tracking-wider [&>h6]:font-semibold [&>h6]:text-accent/80 [&>h6]:mt-4 [&>h6]:mb-1
+        [&>p]:text-[15px] [&>p]:leading-[1.75] [&>p]:text-foreground/85 [&>p]:my-3
+        [&_strong]:text-foreground [&_strong]:font-semibold
+        [&_em]:text-foreground/90 [&_em]:italic
+        [&>hr]:border-0 [&>hr]:border-t [&>hr]:border-accent/20 [&>hr]:my-6
+        [&>ul]:my-3 [&>ul]:pl-5 [&>ul]:space-y-1.5 [&>ul]:list-disc [&>ul]:marker:text-accent/60
+        [&>ol]:my-3 [&>ol]:pl-5 [&>ol]:space-y-1.5 [&>ol]:list-decimal [&>ol]:marker:text-accent/60
+        [&_li]:text-[15px] [&_li]:leading-relaxed [&_li]:text-foreground/85
+        [&>blockquote]:border-l-2 [&>blockquote]:border-accent/60 [&>blockquote]:pl-4 [&>blockquote]:py-1
+        [&>blockquote]:my-4 [&>blockquote]:italic [&>blockquote]:text-foreground/80
+        [&>blockquote]:bg-accent/5 [&>blockquote]:rounded-r-md [&>blockquote]:text-[15px] [&>blockquote]:leading-relaxed"
       dangerouslySetInnerHTML={{ __html: markdownToHtml(text) }}
     />
   );
+}
+
+// Friendly fallback when content can't be parsed/formatted
+function UnformattedFallback({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <Card className="border-border/50 bg-card m-2">
+      <CardContent className="p-6 flex flex-col items-center gap-3 text-center">
+        <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
+          <RefreshCw className="h-5 w-5 text-muted-foreground" />
+        </div>
+        <p className="text-sm font-medium text-foreground">This section couldn't be formatted.</p>
+        {onRetry && (
+          <Button size="sm" variant="outline" onClick={onRetry} className="rounded-xl gap-1.5 text-xs mt-1">
+            <RefreshCw className="h-3 w-3" /> Tap retry to regenerate
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Try to extract a usable text payload from any tab data shape.
+function extractText(tabData: any): string {
+  if (!tabData) return "";
+  if (typeof tabData === "string") return stripCodeFences(tabData);
+  if (typeof tabData?.text === "string") return stripCodeFences(tabData.text);
+  if (typeof tabData?.content === "string") return stripCodeFences(tabData.content);
+  if (typeof tabData?.markdown === "string") return stripCodeFences(tabData.markdown);
+  if (typeof tabData?.body === "string") return stripCodeFences(tabData.body);
+  return "";
+}
+
+// Try to parse an array out of a text payload that may be JSON in disguise.
+function tryParseArrayFromText(text: string, key?: string): any[] | null {
+  if (!text) return null;
+  const cleaned = stripCodeFences(text);
+  try {
+    const parsed = JSON.parse(cleaned);
+    if (Array.isArray(parsed)) return parsed;
+    if (key && Array.isArray(parsed?.[key])) return parsed[key];
+    if (Array.isArray(parsed?.words)) return parsed.words;
+    if (Array.isArray(parsed?.references)) return parsed.references;
+    if (Array.isArray(parsed?.chains)) return parsed.chains;
+  } catch {
+    /* not JSON */
+  }
+  return null;
 }
 
 // ═══════════════════════════════════════════
@@ -675,52 +791,83 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   if (!tabData) return <p className="text-sm text-muted-foreground p-4">No data available for this tab.</p>;
 
-  // ─── Markdown prose tabs ───
+  // ─── Markdown prose tabs (commentary + doctrinal) ───
   if (tabId === "commentary" || tabId === "doctrinal") {
-    const text =
-      typeof tabData === "string"
-        ? tabData
-        : typeof tabData?.text === "string"
-          ? tabData.text
-          : typeof tabData?.content === "string"
-            ? tabData.content
-            : "";
-    if (text) {
-      return <MarkdownProse text={text} />;
-    }
-    // Fallback to structured renderer below if shape differs
+    const text = extractText(tabData);
+    if (text) return <MarkdownProse text={text} />;
+    // No usable text → never show raw JSON; show friendly fallback
+    if (typeof tabData === "object") return <UnformattedFallback onRetry={onRetry} />;
   }
 
-  // ─── Structured JSON tabs ───
+  // ─── Greek / Hebrew ───
   if (tabId === "greek_hebrew") {
-    const words = Array.isArray(tabData?.words)
+    let words: any[] = Array.isArray(tabData?.words)
       ? tabData.words
       : Array.isArray(tabData)
         ? tabData
         : [];
+    if (words.length === 0) {
+      // Maybe text is JSON in disguise
+      const text = extractText(tabData);
+      if (text) {
+        const parsed = tryParseArrayFromText(text, "words");
+        if (parsed && parsed.length > 0) words = parsed;
+        else return <MarkdownProse text={text} />;
+      }
+    }
     if (words.length > 0) return <GreekHebrewCards words={words} />;
+    return <UnformattedFallback onRetry={onRetry} />;
   }
 
+  // ─── Cross References ───
   if (tabId === "cross_references") {
-    const refs = Array.isArray(tabData?.references)
+    let refs: any[] = Array.isArray(tabData?.references)
       ? tabData.references
       : Array.isArray(tabData)
         ? tabData
         : [];
+    if (refs.length === 0) {
+      const text = extractText(tabData);
+      if (text) {
+        const parsed = tryParseArrayFromText(text, "references");
+        if (parsed && parsed.length > 0) refs = parsed;
+        else return <MarkdownProse text={text} />;
+      }
+    }
     if (refs.length > 0) return <CrossReferenceCards references={refs} />;
+    return <UnformattedFallback onRetry={onRetry} />;
   }
 
+  // ─── Topical Chains ───
   if (tabId === "topical_chains") {
-    const chains = Array.isArray(tabData?.chains)
+    let chains: any[] = Array.isArray(tabData?.chains)
       ? tabData.chains
       : Array.isArray(tabData)
         ? tabData
         : [];
+    if (chains.length === 0) {
+      const text = extractText(tabData);
+      if (text) {
+        const parsed = tryParseArrayFromText(text, "chains");
+        if (parsed && parsed.length > 0) chains = parsed;
+        else return <MarkdownProse text={text} />;
+      }
+    }
     if (chains.length > 0) return <TopicalChainCards chains={chains} />;
+    return <UnformattedFallback onRetry={onRetry} />;
   }
 
-  // ─── Generic structured fallback ───
+  // ─── Generic structured fallback (for any other tab) ───
+  // Prefer text if available; never expose raw JSON.
+  const fallbackText = extractText(tabData);
+  if (fallbackText) return <MarkdownProse text={fallbackText} />;
+
+  if (typeof tabData !== "object" || tabData === null) {
+    return <UnformattedFallback onRetry={onRetry} />;
+  }
+
   const keys = Object.keys(tabData).filter(k => !TAB_SKIP_KEYS.includes(k));
+  if (keys.length === 0) return <UnformattedFallback onRetry={onRetry} />;
 
   return (
     <div className="space-y-3">
