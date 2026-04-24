@@ -34,16 +34,72 @@ const ALL_SECTIONS: Omit<DraftSection, "content">[] = [
   { id: "extraNotes", label: "Extra Notes", icon: "📝", visible: true },
 ];
 
-/** Convert plain text + simple **bold** markdown into safe HTML for first-render. */
+/** Convert plain text + light markdown into safe HTML for first-render.
+ *  Supports: ## / ### headings, **bold**, *italic*, _italic_, --- divider,
+ *  - / * bullet lists. Escapes all other HTML. */
 function plainToHtml(plain: string): string {
   if (!plain) return "";
-  // Escape HTML
+  // Escape HTML first
   const escaped = plain.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  // Convert **bold** → <strong>
-  const bolded = escaped.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  // Split into paragraphs on blank lines, preserve intra-paragraph line breaks as <br/>
-  const paragraphs = bolded.split(/\n{2,}/).map(p => `<p>${p.split(/\n/).join("<br/>")}</p>`);
-  return paragraphs.join("");
+
+  // Split on blank lines into logical blocks
+  const blocks = escaped.split(/\n{2,}/);
+
+  const renderInline = (text: string) =>
+    text
+      // Bold first so **x** wins over *x*
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      // Italic with *...* (avoid matching the inner of already-converted bold via negative lookaround-lite)
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g, "$1<em>$2</em>")
+      // Italic with _..._
+      .replace(/(^|[^_])_([^_\n]+?)_(?!_)/g, "$1<em>$2</em>");
+
+  const html = blocks.map((raw) => {
+    const block = raw.trim();
+    if (!block) return "";
+
+    // Horizontal rule: a line that is just --- or *** or ___
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(block)) {
+      return "<hr/>";
+    }
+
+    // Heading lines (start of block): ## or ###
+    const headingMatch = block.match(/^(#{2,6})\s+(.*)$/);
+    if (headingMatch && !block.includes("\n")) {
+      const level = Math.min(6, headingMatch[1].length);
+      return `<h${level}>${renderInline(headingMatch[2])}</h${level}>`;
+    }
+
+    // Unordered list: all non-empty lines start with - or *
+    const lines = block.split(/\n/);
+    const allBullets = lines.every((l) => /^\s*[-*]\s+/.test(l));
+    if (allBullets && lines.length > 0) {
+      const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*[-*]\s+/, ""))}</li>`).join("");
+      return `<ul>${items}</ul>`;
+    }
+
+    // Ordered list: all non-empty lines start with "1. " etc.
+    const allNumbered = lines.every((l) => /^\s*\d+\.\s+/.test(l));
+    if (allNumbered && lines.length > 0) {
+      const items = lines.map((l) => `<li>${renderInline(l.replace(/^\s*\d+\.\s+/, ""))}</li>`).join("");
+      return `<ol>${items}</ol>`;
+    }
+
+    // Mixed block: each line becomes a <br/>-separated paragraph.
+    // If a line is a heading, promote it; otherwise inline-format.
+    const rendered = lines.map((l) => {
+      const hm = l.match(/^(#{2,6})\s+(.*)$/);
+      if (hm) {
+        const lvl = Math.min(6, hm[1].length);
+        return `</p><h${lvl}>${renderInline(hm[2])}</h${lvl}><p>`;
+      }
+      return renderInline(l);
+    }).join("<br/>");
+    // Collapse empty <p></p> that can appear when a heading sits at block start/end
+    return `<p>${rendered}</p>`.replace(/<p><\/p>/g, "").replace(/<p>(<h\d>)/g, "$1").replace(/(<\/h\d>)<\/p>/g, "$1");
+  });
+
+  return html.filter(Boolean).join("");
 }
 
 export function initSectionsFromSermon(
