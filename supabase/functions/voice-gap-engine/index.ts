@@ -84,7 +84,7 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
     body: JSON.stringify({
       model,
       max_tokens: Math.min(maxTokens, 8192),
-      system,
+      system: `${system}${ONENESS_DOCTRINE}`,
       messages: [{ role: "user", content: user }],
     }),
   });
