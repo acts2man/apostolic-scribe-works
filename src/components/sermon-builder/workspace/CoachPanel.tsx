@@ -86,7 +86,7 @@ const QUICK_ACTIONS = [
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onAutoCollapse,
+  onConvertToDraft, onRequestSectionRefine, onAutoCollapse, pendingAutoPrompt,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
