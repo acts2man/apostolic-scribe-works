@@ -3,7 +3,7 @@ import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
   Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
   ChevronLeft, ChevronRight, Highlighter, Bookmark, Columns, Minus, Plus,
-  ChevronDown, PanelRight, Check, PanelLeft,
+  ChevronDown, Check, PanelLeft,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
