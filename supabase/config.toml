@@ -11,3 +11,9 @@ execution_timeout_ms = 300000
 [functions.simple-generate]
 verify_jwt = false
 execution_timeout_ms = 300000
+
+[functions.job-dispatcher]
+verify_jwt = false
+
+[functions.job-worker]
+verify_jwt = false
