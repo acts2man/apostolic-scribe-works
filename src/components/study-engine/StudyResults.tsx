@@ -584,29 +584,73 @@ function extractText(tabData: any): string {
   return "";
 }
 
-// Aggressively try to extract a JSON object from a text blob.
-// Handles: raw JSON, fenced ```json blocks, or JSON embedded inside prose.
-function extractJson(text: string): any {
-  if (!text) return null;
-  const cleaned = stripCodeFences(text);
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    /* fall through to regex extraction */
+// Aggressively normalize stored content into a structured object.
+// Handles the exact stored shape: { text: "```json\n{...}\n```" }
+// Returns one of:
+//   - { words: [...] } / { references: [...] } / { chains: [...] }  (parsed)
+//   - { _markdown: string }                                          (text-only fallback)
+//   - the original content                                           (already structured)
+//   - null                                                           (nothing usable)
+function extractJson(content: any): any {
+  if (content === null || content === undefined) return null;
+
+  // Already structured with the shape we want
+  if (typeof content === "object" && !Array.isArray(content)) {
+    if (Array.isArray(content.words)) return content;
+    if (Array.isArray(content.references)) return content;
+    if (Array.isArray(content.chains)) return content;
   }
-  // Last-ditch: find the first {...} block in the string and try parsing it
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  if (match) {
+
+  // Pull a text payload from any of the common wrapper keys
+  const rawText =
+    typeof content === "string"
+      ? content
+      : typeof content?.text === "string"
+        ? content.text
+        : typeof content?.content === "string"
+          ? content.content
+          : typeof content?.markdown === "string"
+            ? content.markdown
+            : typeof content?.body === "string"
+              ? content.body
+              : "";
+
+  if (rawText) {
+    // Strip markdown code fences (```json ... ``` or ``` ... ```)
+    const stripped = rawText
+      .replace(/^\s*```json\s*\n?/m, "")
+      .replace(/^\s*```\s*\n?/m, "")
+      .replace(/\n?\s*```\s*$/m, "")
+      .replace(/```[a-zA-Z]*\n?/g, "")
+      .replace(/```/g, "")
+      .trim();
+
+    // Direct parse
     try {
-      return JSON.parse(match[0]);
+      return JSON.parse(stripped);
     } catch {
-      /* unparseable */
+      /* try regex extraction */
     }
+
+    // Last-ditch: pull the first {...} block
+    const match = stripped.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        return JSON.parse(match[0]);
+      } catch {
+        /* unparseable */
+      }
+    }
+
+    // Couldn't parse JSON — return the original text for markdown rendering
+    return { _markdown: rawText };
   }
-  return null;
+
+  // Object with no text payload — return as-is so callers can inspect
+  return typeof content === "object" ? content : null;
 }
 
-// Try to parse an array out of a text payload that may be JSON in disguise.
+// Try to parse an array out of a content payload that may be JSON in disguise.
 function tryParseArrayFromText(text: string, key?: string): any[] | null {
   if (!text) return null;
   const parsed = extractJson(text);
@@ -819,59 +863,37 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Greek / Hebrew ───
   if (tabId === "greek_hebrew") {
-    let words: any[] = Array.isArray(tabData?.words)
-      ? tabData.words
-      : Array.isArray(tabData)
-        ? tabData
-        : [];
-    if (words.length === 0) {
-      // Maybe text is JSON in disguise
-      const text = extractText(tabData);
-      if (text) {
-        const parsed = tryParseArrayFromText(text, "words");
-        if (parsed && parsed.length > 0) words = parsed;
-        else return <MarkdownProse text={text} />;
-      }
+    const parsed = extractJson(tabData);
+    if (parsed?.words && Array.isArray(parsed.words) && parsed.words.length > 0) {
+      return <GreekHebrewCards words={parsed.words} />;
     }
-    if (words.length > 0) return <GreekHebrewCards words={words} />;
+    if (parsed?._markdown) return <MarkdownProse text={parsed._markdown} />;
+    const fallback = extractText(tabData);
+    if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
 
   // ─── Cross References ───
   if (tabId === "cross_references") {
-    let refs: any[] = Array.isArray(tabData?.references)
-      ? tabData.references
-      : Array.isArray(tabData)
-        ? tabData
-        : [];
-    if (refs.length === 0) {
-      const text = extractText(tabData);
-      if (text) {
-        const parsed = tryParseArrayFromText(text, "references");
-        if (parsed && parsed.length > 0) refs = parsed;
-        else return <MarkdownProse text={text} />;
-      }
+    const parsed = extractJson(tabData);
+    if (parsed?.references && Array.isArray(parsed.references) && parsed.references.length > 0) {
+      return <CrossReferenceCards references={parsed.references} />;
     }
-    if (refs.length > 0) return <CrossReferenceCards references={refs} />;
+    if (parsed?._markdown) return <MarkdownProse text={parsed._markdown} />;
+    const fallback = extractText(tabData);
+    if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
 
   // ─── Topical Chains ───
   if (tabId === "topical_chains") {
-    let chains: any[] = Array.isArray(tabData?.chains)
-      ? tabData.chains
-      : Array.isArray(tabData)
-        ? tabData
-        : [];
-    if (chains.length === 0) {
-      const text = extractText(tabData);
-      if (text) {
-        const parsed = tryParseArrayFromText(text, "chains");
-        if (parsed && parsed.length > 0) chains = parsed;
-        else return <MarkdownProse text={text} />;
-      }
+    const parsed = extractJson(tabData);
+    if (parsed?.chains && Array.isArray(parsed.chains) && parsed.chains.length > 0) {
+      return <TopicalChainCards chains={parsed.chains} />;
     }
-    if (chains.length > 0) return <TopicalChainCards chains={chains} />;
+    if (parsed?._markdown) return <MarkdownProse text={parsed._markdown} />;
+    const fallback = extractText(tabData);
+    if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
 
