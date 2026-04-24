@@ -214,7 +214,7 @@ ${correctionBlock || "None yet."}
 PREFERENCES
 ═══════════════════════════════════════
 ${preferenceBlock || "None yet."}
-
+${studyContextBlock}
 ═══════════════════════════════════════
 EXAMPLE SERMONS — STUDY THESE DEEPLY
 This is exactly how this preacher sounds.
