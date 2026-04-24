@@ -175,9 +175,13 @@ interface Props {
   anchorStatement?: string;
   onAnchorChange?: (a: string) => void;
   onAskCoach?: (sectionId: string, instruction: string) => void;
+  /** Pencil-button entry point: opens the Message Assistant with an auto-prompt for the targeted section. */
+  onAskAssistant?: (sectionId: string) => void;
+  /** When set, the matching section card shows an active-edit highlight. */
+  activeEditSectionId?: string | null;
 }
 
-export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach }: Props) {
+export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach, onAskAssistant, activeEditSectionId }: Props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(title);
 
