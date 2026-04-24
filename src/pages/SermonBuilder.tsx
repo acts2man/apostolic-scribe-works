@@ -360,9 +360,15 @@ export default function SermonBuilder() {
   }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
 
   const handleRequestSectionRefine = useCallback(async (sectionId: string, instruction: string) => {
-    if (!sermon || !user) return;
+    if (!sermon || !user) {
+      toast.error("Sign in and start a message before refining sections.");
+      return;
+    }
     const section = draftSections.find(s => s.id === sectionId);
-    if (!section) return;
+    if (!section) {
+      toast.error(`That section isn't in this draft yet.`);
+      return;
+    }
     setIsRegenerating(true);
     try {
       const refined = await simpleGenerate({
@@ -372,8 +378,14 @@ export default function SermonBuilder() {
         mode: "refine",
         currentSection: section.content || "",
       }) as unknown as string;
-      handleSendToSection(sectionId, refined);
-      toast.success(`${section.label} updated`);
+      const cleanRefined = (refined || "").trim();
+      if (!cleanRefined) {
+        toast.error("Refinement returned no content. Try rephrasing your request.");
+        return;
+      }
+      // Replace the section, keep the rest of the manuscript intact, force editor reseed.
+      handleSendToSection(sectionId, cleanRefined);
+      toast.success(`${section.label} updated`, { description: "Section replaced in draft" });
     } catch (e: any) {
       toast.error(e.message || "Failed to refine section");
     } finally {
