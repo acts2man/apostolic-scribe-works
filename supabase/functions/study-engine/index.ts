@@ -1837,9 +1837,14 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       if (sensitivity.isSensitive) console.log(`PROGRESSIVE: HIGH-SENSITIVITY MODE (${sensitivity.category})`);
 
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
+      // Phase 1 model assignment:
+      //   Steps 1-4 (normalize, context, lexical, CGM) → MODEL_LIGHT (haiku, fast reasoning)
+      //   Step 5 (Revelation Engine) → MODEL_STUDY (sonnet, only when deep/sensitive)
+      //   Step 6 (sensitivity flag) is already pre-detected synchronously above.
       const preAnalysisModel = MODEL_LIGHT;
-      const synthesisModel = sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
-      // Hint to the next phase which model to use for commentary/tabs
+      const cgmModel = MODEL_LIGHT;
+      const revelationModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
+      // Hint to the next phase which model to use for commentary/heavy tabs
       const downstreamModel = isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK;
 
       // Step 1B: Meaning extraction (fast)
@@ -1853,11 +1858,11 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       ]);
       console.log("STEPS 2+3: Both complete.");
 
-      // Steps 4 + 5: PARALLEL (CGM + Revelation)
+      // Steps 4 + 5: PARALLEL (CGM on haiku + Revelation on sonnet for sensitive)
       console.log("STEPS 4+5: Running CGM + Revelation in PARALLEL...");
       const [cgmResult, revelationResult] = await Promise.all([
-        runContextGovernsMeaning(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, synthesisModel),
-        runRevelationEngine(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, null, synthesisModel),
+        runContextGovernsMeaning(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, cgmModel),
+        runRevelationEngine(ANTHROPIC_API_KEY, normalized, contextResult, lexicalResult, null, revelationModel),
       ]);
       console.log("STEPS 4+5: Both complete.");
 
@@ -1907,6 +1912,7 @@ Be direct, insightful, thorough. Write in clear paragraphs — do NOT return JSO
       const normalized = normalizeStudyInput(body);
       const sensitivity = sensitivityData || detectHighSensitivity(input);
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
+      // Commentary always uses MODEL_STUDY (sonnet) for the main written output.
       const commentaryModel = body.model || (isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK);
 
       const context = priorAnalysis?.context || null;
@@ -2008,7 +2014,11 @@ Return ONLY valid JSON:
       const normalized = normalizeStudyInput(body);
       const sensitivity = sensitivityData || detectHighSensitivity(input);
       const isDeepMode = ["deep", "teaching", "preaching"].includes(normalized.output_style);
-      const baseModel = body.model || (isDeepMode || sensitivity.isSensitive ? MODEL_STUDY : MODEL_QUICK);
+      // Per-tab model selection: cross_references + topical_chains use QUICK (haiku);
+      // commentary/greek_hebrew/doctrinal use STUDY (sonnet) when deep/sensitive.
+      const heavyTab = tab === "greek_hebrew" || tab === "doctrinal";
+      const baseModel = body.model
+        || (heavyTab && (isDeepMode || sensitivity.isSensitive) ? MODEL_STUDY : MODEL_QUICK);
 
       // Rebuild prior analysis block from passed data
       const context = priorAnalysis?.context || null;

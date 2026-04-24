@@ -171,8 +171,19 @@ export function useStudyEngine() {
         }
       });
 
-      // Don't await — let commentary + tabs fill in progressively
-      Promise.all([commentaryPromise, ...tabPromises]).catch(() => {});
+      // Don't await — let commentary + tabs fill in progressively.
+      // BUT capture failures so they surface as a toast instead of being swallowed silently.
+      Promise.all([commentaryPromise, ...tabPromises]).then((results) => {
+        if (abortRef.current) return;
+        const allFailed = results.every((r) => r === null || r === undefined);
+        if (allFailed) {
+          toast.error("Study failed to load. Please try again.");
+        }
+      }).catch((err) => {
+        if (abortRef.current) return;
+        console.error("Phase 2 failed:", err);
+        toast.error("Study failed to load. Please try again.");
+      });
 
       return null;
     } catch (e: any) {
