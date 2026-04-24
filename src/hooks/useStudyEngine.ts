@@ -207,7 +207,7 @@ export function useStudyEngine() {
           correctionData: coreData.correctionBlock,
           model: coreData.model,
         },
-        120_000,
+        180_000,
       );
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
@@ -225,7 +225,7 @@ export function useStudyEngine() {
       const { data, error } = await invokeEdgeFunction<any>(
         "study-engine",
         { action: "deepen", sectionTitle, sectionContent, outputStyle },
-        120_000,
+        180_000,
       );
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);

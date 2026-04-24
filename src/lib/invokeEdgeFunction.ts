@@ -15,7 +15,7 @@ export interface InvokeResult<T> {
 export async function invokeEdgeFunction<T = any>(
   functionName: string,
   body: Record<string, unknown>,
-  timeoutMs: number = 120_000,
+  timeoutMs: number = 180_000,
 ): Promise<InvokeResult<T>> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
