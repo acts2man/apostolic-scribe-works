@@ -91,6 +91,18 @@ export default function SermonBuilder() {
   const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
   const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
 
+  // Animated progress during generation — ticks through Burden→Format on a timed loop
+  const [animatedStep, setAnimatedStep] = useState(0);
+  const [progressComplete, setProgressComplete] = useState(false);
+  const [progressError, setProgressError] = useState(false);
+  const progressTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  const [showProgressOverlay, setShowProgressOverlay] = useState(false);
+
+  // Typewriter + per-section highlight + programmatic coach prompt
+  const [activeEditSectionId, setActiveEditSectionId] = useState<string | null>(null);
+  const [pendingCoachPrompt, setPendingCoachPrompt] = useState<{ text: string; key: number } | null>(null);
+  const typewriterAbortRef = useRef<{ cancelled: boolean } | null>(null);
+
   // Read back changes from ManuscriptWorkspace on return.
   // The Preach editor is the source of truth while it's open — we mirror its
   // saved state (and the freshly-persisted DB row) back into Builder so that
