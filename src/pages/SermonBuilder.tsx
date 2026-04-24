@@ -880,19 +880,38 @@ export default function SermonBuilder() {
         </div>
       )}
 
-      {/* Generation progress overlay */}
-      {isGenerating && (
-        <div className="absolute inset-0 z-20 bg-background/80 backdrop-blur-sm flex items-center justify-center">
+      {/* Generation progress overlay — animates through Burden→Format */}
+      {showProgressOverlay && (
+        <div className="absolute inset-0 z-20 bg-background/80 backdrop-blur-sm flex items-center justify-center animate-fade-in">
           <div className="rounded-2xl border border-border/20 bg-card/90 p-8 max-w-sm w-full text-center space-y-4">
             <div className="relative w-14 h-14 mx-auto">
-              <div className="absolute inset-0 rounded-full bg-accent/15 animate-pulse" />
-              <div className="absolute inset-3 rounded-full bg-accent/10 flex items-center justify-center">
-                <ScrollText className="h-6 w-6 text-accent" />
+              <div className={cn("absolute inset-0 rounded-full", progressError ? "bg-destructive/15" : "bg-accent/15", !progressComplete && !progressError && "animate-pulse")} />
+              <div className={cn("absolute inset-3 rounded-full flex items-center justify-center", progressError ? "bg-destructive/10" : "bg-accent/10")}>
+                {progressError ? (
+                  <AlertTriangle className="h-6 w-6 text-destructive" />
+                ) : progressComplete ? (
+                  <Check className="h-6 w-6 text-accent" />
+                ) : (
+                  <ScrollText className="h-6 w-6 text-accent" />
+                )}
               </div>
             </div>
-            <p className="text-sm font-semibold text-foreground">Building your message...</p>
-            <p className="text-xs text-muted-foreground">{generationPhase || "Starting"}</p>
-            <SermonProgress currentStep={generationStep} labels={PROGRESS_LABELS} />
+            <p className="text-sm font-semibold text-foreground">
+              {progressError ? "Generation failed" : progressComplete ? "Message ready" : "Building your message..."}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {progressError
+                ? "Please try again"
+                : progressComplete
+                ? "Finishing up"
+                : generationPhase || PROGRESS_LABELS[animatedStep] || "Starting"}
+            </p>
+            <SermonProgress
+              currentStep={animatedStep}
+              labels={PROGRESS_LABELS}
+              complete={progressComplete}
+              error={progressError}
+            />
           </div>
         </div>
       )}
@@ -912,6 +931,7 @@ export default function SermonBuilder() {
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
             onRequestSectionRefine={handleRequestSectionRefine}
+            pendingAutoPrompt={pendingCoachPrompt}
           />
         )}
         draftPanel={
@@ -931,6 +951,8 @@ export default function SermonBuilder() {
               onSectionsChange={setDraftSections}
               anchorStatement={anchorStatement}
               onAnchorChange={setAnchorStatement}
+              onAskAssistant={handleAskAssistant}
+              activeEditSectionId={activeEditSectionId}
             />
           )
         }
