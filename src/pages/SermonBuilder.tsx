@@ -451,8 +451,13 @@ export default function SermonBuilder() {
   }, [isGenerating]);
 
   // ── Typewriter reveal: when a fresh sermon arrives, animate each section's
-  //    content into the draft cards at ~18 cps so the user sees it being written. ──
+  //    content into the draft cards. Uses requestAnimationFrame (not setTimeout)
+  //    so background-tab throttling can't strand half-written content. If the
+  //    tab is hidden when the sermon lands we skip the animation entirely and
+  //    paint full content, and a "Skip" control lets the user bypass it on demand. ──
   const sermonIdForTypewriterRef = useRef<string | null>(null);
+  const [isTypewriting, setIsTypewriting] = useState(false);
+  const skipTypewriterRef = useRef<() => void>(() => {});
   useEffect(() => {
     if (!sermon) return;
     if (isGenerating) return;
@@ -497,6 +502,29 @@ export default function SermonBuilder() {
     if (typewriterAbortRef.current) typewriterAbortRef.current.cancelled = true;
     typewriterAbortRef.current = token;
 
+    // Helper: paint every target section with its full final content at once.
+    const paintAll = () => {
+      setDraftSections((prev) =>
+        prev.map((s) => {
+          const tgt = targets.find((t) => t.draftId === s.id);
+          if (!tgt) return s;
+          return { ...s, content: tgt.content, contentHtml: "", visible: true, suppressed: false };
+        })
+      );
+    };
+
+    // FIX 1 — If the tab is hidden when the sermon arrives, skip animation
+    // entirely and render all content immediately. Background-tab rAF would
+    // pause forever otherwise, leaving the panel blank.
+    if (typeof document !== "undefined" && document.hidden) {
+      paintAll();
+      setIsTypewriting(false);
+      return () => {
+        token.cancelled = true;
+      };
+    }
+
+    // Reset target sections to empty before starting the animation.
     setDraftSections((prev) =>
       prev.map((s) =>
         targets.some((t) => t.draftId === s.id)
@@ -505,44 +533,106 @@ export default function SermonBuilder() {
       )
     );
 
-    const run = async () => {
-      const CPS = 18;
-      const TICK_MS = 35;
-      const CHARS_PER_TICK = Math.max(1, Math.round((CPS * TICK_MS) / 1000));
-      for (const tgt of targets) {
+    setIsTypewriting(true);
+
+    // FIX 3 — Expose a skip handler so the manuscript-panel button can
+    // short-circuit the animation and reveal everything immediately.
+    skipTypewriterRef.current = () => {
+      token.cancelled = true;
+      paintAll();
+      setIsTypewriting(false);
+    };
+
+    // FIX 2 — Drive the animation with requestAnimationFrame instead of
+    // setTimeout. rAF auto-pauses in background tabs and resumes on focus,
+    // so we never end up with stranded chunks held back by setTimeout
+    // throttling. Each frame we advance written length proportional to
+    // elapsed time at ~180 chars/sec (≈ 6 chars/frame at 30fps).
+    const CHARS_PER_MS = 0.18; // ~180 cps — fast but still feels alive
+
+    const run = () => {
+      let sectionIdx = 0;
+      let written = 0;
+      let lastTs = performance.now();
+
+      const step = (now: number) => {
         if (token.cancelled) return;
-        let written = "";
-        const full = tgt.content;
-        while (written.length < full.length) {
-          if (token.cancelled) return;
-          written = full.slice(0, written.length + CHARS_PER_TICK);
-          const snapshot = written;
-          setDraftSections((prev) =>
-            prev.map((s) =>
-              s.id === tgt.draftId ? { ...s, content: snapshot, contentHtml: "", visible: true, suppressed: false } : s
-            )
-          );
-          // Only auto-scroll while actively typing AND only if the user
-          // is already near the bottom — otherwise we'd fight their scroll.
-          requestAnimationFrame(() => {
-            const scroller = document.querySelector<HTMLElement>("[data-manuscript-scroller]");
-            if (!scroller) return;
-            const distanceFromBottom =
-              scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
-            if (distanceFromBottom < 120) {
-              scroller.scrollTop = scroller.scrollHeight;
-            }
-          });
-          await new Promise((r) => setTimeout(r, TICK_MS));
+        // FIX 1 (continued) — If the tab gets hidden mid-animation, jump to
+        // the end so content is fully present when the user returns.
+        if (document.hidden) {
+          paintAll();
+          setIsTypewriting(false);
+          return;
         }
-      }
+
+        const dt = now - lastTs;
+        lastTs = now;
+        const advance = Math.max(1, Math.round(dt * CHARS_PER_MS));
+
+        const tgt = targets[sectionIdx];
+        if (!tgt) {
+          setIsTypewriting(false);
+          return;
+        }
+
+        written = Math.min(tgt.content.length, written + advance);
+        const snapshot = tgt.content.slice(0, written);
+        setDraftSections((prev) =>
+          prev.map((s) =>
+            s.id === tgt.draftId
+              ? { ...s, content: snapshot, contentHtml: "", visible: true, suppressed: false }
+              : s
+          )
+        );
+
+        // Auto-scroll only when the user is already near the bottom,
+        // otherwise we'd fight their scroll.
+        const scroller = document.querySelector<HTMLElement>("[data-manuscript-scroller]");
+        if (scroller) {
+          const distanceFromBottom =
+            scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
+          if (distanceFromBottom < 120) {
+            scroller.scrollTop = scroller.scrollHeight;
+          }
+        }
+
+        if (written >= tgt.content.length) {
+          sectionIdx += 1;
+          written = 0;
+          if (sectionIdx >= targets.length) {
+            setIsTypewriting(false);
+            return;
+          }
+        }
+
+        requestAnimationFrame(step);
+      };
+
+      requestAnimationFrame(step);
     };
     run();
 
+    // Listen for visibility changes during animation: if the tab becomes
+    // visible again and we're still typing, just paint the rest immediately.
+    const onVisibility = () => {
+      if (!document.hidden && !token.cancelled) {
+        paintAll();
+        token.cancelled = true;
+        setIsTypewriting(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
       token.cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
+      setIsTypewriting(false);
     };
   }, [sermon, isGenerating]);
+
+  const handleSkipTypewriter = useCallback(() => {
+    skipTypewriterRef.current?.();
+  }, []);
 
   // ── Edit with Assistant: triggered from a section card's pencil button ──
   const handleAskAssistant = useCallback((sectionId: string) => {
@@ -950,17 +1040,29 @@ export default function SermonBuilder() {
               onSectionsChange={setDraftSections}
             />
           ) : (
-            <DraftCanvas
-              sermon={sermon ?? null}
-              title={draftTitle}
-              onTitleChange={setDraftTitle}
-              sections={draftSections}
-              onSectionsChange={setDraftSections}
-              anchorStatement={anchorStatement}
-              onAnchorChange={setAnchorStatement}
-              onAskAssistant={handleAskAssistant}
-              activeEditSectionId={activeEditSectionId}
-            />
+            <div className="relative h-full">
+              {isTypewriting && (
+                <button
+                  type="button"
+                  onClick={handleSkipTypewriter}
+                  className="absolute top-3 right-3 z-30 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-card/90 hover:bg-card text-foreground border border-border/40 shadow-sm backdrop-blur-sm transition-colors"
+                  aria-label="Skip typewriter animation and show all content"
+                >
+                  Skip animation
+                </button>
+              )}
+              <DraftCanvas
+                sermon={sermon ?? null}
+                title={draftTitle}
+                onTitleChange={setDraftTitle}
+                sections={draftSections}
+                onSectionsChange={setDraftSections}
+                anchorStatement={anchorStatement}
+                onAnchorChange={setAnchorStatement}
+                onAskAssistant={handleAskAssistant}
+                activeEditSectionId={activeEditSectionId}
+              />
+            </div>
           )
         }
       />
