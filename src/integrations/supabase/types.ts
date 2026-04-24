@@ -912,6 +912,30 @@ export type Database = {
         }
         Relationships: []
       }
+      study_to_message_queue: {
+        Row: {
+          consumed: boolean
+          created_at: string
+          id: string
+          study_payload: Json
+          user_id: string
+        }
+        Insert: {
+          consumed?: boolean
+          created_at?: string
+          id?: string
+          study_payload?: Json
+          user_id: string
+        }
+        Update: {
+          consumed?: boolean
+          created_at?: string
+          id?: string
+          study_payload?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       subscriptions: {
         Row: {
           created_at: string
