@@ -567,7 +567,11 @@ export default function StudyEngine() {
         {/* Main area */}
         <div className="flex-1 flex overflow-hidden">
           {/* CENTER PANE */}
-          <div ref={contentRef} className="flex-1 overflow-y-auto" id="center-pane">
+          <div
+            ref={contentRef}
+            className={`flex-1 ${viewMode === "study" && results && !isStudying ? "flex h-full flex-col overflow-hidden" : "overflow-y-auto"}`}
+            id="center-pane"
+          >
             {/* ══════════ READER VIEW ══════════ */}
             {viewMode === "reader" && (
               <div ref={scrollRef} className={`h-full overflow-auto ${showCompare ? "grid grid-cols-2 divide-x divide-border" : ""}`}>
