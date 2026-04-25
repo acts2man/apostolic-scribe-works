@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Clock, Bookmark, Plus, Trash2
+  Clock, Plus, Trash2, Folder, FolderOpen, ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -31,6 +32,16 @@ const MODE_LABELS: Record<StudyMode, string> = {
   character: "Character Study",
 };
 
+const MODE_FOLDER_LABELS: Record<StudyMode, string> = {
+  verse: "Verse Studies",
+  word: "Word Studies",
+  passage: "Passage Studies",
+  context: "Context Studies",
+  chain: "Chain Studies",
+  theme: "Theme Studies",
+  character: "Character Studies",
+};
+
 interface SavedStudy {
   id: string;
   title: string;
@@ -48,8 +59,9 @@ interface StudyEngineSidebarProps {
 
 export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStudy, onLoadStudy }: StudyEngineSidebarProps) {
   const { user } = useAuth();
-  const [recentStudies, setRecentStudies] = useState<SavedStudy[]>([]);
-  const [savedStudies, setSavedStudies] = useState<SavedStudy[]>([]);
+  const [studies, setStudies] = useState<SavedStudy[]>([]);
+  const [recentOpen, setRecentOpen] = useState(false);
+  const [openFolders, setOpenFolders] = useState<Record<string, boolean>>({});
 
   const fetchStudies = async () => {
     if (!user) return;
@@ -58,11 +70,8 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
       .select("id, title, study_mode, created_at, input_text")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(10) as any;
-    if (data) {
-      setRecentStudies(data.slice(0, 5));
-      setSavedStudies(data);
-    }
+      .limit(100) as any;
+    if (data) setStudies(data);
   };
 
   useEffect(() => {
@@ -77,31 +86,68 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
         .delete()
         .eq("id", studyId) as any;
       if (error) throw error;
-      setRecentStudies(prev => prev.filter(s => s.id !== studyId));
-      setSavedStudies(prev => prev.filter(s => s.id !== studyId));
+      setStudies(prev => prev.filter(s => s.id !== studyId));
       toast.success("Study deleted");
     } catch {
       toast.error("Failed to delete study");
     }
   };
 
+  const toggleFolder = (key: string) =>
+    setOpenFolders(prev => ({ ...prev, [key]: !prev[key] }));
+
   const modes = Object.keys(MODE_LABELS) as StudyMode[];
 
+  // Group studies by mode for subfolders
+  const studiesByMode: Record<string, SavedStudy[]> = {};
+  for (const s of studies) {
+    const m = s.study_mode || "verse";
+    if (!studiesByMode[m]) studiesByMode[m] = [];
+    studiesByMode[m].push(s);
+  }
+
+  const recentStudies = studies.slice(0, 20);
+
   const StudyItem = ({ study }: { study: SavedStudy }) => (
-    <div className="group flex items-start gap-1 px-2">
+    <div className="group flex items-start gap-1 pl-6 pr-2">
       <button
         onClick={() => onLoadStudy?.(study)}
-        className="flex-1 text-left px-2 py-1.5 rounded-xl text-xs text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all leading-snug break-words whitespace-normal"
+        className="flex-1 text-left px-2 py-1.5 rounded-lg text-xs text-sidebar-foreground/55 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all leading-snug break-words whitespace-normal"
       >
         {study.title || study.input_text}
       </button>
       <button
         onClick={(e) => handleDelete(e, study.id)}
-        className="shrink-0 mt-1.5 p-1 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all"
+        className="shrink-0 mt-1.5 p-1 rounded-md opacity-0 group-hover:opacity-100 hover:bg-destructive/15 hover:text-destructive transition-all"
         title="Delete study"
       >
         <Trash2 className="h-3 w-3" />
       </button>
+    </div>
+  );
+
+  const FolderHeader = ({
+    isOpen,
+    icon: Icon,
+    label,
+    count,
+  }: {
+    isOpen: boolean;
+    icon: React.ComponentType<any>;
+    label: string;
+    count: number;
+  }) => (
+    <div className="flex items-center gap-2 w-full px-3 py-1.5 rounded-lg text-xs font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-all">
+      <ChevronRight
+        className={`h-3 w-3 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+      />
+      {isOpen ? (
+        <FolderOpen className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/60" />
+      ) : (
+        <Icon className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/60" />
+      )}
+      <span className="flex-1 text-left truncate">{label}</span>
+      <span className="text-[10px] text-sidebar-foreground/40 tabular-nums">{count}</span>
     </div>
   );
 
@@ -165,35 +211,72 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
 
           <Separator className="bg-sidebar-border" />
 
-          {/* Recent Studies */}
+          {/* Library */}
           <div>
             <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-medium px-4 mb-2">
-              <Clock className="h-3 w-3 inline mr-1" /> Recent
+              Library
             </p>
-            {recentStudies.length === 0 ? (
-              <p className="text-[10px] text-sidebar-foreground/30 px-4">No recent studies</p>
+
+            {studies.length === 0 ? (
+              <p className="text-[10px] text-sidebar-foreground/30 px-4">No saved studies yet</p>
             ) : (
-              <div className="space-y-0.5">
-                {recentStudies.map((study) => (
-                  <StudyItem key={study.id} study={study} />
-                ))}
+              <div className="space-y-0.5 px-1">
+                {/* Recent folder */}
+                <Collapsible open={recentOpen} onOpenChange={setRecentOpen}>
+                  <CollapsibleTrigger asChild>
+                    <button className="w-full">
+                      <FolderHeader
+                        isOpen={recentOpen}
+                        icon={Clock}
+                        label="Recent Studies"
+                        count={recentStudies.length}
+                      />
+                    </button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="space-y-0.5 mt-0.5">
+                      {recentStudies.map((study) => (
+                        <StudyItem key={`recent-${study.id}`} study={study} />
+                      ))}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                {/* By-mode subfolders */}
+                {modes.map((mode) => {
+                  const list = studiesByMode[mode] || [];
+                  if (list.length === 0) return null;
+                  const isOpen = !!openFolders[mode];
+                  const Icon = MODE_ICONS[mode];
+                  return (
+                    <Collapsible
+                      key={mode}
+                      open={isOpen}
+                      onOpenChange={() => toggleFolder(mode)}
+                    >
+                      <CollapsibleTrigger asChild>
+                        <button className="w-full">
+                          <FolderHeader
+                            isOpen={isOpen}
+                            icon={Icon}
+                            label={MODE_FOLDER_LABELS[mode]}
+                            count={list.length}
+                          />
+                        </button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <div className="space-y-0.5 mt-0.5">
+                          {list.map((study) => (
+                            <StudyItem key={`${mode}-${study.id}`} study={study} />
+                          ))}
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  );
+                })}
               </div>
             )}
           </div>
-
-          {/* Saved Studies */}
-          {savedStudies.length > 5 && (
-            <div>
-              <p className="text-[10px] uppercase tracking-wider text-sidebar-foreground/40 font-medium px-4 mb-2">
-                <Bookmark className="h-3 w-3 inline mr-1" /> Saved
-              </p>
-              <div className="space-y-0.5">
-                {savedStudies.slice(5).map((study) => (
-                  <StudyItem key={study.id} study={study} />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </ScrollArea>
     </aside>
