@@ -802,24 +802,24 @@ function buildTopicalChainsPrompt(
 
 Governing truth: ${analysis.governing_truth ?? ""}
 
-Return JSON:
-{
-  "chains": [
-    {
-      "theme": "specific theme title",
-      "scriptures": [
-        {
-          "verse": "Book Chapter:Verse",
-          "text": "KJV text",
-          "connection": "how it builds the chain"
-        }
-      ],
-      "preaching_angle": "how to use this chain in a sermon"
-    }
-  ]
-}
-
 Build 4-5 strong chains with 4-6 
 scriptures each. Focus on themes 
-relevant to Apostolic preaching.`;
+relevant to Apostolic preaching.
+
+Return your response as clean HTML only.
+
+Use this structure for each chain:
+
+<div class='chain'>
+  <h2 class='theme'>[theme title]</h2>
+  [for each scripture:]
+  <div class='chain-verse'>
+    <h4>[verse reference]</h4>
+    <p class='text'>[KJV text]</p>
+    <p class='connection'>[connection]</p>
+  </div>
+  <div class='preaching-angle'>[preaching angle]</div>
+</div>
+
+No JSON. No markdown. Just this HTML.`;
 }
