@@ -1028,7 +1028,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ];
 
     return (
-      <div className="space-y-4">
+      <div className="flex h-full flex-col gap-4">
         {/* Build Message CTA — TOP */}
         {onBuildMessage && (
           <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
@@ -1078,8 +1078,13 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         )}
 
         {/* 5-Tab Study Output */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col min-h-[700px]">
-          <TabsList className="w-full grid grid-cols-5 h-auto bg-muted/50 rounded-xl p-1">
+        <Tabs
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="w-full"
+          style={{ display: "flex", flexDirection: "column", height: "100%" }}
+        >
+          <TabsList className="w-full grid grid-cols-5 h-auto bg-muted/50 rounded-xl p-1" style={{ flexShrink: 0 }}>
             {TAB_CONFIG.map(tab => (
               <TabsTrigger
                 key={tab.id}
@@ -1092,25 +1097,33 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             ))}
           </TabsList>
 
-          {TAB_CONFIG.map(tab => (
-            <TabsContent
-              key={tab.id}
-              value={tab.id}
-              className="mt-3 min-h-[600px] h-full flex-1 overflow-y-auto"
-            >
-              <TabContent
-                tabId={tab.id}
-                tabData={tab.data}
-                tabStatus={tabStates?.[tab.id]?.status}
-                onDeepen={handleDeepen}
-                isDeepening={isDeepening}
-                deepeningSection={deepeningSection}
-                deepenResult={deepenResult}
-                onSaveToKB={handleSaveToKB}
-                onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
-              />
-            </TabsContent>
-          ))}
+          <div className="mt-3" style={{ height: "70vh", overflow: "hidden", flex: 1, minHeight: 0 }}>
+            {TAB_CONFIG.map(tab => (
+              <TabsContent
+                key={tab.id}
+                value={tab.id}
+                className="m-0"
+                style={{
+                  height: "100%",
+                  overflow: "auto",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                <TabContent
+                  tabId={tab.id}
+                  tabData={tab.data}
+                  tabStatus={tabStates?.[tab.id]?.status}
+                  onDeepen={handleDeepen}
+                  isDeepening={isDeepening}
+                  deepeningSection={deepeningSection}
+                  deepenResult={deepenResult}
+                  onSaveToKB={handleSaveToKB}
+                  onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
+                />
+              </TabsContent>
+            ))}
+          </div>
         </Tabs>
 
         {/* Build Message CTA — BOTTOM */}
