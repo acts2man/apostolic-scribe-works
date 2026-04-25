@@ -47,6 +47,7 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
   });
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
