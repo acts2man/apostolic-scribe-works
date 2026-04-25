@@ -176,7 +176,7 @@ export default function StudyEngine() {
     },
   } : null;
 
-  const { notes, addHighlight } = useStudyNotes();
+  const { notes, addHighlight, updateNote, deleteNote } = useStudyNotes();
   const { selection, clearSelection } = useTextSelection(contentRef);
 
   const handleStudy = async () => {
