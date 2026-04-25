@@ -26,7 +26,7 @@ import SmartSearchPanel from "@/components/study-engine/SmartSearchPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
 import StudyChatPanel, { type StudyChatContext } from "@/components/study-engine/StudyChatPanel";
-import { MessageSquareText, Lightbulb } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
