@@ -159,6 +159,16 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearChat}
+            title="Start a new conversation"
+            className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New
+          </Button>
           {messages.length > 0 && (
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={clearChat} title="Clear conversation">
               <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
