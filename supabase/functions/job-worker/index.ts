@@ -312,23 +312,38 @@ This is for an Apostolic minister studying scripture.`,
 
         // deno-lint-ignore no-explicit-any
         let content: any;
-        try {
+        const htmlTabs = new Set([
+          "greek_hebrew",
+          "cross_references",
+          "topical_chains",
+        ]);
+        if (htmlTabs.has(tab.section)) {
+          // These tabs return HTML directly — strip any code fences
           const clean = result
-            .replace(/```json\n?/g, "")
-            .replace(/```\n?/g, "")
+            .replace(/^```html\s*/i, "")
+            .replace(/^```\s*/m, "")
+            .replace(/```\s*$/m, "")
             .trim();
-          content = JSON.parse(clean);
-        } catch {
-          // Try one more time with aggressive cleaning — find first {...} block
+          content = { html: clean };
+        } else {
           try {
-            const match = result.match(/\{[\s\S]*\}/);
-            if (match) {
-              content = JSON.parse(match[0]);
-            } else {
+            const clean = result
+              .replace(/```json\n?/g, "")
+              .replace(/```\n?/g, "")
+              .trim();
+            content = JSON.parse(clean);
+          } catch {
+            // Try one more time with aggressive cleaning — find first {...} block
+            try {
+              const match = result.match(/\{[\s\S]*\}/);
+              if (match) {
+                content = JSON.parse(match[0]);
+              } else {
+                content = { text: result };
+              }
+            } catch {
               content = { text: result };
             }
-          } catch {
-            content = { text: result };
           }
         }
 
@@ -730,20 +745,19 @@ for key terms in ${scripture}.
 Key terms to study: 
 ${(analysis.key_terms ?? []).join(", ")}
 
-Return JSON with this structure:
-{
-  "words": [
-    {
-      "english": "English word",
-      "original": "Greek or Hebrew word",
-      "transliteration": "phonetic spelling",
-      "strongs": "Strong's number",
-      "definition": "full definition",
-      "usage": "how it's used in this context",
-      "significance": "why this matters for understanding"
-    }
-  ]
-}`;
+Return your response as clean HTML only.
+
+Use this structure for each word:
+
+<div class='word-card'>
+  <h3 class='original'>[Greek/Hebrew word]</h3>
+  <p class='transliteration'>[transliteration] · [strongs]</p>
+  <p class='english'>[english word]</p>
+  <p class='definition'>[definition]</p>
+  <p class='significance'>[significance]</p>
+</div>
+
+No JSON. No markdown. Just this HTML.`;
 }
 
 function buildCrossReferencesPrompt(
@@ -755,21 +769,22 @@ function buildCrossReferencesPrompt(
 
 Governing truth: ${analysis.governing_truth ?? ""}
 
-Return JSON:
-{
-  "references": [
-    {
-      "verse": "Book Chapter:Verse",
-      "text": "KJV text of the verse",
-      "connection": "how it connects to the passage",
-      "theme": "shared theme"
-    }
-  ]
-}
-
 Find 8-12 strong references. 
 Prioritize New Testament connections 
-and doctrinal connections.`;
+and doctrinal connections.
+
+Return your response as clean HTML only.
+
+Use this structure for each reference:
+
+<div class='ref-card'>
+  <h3 class='verse'>[Book Chapter:Verse]</h3>
+  <p class='text'>[KJV verse text]</p>
+  <p class='connection'>[connection explanation]</p>
+  <span class='theme'>[theme]</span>
+</div>
+
+No JSON. No markdown. Just this HTML.`;
 }
 
 function buildDoctrinalPrompt(
@@ -802,24 +817,24 @@ function buildTopicalChainsPrompt(
 
 Governing truth: ${analysis.governing_truth ?? ""}
 
-Return JSON:
-{
-  "chains": [
-    {
-      "theme": "specific theme title",
-      "scriptures": [
-        {
-          "verse": "Book Chapter:Verse",
-          "text": "KJV text",
-          "connection": "how it builds the chain"
-        }
-      ],
-      "preaching_angle": "how to use this chain in a sermon"
-    }
-  ]
-}
-
 Build 4-5 strong chains with 4-6 
 scriptures each. Focus on themes 
-relevant to Apostolic preaching.`;
+relevant to Apostolic preaching.
+
+Return your response as clean HTML only.
+
+Use this structure for each chain:
+
+<div class='chain'>
+  <h2 class='theme'>[theme title]</h2>
+  [for each scripture:]
+  <div class='chain-verse'>
+    <h4>[verse reference]</h4>
+    <p class='text'>[KJV text]</p>
+    <p class='connection'>[connection]</p>
+  </div>
+  <div class='preaching-angle'>[preaching angle]</div>
+</div>
+
+No JSON. No markdown. Just this HTML.`;
 }

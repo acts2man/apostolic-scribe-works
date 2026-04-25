@@ -554,6 +554,42 @@ function MarkdownProse({ text }: { text: string }) {
   );
 }
 
+// Renders Claude-generated HTML for structured study tabs
+// (greek_hebrew, cross_references, topical_chains).
+// Styles align with the app's gold/accent prose system.
+function HtmlProse({ html }: { html: string }) {
+  return (
+    <div
+      className="max-w-none px-5 py-4 space-y-4
+        [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-accent [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:tracking-tight
+        [&_h3]:font-display [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-accent [&_h3]:mt-5 [&_h3]:mb-1.5
+        [&_h4]:font-display [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-accent [&_h4]:mt-4 [&_h4]:mb-1
+        [&_p]:text-[15px] [&_p]:leading-[1.75] [&_p]:text-foreground/85 [&_p]:my-2
+        [&_strong]:text-foreground [&_strong]:font-semibold
+        [&_em]:text-foreground/90 [&_em]:italic
+        [&_.word-card]:rounded-lg [&_.word-card]:border [&_.word-card]:border-accent/20 [&_.word-card]:bg-card [&_.word-card]:p-4 [&_.word-card]:mb-3
+        [&_.word-card_.original]:font-display [&_.word-card_.original]:text-xl [&_.word-card_.original]:text-accent [&_.word-card_.original]:mb-1
+        [&_.word-card_.transliteration]:text-xs [&_.word-card_.transliteration]:uppercase [&_.word-card_.transliteration]:tracking-wider [&_.word-card_.transliteration]:text-foreground/60 [&_.word-card_.transliteration]:my-0
+        [&_.word-card_.english]:text-sm [&_.word-card_.english]:font-semibold [&_.word-card_.english]:text-foreground [&_.word-card_.english]:mt-2
+        [&_.word-card_.definition]:text-[14px] [&_.word-card_.definition]:text-foreground/85 [&_.word-card_.definition]:mt-1
+        [&_.word-card_.significance]:text-[14px] [&_.word-card_.significance]:text-foreground/75 [&_.word-card_.significance]:italic [&_.word-card_.significance]:mt-2 [&_.word-card_.significance]:border-l-2 [&_.word-card_.significance]:border-accent/40 [&_.word-card_.significance]:pl-3
+        [&_.ref-card]:rounded-lg [&_.ref-card]:border [&_.ref-card]:border-accent/20 [&_.ref-card]:bg-card [&_.ref-card]:p-4 [&_.ref-card]:mb-3
+        [&_.ref-card_.verse]:font-display [&_.ref-card_.verse]:text-base [&_.ref-card_.verse]:text-accent [&_.ref-card_.verse]:mb-1
+        [&_.ref-card_.text]:text-[15px] [&_.ref-card_.text]:text-foreground/90 [&_.ref-card_.text]:italic [&_.ref-card_.text]:my-2
+        [&_.ref-card_.connection]:text-[14px] [&_.ref-card_.connection]:text-foreground/75 [&_.ref-card_.connection]:mt-2
+        [&_.ref-card_.theme]:inline-block [&_.ref-card_.theme]:text-xs [&_.ref-card_.theme]:uppercase [&_.ref-card_.theme]:tracking-wider [&_.ref-card_.theme]:text-accent [&_.ref-card_.theme]:bg-accent/10 [&_.ref-card_.theme]:rounded-full [&_.ref-card_.theme]:px-2.5 [&_.ref-card_.theme]:py-0.5 [&_.ref-card_.theme]:mt-2
+        [&_.chain]:rounded-lg [&_.chain]:border [&_.chain]:border-accent/20 [&_.chain]:bg-card [&_.chain]:p-5 [&_.chain]:mb-4
+        [&_.chain_.theme]:font-display [&_.chain_.theme]:text-lg [&_.chain_.theme]:text-accent [&_.chain_.theme]:mb-3 [&_.chain_.theme]:mt-0
+        [&_.chain-verse]:border-l-2 [&_.chain-verse]:border-accent/30 [&_.chain-verse]:pl-3 [&_.chain-verse]:py-1 [&_.chain-verse]:my-2
+        [&_.chain-verse_h4]:text-sm [&_.chain-verse_h4]:font-semibold [&_.chain-verse_h4]:text-accent [&_.chain-verse_h4]:mt-0 [&_.chain-verse_h4]:mb-1
+        [&_.chain-verse_.text]:text-[14px] [&_.chain-verse_.text]:text-foreground/85 [&_.chain-verse_.text]:italic [&_.chain-verse_.text]:my-1
+        [&_.chain-verse_.connection]:text-[13px] [&_.chain-verse_.connection]:text-foreground/70 [&_.chain-verse_.connection]:my-1
+        [&_.preaching-angle]:mt-3 [&_.preaching-angle]:p-3 [&_.preaching-angle]:rounded-md [&_.preaching-angle]:bg-accent/10 [&_.preaching-angle]:text-[14px] [&_.preaching-angle]:text-foreground/85 [&_.preaching-angle]:border [&_.preaching-angle]:border-accent/20"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  );
+}
+
 // Friendly fallback when content can't be parsed/formatted
 function UnformattedFallback({ onRetry }: { onRetry?: () => void }) {
   return (
@@ -863,6 +899,9 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Greek / Hebrew ───
   if (tabId === "greek_hebrew") {
+    if (tabData && typeof tabData === "object" && typeof (tabData as any).html === "string" && (tabData as any).html.trim()) {
+      return <HtmlProse html={(tabData as any).html} />;
+    }
     const parsed = extractJson(tabData);
     if (parsed?.words && Array.isArray(parsed.words) && parsed.words.length > 0) {
       return <GreekHebrewCards words={parsed.words} />;
@@ -875,6 +914,9 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Cross References ───
   if (tabId === "cross_references") {
+    if (tabData && typeof tabData === "object" && typeof (tabData as any).html === "string" && (tabData as any).html.trim()) {
+      return <HtmlProse html={(tabData as any).html} />;
+    }
     const parsed = extractJson(tabData);
     if (parsed?.references && Array.isArray(parsed.references) && parsed.references.length > 0) {
       return <CrossReferenceCards references={parsed.references} />;
@@ -887,6 +929,9 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Topical Chains ───
   if (tabId === "topical_chains") {
+    if (tabData && typeof tabData === "object" && typeof (tabData as any).html === "string" && (tabData as any).html.trim()) {
+      return <HtmlProse html={(tabData as any).html} />;
+    }
     const parsed = extractJson(tabData);
     if (parsed?.chains && Array.isArray(parsed.chains) && parsed.chains.length > 0) {
       return <TopicalChainCards chains={parsed.chains} />;
@@ -896,6 +941,7 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
     if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
+
 
   // ─── Generic structured fallback (for any other tab) ───
   // Prefer text if available; never expose raw JSON.
