@@ -1,3 +1,27 @@
+/**
+ * USE JOB RUNNER — LOCKED
+ *
+ * The backfillSections() pattern below is critical and must be preserved.
+ * It guarantees that local state matches the database even when realtime
+ * events are missed, dropped, or arrive out of order.
+ *
+ * Why this exists:
+ *   - Realtime postgres_changes can occasionally drop INSERT/UPDATE events,
+ *     leaving sections marked "loading" forever in the UI even though the
+ *     database has fully completed content.
+ *   - backfillSections() reconciles by reading every row for the job from
+ *     ai_job_sections and merging the most useful version into state
+ *     (prefer rows that have content; prefer "completed" over earlier
+ *     statuses).
+ *
+ * Backfill is invoked in three places — DO NOT remove any of them:
+ *   1. Right after subscribing to a job (rows may exist before subscribe).
+ *   2. When the parent ai_jobs row transitions to "completed" or "failed".
+ *   3. On-demand via refreshSections() when the UI detects a tab whose
+ *      status is "loaded" but whose content is missing.
+ *
+ * If you change subscription / polling logic, keep all three triggers.
+ */
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
