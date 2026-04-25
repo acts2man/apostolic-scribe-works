@@ -23,7 +23,7 @@ interface Message {
 
 interface StudyChatPanelProps {
   context?: StudyChatContext;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
 const STORAGE_KEY = "study-chat-history";
