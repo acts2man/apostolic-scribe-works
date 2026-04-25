@@ -1028,7 +1028,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ];
 
     return (
-      <div className="flex h-full flex-col gap-4">
+      <div className="flex h-full flex-col gap-2">
         {/* Build Message CTA — TOP */}
         {onBuildMessage && (
           <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
@@ -1043,36 +1043,6 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                 </div>
               </div>
               <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Prior Analysis Summary */}
-        {results.governing_truth && (
-          <Card className="border-accent/20 bg-accent/5">
-            <CardContent className="p-4 space-y-2">
-              <div className="flex items-center gap-2 mb-1">
-                <Shield className="h-4 w-4 text-accent" />
-                <span className="text-xs font-semibold text-accent uppercase tracking-wider">Revelation Summary</span>
-              </div>
-              {results.governing_truth && (
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Governing Truth</span>
-                  <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.governing_truth}</p>
-                </div>
-              )}
-              {results.deepest_tension && (
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Deepest Tension</span>
-                  <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.deepest_tension}</p>
-                </div>
-              )}
-              {results.formation_purpose && (
-                <div>
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Formation Purpose</span>
-                  <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.formation_purpose}</p>
-                </div>
-              )}
             </CardContent>
           </Card>
         )}
@@ -1099,7 +1069,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           </div>
 
           {/* Tab content - fills remaining space */}
-          <div className="flex-1 min-h-0 relative">
+          <div className="flex-1 min-h-0 relative" style={{ minHeight: '400px', overflow: 'auto' }}>
             {TAB_CONFIG.map(tab => (
               <div
                 key={tab.id}
@@ -1109,6 +1079,34 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                   pointerEvents: activeTab === tab.id ? "auto" : "none",
                 }}
               >
+                {tab.id === "commentary" && results.governing_truth && (
+                  <Card className="border-accent/20 bg-accent/5 mb-3">
+                    <CardContent className="p-4 space-y-2">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Shield className="h-4 w-4 text-accent" />
+                        <span className="text-xs font-semibold text-accent uppercase tracking-wider">Revelation Summary</span>
+                      </div>
+                      {results.governing_truth && (
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Governing Truth</span>
+                          <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.governing_truth}</p>
+                        </div>
+                      )}
+                      {results.deepest_tension && (
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Deepest Tension</span>
+                          <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.deepest_tension}</p>
+                        </div>
+                      )}
+                      {results.formation_purpose && (
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Formation Purpose</span>
+                          <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.formation_purpose}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
                 <TabContent
                   tabId={tab.id}
                   tabData={tab.data}
@@ -1124,24 +1122,6 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             ))}
           </div>
         </div>
-
-        {/* Build Message CTA — BOTTOM */}
-        {onBuildMessage && (
-          <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
-                  <Flame className="h-5 w-5 text-accent" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Take everything you've uncovered into the Message Builder</p>
-                </div>
-              </div>
-              <ArrowRight className="h-4 w-4 text-accent group-hover:translate-x-0.5 transition-transform" />
-            </CardContent>
-          </Card>
-        )}
       </div>
     );
   }
