@@ -899,6 +899,9 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Greek / Hebrew ───
   if (tabId === "greek_hebrew") {
+    if (tabData && typeof tabData === "object" && typeof (tabData as any).html === "string" && (tabData as any).html.trim()) {
+      return <HtmlProse html={(tabData as any).html} />;
+    }
     const parsed = extractJson(tabData);
     if (parsed?.words && Array.isArray(parsed.words) && parsed.words.length > 0) {
       return <GreekHebrewCards words={parsed.words} />;
@@ -911,6 +914,9 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Cross References ───
   if (tabId === "cross_references") {
+    if (tabData && typeof tabData === "object" && typeof (tabData as any).html === "string" && (tabData as any).html.trim()) {
+      return <HtmlProse html={(tabData as any).html} />;
+    }
     const parsed = extractJson(tabData);
     if (parsed?.references && Array.isArray(parsed.references) && parsed.references.length > 0) {
       return <CrossReferenceCards references={parsed.references} />;
@@ -923,6 +929,9 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
 
   // ─── Topical Chains ───
   if (tabId === "topical_chains") {
+    if (tabData && typeof tabData === "object" && typeof (tabData as any).html === "string" && (tabData as any).html.trim()) {
+      return <HtmlProse html={(tabData as any).html} />;
+    }
     const parsed = extractJson(tabData);
     if (parsed?.chains && Array.isArray(parsed.chains) && parsed.chains.length > 0) {
       return <TopicalChainCards chains={parsed.chains} />;
@@ -932,6 +941,7 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
     if (fallback) return <MarkdownProse text={fallback} />;
     return <UnformattedFallback onRetry={onRetry} />;
   }
+
 
   // ─── Generic structured fallback (for any other tab) ───
   // Prefer text if available; never expose raw JSON.
