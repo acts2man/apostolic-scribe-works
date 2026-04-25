@@ -869,6 +869,7 @@ export default function StudyEngine() {
                       onBuildMessage={handleBuildFromStudy}
                       tabStates={tabStates}
                       onRetryTab={(tab) => retryTab(tab as any, input, studyMode, outputStyle)}
+                      onRefreshSections={refreshSections}
                     />
                   </div>
                 )}
