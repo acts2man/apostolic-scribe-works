@@ -899,7 +899,7 @@ export default function StudyEngine() {
             )}
           </div>
 
-          {/* RIGHT PANEL — Smart Insights (reader only) or Study Chat (any view) */}
+          {/* RIGHT PANEL — Smart Insights (reader only, toggleable) */}
           {showInsightsPanel && rightPanelMode === "insights" && viewMode === "reader" && (
             <SmartInsightsPanel
               book={book}
@@ -911,7 +911,8 @@ export default function StudyEngine() {
             />
           )}
 
-          {showInsightsPanel && rightPanelMode === "chat" && (() => {
+          {/* PERMANENT RIGHT PANEL — Study Chat (always open, 380px desktop) */}
+          {(() => {
             const chatContext: StudyChatContext = {
               book,
               chapter,
@@ -935,7 +936,11 @@ export default function StudyEngine() {
                 })(),
               } : {}),
             };
-            return <StudyChatPanel context={chatContext} onClose={() => setShowInsightsPanel(false)} />;
+            return (
+              <div className="hidden lg:flex w-[380px] shrink-0 border-l border-border bg-card flex-col overflow-hidden">
+                <StudyChatPanel context={chatContext} />
+              </div>
+            );
           })()}
 
           {notesOpen && viewMode === "study" && (
