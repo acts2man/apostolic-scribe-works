@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useSidebar } from "@/components/ui/sidebar";
 
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
@@ -25,7 +26,7 @@ import SmartSearchPanel from "@/components/study-engine/SmartSearchPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
 import StudyChatPanel, { type StudyChatContext } from "@/components/study-engine/StudyChatPanel";
-import { MessageSquareText, Lightbulb } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -125,6 +126,31 @@ export default function StudyEngine() {
     isStudying, isDeepening, tabStates, hasResults, resultTitle, deepenResult, deepeningSection,
     runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
+
+  // Auto-collapse the main app sidebar when entering the Study Engine page.
+  // The user can still manually re-open it via the global SidebarTrigger
+  // in the app header.
+  const { setOpen: setAppSidebarOpen } = useSidebar();
+  const collapsedAppSidebarRef = useRef(false);
+  useEffect(() => {
+    if (collapsedAppSidebarRef.current) return;
+    collapsedAppSidebarRef.current = true;
+    setAppSidebarOpen(false);
+  }, [setAppSidebarOpen]);
+
+  // Auto-collapse the inner study sidebar once a study is running or has
+  // results, so the results + chat get full width. The user can manually
+  // re-open it from the toolbar toggle.
+  const autoCollapsedInnerRef = useRef(false);
+  useEffect(() => {
+    if ((isStudying || hasResults) && !autoCollapsedInnerRef.current) {
+      autoCollapsedInnerRef.current = true;
+      setShowLeftSidebar(false);
+    }
+    if (!isStudying && !hasResults) {
+      autoCollapsedInnerRef.current = false;
+    }
+  }, [isStudying, hasResults]);
 
   // Restore session
   const restoredRef = useRef(false);
@@ -517,16 +543,12 @@ export default function StudyEngine() {
             </>
           )}
 
-          {/* Right panel toggle: Insights / Chat */}
+          {/* Right panel toggle: Smart Insights only (chat is permanent) */}
           <div className="flex items-center bg-muted/50 rounded-xl p-0.5">
             <button
               onClick={() => {
-                if (showInsightsPanel && rightPanelMode === "insights") {
-                  setShowInsightsPanel(false);
-                } else {
-                  setRightPanelMode("insights");
-                  setShowInsightsPanel(true);
-                }
+                setRightPanelMode("insights");
+                setShowInsightsPanel((s) => !(s && rightPanelMode === "insights"));
               }}
               title="Smart Insights"
               className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
@@ -536,24 +558,6 @@ export default function StudyEngine() {
               }`}
             >
               <Lightbulb className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={() => {
-                if (showInsightsPanel && rightPanelMode === "chat") {
-                  setShowInsightsPanel(false);
-                } else {
-                  setRightPanelMode("chat");
-                  setShowInsightsPanel(true);
-                }
-              }}
-              title="Study Chat"
-              className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
-                showInsightsPanel && rightPanelMode === "chat"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <MessageSquareText className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -895,7 +899,7 @@ export default function StudyEngine() {
             )}
           </div>
 
-          {/* RIGHT PANEL — Smart Insights (reader only) or Study Chat (any view) */}
+          {/* RIGHT PANEL — Smart Insights (reader only, toggleable) */}
           {showInsightsPanel && rightPanelMode === "insights" && viewMode === "reader" && (
             <SmartInsightsPanel
               book={book}
@@ -907,7 +911,8 @@ export default function StudyEngine() {
             />
           )}
 
-          {showInsightsPanel && rightPanelMode === "chat" && (() => {
+          {/* PERMANENT RIGHT PANEL — Study Chat (always open, 380px desktop) */}
+          {(() => {
             const chatContext: StudyChatContext = {
               book,
               chapter,
@@ -931,7 +936,11 @@ export default function StudyEngine() {
                 })(),
               } : {}),
             };
-            return <StudyChatPanel context={chatContext} onClose={() => setShowInsightsPanel(false)} />;
+            return (
+              <div className="hidden lg:flex w-[380px] shrink-0 border-l border-border bg-card flex-col overflow-hidden">
+                <StudyChatPanel context={chatContext} />
+              </div>
+            );
           })()}
 
           {notesOpen && viewMode === "study" && (
