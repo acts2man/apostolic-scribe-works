@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useSidebar } from "@/components/ui/sidebar";
 
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
