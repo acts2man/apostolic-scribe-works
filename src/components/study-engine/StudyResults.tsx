@@ -1029,23 +1029,6 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
 
     return (
       <div className="w-full pb-8">
-        {/* Title row + Build Message */}
-        <div className="flex items-start justify-between mb-4 px-4 pt-4 gap-4">
-          <h2 className="text-lg font-bold text-foreground max-w-xs leading-tight">
-            {results.title}
-          </h2>
-          {onBuildMessage && (
-            <button
-              type="button"
-              onClick={onBuildMessage}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shrink-0 transition-colors"
-            >
-              <Flame className="h-4 w-4" />
-              Build Message
-            </button>
-          )}
-        </div>
-
         {/* Tab buttons */}
         <div className="flex border-b border-border mb-4 px-4 overflow-x-auto">
           {TAB_CONFIG.map(tab => (
@@ -1065,25 +1048,31 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           ))}
         </div>
 
-        {/* Tab content - normal page scroll, no height constraints */}
+        {/* Tab content - all mounted; visibility toggled to prevent layout collapse */}
         <div className="px-4">
-          {TAB_CONFIG.map(tab =>
-            tab.id === activeTab ? (
-              <div key={tab.id}>
-                <TabContent
-                  tabId={tab.id}
-                  tabData={tab.data}
-                  tabStatus={tabStates?.[tab.id]?.status}
-                  onDeepen={handleDeepen}
-                  isDeepening={isDeepening}
-                  deepeningSection={deepeningSection}
-                  deepenResult={deepenResult}
-                  onSaveToKB={handleSaveToKB}
-                  onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
-                />
-              </div>
-            ) : null
-          )}
+          {TAB_CONFIG.map(tab => (
+            <div
+              key={tab.id}
+              style={{
+                display: 'block',
+                visibility: activeTab === tab.id ? 'visible' : 'hidden',
+                height: activeTab === tab.id ? 'auto' : '0',
+                overflow: activeTab === tab.id ? 'visible' : 'hidden',
+              }}
+            >
+              <TabContent
+                tabId={tab.id}
+                tabData={tab.data}
+                tabStatus={tabStates?.[tab.id]?.status}
+                onDeepen={handleDeepen}
+                isDeepening={isDeepening}
+                deepeningSection={deepeningSection}
+                deepenResult={deepenResult}
+                onSaveToKB={handleSaveToKB}
+                onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
+              />
+            </div>
+          ))}
         </div>
       </div>
     );
