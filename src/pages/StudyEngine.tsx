@@ -123,7 +123,7 @@ export default function StudyEngine() {
 
   const {
     isStudying, isDeepening, tabStates, hasResults, resultTitle, deepenResult, deepeningSection,
-    runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults,
+    runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
   // Restore session
