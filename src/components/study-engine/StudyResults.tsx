@@ -555,13 +555,31 @@ function MarkdownProse({ text }: { text: string }) {
   );
 }
 
+// Strips font/style declarations from injected HTML so it can't override
+// the app's global typography.
+function sanitizeHtml(html: string): string {
+  return html
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/style="([^"]*)"/gi, (_match, styles: string) => {
+      const cleaned = styles
+        .split(';')
+        .map((decl) => decl.trim())
+        .filter((decl) => decl && !/^font-family\s*:/i.test(decl) && !/^font-size\s*:/i.test(decl) && !/^font\s*:/i.test(decl))
+        .join('; ');
+      return cleaned ? `style="${cleaned}"` : '';
+    })
+    .replace(/font-family\s*:[^;"']*/gi, '')
+    .replace(/font-size\s*:[^;"']*/gi, '');
+}
+
 // Renders Claude-generated HTML for structured study tabs
 // (greek_hebrew, cross_references, topical_chains).
 // Styles align with the app's gold/accent prose system.
 function HtmlProse({ html }: { html: string }) {
   return (
     <div
-      className="max-w-none px-5 py-4 space-y-4
+      style={{ fontFamily: 'inherit', fontSize: 'inherit' }}
+      className="study-tab-content max-w-none px-5 py-4 space-y-4
         [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-accent [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:tracking-tight
         [&_h3]:font-display [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-accent [&_h3]:mt-5 [&_h3]:mb-1.5
         [&_h4]:font-display [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-accent [&_h4]:mt-4 [&_h4]:mb-1
@@ -586,7 +604,7 @@ function HtmlProse({ html }: { html: string }) {
         [&_.chain-verse_.text]:text-[14px] [&_.chain-verse_.text]:text-foreground/85 [&_.chain-verse_.text]:italic [&_.chain-verse_.text]:my-1
         [&_.chain-verse_.connection]:text-[13px] [&_.chain-verse_.connection]:text-foreground/70 [&_.chain-verse_.connection]:my-1
         [&_.preaching-angle]:mt-3 [&_.preaching-angle]:p-3 [&_.preaching-angle]:rounded-md [&_.preaching-angle]:bg-accent/10 [&_.preaching-angle]:text-[14px] [&_.preaching-angle]:text-foreground/85 [&_.preaching-angle]:border [&_.preaching-angle]:border-accent/20"
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
     />
   );
 }
