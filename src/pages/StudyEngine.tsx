@@ -811,10 +811,10 @@ export default function StudyEngine() {
                   <div className="space-y-4">
                     <div className="space-y-3">
                       <div>
-                        <h2 className="text-2xl font-bold leading-tight">
+                        <h2 className="text-xl font-bold leading-tight mb-2">
                           {displayTitle}
                         </h2>
-                        <div className="flex items-center gap-2 mt-2">
+                        <div className="flex items-center gap-2">
                           <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
                             {MODE_LABELS[studyMode]}
                           </Badge>
@@ -823,25 +823,25 @@ export default function StudyEngine() {
                           </Badge>
                         </div>
                       </div>
-                      <div className="flex gap-2 shrink-0 flex-wrap">
-                        <Button size="sm" onClick={handleBuildFromStudy} className="rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
+                      <div className="flex items-center gap-2 overflow-x-auto flex-nowrap pb-2 mb-4">
+                        <Button size="sm" onClick={handleBuildFromStudy} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
                           <ArrowRight className="h-3 w-3" /> Build Message
                         </Button>
                         {notes.length > 0 && (
-                          <Button size="sm" variant="outline" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="rounded-xl gap-1.5 text-xs h-8">
+                          <Button size="sm" variant="outline" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                             <MessageSquare className="h-3 w-3" /> From Notes
                           </Button>
                         )}
-                        <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="rounded-xl gap-1.5 text-xs h-8">
+                        <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                           <StickyNote className="h-3 w-3" /> Notes {notes.length > 0 && `(${notes.length})`}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleSave} className="rounded-xl gap-1.5 text-xs h-8">
+                        <Button variant="outline" size="sm" onClick={handleSave} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                           <Save className="h-3 w-3" /> Save
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleCopyResults} className="rounded-xl gap-1.5 text-xs h-8">
+                        <Button variant="outline" size="sm" onClick={handleCopyResults} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                           <Copy className="h-3 w-3" /> Copy
                         </Button>
-                        <Button variant="outline" size="sm" onClick={handleNewStudy} className="rounded-xl gap-1.5 text-xs h-8">
+                        <Button variant="outline" size="sm" onClick={handleNewStudy} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                           <ArrowRight className="h-3 w-3" /> New
                         </Button>
                       </div>
