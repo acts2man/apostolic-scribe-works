@@ -129,9 +129,15 @@ export default function StudyEngine() {
     runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
-  // Auto-collapse BOTH sidebars only AFTER study results actually appear.
-  // Do NOT collapse on page load or while just browsing study modes.
-  // When results are cleared, re-expand both sidebars.
+  // Study Chat starts CLOSED on every visit. The user can open it manually
+  // via the floating "Chat" tab, but it should never be visible just from
+  // landing on the Study Engine page.
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
+
+  // Auto-collapse BOTH sidebars and auto-OPEN the Study Chat only AFTER
+  // study results actually render. Do NOT collapse or open anything on page
+  // load or while just browsing study modes. When results are cleared,
+  // re-expand both sidebars and close the chat again.
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
   const autoCollapsedRef = useRef(false);
   const [showCollapseTooltip, setShowCollapseTooltip] = useState(false);
@@ -141,6 +147,7 @@ export default function StudyEngine() {
       autoCollapsedRef.current = true;
       setAppSidebarOpen(false);
       setShowLeftSidebar(false);
+      setIsChatOpen(true);
 
       // Show one-time tooltip per session
       const TOOLTIP_KEY = "study-sidebar-collapse-tip-shown";
@@ -154,21 +161,9 @@ export default function StudyEngine() {
       autoCollapsedRef.current = false;
       setAppSidebarOpen(true);
       setShowLeftSidebar(true);
+      setIsChatOpen(false);
     }
   }, [hasResults, resultTitle, setAppSidebarOpen]);
-
-  // Study Chat panel open/closed state, persisted in localStorage so the
-  // user's preference is remembered across visits.
-  const CHAT_OPEN_KEY = "study-chat-panel-open";
-  const [isChatOpen, setIsChatOpen] = useState<boolean>(() => {
-    try {
-      const v = localStorage.getItem(CHAT_OPEN_KEY);
-      return v === null ? true : v === "1";
-    } catch { return true; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem(CHAT_OPEN_KEY, isChatOpen ? "1" : "0"); } catch { /* ignore */ }
-  }, [isChatOpen]);
 
   // Workspace session: we still load lightweight UI state (last input draft,
   // selected mode, current book/chapter for the reader) so the user's place
