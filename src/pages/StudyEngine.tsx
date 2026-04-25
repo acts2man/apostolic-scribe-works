@@ -801,8 +801,8 @@ export default function StudyEngine() {
                 {results && !isStudying && (
                   <div className="space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                      <div>
-                        <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground">
+                      <div className="flex-1 min-w-0">
+                        <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground leading-tight break-words">
                           {results.title}
                         </h2>
                         <div className="flex items-center gap-2 mt-2">
