@@ -569,7 +569,7 @@ export default function StudyEngine() {
           {/* CENTER PANE */}
           <div
             ref={contentRef}
-            className={`flex-1 ${viewMode === "study" && results && !isStudying ? "flex h-full flex-col overflow-hidden" : "overflow-y-auto"}`}
+            className="flex-1 overflow-y-auto"
             id="center-pane"
           >
             {/* ══════════ READER VIEW ══════════ */}
