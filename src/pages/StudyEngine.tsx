@@ -619,8 +619,8 @@ export default function StudyEngine() {
               open={notesOpen}
               onClose={() => setNotesOpen(false)}
               notes={notes}
-              onUpdate={() => {}}
-              onDelete={() => {}}
+              onUpdate={updateNote}
+              onDelete={deleteNote}
               onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
             />
           )}
