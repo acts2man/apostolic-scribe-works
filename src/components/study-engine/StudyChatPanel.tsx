@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Loader2, MessageSquareText, X, Sparkles, Trash2 } from "lucide-react";
+import { Send, Loader2, MessageSquareText, X, Sparkles, Trash2, Plus } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -48,6 +48,23 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
     } catch { /* ignore quota */ }
   }, [messages]);
+
+  // Clear history whenever the active study context changes (new study,
+  // different verse, or context cleared entirely). This prevents the
+  // assistant from carrying answers about a previous passage into a new one.
+  const contextKey = `${context?.study_title ?? ""}|${context?.study_mode ?? ""}|${context?.verse_reference ?? ""}`;
+  const lastContextKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastContextKeyRef.current === null) {
+      lastContextKeyRef.current = contextKey;
+      return;
+    }
+    if (lastContextKeyRef.current !== contextKey) {
+      lastContextKeyRef.current = contextKey;
+      setMessages([]);
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+  }, [contextKey]);
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -142,6 +159,16 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearChat}
+            title="Start a new conversation"
+            className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New
+          </Button>
           {messages.length > 0 && (
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={clearChat} title="Clear conversation">
               <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
