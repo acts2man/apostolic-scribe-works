@@ -167,6 +167,15 @@ export default function StudyEngine() {
     });
   }, [hasResults, resultTitle]);
 
+  const displayTitle = useMemo(() => {
+    const source = resultTitle || input || "Study Results";
+    const [beforeColon] = source.split(/[:–—]/);
+    const base = beforeColon && beforeColon.trim().length >= 8 ? beforeColon.trim() : source.trim();
+    const words = base.split(/\s+/).filter(Boolean);
+
+    return words.length > 8 ? `${words.slice(0, 8).join(" ")}…` : base;
+  }, [resultTitle, input]);
+
   const results = hasResults ? {
     title: resultTitle,
     tabs: {
@@ -800,10 +809,10 @@ export default function StudyEngine() {
                 {/* Results */}
                 {results && !isStudying && (
                   <div className="space-y-4">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground leading-tight break-words">
-                          {results.title}
+                    <div className="space-y-3">
+                      <div>
+                        <h2 className="text-2xl font-bold leading-tight">
+                          {displayTitle}
                         </h2>
                         <div className="flex items-center gap-2 mt-2">
                           <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
