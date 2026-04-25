@@ -69,7 +69,7 @@ export function useStudyEngine() {
   const [deepenResult, setDeepenResult] = useState<DeepenResult | null>(null);
   const [deepeningSection, setDeepeningSection] = useState<string | null>(null);
 
-  const { jobState, submitJob, resetJob } = useJobRunner();
+  const { jobState, submitJob, resetJob, refreshSections } = useJobRunner();
 
   const [tabStates, setTabStates] = useState<Record<TabName, TabState>>({
     commentary: { ...INITIAL_TAB_STATE },
@@ -113,7 +113,19 @@ export function useStudyEngine() {
     if (jobState.status === "failed" && jobState.error) {
       toast.error(jobState.error);
     }
-  }, [jobState]);
+
+    // Safety net: if the job is completed but any tab section is missing
+    // content (e.g. a realtime event was dropped), backfill from the DB.
+    if (jobState.status === "completed") {
+      const missing = TAB_NAMES.some((tab) => {
+        const s = jobState.sections[tab];
+        return !s || (s.status === "completed" && !s.content) || s.status === "pending" || s.status === "processing";
+      });
+      if (missing) {
+        refreshSections();
+      }
+    }
+  }, [jobState, refreshSections]);
 
   const updateTab = useCallback((tab: TabName, update: Partial<TabState>) => {
     setTabStates((prev) => ({ ...prev, [tab]: { ...prev[tab], ...update } }));
