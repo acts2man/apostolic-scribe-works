@@ -127,30 +127,33 @@ export default function StudyEngine() {
     runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
-  // Auto-collapse the main app sidebar when entering the Study Engine page.
-  // The user can still manually re-open it via the global SidebarTrigger
-  // in the app header.
-  const { setOpen: setAppSidebarOpen } = useSidebar();
-  const collapsedAppSidebarRef = useRef(false);
+  // Auto-collapse BOTH sidebars only AFTER study results actually appear.
+  // Do NOT collapse on page load or while just browsing study modes.
+  // When results are cleared, re-expand both sidebars.
+  const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
+  const autoCollapsedRef = useRef(false);
+  const [showCollapseTooltip, setShowCollapseTooltip] = useState(false);
   useEffect(() => {
-    if (collapsedAppSidebarRef.current) return;
-    collapsedAppSidebarRef.current = true;
-    setAppSidebarOpen(false);
-  }, [setAppSidebarOpen]);
-
-  // Auto-collapse the inner study sidebar once a study is running or has
-  // results, so the results + chat get full width. The user can manually
-  // re-open it from the toolbar toggle.
-  const autoCollapsedInnerRef = useRef(false);
-  useEffect(() => {
-    if ((isStudying || hasResults) && !autoCollapsedInnerRef.current) {
-      autoCollapsedInnerRef.current = true;
+    const hasRenderedResults = hasResults && !!resultTitle;
+    if (hasRenderedResults && !autoCollapsedRef.current) {
+      autoCollapsedRef.current = true;
+      setAppSidebarOpen(false);
       setShowLeftSidebar(false);
+
+      // Show one-time tooltip per session
+      const TOOLTIP_KEY = "study-sidebar-collapse-tip-shown";
+      if (!sessionStorage.getItem(TOOLTIP_KEY)) {
+        sessionStorage.setItem(TOOLTIP_KEY, "1");
+        setShowCollapseTooltip(true);
+        setTimeout(() => setShowCollapseTooltip(false), 3000);
+      }
     }
-    if (!isStudying && !hasResults) {
-      autoCollapsedInnerRef.current = false;
+    if (!hasRenderedResults && autoCollapsedRef.current) {
+      autoCollapsedRef.current = false;
+      setAppSidebarOpen(true);
+      setShowLeftSidebar(true);
     }
-  }, [isStudying, hasResults]);
+  }, [hasResults, resultTitle, setAppSidebarOpen]);
 
   // Restore session
   const restoredRef = useRef(false);
