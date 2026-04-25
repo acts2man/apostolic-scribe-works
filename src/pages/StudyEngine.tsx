@@ -157,7 +157,24 @@ export default function StudyEngine() {
     }
   }, [hasResults, resultTitle, setAppSidebarOpen]);
 
-  // Restore session
+  // Study Chat panel open/closed state, persisted in localStorage so the
+  // user's preference is remembered across visits.
+  const CHAT_OPEN_KEY = "study-chat-panel-open";
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(() => {
+    try {
+      const v = localStorage.getItem(CHAT_OPEN_KEY);
+      return v === null ? true : v === "1";
+    } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(CHAT_OPEN_KEY, isChatOpen ? "1" : "0"); } catch { /* ignore */ }
+  }, [isChatOpen]);
+
+  // Workspace session: we still load lightweight UI state (last input draft,
+  // selected mode, current book/chapter for the reader) so the user's place
+  // is remembered — but we no longer auto-restore previous study RESULTS.
+  // A fresh visit always starts with empty results. The Recent Studies list
+  // in the sidebar lets the user re-open a study intentionally.
   const restoredRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
@@ -166,14 +183,10 @@ export default function StudyEngine() {
     if (p?.input) setInput(p.input);
     if (p?.studyMode) setStudyMode(p.studyMode);
     if (p?.outputStyle) setOutputStyle(p.outputStyle);
-    if (p?.viewMode) setViewMode(p.viewMode);
     if (p?.book) setBook(p.book);
     if (p?.chapter) setChapter(p.chapter);
-    if (p?.hasResults && p?.resultData) {
-      setViewMode("study");
-      clearResults();
-      setTimeout(() => loadResults(p.resultData), 50);
-    }
+    // Intentionally do NOT restore p.viewMode or p.resultData — we want a
+    // fresh study surface every time the page is opened.
   }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
   // Auto-save when study results change
