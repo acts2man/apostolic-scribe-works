@@ -38,13 +38,69 @@ export function useJobRunner() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const subscriptionRef = useRef<any>(null);
 
+  // Backfill all sections directly from the database. Used both as a safety
+  // net (in case a realtime event is missed) and on job completion to
+  // guarantee state matches the DB.
+  const backfillSections = async (jobId: string) => {
+    const { data, error } = await supabase
+      .from("ai_job_sections")
+      .select("section_name, status, content, error_message")
+      .eq("job_id", jobId);
+
+    if (error || !data) return;
+
+    setJobState((prev) => {
+      const merged: Record<string, JobSection> = { ...prev.sections };
+      for (const row of data) {
+        const name = row.section_name as string;
+        const incoming: JobSection = {
+          section_name: name,
+          status: row.status as SectionStatus,
+          content: row.content,
+          error_message: row.error_message ?? null,
+        };
+        const existing = merged[name];
+        // Prefer the row that has actual content; otherwise prefer "completed".
+        if (
+          !existing ||
+          (incoming.status === "completed" && existing.status !== "completed") ||
+          (incoming.content && !existing.content)
+        ) {
+          merged[name] = incoming;
+        }
+      }
+      return { ...prev, sections: merged };
+    });
+  };
+
   const subscribeToJob = (jobId: string) => {
     if (subscriptionRef.current) {
       supabase.removeChannel(subscriptionRef.current);
     }
 
+    const handleSectionRow = (payload: { new: JobSection }) => {
+      const section = payload.new as JobSection;
+      setJobState((prev) => ({
+        ...prev,
+        sections: {
+          ...prev.sections,
+          [section.section_name]: section,
+        },
+      }));
+    };
+
     const channel = supabase
       .channel(`job-${jobId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "ai_job_sections",
+          filter: `job_id=eq.${jobId}`,
+        },
+        handleSectionRow,
+      )
       .on(
         "postgres_changes",
         {
@@ -53,16 +109,7 @@ export function useJobRunner() {
           table: "ai_job_sections",
           filter: `job_id=eq.${jobId}`,
         },
-        (payload) => {
-          const section = payload.new as JobSection;
-          setJobState((prev) => ({
-            ...prev,
-            sections: {
-              ...prev.sections,
-              [section.section_name]: section,
-            },
-          }));
-        },
+        handleSectionRow,
       )
       .on(
         "postgres_changes",
@@ -82,6 +129,8 @@ export function useJobRunner() {
           }));
 
           if (job.status === "completed" || job.status === "failed") {
+            // Backfill from DB to guarantee no missed sections.
+            backfillSections(jobId);
             setTimeout(() => {
               if (subscriptionRef.current) {
                 supabase.removeChannel(subscriptionRef.current);
@@ -94,6 +143,9 @@ export function useJobRunner() {
       .subscribe();
 
     subscriptionRef.current = channel;
+
+    // Initial backfill in case rows already exist before we subscribed.
+    backfillSections(jobId);
   };
 
   const submitJob = async (
