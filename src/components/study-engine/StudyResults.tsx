@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, Message
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
