@@ -49,6 +49,23 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
     } catch { /* ignore quota */ }
   }, [messages]);
 
+  // Clear history whenever the active study context changes (new study,
+  // different verse, or context cleared entirely). This prevents the
+  // assistant from carrying answers about a previous passage into a new one.
+  const contextKey = `${context?.study_title ?? ""}|${context?.study_mode ?? ""}|${context?.verse_reference ?? ""}`;
+  const lastContextKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastContextKeyRef.current === null) {
+      lastContextKeyRef.current = contextKey;
+      return;
+    }
+    if (lastContextKeyRef.current !== contextKey) {
+      lastContextKeyRef.current = contextKey;
+      setMessages([]);
+      sessionStorage.removeItem(STORAGE_KEY);
+    }
+  }, [contextKey]);
+
   // Auto-scroll on new messages
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
