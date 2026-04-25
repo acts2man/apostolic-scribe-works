@@ -1028,85 +1028,48 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ];
 
     return (
-      <div className="flex h-full flex-col gap-2">
-        {/* Build Message CTA — TOP */}
-        {onBuildMessage && (
-          <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
-                  <Flame className="h-5 w-5 text-accent" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Carry this revelation straight into the Message Builder</p>
-                </div>
-              </div>
-              <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
-            </CardContent>
-          </Card>
-        )}
+      <div className="w-full pb-8">
+        {/* Title row + Build Message */}
+        <div className="flex items-start justify-between mb-4 px-4 pt-4 gap-4">
+          <h2 className="text-lg font-bold text-foreground max-w-xs leading-tight">
+            {results.title}
+          </h2>
+          {onBuildMessage && (
+            <button
+              type="button"
+              onClick={onBuildMessage}
+              className="bg-accent text-accent-foreground hover:bg-accent/90 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shrink-0 transition-colors"
+            >
+              <Flame className="h-4 w-4" />
+              Build Message
+            </button>
+          )}
+        </div>
 
-        {/* 5-Tab Study Output */}
-        <div className="flex flex-1 min-h-0 flex-col">
-          {/* Tab buttons - never shrinks */}
-          <div className="flex-shrink-0 w-full grid grid-cols-5 bg-muted/50 rounded-xl p-1 mb-3">
-            {TAB_CONFIG.map(tab => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center gap-1 py-2 px-1 text-[10px] rounded-lg ${
-                  activeTab === tab.id
-                    ? "bg-background text-accent"
-                    : "text-muted-foreground"
-                }`}
-              >
-                <tab.icon className="h-4 w-4" />
-                <span className="leading-tight text-center">{tab.label}</span>
-              </button>
-            ))}
-          </div>
+        {/* Tab buttons */}
+        <div className="flex border-b border-border mb-4 px-4 overflow-x-auto">
+          {TAB_CONFIG.map(tab => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-1.5 px-3 py-2 text-sm border-b-2 transition-colors whitespace-nowrap ${
+                activeTab === tab.id
+                  ? "border-accent text-accent"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <tab.icon className="h-3.5 w-3.5" />
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-          {/* Tab content - fills remaining space */}
-          <div className="flex-1 min-h-0 relative" style={{ minHeight: '400px', overflow: 'auto' }}>
-            {TAB_CONFIG.map(tab => (
-              <div
-                key={tab.id}
-                className="absolute inset-0 overflow-y-auto"
-                style={{
-                  visibility: activeTab === tab.id ? "visible" : "hidden",
-                  pointerEvents: activeTab === tab.id ? "auto" : "none",
-                }}
-              >
-                {tab.id === "commentary" && results.governing_truth && (
-                  <Card className="border-accent/20 bg-accent/5 mb-3">
-                    <CardContent className="p-4 space-y-2">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Shield className="h-4 w-4 text-accent" />
-                        <span className="text-xs font-semibold text-accent uppercase tracking-wider">Revelation Summary</span>
-                      </div>
-                      {results.governing_truth && (
-                        <div>
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Governing Truth</span>
-                          <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.governing_truth}</p>
-                        </div>
-                      )}
-                      {results.deepest_tension && (
-                        <div>
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Deepest Tension</span>
-                          <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.deepest_tension}</p>
-                        </div>
-                      )}
-                      {results.formation_purpose && (
-                        <div>
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Formation Purpose</span>
-                          <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{results.formation_purpose}</p>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
+        {/* Tab content - normal page scroll, no height constraints */}
+        <div className="px-4">
+          {TAB_CONFIG.map(tab =>
+            tab.id === activeTab ? (
+              <div key={tab.id}>
                 <TabContent
                   tabId={tab.id}
                   tabData={tab.data}
@@ -1119,8 +1082,8 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                   onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
                 />
               </div>
-            ))}
-          </div>
+            ) : null
+          )}
         </div>
       </div>
     );
