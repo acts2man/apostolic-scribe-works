@@ -127,30 +127,33 @@ export default function StudyEngine() {
     runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
-  // Auto-collapse the main app sidebar when entering the Study Engine page.
-  // The user can still manually re-open it via the global SidebarTrigger
-  // in the app header.
-  const { setOpen: setAppSidebarOpen } = useSidebar();
-  const collapsedAppSidebarRef = useRef(false);
+  // Auto-collapse BOTH sidebars only AFTER study results actually appear.
+  // Do NOT collapse on page load or while just browsing study modes.
+  // When results are cleared, re-expand both sidebars.
+  const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
+  const autoCollapsedRef = useRef(false);
+  const [showCollapseTooltip, setShowCollapseTooltip] = useState(false);
   useEffect(() => {
-    if (collapsedAppSidebarRef.current) return;
-    collapsedAppSidebarRef.current = true;
-    setAppSidebarOpen(false);
-  }, [setAppSidebarOpen]);
-
-  // Auto-collapse the inner study sidebar once a study is running or has
-  // results, so the results + chat get full width. The user can manually
-  // re-open it from the toolbar toggle.
-  const autoCollapsedInnerRef = useRef(false);
-  useEffect(() => {
-    if ((isStudying || hasResults) && !autoCollapsedInnerRef.current) {
-      autoCollapsedInnerRef.current = true;
+    const hasRenderedResults = hasResults && !!resultTitle;
+    if (hasRenderedResults && !autoCollapsedRef.current) {
+      autoCollapsedRef.current = true;
+      setAppSidebarOpen(false);
       setShowLeftSidebar(false);
+
+      // Show one-time tooltip per session
+      const TOOLTIP_KEY = "study-sidebar-collapse-tip-shown";
+      if (!sessionStorage.getItem(TOOLTIP_KEY)) {
+        sessionStorage.setItem(TOOLTIP_KEY, "1");
+        setShowCollapseTooltip(true);
+        setTimeout(() => setShowCollapseTooltip(false), 3000);
+      }
     }
-    if (!isStudying && !hasResults) {
-      autoCollapsedInnerRef.current = false;
+    if (!hasRenderedResults && autoCollapsedRef.current) {
+      autoCollapsedRef.current = false;
+      setAppSidebarOpen(true);
+      setShowLeftSidebar(true);
     }
-  }, [isStudying, hasResults]);
+  }, [hasResults, resultTitle, setAppSidebarOpen]);
 
   // Restore session
   const restoredRef = useRef(false);
@@ -419,7 +422,27 @@ export default function StudyEngine() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden">
+    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden relative">
+      {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
+      {!appSidebarOpen && (
+        <button
+          type="button"
+          onClick={() => setAppSidebarOpen(true)}
+          className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-r-lg p-2 shadow-md hover:bg-accent flex items-center justify-center transition-colors"
+          aria-label="Expand main sidebar"
+          title="Expand main sidebar"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      )}
+
+      {/* One-time tooltip on first auto-collapse */}
+      {showCollapseTooltip && (
+        <div className="fixed left-12 top-1/2 -translate-y-1/2 z-50 bg-popover text-popover-foreground text-xs px-3 py-2 rounded-md shadow-lg border border-border max-w-[220px] animate-in fade-in slide-in-from-left-2">
+          Sidebars hidden for reading space. Click the arrows on the left to expand.
+        </div>
+      )}
+
       {/* LEFT SIDEBAR — Scripture Nav + Study Modes + Notes */}
       {showLeftSidebar && (
         <div className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border">
@@ -428,7 +451,21 @@ export default function StudyEngine() {
       )}
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        {/* Floating expand button for STUDY MODE sidebar (when collapsed) */}
+        {!showLeftSidebar && (
+          <button
+            type="button"
+            onClick={() => setShowLeftSidebar(true)}
+            className="hidden lg:flex absolute left-0 top-16 z-40 bg-background border border-border rounded-r-lg px-2 py-1.5 shadow-md hover:bg-accent items-center gap-1 text-xs transition-colors"
+            aria-label="Expand study modes sidebar"
+            title="Expand study modes"
+          >
+            <ChevronRight className="h-3 w-3" />
+            <span>Modes</span>
+          </button>
+        )}
+
         {/* Top toolbar */}
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50 backdrop-blur-sm shrink-0">
           {/* Mobile sidebar trigger */}
