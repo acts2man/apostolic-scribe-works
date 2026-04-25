@@ -312,23 +312,38 @@ This is for an Apostolic minister studying scripture.`,
 
         // deno-lint-ignore no-explicit-any
         let content: any;
-        try {
+        const htmlTabs = new Set([
+          "greek_hebrew",
+          "cross_references",
+          "topical_chains",
+        ]);
+        if (htmlTabs.has(tab.section)) {
+          // These tabs return HTML directly — strip any code fences
           const clean = result
-            .replace(/```json\n?/g, "")
-            .replace(/```\n?/g, "")
+            .replace(/^```html\s*/i, "")
+            .replace(/^```\s*/m, "")
+            .replace(/```\s*$/m, "")
             .trim();
-          content = JSON.parse(clean);
-        } catch {
-          // Try one more time with aggressive cleaning — find first {...} block
+          content = { html: clean };
+        } else {
           try {
-            const match = result.match(/\{[\s\S]*\}/);
-            if (match) {
-              content = JSON.parse(match[0]);
-            } else {
+            const clean = result
+              .replace(/```json\n?/g, "")
+              .replace(/```\n?/g, "")
+              .trim();
+            content = JSON.parse(clean);
+          } catch {
+            // Try one more time with aggressive cleaning — find first {...} block
+            try {
+              const match = result.match(/\{[\s\S]*\}/);
+              if (match) {
+                content = JSON.parse(match[0]);
+              } else {
+                content = { text: result };
+              }
+            } catch {
               content = { text: result };
             }
-          } catch {
-            content = { text: result };
           }
         }
 
