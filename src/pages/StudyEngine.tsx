@@ -911,36 +911,32 @@ export default function StudyEngine() {
             />
           )}
 
-          {/* PERMANENT RIGHT PANEL — Study Chat (always open, 380px desktop) */}
+          {/* PERMANENT RIGHT PANEL — Study Chat (always open, 380px desktop)
+              Only inject study context when a study has actually been run
+              and has results. Otherwise the chat behaves as a general
+              Apostolic theology assistant — open in the reader does NOT
+              lock the chat to that verse. */}
           {(() => {
-            const chatContext: StudyChatContext = {
-              book,
-              chapter,
-              ...(selectedVerse && selectedVerseText ? {
-                verse_reference: `${book} ${chapter}:${selectedVerse}`,
-                verse_text: selectedVerseText,
-              } : {}),
-              ...(viewMode === "study" && results ? {
-                study_title: results.title,
-                study_mode: studyMode,
-                study_results_summary: (() => {
-                  const c = results.tabs?.commentary || {};
-                  const parts = [
-                    c.governing_truth && `Governing truth: ${c.governing_truth}`,
-                    c.deepest_tension && `Deepest tension: ${c.deepest_tension}`,
-                    c.what_god_reveals && `What God reveals: ${c.what_god_reveals}`,
-                    c.formation_purpose && `Formation purpose: ${c.formation_purpose}`,
-                    c.big_picture_summary && `Summary: ${c.big_picture_summary}`,
-                  ].filter(Boolean);
-                  return parts.join("\n\n");
-                })(),
-              } : {}),
-            };
-            return (
-              <div className="hidden lg:flex w-[380px] shrink-0 border-l border-border bg-card flex-col overflow-hidden">
-                <StudyChatPanel context={chatContext} />
-              </div>
-            );
+            const chatContext: StudyChatContext | undefined =
+              viewMode === "study" && results
+                ? {
+                    study_title: results.title,
+                    study_mode: studyMode,
+                    ...(input ? { verse_reference: input } : {}),
+                    study_results_summary: (() => {
+                      const c = results.tabs?.commentary || {};
+                      const parts = [
+                        c.governing_truth && `Governing truth: ${c.governing_truth}`,
+                        c.deepest_tension && `Deepest tension: ${c.deepest_tension}`,
+                        c.what_god_reveals && `What God reveals: ${c.what_god_reveals}`,
+                        c.formation_purpose && `Formation purpose: ${c.formation_purpose}`,
+                        c.big_picture_summary && `Summary: ${c.big_picture_summary}`,
+                      ].filter(Boolean);
+                      return parts.length > 0 ? parts.join("\n\n") : undefined;
+                    })(),
+                  }
+                : undefined;
+            return <StudyChatPanel context={chatContext} />;
           })()}
 
           {notesOpen && viewMode === "study" && (
