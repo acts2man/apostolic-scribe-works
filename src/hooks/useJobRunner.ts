@@ -249,5 +249,10 @@ export function useJobRunner() {
     };
   }, []);
 
-  return { jobState, submitJob, resetJob };
+  const refreshSections = async () => {
+    if (!jobState.job_id) return;
+    await backfillSections(jobState.job_id);
+  };
+
+  return { jobState, submitJob, resetJob, refreshSections };
 }
