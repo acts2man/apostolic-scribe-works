@@ -1048,31 +1048,26 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           ))}
         </div>
 
-        {/* Tab content - all mounted; visibility toggled to prevent layout collapse */}
-        <div className="px-4">
-          {TAB_CONFIG.map(tab => (
-            <div
-              key={tab.id}
-              style={{
-                display: 'block',
-                visibility: activeTab === tab.id ? 'visible' : 'hidden',
-                height: activeTab === tab.id ? 'auto' : '0',
-                overflow: activeTab === tab.id ? 'visible' : 'hidden',
-              }}
-            >
-              <TabContent
-                tabId={tab.id}
-                tabData={tab.data}
-                tabStatus={tabStates?.[tab.id]?.status}
-                onDeepen={handleDeepen}
-                isDeepening={isDeepening}
-                deepeningSection={deepeningSection}
-                deepenResult={deepenResult}
-                onSaveToKB={handleSaveToKB}
-                onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
-              />
-            </div>
-          ))}
+        {/* Tab content - only active tab is mounted */}
+        <div className="px-4 mt-4">
+          {TAB_CONFIG.map(tab => {
+            if (tab.id !== activeTab) return null;
+            return (
+              <div key={tab.id}>
+                <TabContent
+                  tabId={tab.id}
+                  tabData={tab.data}
+                  tabStatus={tabStates?.[tab.id]?.status}
+                  onDeepen={handleDeepen}
+                  isDeepening={isDeepening}
+                  deepeningSection={deepeningSection}
+                  deepenResult={deepenResult}
+                  onSaveToKB={handleSaveToKB}
+                  onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
+                />
+              </div>
+            );
+          })}
         </div>
       </div>
     );
