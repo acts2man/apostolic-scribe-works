@@ -161,17 +161,17 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
 
   return (
     <div className="hidden lg:flex w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border/60 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-            <MessageSquareText className="h-4 w-4 text-accent" />
+      {/* Header — dark bg matching Message Assistant */}
+      <div className="flex items-center justify-between px-5 py-4 bg-primary text-primary-foreground shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0">
+            <MessageSquareText className="h-5 w-5 text-accent" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-foreground leading-tight">Study Chat</p>
-            {contextChip && (
-              <p className="text-[10px] text-muted-foreground truncate mt-0.5">{contextChip}</p>
-            )}
+            <h3 className="text-sm font-bold tracking-tight">Study Chat</h3>
+            <p className="text-[11px] text-primary-foreground/60 truncate">
+              {contextChip ?? "Ready to study"}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
@@ -179,24 +179,26 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
             variant="ghost"
             size="sm"
             onClick={clearChat}
-            title="Start a new conversation"
-            className="h-7 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+            title="Clear conversation"
+            disabled={isClearing}
+            className="h-8 gap-1.5 px-2.5 text-[11px] text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10"
           >
-            <Plus className="h-3.5 w-3.5" />
-            New
+            <RotateCcw className={`h-3.5 w-3.5 ${isClearing ? "animate-spin" : ""}`} />
+            Clear
           </Button>
-          {messages.length > 0 && (
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={clearChat} title="Clear conversation">
-              <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
-          )}
           {onClose && (
-            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
-              <X className="h-3.5 w-3.5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10"
+              onClick={onClose}
+            >
+              <X className="h-4 w-4" />
             </Button>
           )}
         </div>
       </div>
+
 
       {/* Quick action pills (verse-context shortcuts in Bible Reader, etc.) */}
       {quickActions && quickActions.length > 0 && (
