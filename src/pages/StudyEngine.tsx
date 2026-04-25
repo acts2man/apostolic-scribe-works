@@ -543,16 +543,12 @@ export default function StudyEngine() {
             </>
           )}
 
-          {/* Right panel toggle: Insights / Chat */}
+          {/* Right panel toggle: Smart Insights only (chat is permanent) */}
           <div className="flex items-center bg-muted/50 rounded-xl p-0.5">
             <button
               onClick={() => {
-                if (showInsightsPanel && rightPanelMode === "insights") {
-                  setShowInsightsPanel(false);
-                } else {
-                  setRightPanelMode("insights");
-                  setShowInsightsPanel(true);
-                }
+                setRightPanelMode("insights");
+                setShowInsightsPanel((s) => !(s && rightPanelMode === "insights"));
               }}
               title="Smart Insights"
               className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
@@ -562,24 +558,6 @@ export default function StudyEngine() {
               }`}
             >
               <Lightbulb className="h-3.5 w-3.5" />
-            </button>
-            <button
-              onClick={() => {
-                if (showInsightsPanel && rightPanelMode === "chat") {
-                  setShowInsightsPanel(false);
-                } else {
-                  setRightPanelMode("chat");
-                  setShowInsightsPanel(true);
-                }
-              }}
-              title="Study Chat"
-              className={`h-7 w-7 rounded-lg flex items-center justify-center transition-all ${
-                showInsightsPanel && rightPanelMode === "chat"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <MessageSquareText className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
