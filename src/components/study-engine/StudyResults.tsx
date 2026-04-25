@@ -1102,7 +1102,8 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
               <TabsContent
                 key={tab.id}
                 value={tab.id}
-                className="m-0"
+                forceMount
+                className="m-0 data-[state=inactive]:hidden"
                 style={{
                   height: "100%",
                   overflow: "auto",
