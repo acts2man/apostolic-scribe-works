@@ -287,7 +287,19 @@ export default function StudyEngine() {
   const handleNewStudy = () => {
     setInput("");
     clearResults();
-    setViewMode("reader");
+    // Always land on the Verse Study surface — never the Reader.
+    setStudyMode("verse");
+    setViewMode("study");
+    setShowFeatured(false);
+    // Re-expand both sidebars so navigation and modes are visible again.
+    setAppSidebarOpen(true);
+    setShowLeftSidebar(true);
+    autoCollapsedRef.current = false;
+    // Focus the verse input on next tick (after the input renders).
+    setTimeout(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('#center-pane textarea');
+      el?.focus();
+    }, 60);
   };
 
   const handleCopyResults = () => {
