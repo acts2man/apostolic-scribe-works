@@ -975,7 +975,7 @@ export default function StudyEngine() {
             />
           )}
 
-          {/* PERMANENT RIGHT PANEL — Study Chat (always open, 380px desktop)
+          {/* RIGHT PANEL — Study Chat (collapsible, persisted in localStorage)
               Only inject study context when a study has actually been run
               and has results. Otherwise the chat behaves as a general
               Apostolic theology assistant — open in the reader does NOT
@@ -1000,8 +1000,24 @@ export default function StudyEngine() {
                     })(),
                   }
                 : undefined;
-            return <StudyChatPanel context={chatContext} />;
+            return isChatOpen
+              ? <StudyChatPanel context={chatContext} onClose={() => setIsChatOpen(false)} />
+              : null;
           })()}
+
+          {/* Floating tab to re-open Study Chat when collapsed */}
+          {!isChatOpen && (
+            <button
+              type="button"
+              onClick={() => setIsChatOpen(true)}
+              className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-l-lg px-2 py-2 shadow-md hover:bg-accent items-center gap-1.5 text-xs transition-colors"
+              aria-label="Open study chat"
+              title="Open study chat"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Chat</span>
+            </button>
+          )}
 
           {notesOpen && viewMode === "study" && (
             <StudyNotesPanel
