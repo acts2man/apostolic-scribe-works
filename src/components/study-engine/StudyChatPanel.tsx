@@ -79,15 +79,13 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, isSending]);
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
+  const sendPrompt = async (text: string) => {
+    const trimmed = text.trim();
     if (!trimmed || isSending) return;
-
     const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
     setMessages(newMessages);
     setInput("");
     setIsSending(true);
-
     try {
       const { data, error } = await invokeEdgeFunction<{ reply?: string; error?: string }>(
         "study-chat",
@@ -102,12 +100,22 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
     } catch (e: any) {
       const msg = e?.message || "Chat failed";
       toast.error(msg);
-      // Roll the user message back so they can retry
       setMessages(prev => prev.slice(0, -1));
       setInput(trimmed);
     } finally {
       setIsSending(false);
       requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  };
+
+  const handleSend = () => sendPrompt(input);
+
+  const handleQuickAction = (prompt: string) => {
+    if (autoSendQuickActions) {
+      sendPrompt(prompt);
+    } else {
+      setInput(prompt);
+      inputRef.current?.focus();
     }
   };
 
