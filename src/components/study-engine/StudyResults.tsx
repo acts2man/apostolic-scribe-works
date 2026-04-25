@@ -21,6 +21,7 @@ interface StudyResultsProps {
   onBuildMessage?: () => void;
   tabStates?: Record<string, TabState>;
   onRetryTab?: (tab: string) => void;
+  onRefreshSections?: () => void | Promise<void>;
 }
 
 interface SectionProps {
@@ -987,7 +988,7 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab, onRefreshSections }: StudyResultsProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("commentary");
 
@@ -1036,7 +1037,15 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                setActiveTab(tab.id);
+                // Safety net: if this tab is "loaded" but has no data,
+                // trigger a re-fetch from the database.
+                const status = tabStates?.[tab.id]?.status;
+                if (status === "loaded" && (tab.data === undefined || tab.data === null) && onRefreshSections) {
+                  onRefreshSections();
+                }
+              }}
               className={
                 "flex items-center gap-2 px-4 py-3 " +
                 "text-sm font-medium whitespace-nowrap " +

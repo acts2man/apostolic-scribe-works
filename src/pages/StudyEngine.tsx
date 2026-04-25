@@ -123,7 +123,7 @@ export default function StudyEngine() {
 
   const {
     isStudying, isDeepening, tabStates, hasResults, resultTitle, deepenResult, deepeningSection,
-    runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults,
+    runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
   // Restore session
@@ -869,6 +869,7 @@ export default function StudyEngine() {
                       onBuildMessage={handleBuildFromStudy}
                       tabStates={tabStates}
                       onRetryTab={(tab) => retryTab(tab as any, input, studyMode, outputStyle)}
+                      onRefreshSections={refreshSections}
                     />
                   </div>
                 )}
