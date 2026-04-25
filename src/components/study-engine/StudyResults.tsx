@@ -1028,46 +1028,49 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ];
 
     return (
-      <div className="w-full pb-8">
-        {/* Tab buttons */}
-        <div className="flex border-b border-border mb-4 px-4 overflow-x-auto">
+      <div className="w-full">
+
+        {/* Tab navigation buttons */}
+        <div className="flex gap-2 border-b border-border mb-6 overflow-x-auto">
           {TAB_CONFIG.map(tab => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-2 text-sm border-b-2 transition-colors whitespace-nowrap ${
-                activeTab === tab.id
+              className={
+                "flex items-center gap-2 px-4 py-3 " +
+                "text-sm font-medium whitespace-nowrap " +
+                "border-b-2 transition-colors " +
+                (activeTab === tab.id
                   ? "border-accent text-accent"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
+                  : "border-transparent text-muted-foreground hover:text-foreground")
+              }
             >
-              <tab.icon className="h-3.5 w-3.5" />
+              <tab.icon className="h-4 w-4" />
               {tab.label}
             </button>
           ))}
         </div>
 
-        {/* Tab content - only active tab is mounted */}
-        <div className="px-4 mt-4">
-          {TAB_CONFIG.map(tab => {
-            if (tab.id !== activeTab) return null;
+        {/* Active tab content — only one renders ever */}
+        <div className="w-full">
+          {(() => {
+            const currentTab = TAB_CONFIG.find(t => t.id === activeTab);
+            if (!currentTab) return null;
             return (
-              <div key={tab.id}>
-                <TabContent
-                  tabId={tab.id}
-                  tabData={tab.data}
-                  tabStatus={tabStates?.[tab.id]?.status}
-                  onDeepen={handleDeepen}
-                  isDeepening={isDeepening}
-                  deepeningSection={deepeningSection}
-                  deepenResult={deepenResult}
-                  onSaveToKB={handleSaveToKB}
-                  onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
-                />
-              </div>
+              <TabContent
+                tabId={currentTab.id}
+                tabData={currentTab.data}
+                tabStatus={tabStates?.[currentTab.id]?.status}
+                onDeepen={handleDeepen}
+                isDeepening={isDeepening}
+                deepeningSection={deepeningSection}
+                deepenResult={deepenResult}
+                onSaveToKB={handleSaveToKB}
+                onRetry={onRetryTab ? () => onRetryTab(currentTab.id) : undefined}
+              />
             );
-          })}
+          })()}
         </div>
       </div>
     );
