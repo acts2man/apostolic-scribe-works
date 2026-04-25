@@ -147,9 +147,11 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
               <Trash2 className="h-3.5 w-3.5 text-muted-foreground" />
             </Button>
           )}
-          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
-            <X className="h-3.5 w-3.5" />
-          </Button>
+          {onClose && (
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={onClose}>
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       </div>
 
