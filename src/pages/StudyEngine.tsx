@@ -422,7 +422,27 @@ export default function StudyEngine() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden">
+    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden relative">
+      {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
+      {!appSidebarOpen && (
+        <button
+          type="button"
+          onClick={() => setAppSidebarOpen(true)}
+          className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-r-lg p-2 shadow-md hover:bg-accent flex items-center justify-center transition-colors"
+          aria-label="Expand main sidebar"
+          title="Expand main sidebar"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      )}
+
+      {/* One-time tooltip on first auto-collapse */}
+      {showCollapseTooltip && (
+        <div className="fixed left-12 top-1/2 -translate-y-1/2 z-50 bg-popover text-popover-foreground text-xs px-3 py-2 rounded-md shadow-lg border border-border max-w-[220px] animate-in fade-in slide-in-from-left-2">
+          Sidebars hidden for reading space. Click the arrows on the left to expand.
+        </div>
+      )}
+
       {/* LEFT SIDEBAR — Scripture Nav + Study Modes + Notes */}
       {showLeftSidebar && (
         <div className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border">
