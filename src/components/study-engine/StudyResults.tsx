@@ -1078,46 +1078,51 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         )}
 
         {/* 5-Tab Study Output */}
-        <div className="w-full grid grid-cols-5 bg-muted/50 rounded-xl p-1 flex-shrink-0">
-          {TAB_CONFIG.map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center gap-1 py-2 px-1 text-[10px] rounded-lg transition-colors ${
-                activeTab === tab.id
-                  ? "bg-background text-accent"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <tab.icon className="h-4 w-4" />
-              <span className="leading-tight text-center">{tab.label}</span>
-            </button>
-          ))}
-        </div>
+        <div className="flex flex-1 min-h-0 flex-col">
+          {/* Tab buttons - never shrinks */}
+          <div className="flex-shrink-0 w-full grid grid-cols-5 bg-muted/50 rounded-xl p-1 mb-3">
+            {TAB_CONFIG.map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex flex-col items-center gap-1 py-2 px-1 text-[10px] rounded-lg ${
+                  activeTab === tab.id
+                    ? "bg-background text-accent"
+                    : "text-muted-foreground"
+                }`}
+              >
+                <tab.icon className="h-4 w-4" />
+                <span className="leading-tight text-center">{tab.label}</span>
+              </button>
+            ))}
+          </div>
 
-        <div style={{ height: "70vh", overflow: "auto", marginTop: "12px" }}>
-          {TAB_CONFIG.map(tab => (
-            <div
-              key={tab.id}
-              style={{
-                display: activeTab === tab.id ? "block" : "none",
-                height: "100%",
-              }}
-            >
-              <TabContent
-                tabId={tab.id}
-                tabData={tab.data}
-                tabStatus={tabStates?.[tab.id]?.status}
-                onDeepen={handleDeepen}
-                isDeepening={isDeepening}
-                deepeningSection={deepeningSection}
-                deepenResult={deepenResult}
-                onSaveToKB={handleSaveToKB}
-                onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
-              />
-            </div>
-          ))}
+          {/* Tab content - fills remaining space */}
+          <div className="flex-1 min-h-0 relative">
+            {TAB_CONFIG.map(tab => (
+              <div
+                key={tab.id}
+                className="absolute inset-0 overflow-y-auto"
+                style={{
+                  visibility: activeTab === tab.id ? "visible" : "hidden",
+                  pointerEvents: activeTab === tab.id ? "auto" : "none",
+                }}
+              >
+                <TabContent
+                  tabId={tab.id}
+                  tabData={tab.data}
+                  tabStatus={tabStates?.[tab.id]?.status}
+                  onDeepen={handleDeepen}
+                  isDeepening={isDeepening}
+                  deepeningSection={deepeningSection}
+                  deepenResult={deepenResult}
+                  onSaveToKB={handleSaveToKB}
+                  onRetry={onRetryTab ? () => onRetryTab(tab.id) : undefined}
+                />
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Build Message CTA — BOTTOM */}
