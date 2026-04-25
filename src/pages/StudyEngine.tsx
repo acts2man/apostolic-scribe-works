@@ -93,7 +93,9 @@ type ViewMode = "reader" | "study" | "search";
 
 export default function StudyEngine() {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<ViewMode>("reader");
+  // Default to "study" view so a fresh visit lands on the Verse Study screen,
+  // not the Bible reader. The Reader tab is still accessible manually.
+  const [viewMode, setViewMode] = useState<ViewMode>("study");
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
@@ -155,7 +157,24 @@ export default function StudyEngine() {
     }
   }, [hasResults, resultTitle, setAppSidebarOpen]);
 
-  // Restore session
+  // Study Chat panel open/closed state, persisted in localStorage so the
+  // user's preference is remembered across visits.
+  const CHAT_OPEN_KEY = "study-chat-panel-open";
+  const [isChatOpen, setIsChatOpen] = useState<boolean>(() => {
+    try {
+      const v = localStorage.getItem(CHAT_OPEN_KEY);
+      return v === null ? true : v === "1";
+    } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(CHAT_OPEN_KEY, isChatOpen ? "1" : "0"); } catch { /* ignore */ }
+  }, [isChatOpen]);
+
+  // Workspace session: we still load lightweight UI state (last input draft,
+  // selected mode, current book/chapter for the reader) so the user's place
+  // is remembered — but we no longer auto-restore previous study RESULTS.
+  // A fresh visit always starts with empty results. The Recent Studies list
+  // in the sidebar lets the user re-open a study intentionally.
   const restoredRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
@@ -164,14 +183,10 @@ export default function StudyEngine() {
     if (p?.input) setInput(p.input);
     if (p?.studyMode) setStudyMode(p.studyMode);
     if (p?.outputStyle) setOutputStyle(p.outputStyle);
-    if (p?.viewMode) setViewMode(p.viewMode);
     if (p?.book) setBook(p.book);
     if (p?.chapter) setChapter(p.chapter);
-    if (p?.hasResults && p?.resultData) {
-      setViewMode("study");
-      clearResults();
-      setTimeout(() => loadResults(p.resultData), 50);
-    }
+    // Intentionally do NOT restore p.viewMode or p.resultData — we want a
+    // fresh study surface every time the page is opened.
   }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
   // Auto-save when study results change
@@ -272,7 +287,19 @@ export default function StudyEngine() {
   const handleNewStudy = () => {
     setInput("");
     clearResults();
-    setViewMode("reader");
+    // Always land on the Verse Study surface — never the Reader.
+    setStudyMode("verse");
+    setViewMode("study");
+    setShowFeatured(false);
+    // Re-expand both sidebars so navigation and modes are visible again.
+    setAppSidebarOpen(true);
+    setShowLeftSidebar(true);
+    autoCollapsedRef.current = false;
+    // Focus the verse input on next tick (after the input renders).
+    setTimeout(() => {
+      const el = document.querySelector<HTMLTextAreaElement>('#center-pane textarea');
+      el?.focus();
+    }, 60);
   };
 
   const handleCopyResults = () => {
@@ -948,7 +975,7 @@ export default function StudyEngine() {
             />
           )}
 
-          {/* PERMANENT RIGHT PANEL — Study Chat (always open, 380px desktop)
+          {/* RIGHT PANEL — Study Chat (collapsible, persisted in localStorage)
               Only inject study context when a study has actually been run
               and has results. Otherwise the chat behaves as a general
               Apostolic theology assistant — open in the reader does NOT
@@ -973,8 +1000,24 @@ export default function StudyEngine() {
                     })(),
                   }
                 : undefined;
-            return <StudyChatPanel context={chatContext} />;
+            return isChatOpen
+              ? <StudyChatPanel context={chatContext} onClose={() => setIsChatOpen(false)} />
+              : null;
           })()}
+
+          {/* Floating tab to re-open Study Chat when collapsed */}
+          {!isChatOpen && (
+            <button
+              type="button"
+              onClick={() => setIsChatOpen(true)}
+              className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-l-lg px-2 py-2 shadow-md hover:bg-accent items-center gap-1.5 text-xs transition-colors"
+              aria-label="Open study chat"
+              title="Open study chat"
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Chat</span>
+            </button>
+          )}
 
           {notesOpen && viewMode === "study" && (
             <StudyNotesPanel
