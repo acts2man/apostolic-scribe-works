@@ -311,6 +311,7 @@ export function useStudyEngine() {
     saveStudy,
     loadResults,
     clearResults,
+    refreshSections,
   };
 }
 
