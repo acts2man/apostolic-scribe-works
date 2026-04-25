@@ -1,3 +1,24 @@
+/**
+ * STUDY RESULTS LAYOUT — LOCKED
+ *
+ * This component's render structure is finalized. Do NOT modify the
+ * following without explicit approval:
+ *
+ * - The tab navigation row structure
+ * - The single active tab render pattern
+ * - The HtmlProse sanitization wrapper
+ * - The page-level scroll behavior
+ * - The lack of fixed heights / visibility tricks
+ *
+ * Previous attempts to "improve" this layout caused weeks of broken UI.
+ * The current approach works because:
+ *   1. Only the active tab renders (no DOM stacking)
+ *   2. Page scrolls naturally (no nested scroll containers)
+ *   3. HTML content is sanitized to prevent font/style leakage
+ *   4. Section data is properly synced via backfillSections() in useJobRunner
+ *
+ * If layout changes are needed, preserve all of the above patterns.
+ */
 import { useState, useCallback } from "react";
 import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
