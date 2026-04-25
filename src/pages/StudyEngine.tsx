@@ -127,6 +127,31 @@ export default function StudyEngine() {
     runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
+  // Auto-collapse the main app sidebar when entering the Study Engine page.
+  // The user can still manually re-open it via the global SidebarTrigger
+  // in the app header.
+  const { setOpen: setAppSidebarOpen } = useSidebar();
+  const collapsedAppSidebarRef = useRef(false);
+  useEffect(() => {
+    if (collapsedAppSidebarRef.current) return;
+    collapsedAppSidebarRef.current = true;
+    setAppSidebarOpen(false);
+  }, [setAppSidebarOpen]);
+
+  // Auto-collapse the inner study sidebar once a study is running or has
+  // results, so the results + chat get full width. The user can manually
+  // re-open it from the toolbar toggle.
+  const autoCollapsedInnerRef = useRef(false);
+  useEffect(() => {
+    if ((isStudying || hasResults) && !autoCollapsedInnerRef.current) {
+      autoCollapsedInnerRef.current = true;
+      setShowLeftSidebar(false);
+    }
+    if (!isStudying && !hasResults) {
+      autoCollapsedInnerRef.current = false;
+    }
+  }, [isStudying, hasResults]);
+
   // Restore session
   const restoredRef = useRef(false);
   useEffect(() => {
