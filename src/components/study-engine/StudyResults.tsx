@@ -604,7 +604,7 @@ function HtmlProse({ html }: { html: string }) {
         [&_.chain-verse_.text]:text-[14px] [&_.chain-verse_.text]:text-foreground/85 [&_.chain-verse_.text]:italic [&_.chain-verse_.text]:my-1
         [&_.chain-verse_.connection]:text-[13px] [&_.chain-verse_.connection]:text-foreground/70 [&_.chain-verse_.connection]:my-1
         [&_.preaching-angle]:mt-3 [&_.preaching-angle]:p-3 [&_.preaching-angle]:rounded-md [&_.preaching-angle]:bg-accent/10 [&_.preaching-angle]:text-[14px] [&_.preaching-angle]:text-foreground/85 [&_.preaching-angle]:border [&_.preaching-angle]:border-accent/20"
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
     />
   );
 }
