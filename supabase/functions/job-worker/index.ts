@@ -730,20 +730,19 @@ for key terms in ${scripture}.
 Key terms to study: 
 ${(analysis.key_terms ?? []).join(", ")}
 
-Return JSON with this structure:
-{
-  "words": [
-    {
-      "english": "English word",
-      "original": "Greek or Hebrew word",
-      "transliteration": "phonetic spelling",
-      "strongs": "Strong's number",
-      "definition": "full definition",
-      "usage": "how it's used in this context",
-      "significance": "why this matters for understanding"
-    }
-  ]
-}`;
+Return your response as clean HTML only.
+
+Use this structure for each word:
+
+<div class='word-card'>
+  <h3 class='original'>[Greek/Hebrew word]</h3>
+  <p class='transliteration'>[transliteration] · [strongs]</p>
+  <p class='english'>[english word]</p>
+  <p class='definition'>[definition]</p>
+  <p class='significance'>[significance]</p>
+</div>
+
+No JSON. No markdown. Just this HTML.`;
 }
 
 function buildCrossReferencesPrompt(
