@@ -198,6 +198,24 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
         </div>
       </div>
 
+      {/* Quick action pills (verse-context shortcuts in Bible Reader, etc.) */}
+      {quickActions && quickActions.length > 0 && (
+        <div className="px-4 py-2.5 border-b border-border/60 shrink-0 bg-muted/20">
+          <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+            {quickActions.map(qa => (
+              <button
+                key={qa.label}
+                onClick={() => handleQuickAction(qa.prompt)}
+                disabled={isSending}
+                className="flex-shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-background hover:bg-accent hover:text-accent-foreground border border-border/60 text-foreground/80 transition-colors disabled:opacity-50"
+              >
+                {qa.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Messages */}
       <ScrollArea className="flex-1" ref={scrollRef as any}>
         <div className="px-5 py-5 space-y-5">
