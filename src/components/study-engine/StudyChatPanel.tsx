@@ -21,14 +21,22 @@ interface Message {
   content: string;
 }
 
+export interface QuickAction {
+  label: string;
+  prompt: string;
+}
+
 interface StudyChatPanelProps {
   context?: StudyChatContext;
   onClose?: () => void;
+  quickActions?: QuickAction[];
+  /** Auto-send the prompt instead of just filling the input */
+  autoSendQuickActions?: boolean;
 }
 
 const STORAGE_KEY = "study-chat-history";
 
-export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps) {
+export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions }: StudyChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -71,15 +79,13 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages, isSending]);
 
-  const handleSend = async () => {
-    const trimmed = input.trim();
+  const sendPrompt = async (text: string) => {
+    const trimmed = text.trim();
     if (!trimmed || isSending) return;
-
     const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
     setMessages(newMessages);
     setInput("");
     setIsSending(true);
-
     try {
       const { data, error } = await invokeEdgeFunction<{ reply?: string; error?: string }>(
         "study-chat",
@@ -94,12 +100,22 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
     } catch (e: any) {
       const msg = e?.message || "Chat failed";
       toast.error(msg);
-      // Roll the user message back so they can retry
       setMessages(prev => prev.slice(0, -1));
       setInput(trimmed);
     } finally {
       setIsSending(false);
       requestAnimationFrame(() => inputRef.current?.focus());
+    }
+  };
+
+  const handleSend = () => sendPrompt(input);
+
+  const handleQuickAction = (prompt: string) => {
+    if (autoSendQuickActions) {
+      sendPrompt(prompt);
+    } else {
+      setInput(prompt);
+      inputRef.current?.focus();
     }
   };
 
@@ -181,6 +197,24 @@ export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps
           )}
         </div>
       </div>
+
+      {/* Quick action pills (verse-context shortcuts in Bible Reader, etc.) */}
+      {quickActions && quickActions.length > 0 && (
+        <div className="px-4 py-2.5 border-b border-border/60 shrink-0 bg-muted/20">
+          <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap">
+            {quickActions.map(qa => (
+              <button
+                key={qa.label}
+                onClick={() => handleQuickAction(qa.prompt)}
+                disabled={isSending}
+                className="flex-shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-background hover:bg-accent hover:text-accent-foreground border border-border/60 text-foreground/80 transition-colors disabled:opacity-50"
+              >
+                {qa.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Messages */}
       <ScrollArea className="flex-1" ref={scrollRef as any}>

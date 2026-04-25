@@ -1,16 +1,16 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  BookOpen, Search, Bookmark, Highlighter, StickyNote, Columns,
-  ChevronLeft, ChevronRight, Mic, Loader2, Minus, Plus, PanelRight,
-  X, Copy, Check, ChevronDown,
+  BookOpen, Bookmark, Highlighter, Columns,
+  ChevronLeft, ChevronRight, Mic, Loader2, Minus, Plus,
+  Copy, Check, ChevronDown, MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BIBLE_BOOKS, TRANSLATIONS, CROSS_REFERENCES, type TranslationId, searchBible, searchBibleKeyword, type BibleVerse, type BibleSearchResult } from "@/services/bibleApi";
+import { useSidebar } from "@/components/ui/sidebar";
+import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
 import { useBibleReader } from "@/hooks/useBibleReader";
-import StudyPanel from "@/components/bible/StudyPanel";
+import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
 import { toast } from "sonner";
 
 const HIGHLIGHT_COLORS = [
@@ -34,20 +34,28 @@ export default function BibleReader() {
 
   const [highlights, setHighlights] = useState<Record<number, number>>({});
   const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [showSearch, setShowSearch] = useState(false);
   const [showCompare, setShowCompare] = useState(false);
-  const [showStudyPanel, setShowStudyPanel] = useState(false);
   const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<BibleSearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [fontSize, setFontSize] = useState(16);
   const [copied, setCopied] = useState<number | null>(null);
   const [showBookPicker, setShowBookPicker] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentBook = BIBLE_BOOKS.find(b => b.name === book);
+
+  // Auto-collapse main app sidebar on entry; restore on leave.
+  const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
+  const wasOpenRef = useRef<boolean>(appSidebarOpen);
+  useEffect(() => {
+    wasOpenRef.current = appSidebarOpen;
+    setAppSidebarOpen(false);
+    return () => {
+      // Restore on unmount
+      setAppSidebarOpen(true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Load compare when toggled
   useEffect(() => {
@@ -90,64 +98,56 @@ export default function BibleReader() {
     toast.success("Verse copied");
   };
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
-    setIsSearching(true);
-    try {
-      // Check if query looks like a Bible reference (e.g. "John 3:16", "Acts 2", "1 Cor 13:4-7")
-      const refPattern = /^(\d?\s?[a-zA-Z]+(?:\s[a-zA-Z]+)?)\s+\d+/i;
-      if (refPattern.test(searchQuery.trim())) {
-        const data = await searchBible(searchQuery, translation);
-        setSearchResults(
-          (data.verses || []).map(v => ({
-            book_name: v.book_name,
-            chapter: v.chapter,
-            verse: v.verse,
-            text: v.text,
-          }))
-        );
-      } else {
-        // Full-Bible keyword search
-        const results = await searchBibleKeyword(searchQuery, translation);
-        setSearchResults(results);
-        if (results.length === 0) {
-          toast.info("No verses found matching that keyword");
-        }
-      }
-    } catch {
-      toast.error("Search failed. Try again or use a reference like 'John 3:16'");
-      setSearchResults([]);
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
-  const handleSaveNote = (key: string, text: string) => {
-    setNotes(prev => ({ ...prev, [key]: text }));
-    toast.success("Note saved");
-  };
-
-  const handleNavigateRef = (ref: string) => {
-    // Parse reference like "Acts 2:38" → book="Acts", chapter=2
-    const match = ref.match(/^(\d?\s?\w+(?:\s\w+)?)\s+(\d+)/);
-    if (match) {
-      setBook(match[1]);
-      setChapter(Number(match[2]));
-      setShowStudyPanel(false);
-    }
-  };
-
-  const selectVerse = (verseNum: number) => {
+  const selectVerse = useCallback((verseNum: number) => {
     setSelectedVerse(prev => prev === verseNum ? null : verseNum);
-    if (!showStudyPanel) setShowStudyPanel(true);
+    setIsChatOpen(true);
+  }, []);
+
+  const verseRef = selectedVerse !== null ? `${book} ${chapter}:${selectedVerse}` : null;
+  const selectedVerseText = selectedVerse !== null
+    ? verses.find(v => v.verse === selectedVerse)?.text?.trim()
+    : undefined;
+
+  const chatContext: StudyChatContext = {
+    book,
+    chapter,
+    ...(verseRef ? { verse_reference: verseRef } : {}),
+    ...(selectedVerseText ? { verse_text: selectedVerseText } : {}),
   };
+
+  const quickActions: QuickAction[] = verseRef
+    ? [
+        { label: "Smart Insights", prompt: `Give me smart insights on ${verseRef}: meaning, key words, governing truth, and what most readers miss.` },
+        { label: "Cross-References", prompt: `Give me the most important cross-references for ${verseRef} and explain how each one connects.` },
+        { label: "Greek / Hebrew", prompt: `Give me the original-language word study for ${verseRef} — the key Greek or Hebrew words, their meaning, and why they matter here.` },
+        { label: "Commentary", prompt: `Give me Apostolic commentary on ${verseRef} — what is being said, what's at stake, and the doctrinal weight of it.` },
+        { label: "Context", prompt: `Explain the surrounding context of ${verseRef} — what comes before, what comes after, and why this verse sits where it does.` },
+      ]
+    : [
+        { label: "Chapter Summary", prompt: `Give me a summary of ${book} ${chapter} — the flow, the key moves, and what God is revealing.` },
+        { label: "Cross-References", prompt: `Give me the most important cross-references for ${book} ${chapter}.` },
+        { label: "Themes", prompt: `What are the main theological themes running through ${book} ${chapter}?` },
+      ];
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)]">
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col min-w-0">
+    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden relative">
+      {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
+      {!appSidebarOpen && (
+        <button
+          type="button"
+          onClick={() => setAppSidebarOpen(true)}
+          className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-r-lg p-2 shadow-md hover:bg-accent flex items-center justify-center transition-colors"
+          aria-label="Expand main sidebar"
+          title="Expand main sidebar"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      )}
+
+      {/* Main reader area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card backdrop-blur-sm relative z-30">
+        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card backdrop-blur-sm relative z-30 shrink-0">
           {/* Book picker */}
           <div className="relative">
             <Button
@@ -233,58 +233,14 @@ export default function BibleReader() {
           >
             <Mic className="h-3.5 w-3.5" /> Build Sermon
           </Button>
-          <Button variant={showSearch ? "secondary" : "ghost"} size="icon" className="h-9 w-9" onClick={() => setShowSearch(!showSearch)}>
-            <Search className="h-4 w-4" />
-          </Button>
-          <Button variant={showCompare ? "secondary" : "ghost"} size="icon" className="h-9 w-9" onClick={() => setShowCompare(!showCompare)}>
+          <Button variant={showCompare ? "secondary" : "ghost"} size="icon" className="h-9 w-9" onClick={() => setShowCompare(!showCompare)} title="Compare translations">
             <Columns className="h-4 w-4" />
-          </Button>
-          <Button variant={showStudyPanel ? "secondary" : "ghost"} size="icon" className="h-9 w-9" onClick={() => setShowStudyPanel(!showStudyPanel)}>
-            <PanelRight className="h-4 w-4" />
           </Button>
         </div>
 
-        {/* Search bar */}
-        {showSearch && (
-          <div className="p-3 border-b border-border bg-card/30 animate-fade-in">
-            <div className="flex gap-2 max-w-lg">
-              <Input
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search by reference (John 3:16) or keyword..."
-                className="text-sm"
-                onKeyDown={e => e.key === "Enter" && handleSearch()}
-              />
-              <Button size="sm" onClick={handleSearch} disabled={isSearching} className="gap-1.5">
-                {isSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
-                Search
-              </Button>
-            </div>
-            {searchResults.length > 0 && (
-              <div className="mt-3 space-y-2 max-h-48 overflow-auto">
-                {searchResults.map((v, i) => (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      setBook(v.book_name);
-                      setChapter(v.chapter);
-                      setShowSearch(false);
-                      setSearchResults([]);
-                    }}
-                    className="w-full text-left glass-card p-2.5 hover:border-accent/30 transition-colors"
-                  >
-                    <span className="text-xs font-semibold text-accent">{v.book_name} {v.chapter}:{v.verse}</span>
-                    <p className="text-xs text-foreground mt-0.5 line-clamp-1">{v.text.trim()}</p>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Compare translation selector */}
         {showCompare && (
-          <div className="px-3 py-2 border-b border-border bg-muted/30 flex items-center gap-2 animate-fade-in">
+          <div className="px-3 py-2 border-b border-border bg-muted/30 flex items-center gap-2 animate-fade-in shrink-0">
             <span className="text-xs text-muted-foreground">Compare with:</span>
             <Select value={compareTranslation} onValueChange={v => setCompareTranslation(v as TranslationId)}>
               <SelectTrigger className="w-24 h-8"><SelectValue /></SelectTrigger>
@@ -300,7 +256,7 @@ export default function BibleReader() {
         {/* Reader area */}
         <div ref={scrollRef} className={`flex-1 overflow-auto ${showCompare ? "grid grid-cols-2 divide-x divide-border" : ""}`}>
           {/* Primary column */}
-          <div className="max-w-[1200px] mx-auto">
+          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
             <div className="mb-6">
               <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground tracking-tight">
                 {book} {chapter}
@@ -334,12 +290,11 @@ export default function BibleReader() {
                   const idx = verse.verse;
                   const isSelected = selectedVerse === idx;
                   const hasHighlight = idx in highlights;
-                  const hasNote = notes[`${book} ${chapter}:${idx}`];
 
                   return (
                     <div
                       key={idx}
-                      className={`group relative py-0.5 rounded-sm transition-colors ${isSelected ? "bg-accent/8" : ""}`}
+                      className={`group relative py-0.5 rounded-sm transition-colors ${isSelected ? "bg-accent/10 ring-1 ring-accent/30" : ""}`}
                     >
                       <span
                         className={`inline rounded px-0.5 cursor-pointer ${hasHighlight ? HIGHLIGHT_COLORS[highlights[idx]].class : ""}`}
@@ -349,7 +304,6 @@ export default function BibleReader() {
                         <span className="text-foreground leading-[1.9]">{verse.text.trim()}</span>
                       </span>
 
-                      {/* Inline actions */}
                       <span className="inline-flex ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-0.5 align-middle">
                         <button onClick={() => toggleHighlight(idx)} className="p-1 hover:bg-muted rounded transition-colors" title="Highlight">
                           <Highlighter className="h-3 w-3 text-muted-foreground" />
@@ -361,13 +315,6 @@ export default function BibleReader() {
                           {copied === idx ? <Check className="h-3 w-3 text-accent" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
                         </button>
                       </span>
-
-                      {/* Note indicator */}
-                      {hasNote && (
-                        <div className="ml-6 mt-1 mb-2 text-xs text-muted-foreground bg-accent/5 rounded px-2.5 py-1.5 border-l-2 border-accent/30">
-                          {hasNote}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -430,19 +377,28 @@ export default function BibleReader() {
         </div>
       </div>
 
-      {/* Study Panel */}
-      {showStudyPanel && (
-        <div className="w-80 shrink-0 border-l border-border">
-          <StudyPanel
-            book={book}
-            chapter={chapter}
-            selectedVerse={selectedVerse}
-            notes={notes}
-            onSaveNote={handleSaveNote}
-            onClose={() => setShowStudyPanel(false)}
-            onNavigateRef={handleNavigateRef}
-          />
-        </div>
+      {/* RIGHT — Study Chat */}
+      {isChatOpen && (
+        <StudyChatPanel
+          context={chatContext}
+          quickActions={quickActions}
+          autoSendQuickActions
+          onClose={() => setIsChatOpen(false)}
+        />
+      )}
+
+      {/* Floating tab to re-open chat when collapsed */}
+      {!isChatOpen && (
+        <button
+          type="button"
+          onClick={() => setIsChatOpen(true)}
+          className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-l-lg px-2 py-2 shadow-md hover:bg-accent items-center gap-1.5 text-xs transition-colors"
+          aria-label="Open study chat"
+          title="Open study chat"
+        >
+          <MessageSquare className="h-4 w-4" />
+          <span>Chat</span>
+        </button>
       )}
     </div>
   );
