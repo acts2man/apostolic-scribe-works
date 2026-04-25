@@ -167,6 +167,15 @@ export default function StudyEngine() {
     });
   }, [hasResults, resultTitle]);
 
+  const displayTitle = useMemo(() => {
+    const source = resultTitle || input || "Study Results";
+    const [beforeColon] = source.split(/[:–—]/);
+    const base = beforeColon && beforeColon.trim().length >= 8 ? beforeColon.trim() : source.trim();
+    const words = base.split(/\s+/).filter(Boolean);
+
+    return words.length > 8 ? `${words.slice(0, 8).join(" ")}…` : base;
+  }, [resultTitle, input]);
+
   const results = hasResults ? {
     title: resultTitle,
     tabs: {
