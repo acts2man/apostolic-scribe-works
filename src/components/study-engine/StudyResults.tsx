@@ -1078,7 +1078,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         )}
 
         {/* 5-Tab Study Output */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col min-h-[700px]">
           <TabsList className="w-full grid grid-cols-5 h-auto bg-muted/50 rounded-xl p-1">
             {TAB_CONFIG.map(tab => (
               <TabsTrigger
