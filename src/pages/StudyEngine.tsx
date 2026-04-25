@@ -451,7 +451,21 @@ export default function StudyEngine() {
       )}
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        {/* Floating expand button for STUDY MODE sidebar (when collapsed) */}
+        {!showLeftSidebar && (
+          <button
+            type="button"
+            onClick={() => setShowLeftSidebar(true)}
+            className="hidden lg:flex absolute left-0 top-16 z-40 bg-background border border-border rounded-r-lg px-2 py-1.5 shadow-md hover:bg-accent items-center gap-1 text-xs transition-colors"
+            aria-label="Expand study modes sidebar"
+            title="Expand study modes"
+          >
+            <ChevronRight className="h-3 w-3" />
+            <span>Modes</span>
+          </button>
+        )}
+
         {/* Top toolbar */}
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50 backdrop-blur-sm shrink-0">
           {/* Mobile sidebar trigger */}
