@@ -754,21 +754,22 @@ function buildCrossReferencesPrompt(
 
 Governing truth: ${analysis.governing_truth ?? ""}
 
-Return JSON:
-{
-  "references": [
-    {
-      "verse": "Book Chapter:Verse",
-      "text": "KJV text of the verse",
-      "connection": "how it connects to the passage",
-      "theme": "shared theme"
-    }
-  ]
-}
-
 Find 8-12 strong references. 
 Prioritize New Testament connections 
-and doctrinal connections.`;
+and doctrinal connections.
+
+Return your response as clean HTML only.
+
+Use this structure for each reference:
+
+<div class='ref-card'>
+  <h3 class='verse'>[Book Chapter:Verse]</h3>
+  <p class='text'>[KJV verse text]</p>
+  <p class='connection'>[connection explanation]</p>
+  <span class='theme'>[theme]</span>
+</div>
+
+No JSON. No markdown. Just this HTML.`;
 }
 
 function buildDoctrinalPrompt(
