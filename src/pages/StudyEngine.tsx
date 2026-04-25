@@ -93,7 +93,9 @@ type ViewMode = "reader" | "study" | "search";
 
 export default function StudyEngine() {
   const navigate = useNavigate();
-  const [viewMode, setViewMode] = useState<ViewMode>("reader");
+  // Default to "study" view so a fresh visit lands on the Verse Study screen,
+  // not the Bible reader. The Reader tab is still accessible manually.
+  const [viewMode, setViewMode] = useState<ViewMode>("study");
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
