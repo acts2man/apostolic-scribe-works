@@ -569,7 +569,7 @@ export default function StudyEngine() {
           {/* CENTER PANE */}
           <div
             ref={contentRef}
-            className={`flex-1 ${viewMode === "study" && results && !isStudying ? "flex h-full flex-col overflow-hidden" : "overflow-y-auto"}`}
+            className="flex-1 overflow-y-auto"
             id="center-pane"
           >
             {/* ══════════ READER VIEW ══════════ */}
@@ -674,7 +674,7 @@ export default function StudyEngine() {
 
             {/* ══════════ STUDY VIEW ══════════ */}
             {viewMode === "study" && (
-              <div className={results && !isStudying ? "flex flex-1 min-h-0 flex-col" : "max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10"}>
+              <div className="max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
                 {/* Highlight Popup */}
                 {selection && (
                   <HighlightPopup
@@ -799,8 +799,8 @@ export default function StudyEngine() {
 
                 {/* Results */}
                 {results && !isStudying && (
-                  <div className="flex flex-1 min-h-0 flex-col overflow-hidden px-4 py-4 sm:px-8 sm:py-6">
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 shrink-0 pb-4">
+                  <div className="space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                       <div>
                         <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground">
                           {results.title}
@@ -839,7 +839,7 @@ export default function StudyEngine() {
                     </div>
 
                     {showNotesToMessage && notes.length > 0 && (
-                      <div className="shrink-0 pb-4">
+                      <div>
                         <NotesToMessageFlow
                           notes={notes}
                           scripture={input}
@@ -849,20 +849,18 @@ export default function StudyEngine() {
                       </div>
                     )}
 
-                    <div className="flex-1 min-h-0 overflow-hidden">
-                      <StudyResults
-                        results={results}
-                        studyMode={studyMode}
-                        onDeepen={deepenSection}
-                        isDeepening={isDeepening}
-                        deepeningSection={deepeningSection}
-                        deepenResult={deepenResult}
-                        outputStyle={outputStyle}
-                        onBuildMessage={handleBuildFromStudy}
-                        tabStates={tabStates}
-                        onRetryTab={(tab) => retryTab(tab as any, input, studyMode, outputStyle)}
-                      />
-                    </div>
+                    <StudyResults
+                      results={results}
+                      studyMode={studyMode}
+                      onDeepen={deepenSection}
+                      isDeepening={isDeepening}
+                      deepeningSection={deepeningSection}
+                      deepenResult={deepenResult}
+                      outputStyle={outputStyle}
+                      onBuildMessage={handleBuildFromStudy}
+                      tabStates={tabStates}
+                      onRetryTab={(tab) => retryTab(tab as any, input, studyMode, outputStyle)}
+                    />
                   </div>
                 )}
               </div>
