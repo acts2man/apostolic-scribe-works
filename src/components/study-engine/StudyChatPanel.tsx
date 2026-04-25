@@ -21,14 +21,22 @@ interface Message {
   content: string;
 }
 
+export interface QuickAction {
+  label: string;
+  prompt: string;
+}
+
 interface StudyChatPanelProps {
   context?: StudyChatContext;
   onClose?: () => void;
+  quickActions?: QuickAction[];
+  /** Auto-send the prompt instead of just filling the input */
+  autoSendQuickActions?: boolean;
 }
 
 const STORAGE_KEY = "study-chat-history";
 
-export default function StudyChatPanel({ context, onClose }: StudyChatPanelProps) {
+export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions }: StudyChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
