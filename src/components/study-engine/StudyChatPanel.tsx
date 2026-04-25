@@ -128,8 +128,11 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
   };
 
   const clearChat = () => {
+    if (isClearing) return;
+    setIsClearing(true);
     setMessages([]);
     sessionStorage.removeItem(STORAGE_KEY);
+    setTimeout(() => setIsClearing(false), 600);
   };
 
   const contextChip = (() => {
