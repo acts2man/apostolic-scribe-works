@@ -1096,8 +1096,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             <TabsContent
               key={tab.id}
               value={tab.id}
-              className="mt-3 min-h-[600px] h-full flex-1 overflow-y-auto data-[state=inactive]:hidden"
-              forceMount
+              className="mt-3 min-h-[600px] h-full flex-1 overflow-y-auto"
             >
               <TabContent
                 tabId={tab.id}
