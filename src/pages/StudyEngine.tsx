@@ -390,22 +390,24 @@ export default function StudyEngine() {
                   <ChevronDown className="h-3 w-3 text-muted-foreground" />
                 </button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-72 flex flex-col">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-sidebar-border shrink-0">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+              <SheetContent
+                side="left"
+                className="p-0 w-72 flex flex-col bg-sidebar text-sidebar-foreground border-sidebar-border [&>button.absolute]:hidden"
+              >
+                <div className="flex items-center justify-between px-4 py-3 border-b border-sidebar-border shrink-0 bg-sidebar">
+                  <span className="text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/70">
                     Study Modes
                   </span>
                   <button
                     type="button"
                     onClick={() => setMobileSheetOpen(false)}
-                    className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                    className="rounded-md p-1.5 text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                     aria-label="Close study modes"
                   >
-                    <X className="h-3.5 w-3.5" />
-                    <span>Close</span>
+                    <X className="h-5 w-5" />
                   </button>
                 </div>
-                <div className="flex-1 min-h-0 overflow-hidden">
+                <div className="flex-1 min-h-0 overflow-hidden bg-sidebar">
                   {sidebarContent}
                 </div>
               </SheetContent>
