@@ -251,10 +251,12 @@ export default function MobileBottomNav() {
       label: "Builder",
       icon: Sparkles,
       onClick: () => {
-        nav.setLastTab("message", "/sermons");
-        navigate("/sermons");
+        nav.setLastTab("message", "/message-builder");
+        navigate("/message-builder");
       },
-      active: isPathMatch("/sermons", "/message-builder") && !location.search.includes("view="),
+      active:
+        (isPathMatch("/sermons", "/message-builder") || isPathMatch("/messages")) &&
+        !location.search.includes("view="),
     },
     {
       id: "sermons",
@@ -278,7 +280,7 @@ export default function MobileBottomNav() {
       icon: Sparkles,
       onClick: () => {
         nav.emitIntent("msg-new-sermon");
-        navigate("/sermons");
+        navigate("/message-builder");
       },
     },
   ];
