@@ -80,6 +80,8 @@ export default function StudyEngine() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [showStudyModesTooltip, setShowStudyModesTooltip] = useState(false);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
 
   const contentRef = useRef<HTMLDivElement>(null);
