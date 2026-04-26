@@ -126,6 +126,29 @@ export default function StudyEngine() {
     }
   }, [hasResults, resultTitle, setAppSidebarOpen]);
 
+  // First-visit tooltip pointing at the mobile "Study Modes" button
+  useEffect(() => {
+    const KEY = "study_modes_tooltip_shown";
+    if (typeof window === "undefined") return;
+    if (window.innerWidth >= 1024) return; // mobile/tablet only
+    if (localStorage.getItem(KEY)) return;
+    setShowStudyModesTooltip(true);
+    const t = setTimeout(() => {
+      setShowStudyModesTooltip(false);
+      localStorage.setItem(KEY, "1");
+    }, 3000);
+    const dismiss = () => {
+      setShowStudyModesTooltip(false);
+      localStorage.setItem(KEY, "1");
+      window.removeEventListener("pointerdown", dismiss);
+    };
+    window.addEventListener("pointerdown", dismiss);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pointerdown", dismiss);
+    };
+  }, []);
+
   // Restore lightweight UI draft (input, mode, style) only — never auto-load past results.
   const restoredRef = useRef(false);
   useEffect(() => {
