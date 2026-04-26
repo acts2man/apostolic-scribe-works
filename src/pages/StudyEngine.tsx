@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import {
   BookOpen, Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
-  ChevronRight, PanelLeft,
+  ChevronRight, ChevronDown, PanelLeft, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,8 @@ export default function StudyEngine() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [showStudyModesTooltip, setShowStudyModesTooltip] = useState(false);
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
 
   const contentRef = useRef<HTMLDivElement>(null);
@@ -123,6 +125,29 @@ export default function StudyEngine() {
       setIsChatOpen(false);
     }
   }, [hasResults, resultTitle, setAppSidebarOpen]);
+
+  // First-visit tooltip pointing at the mobile "Study Modes" button
+  useEffect(() => {
+    const KEY = "study_modes_tooltip_shown";
+    if (typeof window === "undefined") return;
+    if (window.innerWidth >= 1024) return; // mobile/tablet only
+    if (localStorage.getItem(KEY)) return;
+    setShowStudyModesTooltip(true);
+    const t = setTimeout(() => {
+      setShowStudyModesTooltip(false);
+      localStorage.setItem(KEY, "1");
+    }, 3000);
+    const dismiss = () => {
+      setShowStudyModesTooltip(false);
+      localStorage.setItem(KEY, "1");
+      window.removeEventListener("pointerdown", dismiss);
+    };
+    window.addEventListener("pointerdown", dismiss);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("pointerdown", dismiss);
+    };
+  }, []);
 
   // Restore lightweight UI draft (input, mode, style) only — never auto-load past results.
   const restoredRef = useRef(false);
@@ -355,17 +380,47 @@ export default function StudyEngine() {
 
         {/* Top toolbar */}
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50 backdrop-blur-sm shrink-0">
-          {/* Mobile sidebar trigger */}
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="sm" className="lg:hidden h-8 w-8 p-0 rounded-lg">
-                <Menu className="h-4 w-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-72">
-              {sidebarContent}
-            </SheetContent>
-          </Sheet>
+          {/* Mobile sidebar trigger — labeled "Study Modes" with first-visit tooltip */}
+          <div className="lg:hidden relative">
+            <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
+              <SheetTrigger asChild>
+                <button className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border hover:bg-muted transition-colors">
+                  <Menu className="h-4 w-4" />
+                  <span className="text-sm font-medium">Study Modes</span>
+                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="p-0 w-72 flex flex-col">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-sidebar-border shrink-0">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/60">
+                    Study Modes
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileSheetOpen(false)}
+                    className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                    aria-label="Close study modes"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Close</span>
+                  </button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-hidden">
+                  {sidebarContent}
+                </div>
+              </SheetContent>
+            </Sheet>
+
+            {showStudyModesTooltip && (
+              <div className="absolute left-0 top-full mt-2 z-50 animate-in fade-in slide-in-from-top-1">
+                <div className="relative bg-accent text-accent-foreground text-xs font-medium px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
+                  <div className="absolute -top-1 left-4 h-2 w-2 rotate-45 bg-accent" />
+                  Tap to choose study mode
+                </div>
+              </div>
+            )}
+          </div>
+
 
           {/* Left sidebar toggle (desktop) */}
           <Button variant="ghost" size="sm" onClick={() => setShowLeftSidebar(!showLeftSidebar)} className="hidden lg:flex h-8 w-8 p-0 rounded-lg">
