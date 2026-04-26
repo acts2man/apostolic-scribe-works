@@ -167,19 +167,11 @@ function teachingToMarkdown(t: {
   doctrine_notes: string;
   application: string;
 }): string {
-  const parts: string[] = [];
-  if (t.teaching_area) parts.push(`*${t.teaching_area}*`);
-  if (Array.isArray(t.scriptures) && t.scriptures.length) {
-    parts.push("**Scripture**");
-    for (const s of t.scriptures) {
-      const ref = s?.reference || s?.ref || "Scripture";
-      const text = s?.text || s?.verse || "";
-      parts.push(`> **${ref}**\n> ${text}`);
-    }
-  }
-  if (t.doctrine_notes) parts.push(`**Doctrine**\n\n${t.doctrine_notes}`);
-  if (t.application) parts.push(`**Application**\n\n${t.application}`);
-  return parts.join("\n\n");
+  // The conversational response lives in `application`. Scriptures are stored
+  // for context/memory but woven into the prose itself, so we render the
+  // application text as-is. Fall back to doctrine_notes if application is empty.
+  const body = (t.application || t.doctrine_notes || "").trim();
+  return body;
 }
 
 async function callClaude(
