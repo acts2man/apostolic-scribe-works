@@ -281,7 +281,7 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes] =
+    const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes, appProfileRes] =
       await Promise.all([
         admin.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
         admin
@@ -310,6 +310,11 @@ Deno.serve(async (req) => {
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(5),
+        admin
+          .from("profiles")
+          .select("display_name")
+          .eq("user_id", user.id)
+          .maybeSingle(),
       ]);
 
     const profile = profileRes.data ?? null;
@@ -317,12 +322,23 @@ Deno.serve(async (req) => {
     const activeBattles = activeBattlesRes.data ?? [];
     const resolvedBattles = resolvedBattlesRes.data ?? [];
     const recentTeachings = recentTeachingsRes.data ?? [];
+
+    // Resolve user's first name: prefer profiles.display_name, then auth metadata, then email local part.
+    const rawDisplay =
+      (appProfileRes.data?.display_name as string | undefined) ??
+      ((user.user_metadata as any)?.display_name as string | undefined) ??
+      ((user.user_metadata as any)?.full_name as string | undefined) ??
+      "";
+    const firstName =
+      (rawDisplay.trim().split(/\s+/)[0] || (user.email ? user.email.split("@")[0] : "")).trim();
+
     const context = buildContextBlock(
       profile,
       entries,
       activeBattles,
       resolvedBattles,
       recentTeachings,
+      firstName,
     );
 
     // Auto-detect teaching intent in chat mode
