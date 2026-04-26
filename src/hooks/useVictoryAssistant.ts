@@ -301,11 +301,23 @@ export function useVictoryJournal() {
         .select()
         .single();
       if (error) throw error;
+      // Feed journal entry into the profile builder.
+      const learnText = `${params.title || "Journal"}\n\n${params.content || ""}${
+        params.mood ? `\n\nMood: ${params.mood}` : ""
+      }`;
+      if (learnText.trim()) {
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: learnText, entry_type: "journal" },
+          })
+          .catch(() => {});
+      }
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-journal"] });
-      toast.success("Journal entry saved");
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
+      toast.success("Journal saved · Your companion is learning ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });
