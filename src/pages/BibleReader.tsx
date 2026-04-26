@@ -62,6 +62,7 @@ export default function BibleReader() {
   const [chatOpen, setChatOpen] = useState(false);
   const [settings, setSettings] = useState<ReadingSettings>(() => loadSettings());
   const [selectedVerseRef, setSelectedVerseRef] = useState<string | null>(null);
+  const [pendingScrollVerse, setPendingScrollVerse] = useState<number | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const proseRef = useRef<HTMLDivElement>(null);
@@ -80,11 +81,34 @@ export default function BibleReader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Track history & scroll to top on chapter change
+  // Track history & scroll to top on chapter change (skip when we have a
+  // pending verse to scroll to — handled below).
   useEffect(() => {
     pushHistory(book, chapter);
-    scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  }, [book, chapter]);
+    if (pendingScrollVerse == null) {
+      scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [book, chapter, pendingScrollVerse]);
+
+  // After verses render for the new chapter, scroll to the targeted verse.
+  useEffect(() => {
+    if (pendingScrollVerse == null) return;
+    if (isLoading) return;
+    if (verses.length === 0) return;
+    const verseNum = pendingScrollVerse;
+    // Wait one frame for DOM to paint.
+    const id = window.requestAnimationFrame(() => {
+      const el = document.getElementById(`verse-${verseNum}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("verse-highlight");
+        window.setTimeout(() => el.classList.remove("verse-highlight"), 2000);
+        setSelectedVerseRef(`${book} ${chapter}:${verseNum}`);
+      }
+      setPendingScrollVerse(null);
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [pendingScrollVerse, isLoading, verses, book, chapter]);
 
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
@@ -368,6 +392,7 @@ export default function BibleReader() {
                   return (
                     <span
                       key={verse.verse}
+                      id={`verse-${verse.verse}`}
                       onClick={() => selectVerse(verse)}
                       className={cn(
                         "cursor-pointer transition-colors",
@@ -445,7 +470,7 @@ export default function BibleReader() {
         onNavigate={(b, c, v) => {
           setBook(b);
           setChapter(c);
-          if (v) setSelectedVerseRef(`${b} ${c}:${v}`);
+          if (v) setPendingScrollVerse(v);
         }}
         onOpenSettings={() => { setNavOpen(false); setSettingsOpen(true); }}
       />
