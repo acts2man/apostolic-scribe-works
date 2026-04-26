@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import VictoryHero from "@/components/victory/VictoryHero";
+import CompanionChat from "@/components/victory/CompanionChat";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -195,6 +196,14 @@ export default function VictoryDashboard() {
             </Button>
           </FocusCard>
         </div>
+      </div>
+
+      {/* ─── Companion Chat ─── */}
+      <div>
+        <h2 className="text-[11px] uppercase tracking-[0.2em] font-medium text-muted-foreground mb-4">
+          Your Companion
+        </h2>
+        <CompanionChat />
       </div>
 
       {/* ─── ROW 3 — Recent Teaching ─── */}
