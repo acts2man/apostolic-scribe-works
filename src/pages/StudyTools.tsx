@@ -1018,6 +1018,15 @@ export default function StudyTools() {
                   data={translations}
                 />
               </TabsContent>
+
+              {/* Interpretive Perspectives */}
+              <TabsContent value="perspectives" className="mt-4">
+                <PerspectivesPanel
+                  loading={perspectivesLoading}
+                  error={perspectivesError}
+                  data={perspectives}
+                />
+              </TabsContent>
             </Tabs>
           </>
         )}
