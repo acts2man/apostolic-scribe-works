@@ -191,6 +191,8 @@ export default function StudyTools() {
     setDoctrineError(null);
     setTranslations(null);
     setTranslationsError(null);
+    setPerspectives(null);
+    setPerspectivesError(null);
   };
 
   const handleSearch = (e?: React.FormEvent) => {
