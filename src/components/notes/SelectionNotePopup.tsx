@@ -95,7 +95,7 @@ export interface AddToNotesModalProps {
 }
 
 export function AddToNotesModal({
-  open, onOpenChange, selectedText, source, sourceReference, sourceStudyId,
+  open, onOpenChange, selectedText: rawSelectedText, source, sourceReference, sourceStudyId,
 }: AddToNotesModalProps) {
   const { notes, createNote, appendToNote } = useStudyNotesV2();
   const [mode, setMode] = useState<"new" | "existing">("new");
@@ -103,6 +103,9 @@ export function AddToNotesModal({
   const [newBody, setNewBody] = useState("");
   const [selectedExistingId, setSelectedExistingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Strip markdown so chat / system content reads cleanly inside notes.
+  const selectedText = cleanContentForNotes(rawSelectedText);
 
   useEffect(() => {
     if (!open) return;
@@ -121,9 +124,10 @@ export function AddToNotesModal({
         const block = `> ${selectedText}${sourceReference ? `\n— ${sourceReference}` : ""}\n`;
         await appendToNote.mutateAsync({ id: selectedExistingId, additionalContent: block });
       } else {
+        const userBody = cleanContentForNotes(newBody);
         const html = `<blockquote><p>${escapeHtml(selectedText)}</p></blockquote>${
-          newBody.trim() && newBody.trim() !== `> ${selectedText}`
-            ? `<p>${escapeHtml(newBody).replace(/\n/g, "<br/>")}</p>`
+          userBody.trim() && userBody.trim() !== `> ${selectedText}`
+            ? `<p>${escapeHtml(userBody).replace(/\n/g, "<br/>")}</p>`
             : ""
         }`;
         await createNote.mutateAsync({
