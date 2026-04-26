@@ -31,8 +31,33 @@ interface DoctrinalPayload {
   doctrinal_insight: string;
   theological_meaning: string;
   preaching_points: string[];
-  topical_chains: { theme: string; summary: string; scriptures: string[]; progression_note?: string }[];
   commentary: string;
+}
+
+interface TopicalChainsPayload {
+  topical_chains: { theme: string; summary: string; scriptures: string[]; progression_note?: string }[];
+}
+
+interface WordChainPayload {
+  word: {
+    english: string;
+    original?: string;
+    transliteration?: string;
+    strongs_number?: string;
+    total_occurrences?: number;
+  };
+  occurrences: {
+    era: string;
+    reference: string;
+    verse_text_kjv: string;
+    usage_here: string;
+    adds_to_meaning: string;
+  }[];
+  full_picture: {
+    across_usages: string;
+    theological_significance: string;
+    changes_how_you_read_origin: string;
+  };
 }
 
 const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
