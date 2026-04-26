@@ -155,8 +155,7 @@ export default function MobileBottomNav() {
       },
       active:
         location.pathname === "/study" ||
-        location.pathname.startsWith("/study-engine") ||
-        location.pathname.startsWith("/study-tools"),
+        location.pathname.startsWith("/study-engine"),
     },
     {
       id: "message",
