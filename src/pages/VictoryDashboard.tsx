@@ -36,7 +36,6 @@ const DAILY_VERSES = [
 
 export default function VictoryDashboard() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const { checkins } = useVictoryCheckins();
   const { activeBattles, resolvedBattles } = useVictoryBattles();
   const { profile, depth } = useVictoryProfile();
