@@ -32,11 +32,13 @@ interface StudyChatPanelProps {
   quickActions?: QuickAction[];
   /** Auto-send the prompt instead of just filling the input */
   autoSendQuickActions?: boolean;
+  /** "desktop" = fixed-width sidebar (default). "mobile" = fills its parent container. */
+  variant?: "desktop" | "mobile";
 }
 
 const STORAGE_KEY = "study-chat-history";
 
-export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions }: StudyChatPanelProps) {
+export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions, variant = "desktop" }: StudyChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
