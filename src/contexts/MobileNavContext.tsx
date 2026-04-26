@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 
 export type NavLevel = 1 | 2 | 3;
-export type SectionKey = "study" | "bible" | "message" | null;
+export type SectionKey = "study" | "bible" | "message" | "victory" | null;
 
 interface MobileNavState {
   currentLevel: NavLevel;
