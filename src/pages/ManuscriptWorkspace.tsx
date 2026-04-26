@@ -8,10 +8,10 @@ import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import {
   BookOpen, ZoomIn, ZoomOut, Maximize2, Minimize2,
-  ChevronUp, ChevronDown, List, X, Check, ArrowLeft,
+  ChevronUp, ChevronDown, List, X, Check, ArrowLeft, ChevronLeft, MoreHorizontal,
   Bold, Italic, Underline as UnderlineIcon, Heading1, Heading2, Heading3,
   AlignLeft, AlignCenter, AlignRight, ListOrdered, Undo2, Redo2,
-  Highlighter, FileText, Edit3, Eye, Minus, Save
+  Highlighter, FileText, Edit3, Eye, Minus, Save, Strikethrough,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
