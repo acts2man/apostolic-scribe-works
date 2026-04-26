@@ -23,12 +23,12 @@ interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
-  /** Visible (typewriter-revealed) portion of the content. */
-  displayContent?: string;
   /** True while waiting for TTS / response — shows thinking dots. */
   pending?: boolean;
-  /** True while typewriter is actively revealing characters. */
-  typing?: boolean;
+  /** True while audio is playing for this message — shows waveform. */
+  speaking?: boolean;
+  /** True once content should be visible (fade-in). */
+  revealed?: boolean;
 }
 
 type TtsStatus = "idle" | "loading" | "ready" | "error";
@@ -43,8 +43,8 @@ const QUICK_PROMPTS: { label: string; value: string; primary?: boolean }[] = [
 const MUTE_STORAGE_KEY = "companion-chat-muted";
 const AUTOPLAY_MAX_CHARS = 1500;
 const MANUAL_MAX_CHARS = 3000;
-const TTS_TIMEOUT_MS = 3000;
-const FALLBACK_MS_PER_CHAR = 20;
+const TTS_TIMEOUT_MS = 5000;
+const THINKING_MIN_MS = 500;
 
 export default function CompanionChat() {
   const { user } = useAuth();
@@ -62,7 +62,6 @@ export default function CompanionChat() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioCacheRef = useRef<Record<string, string>>({});
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
-  const typingTimerRef = useRef<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -72,8 +71,8 @@ export default function CompanionChat() {
     window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? "1" : "0");
   }, [muted]);
 
-  // Hydrate last 10 turns from victory_entries — already-known messages reveal
-  // immediately (no typewriter on history).
+  // Hydrate last 10 turns from victory_entries — already-known messages are
+  // revealed immediately (no fade on history).
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -96,7 +95,7 @@ export default function CompanionChat() {
             id: `${row.id}-u`,
             role: "user",
             content: row.content,
-            displayContent: row.content,
+            revealed: true,
           });
         }
         if (row.ai_response) {
@@ -104,7 +103,7 @@ export default function CompanionChat() {
             id: `${row.id}-a`,
             role: "assistant",
             content: row.ai_response,
-            displayContent: row.ai_response,
+            revealed: true,
           });
         }
       });
@@ -116,11 +115,10 @@ export default function CompanionChat() {
     };
   }, [user]);
 
-  // Stop any audio + typewriter on unmount
+  // Stop any audio on unmount
   useEffect(() => {
     return () => {
       stopAudio();
-      stopTypewriter();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -173,71 +171,7 @@ export default function CompanionChat() {
       currentAudioRef.current = null;
     }
     setPlayingId(null);
-  }
-
-  function stopTypewriter() {
-    if (typingTimerRef.current !== null) {
-      window.clearInterval(typingTimerRef.current);
-      typingTimerRef.current = null;
-    }
-  }
-
-  /**
-   * Reveal `text` into the message identified by `messageId` over `durationMs`
-   * milliseconds. Marks the message as `typing` while running, clears the flag
-   * when complete.
-   */
-  function startTypewriter(messageId: string, text: string, durationMs: number) {
-    stopTypewriter();
-    if (!text) {
-      finishTypewriter(messageId, text);
-      return;
-    }
-    const total = text.length;
-    const safeDuration = Math.max(durationMs, total * 4); // floor at ~4ms/char
-    // Tick about every 30ms — smooth without hammering React.
-    const tickMs = 30;
-    const charsPerTick = Math.max(1, Math.ceil((total / safeDuration) * tickMs));
-    let revealed = 0;
-
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === messageId
-          ? { ...m, displayContent: "", typing: true, pending: false }
-          : m,
-      ),
-    );
-
-    typingTimerRef.current = window.setInterval(() => {
-      revealed = Math.min(total, revealed + charsPerTick);
-      const slice = text.slice(0, revealed);
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === messageId ? { ...m, displayContent: slice } : m,
-        ),
-      );
-      if (revealed >= total) {
-        stopTypewriter();
-        setMessages((prev) =>
-          prev.map((m) =>
-            m.id === messageId
-              ? { ...m, displayContent: text, typing: false }
-              : m,
-          ),
-        );
-      }
-    }, tickMs);
-  }
-
-  function finishTypewriter(messageId: string, text: string) {
-    stopTypewriter();
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === messageId
-          ? { ...m, displayContent: text, typing: false, pending: false }
-          : m,
-      ),
-    );
+    setMessages((prev) => prev.map((m) => (m.speaking ? { ...m, speaking: false } : m)));
   }
 
   async function fetchTtsAudio(messageId: string, text: string): Promise<string | null> {
@@ -262,9 +196,23 @@ export default function CompanionChat() {
     }
   }
 
+  function revealMessage(messageId: string) {
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId ? { ...m, pending: false, revealed: true, speaking: false } : m,
+      ),
+    );
+  }
+
+  function setSpeaking(messageId: string, speaking: boolean) {
+    setMessages((prev) =>
+      prev.map((m) => (m.id === messageId ? { ...m, speaking } : m)),
+    );
+  }
+
   /**
-   * Manual replay (speaker icon click). Re-uses the typewriter sync if the
-   * message hasn't fully revealed yet; otherwise just plays the cached audio.
+   * Manual replay (speaker icon click). Shows the waveform animation while
+   * the cached audio plays.
    */
   async function playMessageAudio(messageId: string, text: string, maxChars: number) {
     if (!text || text.length > maxChars) return;
@@ -280,53 +228,61 @@ export default function CompanionChat() {
     const audio = new Audio(src);
     currentAudioRef.current = audio;
     setPlayingId(messageId);
-    audio.onended = () => {
-      if (currentAudioRef.current === audio) {
-        currentAudioRef.current = null;
-        setPlayingId((curr) => (curr === messageId ? null : curr));
-      }
-    };
-    audio.onerror = () => {
-      if (currentAudioRef.current === audio) {
-        currentAudioRef.current = null;
-        setPlayingId((curr) => (curr === messageId ? null : curr));
-      }
-    };
-    try {
-      await audio.play();
-    } catch {
+    setSpeaking(messageId, true);
+
+    const cleanup = () => {
       if (currentAudioRef.current === audio) {
         currentAudioRef.current = null;
       }
       setPlayingId((curr) => (curr === messageId ? null : curr));
+      setSpeaking(messageId, false);
+    };
+    audio.onended = cleanup;
+    audio.onerror = cleanup;
+    try {
+      await audio.play();
+    } catch {
+      cleanup();
     }
   }
 
   /**
-   * Synchronized reveal: when a fresh response arrives, hold the text hidden,
-   * fetch TTS, then start audio + typewriter together so they finish at
-   * roughly the same moment.
+   * New flow for fresh assistant responses:
+   *  1. Show thinking dots briefly (>= 500ms).
+   *  2. Fetch TTS.
+   *  3. When audio is ready: hide dots, show waveform, play audio.
+   *  4. When audio ends: hide waveform, fade text in.
+   *
+   * Fallback (muted, no audio, error, timeout): just fade text in.
    */
-  async function revealWithVoiceSync(messageId: string, text: string) {
-    // Muted → fast typewriter, no audio
+  async function revealWithVoice(messageId: string, text: string) {
+    const thinkingStart = Date.now();
+
+    // Muted → no TTS, no waveform; reveal after the brief thinking pause.
     if (muted) {
-      startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+      const elapsed = Date.now() - thinkingStart;
+      window.setTimeout(() => revealMessage(messageId), Math.max(0, THINKING_MIN_MS - elapsed));
       return;
     }
 
-    // Race TTS fetch against a 3s timeout
+    // Race TTS fetch against a timeout so we never get stuck on dots.
     const ttsPromise = fetchTtsAudio(messageId, text);
     const timeoutPromise = new Promise<null>((resolve) =>
       window.setTimeout(() => resolve(null), TTS_TIMEOUT_MS),
     );
     const src = await Promise.race([ttsPromise, timeoutPromise]);
 
+    const elapsed = Date.now() - thinkingStart;
+    const remaining = Math.max(0, THINKING_MIN_MS - elapsed);
+
     if (!src) {
-      // Fallback: fast typewriter, no audio (TTS may still resolve later but
-      // we ignore it for sync purposes — speaker icon stays usable for replay).
-      startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+      // No audio → fade in after honoring min thinking time.
+      window.setTimeout(() => revealMessage(messageId), remaining);
       return;
     }
+
+    // Wait the remaining min-thinking time, then start audio + waveform.
+    await new Promise((r) => window.setTimeout(r, remaining));
 
     stopAudio();
     const audio = new Audio(src);
@@ -334,79 +290,59 @@ export default function CompanionChat() {
     currentAudioRef.current = audio;
 
     let started = false;
-
-    const beginSync = async (durationSeconds: number) => {
+    const startPlayback = async () => {
       if (started) return;
       started = true;
       if (currentAudioRef.current !== audio) return; // superseded
 
-      const durationMs = Math.max(
-        text.length * 4,
-        Math.round(durationSeconds * 1000),
-      );
-
-      // Try to start audio FIRST, then kick off typewriter on the very next
-      // tick so both begin together. If autoplay is blocked, fall through to
-      // typewriter-only.
       try {
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.then === "function") {
-          await playPromise;
-        }
+        await audio.play();
         setPlayingId(messageId);
-        startTypewriter(messageId, text, durationMs);
+        // Switch from dots → waveform (text still hidden until audio ends).
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId ? { ...m, pending: false, speaking: true } : m,
+          ),
+        );
       } catch {
+        // Autoplay blocked → just fade text in.
         if (currentAudioRef.current === audio) currentAudioRef.current = null;
-        setPlayingId((curr) => (curr === messageId ? null : curr));
-        startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+        revealMessage(messageId);
       }
     };
 
-    const handleReady = () => {
-      const d = Number.isFinite(audio.duration) && audio.duration > 0
-        ? audio.duration
-        : (text.length * FALLBACK_MS_PER_CHAR) / 1000;
-      void beginSync(d);
-    };
-
-    // Prefer canplaythrough so playback starts smoothly with no buffering gap.
-    audio.addEventListener("canplaythrough", handleReady, { once: true });
-    audio.addEventListener("loadeddata", handleReady, { once: true });
-    audio.addEventListener("loadedmetadata", handleReady, { once: true });
+    audio.addEventListener("canplaythrough", startPlayback, { once: true });
+    audio.addEventListener("loadeddata", startPlayback, { once: true });
 
     audio.onended = () => {
       if (currentAudioRef.current === audio) {
         currentAudioRef.current = null;
-        setPlayingId((curr) => (curr === messageId ? null : curr));
       }
-      // Make sure text is fully revealed even if audio finished slightly first.
-      finishTypewriter(messageId, text);
+      setPlayingId((curr) => (curr === messageId ? null : curr));
+      // Hide waveform and fade the text in.
+      revealMessage(messageId);
     };
 
     audio.onerror = () => {
       if (currentAudioRef.current === audio) {
         currentAudioRef.current = null;
-        setPlayingId((curr) => (curr === messageId ? null : curr));
       }
-      if (!started) {
-        started = true;
-        startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
-      } else {
-        finishTypewriter(messageId, text);
-      }
+      setPlayingId((curr) => (curr === messageId ? null : curr));
+      revealMessage(messageId);
     };
 
-    // Kick the loader (data: URLs are usually instant, but be explicit).
     try {
       audio.load();
     } catch {
       // ignore
     }
 
-    // Safety net: if no ready event fires within 3s, start anyway with estimate.
+    // Safety net: if no ready event fires within timeout, fade text in.
     window.setTimeout(() => {
       if (!started) {
-        void beginSync((text.length * FALLBACK_MS_PER_CHAR) / 1000);
+        started = true;
+        if (currentAudioRef.current === audio) currentAudioRef.current = null;
+        revealMessage(messageId);
       }
     }, TTS_TIMEOUT_MS);
   }
@@ -421,7 +357,7 @@ export default function CompanionChat() {
       id: `local-${Date.now()}-u`,
       role: "user",
       content: trimmed,
-      displayContent: trimmed,
+      revealed: true,
     };
     const pendingId = `local-${Date.now()}-a`;
     setMessages((prev) => [
@@ -431,8 +367,8 @@ export default function CompanionChat() {
         id: pendingId,
         role: "assistant",
         content: "",
-        displayContent: "",
         pending: true,
+        revealed: false,
       },
     ]);
 
@@ -452,12 +388,12 @@ export default function CompanionChat() {
           ? data.markdown
           : "I'm here. Could you say a little more about what's on your heart?";
 
-      // Store full content but keep displayContent empty + pending=true while
-      // we wait for TTS to be ready. The thinking dots stay visible.
+      // Store full content but keep it hidden (pending=true) until audio is
+      // ready to play (or fallback fires). Thinking dots stay visible.
       setMessages((prev) =>
         prev.map((m) =>
           m.id === pendingId
-            ? { ...m, content: markdown, displayContent: "", pending: true }
+            ? { ...m, content: markdown, pending: true, revealed: false }
             : m,
         ),
       );
@@ -468,17 +404,13 @@ export default function CompanionChat() {
 
       // Decide reveal strategy
       if (markdown.length > AUTOPLAY_MAX_CHARS) {
-        // Long response: skip TTS auto-play, just reveal with fast typewriter.
-        startTypewriter(
-          pendingId,
-          markdown,
-          markdown.length * FALLBACK_MS_PER_CHAR,
-        );
+        // Long response: skip TTS auto-play, fade text in after a brief pause.
+        window.setTimeout(() => revealMessage(pendingId), THINKING_MIN_MS);
         if (markdown.length <= MANUAL_MAX_CHARS) {
           setTtsStatus((s) => ({ ...s, [pendingId]: s[pendingId] ?? "idle" }));
         }
       } else {
-        void revealWithVoiceSync(pendingId, markdown);
+        void revealWithVoice(pendingId, markdown);
       }
     } catch (e: any) {
       const fallback =
@@ -489,9 +421,9 @@ export default function CompanionChat() {
             ? {
                 ...m,
                 content: fallback,
-                displayContent: fallback,
                 pending: false,
-                typing: false,
+                revealed: true,
+                speaking: false,
               }
             : m,
         ),
@@ -516,7 +448,6 @@ export default function CompanionChat() {
 
   function handleNewConversation() {
     stopAudio();
-    stopTypewriter();
     setMessages([]);
     setTtsStatus({});
     audioCacheRef.current = {};
@@ -569,15 +500,13 @@ export default function CompanionChat() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-accent/15">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
-            <Flame className="h-5 w-5" />
-            {playingId && (
-              <span className="absolute -bottom-1 -right-1 flex items-end gap-0.5 bg-charcoal-black/80 rounded-md px-1 py-0.5">
-                <SpeakingBar delay="0ms" />
-                <SpeakingBar delay="120ms" />
-                <SpeakingBar delay="240ms" />
-              </span>
+          <div
+            className={cn(
+              "relative flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0 transition-transform",
+              playingId && "animate-pulse",
             )}
+          >
+            <Flame className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <p className="text-warm-white font-semibold leading-tight">
@@ -720,10 +649,116 @@ function Bubble({
   onToggleAudio: () => void;
 }) {
   const isUser = message.role === "user";
-  const visible = message.displayContent ?? message.content;
   const showAudioControls =
-    !isUser && !message.pending && message.content.length > 0 && !message.typing;
+    !isUser && !message.pending && !message.speaking && message.content.length > 0 && message.revealed;
   const tooLongForAudio = message.content.length > MANUAL_MAX_CHARS;
+
+  // Assistant body state:
+  //  - pending  → thinking dots
+  //  - speaking → waveform (text hidden)
+  //  - revealed → fade in text
+  let assistantBody: React.ReactNode = null;
+  if (!isUser) {
+    if (message.pending && !message.speaking) {
+      assistantBody = <TypingDots />;
+    } else if (message.speaking) {
+      assistantBody = <Waveform />;
+    } else if (message.revealed) {
+      assistantBody = (
+        <div className="companion-prose companion-text-reveal">
+          <ReactMarkdown
+            components={{
+              strong: ({ children }) => (
+                <strong className="text-accent font-semibold">{children}</strong>
+              ),
+              blockquote: ({ children }) => (
+                <blockquote className="border-l-2 border-accent/50 pl-3 my-2 italic text-warm-white/85">
+                  {children}
+                </blockquote>
+              ),
+              ul: ({ children }) => (
+                <ul className="list-disc pl-5 space-y-1 my-2">{children}</ul>
+              ),
+              ol: ({ children }) => (
+                <ol className="list-decimal pl-5 space-y-1 my-2">{children}</ol>
+              ),
+              p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
+              h1: ({ children }) => (
+                <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mt-3 mb-1">
+                  {children}
+                </h3>
+              ),
+              h2: ({ children }) => (
+                <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mt-3 mb-1">
+                  {children}
+                </h3>
+              ),
+              h3: ({ children }) => (
+                <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mt-3 mb-1">
+                  {children}
+                </h3>
+              ),
+              code: ({ children }) => (
+                <code className="bg-warm-white/10 px-1 py-0.5 rounded text-xs">
+                  {children}
+                </code>
+              ),
+              a: ({ children, href }) => (
+                <a href={href} className="text-accent underline" target="_blank" rel="noreferrer">
+                  {children}
+                </a>
+              ),
+            }}
+          >
+            {message.content}
+          </ReactMarkdown>
+
+          {showAudioControls && (
+            <div className="mt-2 flex items-center gap-2 text-[11px] text-warm-white/45">
+              <button
+                type="button"
+                onClick={onToggleAudio}
+                disabled={status === "loading" || tooLongForAudio || status === "error"}
+                className={cn(
+                  "inline-flex items-center justify-center h-6 w-6 rounded-full border transition-colors",
+                  isPlaying
+                    ? "bg-accent text-charcoal-black border-accent"
+                    : "border-warm-white/20 text-warm-white/65 hover:text-warm-white hover:border-warm-white/40",
+                  (tooLongForAudio || status === "error") &&
+                    "opacity-40 cursor-not-allowed",
+                )}
+                aria-label={isPlaying ? "Stop playback" : "Play message"}
+                title={
+                  tooLongForAudio
+                    ? "Message too long for voice"
+                    : isPlaying
+                      ? "Stop"
+                      : "Play"
+                }
+              >
+                {status === "loading" ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : isPlaying ? (
+                  <Square className="h-3 w-3" />
+                ) : (
+                  <Volume2 className="h-3 w-3" />
+                )}
+              </button>
+              {status === "loading" ? (
+                <span>Speaking…</span>
+              ) : isPlaying ? (
+                <span className="text-accent/80">Playing</span>
+              ) : status === "error" ? (
+                <span>Voice unavailable</span>
+              ) : tooLongForAudio ? (
+                <span>Too long for voice</span>
+              ) : null}
+            </div>
+          )}
+        </div>
+      );
+    }
+  }
 
   return (
     <div className={cn("flex w-full", isUser ? "justify-end" : "justify-start")}>
@@ -735,103 +770,10 @@ function Bubble({
             : "bg-warm-white/5 text-warm-white border border-warm-white/10 rounded-bl-sm",
         )}
       >
-        {message.pending ? (
-          <TypingDots />
-        ) : isUser ? (
+        {isUser ? (
           <p className="whitespace-pre-wrap">{message.content}</p>
         ) : (
-          <div className="companion-prose">
-            <ReactMarkdown
-              components={{
-                strong: ({ children }) => (
-                  <strong className="text-accent font-semibold">{children}</strong>
-                ),
-                blockquote: ({ children }) => (
-                  <blockquote className="border-l-2 border-accent/50 pl-3 my-2 italic text-warm-white/85">
-                    {children}
-                  </blockquote>
-                ),
-                ul: ({ children }) => (
-                  <ul className="list-disc pl-5 space-y-1 my-2">{children}</ul>
-                ),
-                ol: ({ children }) => (
-                  <ol className="list-decimal pl-5 space-y-1 my-2">{children}</ol>
-                ),
-                p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
-                h1: ({ children }) => (
-                  <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mt-3 mb-1">
-                    {children}
-                  </h3>
-                ),
-                h2: ({ children }) => (
-                  <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mt-3 mb-1">
-                    {children}
-                  </h3>
-                ),
-                h3: ({ children }) => (
-                  <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mt-3 mb-1">
-                    {children}
-                  </h3>
-                ),
-                code: ({ children }) => (
-                  <code className="bg-warm-white/10 px-1 py-0.5 rounded text-xs">
-                    {children}
-                  </code>
-                ),
-                a: ({ children, href }) => (
-                  <a href={href} className="text-accent underline" target="_blank" rel="noreferrer">
-                    {children}
-                  </a>
-                ),
-              }}
-            >
-              {visible}
-            </ReactMarkdown>
-            {message.typing && <BlinkCursor />}
-
-            {showAudioControls && (
-              <div className="mt-2 flex items-center gap-2 text-[11px] text-warm-white/45">
-                <button
-                  type="button"
-                  onClick={onToggleAudio}
-                  disabled={status === "loading" || tooLongForAudio || status === "error"}
-                  className={cn(
-                    "inline-flex items-center justify-center h-6 w-6 rounded-full border transition-colors",
-                    isPlaying
-                      ? "bg-accent text-charcoal-black border-accent"
-                      : "border-warm-white/20 text-warm-white/65 hover:text-warm-white hover:border-warm-white/40",
-                    (tooLongForAudio || status === "error") &&
-                      "opacity-40 cursor-not-allowed",
-                  )}
-                  aria-label={isPlaying ? "Stop playback" : "Play message"}
-                  title={
-                    tooLongForAudio
-                      ? "Message too long for voice"
-                      : isPlaying
-                        ? "Stop"
-                        : "Play"
-                  }
-                >
-                  {status === "loading" ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : isPlaying ? (
-                    <Square className="h-3 w-3" />
-                  ) : (
-                    <Volume2 className="h-3 w-3" />
-                  )}
-                </button>
-                {status === "loading" ? (
-                  <span>Speaking…</span>
-                ) : isPlaying ? (
-                  <span className="text-accent/80">Playing</span>
-                ) : status === "error" ? (
-                  <span>Voice unavailable</span>
-                ) : tooLongForAudio ? (
-                  <span>Too long for voice</span>
-                ) : null}
-              </div>
-            )}
-          </div>
+          assistantBody
         )}
       </div>
     </div>
@@ -848,20 +790,21 @@ function TypingDots() {
   );
 }
 
-function BlinkCursor() {
+function Waveform() {
+  // 5 vertical bars rippling like an equalizer while audio plays.
+  const delays = ["0ms", "120ms", "240ms", "360ms", "480ms"];
   return (
-    <span
-      aria-hidden="true"
-      className="inline-block w-[2px] h-[1em] -mb-[2px] ml-[1px] bg-accent/80 align-baseline animate-pulse"
-    />
-  );
-}
-
-function SpeakingBar({ delay }: { delay: string }) {
-  return (
-    <span
-      className="inline-block w-0.5 bg-accent rounded-sm animate-[speaking_0.9s_ease-in-out_infinite]"
-      style={{ animationDelay: delay, height: "8px" }}
-    />
+    <div
+      className="flex items-center justify-center gap-1 h-7 px-1"
+      aria-label="Companion is speaking"
+    >
+      {delays.map((d, i) => (
+        <span
+          key={i}
+          className="inline-block w-1 rounded-full bg-accent animate-wave"
+          style={{ animationDelay: d, height: "4px" }}
+        />
+      ))}
+    </div>
   );
 }
