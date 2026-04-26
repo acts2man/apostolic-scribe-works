@@ -43,10 +43,21 @@ export default function VictoryDashboard() {
   const qc = useQueryClient();
   const { checkins } = useVictoryCheckins();
   const { activeBattles, resolvedBattles } = useVictoryBattles();
-  const { depth } = useVictoryProfile();
+  const { profile, depth } = useVictoryProfile();
   const { teachings } = useVictoryTeachings();
   const [teachingLoading, setTeachingLoading] = useState(false);
   const [recentExpanded, setRecentExpanded] = useState(false);
+
+  // Onboarding welcome card — show until dismissed when profile is shallow.
+  const [welcomeDismissed, setWelcomeDismissed] = useState(true);
+  useEffect(() => {
+    setWelcomeDismissed(localStorage.getItem(WELCOME_DISMISS_KEY) === "1");
+  }, []);
+  const showWelcome = !welcomeDismissed && depth < 20;
+  const dismissWelcome = () => {
+    localStorage.setItem(WELCOME_DISMISS_KEY, "1");
+    setWelcomeDismissed(true);
+  };
 
   const todayVerse = DAILY_VERSES[new Date().getDay() % DAILY_VERSES.length];
   const recentVictories = checkins.filter((c: any) => c.self_reported_victory).slice(0, 3);
@@ -57,11 +68,41 @@ export default function VictoryDashboard() {
   const activeBattle = activeBattles[0];
   const recentTeaching = teachings[0];
 
+  // Pick the focus area the companion should bring up next.
+  const focusArea = useMemo(() => {
+    const weak = Array.isArray(profile?.weakness_areas) ? (profile!.weakness_areas as any[]) : [];
+    if (activeBattle?.battle_area) return String(activeBattle.battle_area);
+    if (activeBattle?.battle_name) return String(activeBattle.battle_name);
+    if (activeBattle?.category) return String(activeBattle.category);
+    if (weak.length) return String(weak[0]);
+    return null;
+  }, [profile, activeBattle]);
+
+  // Latest scripture assigned to the active battle, if any.
+  const activeBattleScripture = useMemo(() => {
+    const list = Array.isArray(activeBattle?.scriptures) ? activeBattle!.scriptures : [];
+    const last = list[list.length - 1];
+    if (!last) return null;
+    return {
+      ref: String(last.reference || last.ref || ""),
+      text: String(last.text || last.verse || ""),
+    };
+  }, [activeBattle]);
+
+  const activeForLabel = activeBattle
+    ? formatDistanceToNowStrict(new Date(activeBattle.started_at || activeBattle.created_at), {
+        addSuffix: false,
+      })
+    : null;
+
   async function handleTeachMe() {
     setTeachingLoading(true);
     try {
+      const phrase = focusArea
+        ? `Teach me something about ${focusArea}`
+        : "Teach me something I need today";
       const { data, error } = await supabase.functions.invoke("victory-teach", {
-        body: { trigger_phrase: "Teach me something I need today" },
+        body: { trigger_phrase: phrase },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -72,6 +113,16 @@ export default function VictoryDashboard() {
     } finally {
       setTeachingLoading(false);
     }
+  }
+
+  function askCompanionAboutFocus() {
+    const message = focusArea
+      ? `Teach me something about ${focusArea}`
+      : "Teach me something I need today";
+    window.dispatchEvent(
+      new CustomEvent("companion:prefill", { detail: { message, autoSend: true } }),
+    );
+    document.getElementById("companion-input")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   return (
@@ -89,6 +140,47 @@ export default function VictoryDashboard() {
           scale={1.05}
         />
       </div>
+
+      {/* ─── Onboarding welcome (only when profile is shallow) ─── */}
+      {showWelcome && (
+        <Card className="relative p-6 md:p-7 border-accent/25 bg-charcoal-black text-warm-white overflow-hidden">
+          <button
+            onClick={dismissWelcome}
+            aria-label="Dismiss"
+            className="absolute top-3 right-3 text-warm-white/40 hover:text-warm-white/80"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <p className="text-[11px] uppercase tracking-[0.2em] font-medium text-accent/75 mb-2">
+            Welcome to your Victory Journey
+          </p>
+          <h3 className="font-display text-2xl text-warm-white mb-2">
+            Your companion wants to know you.
+          </h3>
+          <p className="text-sm text-warm-white/60 mb-5 max-w-xl leading-relaxed">
+            The more you share, the more personalized your guidance becomes. Start by sharing
+            your story — testimony, background, what God is doing in you right now.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onClick={() => {
+                dismissWelcome();
+                navigate("/victory/foundation");
+              }}
+              className="bg-accent text-charcoal-black hover:bg-accent/90"
+            >
+              Share My Story
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={dismissWelcome}
+              className="text-warm-white/60 hover:text-warm-white hover:bg-warm-white/5"
+            >
+              I'll do this later
+            </Button>
+          </div>
+        </Card>
+      )}
 
       {/* ─── ROW 1 — Companion knows you ─── */}
       <Card className="p-6 md:p-7 border-accent/20 bg-gradient-to-br from-white to-accent/5">
@@ -130,9 +222,15 @@ export default function VictoryDashboard() {
                 <p className="text-base font-semibold text-warm-white mb-1.5">
                   {activeBattle.battle_name || activeBattle.category}
                 </p>
-                {activeBattle.intensity != null && (
-                  <p className="text-[11px] text-warm-white/55 mb-4">
-                    Intensity {activeBattle.intensity}/10
+                <p className="text-[11px] text-warm-white/55 mb-3">
+                  Active for {activeForLabel}
+                  {activeBattle.intensity != null && (
+                    <> · Intensity {activeBattle.intensity}/10</>
+                  )}
+                </p>
+                {activeBattleScripture?.ref && (
+                  <p className="text-[11px] text-accent/85 italic mb-4 line-clamp-2">
+                    "{activeBattleScripture.text}" — {activeBattleScripture.ref}
                   </p>
                 )}
                 <Button
@@ -164,47 +262,70 @@ export default function VictoryDashboard() {
               {daysSince === null
                 ? "No check-ins yet"
                 : daysSince === 0
-                ? "Checked in today"
+                ? "You checked in today ✓"
                 : daysSince === 1
                 ? "1 day since check-in"
+                : daysSince >= 3
+                ? "It's been a while — check in today"
                 : `${daysSince} days since check-in`}
             </p>
             {lastCheckin && (
-              <p className="text-[11px] text-muted-foreground mb-4">
+              <p className="text-[11px] text-muted-foreground mb-1">
                 Last: {format(new Date(lastCheckin.created_at), "MMM d, h:mm a")}
               </p>
             )}
+            {lastCheckin?.feeling && (
+              <p className="text-[11px] text-charcoal-black/60 italic mb-4 line-clamp-1">
+                "{lastCheckin.feeling}"
+              </p>
+            )}
+            {!lastCheckin?.feeling && <div className="mb-4" />}
             <Button
               size="sm"
               onClick={() => navigate("/victory/walk")}
               className="bg-charcoal-black text-warm-white hover:bg-charcoal-black/90 w-full"
+              disabled={daysSince === 0}
             >
-              Check In Today
+              {daysSince === 0 ? "Already Checked In" : "Check In Today"}
             </Button>
           </FocusCard>
 
           {/* Teach Me Something — gold card */}
           <FocusCard icon={<Flame className="h-5 w-5" />} label="Teach Me" tone="gold">
             <p className="text-base font-semibold text-charcoal-black mb-1.5">
-              Ready to learn?
+              {focusArea ? `Something about ${focusArea}` : "Ready to learn?"}
             </p>
-            <p className="text-[11px] text-charcoal-black/60 mb-4">
-              Personalized scripture & doctrine for your walk.
+            <p className="text-[11px] text-charcoal-black/65 mb-4">
+              {focusArea
+                ? `Your companion has something for you about ${focusArea}.`
+                : "Personalized scripture & doctrine for your walk."}
             </p>
-            <Button
-              size="sm"
-              onClick={handleTeachMe}
-              disabled={teachingLoading}
-              className="bg-charcoal-black text-warm-white hover:bg-charcoal-black/90 w-full"
-            >
-              {teachingLoading ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Preparing…
-                </>
-              ) : (
-                "Teach Me Something"
+            <div className="flex flex-col gap-2">
+              <Button
+                size="sm"
+                onClick={handleTeachMe}
+                disabled={teachingLoading}
+                className="bg-charcoal-black text-warm-white hover:bg-charcoal-black/90 w-full"
+              >
+                {teachingLoading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Preparing…
+                  </>
+                ) : (
+                  "Teach Me Something"
+                )}
+              </Button>
+              {focusArea && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={askCompanionAboutFocus}
+                  className="text-charcoal-black/70 hover:text-charcoal-black hover:bg-charcoal-black/5 w-full"
+                >
+                  Ask in chat instead
+                </Button>
               )}
-            </Button>
+            </div>
           </FocusCard>
         </div>
       </div>
