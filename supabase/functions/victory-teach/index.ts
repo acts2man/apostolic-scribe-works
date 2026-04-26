@@ -291,27 +291,49 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const [profileRes, entriesRes, battlesRes] = await Promise.all([
-      admin.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
-      admin
-        .from("victory_entries")
-        .select("entry_type, content, sentiment, battle_area, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(10),
-      admin
-        .from("victory_battles")
-        .select("battle_name, category, battle_area, description, status, scriptures")
-        .eq("user_id", user.id)
-        .in("status", ["active", "improving", "recurring"])
-        .order("created_at", { ascending: false })
-        .limit(10),
-    ]);
+    const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes] =
+      await Promise.all([
+        admin.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+        admin
+          .from("victory_entries")
+          .select("entry_type, content, sentiment, battle_area, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(10),
+        admin
+          .from("victory_battles")
+          .select("battle_name, category, battle_area, description, status, scriptures")
+          .eq("user_id", user.id)
+          .in("status", ["active", "improving", "recurring"])
+          .order("created_at", { ascending: false })
+          .limit(10),
+        admin
+          .from("victory_battles")
+          .select("battle_name, category, battle_area, breakthrough_notes, resolved_at")
+          .eq("user_id", user.id)
+          .eq("status", "resolved")
+          .order("resolved_at", { ascending: false })
+          .limit(5),
+        admin
+          .from("victory_teachings")
+          .select("teaching_area, scriptures, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5),
+      ]);
 
     const profile = profileRes.data ?? null;
     const entries = entriesRes.data ?? [];
-    const battles = battlesRes.data ?? [];
-    const context = buildContextBlock(profile, entries, battles);
+    const activeBattles = activeBattlesRes.data ?? [];
+    const resolvedBattles = resolvedBattlesRes.data ?? [];
+    const recentTeachings = recentTeachingsRes.data ?? [];
+    const context = buildContextBlock(
+      profile,
+      entries,
+      activeBattles,
+      resolvedBattles,
+      recentTeachings,
+    );
 
     // Auto-detect teaching intent in chat mode
     const treatAsTeaching =
