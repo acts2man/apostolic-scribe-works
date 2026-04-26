@@ -82,6 +82,8 @@ export default function SermonBuilder() {
   const [anchorStatement, setAnchorStatement] = useState("");
 
   // Workspace view state
+  const isMobile = useIsMobile();
+  const [mobilePreachOpen, setMobilePreachOpen] = useState(false);
   const [currentStatus, setCurrentStatus] = useState("idea");
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
