@@ -403,6 +403,7 @@ export default function BibleReader() {
                     <span
                       key={verse.verse}
                       id={`verse-${verse.verse}`}
+                      data-verse={verse.verse}
                       onClick={() => selectVerse(verse)}
                       className={cn(
                         "cursor-pointer transition-colors",
