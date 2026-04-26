@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
-  GitBranch,
+  GitBranch, ScrollText, Scale,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +57,42 @@ interface WordChainPayload {
     across_usages: string;
     theological_significance: string;
     changes_how_you_read_origin: string;
+  };
+}
+
+interface DoctrineTimelineEntry {
+  reference: string;
+  verse_text_kjv: string;
+  establishes?: string;
+  develops?: string;
+  fulfills?: string;
+}
+
+interface DoctrineTimelinePayload {
+  doctrine_identified: string;
+  ot_foundation: DoctrineTimelineEntry[];
+  progressive_development: DoctrineTimelineEntry[];
+  nt_fulfillment: DoctrineTimelineEntry[];
+  formation_implication: string;
+  apostolic_significance: string;
+}
+
+interface TranslationComparePayload {
+  primary: { label: string; text: string };
+  comparisons: { label: string; abbreviation: string; text: string }[];
+  word_differences: {
+    kjv_word: string;
+    other_renderings: { translation: string; rendering: string }[];
+    original_word?: string;
+    original_transliteration?: string;
+    more_accurate?: string;
+    explanation: string;
+    doctrinal_impact?: string;
+  }[];
+  verdict: {
+    best_preserves_meaning: string;
+    weakens_doctrine?: string;
+    why_kjv_preferred: string;
   };
 }
 
