@@ -119,17 +119,27 @@ export function useVictoryBattles() {
         .select()
         .single();
       if (error) throw error;
+      // Teach the profile a new weakness/battle area.
+      const learnText = `I'm starting to track a new battle in the area of ${params.category}.${
+        params.intensity ? ` Intensity ${params.intensity}/10.` : ""
+      }${params.notes ? ` Notes: ${params.notes}` : ""}`;
+      supabase.functions
+        .invoke("victory-profile-builder", {
+          body: { input: learnText, entry_type: "battle" },
+        })
+        .catch(() => {});
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-battles"] });
-      toast.success("Battle tracked");
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
+      toast.success("Battle tracked · Your companion is learning ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });
 
   const updateBattle = useMutation({
-    mutationFn: async (params: { id: string; status?: string; intensity?: number; notes?: string; resolved_at?: string }) => {
+    mutationFn: async (params: { id: string; status?: string; intensity?: number; notes?: string; resolved_at?: string; breakthrough_notes?: string }) => {
       const { id, ...updates } = params;
       const { data, error } = await supabase
         .from("victory_battles")
@@ -138,10 +148,23 @@ export function useVictoryBattles() {
         .select()
         .single();
       if (error) throw error;
+      // When a battle is resolved, record the breakthrough as a victory.
+      if (params.status === "resolved" && data) {
+        const area = data.battle_name || data.battle_area || data.category || "this battle";
+        const learnText = `I overcame ${area}.${
+          params.breakthrough_notes ? ` Breakthrough: ${params.breakthrough_notes}` : ""
+        }`;
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: learnText, entry_type: "victory" },
+          })
+          .catch(() => {});
+      }
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-battles"] });
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
       toast.success("Battle updated");
     },
     onError: (e: any) => toast.error(e.message),
