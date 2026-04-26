@@ -15,6 +15,7 @@ export interface SermonRow {
   goal: string | null;
   content: GeneratedSermon;
   status: string;
+  prep_stage: string | null;
   use_voice: boolean;
   created_at: string;
   updated_at: string;
