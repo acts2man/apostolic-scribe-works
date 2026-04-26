@@ -81,6 +81,15 @@ export default function MobileBottomNav() {
     setMoreDropdownOpen(false);
   }, [location.pathname, location.search]);
 
+  // Auto-enter Victory section when on /victory/*
+  useEffect(() => {
+    const onVictory = location.pathname === "/victory" || location.pathname.startsWith("/victory/");
+    if (onVictory && (nav.currentLevel !== 2 || nav.currentSection !== "victory")) {
+      nav.enterSection("victory");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
   // Detect on-screen keyboard
   useEffect(() => {
     if (typeof window === "undefined" || !window.visualViewport) return;
