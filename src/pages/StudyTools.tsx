@@ -179,7 +179,7 @@ export default function StudyTools() {
     didAutoSelectRef.current = false;
   };
 
-  // Fire all 3 AI tabs in parallel via Promise.allSettled.
+  // Fire all 5 AI tabs in parallel via Promise.allSettled.
   // None waits for another to start.
   const fetchAllAi = useCallback(async (
     verse: { id: string; ref: string; text: string },
@@ -192,6 +192,8 @@ export default function StudyTools() {
     setDoctrinalLoading(true); setDoctrinalError(null);
     setTopicalLoading(true); setTopicalError(null);
     setWordChainLoading(true); setWordChainError(null);
+    setDoctrineLoading(true); setDoctrineError(null);
+    setTranslationsLoading(true); setTranslationsError(null);
 
     const wordPayload = word ? {
       english: word.english_word ?? "",
@@ -230,8 +232,24 @@ export default function StudyTools() {
       },
     });
 
-    const [doctrinalRes, topicalRes, wordChainRes] = await Promise.allSettled([
-      doctrinalCall, topicalCall, wordChainCall,
+    const doctrineCall = supabase.functions.invoke("doctrine-timeline", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const translationsCall = supabase.functions.invoke("translation-compare", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes] = await Promise.allSettled([
+      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall,
     ]);
 
     if (reqId !== aiReqIdRef.current) return;
