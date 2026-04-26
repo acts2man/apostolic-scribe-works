@@ -89,6 +89,19 @@ export default function BibleReader() {
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
 
+  // ── Mobile bottom-nav intent listener ──────────────────────────
+  const mobileNav = useMobileNav();
+  useEffect(() => {
+    if (!mobileNav.intent) return;
+    if (mobileNav.intent === "open-study-chat") {
+      setChatOpen(true);
+      mobileNav.clearIntent();
+    } else if (mobileNav.intent === "bible-history") {
+      setHistoryOpen(true);
+      mobileNav.clearIntent();
+    }
+  }, [mobileNav.intent]);
+
   // ── Derived theme styles ───────────────────────────────────────
   const themeBg =
     settings.theme === "dark" ? "bg-zinc-950 text-zinc-100" :
