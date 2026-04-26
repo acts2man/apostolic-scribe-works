@@ -822,7 +822,25 @@ export default function SermonBuilder() {
     workspace.clearSession();
   };
 
-  const handleLoadSermon = (row: SermonRow) => {
+  // React to mobile bottom-nav intents (preach / new sermon)
+  useEffect(() => {
+    if (!mobileNav.intent) return;
+    if (mobileNav.intent === "msg-tab:preach") {
+      if (sermon) {
+        if (isMobile) setMobilePreachOpen(true);
+        else setShowPreaching(true);
+      } else {
+        toast.info("Build or load a sermon first");
+      }
+      mobileNav.clearIntent();
+    } else if (mobileNav.intent === "msg-new-sermon") {
+      handleBack();
+      setSearchParams({});
+      mobileNav.clearIntent();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileNav.intent]);
+
     const content = row.content as SermonContentWithManuscript;
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
