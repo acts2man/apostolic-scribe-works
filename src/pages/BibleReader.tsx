@@ -402,27 +402,44 @@ export default function BibleReader() {
       </div>
 
       {/* ─── FLOATING ACTION BUTTONS ─── */}
-      <div
-        className={cn(
-          "fixed right-4 z-40 flex flex-col gap-3",
-          isMobile ? "bottom-[calc(80px+env(safe-area-inset-bottom))]" : "bottom-6"
-        )}
-      >
-        <FloatingFab
-          onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
-          aria-label="Open note editor"
-          isMobile={isMobile}
+      {isMobile ? (
+        <div
+          className="fixed right-4 z-40 flex flex-col gap-2"
+          style={{ bottom: `calc(80px + env(safe-area-inset-bottom))` }}
         >
-          <Pencil className="h-5 w-5" />
-        </FloatingFab>
-        <FloatingFab
-          onClick={() => setChatOpen(true)}
-          aria-label="More options"
-          isMobile={isMobile}
-        >
-          <Grid3x3 className="h-5 w-5" />
-        </FloatingFab>
-      </div>
+          <button
+            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
+            className="flex items-center gap-2 bg-accent text-accent-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
+          >
+            <PenLine className="h-4 w-4" />
+            Add Note
+          </button>
+          <button
+            onClick={() => setChatOpen(true)}
+            className="flex items-center gap-2 bg-background border border-border text-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
+          >
+            <MessageSquare className="h-4 w-4" />
+            Study Chat
+          </button>
+        </div>
+      ) : (
+        <div className="fixed right-4 bottom-6 z-40 flex flex-col gap-3">
+          <FloatingFab
+            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
+            aria-label="Open note editor"
+            isMobile={false}
+          >
+            <Pencil className="h-5 w-5" />
+          </FloatingFab>
+          <FloatingFab
+            onClick={() => setChatOpen(true)}
+            aria-label="Open study chat"
+            isMobile={false}
+          >
+            <MessageSquare className="h-5 w-5" />
+          </FloatingFab>
+        </div>
+      )}
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
