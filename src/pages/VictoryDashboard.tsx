@@ -21,9 +21,6 @@ import { motion } from "framer-motion";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import VictoryHero from "@/components/victory/VictoryHero";
 import CompanionChat from "@/components/victory/CompanionChat";
-import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 const WELCOME_DISMISS_KEY = "victory.welcome.dismissed";
 
