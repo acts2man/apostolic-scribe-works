@@ -96,6 +96,9 @@ export default function SermonBuilder() {
   const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
   const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
 
+  // Mobile bottom-nav intent handling
+  const mobileNav = useMobileNav();
+
   // Animated progress during generation — ticks through Burden→Format on a timed loop
   const [animatedStep, setAnimatedStep] = useState(0);
   const [progressComplete, setProgressComplete] = useState(false);
