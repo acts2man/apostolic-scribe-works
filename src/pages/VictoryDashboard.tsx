@@ -10,7 +10,6 @@ import {
   Flame,
   ChevronRight,
   GitFork,
-  Loader2,
   Sparkles,
   X,
 } from "lucide-react";
