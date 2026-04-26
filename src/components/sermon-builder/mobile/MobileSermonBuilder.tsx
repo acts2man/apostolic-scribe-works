@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
 import {
   ArrowLeft, Mic, Zap, ChevronRight, MoreHorizontal, MessageSquare,
   Edit, Loader2, X, Save, Copy, Trash2, Share2, Check,
