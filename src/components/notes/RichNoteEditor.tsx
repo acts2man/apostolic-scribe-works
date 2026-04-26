@@ -4,13 +4,16 @@ import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
-  Bold, Italic, Underline as UnderlineIcon,
-  Heading1, Heading2, List, ListOrdered, Loader2, Save, X,
+  Bold, Italic, Underline as UnderlineIcon, Strikethrough,
+  Heading1, Heading2, Heading3, List, ListOrdered, Loader2, Save, X,
+  AlignLeft, AlignCenter, AlignRight, Minus,
 } from "lucide-react";
+import TextAlign from "@tiptap/extension-text-align";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
+import MicButton from "@/components/ui/MicButton";
 import { cn } from "@/lib/utils";
 
 interface RichNoteEditorProps {
