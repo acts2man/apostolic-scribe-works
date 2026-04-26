@@ -289,6 +289,52 @@ export default function MobileBottomNav() {
     },
   ];
 
+  // Level 2 — Victory
+  const victoryL2Tabs: TabItem[] = [
+    {
+      id: "home",
+      label: "Home",
+      icon: Home,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory");
+        navigate("/victory");
+      },
+      active: location.pathname === "/victory",
+    },
+    {
+      id: "walk",
+      label: "Walk",
+      icon: Footprints,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/walk");
+        navigate("/victory/walk");
+      },
+      active: location.pathname.startsWith("/victory/walk"),
+    },
+    {
+      id: "battles",
+      label: "Battles",
+      icon: Swords,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/battles");
+        navigate("/victory/battles");
+      },
+      active: location.pathname.startsWith("/victory/battles"),
+    },
+    {
+      id: "resources",
+      label: "Resources",
+      icon: BookOpenCheck,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/resources");
+        navigate("/victory/resources");
+      },
+      active:
+        location.pathname.startsWith("/victory/resources") ||
+        location.pathname.startsWith("/victory/foundation"),
+    },
+  ];
+
   // Level 3 — Study Engine results
   const studyL3PrimaryTabs: TabItem[] = [
     {
