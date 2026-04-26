@@ -720,8 +720,8 @@ export default function StudyTools() {
           </p>
         </header>
 
-        {/* Search */}
-        <form onSubmit={handleSearch} className="flex gap-2">
+        {/* Search + Export */}
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -733,6 +733,27 @@ export default function StudyTools() {
           </div>
           <Button type="submit" disabled={loading} className="h-11 px-6">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Open Verse"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleExportPdf}
+            disabled={!data || exporting}
+            className="h-11 px-5 gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent"
+            title="Export the loaded study tabs as a PDF"
+          >
+            {exporting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="hidden sm:inline">Preparing your study export…</span>
+                <span className="sm:hidden">Preparing…</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                <span>Export Study</span>
+              </>
+            )}
           </Button>
         </form>
 
