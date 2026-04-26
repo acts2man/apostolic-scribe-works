@@ -139,8 +139,8 @@ export default function MobileBottomNav() {
       icon: BookOpen,
       onClick: () => {
         nav.enterSection("bible");
-        const last = nav.getLastTab("bible");
-        navigate(last || "/bible");
+        // Always land on the first tab (Read) — ignore last-used tab
+        navigate("/bible");
       },
       active: location.pathname.startsWith("/bible"),
     },
@@ -180,7 +180,7 @@ export default function MobileBottomNav() {
     },
   ];
 
-  // Level 2 — Study
+  // Level 2 — Study  (order: Engine · Chat · Tools · Notes)
   const studyL2Tabs: TabItem[] = [
     {
       id: "engine",
@@ -191,6 +191,18 @@ export default function MobileBottomNav() {
         navigate("/study-engine");
       },
       active: location.pathname === "/study" || location.pathname.startsWith("/study-engine"),
+    },
+    {
+      id: "chat",
+      label: "Chat",
+      icon: MessageSquare,
+      onClick: () => {
+        // If we're not in the engine, go there first so the chat panel can open
+        if (!location.pathname.startsWith("/study-engine")) {
+          navigate("/study-engine");
+        }
+        nav.emitIntent("open-study-chat");
+      },
     },
     {
       id: "tools",
@@ -211,12 +223,6 @@ export default function MobileBottomNav() {
         navigate("/notes");
       },
       active: location.pathname.startsWith("/notes"),
-    },
-    {
-      id: "chat",
-      label: "Chat",
-      icon: MessageSquare,
-      onClick: () => nav.emitIntent("open-study-chat"),
     },
   ];
 
@@ -272,29 +278,21 @@ export default function MobileBottomNav() {
         !location.search.includes("view="),
     },
     {
-      id: "sermons",
-      label: "Sermons",
+      id: "drafts",
+      label: "Drafts",
       icon: ScrollText,
       onClick: () => {
-        nav.setLastTab("message", "/sermons?view=drafts");
-        navigate("/sermons?view=drafts");
+        // Drafts live in Notes & Workspace (Sermon Drafts section)
+        nav.setLastTab("message", "/notes");
+        navigate("/notes#sermon-drafts");
       },
-      active: location.search.includes("view=drafts"),
+      active: location.pathname.startsWith("/notes"),
     },
     {
       id: "preach",
       label: "Preach",
       icon: Presentation,
       onClick: () => nav.emitIntent("msg-tab:preach"),
-    },
-    {
-      id: "new",
-      label: "New",
-      icon: Sparkles,
-      onClick: () => {
-        nav.emitIntent("msg-new-sermon");
-        navigate("/message-builder");
-      },
     },
   ];
 
