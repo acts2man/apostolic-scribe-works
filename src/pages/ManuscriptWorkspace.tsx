@@ -546,16 +546,29 @@ export default function ManuscriptWorkspace() {
 
       {/* ═══ DOCUMENT CANVAS ═══ */}
       <div className="flex-1 min-h-0 overflow-y-auto manuscript-scroll-area">
-        <div className={cn(
-          "mx-auto transition-all duration-300 max-w-[1020px] px-6 md:px-10",
-          focusMode ? "py-16 md:py-24" : "py-10 md:py-14",
-        )}>
+        {/* On mobile: full-width clean canvas matching the Notes editor.
+            On desktop (≥md): keep the framed manuscript page. */}
+        <div
+          className={cn(
+            "mx-auto transition-all duration-300",
+            // Mobile: full width, 16px side padding, no max-width
+            "max-w-full px-4 py-6",
+            // Desktop overrides
+            "md:max-w-[1020px] md:px-10",
+            focusMode ? "md:py-24" : "md:py-14",
+          )}
+        >
           <div
-            className="manuscript-page rounded-xl min-h-[85vh] bg-[hsl(0_0%_100%)] dark:bg-[hsl(0_0%_6.5%)] border border-border/20 px-12 md:px-20 py-14 md:py-20 transition-all duration-300"
+            className={cn(
+              // Mobile: no card chrome — flat background like Notes editor
+              "min-h-[80vh] bg-transparent border-0 shadow-none px-0 py-0",
+              // Desktop: full manuscript page treatment
+              "md:manuscript-page md:rounded-xl md:bg-[hsl(0_0%_100%)] md:dark:bg-[hsl(0_0%_6.5%)] md:border md:border-border/20 md:px-20 md:py-20",
+              "transition-all duration-300",
+            )}
             style={{
               fontSize: `${fontSize}rem`,
               lineHeight: "1.95",
-              boxShadow: "0 1px 3px hsl(0 0% 0% / 0.04), 0 4px 20px hsl(0 0% 0% / 0.06), 0 12px 48px hsl(0 0% 0% / 0.04)",
             }}
           >
             <div className="manuscript-editor-content">
