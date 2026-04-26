@@ -31,6 +31,7 @@ const STORAGE_KEYS: Record<Exclude<SectionKey, null>, string> = {
   study: "lastStudyTab",
   bible: "lastBibleTab",
   message: "lastMessageTab",
+  victory: "lastVictoryTab",
 };
 
 export function MobileNavProvider({ children }: { children: ReactNode }) {
