@@ -518,11 +518,16 @@ export default function StudyTools() {
                   <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>
                     Topical Chains {selectedWord?.strongs_number ? `· ${selectedWord.english_word} (${selectedWord.strongs_number})` : `· ${verseRef}`}
                   </SectionHeading>
-                  {doctrinalLoading && !doctrinal ? (
+                  {topicalLoading && !topical ? (
                     <PanelLoading label="Mapping topical chains…" />
-                  ) : doctrinal?.topical_chains?.length ? (
+                  ) : topicalError ? (
+                    <div className="flex items-start gap-3 text-sm text-destructive">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <div>{topicalError}</div>
+                    </div>
+                  ) : topical?.topical_chains?.length ? (
                     <div className="grid gap-3 md:grid-cols-2">
-                      {doctrinal.topical_chains.map((chain, i) => (
+                      {topical.topical_chains.map((chain, i) => (
                         <div
                           key={i}
                           className="group relative rounded-xl border border-border bg-gradient-to-br from-muted/30 via-background to-muted/10 p-5 transition-all hover:border-accent/40 hover:shadow-lg hover:shadow-accent/5"
@@ -561,6 +566,16 @@ export default function StudyTools() {
                     <PanelLoading label="Building topical chains…" />
                   )}
                 </PanelCard>
+              </TabsContent>
+
+              {/* Word Chain */}
+              <TabsContent value="word_chain" className="mt-4">
+                <WordChainPanel
+                  loading={wordChainLoading}
+                  error={wordChainError}
+                  data={wordChain}
+                  onNavigateVerse={(ref) => loadVerse(ref)}
+                />
               </TabsContent>
             </Tabs>
           </>
