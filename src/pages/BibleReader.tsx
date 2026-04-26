@@ -20,6 +20,7 @@ import {
 } from "@/components/bible/ReadingSettingsSheet";
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
+import { useMobileNav } from "@/contexts/MobileNavContext";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +88,19 @@ export default function BibleReader() {
 
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
+
+  // ── Mobile bottom-nav intent listener ──────────────────────────
+  const mobileNav = useMobileNav();
+  useEffect(() => {
+    if (!mobileNav.intent) return;
+    if (mobileNav.intent === "open-study-chat") {
+      setChatOpen(true);
+      mobileNav.clearIntent();
+    } else if (mobileNav.intent === "bible-history") {
+      setHistoryOpen(true);
+      mobileNav.clearIntent();
+    }
+  }, [mobileNav.intent]);
 
   // ── Derived theme styles ───────────────────────────────────────
   const themeBg =
@@ -405,7 +419,7 @@ export default function BibleReader() {
       {isMobile ? (
         <div
           className="fixed right-4 z-40 flex flex-col gap-2"
-          style={{ bottom: `calc(80px + env(safe-area-inset-bottom))` }}
+          style={{ bottom: `calc(140px + env(safe-area-inset-bottom))` }}
         >
           <button
             onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}

@@ -40,7 +40,8 @@ export default function SermonEditor({ content, onChange, onEnhanceSelection, pl
     content,
     editorProps: {
       attributes: {
-        class: "prose prose-invert max-w-none focus:outline-none min-h-[60vh] px-8 py-6 text-foreground leading-relaxed",
+        class:
+          "prose prose-invert max-w-none focus:outline-none min-h-[60vh] px-3 py-4 md:px-8 md:py-6 text-foreground leading-relaxed",
       },
     },
     onUpdate: ({ editor }) => {

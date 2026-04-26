@@ -38,6 +38,7 @@ import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
+import { useMobileNav } from "@/contexts/MobileNavContext";
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
 // When step N begins (ms after generation starts)
@@ -94,6 +95,9 @@ export default function SermonBuilder() {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
   const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
   const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
+
+  // Mobile bottom-nav intent handling
+  const mobileNav = useMobileNav();
 
   // Animated progress during generation — ticks through Burden→Format on a timed loop
   const [animatedStep, setAnimatedStep] = useState(0);
@@ -817,6 +821,25 @@ export default function SermonBuilder() {
     setLastSaved(null);
     workspace.clearSession();
   };
+
+  // React to mobile bottom-nav intents (preach / new sermon)
+  useEffect(() => {
+    if (!mobileNav.intent) return;
+    if (mobileNav.intent === "msg-tab:preach") {
+      if (sermon) {
+        if (isMobile) setMobilePreachOpen(true);
+        else setShowPreaching(true);
+      } else {
+        toast.info("Build or load a sermon first");
+      }
+      mobileNav.clearIntent();
+    } else if (mobileNav.intent === "msg-new-sermon") {
+      handleBack();
+      setSearchParams({});
+      mobileNav.clearIntent();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileNav.intent]);
 
   const handleLoadSermon = (row: SermonRow) => {
     const content = row.content as SermonContentWithManuscript;

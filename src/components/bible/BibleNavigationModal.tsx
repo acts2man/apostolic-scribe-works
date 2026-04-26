@@ -78,16 +78,28 @@ export function BibleNavigationModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "p-0 gap-0 bg-background border-border",
+          // Hide the auto-injected DialogPrimitive.Close X (top-right) — we use our own ✕ on the left
+          "p-0 gap-0 bg-background border-border [&>button.absolute]:hidden",
           isMobile
-            ? "max-w-full w-screen h-[100dvh] sm:h-screen rounded-none top-0 left-0 translate-x-0 translate-y-0"
+            ? "max-w-full w-screen h-[100dvh] sm:h-screen rounded-none top-0 left-0 translate-x-0 translate-y-0 bible-nav-modal-mobile"
             : "max-w-[480px] rounded-2xl"
         )}
       >
         <DialogTitle className="sr-only">Bible Navigation</DialogTitle>
 
+        {/* Mobile open animation: fade + slide up */}
+        <style>{`
+          @keyframes bibleNavSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+          .bible-nav-modal-mobile[data-state="open"] {
+            animation: bibleNavSlideUp 200ms ease-out;
+          }
+        `}</style>
+
         {/* Header */}
-        <div className="flex items-center justify-between px-3 h-14 border-b border-border shrink-0">
+        <div className="flex items-center justify-between pl-3 pr-4 h-14 border-b border-border shrink-0">
           <button
             onClick={() => onOpenChange(false)}
             className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
