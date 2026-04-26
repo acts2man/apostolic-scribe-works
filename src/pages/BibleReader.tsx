@@ -1,417 +1,530 @@
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  BookOpen, Bookmark, Highlighter, Columns,
-  ChevronLeft, ChevronRight, Mic, Loader2, Minus, Plus,
-  Copy, Check, ChevronDown, MessageSquare,
+  ChevronDown, ChevronLeft, ChevronRight,
+  Pencil, Grid3x3, Clock, Settings as SettingsIcon, X,
+  Loader2, BookOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSidebar } from "@/components/ui/sidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
 import { useBibleReader } from "@/hooks/useBibleReader";
+import { useContainerSelection, SelectionNotePopup } from "@/components/notes/SelectionNotePopup";
+import { BibleNavigationModal } from "@/components/bible/BibleNavigationModal";
+import { TranslationSheet } from "@/components/bible/TranslationSheet";
+import {
+  ReadingSettingsSheet,
+  loadSettings,
+  type ReadingSettings,
+} from "@/components/bible/ReadingSettingsSheet";
+import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
-import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
-const HIGHLIGHT_COLORS = [
-  { name: "Yellow", class: "bg-yellow-300/40 dark:bg-yellow-500/25" },
-  { name: "Blue", class: "bg-blue-300/40 dark:bg-blue-500/25" },
-  { name: "Green", class: "bg-green-300/40 dark:bg-green-500/25" },
-  { name: "Pink", class: "bg-pink-300/40 dark:bg-pink-500/25" },
-  { name: "Purple", class: "bg-purple-300/40 dark:bg-purple-500/25" },
-];
+const HIGHLIGHT_CLASS = "bg-yellow-300/40 dark:bg-yellow-500/25 rounded px-0.5";
 
-const OT_BOOKS = BIBLE_BOOKS.filter(b => b.testament === "OT");
-const NT_BOOKS = BIBLE_BOOKS.filter(b => b.testament === "NT");
+const HISTORY_KEY = "bible_reader_history_v1";
+
+interface HistoryEntry { book: string; chapter: number; ts: number; }
+
+function readHistory(): HistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function pushHistory(book: string, chapter: number) {
+  try {
+    const cur = readHistory();
+    const next = [{ book, chapter, ts: Date.now() }, ...cur.filter(h => !(h.book === book && h.chapter === chapter))].slice(0, 12);
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+  } catch {}
+}
 
 export default function BibleReader() {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const {
     book, chapter, translation, verses, isLoading, error,
     setBook, setChapter, setTranslation, navigateChapter,
-    compareTranslation, setCompareTranslation, compareVerses, isCompareLoading, loadCompare,
   } = useBibleReader();
 
-  const [highlights, setHighlights] = useState<Record<number, number>>({});
-  const [bookmarks, setBookmarks] = useState<Set<number>>(new Set());
-  const [showCompare, setShowCompare] = useState(false);
-  const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
-  const [fontSize, setFontSize] = useState(16);
-  const [copied, setCopied] = useState<number | null>(null);
-  const [showBookPicker, setShowBookPicker] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(true);
+  // ── Local UI state ─────────────────────────────────────────────
+  const [highlights, setHighlights] = useState<Record<number, boolean>>({});
+  const [navOpen, setNavOpen] = useState(false);
+  const [translationSheetOpen, setTranslationSheetOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [settings, setSettings] = useState<ReadingSettings>(() => loadSettings());
+  const [selectedVerseRef, setSelectedVerseRef] = useState<string | null>(null);
+
   const scrollRef = useRef<HTMLDivElement>(null);
-  const primaryColRef = useRef<HTMLDivElement>(null);
-  const { selection: readerSelection, clear: clearReaderSelection } = useContainerSelection(primaryColRef);
+  const proseRef = useRef<HTMLDivElement>(null);
+  const { selection, clear: clearSelection } = useContainerSelection(proseRef);
+  const [showAddNoteModal, setShowAddNoteModal] = useState(false);
 
-  const currentBook = BIBLE_BOOKS.find(b => b.name === book);
+  const currentBook = useMemo(() => BIBLE_BOOKS.find(b => b.name === book), [book]);
 
-  // Auto-collapse main app sidebar on entry; restore on leave.
+  // Auto-collapse main app sidebar on entry (desktop only)
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
   const wasOpenRef = useRef<boolean>(appSidebarOpen);
   useEffect(() => {
     wasOpenRef.current = appSidebarOpen;
-    setAppSidebarOpen(false);
-    return () => {
-      // Restore on unmount
-      setAppSidebarOpen(true);
-    };
+    if (!isMobile) setAppSidebarOpen(false);
+    return () => { setAppSidebarOpen(true); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load compare when toggled
+  // Track history & scroll to top on chapter change
   useEffect(() => {
-    if (showCompare) loadCompare();
-  }, [showCompare, loadCompare]);
-
-  // Scroll to top on chapter change
-  useEffect(() => {
+    pushHistory(book, chapter);
     scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   }, [book, chapter]);
 
-  const toggleHighlight = (idx: number) => {
+  // Reset highlights per chapter (verse-index keyed)
+  useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
+
+  // ── Derived theme styles ───────────────────────────────────────
+  const themeBg =
+    settings.theme === "dark" ? "bg-zinc-950 text-zinc-100" :
+    settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)] text-[hsl(28_30%_18%)]" :
+    "bg-background text-foreground";
+  const themeMuted =
+    settings.theme === "dark" ? "text-zinc-400" :
+    settings.theme === "sepia" ? "text-[hsl(28_20%_38%)]" :
+    "text-muted-foreground";
+  const fontFamily =
+    settings.font === "serif"
+      ? `'Iowan Old Style', 'Charter', 'Georgia', 'Cambria', serif`
+      : `'Aptos', 'Inter', -apple-system, sans-serif`;
+  const lineHeight = settings.spacing === "comfortable" ? 1.85 : 1.55;
+
+  // ── Selection actions ──────────────────────────────────────────
+  const handleHighlightSelection = () => {
+    // Heuristic: highlight the verse(s) whose text contains selection start
+    const text = selection?.text || "";
+    if (!text) return;
+    const matchingVerses = verses.filter(v => v.text.includes(text.split(/\s+/)[0]));
+    if (matchingVerses.length === 0) {
+      toast.info("Select text inside a verse");
+      return;
+    }
     setHighlights(prev => {
       const next = { ...prev };
-      if (idx in next) {
-        const c = (next[idx] + 1) % (HIGHLIGHT_COLORS.length + 1);
-        if (c === HIGHLIGHT_COLORS.length) delete next[idx];
-        else next[idx] = c;
-      } else {
-        next[idx] = 0;
-      }
+      matchingVerses.slice(0, 1).forEach(v => { next[v.verse] = true; });
       return next;
     });
+    toast.success("Highlighted");
+    clearSelection();
   };
 
-  const toggleBookmark = (idx: number) => {
-    setBookmarks(prev => {
-      const next = new Set(prev);
-      next.has(idx) ? next.delete(idx) : next.add(idx);
-      return next;
-    });
-    toast.success(bookmarks.has(idx) ? "Bookmark removed" : "Verse bookmarked");
+  const handleCopySelection = () => {
+    if (!selection) return;
+    const ref = `— ${book} ${chapter} (${translation.toUpperCase()})`;
+    navigator.clipboard.writeText(`${selection.text} ${ref}`);
+    toast.success("Copied to clipboard");
+    clearSelection();
   };
 
-  const copyVerse = (verse: BibleVerse) => {
-    const text = `${verse.text.trim()} — ${book} ${chapter}:${verse.verse} (${translation.toUpperCase()})`;
-    navigator.clipboard.writeText(text);
-    setCopied(verse.verse);
-    setTimeout(() => setCopied(null), 2000);
-    toast.success("Verse copied");
+  const handleShareSelection = async () => {
+    if (!selection) return;
+    const text = `${selection.text} — ${book} ${chapter} (${translation.toUpperCase()})`;
+    if (navigator.share) {
+      try { await navigator.share({ text }); } catch { /* user cancelled */ }
+    } else {
+      navigator.clipboard.writeText(text);
+      toast.success("Copied — share with your community");
+    }
+    clearSelection();
   };
 
-  const selectVerse = useCallback((verseNum: number) => {
-    setSelectedVerse(prev => prev === verseNum ? null : verseNum);
-    setIsChatOpen(true);
-  }, []);
+  const handleStudySelection = () => {
+    const txt = selection?.text || "";
+    clearSelection();
+    navigate(`/study?passage=${encodeURIComponent(`${book} ${chapter}`)}&q=${encodeURIComponent(txt)}`);
+  };
 
-  const verseRef = selectedVerse !== null ? `${book} ${chapter}:${selectedVerse}` : null;
-  const selectedVerseText = selectedVerse !== null
-    ? verses.find(v => v.verse === selectedVerse)?.text?.trim()
+  // Tap a verse → reveal action set + open chat with that verse
+  const selectVerse = useCallback((v: BibleVerse) => {
+    const ref = `${book} ${chapter}:${v.verse}`;
+    setSelectedVerseRef(prev => prev === ref ? null : ref);
+  }, [book, chapter]);
+
+  const selectedVerseNum = selectedVerseRef ? Number(selectedVerseRef.split(":")[1]) : null;
+  const selectedVerseText = selectedVerseNum
+    ? verses.find(v => v.verse === selectedVerseNum)?.text?.trim()
     : undefined;
 
   const chatContext: StudyChatContext = {
     book,
     chapter,
-    ...(verseRef ? { verse_reference: verseRef } : {}),
+    ...(selectedVerseRef ? { verse_reference: selectedVerseRef } : {}),
     ...(selectedVerseText ? { verse_text: selectedVerseText } : {}),
   };
 
-  const quickActions: QuickAction[] = verseRef
+  const quickActions: QuickAction[] = selectedVerseRef
     ? [
-        { label: "Smart Insights", prompt: `Give me smart insights on ${verseRef}: meaning, key words, governing truth, and what most readers miss.` },
-        { label: "Cross-References", prompt: `Give me the most important cross-references for ${verseRef} and explain how each one connects.` },
-        { label: "Greek / Hebrew", prompt: `Give me the original-language word study for ${verseRef} — the key Greek or Hebrew words, their meaning, and why they matter here.` },
-        { label: "Commentary", prompt: `Give me Apostolic commentary on ${verseRef} — what is being said, what's at stake, and the doctrinal weight of it.` },
-        { label: "Context", prompt: `Explain the surrounding context of ${verseRef} — what comes before, what comes after, and why this verse sits where it does.` },
+        { label: "Smart Insights", prompt: `Give me smart insights on ${selectedVerseRef}: meaning, key words, governing truth, and what most readers miss.` },
+        { label: "Cross-References", prompt: `Give me the most important cross-references for ${selectedVerseRef} and explain how each one connects.` },
+        { label: "Greek / Hebrew", prompt: `Give me the original-language word study for ${selectedVerseRef}.` },
+        { label: "Commentary", prompt: `Give me Apostolic commentary on ${selectedVerseRef}.` },
       ]
     : [
-        { label: "Chapter Summary", prompt: `Give me a summary of ${book} ${chapter} — the flow, the key moves, and what God is revealing.` },
-        { label: "Cross-References", prompt: `Give me the most important cross-references for ${book} ${chapter}.` },
+        { label: "Chapter Summary", prompt: `Give me a summary of ${book} ${chapter}.` },
         { label: "Themes", prompt: `What are the main theological themes running through ${book} ${chapter}?` },
       ];
 
+  const history = useMemo(() => readHistory(), [historyOpen]);
+  const goPrev = () => navigateChapter("prev", currentBook?.chapters || 1);
+  const goNext = () => navigateChapter("next", currentBook?.chapters || 1);
+
+  // ── Render ─────────────────────────────────────────────────────
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden relative">
-      {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
-      {!appSidebarOpen && (
+    <div className={cn("flex flex-col h-[calc(100dvh-3.5rem)] overflow-hidden relative transition-colors", themeBg)}>
+      {/* Floating expand-sidebar tab on desktop when collapsed */}
+      {!appSidebarOpen && !isMobile && (
         <button
           type="button"
           onClick={() => setAppSidebarOpen(true)}
           className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-r-lg p-2 shadow-md hover:bg-accent flex items-center justify-center transition-colors"
           aria-label="Expand main sidebar"
-          title="Expand main sidebar"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
       )}
 
-      {/* Main reader area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border bg-card backdrop-blur-sm relative z-30 shrink-0">
-          {/* Book picker */}
-          <div className="relative">
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-40 justify-between text-sm"
-              onClick={() => setShowBookPicker(!showBookPicker)}
-            >
-              {book}
-              <ChevronDown className="h-3.5 w-3.5 ml-1 text-muted-foreground" />
-            </Button>
-            {showBookPicker && (
-              <>
-                <div className="fixed inset-0 z-40" onClick={() => setShowBookPicker(false)} />
-                <div className="absolute top-full left-0 mt-1 z-50 w-[340px] border border-border rounded-xl shadow-xl p-3 max-h-[400px] overflow-auto animate-fade-in" style={{ opacity: 1, background: 'hsl(var(--background))' }}>
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Old Testament</p>
-                  <div className="grid grid-cols-4 gap-1 mb-3">
-                    {OT_BOOKS.map(b => (
-                      <button
-                        key={b.name}
-                        onClick={() => { setBook(b.name); setShowBookPicker(false); }}
-                        className={`text-xs px-2 py-1.5 rounded-md text-left truncate transition-colors ${b.name === book ? "bg-accent text-accent-foreground font-medium" : "hover:bg-muted text-foreground"}`}
-                      >
-                        {b.abbr}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">New Testament</p>
-                  <div className="grid grid-cols-4 gap-1">
-                    {NT_BOOKS.map(b => (
-                      <button
-                        key={b.name}
-                        onClick={() => { setBook(b.name); setShowBookPicker(false); }}
-                        className={`text-xs px-2 py-1.5 rounded-md text-left truncate transition-colors ${b.name === book ? "bg-accent text-accent-foreground font-medium" : "hover:bg-muted text-foreground"}`}
-                      >
-                        {b.abbr}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
+      {/* ─── TOP BAR ─── */}
+      <div
+        className={cn(
+          "flex items-center gap-2 px-3 border-b border-border/60 shrink-0 sticky top-0 z-30 backdrop-blur-md",
+          isMobile ? "h-[52px]" : "h-[60px]",
+          settings.theme === "dark" ? "bg-zinc-950/85" :
+          settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/85" :
+          "bg-background/85"
+        )}
+      >
+        {/* Left: history */}
+        <button
+          onClick={() => setHistoryOpen(o => !o)}
+          className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors shrink-0"
+          aria-label="Reading history"
+          title="Recent chapters"
+        >
+          <Clock className="h-4.5 w-4.5" />
+        </button>
 
-          {/* Chapter selector */}
-          <Select value={String(chapter)} onValueChange={v => setChapter(Number(v))}>
-            <SelectTrigger className="w-20 h-9"><SelectValue /></SelectTrigger>
-            <SelectContent className="max-h-60">
-              {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => (
-                <SelectItem key={i + 1} value={String(i + 1)}>{i + 1}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Translation */}
-          <Select value={translation} onValueChange={v => setTranslation(v as TranslationId)}>
-            <SelectTrigger className="w-24 h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {TRANSLATIONS.map(t => (
-                <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <div className="flex-1" />
-
-          {/* Font size */}
-          <div className="flex items-center gap-1 border border-border rounded-lg px-1">
-            <button onClick={() => setFontSize(s => Math.max(12, s - 1))} className="p-1 hover:bg-muted rounded transition-colors">
-              <Minus className="h-3 w-3 text-muted-foreground" />
-            </button>
-            <span className="text-[10px] text-muted-foreground w-6 text-center tabular-nums">{fontSize}</span>
-            <button onClick={() => setFontSize(s => Math.min(24, s + 1))} className="p-1 hover:bg-muted rounded transition-colors">
-              <Plus className="h-3 w-3 text-muted-foreground" />
-            </button>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5 h-9"
-            onClick={() => navigate(`/sermons?start=scripture&scripture=${encodeURIComponent(`${book} ${chapter}`)}`)}
+        {/* Center: book + chapter pill */}
+        <div className="flex-1 flex justify-center">
+          <button
+            onClick={() => setNavOpen(true)}
+            className="h-9 px-4 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1.5 transition-colors max-w-[60vw]"
           >
-            <Mic className="h-3.5 w-3.5" /> Build Sermon
-          </Button>
-          <Button variant={showCompare ? "secondary" : "ghost"} size="icon" className="h-9 w-9" onClick={() => setShowCompare(!showCompare)} title="Compare translations">
-            <Columns className="h-4 w-4" />
-          </Button>
+            <span className="text-sm font-semibold tracking-tight truncate">{book} {chapter}</span>
+            <ChevronDown className="h-3.5 w-3.5 opacity-60 shrink-0" />
+          </button>
         </div>
 
-        {/* Compare translation selector */}
-        {showCompare && (
-          <div className="px-3 py-2 border-b border-border bg-muted/30 flex items-center gap-2 animate-fade-in shrink-0">
-            <span className="text-xs text-muted-foreground">Compare with:</span>
-            <Select value={compareTranslation} onValueChange={v => setCompareTranslation(v as TranslationId)}>
-              <SelectTrigger className="w-24 h-8"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {TRANSLATIONS.filter(t => t.id !== translation).map(t => (
-                  <SelectItem key={t.id} value={t.id}>{t.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+        {/* Right: translation + settings */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => setTranslationSheetOpen(true)}
+            className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
+          >
+            <span className="text-xs font-semibold tracking-wider">{translation.toUpperCase()}</span>
+            <ChevronDown className="h-3 w-3 opacity-60" />
+          </button>
+          <button
+            onClick={() => setSettingsOpen(true)}
+            className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
+            aria-label="Reading settings"
+          >
+            <SettingsIcon className="h-4 w-4" />
+          </button>
+        </div>
 
-        {/* Reader area */}
-        <div ref={scrollRef} className={`flex-1 overflow-auto ${showCompare ? "grid grid-cols-2 divide-x divide-border" : ""}`}>
-          {/* Primary column */}
-          <div ref={primaryColRef} className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
-            {readerSelection && (
-              <SelectionNotePopup
-                selectedText={readerSelection.text}
-                position={readerSelection.position}
-                source="bible_reader"
-                sourceReference={`${book} ${chapter}`}
-                onClose={clearReaderSelection}
-              />
-            )}
-            <div className="mb-6">
-              <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground tracking-tight">
-                {book} {chapter}
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                {TRANSLATIONS.find(t => t.id === translation)?.name}
-              </p>
-            </div>
-
-            {isLoading ? (
-              <div className="space-y-3 animate-fade-in">
-                {Array.from({ length: 12 }, (_, i) => (
-                  <div key={i} className="flex gap-3">
-                    <div className="w-5 h-4 rounded skeleton-shimmer shrink-0 mt-1" />
-                    <div className="flex-1 space-y-1.5">
-                      <div className="h-4 rounded skeleton-shimmer" style={{ width: `${60 + Math.random() * 40}%` }} />
-                      {Math.random() > 0.5 && <div className="h-4 rounded skeleton-shimmer" style={{ width: `${40 + Math.random() * 30}%` }} />}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : error ? (
-              <div className="text-center py-12 space-y-3 animate-fade-in">
-                <BookOpen className="h-10 w-10 text-muted-foreground/30 mx-auto" />
-                <p className="text-sm text-muted-foreground">Could not load this chapter. Please try again.</p>
-                <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Retry</Button>
-              </div>
-            ) : (
-              <div className="space-y-0.5 animate-fade-in" style={{ fontSize: `${fontSize}px` }}>
-                {verses.map((verse) => {
-                  const idx = verse.verse;
-                  const isSelected = selectedVerse === idx;
-                  const hasHighlight = idx in highlights;
-
-                  return (
-                    <div
-                      key={idx}
-                      className={`group relative py-0.5 rounded-sm transition-colors ${isSelected ? "bg-accent/10 ring-1 ring-accent/30" : ""}`}
-                    >
-                      <span
-                        className={`inline rounded px-0.5 cursor-pointer ${hasHighlight ? HIGHLIGHT_COLORS[highlights[idx]].class : ""}`}
-                        onClick={() => selectVerse(idx)}
-                      >
-                        <sup className="text-[0.65em] font-bold text-accent mr-1 select-none">{idx}</sup>
-                        <span className="text-foreground leading-[1.9]">{verse.text.trim()}</span>
-                      </span>
-
-                      <span className="inline-flex ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 gap-0.5 align-middle">
-                        <button onClick={() => toggleHighlight(idx)} className="p-1 hover:bg-muted rounded transition-colors" title="Highlight">
-                          <Highlighter className="h-3 w-3 text-muted-foreground" />
-                        </button>
-                        <button onClick={() => toggleBookmark(idx)} className="p-1 hover:bg-muted rounded transition-colors" title="Bookmark">
-                          <Bookmark className={`h-3 w-3 ${bookmarks.has(idx) ? "text-accent fill-accent" : "text-muted-foreground"}`} />
-                        </button>
-                        <button onClick={() => copyVerse(verse)} className="p-1 hover:bg-muted rounded transition-colors" title="Copy">
-                          {copied === idx ? <Check className="h-3 w-3 text-accent" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
-                        </button>
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Chapter navigation */}
-            <div className="flex items-center justify-between mt-10 pt-6 border-t border-border">
-              <Button
-                variant="ghost"
-                onClick={() => navigateChapter("prev", currentBook?.chapters || 1)}
-                disabled={chapter <= 1}
-                className="gap-1.5"
-              >
-                <ChevronLeft className="h-4 w-4" /> Previous
-              </Button>
-              <span className="text-sm text-muted-foreground font-medium tabular-nums">
-                Chapter {chapter} of {currentBook?.chapters || "?"}
-              </span>
-              <Button
-                variant="ghost"
-                onClick={() => navigateChapter("next", currentBook?.chapters || 1)}
-                disabled={chapter >= (currentBook?.chapters || 1)}
-                className="gap-1.5"
-              >
-                Next <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-
-          {/* Compare column */}
-          {showCompare && (
-            <div className="p-6 lg:p-8 max-w-3xl overflow-auto">
-              <div className="mb-6">
-                <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground tracking-tight">
-                  {book} {chapter}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {TRANSLATIONS.find(t => t.id === compareTranslation)?.name}
-                </p>
-              </div>
-              {isCompareLoading ? (
-                <div className="space-y-3">
-                  {Array.from({ length: 8 }, (_, i) => (
-                    <div key={i} className="h-5 rounded skeleton-shimmer" style={{ width: `${50 + Math.random() * 40}%` }} />
-                  ))}
-                </div>
+        {/* History dropdown */}
+        {historyOpen && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
+            <div className="absolute top-full left-3 mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-elevated z-50 p-2 animate-in fade-in slide-in-from-top-2">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1.5">Recent</p>
+              {history.length === 0 ? (
+                <p className="text-xs text-muted-foreground px-2 py-3 text-center">No history yet</p>
               ) : (
-                <div className="space-y-0.5" style={{ fontSize: `${fontSize}px` }}>
-                  {compareVerses.map(verse => (
-                    <p key={verse.verse} className="text-foreground leading-[1.9] py-0.5">
-                      <sup className="text-[0.65em] font-bold text-accent mr-1">{verse.verse}</sup>
-                      {verse.text.trim()}
-                    </p>
-                  ))}
-                </div>
+                history.map((h, i) => (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      setBook(h.book);
+                      setChapter(h.chapter);
+                      setHistoryOpen(false);
+                    }}
+                    className="w-full text-left px-2 py-2 rounded-lg hover:bg-muted text-sm transition-colors"
+                  >
+                    {h.book} {h.chapter}
+                  </button>
+                ))
               )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
 
-      {/* RIGHT — Study Chat */}
-      {isChatOpen && (
-        <StudyChatPanel
-          context={chatContext}
-          quickActions={quickActions}
-          autoSendQuickActions
-          onClose={() => setIsChatOpen(false)}
-        />
-      )}
-
-      {/* Floating tab to re-open chat when collapsed */}
-      {!isChatOpen && (
-        <button
-          type="button"
-          onClick={() => setIsChatOpen(true)}
-          className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-l-lg px-2 py-2 shadow-md hover:bg-accent items-center gap-1.5 text-xs transition-colors"
-          aria-label="Open study chat"
-          title="Open study chat"
+      {/* ─── SCRIPTURE AREA ─── */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+        <article
+          ref={proseRef}
+          className={cn(
+            "mx-auto",
+            isMobile ? "px-5 py-6 max-w-full" : "px-10 py-10 max-w-2xl"
+          )}
+          style={{
+            fontFamily,
+            fontSize: `${settings.fontSize}px`,
+            lineHeight,
+          }}
         >
-          <MessageSquare className="h-4 w-4" />
-          <span>Chat</span>
-        </button>
+          {/* Chapter heading */}
+          <header className="mb-6">
+            <p className={cn("text-[11px] uppercase tracking-[0.2em] font-semibold", themeMuted)}>
+              {TRANSLATIONS.find(t => t.id === translation)?.name}
+            </p>
+            <h1
+              className="font-bold tracking-tight mt-1"
+              style={{ fontFamily, fontSize: `${Math.max(28, settings.fontSize * 1.7)}px`, lineHeight: 1.15 }}
+            >
+              {book} {chapter}
+            </h1>
+          </header>
+
+          {/* Selection toolbar */}
+          {selection && (
+            <VerseSelectionToolbar
+              position={selection.position}
+              onHighlight={handleHighlightSelection}
+              onAddNote={() => setShowAddNoteModal(true)}
+              onCopy={handleCopySelection}
+              onShare={handleShareSelection}
+              onStudy={handleStudySelection}
+            />
+          )}
+
+          {/* Add-to-notes modal flow (re-uses the existing component) */}
+          {showAddNoteModal && selection && (
+            <SelectionNotePopup
+              selectedText={selection.text}
+              position={{ top: -9999, left: -9999 }}
+              source="bible_reader"
+              sourceReference={`${book} ${chapter}`}
+              onClose={() => { setShowAddNoteModal(false); clearSelection(); }}
+            />
+          )}
+
+          {/* Body */}
+          {isLoading ? (
+            <SkeletonScripture themeMuted={themeMuted} />
+          ) : error ? (
+            <div className="text-center py-16 space-y-3">
+              <BookOpen className={cn("h-10 w-10 mx-auto opacity-30")} />
+              <p className={cn("text-sm", themeMuted)}>Could not load this chapter.</p>
+              <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Retry</Button>
+            </div>
+          ) : (
+            <div className="prose-scripture">
+              <p className="m-0">
+                {/* Drop cap = chapter number */}
+                <span
+                  className="float-left mr-3 mt-1 font-bold text-accent"
+                  style={{
+                    fontFamily,
+                    fontSize: `${settings.fontSize * 3.6}px`,
+                    lineHeight: 0.85,
+                    letterSpacing: "-0.03em",
+                  }}
+                >
+                  {chapter}
+                </span>
+                {verses.map((verse) => {
+                  const isSelected = selectedVerseNum === verse.verse;
+                  const isHighlighted = highlights[verse.verse];
+                  return (
+                    <span
+                      key={verse.verse}
+                      onClick={() => selectVerse(verse)}
+                      className={cn(
+                        "cursor-pointer transition-colors",
+                        isHighlighted && HIGHLIGHT_CLASS,
+                        isSelected && "ring-1 ring-accent/40 rounded px-0.5"
+                      )}
+                    >
+                      <sup className="text-accent font-bold mr-1 select-none" style={{ fontSize: "11px", lineHeight: 1, top: "-0.6em", position: "relative" }}>
+                        {verse.verse}
+                      </sup>
+                      <span>{verse.text.trim()}</span>{" "}
+                    </span>
+                  );
+                })}
+              </p>
+            </div>
+          )}
+
+          {/* Chapter navigation */}
+          <nav className="flex items-center justify-between gap-3 mt-12 pt-6 border-t border-border/40">
+            <button
+              onClick={goPrev}
+              disabled={chapter <= 1}
+              className={cn(
+                "flex items-center gap-1.5 h-11 px-4 rounded-full text-sm font-medium transition-colors disabled:opacity-30",
+                "bg-muted hover:bg-muted/70"
+              )}
+            >
+              <ChevronLeft className="h-4 w-4" /> Previous
+            </button>
+            <span className={cn("text-xs tabular-nums font-medium", themeMuted)}>
+              {chapter} / {currentBook?.chapters || "?"}
+            </span>
+            <button
+              onClick={goNext}
+              disabled={chapter >= (currentBook?.chapters || 1)}
+              className={cn(
+                "flex items-center gap-1.5 h-11 px-4 rounded-full text-sm font-medium transition-colors disabled:opacity-30",
+                "bg-muted hover:bg-muted/70"
+              )}
+            >
+              Next <ChevronRight className="h-4 w-4" />
+            </button>
+          </nav>
+        </article>
+      </div>
+
+      {/* ─── FLOATING ACTION BUTTONS ─── */}
+      <div
+        className={cn(
+          "fixed right-4 z-40 flex flex-col gap-3",
+          isMobile ? "bottom-[calc(80px+env(safe-area-inset-bottom))]" : "bottom-6"
+        )}
+      >
+        <FloatingFab
+          onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
+          aria-label="Open note editor"
+          isMobile={isMobile}
+        >
+          <Pencil className="h-5 w-5" />
+        </FloatingFab>
+        <FloatingFab
+          onClick={() => setChatOpen(true)}
+          aria-label="More options"
+          isMobile={isMobile}
+        >
+          <Grid3x3 className="h-5 w-5" />
+        </FloatingFab>
+      </div>
+
+      {/* ─── MODALS / SHEETS ─── */}
+      <BibleNavigationModal
+        open={navOpen}
+        onOpenChange={setNavOpen}
+        book={book}
+        chapter={chapter}
+        isMobile={isMobile}
+        onNavigate={(b, c, v) => {
+          setBook(b);
+          setChapter(c);
+          if (v) setSelectedVerseRef(`${b} ${c}:${v}`);
+        }}
+        onOpenSettings={() => { setNavOpen(false); setSettingsOpen(true); }}
+      />
+
+      <TranslationSheet
+        open={translationSheetOpen}
+        onOpenChange={setTranslationSheetOpen}
+        current={translation}
+        onSelect={(t) => setTranslation(t)}
+      />
+
+      <ReadingSettingsSheet
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        value={settings}
+        onChange={setSettings}
+      />
+
+      {/* Right-side study chat (desktop slide-in / mobile full-screen overlay) */}
+      {chatOpen && (
+        <div
+          className={cn(
+            "fixed inset-0 z-50 bg-black/60 animate-in fade-in",
+            isMobile ? "" : "lg:bg-transparent lg:pointer-events-none"
+          )}
+          onClick={() => isMobile && setChatOpen(false)}
+        >
+          <div
+            className={cn(
+              "absolute bg-background border-l border-border shadow-2xl pointer-events-auto",
+              isMobile
+                ? "inset-x-0 bottom-0 top-12 rounded-t-2xl"
+                : "right-0 top-0 bottom-0 w-[420px]"
+            )}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 h-12 border-b border-border">
+              <p className="text-sm font-semibold">Study Chat</p>
+              <button onClick={() => setChatOpen(false)} className="h-8 w-8 rounded-full hover:bg-muted flex items-center justify-center">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="h-[calc(100%-3rem)]">
+              <StudyChatPanel
+                context={chatContext}
+                quickActions={quickActions}
+                autoSendQuickActions
+                onClose={() => setChatOpen(false)}
+              />
+            </div>
+          </div>
+        </div>
       )}
+    </div>
+  );
+}
+
+// ─── Sub-components ─────────────────────────────────────────────
+
+function FloatingFab({
+  children, onClick, isMobile, ...rest
+}: { children: React.ReactNode; onClick: () => void; isMobile: boolean } & React.HTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "rounded-full bg-accent text-accent-foreground shadow-elevated flex items-center justify-center transition-all hover:scale-105 active:scale-95",
+        isMobile ? "h-13 w-13" : "h-11 w-11"
+      )}
+      style={isMobile ? { height: 52, width: 52 } : { height: 44, width: 44 }}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SkeletonScripture({ themeMuted }: { themeMuted: string }) {
+  return (
+    <div className="space-y-3 animate-pulse">
+      {Array.from({ length: 10 }, (_, i) => (
+        <div key={i} className="space-y-2">
+          <div className="h-4 rounded bg-muted/60" style={{ width: `${70 + Math.random() * 25}%` }} />
+          <div className="h-4 rounded bg-muted/60" style={{ width: `${55 + Math.random() * 30}%` }} />
+        </div>
+      ))}
+      <div className="flex items-center gap-2 justify-center pt-4">
+        <Loader2 className="h-3.5 w-3.5 animate-spin opacity-60" />
+        <span className={cn("text-xs", themeMuted)}>Loading scripture…</span>
+      </div>
     </div>
   );
 }
