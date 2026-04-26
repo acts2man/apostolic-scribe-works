@@ -123,8 +123,18 @@ export default function StudyTools() {
   const [wordChainLoading, setWordChainLoading] = useState(false);
   const [wordChainError, setWordChainError] = useState<string | null>(null);
 
+  // Doctrine timeline tab
+  const [doctrine, setDoctrine] = useState<DoctrineTimelinePayload | null>(null);
+  const [doctrineLoading, setDoctrineLoading] = useState(false);
+  const [doctrineError, setDoctrineError] = useState<string | null>(null);
+
+  // Translations tab
+  const [translations, setTranslations] = useState<TranslationComparePayload | null>(null);
+  const [translationsLoading, setTranslationsLoading] = useState(false);
+  const [translationsError, setTranslationsError] = useState<string | null>(null);
+
   const [activePanel, setActivePanel] = useState<
-    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain"
+    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations"
   >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -138,6 +148,10 @@ export default function StudyTools() {
     setTopicalError(null);
     setWordChain(null);
     setWordChainError(null);
+    setDoctrine(null);
+    setDoctrineError(null);
+    setTranslations(null);
+    setTranslationsError(null);
   };
 
   const handleSearch = (e?: React.FormEvent) => {
