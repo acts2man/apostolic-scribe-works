@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
+import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
 
 export interface StudyChatContext {
