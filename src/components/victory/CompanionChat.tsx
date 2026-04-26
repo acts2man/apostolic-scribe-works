@@ -43,7 +43,7 @@ const QUICK_PROMPTS: { label: string; value: string; primary?: boolean }[] = [
 const MUTE_STORAGE_KEY = "companion-chat-muted";
 const AUTOPLAY_MAX_CHARS = 1500;
 const MANUAL_MAX_CHARS = 3000;
-const TTS_TIMEOUT_MS = 5000;
+const TTS_TIMEOUT_MS = 12000;
 const THINKING_MIN_MS = 500;
 
 export default function CompanionChat() {
@@ -62,8 +62,41 @@ export default function CompanionChat() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioCacheRef = useRef<Record<string, string>>({});
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUnlockedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+
+  // Unlock browser autoplay on first user interaction (tap send / quick prompt).
+  async function unlockAudio() {
+    if (audioUnlockedRef.current) return;
+    try {
+      const Ctx =
+        (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        if (ctx.state === "suspended") await ctx.resume();
+        try {
+          ctx.close();
+        } catch {
+          // ignore
+        }
+      }
+      // Also play a silent muted audio element to satisfy stricter browsers.
+      const silent = new Audio(
+        "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA//////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAASDs90hvAAAAAAAAAAAAAAAAAAAA",
+      );
+      silent.muted = true;
+      try {
+        await silent.play();
+        silent.pause();
+      } catch {
+        // ignore
+      }
+      audioUnlockedRef.current = true;
+    } catch {
+      // ignore — we'll still try playback on the real audio
+    }
+  }
 
   // Persist mute preference
   useEffect(() => {
@@ -350,6 +383,8 @@ export default function CompanionChat() {
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
+    // Unlock audio before any TTS playback can be requested.
+    void unlockAudio();
     setInput("");
     setSending(true);
 
@@ -435,6 +470,7 @@ export default function CompanionChat() {
   }
 
   function handleQuickPrompt(value: string) {
+    void unlockAudio();
     if (value.endsWith(" ")) {
       setInput(value);
       const ta = document.getElementById("companion-input") as
