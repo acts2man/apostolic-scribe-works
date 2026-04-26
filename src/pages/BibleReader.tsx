@@ -415,21 +415,8 @@ export default function BibleReader() {
         </article>
       </div>
 
-      {/* ─── FLOATING ACTION BUTTONS ─── */}
-      {isMobile ? (
-        <div
-          className="fixed right-4 z-40 flex flex-col gap-2"
-          style={{ bottom: `calc(140px + env(safe-area-inset-bottom))` }}
-        >
-          <button
-            onClick={() => setChatOpen(true)}
-            className="flex items-center gap-2 bg-accent text-accent-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
-          >
-            <MessageSquare className="h-4 w-4" />
-            Study Chat
-          </button>
-        </div>
-      ) : (
+      {/* ─── FLOATING ACTION BUTTONS (desktop only) ─── */}
+      {!isMobile && (
         <div className="fixed right-4 bottom-6 z-40 flex flex-col gap-3">
           <FloatingFab
             onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
