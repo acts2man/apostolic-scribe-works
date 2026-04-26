@@ -290,8 +290,16 @@ export default function StudyTools() {
       },
     });
 
-    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes] = await Promise.allSettled([
-      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall,
+    const perspectivesCall = supabase.functions.invoke("interpretive-perspectives", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes, perspectivesRes] = await Promise.allSettled([
+      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall, perspectivesCall,
     ]);
 
     if (reqId !== aiReqIdRef.current) return;
