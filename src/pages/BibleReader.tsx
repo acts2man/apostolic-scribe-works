@@ -561,13 +561,6 @@ export default function BibleReader() {
           >
             <Pencil className="h-5 w-5" />
           </FloatingFab>
-          <FloatingFab
-            onClick={() => setChatOpen(true)}
-            aria-label="Open study chat"
-            isMobile={false}
-          >
-            <MessageSquare className="h-5 w-5" />
-          </FloatingFab>
         </div>
       )}
 
