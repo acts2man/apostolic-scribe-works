@@ -70,7 +70,14 @@ export function useVictoryKnowledgeBase() {
         .select()
         .single();
       if (error) throw error;
-      triggerEmbedding("victory_knowledge_base", data.id, `${params.title}\n\n${params.content || ""}`);
+      const fullText = `${params.title}\n\n${params.content || ""}`;
+      triggerEmbedding("victory_knowledge_base", data.id, fullText);
+      // Fire-and-forget: extract structured profile data into victory_profiles
+      supabase.functions
+        .invoke("victory-profile-builder", {
+          body: { input: fullText, entry_type: "profile_update" },
+        })
+        .catch(() => {});
       return data;
     },
     onSuccess: () => {
