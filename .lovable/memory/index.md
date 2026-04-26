@@ -13,3 +13,4 @@ All study outputs pass through the Doctrinal Integrity Gate before display — n
 - [Language tone](mem://preferences/language-tone) — No AI branding; system assists, not replaces
 - [Theological alignment](mem://features/theological-alignment) — Generation-time Apostolic Oneness framing rules in study-engine
 - [Doctrinal integrity gate](mem://features/doctrinal-integrity-gate) — Pre-output validator that scans + silently rewrites every study response
+- [Victory intelligence foundation](mem://features/victory-intelligence-foundation) — victory_profiles + entries + teachings + profile-builder/teach edge functions powering Victory Assistant

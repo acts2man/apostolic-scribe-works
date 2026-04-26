@@ -1295,39 +1295,57 @@ export type Database = {
       }
       victory_battles: {
         Row: {
+          battle_area: string | null
+          battle_name: string | null
+          breakthrough_notes: string | null
           category: string
           created_at: string
+          description: string | null
           id: string
           intensity: number
           notes: string | null
+          pathway_id: string | null
           resolved_at: string | null
           scripture_anchors: string[]
+          scriptures: Json
           started_at: string
           status: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          battle_area?: string | null
+          battle_name?: string | null
+          breakthrough_notes?: string | null
           category: string
           created_at?: string
+          description?: string | null
           id?: string
           intensity?: number
           notes?: string | null
+          pathway_id?: string | null
           resolved_at?: string | null
           scripture_anchors?: string[]
+          scriptures?: Json
           started_at?: string
           status?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          battle_area?: string | null
+          battle_name?: string | null
+          breakthrough_notes?: string | null
           category?: string
           created_at?: string
+          description?: string | null
           id?: string
           intensity?: number
           notes?: string | null
+          pathway_id?: string | null
           resolved_at?: string | null
           scripture_anchors?: string[]
+          scriptures?: Json
           started_at?: string
           status?: string
           updated_at?: string
@@ -1380,6 +1398,45 @@ export type Database = {
           trigger_tags?: string[]
           user_id?: string
           victory_note?: string | null
+        }
+        Relationships: []
+      }
+      victory_entries: {
+        Row: {
+          ai_response: string | null
+          battle_area: string | null
+          content: string
+          created_at: string
+          entry_type: string
+          id: string
+          profile_updated: boolean
+          scriptures_given: Json
+          sentiment: string | null
+          user_id: string
+        }
+        Insert: {
+          ai_response?: string | null
+          battle_area?: string | null
+          content: string
+          created_at?: string
+          entry_type: string
+          id?: string
+          profile_updated?: boolean
+          scriptures_given?: Json
+          sentiment?: string | null
+          user_id: string
+        }
+        Update: {
+          ai_response?: string | null
+          battle_area?: string | null
+          content?: string
+          created_at?: string
+          entry_type?: string
+          id?: string
+          profile_updated?: boolean
+          scriptures_given?: Json
+          sentiment?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -1491,6 +1548,63 @@ export type Database = {
         }
         Relationships: []
       }
+      victory_profiles: {
+        Row: {
+          background_summary: string | null
+          baptized_in_jesus_name: boolean | null
+          church_connected: boolean | null
+          church_name: string | null
+          created_at: string
+          current_season: string | null
+          filled_with_holy_ghost: boolean | null
+          id: string
+          life_themes: Json
+          profile_depth: number
+          raw_context: string | null
+          spiritual_journey: string | null
+          strengths: Json
+          updated_at: string
+          user_id: string
+          weakness_areas: Json
+        }
+        Insert: {
+          background_summary?: string | null
+          baptized_in_jesus_name?: boolean | null
+          church_connected?: boolean | null
+          church_name?: string | null
+          created_at?: string
+          current_season?: string | null
+          filled_with_holy_ghost?: boolean | null
+          id?: string
+          life_themes?: Json
+          profile_depth?: number
+          raw_context?: string | null
+          spiritual_journey?: string | null
+          strengths?: Json
+          updated_at?: string
+          user_id: string
+          weakness_areas?: Json
+        }
+        Update: {
+          background_summary?: string | null
+          baptized_in_jesus_name?: boolean | null
+          church_connected?: boolean | null
+          church_name?: string | null
+          created_at?: string
+          current_season?: string | null
+          filled_with_holy_ghost?: boolean | null
+          id?: string
+          life_themes?: Json
+          profile_depth?: number
+          raw_context?: string | null
+          spiritual_journey?: string | null
+          strengths?: Json
+          updated_at?: string
+          user_id?: string
+          weakness_areas?: Json
+        }
+        Relationships: []
+      }
       victory_responses: {
         Row: {
           battle_id: string | null
@@ -1553,6 +1667,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      victory_teachings: {
+        Row: {
+          application: string | null
+          created_at: string
+          doctrine_notes: string | null
+          id: string
+          scriptures: Json
+          teaching_area: string | null
+          trigger_phrase: string | null
+          user_id: string
+        }
+        Insert: {
+          application?: string | null
+          created_at?: string
+          doctrine_notes?: string | null
+          id?: string
+          scriptures?: Json
+          teaching_area?: string | null
+          trigger_phrase?: string | null
+          user_id: string
+        }
+        Update: {
+          application?: string | null
+          created_at?: string
+          doctrine_notes?: string | null
+          id?: string
+          scriptures?: Json
+          teaching_area?: string | null
+          trigger_phrase?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       voice_evaluations: {
         Row: {
