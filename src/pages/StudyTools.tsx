@@ -380,7 +380,7 @@ export default function StudyTools() {
 
             {/* Study panels — Greek/Hebrew first */}
             <Tabs value={activePanel} onValueChange={(v) => setActivePanel(v as typeof activePanel)}>
-              <TabsList className="bg-card border border-border">
+              <TabsList className="bg-card border border-border flex-wrap h-auto">
                 <TabsTrigger
                   value="doctrinal"
                   disabled={!data.isFromDatabase}
@@ -397,6 +397,9 @@ export default function StudyTools() {
                 </TabsTrigger>
                 <TabsTrigger value="topical" className="gap-2">
                   <Compass className="h-3.5 w-3.5" /> Topical Chains
+                </TabsTrigger>
+                <TabsTrigger value="word_chain" className="gap-2">
+                  <GitBranch className="h-3.5 w-3.5" /> Word Chain
                 </TabsTrigger>
               </TabsList>
 
