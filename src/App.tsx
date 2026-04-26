@@ -88,8 +88,13 @@ const App = () => (
               <Route path="/admin/audit" element={<SystemAuditDashboard />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/victory" element={<VictoryDashboard />} />
+              {/* New 4-hub structure */}
+              <Route path="/victory/walk" element={<MyWalk />} />
+              <Route path="/victory/battles" element={<MyBattles />} />
+              <Route path="/victory/foundation" element={<MyFoundation />} />
+              <Route path="/victory/resources" element={<MyResources />} />
+              {/* Legacy routes — kept so deep links still resolve */}
               <Route path="/victory/checkin" element={<VictoryCheckin />} />
-              <Route path="/victory/battles" element={<VictoryBattles />} />
               <Route path="/victory/scripture" element={<VictoryScripture />} />
               <Route path="/victory/prayer" element={<VictoryPrayerBuilder />} />
               <Route path="/victory/journal" element={<VictoryJournal />} />
