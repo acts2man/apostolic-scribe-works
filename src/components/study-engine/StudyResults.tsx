@@ -1151,7 +1151,16 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   const displayKeys = sortedKeys.filter(k => k !== "suggested_message_directions");
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" ref={selectionContainerRef}>
+      {selection && (
+        <SelectionNotePopup
+          selectedText={selection.text}
+          position={selection.position}
+          source="study_engine"
+          sourceReference={studyReference}
+          onClose={clearSelection}
+        />
+      )}
       {onBuildMessage && (
         <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
           <CardContent className="p-4 flex items-center justify-between">
