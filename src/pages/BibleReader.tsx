@@ -6,6 +6,9 @@ import {
   Loader2, BookOpen, MessageSquare, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
