@@ -422,15 +422,8 @@ export default function BibleReader() {
           style={{ bottom: `calc(140px + env(safe-area-inset-bottom))` }}
         >
           <button
-            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
-            className="flex items-center gap-2 bg-accent text-accent-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
-          >
-            <PenLine className="h-4 w-4" />
-            Add Note
-          </button>
-          <button
             onClick={() => setChatOpen(true)}
-            className="flex items-center gap-2 bg-background border border-border text-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
+            className="flex items-center gap-2 bg-accent text-accent-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
           >
             <MessageSquare className="h-4 w-4" />
             Study Chat
