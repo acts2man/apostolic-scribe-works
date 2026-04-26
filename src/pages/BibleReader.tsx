@@ -469,7 +469,7 @@ export default function BibleReader() {
         onNavigate={(b, c, v) => {
           setBook(b);
           setChapter(c);
-          if (v) setSelectedVerseRef(`${b} ${c}:${v}`);
+          if (v) setPendingScrollVerse(v);
         }}
         onOpenSettings={() => { setNavOpen(false); setSettingsOpen(true); }}
       />
