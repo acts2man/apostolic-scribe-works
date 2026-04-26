@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useStudyNotesV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { cleanContentForNotes } from "@/lib/cleanContentForNotes";
 
 export interface SelectionPosition { top: number; left: number; }
 
