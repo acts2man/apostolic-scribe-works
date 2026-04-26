@@ -137,7 +137,7 @@ export function AppSidebar() {
   );
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible={isMobile ? "offcanvas" : "icon"}>
       {/* Branding + User Info */}
       <div className="p-5 pb-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2.5 mb-4">
