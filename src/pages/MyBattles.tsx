@@ -1,0 +1,35 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import VictoryBattles from "./VictoryBattles";
+import VictoryPathways from "./VictoryPathways";
+import IdentityBuilder from "./IdentityBuilder";
+
+/**
+ * My Battles hub — wraps existing Victory Battles page (which already
+ * carries the Roman soldier "Current Battles" hero), plus Pathways and
+ * Identity Builder under tabs.
+ */
+export default function MyBattles() {
+  return (
+    <div className="max-w-[1200px] mx-auto space-y-6">
+      <Tabs defaultValue="current" className="w-full">
+        <div className="pt-4 px-1">
+          <TabsList className="bg-muted/40 p-1 rounded-xl">
+            <TabsTrigger value="current">Current Battles</TabsTrigger>
+            <TabsTrigger value="pathways">Pathways</TabsTrigger>
+            <TabsTrigger value="identity">Identity</TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="current" className="mt-6 focus-visible:outline-none">
+          <VictoryBattles />
+        </TabsContent>
+        <TabsContent value="pathways" className="mt-6 focus-visible:outline-none">
+          <VictoryPathways />
+        </TabsContent>
+        <TabsContent value="identity" className="mt-6 focus-visible:outline-none">
+          <IdentityBuilder />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import {
   LayoutGrid, PenLine, Library, Lightbulb, BookMarked,
   FileText, Settings, Brain, Image, LayoutDashboard, Mic, ScrollText, LogOut, LogIn,
   TrendingUp, Zap, BookOpen, Waypoints, GitFork, ChevronsUp, User, Eye, Compass, Fingerprint, Sun,
-  Home as HomeIcon, HandHeart, StickyNote, Anchor
+  Home as HomeIcon, HandHeart, StickyNote, Anchor, Footprints, Swords, Anchor as AnchorIcon, Library as LibraryIcon
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -57,18 +57,11 @@ const libraryNav: NavItem[] = [
 ];
 
 const victoryNav: NavItem[] = [
-  { title: "Victory Dashboard", url: "/victory", icon: Sun },
-  { title: "Check-In", url: "/victory/checkin", icon: HandHeart },
-  { title: "Current Battles", url: "/victory/battles", icon: GitFork },
-  { title: "My Life Context", url: "/victory/knowledge", icon: Brain },
-  { title: "Pathways", url: "/victory/pathways", icon: Waypoints },
-  { title: "Scripture Search", url: "/victory/scripture", icon: BookOpen },
-  { title: "Prayer Builder", url: "/victory/prayer", icon: ChevronsUp },
-  { title: "Journal", url: "/victory/journal", icon: PenLine },
-  { title: "Identity Builder", url: "/victory/identity", icon: Fingerprint },
-  { title: "My Profile", url: "/victory/profile", icon: User },
-  { title: "Insights", url: "/victory/insights", icon: Eye },
-  { title: "Breakthroughs", url: "/victory/timeline", icon: TrendingUp },
+  { title: "Victory Home", url: "/victory", icon: Sun },
+  { title: "My Walk", url: "/victory/walk", icon: Footprints },
+  { title: "My Battles", url: "/victory/battles", icon: Swords },
+  { title: "My Foundation", url: "/victory/foundation", icon: AnchorIcon },
+  { title: "My Resources", url: "/victory/resources", icon: LibraryIcon },
 ];
 
 const systemNav: NavItem[] = [
