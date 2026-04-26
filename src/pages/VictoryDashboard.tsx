@@ -45,7 +45,6 @@ export default function VictoryDashboard() {
   const { activeBattles, resolvedBattles } = useVictoryBattles();
   const { profile, depth } = useVictoryProfile();
   const { teachings } = useVictoryTeachings();
-  const [teachingLoading, setTeachingLoading] = useState(false);
   const [recentExpanded, setRecentExpanded] = useState(false);
 
   // Onboarding welcome card — show until dismissed when profile is shallow.
