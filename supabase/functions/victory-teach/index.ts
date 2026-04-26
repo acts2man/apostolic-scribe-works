@@ -31,8 +31,10 @@ function buildContextBlock(
   activeBattles: any[],
   resolvedBattles: any[],
   recentTeachings: any[],
+  firstName: string,
 ): string {
   const arr = (v: any) => (Array.isArray(v) ? v : []);
+  const nameBlock = `User's first name: ${firstName || "(unknown)"}`;
   const profileBlock = profile
     ? `Background: ${profile.background_summary || "(unknown)"}
 Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
