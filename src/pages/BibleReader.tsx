@@ -607,32 +607,22 @@ export default function BibleReader() {
         onChange={setSettings}
       />
 
-      {/* Study chat — desktop slide-in / mobile bottom sheet (75% height) */}
-      {chatOpen && (
+      {/* Study chat — mobile bottom sheet only (desktop has docked panel above) */}
+      {chatOpen && isMobile && (
         <div
-          className={cn(
-            "fixed inset-0 z-50 bg-black/60 animate-in fade-in",
-            isMobile ? "" : "lg:bg-transparent lg:pointer-events-none"
-          )}
-          onClick={() => isMobile && setChatOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 animate-in fade-in"
+          onClick={() => setChatOpen(false)}
         >
           <div
-            className={cn(
-              "absolute bg-card shadow-2xl pointer-events-auto flex flex-col overflow-hidden animate-in",
-              isMobile
-                ? "inset-x-0 bottom-0 h-[75vh] rounded-t-2xl slide-in-from-bottom"
-                : "right-0 top-0 bottom-0 w-[420px] border-l border-border slide-in-from-right"
-            )}
+            className="absolute bg-card shadow-2xl flex flex-col overflow-hidden animate-in inset-x-0 bottom-0 h-[75vh] rounded-t-2xl slide-in-from-bottom"
             onClick={(e) => e.stopPropagation()}
           >
-            {isMobile && (
-              <div className="flex justify-center pt-2 pb-1 shrink-0">
-                <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-              </div>
-            )}
+            <div className="flex justify-center pt-2 pb-1 shrink-0">
+              <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+            </div>
             <div className="flex-1 min-h-0">
               <StudyChatPanel
-                variant={isMobile ? "mobile" : "desktop"}
+                variant="mobile"
                 context={chatContext}
                 quickActions={quickActions}
                 autoSendQuickActions
