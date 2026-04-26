@@ -303,28 +303,11 @@ export default function VictoryDashboard() {
             <div className="flex flex-col gap-2">
               <Button
                 size="sm"
-                onClick={handleTeachMe}
-                disabled={teachingLoading}
+                onClick={askCompanionAboutFocus}
                 className="bg-charcoal-black text-warm-white hover:bg-charcoal-black/90 w-full"
               >
-                {teachingLoading ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Preparing…
-                  </>
-                ) : (
-                  "Teach Me Something"
-                )}
+                Teach Me Something
               </Button>
-              {focusArea && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={askCompanionAboutFocus}
-                  className="text-charcoal-black/70 hover:text-charcoal-black hover:bg-charcoal-black/5 w-full"
-                >
-                  Ask in chat instead
-                </Button>
-              )}
             </div>
           </FocusCard>
         </div>
