@@ -54,6 +54,7 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] }, bulletList: {}, orderedList: {} }),
       Underline,
+      TextAlign.configure({ types: ["heading", "paragraph"] }),
       Placeholder.configure({ placeholder: "Pour out your thoughts…" }),
     ],
     content: "",
