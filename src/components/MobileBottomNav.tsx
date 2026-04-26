@@ -38,7 +38,7 @@ const tabs: NavTab[] = [
     id: "bible",
     label: "Bible",
     icon: BookOpen,
-    path: "/bible-reader",
+    path: "/bible",
     matches: (p) => p.startsWith("/bible"),
   },
   {
