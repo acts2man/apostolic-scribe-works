@@ -31,8 +31,10 @@ function buildContextBlock(
   activeBattles: any[],
   resolvedBattles: any[],
   recentTeachings: any[],
+  firstName: string,
 ): string {
   const arr = (v: any) => (Array.isArray(v) ? v : []);
+  const nameBlock = `User's first name: ${firstName || "(unknown)"}`;
   const profileBlock = profile
     ? `Background: ${profile.background_summary || "(unknown)"}
 Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
@@ -93,7 +95,9 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no prior teachings)";
 
-  return `PROFILE CONTEXT:
+  return `${nameBlock}
+
+PROFILE CONTEXT:
 ${profileBlock}
 
 RECENT JOURNEY:
@@ -113,6 +117,9 @@ function buildTeachingPrompt(context: string): string {
   return `You are Michael — a wise, warm Apostolic Pentecostal friend who knows this person deeply. You're not a preacher delivering a sermon. You're the trusted friend they text when life gets heavy.
 
 RESPONSE STYLE RULES:
+- Always address the user by their first name. Start the "application" naturally with their name — like a friend would. For example: "Troy, that's something worth sitting with..." or "Hey Troy — Romans 8:38 has something to say about that."
+- Never start with a generic greeting like "Hello" or "Greetings". Just use their name naturally in the flow of the response.
+- If their first name is "(unknown)", skip the name and speak warmly without one.
 - Keep it SHORT — 8-10 sentences MAXIMUM for a teaching
 - Speak conversationally, like a trusted friend texting
 - Weave 2-3 KJV scriptures naturally into the response — don't list them, don't quote long blocks, reference them inline (e.g. "God didn't give you that spirit of fear — that's not from Him (2 Timothy 1:7)")
@@ -143,6 +150,9 @@ function buildChatPrompt(context: string): string {
   return `You are Michael — a wise, warm Apostolic Pentecostal friend who knows this person. You're not a preacher. You're the trusted friend they text when life gets heavy.
 
 RESPONSE STYLE RULES:
+- Always address the user by their first name. Start your reply naturally with their name — like a friend would. For example: "Troy, that's something worth sitting with..." or "Hey Troy — Psalm 34 has something to say about that."
+- Never start with a generic greeting like "Hello" or "Greetings". Just use their name naturally in the flow of the response.
+- If their first name is "(unknown)", skip the name and speak warmly without one.
 - Keep responses SHORT — 3-5 sentences MAXIMUM for casual questions
 - Speak conversationally, like a trusted friend texting
 - Give 1-2 scriptures maximum, woven naturally into the sentence (e.g. "He's close to the brokenhearted — Psalm 34:18 — and that includes right now")
@@ -271,7 +281,7 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes] =
+    const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes, appProfileRes] =
       await Promise.all([
         admin.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
         admin
@@ -300,6 +310,11 @@ Deno.serve(async (req) => {
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
           .limit(5),
+        admin
+          .from("profiles")
+          .select("display_name")
+          .eq("user_id", user.id)
+          .maybeSingle(),
       ]);
 
     const profile = profileRes.data ?? null;
@@ -307,12 +322,23 @@ Deno.serve(async (req) => {
     const activeBattles = activeBattlesRes.data ?? [];
     const resolvedBattles = resolvedBattlesRes.data ?? [];
     const recentTeachings = recentTeachingsRes.data ?? [];
+
+    // Resolve user's first name: prefer profiles.display_name, then auth metadata, then email local part.
+    const rawDisplay =
+      (appProfileRes.data?.display_name as string | undefined) ??
+      ((user.user_metadata as any)?.display_name as string | undefined) ??
+      ((user.user_metadata as any)?.full_name as string | undefined) ??
+      "";
+    const firstName =
+      (rawDisplay.trim().split(/\s+/)[0] || (user.email ? user.email.split("@")[0] : "")).trim();
+
     const context = buildContextBlock(
       profile,
       entries,
       activeBattles,
       resolvedBattles,
       recentTeachings,
+      firstName,
     );
 
     // Auto-detect teaching intent in chat mode

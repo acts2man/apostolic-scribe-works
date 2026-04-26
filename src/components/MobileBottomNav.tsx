@@ -24,6 +24,10 @@ import {
   Presentation,
   ListTree,
   ScrollText,
+  Home,
+  Footprints,
+  Swords,
+  BookOpenCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMobileNav, type SectionKey } from "@/contexts/MobileNavContext";
@@ -76,6 +80,15 @@ export default function MobileBottomNav() {
     setMoreOpen(false);
     setMoreDropdownOpen(false);
   }, [location.pathname, location.search]);
+
+  // Auto-enter Victory section when on /victory/*
+  useEffect(() => {
+    const onVictory = location.pathname === "/victory" || location.pathname.startsWith("/victory/");
+    if (onVictory && (nav.currentLevel !== 2 || nav.currentSection !== "victory")) {
+      nav.enterSection("victory");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   // Detect on-screen keyboard
   useEffect(() => {
@@ -285,6 +298,52 @@ export default function MobileBottomNav() {
     },
   ];
 
+  // Level 2 — Victory
+  const victoryL2Tabs: TabItem[] = [
+    {
+      id: "home",
+      label: "Home",
+      icon: Home,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory");
+        navigate("/victory");
+      },
+      active: location.pathname === "/victory",
+    },
+    {
+      id: "walk",
+      label: "Walk",
+      icon: Footprints,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/walk");
+        navigate("/victory/walk");
+      },
+      active: location.pathname.startsWith("/victory/walk"),
+    },
+    {
+      id: "battles",
+      label: "Battles",
+      icon: Swords,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/battles");
+        navigate("/victory/battles");
+      },
+      active: location.pathname.startsWith("/victory/battles"),
+    },
+    {
+      id: "resources",
+      label: "Resources",
+      icon: BookOpenCheck,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/resources");
+        navigate("/victory/resources");
+      },
+      active:
+        location.pathname.startsWith("/victory/resources") ||
+        location.pathname.startsWith("/victory/foundation"),
+    },
+  ];
+
   // Level 3 — Study Engine results
   const studyL3PrimaryTabs: TabItem[] = [
     {
@@ -360,6 +419,9 @@ export default function MobileBottomNav() {
     } else if (nav.currentSection === "message") {
       activeTabs = messageL2Tabs;
       crumb = "Message ›";
+    } else if (nav.currentSection === "victory") {
+      activeTabs = victoryL2Tabs;
+      crumb = "Victory ›";
     }
   } else if (nav.currentLevel === 3 && nav.currentSection) {
     showBack = true;
@@ -551,8 +613,9 @@ export default function MobileBottomNav() {
             <div className="px-3 pb-4 max-h-[70vh] overflow-y-auto">
               <button
                 onClick={() => {
-                  navigate("/victory");
                   setMoreOpen(false);
+                  nav.enterSection("victory");
+                  navigate("/victory");
                 }}
                 className="w-full p-4 mb-2 rounded-xl bg-amber-900/30 border border-amber-600/30 hover:bg-amber-900/40 transition-colors"
               >

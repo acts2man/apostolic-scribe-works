@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 
 export type NavLevel = 1 | 2 | 3;
-export type SectionKey = "study" | "bible" | "message" | null;
+export type SectionKey = "study" | "bible" | "message" | "victory" | null;
 
 interface MobileNavState {
   currentLevel: NavLevel;
@@ -31,6 +31,7 @@ const STORAGE_KEYS: Record<Exclude<SectionKey, null>, string> = {
   study: "lastStudyTab",
   bible: "lastBibleTab",
   message: "lastMessageTab",
+  victory: "lastVictoryTab",
 };
 
 export function MobileNavProvider({ children }: { children: ReactNode }) {

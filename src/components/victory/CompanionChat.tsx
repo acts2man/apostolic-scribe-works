@@ -497,8 +497,47 @@ export default function CompanionChat() {
 
   return (
     <Card className="bg-charcoal-black border-accent/25 overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-accent/15">
+      {/* Hide horizontal scrollbar on the quick-prompt strip */}
+      <style>{`
+        .companion-quickprompts::-webkit-scrollbar { display: none; }
+        .companion-quickprompts { scrollbar-width: none; -ms-overflow-style: none; }
+      `}</style>
+
+      {/* Header — mobile (compact) */}
+      <div className="md:hidden flex items-center justify-between gap-2 px-3 py-3 border-b border-accent/15">
+        <div className="flex items-center gap-2 min-w-0">
+          <div
+            className={cn(
+              "h-8 w-8 rounded-full bg-accent/15 text-accent flex items-center justify-center flex-shrink-0",
+              playingId && "animate-pulse",
+            )}
+          >
+            <Flame className="h-4 w-4" />
+          </div>
+          <span className="text-warm-white font-semibold text-sm truncate">
+            Your Companion
+          </span>
+        </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={toggleMute}
+            className="text-warm-white/65 hover:text-warm-white p-1"
+            aria-label={muted ? "Unmute companion voice" : "Mute companion voice"}
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+          <button
+            onClick={handleNewConversation}
+            className="text-warm-white/65 hover:text-warm-white p-1"
+            aria-label="New conversation"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Header — desktop (unchanged) */}
+      <div className="hidden md:flex items-center justify-between gap-3 px-5 py-4 border-b border-accent/15">
         <div className="flex items-center gap-3 min-w-0">
           <div
             className={cn(
@@ -539,8 +578,27 @@ export default function CompanionChat() {
         </div>
       </div>
 
-      {/* Quick prompts */}
-      <div className="flex flex-wrap gap-2 px-5 pt-4">
+      {/* Quick prompts — mobile (horizontally scrollable single row) */}
+      <div className="md:hidden companion-quickprompts flex gap-2 overflow-x-auto pb-2 px-3 pt-3 flex-nowrap">
+        {QUICK_PROMPTS.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => handleQuickPrompt(p.value)}
+            className={cn(
+              "flex-shrink-0 px-3 py-2 rounded-full text-xs whitespace-nowrap transition-colors",
+              p.primary
+                ? "bg-accent text-charcoal-black border border-accent font-medium"
+                : "border border-warm-white/15 text-warm-white/80 bg-warm-white/5 hover:bg-warm-white/10",
+            )}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Quick prompts — desktop (unchanged) */}
+      <div className="hidden md:flex flex-wrap gap-2 px-5 pt-4">
         {QUICK_PROMPTS.map((p) => (
           <button
             key={p.label}

@@ -10,7 +10,6 @@ import {
   Flame,
   ChevronRight,
   GitFork,
-  Loader2,
   Sparkles,
   X,
 } from "lucide-react";
@@ -22,9 +21,6 @@ import { motion } from "framer-motion";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import VictoryHero from "@/components/victory/VictoryHero";
 import CompanionChat from "@/components/victory/CompanionChat";
-import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 const WELCOME_DISMISS_KEY = "victory.welcome.dismissed";
 
@@ -40,12 +36,10 @@ const DAILY_VERSES = [
 
 export default function VictoryDashboard() {
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const { checkins } = useVictoryCheckins();
   const { activeBattles, resolvedBattles } = useVictoryBattles();
   const { profile, depth } = useVictoryProfile();
   const { teachings } = useVictoryTeachings();
-  const [teachingLoading, setTeachingLoading] = useState(false);
   const [recentExpanded, setRecentExpanded] = useState(false);
 
   // Onboarding welcome card — show until dismissed when profile is shallow.
@@ -95,34 +89,19 @@ export default function VictoryDashboard() {
       })
     : null;
 
-  async function handleTeachMe() {
-    setTeachingLoading(true);
-    try {
-      const phrase = focusArea
-        ? `Teach me something about ${focusArea}`
-        : "Teach me something I need today";
-      const { data, error } = await supabase.functions.invoke("victory-teach", {
-        body: { trigger_phrase: phrase },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      toast.success("New teaching received");
-      qc.invalidateQueries({ queryKey: ["victory-teachings"] });
-    } catch (e: any) {
-      toast.error(e.message || "Could not generate teaching");
-    } finally {
-      setTeachingLoading(false);
-    }
-  }
-
   function askCompanionAboutFocus() {
     const message = focusArea
       ? `Teach me something about ${focusArea}`
       : "Teach me something I need today";
-    window.dispatchEvent(
-      new CustomEvent("companion:prefill", { detail: { message, autoSend: true } }),
-    );
-    document.getElementById("companion-input")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document
+      .getElementById("companion-chat-anchor")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Defer dispatch so the scroll begins before sending
+    window.setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent("companion:prefill", { detail: { message, autoSend: true } }),
+      );
+    }, 250);
   }
 
   return (
@@ -303,35 +282,18 @@ export default function VictoryDashboard() {
             <div className="flex flex-col gap-2">
               <Button
                 size="sm"
-                onClick={handleTeachMe}
-                disabled={teachingLoading}
+                onClick={askCompanionAboutFocus}
                 className="bg-charcoal-black text-warm-white hover:bg-charcoal-black/90 w-full"
               >
-                {teachingLoading ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Preparing…
-                  </>
-                ) : (
-                  "Teach Me Something"
-                )}
+                Teach Me Something
               </Button>
-              {focusArea && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={askCompanionAboutFocus}
-                  className="text-charcoal-black/70 hover:text-charcoal-black hover:bg-charcoal-black/5 w-full"
-                >
-                  Ask in chat instead
-                </Button>
-              )}
             </div>
           </FocusCard>
         </div>
       </div>
 
       {/* ─── Companion Chat ─── */}
-      <div>
+      <div id="companion-chat-anchor" className="scroll-mt-4">
         <h2 className="text-[11px] uppercase tracking-[0.2em] font-medium text-muted-foreground mb-4">
           Your Companion
         </h2>
