@@ -80,9 +80,9 @@ export default function VictoryDashboard() {
 
   // Latest scripture assigned to the active battle, if any.
   const activeBattleScripture = useMemo(() => {
-    const list = Array.isArray(activeBattle?.scriptures) ? activeBattle!.scriptures : [];
-    const last = list[list.length - 1];
-    if (!last) return null;
+    const list = Array.isArray(activeBattle?.scriptures) ? (activeBattle!.scriptures as any[]) : [];
+    const last = list[list.length - 1] as any;
+    if (!last || typeof last !== "object") return null;
     return {
       ref: String(last.reference || last.ref || ""),
       text: String(last.text || last.verse || ""),
