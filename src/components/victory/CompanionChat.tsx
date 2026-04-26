@@ -23,7 +23,12 @@ interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** Visible (typewriter-revealed) portion of the content. */
+  displayContent?: string;
+  /** True while waiting for TTS / response — shows thinking dots. */
   pending?: boolean;
+  /** True while typewriter is actively revealing characters. */
+  typing?: boolean;
 }
 
 type TtsStatus = "idle" | "loading" | "ready" | "error";
@@ -38,6 +43,8 @@ const QUICK_PROMPTS: { label: string; value: string; primary?: boolean }[] = [
 const MUTE_STORAGE_KEY = "companion-chat-muted";
 const AUTOPLAY_MAX_CHARS = 1500;
 const MANUAL_MAX_CHARS = 3000;
+const TTS_TIMEOUT_MS = 3000;
+const FALLBACK_MS_PER_CHAR = 20;
 
 export default function CompanionChat() {
   const { user } = useAuth();
@@ -55,6 +62,7 @@ export default function CompanionChat() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioCacheRef = useRef<Record<string, string>>({});
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const typingTimerRef = useRef<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
 
@@ -64,7 +72,8 @@ export default function CompanionChat() {
     window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? "1" : "0");
   }, [muted]);
 
-  // Hydrate last 10 turns from victory_entries
+  // Hydrate last 10 turns from victory_entries — already-known messages reveal
+  // immediately (no typewriter on history).
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -87,6 +96,7 @@ export default function CompanionChat() {
             id: `${row.id}-u`,
             role: "user",
             content: row.content,
+            displayContent: row.content,
           });
         }
         if (row.ai_response) {
@@ -94,6 +104,7 @@ export default function CompanionChat() {
             id: `${row.id}-a`,
             role: "assistant",
             content: row.ai_response,
+            displayContent: row.ai_response,
           });
         }
       });
@@ -105,10 +116,11 @@ export default function CompanionChat() {
     };
   }, [user]);
 
-  // Stop any audio on unmount
+  // Stop any audio + typewriter on unmount
   useEffect(() => {
     return () => {
       stopAudio();
+      stopTypewriter();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -163,6 +175,71 @@ export default function CompanionChat() {
     setPlayingId(null);
   }
 
+  function stopTypewriter() {
+    if (typingTimerRef.current !== null) {
+      window.clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+  }
+
+  /**
+   * Reveal `text` into the message identified by `messageId` over `durationMs`
+   * milliseconds. Marks the message as `typing` while running, clears the flag
+   * when complete.
+   */
+  function startTypewriter(messageId: string, text: string, durationMs: number) {
+    stopTypewriter();
+    if (!text) {
+      finishTypewriter(messageId, text);
+      return;
+    }
+    const total = text.length;
+    const safeDuration = Math.max(durationMs, total * 4); // floor at ~4ms/char
+    // Tick about every 30ms — smooth without hammering React.
+    const tickMs = 30;
+    const charsPerTick = Math.max(1, Math.ceil((total / safeDuration) * tickMs));
+    let revealed = 0;
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId
+          ? { ...m, displayContent: "", typing: true, pending: false }
+          : m,
+      ),
+    );
+
+    typingTimerRef.current = window.setInterval(() => {
+      revealed = Math.min(total, revealed + charsPerTick);
+      const slice = text.slice(0, revealed);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId ? { ...m, displayContent: slice } : m,
+        ),
+      );
+      if (revealed >= total) {
+        stopTypewriter();
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === messageId
+              ? { ...m, displayContent: text, typing: false }
+              : m,
+          ),
+        );
+      }
+    }, tickMs);
+  }
+
+  function finishTypewriter(messageId: string, text: string) {
+    stopTypewriter();
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === messageId
+          ? { ...m, displayContent: text, typing: false, pending: false }
+          : m,
+      ),
+    );
+  }
+
   async function fetchTtsAudio(messageId: string, text: string): Promise<string | null> {
     if (audioCacheRef.current[messageId]) return audioCacheRef.current[messageId];
     setTtsStatus((s) => ({ ...s, [messageId]: "loading" }));
@@ -185,9 +262,12 @@ export default function CompanionChat() {
     }
   }
 
+  /**
+   * Manual replay (speaker icon click). Re-uses the typewriter sync if the
+   * message hasn't fully revealed yet; otherwise just plays the cached audio.
+   */
   async function playMessageAudio(messageId: string, text: string, maxChars: number) {
     if (!text || text.length > maxChars) return;
-    // If this message is already playing, stop it (toggle).
     if (playingId === messageId) {
       stopAudio();
       return;
@@ -215,12 +295,94 @@ export default function CompanionChat() {
     try {
       await audio.play();
     } catch {
-      // Autoplay might be blocked — clear state silently.
       if (currentAudioRef.current === audio) {
         currentAudioRef.current = null;
       }
       setPlayingId((curr) => (curr === messageId ? null : curr));
     }
+  }
+
+  /**
+   * Synchronized reveal: when a fresh response arrives, hold the text hidden,
+   * fetch TTS, then start audio + typewriter together so they finish at
+   * roughly the same moment.
+   */
+  async function revealWithVoiceSync(messageId: string, text: string) {
+    // Muted → fast typewriter, no audio
+    if (muted) {
+      startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+      return;
+    }
+
+    // Race TTS fetch against a 3s timeout
+    const ttsPromise = fetchTtsAudio(messageId, text);
+    const timeoutPromise = new Promise<null>((resolve) =>
+      window.setTimeout(() => resolve(null), TTS_TIMEOUT_MS),
+    );
+    const src = await Promise.race([ttsPromise, timeoutPromise]);
+
+    if (!src) {
+      // Fallback: fast typewriter, no audio (TTS may still resolve later but
+      // we ignore it for sync purposes — speaker icon stays usable for replay).
+      startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+      return;
+    }
+
+    stopAudio();
+    const audio = new Audio(src);
+    currentAudioRef.current = audio;
+
+    let started = false;
+    const beginSync = (durationSeconds: number) => {
+      if (started) return;
+      started = true;
+      const durationMs = Math.max(
+        text.length * 4,
+        Math.round(durationSeconds * 1000),
+      );
+      setPlayingId(messageId);
+      startTypewriter(messageId, text, durationMs);
+      audio.play().catch(() => {
+        // Autoplay blocked — still finish typewriter, just no audio.
+        if (currentAudioRef.current === audio) currentAudioRef.current = null;
+        setPlayingId((curr) => (curr === messageId ? null : curr));
+      });
+    };
+
+    audio.addEventListener("loadedmetadata", () => {
+      const d = Number.isFinite(audio.duration) && audio.duration > 0
+        ? audio.duration
+        : (text.length * FALLBACK_MS_PER_CHAR) / 1000;
+      beginSync(d);
+    });
+
+    audio.onended = () => {
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+        setPlayingId((curr) => (curr === messageId ? null : curr));
+      }
+      // Make sure text is fully revealed even if audio finished slightly first.
+      finishTypewriter(messageId, text);
+    };
+
+    audio.onerror = () => {
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+        setPlayingId((curr) => (curr === messageId ? null : curr));
+      }
+      if (!started) {
+        startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+      } else {
+        finishTypewriter(messageId, text);
+      }
+    };
+
+    // Safety net: if metadata never fires within 3s, start anyway with estimate.
+    window.setTimeout(() => {
+      if (!started) {
+        beginSync((text.length * FALLBACK_MS_PER_CHAR) / 1000);
+      }
+    }, TTS_TIMEOUT_MS);
   }
 
   async function sendMessage(text: string) {
@@ -233,12 +395,19 @@ export default function CompanionChat() {
       id: `local-${Date.now()}-u`,
       role: "user",
       content: trimmed,
+      displayContent: trimmed,
     };
     const pendingId = `local-${Date.now()}-a`;
     setMessages((prev) => [
       ...prev,
       userMsg,
-      { id: pendingId, role: "assistant", content: "", pending: true },
+      {
+        id: pendingId,
+        role: "assistant",
+        content: "",
+        displayContent: "",
+        pending: true,
+      },
     ]);
 
     try {
@@ -257,10 +426,12 @@ export default function CompanionChat() {
           ? data.markdown
           : "I'm here. Could you say a little more about what's on your heart?";
 
+      // Store full content but keep displayContent empty + pending=true while
+      // we wait for TTS to be ready. The thinking dots stay visible.
       setMessages((prev) =>
         prev.map((m) =>
           m.id === pendingId
-            ? { ...m, content: markdown, pending: false }
+            ? { ...m, content: markdown, displayContent: "", pending: true }
             : m,
         ),
       );
@@ -269,23 +440,32 @@ export default function CompanionChat() {
         qc.invalidateQueries({ queryKey: ["victory-teachings"] });
       }
 
-      // Auto-play the response if not muted and within length limit.
-      if (!muted && markdown.length <= AUTOPLAY_MAX_CHARS) {
-        // Fire and forget — never block UI on audio.
-        void playMessageAudio(pendingId, markdown, AUTOPLAY_MAX_CHARS);
-      } else if (markdown.length <= MANUAL_MAX_CHARS) {
-        // Pre-warm status so the speaker icon is shown as ready/loadable.
-        setTtsStatus((s) => ({ ...s, [pendingId]: s[pendingId] ?? "idle" }));
+      // Decide reveal strategy
+      if (markdown.length > AUTOPLAY_MAX_CHARS) {
+        // Long response: skip TTS auto-play, just reveal with fast typewriter.
+        startTypewriter(
+          pendingId,
+          markdown,
+          markdown.length * FALLBACK_MS_PER_CHAR,
+        );
+        if (markdown.length <= MANUAL_MAX_CHARS) {
+          setTtsStatus((s) => ({ ...s, [pendingId]: s[pendingId] ?? "idle" }));
+        }
+      } else {
+        void revealWithVoiceSync(pendingId, markdown);
       }
     } catch (e: any) {
+      const fallback =
+        "Something interrupted that response. Try again in a moment.";
       setMessages((prev) =>
         prev.map((m) =>
           m.id === pendingId
             ? {
                 ...m,
-                content:
-                  "Something interrupted that response. Try again in a moment.",
+                content: fallback,
+                displayContent: fallback,
                 pending: false,
+                typing: false,
               }
             : m,
         ),
@@ -299,7 +479,6 @@ export default function CompanionChat() {
   function handleQuickPrompt(value: string) {
     if (value.endsWith(" ")) {
       setInput(value);
-      // focus textarea
       const ta = document.getElementById("companion-input") as
         | HTMLTextAreaElement
         | null;
@@ -311,6 +490,7 @@ export default function CompanionChat() {
 
   function handleNewConversation() {
     stopAudio();
+    stopTypewriter();
     setMessages([]);
     setTtsStatus({});
     audioCacheRef.current = {};
@@ -514,8 +694,9 @@ function Bubble({
   onToggleAudio: () => void;
 }) {
   const isUser = message.role === "user";
+  const visible = message.displayContent ?? message.content;
   const showAudioControls =
-    !isUser && !message.pending && message.content.length > 0;
+    !isUser && !message.pending && message.content.length > 0 && !message.typing;
   const tooLongForAudio = message.content.length > MANUAL_MAX_CHARS;
 
   return (
@@ -578,8 +759,9 @@ function Bubble({
                 ),
               }}
             >
-              {message.content}
+              {visible}
             </ReactMarkdown>
+            {message.typing && <BlinkCursor />}
 
             {showAudioControls && (
               <div className="mt-2 flex items-center gap-2 text-[11px] text-warm-white/45">
@@ -637,6 +819,15 @@ function TypingDots() {
       <span className="h-1.5 w-1.5 rounded-full bg-accent/70 animate-pulse [animation-delay:-0.15s]" />
       <span className="h-1.5 w-1.5 rounded-full bg-accent/70 animate-pulse" />
     </div>
+  );
+}
+
+function BlinkCursor() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block w-[2px] h-[1em] -mb-[2px] ml-[1px] bg-accent/80 align-baseline animate-pulse"
+    />
   );
 }
 
