@@ -271,8 +271,30 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Top bar — mobile-optimized layout */}
+      <div className="md:hidden flex items-center justify-between gap-2 px-1">
+        <button
+          onClick={onBack}
+          className="text-sm font-medium text-foreground/80 px-2 py-1 -ml-2 active:opacity-60"
+          aria-label="Back"
+        >
+          ← Back
+        </button>
+        <h2 className="flex-1 min-w-0 text-sm font-semibold text-foreground text-center truncate px-2">
+          {getTitle(localSermon)}
+        </h2>
+        <Button
+          className="bg-accent text-accent-foreground hover:bg-accent/90 h-8 px-3"
+          size="sm"
+          onClick={handleSave}
+          disabled={isSaving}
+        >
+          {isSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
+        </Button>
+      </div>
+
+      {/* Desktop top bar */}
+      <div className="hidden md:flex flex-wrap items-center justify-between gap-3">
         <Button variant="outline" size="sm" onClick={onBack}>← Back to Builder</Button>
         <div className="flex items-center gap-2">
           <SermonStatusBadge status={currentStatus} onStatusChange={handleStatusChange} editable />
