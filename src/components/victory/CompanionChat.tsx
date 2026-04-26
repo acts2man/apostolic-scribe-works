@@ -383,6 +383,8 @@ export default function CompanionChat() {
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;
+    // Unlock audio before any TTS playback can be requested.
+    void unlockAudio();
     setInput("");
     setSending(true);
 
@@ -468,6 +470,7 @@ export default function CompanionChat() {
   }
 
   function handleQuickPrompt(value: string) {
+    void unlockAudio();
     if (value.endsWith(" ")) {
       setInput(value);
       const ta = document.getElementById("companion-input") as
