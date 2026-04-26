@@ -84,7 +84,7 @@ export function SelectionNotePopup({
 // Modal (split out so the popup stays small)
 // ─────────────────────────────────────────────
 
-interface AddToNotesModalProps {
+export interface AddToNotesModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   selectedText: string;
@@ -93,7 +93,7 @@ interface AddToNotesModalProps {
   sourceStudyId?: string;
 }
 
-function AddToNotesModal({
+export function AddToNotesModal({
   open, onOpenChange, selectedText, source, sourceReference, sourceStudyId,
 }: AddToNotesModalProps) {
   const { notes, createNote, appendToNote } = useStudyNotesV2();
