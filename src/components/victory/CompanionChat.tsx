@@ -62,8 +62,41 @@ export default function CompanionChat() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const audioCacheRef = useRef<Record<string, string>>({});
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUnlockedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+
+  // Unlock browser autoplay on first user interaction (tap send / quick prompt).
+  async function unlockAudio() {
+    if (audioUnlockedRef.current) return;
+    try {
+      const Ctx =
+        (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (Ctx) {
+        const ctx = new Ctx();
+        if (ctx.state === "suspended") await ctx.resume();
+        try {
+          ctx.close();
+        } catch {
+          // ignore
+        }
+      }
+      // Also play a silent muted audio element to satisfy stricter browsers.
+      const silent = new Audio(
+        "data:audio/mp3;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjU4Ljc2LjEwMAAAAAAAAAAAAAAA//tQwAAAAAAAAAAAAAAAAAAAAAAASW5mbwAAAA8AAAACAAABIADAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA//////////////////////////////////////////8AAAAATGF2YzU4LjEzAAAAAAAAAAAAAAAAJAAAAAAAAAAAASDs90hvAAAAAAAAAAAAAAAAAAAA",
+      );
+      silent.muted = true;
+      try {
+        await silent.play();
+        silent.pause();
+      } catch {
+        // ignore
+      }
+      audioUnlockedRef.current = true;
+    } catch {
+      // ignore — we'll still try playback on the real audio
+    }
+  }
 
   // Persist mute preference
   useEffect(() => {
