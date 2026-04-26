@@ -320,9 +320,9 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
         </button>
       </header>
 
-      {/* Manuscript scroll area */}
+      {/* Manuscript scroll area — full width, matches notes editor */}
       <div className="flex-1 overflow-y-auto bg-background">
-        <article className="px-5 pt-6 pb-32 max-w-2xl mx-auto">
+        <article className="pt-6 pb-32" style={{ paddingLeft: 16, paddingRight: 16, maxWidth: "100%" }}>
           {visibleSections.length === 0 ? (
             <div className="text-center py-16 text-muted-foreground text-sm">
               {isGenerating ? "Building your message…" : "Your message will appear here."}
@@ -331,23 +331,37 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
             visibleSections.map((section, idx) => (
               <section
                 key={section.id}
-                className={cn("space-y-3", idx > 0 && "pt-6 mt-6 border-t border-border/30")}
+                className={cn(idx > 0 && "pt-6 mt-6 border-t border-border/30")}
               >
-                <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-accent">
+                <p className="text-[11px] font-bold tracking-[0.18em] uppercase text-accent mb-2">
                   {section.label}
                 </p>
                 {section.contentHtml ? (
                   <div
-                    className="text-foreground"
+                    className="text-foreground prose prose-sm max-w-none
+                      prose-headings:font-bold prose-headings:text-foreground prose-headings:tracking-tight
+                      prose-h1:text-2xl prose-h1:mt-0 prose-h1:mb-3
+                      prose-h2:text-xl prose-h2:mt-4 prose-h2:mb-2
+                      prose-h3:text-base prose-h3:mt-3 prose-h3:mb-1.5
+                      prose-p:my-2 prose-p:leading-relaxed
+                      prose-strong:text-foreground prose-em:text-foreground/90
+                      prose-hr:border-border/40 prose-hr:my-4"
                     style={{ fontSize: "17px", lineHeight: 1.7 }}
                     dangerouslySetInnerHTML={{ __html: section.contentHtml }}
                   />
                 ) : (
                   <div
-                    className="text-foreground whitespace-pre-wrap"
+                    className="text-foreground prose prose-sm max-w-none
+                      prose-headings:font-bold prose-headings:text-foreground prose-headings:tracking-tight
+                      prose-h1:text-2xl prose-h1:mt-0 prose-h1:mb-3
+                      prose-h2:text-xl prose-h2:mt-4 prose-h2:mb-2
+                      prose-h3:text-base prose-h3:mt-3 prose-h3:mb-1.5
+                      prose-p:my-2 prose-p:leading-relaxed
+                      prose-strong:text-foreground prose-em:text-foreground/90
+                      prose-hr:border-border/40 prose-hr:my-4"
                     style={{ fontSize: "17px", lineHeight: 1.7 }}
                   >
-                    {section.content}
+                    <ReactMarkdown>{section.content}</ReactMarkdown>
                   </div>
                 )}
               </section>
