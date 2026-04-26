@@ -99,9 +99,37 @@ interface TranslationComparePayload {
   };
 }
 
+interface PerspectivesPayload {
+  historical_church?: {
+    summary?: string;
+    fathers?: { name: string; century?: string; view: string }[];
+  };
+  reformation?: {
+    summary?: string;
+    points?: string[];
+  };
+  evangelical_protestant?: {
+    summary?: string;
+    agreements?: string[];
+    differences_from_apostolic?: string[];
+  };
+  apostolic_analysis?: {
+    interpretation?: string;
+    consistency?: {
+      original_language?: string;
+      historical_context?: string;
+      progressive_revelation?: string;
+      full_counsel?: string;
+    };
+    what_others_miss?: string;
+  };
+  formation_question?: string;
+}
+
 const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
 
 export default function StudyTools() {
+  const { user } = useAuth();
   const [searchInput, setSearchInput] = useState(DEFAULT_REFERENCE);
   const [activeReference, setActiveReference] = useState(DEFAULT_REFERENCE);
   const { data, loading, error, loadVerse } = useInterlinear(DEFAULT_REFERENCE);
