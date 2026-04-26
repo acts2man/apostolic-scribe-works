@@ -613,8 +613,9 @@ export default function MobileBottomNav() {
             <div className="px-3 pb-4 max-h-[70vh] overflow-y-auto">
               <button
                 onClick={() => {
-                  navigate("/victory");
                   setMoreOpen(false);
+                  nav.enterSection("victory");
+                  navigate("/victory");
                 }}
                 className="w-full p-4 mb-2 rounded-xl bg-amber-900/30 border border-amber-600/30 hover:bg-amber-900/40 transition-colors"
               >
