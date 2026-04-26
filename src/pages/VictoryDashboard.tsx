@@ -119,10 +119,15 @@ export default function VictoryDashboard() {
     const message = focusArea
       ? `Teach me something about ${focusArea}`
       : "Teach me something I need today";
-    window.dispatchEvent(
-      new CustomEvent("companion:prefill", { detail: { message, autoSend: true } }),
-    );
-    document.getElementById("companion-input")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document
+      .getElementById("companion-chat-anchor")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Defer dispatch so the scroll begins before sending
+    window.setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent("companion:prefill", { detail: { message, autoSend: true } }),
+      );
+    }, 250);
   }
 
   return (
