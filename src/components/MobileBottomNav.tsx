@@ -19,7 +19,6 @@ import {
   Bookmark,
   History,
   Sparkles,
-  Layers,
   Type,
   Link2,
   ChevronUp,
