@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
+  GitBranch,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
