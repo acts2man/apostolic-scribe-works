@@ -71,7 +71,7 @@ export default function SermonBuilder() {
     sermon, setSermon, topicIdeas,
     generateSermon, simpleGenerate, generateTopics,
   } = useSermonGeneration();
-  const { sermons, saveSermon, updateSermon, silentUpdateSermon } = useSermons();
+  const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
   const { user } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
