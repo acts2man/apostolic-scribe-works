@@ -164,8 +164,16 @@ export default function StudyTools() {
   const [translationsLoading, setTranslationsLoading] = useState(false);
   const [translationsError, setTranslationsError] = useState<string | null>(null);
 
+  // Perspectives tab
+  const [perspectives, setPerspectives] = useState<PerspectivesPayload | null>(null);
+  const [perspectivesLoading, setPerspectivesLoading] = useState(false);
+  const [perspectivesError, setPerspectivesError] = useState<string | null>(null);
+
+  // PDF export
+  const [exporting, setExporting] = useState(false);
+
   const [activePanel, setActivePanel] = useState<
-    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations"
+    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations" | "perspectives"
   >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
