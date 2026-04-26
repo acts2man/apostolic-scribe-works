@@ -378,9 +378,93 @@ export default function ManuscriptWorkspace() {
 
   return (
     <div className="fixed inset-0 z-50 bg-[hsl(var(--background))] flex flex-col">
-      {/* ═══ TOP WORKSPACE BAR ═══ */}
+      {/* ═══ MOBILE TOP BAR (md:hidden) ═══ */}
       {!focusMode && (
-        <header className="flex items-center justify-between px-4 md:px-6 py-2 border-b border-border/20 bg-card/60 backdrop-blur-md shrink-0">
+        <header className="md:hidden flex items-center justify-between px-3 py-2 border-b border-border bg-background shrink-0">
+          <button
+            onClick={handleBack}
+            className="flex items-center gap-1 text-sm text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Builder
+          </button>
+          <span className="text-sm font-medium truncate max-w-[160px] text-foreground">
+            {title || "Untitled"}
+          </span>
+          <div className="flex items-center gap-3">
+            <button
+              onClick={handleSave}
+              className={cn("p-1", saved ? "text-muted-foreground/50" : "text-accent")}
+              aria-label="Save"
+            >
+              <Save className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => editor.chain().focus().undo().run()}
+              className="p-1 text-muted-foreground"
+              aria-label="More"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+      )}
+
+      {/* ═══ MOBILE FORMATTING TOOLBAR (md:hidden) ═══ */}
+      {!focusMode && (
+        <div className="md:hidden flex items-center gap-1 px-2 py-1 border-b border-border overflow-x-auto scrollbar-hide bg-background shrink-0">
+          <ToolBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">
+            <Bold className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic">
+            <Italic className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline">
+            <UnderlineIcon className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough">
+            <Strikethrough className="h-4 w-4" />
+          </ToolBtn>
+          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
+          <ToolBtn active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1">
+            <Heading1 className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Heading 2">
+            <Heading2 className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} title="Heading 3">
+            <Heading3 className="h-4 w-4" />
+          </ToolBtn>
+          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
+          <ToolBtn active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet list">
+            <List className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Numbered list">
+            <ListOrdered className="h-4 w-4" />
+          </ToolBtn>
+          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
+          <ToolBtn active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align left">
+            <AlignLeft className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} title="Align center">
+            <AlignCenter className="h-4 w-4" />
+          </ToolBtn>
+          <ToolBtn active={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} title="Align right">
+            <AlignRight className="h-4 w-4" />
+          </ToolBtn>
+          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
+          <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Section break">
+            <Minus className="h-4 w-4" />
+          </ToolBtn>
+          <div className="flex items-center shrink-0 ml-1">
+            <MicButton onTranscript={handleTranscript} size="sm" className="shrink-0" />
+          </div>
+        </div>
+      )}
+
+      {/* ═══ DESKTOP TOP WORKSPACE BAR (hidden on mobile) ═══ */}
+      {!focusMode && (
+        <header className="hidden md:flex items-center justify-between px-4 md:px-6 py-2 border-b border-border/20 bg-card/60 backdrop-blur-md shrink-0">
           {/* Left: Back + Title */}
           <div className="flex items-center gap-3 min-w-0">
             <Button variant="ghost" size="sm" onClick={handleBack} className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground shrink-0">
