@@ -422,8 +422,9 @@ export default function BibleReader() {
         </div>
       )}
 
-      {/* ─── SCRIPTURE AREA ─── */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+      {/* ─── MAIN AREA: scripture + (desktop) docked chat ─── */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto min-w-0">
         <article
           ref={proseRef}
           className={cn(
@@ -551,9 +552,22 @@ export default function BibleReader() {
         </article>
       </div>
 
+      {/* ─── DESKTOP DOCKED STUDY CHAT (always visible on >=md) ─── */}
+      {!isMobile && (
+        <aside className="w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex flex-col min-h-0">
+          <StudyChatPanel
+            variant="desktop"
+            context={chatContext}
+            quickActions={quickActions}
+            autoSendQuickActions
+          />
+        </aside>
+      )}
+      </div>
+
       {/* ─── FLOATING ACTION BUTTONS (desktop only) ─── */}
       {!isMobile && (
-        <div className="fixed right-4 bottom-6 z-40 flex flex-col gap-3">
+        <div className="fixed right-[400px] xl:right-[440px] bottom-6 z-40 flex flex-col gap-3">
           <FloatingFab
             onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
             aria-label="Open note editor"
@@ -593,32 +607,22 @@ export default function BibleReader() {
         onChange={setSettings}
       />
 
-      {/* Study chat — desktop slide-in / mobile bottom sheet (75% height) */}
-      {chatOpen && (
+      {/* Study chat — mobile bottom sheet only (desktop has docked panel above) */}
+      {chatOpen && isMobile && (
         <div
-          className={cn(
-            "fixed inset-0 z-50 bg-black/60 animate-in fade-in",
-            isMobile ? "" : "lg:bg-transparent lg:pointer-events-none"
-          )}
-          onClick={() => isMobile && setChatOpen(false)}
+          className="fixed inset-0 z-50 bg-black/60 animate-in fade-in"
+          onClick={() => setChatOpen(false)}
         >
           <div
-            className={cn(
-              "absolute bg-card shadow-2xl pointer-events-auto flex flex-col overflow-hidden animate-in",
-              isMobile
-                ? "inset-x-0 bottom-0 h-[75vh] rounded-t-2xl slide-in-from-bottom"
-                : "right-0 top-0 bottom-0 w-[420px] border-l border-border slide-in-from-right"
-            )}
+            className="absolute bg-card shadow-2xl flex flex-col overflow-hidden animate-in inset-x-0 bottom-0 h-[75vh] rounded-t-2xl slide-in-from-bottom"
             onClick={(e) => e.stopPropagation()}
           >
-            {isMobile && (
-              <div className="flex justify-center pt-2 pb-1 shrink-0">
-                <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-              </div>
-            )}
+            <div className="flex justify-center pt-2 pb-1 shrink-0">
+              <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+            </div>
             <div className="flex-1 min-h-0">
               <StudyChatPanel
-                variant={isMobile ? "mobile" : "desktop"}
+                variant="mobile"
                 context={chatContext}
                 quickActions={quickActions}
                 autoSendQuickActions
