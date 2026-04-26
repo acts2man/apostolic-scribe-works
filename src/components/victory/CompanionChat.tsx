@@ -330,31 +330,49 @@ export default function CompanionChat() {
 
     stopAudio();
     const audio = new Audio(src);
+    audio.preload = "auto";
     currentAudioRef.current = audio;
 
     let started = false;
-    const beginSync = (durationSeconds: number) => {
+
+    const beginSync = async (durationSeconds: number) => {
       if (started) return;
       started = true;
+      if (currentAudioRef.current !== audio) return; // superseded
+
       const durationMs = Math.max(
         text.length * 4,
         Math.round(durationSeconds * 1000),
       );
-      setPlayingId(messageId);
-      startTypewriter(messageId, text, durationMs);
-      audio.play().catch(() => {
-        // Autoplay blocked — still finish typewriter, just no audio.
+
+      // Try to start audio FIRST, then kick off typewriter on the very next
+      // tick so both begin together. If autoplay is blocked, fall through to
+      // typewriter-only.
+      try {
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === "function") {
+          await playPromise;
+        }
+        setPlayingId(messageId);
+        startTypewriter(messageId, text, durationMs);
+      } catch {
         if (currentAudioRef.current === audio) currentAudioRef.current = null;
         setPlayingId((curr) => (curr === messageId ? null : curr));
-      });
+        startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
+      }
     };
 
-    audio.addEventListener("loadedmetadata", () => {
+    const handleReady = () => {
       const d = Number.isFinite(audio.duration) && audio.duration > 0
         ? audio.duration
         : (text.length * FALLBACK_MS_PER_CHAR) / 1000;
-      beginSync(d);
-    });
+      void beginSync(d);
+    };
+
+    // Prefer canplaythrough so playback starts smoothly with no buffering gap.
+    audio.addEventListener("canplaythrough", handleReady, { once: true });
+    audio.addEventListener("loadeddata", handleReady, { once: true });
+    audio.addEventListener("loadedmetadata", handleReady, { once: true });
 
     audio.onended = () => {
       if (currentAudioRef.current === audio) {
@@ -371,16 +389,24 @@ export default function CompanionChat() {
         setPlayingId((curr) => (curr === messageId ? null : curr));
       }
       if (!started) {
+        started = true;
         startTypewriter(messageId, text, text.length * FALLBACK_MS_PER_CHAR);
       } else {
         finishTypewriter(messageId, text);
       }
     };
 
-    // Safety net: if metadata never fires within 3s, start anyway with estimate.
+    // Kick the loader (data: URLs are usually instant, but be explicit).
+    try {
+      audio.load();
+    } catch {
+      // ignore
+    }
+
+    // Safety net: if no ready event fires within 3s, start anyway with estimate.
     window.setTimeout(() => {
       if (!started) {
-        beginSync((text.length * FALLBACK_MS_PER_CHAR) / 1000);
+        void beginSync((text.length * FALLBACK_MS_PER_CHAR) / 1000);
       }
     }, TTS_TIMEOUT_MS);
   }
