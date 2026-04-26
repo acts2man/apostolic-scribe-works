@@ -16,7 +16,6 @@ import {
   ChevronRight,
   ArrowLeft,
   MessageSquare,
-  Bookmark,
   History,
   Sparkles,
   Type,
