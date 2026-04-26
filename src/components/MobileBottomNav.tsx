@@ -137,14 +137,13 @@ export default function MobileBottomNav() {
       icon: Search,
       onClick: () => {
         nav.enterSection("study");
-        const last = nav.getLastTab("study");
-        navigate(last || "/study-engine");
+        // Always go to canonical Study Engine route — ignore stale sessionStorage
+        navigate("/study-engine");
       },
       active:
         location.pathname === "/study" ||
         location.pathname.startsWith("/study-engine") ||
-        location.pathname.startsWith("/study-tools") ||
-        location.pathname.startsWith("/notes"),
+        location.pathname.startsWith("/study-tools"),
     },
     {
       id: "message",
@@ -152,14 +151,13 @@ export default function MobileBottomNav() {
       icon: Mic,
       onClick: () => {
         nav.enterSection("message");
-        const last = nav.getLastTab("message");
-        navigate(last || "/sermons");
+        // Always go to canonical Message Builder route — never voice-profile/etc.
+        navigate("/message-builder");
       },
       active:
         location.pathname.startsWith("/sermons") ||
         location.pathname.startsWith("/message-builder") ||
-        location.pathname.startsWith("/voice-profile") ||
-        location.pathname.startsWith("/knowledge"),
+        location.pathname.startsWith("/messages"),
     },
     {
       id: "more",
