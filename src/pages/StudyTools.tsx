@@ -298,6 +298,36 @@ export default function StudyTools() {
       setWordChainError(wordChainRes.reason instanceof Error ? wordChainRes.reason.message : "Failed to load word chain");
     }
     setWordChainLoading(false);
+
+    // Doctrine timeline result
+    if (doctrineRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = doctrineRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setDoctrineError(invokeErr.message ?? "Failed to load doctrine timeline");
+      } else if (resp?.error) {
+        setDoctrineError(resp.error);
+      } else {
+        setDoctrine(resp as DoctrineTimelinePayload);
+      }
+    } else {
+      setDoctrineError(doctrineRes.reason instanceof Error ? doctrineRes.reason.message : "Failed to load doctrine timeline");
+    }
+    setDoctrineLoading(false);
+
+    // Translations result
+    if (translationsRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = translationsRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setTranslationsError(invokeErr.message ?? "Failed to load translations");
+      } else if (resp?.error) {
+        setTranslationsError(resp.error);
+      } else {
+        setTranslations(resp as TranslationComparePayload);
+      }
+    } else {
+      setTranslationsError(translationsRes.reason instanceof Error ? translationsRes.reason.message : "Failed to load translations");
+    }
+    setTranslationsLoading(false);
   }, []);
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
