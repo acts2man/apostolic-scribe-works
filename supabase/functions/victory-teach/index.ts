@@ -25,14 +25,21 @@ function detectTeachIntent(text: string): boolean {
   return TEACH_TRIGGERS.some((p) => t.includes(p));
 }
 
-function buildContextBlock(profile: any, entries: any[], battles: any[]): string {
+function buildContextBlock(
+  profile: any,
+  entries: any[],
+  activeBattles: any[],
+  resolvedBattles: any[],
+  recentTeachings: any[],
+): string {
+  const arr = (v: any) => (Array.isArray(v) ? v : []);
   const profileBlock = profile
     ? `Background: ${profile.background_summary || "(unknown)"}
 Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
-Strengths: ${(profile.strengths ?? []).join(", ") || "(none yet)"}
-Weakness areas: ${(profile.weakness_areas ?? []).join(", ") || "(none yet)"}
+Strengths: ${arr(profile.strengths).join(", ") || "(none yet)"}
+Weakness areas: ${arr(profile.weakness_areas).join(", ") || "(none yet)"}
 Current season: ${profile.current_season || "(unknown)"}
-Life themes: ${(profile.life_themes ?? []).join(", ") || "(none yet)"}
+Life themes: ${arr(profile.life_themes).join(", ") || "(none yet)"}
 Apostolic walk: baptized in Jesus' name = ${profile.baptized_in_jesus_name ?? "unknown"}, filled with the Holy Ghost = ${profile.filled_with_holy_ghost ?? "unknown"}, church connected = ${profile.church_connected ?? "unknown"}${profile.church_name ? ` (${profile.church_name})` : ""}
 Profile depth: ${profile.profile_depth ?? 0}/100`
     : "(no profile yet — speak gently and invite them to share)";
@@ -49,8 +56,8 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no recent entries)";
 
-  const battlesBlock = battles.length
-    ? battles
+  const activeBattlesBlock = activeBattles.length
+    ? activeBattles
         .map(
           (b) =>
             `- ${b.battle_name || b.category || "Battle"}${
@@ -60,6 +67,32 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no active battles)";
 
+  const victoriesBlock = resolvedBattles.length
+    ? resolvedBattles
+        .slice(0, 5)
+        .map(
+          (b) =>
+            `- Overcame ${b.battle_name || b.category || "battle"}${
+              b.breakthrough_notes ? ` — ${String(b.breakthrough_notes).slice(0, 200)}` : ""
+            }`,
+        )
+        .join("\n")
+    : "(no recorded victories yet)";
+
+  const teachingsBlock = recentTeachings.length
+    ? recentTeachings
+        .slice(0, 5)
+        .map((t, i) => {
+          const refs = arr(t.scriptures)
+            .map((s: any) => s?.reference || s?.ref)
+            .filter(Boolean)
+            .slice(0, 5)
+            .join(", ");
+          return `${i + 1}. ${t.teaching_area || "(area)"}${refs ? ` — scriptures used: ${refs}` : ""}`;
+        })
+        .join("\n")
+    : "(no prior teachings)";
+
   return `PROFILE CONTEXT:
 ${profileBlock}
 
@@ -67,7 +100,13 @@ RECENT JOURNEY:
 ${entriesBlock}
 
 ACTIVE BATTLES:
-${battlesBlock}`;
+${activeBattlesBlock}
+
+RECENT VICTORIES:
+${victoriesBlock}
+
+RECENT TEACHINGS GIVEN (avoid repeating the same scriptures unless asked):
+${teachingsBlock}`;
 }
 
 function buildTeachingPrompt(context: string): string {
