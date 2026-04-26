@@ -2,6 +2,15 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import WarriorVisual, { type WarriorState } from "@/components/victory/WarriorVisual";
+import warriorIdle from "@/assets/warrior-idle.png";
+import warriorEngaged from "@/assets/warrior-engaged.png";
+import warriorVictory from "@/assets/warrior-victory.png";
+
+const MOBILE_WARRIOR_IMAGES: Record<WarriorState, string> = {
+  idle: warriorIdle,
+  engaged: warriorEngaged,
+  victory: warriorVictory,
+};
 
 interface VictoryHeroProps {
   title: string;
@@ -28,8 +37,28 @@ export default function VictoryHero({
   scale = 1.02,
   warriorHeight = "h-[400px]",
 }: VictoryHeroProps) {
+  const mobileImage = MOBILE_WARRIOR_IMAGES[warriorState];
+
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-charcoal-black p-8 md:p-12">
+    <div
+      className="relative overflow-hidden rounded-2xl bg-charcoal-black p-8 md:p-12"
+      style={{
+        backgroundImage: `url(${mobileImage})`,
+        backgroundSize: "cover",
+        backgroundPosition: "center top",
+        backgroundRepeat: "no-repeat",
+      }}
+    >
+      {/* Mobile-only dark gradient overlay so text remains readable over warrior image */}
+      <div
+        className="absolute inset-0 pointer-events-none lg:hidden"
+        style={{
+          background:
+            "linear-gradient(to bottom, hsl(0 0% 0% / 0.30) 0%, hsl(0 0% 0% / 0.70) 60%, hsl(0 0% 0% / 0.92) 100%)",
+        }}
+      />
+      {/* Desktop solid bg overlay (covers the bg image since desktop renders WarriorVisual instead) */}
+      <div className="absolute inset-0 hidden bg-charcoal-black lg:block" />
       <div
         className="absolute inset-0 pointer-events-none"
         style={{ background: "radial-gradient(ellipse at 75% 50%, hsl(var(--accent) / 0.08) 0%, transparent 60%)" }}
