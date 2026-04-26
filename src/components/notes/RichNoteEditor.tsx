@@ -213,23 +213,8 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
           />
         </div>
 
-        {/* Toolbar */}
-        <div className="px-6 pb-2 flex items-center gap-1 flex-wrap">
-          <ToolbarBtn
-            active={editor.isActive("heading", { level: 1 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-            label="Heading 1"
-          >
-            <Heading1 className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn
-            active={editor.isActive("heading", { level: 2 })}
-            onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-            label="Heading 2"
-          >
-            <Heading2 className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <div className="w-px h-4 bg-border mx-1" />
+        {/* Toolbar — rich, horizontally scrollable on mobile, wraps on desktop */}
+        <div className="px-3 md:px-6 pb-2 flex items-center gap-1 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible scrollbar-hide border-b border-border md:border-b-0 bg-background">
           <ToolbarBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} label="Bold">
             <Bold className="h-3.5 w-3.5" />
           </ToolbarBtn>
@@ -239,13 +224,47 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
           <ToolbarBtn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Underline">
             <UnderlineIcon className="h-3.5 w-3.5" />
           </ToolbarBtn>
-          <div className="w-px h-4 bg-border mx-1" />
+          <ToolbarBtn active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} label="Strikethrough">
+            <Strikethrough className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <div className="w-px h-4 bg-border mx-1 shrink-0" />
+          <ToolbarBtn active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} label="Heading 1">
+            <Heading1 className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <ToolbarBtn active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} label="Heading 2">
+            <Heading2 className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <ToolbarBtn active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} label="Heading 3">
+            <Heading3 className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <div className="w-px h-4 bg-border mx-1 shrink-0" />
           <ToolbarBtn active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Bullet list">
             <List className="h-3.5 w-3.5" />
           </ToolbarBtn>
           <ToolbarBtn active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} label="Ordered list">
             <ListOrdered className="h-3.5 w-3.5" />
           </ToolbarBtn>
+          <div className="w-px h-4 bg-border mx-1 shrink-0" />
+          <ToolbarBtn active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} label="Align left">
+            <AlignLeft className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <ToolbarBtn active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} label="Align center">
+            <AlignCenter className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <ToolbarBtn active={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} label="Align right">
+            <AlignRight className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <div className="w-px h-4 bg-border mx-1 shrink-0" />
+          <ToolbarBtn active={false} onClick={() => editor.chain().focus().setHorizontalRule().run()} label="Section break">
+            <Minus className="h-3.5 w-3.5" />
+          </ToolbarBtn>
+          <div className="flex items-center shrink-0 ml-1">
+            <MicButton
+              onTranscript={(text) => editor.chain().focus().insertContent(text + " ").run()}
+              size="sm"
+              className="shrink-0"
+            />
+          </div>
         </div>
 
         <div className="px-6 pb-6 max-h-[55vh] overflow-y-auto">
