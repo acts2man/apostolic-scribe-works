@@ -192,6 +192,11 @@
   50% { opacity: 0.6; }
 }
 
+@keyframes speaking {
+  0%, 100% { height: 4px; opacity: 0.6; }
+  50% { height: 10px; opacity: 1; }
+}
+
 @layer utilities {
   .font-display {
     font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
