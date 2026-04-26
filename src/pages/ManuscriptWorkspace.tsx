@@ -555,9 +555,9 @@ export default function ManuscriptWorkspace() {
         </header>
       )}
 
-      {/* ═══ RICH EDITOR TOOLBAR ═══ */}
+      {/* ═══ DESKTOP RICH EDITOR TOOLBAR (hidden on mobile) ═══ */}
       {!focusMode && (
-        <div className="flex flex-wrap items-center gap-0.5 px-4 md:px-6 py-1.5 border-b border-border/15 bg-card/30 shrink-0">
+        <div className="hidden md:flex flex-wrap items-center gap-0.5 px-4 md:px-6 py-1.5 border-b border-border/15 bg-card/30 shrink-0">
           <ToolBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold (⌘B)">
             <Bold className="h-3.5 w-3.5" />
           </ToolBtn>
