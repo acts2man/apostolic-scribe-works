@@ -36,6 +36,8 @@ import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 import type { StarterTemplate } from "@/data/starterTemplates";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
+import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
+import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
 // When step N begins (ms after generation starts)
@@ -69,7 +71,7 @@ export default function SermonBuilder() {
     sermon, setSermon, topicIdeas,
     generateSermon, simpleGenerate, generateTopics,
   } = useSermonGeneration();
-  const { sermons, saveSermon, updateSermon, silentUpdateSermon } = useSermons();
+  const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
   const { user } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
@@ -80,6 +82,8 @@ export default function SermonBuilder() {
   const [anchorStatement, setAnchorStatement] = useState("");
 
   // Workspace view state
+  const isMobile = useIsMobile();
+  const [mobilePreachOpen, setMobilePreachOpen] = useState(false);
   const [currentStatus, setCurrentStatus] = useState("idea");
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -872,6 +876,98 @@ export default function SermonBuilder() {
         title={draftTitle}
         anchorStatement={anchorStatement}
       />
+    );
+  }
+
+  // ── MOBILE LAYOUT ──
+  if (isMobile) {
+    const handleMobileGenerate = async (burdenText: string, scripture: string) => {
+      if (!canGenerate()) {
+        toast.error("You've reached your generation limit for this period.");
+        return;
+      }
+      try {
+        await generateSermon({
+          topic: burdenText.slice(0, 100),
+          scripture: scripture || "",
+          context: burdenText,
+          audience: "",
+          tone: "",
+          goal: "",
+          useVoice: true,
+          voiceProfile: voiceProfileData,
+          starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
+        });
+      } catch {}
+    };
+
+    const handleMobileDelete = async () => {
+      if (!activeSermonId) {
+        handleBack();
+        return;
+      }
+      try {
+        await deleteSermon.mutateAsync(activeSermonId);
+        toast.success("Message deleted");
+        handleBack();
+      } catch {
+        toast.error("Failed to delete");
+      }
+    };
+
+    const handleMobileSectionContentChange = (sectionId: string, content: string) => {
+      setDraftSections((prev) =>
+        prev.map((s) =>
+          s.id === sectionId
+            ? { ...s, content, contentHtml: "", visible: true, suppressed: false }
+            : s
+        )
+      );
+    };
+
+    return (
+      <>
+        <MobileSermonBuilder
+          sermon={sermon}
+          activeSermonId={activeSermonId}
+          draftTitle={draftTitle}
+          draftSections={draftSections}
+          anchorStatement={anchorStatement}
+          currentStatus={currentStatus}
+          setCurrentStatus={setCurrentStatus}
+          isGenerating={isGenerating}
+          generationPhase={generationPhase}
+          animatedStep={animatedStep}
+          progressComplete={progressComplete}
+          progressError={progressError}
+          showProgressOverlay={showProgressOverlay}
+          isSaving={isSaving}
+          lastSaved={lastSaved}
+          sermons={sermons}
+          onLoadSermon={handleLoadSermon}
+          onBack={handleBack}
+          onGenerate={handleMobileGenerate}
+          onSave={handleSave}
+          onDelete={handleMobileDelete}
+          onOpenPreach={() => setMobilePreachOpen(true)}
+          onSectionContentChange={handleMobileSectionContentChange}
+          onRegenerateSection={handleRegenerateSection}
+          onRegenerateSermon={handleRegenerateSermon}
+          onSendToSection={handleSendToSection}
+          onConvertToDraft={handleConvertToDraft}
+          onRequestSectionRefine={handleRequestSectionRefine}
+          onInitialBuild={handleInitialBuild}
+          isRegenerating={isRegenerating}
+          pendingCoachPrompt={pendingCoachPrompt}
+        />
+        {mobilePreachOpen && sermon && (
+          <MobilePreachMode
+            title={draftTitle || sermon.title || "Message"}
+            sections={draftSections}
+            onClose={() => setMobilePreachOpen(false)}
+          />
+        )}
+      </>
     );
   }
 
