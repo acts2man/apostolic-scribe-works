@@ -378,6 +378,21 @@ export default function StudyTools() {
       setTranslationsError(translationsRes.reason instanceof Error ? translationsRes.reason.message : "Failed to load translations");
     }
     setTranslationsLoading(false);
+
+    // Perspectives result
+    if (perspectivesRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = perspectivesRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setPerspectivesError(invokeErr.message ?? "Failed to load perspectives");
+      } else if (resp?.error) {
+        setPerspectivesError(resp.error);
+      } else {
+        setPerspectives(resp as PerspectivesPayload);
+      }
+    } else {
+      setPerspectivesError(perspectivesRes.reason instanceof Error ? perspectivesRes.reason.message : "Failed to load perspectives");
+    }
+    setPerspectivesLoading(false);
   }, []);
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
