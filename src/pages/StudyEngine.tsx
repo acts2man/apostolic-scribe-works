@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import {
   BookOpen, Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
-  ChevronRight, PanelLeft,
+  ChevronRight, ChevronDown, PanelLeft, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
