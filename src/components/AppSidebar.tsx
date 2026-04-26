@@ -72,7 +72,11 @@ const systemNav: NavItem[] = [
 
 export function AppSidebar() {
   const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const isMobile = useIsMobile();
+  // On mobile, collapsed icon strip must never appear — use offcanvas so the
+  // sidebar fully hides when closed and only renders as the Sheet drawer
+  // when the user explicitly opens it via the header trigger.
+  const collapsed = !isMobile && state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
