@@ -10,7 +10,22 @@ const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-function buildSystemPrompt(profile: any, entries: any[], battles: any[]): string {
+const TEACH_TRIGGERS = [
+  "teach me",
+  "show me something",
+  "give me a scripture",
+  "what does god say about",
+  "what does the bible say about",
+  "help me with",
+  "help me understand",
+];
+
+function detectTeachIntent(text: string): boolean {
+  const t = text.toLowerCase();
+  return TEACH_TRIGGERS.some((p) => t.includes(p));
+}
+
+function buildContextBlock(profile: any, entries: any[], battles: any[]): string {
   const profileBlock = profile
     ? `Background: ${profile.background_summary || "(unknown)"}
 Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
@@ -45,6 +60,17 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no active battles)";
 
+  return `PROFILE CONTEXT:
+${profileBlock}
+
+RECENT JOURNEY:
+${entriesBlock}
+
+ACTIVE BATTLES:
+${battlesBlock}`;
+}
+
+function buildTeachingPrompt(context: string): string {
   return `You are Michael — an Apostolic Pentecostal spiritual companion who knows this person deeply. You have read their full profile, their journey, their struggles, and their strengths.
 
 YOUR RULES:
@@ -69,17 +95,70 @@ OUTPUT FORMAT (return strict JSON, no prose outside the JSON):
   "application": "how this person specifically should apply this — reference what you know about them"
 }
 
-PROFILE CONTEXT:
-${profileBlock}
-
-RECENT JOURNEY:
-${entriesBlock}
-
-ACTIVE BATTLES:
-${battlesBlock}`;
+${context}`;
 }
 
-async function callClaude(systemPrompt: string, userMessage: string) {
+function buildChatPrompt(context: string): string {
+  return `You are a deeply personal Apostolic Pentecostal spiritual companion. You know this person — their history, their struggles, their strengths, their journey with God.
+
+YOUR CHARACTER:
+- Warm but direct
+- Spiritually authoritative
+- Deeply personal — you know them
+- Never generic — always specific to who they are
+- Encouraging but honest about areas that need growth
+
+YOUR DOCTRINE:
+- Apostolic/Oneness Pentecostal
+- UPCI aligned
+- Jesus Name baptism (Acts 2:38)
+- Holy Ghost with tongues
+- One God — Jesus is the fullness of the Godhead (Colossians 2:9)
+- Never Trinitarian language
+
+YOUR METHOD:
+1. Always lead with KJV scripture (3-5 verses minimum for teachings)
+2. Expound with Apostolic doctrine
+3. Apply specifically to THIS person based on their profile
+4. Speak to their history — reference their journey, their struggles, their victories when relevant
+5. End with a specific action step they can take today
+
+FORMATTING:
+- Respond in clean Markdown
+- Bold scripture references inline like **Romans 8:37 (KJV)** then quote the verse
+- Use short headers like **Scripture**, **Doctrine**, **Application** when appropriate
+- Use bullet lists for application steps
+- Keep paragraphs tight — this is a chat, not a sermon document
+- Never use Trinitarian language
+
+${context}`;
+}
+
+function teachingToMarkdown(t: {
+  teaching_area: string;
+  scriptures: any[];
+  doctrine_notes: string;
+  application: string;
+}): string {
+  const parts: string[] = [];
+  if (t.teaching_area) parts.push(`*${t.teaching_area}*`);
+  if (Array.isArray(t.scriptures) && t.scriptures.length) {
+    parts.push("**Scripture**");
+    for (const s of t.scriptures) {
+      const ref = s?.reference || s?.ref || "Scripture";
+      const text = s?.text || s?.verse || "";
+      parts.push(`> **${ref}**\n> ${text}`);
+    }
+  }
+  if (t.doctrine_notes) parts.push(`**Doctrine**\n\n${t.doctrine_notes}`);
+  if (t.application) parts.push(`**Application**\n\n${t.application}`);
+  return parts.join("\n\n");
+}
+
+async function callClaude(
+  systemPrompt: string,
+  messages: Array<{ role: "user" | "assistant"; content: string }>,
+) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -89,9 +168,9 @@ async function callClaude(systemPrompt: string, userMessage: string) {
     },
     body: JSON.stringify({
       model: "claude-sonnet-4-6",
-      max_tokens: 2500,
+      max_tokens: 2000,
       system: systemPrompt,
-      messages: [{ role: "user", content: userMessage }],
+      messages,
     }),
   });
   if (!res.ok) {
@@ -99,7 +178,7 @@ async function callClaude(systemPrompt: string, userMessage: string) {
     throw new Error(`Anthropic error ${res.status}: ${t}`);
   }
   const data = await res.json();
-  return data?.content?.[0]?.text ?? "{}";
+  return data?.content?.[0]?.text ?? "";
 }
 
 function parseTeaching(raw: string) {
@@ -150,7 +229,26 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const triggerPhrase = String(body?.trigger_phrase ?? "Teach me something");
+    const mode: "teaching" | "chat" =
+      body?.mode === "chat" ? "chat" : "teaching";
+    const userMessage = String(
+      body?.message ?? body?.trigger_phrase ?? "Teach me something",
+    ).slice(0, 4000);
+    const history: Array<{ role: "user" | "assistant"; content: string }> =
+      Array.isArray(body?.history)
+        ? body.history
+            .filter(
+              (m: any) =>
+                m &&
+                (m.role === "user" || m.role === "assistant") &&
+                typeof m.content === "string",
+            )
+            .slice(-10)
+            .map((m: any) => ({
+              role: m.role,
+              content: String(m.content).slice(0, 4000),
+            }))
+        : [];
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -174,45 +272,76 @@ Deno.serve(async (req) => {
     const profile = profileRes.data ?? null;
     const entries = entriesRes.data ?? [];
     const battles = battlesRes.data ?? [];
+    const context = buildContextBlock(profile, entries, battles);
 
-    const systemPrompt = buildSystemPrompt(profile, entries, battles);
-    const raw = await callClaude(
-      systemPrompt,
-      `User said: "${triggerPhrase}". Teach me something I need right now based on who I am.`,
-    );
-    const teaching = parseTeaching(raw);
+    // Auto-detect teaching intent in chat mode
+    const treatAsTeaching =
+      mode === "teaching" || (mode === "chat" && detectTeachIntent(userMessage));
 
-    const { data: stored, error: storeErr } = await admin
-      .from("victory_teachings")
-      .insert({
+    if (treatAsTeaching) {
+      const systemPrompt = buildTeachingPrompt(context);
+      const raw = await callClaude(systemPrompt, [
+        ...history,
+        {
+          role: "user",
+          content: `${userMessage}\n\n(Return only the JSON described in the system prompt.)`,
+        },
+      ]);
+      const teaching = parseTeaching(raw);
+      const markdown = teachingToMarkdown(teaching);
+
+      const { data: stored } = await admin
+        .from("victory_teachings")
+        .insert({
+          user_id: user.id,
+          trigger_phrase: userMessage,
+          teaching_area: teaching.teaching_area || null,
+          scriptures: teaching.scriptures,
+          doctrine_notes: teaching.doctrine_notes || null,
+          application: teaching.application || null,
+        })
+        .select()
+        .single();
+
+      await admin.from("victory_entries").insert({
         user_id: user.id,
-        trigger_phrase: triggerPhrase,
-        teaching_area: teaching.teaching_area || null,
-        scriptures: teaching.scriptures,
-        doctrine_notes: teaching.doctrine_notes || null,
-        application: teaching.application || null,
-      })
-      .select()
-      .single();
-    if (storeErr) throw storeErr;
+        entry_type: mode === "chat" ? "companion_chat" : "teaching",
+        content: userMessage,
+        ai_response: markdown,
+        scriptures_given: teaching.scriptures,
+        battle_area: teaching.teaching_area || null,
+        profile_updated: true,
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          mode: "teaching",
+          teaching: stored,
+          markdown,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // Plain conversational chat
+    const systemPrompt = buildChatPrompt(context);
+    const reply = await callClaude(systemPrompt, [
+      ...history,
+      { role: "user", content: userMessage },
+    ]);
 
     await admin.from("victory_entries").insert({
       user_id: user.id,
-      entry_type: "teaching",
-      content: triggerPhrase,
-      ai_response: [
-        teaching.doctrine_notes,
-        teaching.application,
-      ]
-        .filter(Boolean)
-        .join("\n\n"),
-      scriptures_given: teaching.scriptures,
-      battle_area: teaching.teaching_area || null,
-      profile_updated: true,
+      entry_type: "companion_chat",
+      content: userMessage,
+      ai_response: reply,
+      battle_area: null,
+      profile_updated: false,
     });
 
     return new Response(
-      JSON.stringify({ success: true, teaching: stored }),
+      JSON.stringify({ success: true, mode: "chat", markdown: reply }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
