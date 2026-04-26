@@ -99,7 +99,7 @@ export function BibleNavigationModal({
         `}</style>
 
         {/* Header */}
-        <div className="flex items-center justify-between px-3 h-14 border-b border-border shrink-0">
+        <div className="flex items-center justify-between pl-3 pr-4 h-14 border-b border-border shrink-0">
           <button
             onClick={() => onOpenChange(false)}
             className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
