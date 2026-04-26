@@ -841,6 +841,7 @@ export default function SermonBuilder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mobileNav.intent]);
 
+  const handleLoadSermon = (row: SermonRow) => {
     const content = row.content as SermonContentWithManuscript;
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
