@@ -2,8 +2,8 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronLeft, ChevronRight,
-  Pencil, Grid3x3, Clock, Settings as SettingsIcon, X,
-  Loader2, BookOpen,
+  Pencil, Clock, Settings as SettingsIcon, X,
+  Loader2, BookOpen, MessageSquare, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
