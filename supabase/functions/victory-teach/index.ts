@@ -95,7 +95,9 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no prior teachings)";
 
-  return `PROFILE CONTEXT:
+  return `${nameBlock}
+
+PROFILE CONTEXT:
 ${profileBlock}
 
 RECENT JOURNEY:
