@@ -3,16 +3,17 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutGrid,
   BookOpen,
-  Sun,
+  Search,
   Mic,
   Menu,
   Brain,
-  TrendingUp,
   BookMarked,
   FileText,
   Settings,
   LogOut,
   X,
+  Shield,
+  ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -34,28 +35,30 @@ const tabs: NavTab[] = [
     matches: (p) => p === "/" || p === "/dashboard" || p === "/journey",
   },
   {
-    id: "study",
-    label: "Study",
+    id: "bible",
+    label: "Bible",
     icon: BookOpen,
-    path: "/study-engine",
-    matches: (p) =>
-      p.startsWith("/bible") ||
-      p.startsWith("/study") ||
-      p.startsWith("/notes"),
+    path: "/bible-reader",
+    matches: (p) => p.startsWith("/bible"),
   },
   {
-    id: "victory",
-    label: "Victory",
-    icon: Sun,
-    path: "/victory",
-    matches: (p) => p.startsWith("/victory"),
+    id: "study",
+    label: "Study",
+    icon: Search,
+    path: "/study",
+    matches: (p) =>
+      p === "/study" ||
+      p.startsWith("/study-engine") ||
+      p.startsWith("/study-tools") ||
+      p.startsWith("/notes"),
   },
   {
     id: "message",
     label: "Message",
     icon: Mic,
-    path: "/sermons",
-    matches: (p) => p.startsWith("/sermons") || p.startsWith("/message-builder"),
+    path: "/message-builder",
+    matches: (p) =>
+      p.startsWith("/sermons") || p.startsWith("/message-builder"),
   },
   {
     id: "more",
@@ -103,9 +106,7 @@ export default function MobileBottomNav() {
   const moreItems: MoreItem[] = [
     { label: "Knowledge Base", icon: Brain, path: "/knowledge" },
     { label: "Voice Profile", icon: Mic, path: "/voice-profile" },
-    { label: "Improvement", icon: TrendingUp, path: "/sermons?view=improvement" },
-    { label: "Bible Reader", icon: BookOpen, path: "/bible" },
-    { label: "Study Tools", icon: BookMarked, path: "/study" },
+    { label: "Study Tools", icon: BookMarked, path: "/study-tools" },
     { label: "Notes & Workspace", icon: FileText, path: "/notes" },
     { label: "Settings", icon: Settings, path: "/settings" },
     user
@@ -203,6 +204,23 @@ export default function MobileBottomNav() {
               </button>
             </div>
             <div className="px-3 pb-4 max-h-[70vh] overflow-y-auto">
+              {/* Featured: Victory Assistant */}
+              <button
+                onClick={() => { navigate("/victory"); setMoreOpen(false); }}
+                className="w-full p-4 mb-2 rounded-xl bg-amber-900/30 border border-amber-600/30 hover:bg-amber-900/40 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-amber-600/20 flex items-center justify-center shrink-0">
+                    <Shield className="h-5 w-5 text-amber-500" />
+                  </div>
+                  <div className="text-left flex-1 min-w-0">
+                    <p className="font-semibold text-warm-white">Victory Assistant</p>
+                    <p className="text-sm text-warm-white/60 truncate">Your spiritual companion</p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-warm-white/50 shrink-0" />
+                </div>
+              </button>
+
               {moreItems.map((item) => {
                 const Icon = item.icon;
                 return (
