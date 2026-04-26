@@ -32,11 +32,13 @@ interface StudyChatPanelProps {
   quickActions?: QuickAction[];
   /** Auto-send the prompt instead of just filling the input */
   autoSendQuickActions?: boolean;
+  /** "desktop" = fixed-width sidebar (default). "mobile" = fills its parent container. */
+  variant?: "desktop" | "mobile";
 }
 
 const STORAGE_KEY = "study-chat-history";
 
-export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions }: StudyChatPanelProps) {
+export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions, variant = "desktop" }: StudyChatPanelProps) {
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
@@ -163,8 +165,16 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
         `Walk me through Romans 8:28-39`,
       ];
 
+  const isMobileVariant = variant === "mobile";
+
   return (
-    <div className="hidden lg:flex w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex-col h-full">
+    <div
+      className={
+        isMobileVariant
+          ? "flex w-full h-full bg-card flex-col"
+          : "hidden lg:flex w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex-col h-full"
+      }
+    >
       {/* Header — dark bg matching Message Assistant */}
       <div className="flex items-center justify-between px-5 py-4 bg-primary text-primary-foreground shrink-0">
         <div className="flex items-center gap-3 min-w-0">

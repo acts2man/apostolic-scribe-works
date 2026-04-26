@@ -2,8 +2,8 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronLeft, ChevronRight,
-  Pencil, Grid3x3, Clock, Settings as SettingsIcon, X,
-  Loader2, BookOpen,
+  Pencil, Clock, Settings as SettingsIcon,
+  Loader2, BookOpen, MessageSquare, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -402,27 +402,44 @@ export default function BibleReader() {
       </div>
 
       {/* ─── FLOATING ACTION BUTTONS ─── */}
-      <div
-        className={cn(
-          "fixed right-4 z-40 flex flex-col gap-3",
-          isMobile ? "bottom-[calc(80px+env(safe-area-inset-bottom))]" : "bottom-6"
-        )}
-      >
-        <FloatingFab
-          onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
-          aria-label="Open note editor"
-          isMobile={isMobile}
+      {isMobile ? (
+        <div
+          className="fixed right-4 z-40 flex flex-col gap-2"
+          style={{ bottom: `calc(80px + env(safe-area-inset-bottom))` }}
         >
-          <Pencil className="h-5 w-5" />
-        </FloatingFab>
-        <FloatingFab
-          onClick={() => setChatOpen(true)}
-          aria-label="More options"
-          isMobile={isMobile}
-        >
-          <Grid3x3 className="h-5 w-5" />
-        </FloatingFab>
-      </div>
+          <button
+            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
+            className="flex items-center gap-2 bg-accent text-accent-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
+          >
+            <PenLine className="h-4 w-4" />
+            Add Note
+          </button>
+          <button
+            onClick={() => setChatOpen(true)}
+            className="flex items-center gap-2 bg-background border border-border text-foreground px-4 py-3 rounded-full shadow-elevated text-sm font-medium active:scale-95 transition-transform"
+          >
+            <MessageSquare className="h-4 w-4" />
+            Study Chat
+          </button>
+        </div>
+      ) : (
+        <div className="fixed right-4 bottom-6 z-40 flex flex-col gap-3">
+          <FloatingFab
+            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
+            aria-label="Open note editor"
+            isMobile={false}
+          >
+            <Pencil className="h-5 w-5" />
+          </FloatingFab>
+          <FloatingFab
+            onClick={() => setChatOpen(true)}
+            aria-label="Open study chat"
+            isMobile={false}
+          >
+            <MessageSquare className="h-5 w-5" />
+          </FloatingFab>
+        </div>
+      )}
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
@@ -453,7 +470,7 @@ export default function BibleReader() {
         onChange={setSettings}
       />
 
-      {/* Right-side study chat (desktop slide-in / mobile full-screen overlay) */}
+      {/* Study chat — desktop slide-in / mobile bottom sheet (75% height) */}
       {chatOpen && (
         <div
           className={cn(
@@ -464,21 +481,21 @@ export default function BibleReader() {
         >
           <div
             className={cn(
-              "absolute bg-background border-l border-border shadow-2xl pointer-events-auto",
+              "absolute bg-card shadow-2xl pointer-events-auto flex flex-col overflow-hidden animate-in",
               isMobile
-                ? "inset-x-0 bottom-0 top-12 rounded-t-2xl"
-                : "right-0 top-0 bottom-0 w-[420px]"
+                ? "inset-x-0 bottom-0 h-[75vh] rounded-t-2xl slide-in-from-bottom"
+                : "right-0 top-0 bottom-0 w-[420px] border-l border-border slide-in-from-right"
             )}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 h-12 border-b border-border">
-              <p className="text-sm font-semibold">Study Chat</p>
-              <button onClick={() => setChatOpen(false)} className="h-8 w-8 rounded-full hover:bg-muted flex items-center justify-center">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="h-[calc(100%-3rem)]">
+            {isMobile && (
+              <div className="flex justify-center pt-2 pb-1 shrink-0">
+                <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
+              </div>
+            )}
+            <div className="flex-1 min-h-0">
               <StudyChatPanel
+                variant={isMobile ? "mobile" : "desktop"}
                 context={chatContext}
                 quickActions={quickActions}
                 autoSendQuickActions
