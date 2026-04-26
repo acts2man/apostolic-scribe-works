@@ -405,7 +405,7 @@ export default function BibleReader() {
       {isMobile ? (
         <div
           className="fixed right-4 z-40 flex flex-col gap-2"
-          style={{ bottom: `calc(80px + env(safe-area-inset-bottom))` }}
+          style={{ bottom: `calc(140px + env(safe-area-inset-bottom))` }}
         >
           <button
             onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
