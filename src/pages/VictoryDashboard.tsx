@@ -94,26 +94,6 @@ export default function VictoryDashboard() {
       })
     : null;
 
-  async function handleTeachMe() {
-    setTeachingLoading(true);
-    try {
-      const phrase = focusArea
-        ? `Teach me something about ${focusArea}`
-        : "Teach me something I need today";
-      const { data, error } = await supabase.functions.invoke("victory-teach", {
-        body: { trigger_phrase: phrase },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      toast.success("New teaching received");
-      qc.invalidateQueries({ queryKey: ["victory-teachings"] });
-    } catch (e: any) {
-      toast.error(e.message || "Could not generate teaching");
-    } finally {
-      setTeachingLoading(false);
-    }
-  }
-
   function askCompanionAboutFocus() {
     const message = focusArea
       ? `Teach me something about ${focusArea}`
