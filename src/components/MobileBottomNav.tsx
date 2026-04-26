@@ -208,10 +208,10 @@ export default function MobileBottomNav() {
       label: "Tools",
       icon: BookMarked,
       onClick: () => {
-        nav.setLastTab("study", "/study-tools");
-        navigate("/study-tools");
+        nav.setLastTab("study", "/study");
+        navigate("/study");
       },
-      active: location.pathname.startsWith("/study-tools"),
+      active: location.pathname === "/study",
     },
     {
       id: "notes",
