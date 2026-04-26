@@ -155,8 +155,7 @@ export default function MobileBottomNav() {
       },
       active:
         location.pathname === "/study" ||
-        location.pathname.startsWith("/study-engine") ||
-        location.pathname.startsWith("/study-tools"),
+        location.pathname.startsWith("/study-engine"),
     },
     {
       id: "message",
@@ -209,10 +208,10 @@ export default function MobileBottomNav() {
       label: "Tools",
       icon: BookMarked,
       onClick: () => {
-        nav.setLastTab("study", "/study-tools");
-        navigate("/study-tools");
+        nav.setLastTab("study", "/study");
+        navigate("/study");
       },
-      active: location.pathname.startsWith("/study-tools"),
+      active: location.pathname === "/study",
     },
     {
       id: "notes",
