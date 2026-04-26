@@ -1,16 +1,14 @@
-// Doctrinal Insight edge function — generates theological commentary, doctrinal meaning,
-// preaching points, and topical chains for an interlinear word study.
-// Uses OpenAI directly per user preference.
+// Doctrinal Insight edge function — generates DOCTRINAL fields ONLY:
+// doctrinal_insight, theological_meaning, preaching_points, commentary.
+// Topical chains have moved to the dedicated `topical-chains` function so the
+// two run in parallel. Uses Anthropic Claude Sonnet 4-6.
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface RelatedVerse {
-  verse_id: string;
-  text?: string;
-}
+interface RelatedVerse { verse_id: string; text?: string; }
 
 interface RequestBody {
   verse_reference: string;
@@ -51,25 +49,19 @@ Deno.serve(async (req) => {
       : "No specific word selected — give insight on the verse as a whole.";
 
     const relatedLine = (body.related_verses ?? []).length
-      ? `Other verses where this same Greek/Hebrew root appears:\n${body.related_verses!.map(v => `  • ${v.verse_id}${v.text ? ` — "${v.text}"` : ""}`).join("\n")}`
+      ? `Other verses where this same Greek/Hebrew root appears:\n${body.related_verses!.slice(0, 6).map(v => `  • ${v.verse_id}${v.text ? ` — "${v.text}"` : ""}`).join("\n")}`
       : "No related verses provided.";
 
     const xrefLine = (body.cross_references ?? []).length
-      ? `Cross references already linked: ${body.cross_references!.join(", ")}`
+      ? `Cross references already linked: ${body.cross_references!.slice(0, 12).join(", ")}`
       : "No cross references provided.";
 
     const systemPrompt = `You are a seasoned apostolic Bible teacher and exegete.
 You write with conviction, scriptural depth, and pastoral clarity — never generic, never wishy-washy.
 You ground every insight in the text and the original-language meaning when given.
 You write for a minister preparing to teach or preach.
-Output strictly through the provided tool — never plain prose.
 
-TOPICAL CHAIN STANDARDS — non-negotiable:
-- NEVER return one-word or shallow themes ("Faith", "Love", "Hope", "Salvation"). Each theme must be a specific, doctrinal or transformational statement (e.g., "The Power of the Gospel Unto Salvation", "Righteousness Revealed Through Faith", "From Shame to Boldness in Christ").
-- Each chain must have 3–5 scriptures that show clear PROGRESSION — promise → fulfillment, problem → answer, shadow → substance, or doctrine built across covenants. Never a random pile of verses.
-- Every scripture must genuinely support the stated theme. No filler. No "see also" verses that only loosely relate.
-- Chains must be preachable immediately — a minister should be able to build a sermon from any one of them without further research.
-- Prefer chains that move the hearer (transformation, identity, authority, kingdom, covenant, Spirit, gospel) over abstract topical study.
+Be thorough but concise. Target 600-800 words maximum across all fields combined. No padding or repetition.
 
 ONENESS DOCTRINE — NON-NEGOTIABLE:
 - NEVER use the word "Trinity" or "triune"
@@ -81,8 +73,6 @@ ONENESS DOCTRINE — NON-NEGOTIABLE:
 - ALWAYS present Jesus Christ as the full and complete manifestation of the Godhead — Father, Son, and Holy Ghost are not three persons but one God revealed in three dimensions
 - ALWAYS present Acts 2:38 as the complete salvation pattern: repentance + baptism in Jesus Name + Holy Ghost with tongues
 - ALWAYS align with Oneness Pentecostal / Apostolic theology in every output
-- When handling John 1:1, ALWAYS interpret "the Word was with God" as God's eternal self-expression, not as a second person alongside God
-- When handling any Christology passage, ALWAYS maintain the Oneness position: Jesus IS the Father, Son, and Holy Ghost — not a member of a trinity
 - These rules override any default theology the model might generate.`;
 
     const userPrompt = `Verse: ${body.verse_reference}
@@ -94,7 +84,15 @@ ${relatedLine}
 
 ${xrefLine}
 
-Generate a deep, ministry-grade study payload for this verse and word.`;
+Generate a focused doctrinal study payload for this verse and word.
+
+Return ONLY valid JSON with this exact shape:
+{"doctrinal_insight":"","theological_meaning":"","preaching_points":[],"commentary":""}
+
+- doctrinal_insight: 2-3 tight paragraphs on the doctrinal meaning of this verse
+- theological_meaning: 1-2 paragraphs anchoring the verse in apostolic theology
+- preaching_points: 3-5 sharp, preachable bullets (one sentence each)
+- commentary: 1 paragraph of pastoral exegesis grounded in the original-language data`;
 
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -104,12 +102,10 @@ Generate a deep, ministry-grade study payload for this verse and word.`;
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-5",
-        max_tokens: 8192,
+        model: "claude-sonnet-4-6",
+        max_tokens: 2000,
         system: systemPrompt,
-        messages: [{ role: "user", content: `${userPrompt}
-
-Return ONLY valid JSON with this exact shape: {"doctrinal_insight":"","theological_meaning":"","preaching_points":[],"topical_chains":[{"theme":"","summary":"","scriptures":[],"progression_note":""}],"commentary":""}` }],
+        messages: [{ role: "user", content: userPrompt }],
       }),
     });
 

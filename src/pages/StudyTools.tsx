@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
+  GitBranch,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,8 +31,33 @@ interface DoctrinalPayload {
   doctrinal_insight: string;
   theological_meaning: string;
   preaching_points: string[];
-  topical_chains: { theme: string; summary: string; scriptures: string[]; progression_note?: string }[];
   commentary: string;
+}
+
+interface TopicalChainsPayload {
+  topical_chains: { theme: string; summary: string; scriptures: string[]; progression_note?: string }[];
+}
+
+interface WordChainPayload {
+  word: {
+    english: string;
+    original?: string;
+    transliteration?: string;
+    strongs_number?: string;
+    total_occurrences?: number;
+  };
+  occurrences: {
+    era: string;
+    reference: string;
+    verse_text_kjv: string;
+    usage_here: string;
+    adds_to_meaning: string;
+  }[];
+  full_picture: {
+    across_usages: string;
+    theological_significance: string;
+    changes_how_you_read_origin: string;
+  };
 }
 
 const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
@@ -45,14 +71,38 @@ export default function StudyTools() {
   const [lexicon, setLexicon] = useState<LexiconEntry | null>(null);
   const [relatedVerses, setRelatedVerses] = useState<RelatedVerseRow[]>([]);
   const [crossRefs, setCrossRefs] = useState<{ target_verse: string; text?: string }[]>([]);
+
+  // Doctrinal tab
   const [doctrinal, setDoctrinal] = useState<DoctrinalPayload | null>(null);
   const [doctrinalLoading, setDoctrinalLoading] = useState(false);
   const [doctrinalError, setDoctrinalError] = useState<string | null>(null);
-  const [activePanel, setActivePanel] = useState<"doctrinal" | "commentary" | "cross_refs" | "topical">("doctrinal");
+
+  // Topical chains tab
+  const [topical, setTopical] = useState<TopicalChainsPayload | null>(null);
+  const [topicalLoading, setTopicalLoading] = useState(false);
+  const [topicalError, setTopicalError] = useState<string | null>(null);
+
+  // Word chain tab
+  const [wordChain, setWordChain] = useState<WordChainPayload | null>(null);
+  const [wordChainLoading, setWordChainLoading] = useState(false);
+  const [wordChainError, setWordChainError] = useState<string | null>(null);
+
+  const [activePanel, setActivePanel] = useState<
+    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain"
+  >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const doctrinalReqIdRef = useRef(0);
+  const aiReqIdRef = useRef(0);
   const didAutoSelectRef = useRef(false);
+
+  const resetAiState = () => {
+    setDoctrinal(null);
+    setDoctrinalError(null);
+    setTopical(null);
+    setTopicalError(null);
+    setWordChain(null);
+    setWordChainError(null);
+  };
 
   const handleSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -63,8 +113,7 @@ export default function StudyTools() {
     setSelectedWord(null);
     setLexicon(null);
     setRelatedVerses([]);
-    setDoctrinal(null);
-    setDoctrinalError(null);
+    resetAiState();
     didAutoSelectRef.current = false;
   };
 
@@ -75,49 +124,112 @@ export default function StudyTools() {
     setSelectedWord(null);
     setLexicon(null);
     setRelatedVerses([]);
-    setDoctrinal(null);
+    resetAiState();
     setDetailOpen(false);
     didAutoSelectRef.current = false;
   };
 
-  const fetchDoctrinal = useCallback(async (
+  // Fire all 3 AI tabs in parallel via Promise.allSettled.
+  // None waits for another to start.
+  const fetchAllAi = useCallback(async (
     verse: { id: string; ref: string; text: string },
     word: InterlinearWord | null,
     lex: LexiconEntry | null,
     related: RelatedVerseRow[],
     xrefs: { target_verse: string }[],
   ) => {
-    const reqId = ++doctrinalReqIdRef.current;
-    setDoctrinalLoading(true);
-    setDoctrinalError(null);
-    try {
-      const { data: resp, error: invokeErr } = await supabase.functions.invoke("doctrinal-insight", {
-        body: {
-          verse_reference: verse.ref,
-          verse_text: verse.text,
-          selected_word: word ? {
-            english: word.english_word ?? "",
-            greek: word.greek_word ?? undefined,
-            transliteration: word.transliteration ?? undefined,
-            strongs_number: word.strongs_number ?? undefined,
-            definition: lex?.definition ?? undefined,
-            extended_definition: lex?.extended_definition ?? undefined,
-          } : undefined,
-          related_verses: related.slice(0, 8).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
-          cross_references: xrefs.map(x => x.target_verse),
-        },
-      });
-      if (reqId !== doctrinalReqIdRef.current) return;
-      if (invokeErr) throw invokeErr;
-      if ((resp as any)?.error) throw new Error((resp as any).error);
-      setDoctrinal(resp as DoctrinalPayload);
-    } catch (e) {
-      if (reqId !== doctrinalReqIdRef.current) return;
-      console.error("doctrinal fetch failed", e);
-      setDoctrinalError(e instanceof Error ? e.message : "Failed to generate study insights");
-    } finally {
-      if (reqId === doctrinalReqIdRef.current) setDoctrinalLoading(false);
+    const reqId = ++aiReqIdRef.current;
+    setDoctrinalLoading(true); setDoctrinalError(null);
+    setTopicalLoading(true); setTopicalError(null);
+    setWordChainLoading(true); setWordChainError(null);
+
+    const wordPayload = word ? {
+      english: word.english_word ?? "",
+      greek: word.greek_word ?? undefined,
+      transliteration: word.transliteration ?? undefined,
+      strongs_number: word.strongs_number ?? undefined,
+      definition: lex?.definition ?? undefined,
+      extended_definition: lex?.extended_definition ?? undefined,
+    } : undefined;
+
+    const doctrinalCall = supabase.functions.invoke("doctrinal-insight", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+        related_verses: related.slice(0, 6).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
+        cross_references: xrefs.slice(0, 12).map(x => x.target_verse),
+      },
+    });
+
+    const topicalCall = supabase.functions.invoke("topical-chains", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const wordChainCall = supabase.functions.invoke("word-chain", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+        related_verses: related.slice(0, 12).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
+        total_occurrences: related.length || undefined,
+      },
+    });
+
+    const [doctrinalRes, topicalRes, wordChainRes] = await Promise.allSettled([
+      doctrinalCall, topicalCall, wordChainCall,
+    ]);
+
+    if (reqId !== aiReqIdRef.current) return;
+
+    // Doctrinal result
+    if (doctrinalRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = doctrinalRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setDoctrinalError(invokeErr.message ?? "Failed to load doctrinal study");
+      } else if (resp?.error) {
+        setDoctrinalError(resp.error);
+      } else {
+        setDoctrinal(resp as DoctrinalPayload);
+      }
+    } else {
+      setDoctrinalError(doctrinalRes.reason instanceof Error ? doctrinalRes.reason.message : "Failed to load doctrinal study");
     }
+    setDoctrinalLoading(false);
+
+    // Topical result
+    if (topicalRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = topicalRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setTopicalError(invokeErr.message ?? "Failed to load topical chains");
+      } else if (resp?.error) {
+        setTopicalError(resp.error);
+      } else {
+        setTopical(resp as TopicalChainsPayload);
+      }
+    } else {
+      setTopicalError(topicalRes.reason instanceof Error ? topicalRes.reason.message : "Failed to load topical chains");
+    }
+    setTopicalLoading(false);
+
+    // Word chain result
+    if (wordChainRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = wordChainRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setWordChainError(invokeErr.message ?? "Failed to load word chain");
+      } else if (resp?.error) {
+        setWordChainError(resp.error);
+      } else {
+        setWordChain(resp as WordChainPayload);
+      }
+    } else {
+      setWordChainError(wordChainRes.reason instanceof Error ? wordChainRes.reason.message : "Failed to load word chain");
+    }
+    setWordChainLoading(false);
   }, []);
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
@@ -140,14 +252,14 @@ export default function StudyTools() {
       setRelatedVerses(related);
     }
 
-    fetchDoctrinal(
+    fetchAllAi(
       { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
       word,
       lex,
       related,
       crossRefs,
     );
-  }, [data, crossRefs, fetchDoctrinal]);
+  }, [data, crossRefs, fetchAllAi]);
 
   // Load cross references whenever verse changes
   useEffect(() => {
@@ -175,8 +287,8 @@ export default function StudyTools() {
         return;
       }
     }
-    // Otherwise: fire a verse-level study so panels are never blank
-    fetchDoctrinal(
+    // Otherwise: fire all AI tabs verse-level so panels are never blank
+    fetchAllAi(
       { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
       null, null, [], crossRefs,
     );
@@ -268,7 +380,7 @@ export default function StudyTools() {
 
             {/* Study panels — Greek/Hebrew first */}
             <Tabs value={activePanel} onValueChange={(v) => setActivePanel(v as typeof activePanel)}>
-              <TabsList className="bg-card border border-border">
+              <TabsList className="bg-card border border-border flex-wrap h-auto">
                 <TabsTrigger
                   value="doctrinal"
                   disabled={!data.isFromDatabase}
@@ -285,6 +397,9 @@ export default function StudyTools() {
                 </TabsTrigger>
                 <TabsTrigger value="topical" className="gap-2">
                   <Compass className="h-3.5 w-3.5" /> Topical Chains
+                </TabsTrigger>
+                <TabsTrigger value="word_chain" className="gap-2">
+                  <GitBranch className="h-3.5 w-3.5" /> Word Chain
                 </TabsTrigger>
               </TabsList>
 
@@ -403,11 +518,16 @@ export default function StudyTools() {
                   <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>
                     Topical Chains {selectedWord?.strongs_number ? `· ${selectedWord.english_word} (${selectedWord.strongs_number})` : `· ${verseRef}`}
                   </SectionHeading>
-                  {doctrinalLoading && !doctrinal ? (
+                  {topicalLoading && !topical ? (
                     <PanelLoading label="Mapping topical chains…" />
-                  ) : doctrinal?.topical_chains?.length ? (
+                  ) : topicalError ? (
+                    <div className="flex items-start gap-3 text-sm text-destructive">
+                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                      <div>{topicalError}</div>
+                    </div>
+                  ) : topical?.topical_chains?.length ? (
                     <div className="grid gap-3 md:grid-cols-2">
-                      {doctrinal.topical_chains.map((chain, i) => (
+                      {topical.topical_chains.map((chain, i) => (
                         <div
                           key={i}
                           className="group relative rounded-xl border border-border bg-gradient-to-br from-muted/30 via-background to-muted/10 p-5 transition-all hover:border-accent/40 hover:shadow-lg hover:shadow-accent/5"
@@ -446,6 +566,16 @@ export default function StudyTools() {
                     <PanelLoading label="Building topical chains…" />
                   )}
                 </PanelCard>
+              </TabsContent>
+
+              {/* Word Chain */}
+              <TabsContent value="word_chain" className="mt-4">
+                <WordChainPanel
+                  loading={wordChainLoading}
+                  error={wordChainError}
+                  data={wordChain}
+                  onNavigateVerse={(ref) => loadVerse(ref)}
+                />
               </TabsContent>
             </Tabs>
           </>
@@ -635,6 +765,159 @@ function SectionHeading({ icon, children }: { icon: React.ReactNode; children: R
     <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-accent font-semibold mb-3">
       {icon}
       {children}
+    </div>
+  );
+}
+
+function WordChainPanel({
+  loading, error, data, onNavigateVerse,
+}: {
+  loading: boolean;
+  error: string | null;
+  data: WordChainPayload | null;
+  onNavigateVerse: (ref: string) => void;
+}) {
+  if (loading && !data) {
+    return <PanelCard><PanelLoading label="Tracing word through Scripture…" /></PanelCard>;
+  }
+  if (error) {
+    return (
+      <PanelCard>
+        <div className="flex items-start gap-3 text-sm text-destructive">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>{error}</div>
+        </div>
+      </PanelCard>
+    );
+  }
+  if (!data) {
+    return <PanelCard><PanelLoading label="Preparing word chain…" /></PanelCard>;
+  }
+
+  const w = data.word ?? { english: "" };
+  const occurrences = data.occurrences ?? [];
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <PanelCard>
+        <SectionHeading icon={<GitBranch className="h-3.5 w-3.5" />}>Word Chain</SectionHeading>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h3 className="font-serif text-2xl text-foreground">
+              {w.english || "—"}
+              {w.original && (
+                <span className="ml-3 text-accent font-serif">{w.original}</span>
+              )}
+            </h3>
+            {w.transliteration && (
+              <div className="text-sm italic text-muted-foreground mt-1">
+                {w.transliteration}
+                {w.strongs_number && (
+                  <span className="ml-3 font-mono not-italic text-accent/80">Strong's {w.strongs_number}</span>
+                )}
+              </div>
+            )}
+          </div>
+          {typeof w.total_occurrences === "number" && w.total_occurrences > 0 && (
+            <Badge variant="outline" className="text-xs border-accent/40 text-accent">
+              {w.total_occurrences} occurrences in Scripture
+            </Badge>
+          )}
+        </div>
+      </PanelCard>
+
+      {/* Timeline */}
+      <PanelCard>
+        <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>Canonical Timeline</SectionHeading>
+        {occurrences.length === 0 ? (
+          <p className="text-sm text-muted-foreground italic py-4">No occurrences returned.</p>
+        ) : (
+          <div className="relative pl-6 space-y-5 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-accent/30">
+            {occurrences.map((occ, i) => (
+              <div key={i} className="relative">
+                <span className="absolute -left-[18px] top-1.5 h-3 w-3 rounded-full bg-accent ring-2 ring-background" />
+                <div className="rounded-xl border border-border bg-card p-4 hover:border-accent/40 transition-all">
+                  <div className="flex items-center justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-accent/40 text-accent">
+                        {occ.era}
+                      </Badge>
+                      <button
+                        type="button"
+                        onClick={() => onNavigateVerse(occ.reference)}
+                        className="text-sm font-semibold text-accent hover:underline"
+                      >
+                        {occ.reference}
+                      </button>
+                    </div>
+                  </div>
+                  {occ.verse_text_kjv && (
+                    <p className="font-serif text-sm leading-relaxed text-foreground/90 mb-3 italic">
+                      "{occ.verse_text_kjv}"
+                    </p>
+                  )}
+                  {occ.usage_here && (
+                    <div className="mb-2">
+                      <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                        Usage here
+                      </div>
+                      <p className="text-sm text-foreground/80 leading-relaxed">{occ.usage_here}</p>
+                    </div>
+                  )}
+                  {occ.adds_to_meaning && (
+                    <div>
+                      <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                        Adds to meaning
+                      </div>
+                      <p className="text-sm text-foreground/80 leading-relaxed">{occ.adds_to_meaning}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </PanelCard>
+
+      {/* Full Picture */}
+      {data.full_picture && (
+        <PanelCard>
+          <SectionHeading icon={<Sparkles className="h-3.5 w-3.5" />}>Full Picture</SectionHeading>
+          <div className="space-y-4">
+            {data.full_picture.across_usages && (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  Across all usages
+                </div>
+                <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                  {data.full_picture.across_usages}
+                </p>
+              </div>
+            )}
+            {data.full_picture.theological_significance && (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  Theological significance
+                </div>
+                <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                  {data.full_picture.theological_significance}
+                </p>
+              </div>
+            )}
+            {data.full_picture.changes_how_you_read_origin && (
+              <div className="rounded-lg border border-accent/30 bg-accent/[0.04] p-4">
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  Changes how you read the original verse
+                </div>
+                <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                  {data.full_picture.changes_how_you_read_origin}
+                </p>
+              </div>
+            )}
+          </div>
+        </PanelCard>
+      )}
     </div>
   );
 }
