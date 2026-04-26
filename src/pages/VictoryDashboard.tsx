@@ -319,7 +319,7 @@ export default function VictoryDashboard() {
       </div>
 
       {/* ─── Companion Chat ─── */}
-      <div>
+      <div id="companion-chat-anchor" className="scroll-mt-4">
         <h2 className="text-[11px] uppercase tracking-[0.2em] font-medium text-muted-foreground mb-4">
           Your Companion
         </h2>
