@@ -12,6 +12,7 @@ import {
   SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { Button } from "@/components/ui/button";
@@ -71,7 +72,11 @@ const systemNav: NavItem[] = [
 
 export function AppSidebar() {
   const { state } = useSidebar();
-  const collapsed = state === "collapsed";
+  const isMobile = useIsMobile();
+  // On mobile, collapsed icon strip must never appear — use offcanvas so the
+  // sidebar fully hides when closed and only renders as the Sheet drawer
+  // when the user explicitly opens it via the header trigger.
+  const collapsed = !isMobile && state === "collapsed";
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
@@ -132,7 +137,7 @@ export function AppSidebar() {
   );
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible={isMobile ? "offcanvas" : "icon"}>
       {/* Branding + User Info */}
       <div className="p-5 pb-4 border-b border-sidebar-border">
         <div className="flex items-center gap-2.5 mb-4">
