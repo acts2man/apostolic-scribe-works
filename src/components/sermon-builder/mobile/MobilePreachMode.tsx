@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 
@@ -19,7 +20,6 @@ export default function MobilePreachMode({
   );
 
   const [index, setIndex] = useState(0);
-  const [showChrome, setShowChrome] = useState(true);
 
   const total = visible.length;
   const safeIndex = total === 0 ? 0 : Math.min(index, total - 1);
@@ -48,7 +48,7 @@ export default function MobilePreachMode({
     startY.current = null;
   };
 
-  // Lock scroll
+  // Lock scroll on body
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -70,76 +70,94 @@ export default function MobilePreachMode({
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-black text-white flex flex-col"
+      className="fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
-      onClick={() => setShowChrome((s) => !s)}
     >
-      {/* Top chrome */}
-      <div
-        className={cn(
-          "absolute top-0 left-0 right-0 z-10 px-4 transition-opacity duration-200",
-          showChrome ? "opacity-100" : "opacity-0 pointer-events-none"
-        )}
+      {/* Top bar — clean, light */}
+      <header
+        className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border/30 bg-card/60 backdrop-blur-sm"
         style={{ paddingTop: "calc(env(safe-area-inset-top) + 12px)" }}
       >
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-bold tracking-[0.2em] uppercase text-amber-400 truncate">
-            {current?.label || title || "Message"}
-          </p>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onClose();
-            }}
-            className="p-2 -mr-2 rounded-full text-white/80 hover:text-white"
-            aria-label="Close preach mode"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-      </div>
+        <button
+          onClick={onClose}
+          className="text-sm font-medium text-foreground/80 px-2 py-1 -ml-2 active:opacity-60"
+          aria-label="Back"
+        >
+          ← Back
+        </button>
+        <p className="flex-1 min-w-0 text-sm font-semibold text-foreground text-center truncate px-2">
+          {current?.label || title || "Message"}
+        </p>
+        <span className="w-12 text-right text-[11px] text-muted-foreground tabular-nums">
+          {total > 0 ? `${safeIndex + 1}/${total}` : ""}
+        </span>
+      </header>
 
-      {/* Section content */}
-      <div className="flex-1 overflow-y-auto px-6 py-20 flex">
-        <div className="max-w-2xl w-full mx-auto self-center">
+      {/* Section content — full width, light reading view */}
+      <div className="flex-1 overflow-y-auto">
+        <article
+          className="pt-6 pb-32"
+          style={{ paddingLeft: 16, paddingRight: 16, maxWidth: "100%" }}
+        >
           {!current ? (
-            <p className="text-center text-white/60 text-lg">
+            <p className="text-center text-muted-foreground text-base mt-16">
               No content to preach yet.
             </p>
-          ) : current.contentHtml ? (
-            <div
-              className="text-white"
-              style={{ fontSize: "24px", lineHeight: 1.55, fontWeight: 400 }}
-              dangerouslySetInnerHTML={{ __html: current.contentHtml }}
-            />
           ) : (
-            <div
-              className="text-white whitespace-pre-wrap"
-              style={{ fontSize: "24px", lineHeight: 1.55, fontWeight: 400 }}
-            >
-              {current.content}
-            </div>
+            <>
+              {/* Section label — small gold caps with 8px gap below */}
+              <p
+                className="text-[11px] font-bold tracking-[0.2em] uppercase text-accent"
+                style={{ marginBottom: 8 }}
+              >
+                {current.label}
+              </p>
+
+              {/* Content — large readable text, markdown rendered */}
+              {current.contentHtml ? (
+                <div
+                  className="text-foreground prose prose-base max-w-none
+                    prose-headings:font-bold prose-headings:text-foreground prose-headings:tracking-tight
+                    prose-h1:text-3xl prose-h1:mt-0 prose-h1:mb-4
+                    prose-h2:text-2xl prose-h2:mt-5 prose-h2:mb-3
+                    prose-h3:text-lg prose-h3:mt-4 prose-h3:mb-2
+                    prose-p:my-3 prose-p:leading-[1.55]
+                    prose-strong:text-foreground prose-em:text-foreground/90
+                    prose-hr:border-border/40 prose-hr:my-5"
+                  style={{ fontSize: "20px", lineHeight: 1.55 }}
+                  dangerouslySetInnerHTML={{ __html: current.contentHtml }}
+                />
+              ) : (
+                <div
+                  className="text-foreground prose prose-base max-w-none
+                    prose-headings:font-bold prose-headings:text-foreground prose-headings:tracking-tight
+                    prose-h1:text-3xl prose-h1:mt-0 prose-h1:mb-4
+                    prose-h2:text-2xl prose-h2:mt-5 prose-h2:mb-3
+                    prose-h3:text-lg prose-h3:mt-4 prose-h3:mb-2
+                    prose-p:my-3 prose-p:leading-[1.55]
+                    prose-strong:text-foreground prose-em:text-foreground/90
+                    prose-hr:border-border/40 prose-hr:my-5"
+                  style={{ fontSize: "20px", lineHeight: 1.55 }}
+                >
+                  <ReactMarkdown>{current.content}</ReactMarkdown>
+                </div>
+              )}
+            </>
           )}
-        </div>
+        </article>
       </div>
 
-      {/* Bottom chrome — progress dots + tap-area arrows */}
+      {/* Bottom navigation — clean light bar */}
       <div
-        className={cn(
-          "absolute bottom-0 left-0 right-0 z-10 px-4 transition-opacity duration-200",
-          showChrome ? "opacity-100" : "opacity-0 pointer-events-none"
-        )}
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
+        className="shrink-0 border-t border-border/30 bg-card/60 backdrop-blur-sm px-4 py-3"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
       >
         <div className="flex items-center justify-between gap-3">
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              goPrev();
-            }}
+            onClick={goPrev}
             disabled={safeIndex === 0}
-            className="p-3 rounded-full bg-white/10 disabled:opacity-30"
+            className="p-3 rounded-full bg-muted/60 text-foreground disabled:opacity-30 active:scale-95 transition-transform"
             aria-label="Previous section"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -151,19 +169,18 @@ export default function MobilePreachMode({
                 key={s.id}
                 className={cn(
                   "rounded-full transition-all",
-                  i === safeIndex ? "w-2.5 h-2.5 bg-amber-400" : "w-1.5 h-1.5 bg-white/40"
+                  i === safeIndex
+                    ? "w-2.5 h-2.5 bg-accent"
+                    : "w-1.5 h-1.5 bg-muted-foreground/40"
                 )}
               />
             ))}
           </div>
 
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              goNext();
-            }}
+            onClick={goNext}
             disabled={safeIndex >= total - 1}
-            className="p-3 rounded-full bg-white/10 disabled:opacity-30"
+            className="p-3 rounded-full bg-muted/60 text-foreground disabled:opacity-30 active:scale-95 transition-transform"
             aria-label="Next section"
           >
             <ChevronRight className="h-5 w-5" />
