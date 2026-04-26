@@ -2,8 +2,11 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
-  GitBranch, ScrollText, Scale,
+  GitBranch, ScrollText, Scale, Users, Download,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { exportStudyToPdf, type StudyExportSection, type ExportBlock } from "@/lib/exportStudyPdf";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
