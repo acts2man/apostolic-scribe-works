@@ -56,7 +56,7 @@ const tabs: NavTab[] = [
     id: "message",
     label: "Message",
     icon: Mic,
-    path: "/message-builder",
+    path: "/sermons",
     matches: (p) =>
       p.startsWith("/sermons") || p.startsWith("/message-builder"),
   },
