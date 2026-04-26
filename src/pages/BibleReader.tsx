@@ -20,6 +20,7 @@ import {
 } from "@/components/bible/ReadingSettingsSheet";
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
+import { useMobileNav } from "@/contexts/MobileNavContext";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
