@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { Flame, Send, Mic, Plus, Loader2 } from "lucide-react";
+import {
+  Flame,
+  Send,
+  Mic,
+  Plus,
+  Loader2,
+  Volume2,
+  VolumeX,
+  Square,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,12 +26,18 @@ interface ChatMessage {
   pending?: boolean;
 }
 
+type TtsStatus = "idle" | "loading" | "ready" | "error";
+
 const QUICK_PROMPTS: { label: string; value: string; primary?: boolean }[] = [
   { label: "Teach me something", value: "Teach me something I need today", primary: true },
   { label: "I'm struggling with…", value: "I'm struggling with " },
   { label: "Give me a scripture for…", value: "Give me a scripture for " },
   { label: "Help me understand…", value: "Help me understand " },
 ];
+
+const MUTE_STORAGE_KEY = "companion-chat-muted";
+const AUTOPLAY_MAX_CHARS = 1500;
+const MANUAL_MAX_CHARS = 3000;
 
 export default function CompanionChat() {
   const { user } = useAuth();
@@ -32,8 +47,22 @@ export default function CompanionChat() {
   const [sending, setSending] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [muted, setMuted] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+  });
+  const [ttsStatus, setTtsStatus] = useState<Record<string, TtsStatus>>({});
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const audioCacheRef = useRef<Record<string, string>>({});
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
+
+  // Persist mute preference
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? "1" : "0");
+  }, [muted]);
 
   // Hydrate last 10 turns from victory_entries
   useEffect(() => {
@@ -76,6 +105,14 @@ export default function CompanionChat() {
     };
   }, [user]);
 
+  // Stop any audio on unmount
+  useEffect(() => {
+    return () => {
+      stopAudio();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Autoscroll on new message
   useEffect(() => {
     const el = scrollRef.current;
@@ -112,6 +149,79 @@ export default function CompanionChat() {
         .map((m) => ({ role: m.role, content: m.content })),
     [messages],
   );
+
+  function stopAudio() {
+    if (currentAudioRef.current) {
+      try {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.src = "";
+      } catch {
+        // ignore
+      }
+      currentAudioRef.current = null;
+    }
+    setPlayingId(null);
+  }
+
+  async function fetchTtsAudio(messageId: string, text: string): Promise<string | null> {
+    if (audioCacheRef.current[messageId]) return audioCacheRef.current[messageId];
+    setTtsStatus((s) => ({ ...s, [messageId]: "loading" }));
+    try {
+      const { data, error } = await supabase.functions.invoke("tts", {
+        body: { text },
+      });
+      if (error) throw error;
+      if (!data?.success || !data?.audio) {
+        throw new Error(data?.error || "No audio returned");
+      }
+      const src = `data:${data.contentType || "audio/mpeg"};base64,${data.audio}`;
+      audioCacheRef.current[messageId] = src;
+      setTtsStatus((s) => ({ ...s, [messageId]: "ready" }));
+      return src;
+    } catch (err) {
+      console.error("TTS error:", err);
+      setTtsStatus((s) => ({ ...s, [messageId]: "error" }));
+      return null;
+    }
+  }
+
+  async function playMessageAudio(messageId: string, text: string, maxChars: number) {
+    if (!text || text.length > maxChars) return;
+    // If this message is already playing, stop it (toggle).
+    if (playingId === messageId) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+
+    const src = await fetchTtsAudio(messageId, text);
+    if (!src) return;
+
+    const audio = new Audio(src);
+    currentAudioRef.current = audio;
+    setPlayingId(messageId);
+    audio.onended = () => {
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+        setPlayingId((curr) => (curr === messageId ? null : curr));
+      }
+    };
+    audio.onerror = () => {
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+        setPlayingId((curr) => (curr === messageId ? null : curr));
+      }
+    };
+    try {
+      await audio.play();
+    } catch {
+      // Autoplay might be blocked — clear state silently.
+      if (currentAudioRef.current === audio) {
+        currentAudioRef.current = null;
+      }
+      setPlayingId((curr) => (curr === messageId ? null : curr));
+    }
+  }
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
@@ -158,6 +268,15 @@ export default function CompanionChat() {
       if (data?.mode === "teaching") {
         qc.invalidateQueries({ queryKey: ["victory-teachings"] });
       }
+
+      // Auto-play the response if not muted and within length limit.
+      if (!muted && markdown.length <= AUTOPLAY_MAX_CHARS) {
+        // Fire and forget — never block UI on audio.
+        void playMessageAudio(pendingId, markdown, AUTOPLAY_MAX_CHARS);
+      } else if (markdown.length <= MANUAL_MAX_CHARS) {
+        // Pre-warm status so the speaker icon is shown as ready/loadable.
+        setTtsStatus((s) => ({ ...s, [pendingId]: s[pendingId] ?? "idle" }));
+      }
     } catch (e: any) {
       setMessages((prev) =>
         prev.map((m) =>
@@ -191,8 +310,19 @@ export default function CompanionChat() {
   }
 
   function handleNewConversation() {
+    stopAudio();
     setMessages([]);
+    setTtsStatus({});
+    audioCacheRef.current = {};
     toast.success("Started a new conversation");
+  }
+
+  function toggleMute() {
+    setMuted((prev) => {
+      const next = !prev;
+      if (next) stopAudio();
+      return next;
+    });
   }
 
   function toggleVoice() {
@@ -233,8 +363,15 @@ export default function CompanionChat() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-accent/15">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
             <Flame className="h-5 w-5" />
+            {playingId && (
+              <span className="absolute -bottom-1 -right-1 flex items-end gap-0.5 bg-charcoal-black/80 rounded-md px-1 py-0.5">
+                <SpeakingBar delay="0ms" />
+                <SpeakingBar delay="120ms" />
+                <SpeakingBar delay="240ms" />
+              </span>
+            )}
           </div>
           <div className="min-w-0">
             <p className="text-warm-white font-semibold leading-tight">
@@ -245,14 +382,26 @@ export default function CompanionChat() {
             </p>
           </div>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleNewConversation}
-          className="text-warm-white/65 hover:text-warm-white hover:bg-warm-white/5 shrink-0"
-        >
-          <Plus className="h-3.5 w-3.5 mr-1" /> New
-        </Button>
+        <div className="flex items-center gap-1 shrink-0">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleMute}
+            className="text-warm-white/65 hover:text-warm-white hover:bg-warm-white/5"
+            aria-label={muted ? "Unmute companion voice" : "Mute companion voice"}
+            title={muted ? "Voice muted" : "Voice on"}
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleNewConversation}
+            className="text-warm-white/65 hover:text-warm-white hover:bg-warm-white/5"
+          >
+            <Plus className="h-3.5 w-3.5 mr-1" /> New
+          </Button>
+        </div>
       </div>
 
       {/* Quick prompts */}
@@ -289,7 +438,17 @@ export default function CompanionChat() {
             Your companion is ready. Tap a quick prompt above or ask anything that's on your heart.
           </div>
         ) : (
-          messages.map((m) => <Bubble key={m.id} message={m} />)
+          messages.map((m) => (
+            <Bubble
+              key={m.id}
+              message={m}
+              status={ttsStatus[m.id] ?? "idle"}
+              isPlaying={playingId === m.id}
+              onToggleAudio={() =>
+                void playMessageAudio(m.id, m.content, MANUAL_MAX_CHARS)
+              }
+            />
+          ))
         )}
       </div>
 
@@ -343,13 +502,27 @@ export default function CompanionChat() {
   );
 }
 
-function Bubble({ message }: { message: ChatMessage }) {
+function Bubble({
+  message,
+  status,
+  isPlaying,
+  onToggleAudio,
+}: {
+  message: ChatMessage;
+  status: TtsStatus;
+  isPlaying: boolean;
+  onToggleAudio: () => void;
+}) {
   const isUser = message.role === "user";
+  const showAudioControls =
+    !isUser && !message.pending && message.content.length > 0;
+  const tooLongForAudio = message.content.length > MANUAL_MAX_CHARS;
+
   return (
     <div className={cn("flex w-full", isUser ? "justify-end" : "justify-start")}>
       <div
         className={cn(
-          "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
+          "max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed relative",
           isUser
             ? "bg-accent text-charcoal-black rounded-br-sm"
             : "bg-warm-white/5 text-warm-white border border-warm-white/10 rounded-bl-sm",
@@ -407,6 +580,49 @@ function Bubble({ message }: { message: ChatMessage }) {
             >
               {message.content}
             </ReactMarkdown>
+
+            {showAudioControls && (
+              <div className="mt-2 flex items-center gap-2 text-[11px] text-warm-white/45">
+                <button
+                  type="button"
+                  onClick={onToggleAudio}
+                  disabled={status === "loading" || tooLongForAudio || status === "error"}
+                  className={cn(
+                    "inline-flex items-center justify-center h-6 w-6 rounded-full border transition-colors",
+                    isPlaying
+                      ? "bg-accent text-charcoal-black border-accent"
+                      : "border-warm-white/20 text-warm-white/65 hover:text-warm-white hover:border-warm-white/40",
+                    (tooLongForAudio || status === "error") &&
+                      "opacity-40 cursor-not-allowed",
+                  )}
+                  aria-label={isPlaying ? "Stop playback" : "Play message"}
+                  title={
+                    tooLongForAudio
+                      ? "Message too long for voice"
+                      : isPlaying
+                        ? "Stop"
+                        : "Play"
+                  }
+                >
+                  {status === "loading" ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : isPlaying ? (
+                    <Square className="h-3 w-3" />
+                  ) : (
+                    <Volume2 className="h-3 w-3" />
+                  )}
+                </button>
+                {status === "loading" ? (
+                  <span>Speaking…</span>
+                ) : isPlaying ? (
+                  <span className="text-accent/80">Playing</span>
+                ) : status === "error" ? (
+                  <span>Voice unavailable</span>
+                ) : tooLongForAudio ? (
+                  <span>Too long for voice</span>
+                ) : null}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -421,5 +637,14 @@ function TypingDots() {
       <span className="h-1.5 w-1.5 rounded-full bg-accent/70 animate-pulse [animation-delay:-0.15s]" />
       <span className="h-1.5 w-1.5 rounded-full bg-accent/70 animate-pulse" />
     </div>
+  );
+}
+
+function SpeakingBar({ delay }: { delay: string }) {
+  return (
+    <span
+      className="inline-block w-0.5 bg-accent rounded-sm animate-[speaking_0.9s_ease-in-out_infinite]"
+      style={{ animationDelay: delay, height: "8px" }}
+    />
   );
 }

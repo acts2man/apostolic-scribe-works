@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.job-worker]
 verify_jwt = false
+
+[functions.tts]
+verify_jwt = false
