@@ -820,6 +820,9 @@ export default function StudyTools() {
                 <TabsTrigger value="translations" className="gap-2">
                   <Scale className="h-3.5 w-3.5" /> Translations
                 </TabsTrigger>
+                <TabsTrigger value="perspectives" className="gap-2">
+                  <Users className="h-3.5 w-3.5" /> Perspectives
+                </TabsTrigger>
               </TabsList>
 
               {/* Greek/Hebrew word cards */}
