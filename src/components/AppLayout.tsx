@@ -145,8 +145,10 @@ export default function AppLayout() {
   const isMobile = useIsMobile();
   // Sidebar starts collapsed on mobile, expanded on desktop
   return (
-    <SidebarProvider defaultOpen={!isMobile}>
-      <LayoutShell />
-    </SidebarProvider>
+    <MobileNavProvider>
+      <SidebarProvider defaultOpen={!isMobile}>
+        <LayoutShell />
+      </SidebarProvider>
+    </MobileNavProvider>
   );
 }
