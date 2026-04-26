@@ -552,9 +552,22 @@ export default function BibleReader() {
         </article>
       </div>
 
+      {/* ─── DESKTOP DOCKED STUDY CHAT (always visible on >=md) ─── */}
+      {!isMobile && (
+        <aside className="w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex flex-col min-h-0">
+          <StudyChatPanel
+            variant="desktop"
+            context={chatContext}
+            quickActions={quickActions}
+            autoSendQuickActions
+          />
+        </aside>
+      )}
+      </div>
+
       {/* ─── FLOATING ACTION BUTTONS (desktop only) ─── */}
       {!isMobile && (
-        <div className="fixed right-4 bottom-6 z-40 flex flex-col gap-3">
+        <div className="fixed right-[400px] xl:right-[440px] bottom-6 z-40 flex flex-col gap-3">
           <FloatingFab
             onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
             aria-label="Open note editor"
