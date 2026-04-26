@@ -527,14 +527,6 @@ export default function StudyEngine() {
                       <Button size="sm" onClick={handleBuildFromStudy} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
                         <ArrowRight className="h-3 w-3" /> Build Message
                       </Button>
-                      {notes.length > 0 && (
-                        <Button size="sm" variant="outline" onClick={() => setShowNotesToMessage(!showNotesToMessage)} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
-                          <MessageSquare className="h-3 w-3" /> From Notes
-                        </Button>
-                      )}
-                      <Button variant="outline" size="sm" onClick={() => setNotesOpen(!notesOpen)} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
-                        <StickyNote className="h-3 w-3" /> Notes {notes.length > 0 && `(${notes.length})`}
-                      </Button>
                       <Button variant="outline" size="sm" onClick={handleSave} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                         <Save className="h-3 w-3" /> Save
                       </Button>
