@@ -422,8 +422,9 @@ export default function BibleReader() {
         </div>
       )}
 
-      {/* ─── SCRIPTURE AREA ─── */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+      {/* ─── MAIN AREA: scripture + (desktop) docked chat ─── */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto min-w-0">
         <article
           ref={proseRef}
           className={cn(
