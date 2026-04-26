@@ -1,13 +1,22 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { BookOpen, HandHeart, Flame, ChevronRight, GitFork, Loader2, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  HandHeart,
+  Flame,
+  ChevronRight,
+  GitFork,
+  Loader2,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useVictoryCheckins, useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import { useVictoryProfile, useVictoryTeachings } from "@/hooks/useVictoryProfile";
-import { format, differenceInDays } from "date-fns";
+import { format, differenceInDays, formatDistanceToNowStrict } from "date-fns";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
@@ -16,6 +25,8 @@ import CompanionChat from "@/components/victory/CompanionChat";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+
+const WELCOME_DISMISS_KEY = "victory.welcome.dismissed";
 
 const DAILY_VERSES = [
   { ref: "Romans 8:37", text: "Nay, in all these things we are more than conquerors through him that loved us." },
