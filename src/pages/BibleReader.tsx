@@ -6,6 +6,9 @@ import {
   Loader2, BookOpen, MessageSquare, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
@@ -246,81 +249,178 @@ export default function BibleReader() {
       )}
 
       {/* ─── TOP BAR ─── */}
-      <div
-        className={cn(
-          "flex items-center gap-2 px-3 border-b border-border/60 shrink-0 sticky top-0 z-30 backdrop-blur-md",
-          isMobile ? "h-[52px]" : "h-[60px]",
-          settings.theme === "dark" ? "bg-zinc-950/85" :
-          settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/85" :
-          "bg-background/85"
-        )}
-      >
-        {/* Left: history */}
-        <button
-          onClick={() => setHistoryOpen(o => !o)}
-          className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors shrink-0"
-          aria-label="Reading history"
-          title="Recent chapters"
+      {isMobile ? (
+        <div
+          className={cn(
+            "flex items-center gap-2 px-3 border-b border-border/60 shrink-0 sticky top-0 z-30 backdrop-blur-md h-[52px]",
+            settings.theme === "dark" ? "bg-zinc-950/85" :
+            settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/85" :
+            "bg-background/85"
+          )}
         >
-          <Clock className="h-4.5 w-4.5" />
-        </button>
-
-        {/* Center: book + chapter pill */}
-        <div className="flex-1 flex justify-center">
+          {/* Left: history */}
           <button
-            onClick={() => setNavOpen(true)}
-            className="h-9 px-4 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1.5 transition-colors max-w-[60vw]"
+            onClick={() => setHistoryOpen(o => !o)}
+            className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors shrink-0"
+            aria-label="Reading history"
+            title="Recent chapters"
           >
-            <span className="text-sm font-semibold tracking-tight truncate">{book} {chapter}</span>
-            <ChevronDown className="h-3.5 w-3.5 opacity-60 shrink-0" />
+            <Clock className="h-4.5 w-4.5" />
           </button>
+
+          {/* Center: book + chapter pill */}
+          <div className="flex-1 flex justify-center">
+            <button
+              onClick={() => setNavOpen(true)}
+              className="h-9 px-4 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1.5 transition-colors max-w-[60vw]"
+            >
+              <span className="text-sm font-semibold tracking-tight truncate">{book} {chapter}</span>
+              <ChevronDown className="h-3.5 w-3.5 opacity-60 shrink-0" />
+            </button>
+          </div>
+
+          {/* Right: translation + settings */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => setTranslationSheetOpen(true)}
+              className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
+            >
+              <span className="text-xs font-semibold tracking-wider">{translation.toUpperCase()}</span>
+              <ChevronDown className="h-3 w-3 opacity-60" />
+            </button>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
+              aria-label="Reading settings"
+            >
+              <SettingsIcon className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* History dropdown (mobile) */}
+          {historyOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
+              <div className="absolute top-full left-3 mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-elevated z-50 p-2 animate-in fade-in slide-in-from-top-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1.5">Recent</p>
+                {history.length === 0 ? (
+                  <p className="text-xs text-muted-foreground px-2 py-3 text-center">No history yet</p>
+                ) : (
+                  history.map((h, i) => (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        setBook(h.book);
+                        setChapter(h.chapter);
+                        setHistoryOpen(false);
+                      }}
+                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-muted text-sm transition-colors"
+                    >
+                      {h.book} {h.chapter}
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
         </div>
+      ) : (
+        /* ─── DESKTOP TOP BAR ─── */
+        <div
+          className={cn(
+            "flex items-center gap-3 px-6 border-b border-border shrink-0 sticky top-0 z-30 backdrop-blur-md h-[60px] relative",
+            settings.theme === "dark" ? "bg-zinc-950/90" :
+            settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/90" :
+            "bg-card/90"
+          )}
+        >
+          {/* Book dropdown */}
+          <Select value={book} onValueChange={(v) => setBook(v)}>
+            <SelectTrigger className="w-44 h-9 text-sm font-medium">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="max-h-80">
+              {BIBLE_BOOKS.map(b => (
+                <SelectItem key={b.name} value={b.name}>{b.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-        {/* Right: translation + settings */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            onClick={() => setTranslationSheetOpen(true)}
-            className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
-          >
-            <span className="text-xs font-semibold tracking-wider">{translation.toUpperCase()}</span>
-            <ChevronDown className="h-3 w-3 opacity-60" />
-          </button>
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
-            aria-label="Reading settings"
-          >
-            <SettingsIcon className="h-4 w-4" />
-          </button>
+          {/* Chapter dropdown */}
+          <Select value={String(chapter)} onValueChange={(v) => setChapter(Number(v))}>
+            <SelectTrigger className="w-24 h-9 text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="max-h-80">
+              {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => i + 1).map(c => (
+                <SelectItem key={c} value={String(c)}>Chapter {c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Translation dropdown */}
+          <Select value={translation} onValueChange={(v) => setTranslation(v as TranslationId)}>
+            <SelectTrigger className="w-28 h-9 text-sm font-medium">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TRANSLATIONS.map(t => (
+                <SelectItem key={t.id} value={t.id}>{t.id.toUpperCase()} — {t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Spacer */}
+          <div className="flex-1" />
+
+          {/* Right cluster: history + settings */}
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setHistoryOpen(o => !o)}
+              className="h-9 w-9 rounded-md hover:bg-muted flex items-center justify-center transition-colors"
+              aria-label="Reading history"
+              title="Recent chapters"
+            >
+              <Clock className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="h-9 w-9 rounded-md hover:bg-muted flex items-center justify-center transition-colors"
+              aria-label="Reading settings"
+              title="Reading settings"
+            >
+              <SettingsIcon className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* History dropdown (desktop) */}
+          {historyOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
+              <div className="absolute top-full right-6 mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-elevated z-50 p-2 animate-in fade-in slide-in-from-top-2">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1.5">Recent</p>
+                {history.length === 0 ? (
+                  <p className="text-xs text-muted-foreground px-2 py-3 text-center">No history yet</p>
+                ) : (
+                  history.map((h, i) => (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        setBook(h.book);
+                        setChapter(h.chapter);
+                        setHistoryOpen(false);
+                      }}
+                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-muted text-sm transition-colors"
+                    >
+                      {h.book} {h.chapter}
+                    </button>
+                  ))
+                )}
+              </div>
+            </>
+          )}
         </div>
-
-        {/* History dropdown */}
-        {historyOpen && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
-            <div className="absolute top-full left-3 mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-elevated z-50 p-2 animate-in fade-in slide-in-from-top-2">
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1.5">Recent</p>
-              {history.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-2 py-3 text-center">No history yet</p>
-              ) : (
-                history.map((h, i) => (
-                  <button
-                    key={i}
-                    onClick={() => {
-                      setBook(h.book);
-                      setChapter(h.chapter);
-                      setHistoryOpen(false);
-                    }}
-                    className="w-full text-left px-2 py-2 rounded-lg hover:bg-muted text-sm transition-colors"
-                  >
-                    {h.book} {h.chapter}
-                  </button>
-                ))
-              )}
-            </div>
-          </>
-        )}
-      </div>
+      )}
 
       {/* ─── SCRIPTURE AREA ─── */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto">
@@ -460,13 +560,6 @@ export default function BibleReader() {
             isMobile={false}
           >
             <Pencil className="h-5 w-5" />
-          </FloatingFab>
-          <FloatingFab
-            onClick={() => setChatOpen(true)}
-            aria-label="Open study chat"
-            isMobile={false}
-          >
-            <MessageSquare className="h-5 w-5" />
           </FloatingFab>
         </div>
       )}
