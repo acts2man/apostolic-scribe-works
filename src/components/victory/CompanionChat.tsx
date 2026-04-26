@@ -850,6 +850,8 @@ function Bubble({
               ) : null}
             </div>
           )}
+
+          <MessageActions content={message.content} source="manual" variant="dark" />
         </div>
       );
     }
