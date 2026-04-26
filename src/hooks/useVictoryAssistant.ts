@@ -63,11 +63,30 @@ export function useVictoryCheckins() {
       if (text.trim()) {
         triggerEmbedding("victory_checkins", data.id, text);
       }
+      // Feed the intelligence foundation so the companion learns from this.
+      const learnText = [
+        params.battle_category ? `Area: ${params.battle_category}.` : "",
+        params.feeling ? `Feeling: ${params.feeling}.` : "",
+        params.emotion_tags?.length ? `Emotions: ${params.emotion_tags.join(", ")}.` : "",
+        params.trigger_tags?.length ? `Triggers: ${params.trigger_tags.join(", ")}.` : "",
+        params.freeform_text || "",
+        params.victory_note ? `Victory: ${params.victory_note}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      if (learnText.trim()) {
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: learnText, entry_type: "check_in" },
+          })
+          .catch(() => {});
+      }
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-checkins"] });
-      toast.success("Check-in saved");
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
+      toast.success("Check-in saved · Your companion is learning from this ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -100,17 +119,27 @@ export function useVictoryBattles() {
         .select()
         .single();
       if (error) throw error;
+      // Teach the profile a new weakness/battle area.
+      const learnText = `I'm starting to track a new battle in the area of ${params.category}.${
+        params.intensity ? ` Intensity ${params.intensity}/10.` : ""
+      }${params.notes ? ` Notes: ${params.notes}` : ""}`;
+      supabase.functions
+        .invoke("victory-profile-builder", {
+          body: { input: learnText, entry_type: "battle" },
+        })
+        .catch(() => {});
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-battles"] });
-      toast.success("Battle tracked");
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
+      toast.success("Battle tracked · Your companion is learning ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });
 
   const updateBattle = useMutation({
-    mutationFn: async (params: { id: string; status?: string; intensity?: number; notes?: string; resolved_at?: string }) => {
+    mutationFn: async (params: { id: string; status?: string; intensity?: number; notes?: string; resolved_at?: string; breakthrough_notes?: string }) => {
       const { id, ...updates } = params;
       const { data, error } = await supabase
         .from("victory_battles")
@@ -119,10 +148,23 @@ export function useVictoryBattles() {
         .select()
         .single();
       if (error) throw error;
+      // When a battle is resolved, record the breakthrough as a victory.
+      if (params.status === "resolved" && data) {
+        const area = data.battle_name || data.battle_area || data.category || "this battle";
+        const learnText = `I overcame ${area}.${
+          params.breakthrough_notes ? ` Breakthrough: ${params.breakthrough_notes}` : ""
+        }`;
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: learnText, entry_type: "victory" },
+          })
+          .catch(() => {});
+      }
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-battles"] });
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
       toast.success("Battle updated");
     },
     onError: (e: any) => toast.error(e.message),
@@ -259,11 +301,23 @@ export function useVictoryJournal() {
         .select()
         .single();
       if (error) throw error;
+      // Feed journal entry into the profile builder.
+      const learnText = `${params.title || "Journal"}\n\n${params.content || ""}${
+        params.mood ? `\n\nMood: ${params.mood}` : ""
+      }`;
+      if (learnText.trim()) {
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: learnText, entry_type: "journal" },
+          })
+          .catch(() => {});
+      }
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-journal"] });
-      toast.success("Journal entry saved");
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
+      toast.success("Journal saved · Your companion is learning ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });

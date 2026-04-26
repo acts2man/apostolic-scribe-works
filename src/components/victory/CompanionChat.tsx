@@ -83,6 +83,27 @@ export default function CompanionChat() {
     el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
+  // Allow other parts of the app (e.g., Victory Home focus cards) to pre-fill
+  // or auto-send a message into this chat.
+  useEffect(() => {
+    function handler(ev: Event) {
+      const detail = (ev as CustomEvent).detail as
+        | { message?: string; autoSend?: boolean }
+        | undefined;
+      const text = String(detail?.message ?? "").trim();
+      if (!text) return;
+      if (detail?.autoSend) {
+        void sendMessage(text);
+      } else {
+        setInput((prev) => (prev ? `${prev} ${text}` : text));
+        document.getElementById("companion-input")?.focus();
+      }
+    }
+    window.addEventListener("companion:prefill", handler as EventListener);
+    return () => window.removeEventListener("companion:prefill", handler as EventListener);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const historyForApi = useMemo(
     () =>
       messages

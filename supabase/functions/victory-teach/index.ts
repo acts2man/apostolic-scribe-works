@@ -25,14 +25,21 @@ function detectTeachIntent(text: string): boolean {
   return TEACH_TRIGGERS.some((p) => t.includes(p));
 }
 
-function buildContextBlock(profile: any, entries: any[], battles: any[]): string {
+function buildContextBlock(
+  profile: any,
+  entries: any[],
+  activeBattles: any[],
+  resolvedBattles: any[],
+  recentTeachings: any[],
+): string {
+  const arr = (v: any) => (Array.isArray(v) ? v : []);
   const profileBlock = profile
     ? `Background: ${profile.background_summary || "(unknown)"}
 Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
-Strengths: ${(profile.strengths ?? []).join(", ") || "(none yet)"}
-Weakness areas: ${(profile.weakness_areas ?? []).join(", ") || "(none yet)"}
+Strengths: ${arr(profile.strengths).join(", ") || "(none yet)"}
+Weakness areas: ${arr(profile.weakness_areas).join(", ") || "(none yet)"}
 Current season: ${profile.current_season || "(unknown)"}
-Life themes: ${(profile.life_themes ?? []).join(", ") || "(none yet)"}
+Life themes: ${arr(profile.life_themes).join(", ") || "(none yet)"}
 Apostolic walk: baptized in Jesus' name = ${profile.baptized_in_jesus_name ?? "unknown"}, filled with the Holy Ghost = ${profile.filled_with_holy_ghost ?? "unknown"}, church connected = ${profile.church_connected ?? "unknown"}${profile.church_name ? ` (${profile.church_name})` : ""}
 Profile depth: ${profile.profile_depth ?? 0}/100`
     : "(no profile yet — speak gently and invite them to share)";
@@ -49,8 +56,8 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no recent entries)";
 
-  const battlesBlock = battles.length
-    ? battles
+  const activeBattlesBlock = activeBattles.length
+    ? activeBattles
         .map(
           (b) =>
             `- ${b.battle_name || b.category || "Battle"}${
@@ -60,6 +67,32 @@ Profile depth: ${profile.profile_depth ?? 0}/100`
         .join("\n")
     : "(no active battles)";
 
+  const victoriesBlock = resolvedBattles.length
+    ? resolvedBattles
+        .slice(0, 5)
+        .map(
+          (b) =>
+            `- Overcame ${b.battle_name || b.category || "battle"}${
+              b.breakthrough_notes ? ` — ${String(b.breakthrough_notes).slice(0, 200)}` : ""
+            }`,
+        )
+        .join("\n")
+    : "(no recorded victories yet)";
+
+  const teachingsBlock = recentTeachings.length
+    ? recentTeachings
+        .slice(0, 5)
+        .map((t, i) => {
+          const refs = arr(t.scriptures)
+            .map((s: any) => s?.reference || s?.ref)
+            .filter(Boolean)
+            .slice(0, 5)
+            .join(", ");
+          return `${i + 1}. ${t.teaching_area || "(area)"}${refs ? ` — scriptures used: ${refs}` : ""}`;
+        })
+        .join("\n")
+    : "(no prior teachings)";
+
   return `PROFILE CONTEXT:
 ${profileBlock}
 
@@ -67,7 +100,13 @@ RECENT JOURNEY:
 ${entriesBlock}
 
 ACTIVE BATTLES:
-${battlesBlock}`;
+${activeBattlesBlock}
+
+RECENT VICTORIES:
+${victoriesBlock}
+
+RECENT TEACHINGS GIVEN (avoid repeating the same scriptures unless asked):
+${teachingsBlock}`;
 }
 
 function buildTeachingPrompt(context: string): string {
@@ -252,27 +291,49 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const [profileRes, entriesRes, battlesRes] = await Promise.all([
-      admin.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
-      admin
-        .from("victory_entries")
-        .select("entry_type, content, sentiment, battle_area, created_at")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(10),
-      admin
-        .from("victory_battles")
-        .select("battle_name, category, battle_area, description, status, scriptures")
-        .eq("user_id", user.id)
-        .in("status", ["active", "improving", "recurring"])
-        .order("created_at", { ascending: false })
-        .limit(10),
-    ]);
+    const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes] =
+      await Promise.all([
+        admin.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+        admin
+          .from("victory_entries")
+          .select("entry_type, content, sentiment, battle_area, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(10),
+        admin
+          .from("victory_battles")
+          .select("battle_name, category, battle_area, description, status, scriptures")
+          .eq("user_id", user.id)
+          .in("status", ["active", "improving", "recurring"])
+          .order("created_at", { ascending: false })
+          .limit(10),
+        admin
+          .from("victory_battles")
+          .select("battle_name, category, battle_area, breakthrough_notes, resolved_at")
+          .eq("user_id", user.id)
+          .eq("status", "resolved")
+          .order("resolved_at", { ascending: false })
+          .limit(5),
+        admin
+          .from("victory_teachings")
+          .select("teaching_area, scriptures, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5),
+      ]);
 
     const profile = profileRes.data ?? null;
     const entries = entriesRes.data ?? [];
-    const battles = battlesRes.data ?? [];
-    const context = buildContextBlock(profile, entries, battles);
+    const activeBattles = activeBattlesRes.data ?? [];
+    const resolvedBattles = resolvedBattlesRes.data ?? [];
+    const recentTeachings = recentTeachingsRes.data ?? [];
+    const context = buildContextBlock(
+      profile,
+      entries,
+      activeBattles,
+      resolvedBattles,
+      recentTeachings,
+    );
 
     // Auto-detect teaching intent in chat mode
     const treatAsTeaching =
