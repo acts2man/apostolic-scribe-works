@@ -63,11 +63,30 @@ export function useVictoryCheckins() {
       if (text.trim()) {
         triggerEmbedding("victory_checkins", data.id, text);
       }
+      // Feed the intelligence foundation so the companion learns from this.
+      const learnText = [
+        params.battle_category ? `Area: ${params.battle_category}.` : "",
+        params.feeling ? `Feeling: ${params.feeling}.` : "",
+        params.emotion_tags?.length ? `Emotions: ${params.emotion_tags.join(", ")}.` : "",
+        params.trigger_tags?.length ? `Triggers: ${params.trigger_tags.join(", ")}.` : "",
+        params.freeform_text || "",
+        params.victory_note ? `Victory: ${params.victory_note}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      if (learnText.trim()) {
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: learnText, entry_type: "check_in" },
+          })
+          .catch(() => {});
+      }
       return data;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["victory-checkins"] });
-      toast.success("Check-in saved");
+      qc.invalidateQueries({ queryKey: ["victory-profile"] });
+      toast.success("Check-in saved · Your companion is learning from this ✓");
     },
     onError: (e: any) => toast.error(e.message),
   });
