@@ -11,6 +11,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
 import { useBibleReader } from "@/hooks/useBibleReader";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
+import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { toast } from "sonner";
 
 const HIGHLIGHT_COLORS = [
@@ -41,6 +42,8 @@ export default function BibleReader() {
   const [showBookPicker, setShowBookPicker] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const primaryColRef = useRef<HTMLDivElement>(null);
+  const { selection: readerSelection, clear: clearReaderSelection } = useContainerSelection(primaryColRef);
 
   const currentBook = BIBLE_BOOKS.find(b => b.name === book);
 
@@ -256,7 +259,16 @@ export default function BibleReader() {
         {/* Reader area */}
         <div ref={scrollRef} className={`flex-1 overflow-auto ${showCompare ? "grid grid-cols-2 divide-x divide-border" : ""}`}>
           {/* Primary column */}
-          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
+          <div ref={primaryColRef} className="max-w-3xl mx-auto px-4 sm:px-8 py-8">
+            {readerSelection && (
+              <SelectionNotePopup
+                selectedText={readerSelection.text}
+                position={readerSelection.position}
+                source="bible_reader"
+                sourceReference={`${book} ${chapter}`}
+                onClose={clearReaderSelection}
+              />
+            )}
             <div className="mb-6">
               <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground tracking-tight">
                 {book} {chapter}

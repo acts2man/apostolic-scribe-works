@@ -47,7 +47,7 @@ const studyWorkspace: NavItem[] = [
   { title: "Bible Reader", url: "/bible", icon: BookOpen },
   { title: "Study Engine", url: "/study-engine", icon: Zap },
   { title: "Study Tools", url: "/study", icon: BookMarked },
-  { title: "Notes", url: "/notes", icon: FileText },
+  { title: "Notes & Workspace", url: "/notes", icon: FileText },
 ];
 
 const libraryNav: NavItem[] = [

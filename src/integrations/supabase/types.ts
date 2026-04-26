@@ -1057,6 +1057,42 @@ export type Database = {
         }
         Relationships: []
       }
+      study_notes_v2: {
+        Row: {
+          content: string | null
+          created_at: string
+          id: string
+          source_reference: string | null
+          source_study_id: string | null
+          source_type: string
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          source_reference?: string | null
+          source_study_id?: string | null
+          source_type?: string
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string | null
+          created_at?: string
+          id?: string
+          source_reference?: string | null
+          source_study_id?: string | null
+          source_type?: string
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       study_results: {
         Row: {
           commentary: string | null
