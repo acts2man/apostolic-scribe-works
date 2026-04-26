@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutGrid,
@@ -14,61 +14,29 @@ import {
   X,
   Shield,
   ChevronRight,
+  ArrowLeft,
+  MessageSquare,
+  Bookmark,
+  History,
+  Sparkles,
+  Type,
+  Link2,
+  ChevronUp,
+  Presentation,
+  ListTree,
+  ScrollText,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useMobileNav, type SectionKey } from "@/contexts/MobileNavContext";
 
-interface NavTab {
+interface TabItem {
   id: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  path: string;
-  matches: (pathname: string, search: string) => boolean;
-  isMore?: boolean;
+  onClick: () => void;
+  active?: boolean;
+  isBack?: boolean;
 }
-
-const tabs: NavTab[] = [
-  {
-    id: "home",
-    label: "Home",
-    icon: LayoutGrid,
-    path: "/dashboard",
-    matches: (p) => p === "/" || p === "/dashboard" || p === "/journey",
-  },
-  {
-    id: "bible",
-    label: "Bible",
-    icon: BookOpen,
-    path: "/bible",
-    matches: (p) => p.startsWith("/bible"),
-  },
-  {
-    id: "study",
-    label: "Study",
-    icon: Search,
-    path: "/study",
-    matches: (p) =>
-      p === "/study" ||
-      p.startsWith("/study-engine") ||
-      p.startsWith("/study-tools") ||
-      p.startsWith("/notes"),
-  },
-  {
-    id: "message",
-    label: "Message",
-    icon: Mic,
-    path: "/sermons",
-    matches: (p) =>
-      p.startsWith("/sermons") || p.startsWith("/message-builder"),
-  },
-  {
-    id: "more",
-    label: "More",
-    icon: Menu,
-    path: "",
-    matches: () => false,
-    isMore: true,
-  },
-];
 
 interface MoreItem {
   label: string;
@@ -82,26 +50,326 @@ export default function MobileBottomNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  const nav = useMobileNav();
+
   const [moreOpen, setMoreOpen] = useState(false);
+  const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
-  // Close "More" sheet on route change
+  // For animation: track which set of tabs is rendering
+  const [animKey, setAnimKey] = useState(0);
+  const lastLevelRef = useRef(nav.currentLevel);
+  const lastSectionRef = useRef<SectionKey>(nav.currentSection);
+
+  useEffect(() => {
+    if (
+      lastLevelRef.current !== nav.currentLevel ||
+      lastSectionRef.current !== nav.currentSection
+    ) {
+      setAnimKey((k) => k + 1);
+      lastLevelRef.current = nav.currentLevel;
+      lastSectionRef.current = nav.currentSection;
+    }
+  }, [nav.currentLevel, nav.currentSection]);
+
+  // Close menus on route change
   useEffect(() => {
     setMoreOpen(false);
+    setMoreDropdownOpen(false);
   }, [location.pathname, location.search]);
 
-  // Detect on-screen keyboard via visualViewport
+  // Detect on-screen keyboard
   useEffect(() => {
     if (typeof window === "undefined" || !window.visualViewport) return;
     const vv = window.visualViewport;
-    const onResize = () => {
-      const open = vv.height < window.innerHeight * 0.75;
-      setKeyboardOpen(open);
-    };
+    const onResize = () => setKeyboardOpen(vv.height < window.innerHeight * 0.75);
     vv.addEventListener("resize", onResize);
     onResize();
     return () => vv.removeEventListener("resize", onResize);
   }, []);
+
+  // Long press handler for back -> go home
+  const longPressTimer = useRef<number | null>(null);
+  const handleBackPressStart = () => {
+    longPressTimer.current = window.setTimeout(() => {
+      nav.goHome();
+      longPressTimer.current = null;
+    }, 600);
+  };
+  const handleBackPressEnd = (didTap: boolean) => {
+    if (longPressTimer.current !== null) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+      if (didTap) nav.goBack();
+    }
+  };
+
+  if (keyboardOpen) return null;
+
+  // ----- Build tab arrays per level -----
+  const isPathMatch = (...prefixes: string[]) =>
+    prefixes.some((p) => location.pathname === p || location.pathname.startsWith(p + "/"));
+
+  const level1Tabs: TabItem[] = [
+    {
+      id: "home",
+      label: "Home",
+      icon: LayoutGrid,
+      onClick: () => navigate("/dashboard"),
+      active:
+        location.pathname === "/" ||
+        location.pathname === "/dashboard" ||
+        location.pathname === "/journey",
+    },
+    {
+      id: "bible",
+      label: "Bible",
+      icon: BookOpen,
+      onClick: () => {
+        nav.enterSection("bible");
+        const last = nav.getLastTab("bible");
+        navigate(last || "/bible");
+      },
+      active: location.pathname.startsWith("/bible"),
+    },
+    {
+      id: "study",
+      label: "Study",
+      icon: Search,
+      onClick: () => {
+        nav.enterSection("study");
+        const last = nav.getLastTab("study");
+        navigate(last || "/study");
+      },
+      active:
+        location.pathname === "/study" ||
+        location.pathname.startsWith("/study-engine") ||
+        location.pathname.startsWith("/study-tools") ||
+        location.pathname.startsWith("/notes"),
+    },
+    {
+      id: "message",
+      label: "Message",
+      icon: Mic,
+      onClick: () => {
+        nav.enterSection("message");
+        const last = nav.getLastTab("message");
+        navigate(last || "/sermons");
+      },
+      active:
+        location.pathname.startsWith("/sermons") ||
+        location.pathname.startsWith("/message-builder") ||
+        location.pathname.startsWith("/voice-profile") ||
+        location.pathname.startsWith("/knowledge"),
+    },
+    {
+      id: "more",
+      label: "More",
+      icon: Menu,
+      onClick: () => setMoreOpen(true),
+    },
+  ];
+
+  // Level 2 — Study
+  const studyL2Tabs: TabItem[] = [
+    {
+      id: "engine",
+      label: "Engine",
+      icon: Brain,
+      onClick: () => {
+        nav.setLastTab("study", "/study");
+        navigate("/study");
+      },
+      active: location.pathname === "/study" || location.pathname.startsWith("/study-engine"),
+    },
+    {
+      id: "tools",
+      label: "Tools",
+      icon: BookMarked,
+      onClick: () => {
+        nav.setLastTab("study", "/study-tools");
+        navigate("/study-tools");
+      },
+      active: location.pathname.startsWith("/study-tools"),
+    },
+    {
+      id: "notes",
+      label: "Notes",
+      icon: FileText,
+      onClick: () => {
+        nav.setLastTab("study", "/notes");
+        navigate("/notes");
+      },
+      active: location.pathname.startsWith("/notes"),
+    },
+    {
+      id: "chat",
+      label: "Chat",
+      icon: MessageSquare,
+      onClick: () => nav.emitIntent("open-study-chat"),
+    },
+  ];
+
+  // Level 2 — Bible
+  const bibleL2Tabs: TabItem[] = [
+    {
+      id: "read",
+      label: "Read",
+      icon: BookOpen,
+      onClick: () => {
+        nav.setLastTab("bible", "/bible");
+        navigate("/bible");
+        nav.emitIntent("bible-read");
+      },
+      active: location.pathname === "/bible" && !location.search.includes("view="),
+    },
+    {
+      id: "search",
+      label: "Search",
+      icon: Search,
+      onClick: () => nav.emitIntent("bible-search"),
+    },
+    {
+      id: "history",
+      label: "History",
+      icon: History,
+      onClick: () => nav.emitIntent("bible-history"),
+    },
+    {
+      id: "bookmarks",
+      label: "Bookmarks",
+      icon: Bookmark,
+      onClick: () => nav.emitIntent("bible-bookmarks"),
+    },
+  ];
+
+  // Level 2 — Message
+  const messageL2Tabs: TabItem[] = [
+    {
+      id: "builder",
+      label: "Builder",
+      icon: Sparkles,
+      onClick: () => {
+        nav.setLastTab("message", "/sermons");
+        navigate("/sermons");
+      },
+      active: isPathMatch("/sermons", "/message-builder"),
+    },
+    {
+      id: "sermons",
+      label: "Sermons",
+      icon: ScrollText,
+      onClick: () => nav.emitIntent("show-my-sermons"),
+    },
+    {
+      id: "voice",
+      label: "Voice",
+      icon: Mic,
+      onClick: () => {
+        nav.setLastTab("message", "/voice-profile");
+        navigate("/voice-profile");
+      },
+      active: location.pathname.startsWith("/voice-profile"),
+    },
+    {
+      id: "kb",
+      label: "KB",
+      icon: Brain,
+      onClick: () => {
+        nav.setLastTab("message", "/knowledge");
+        navigate("/knowledge");
+      },
+      active: location.pathname.startsWith("/knowledge"),
+    },
+  ];
+
+  // Level 3 — Study Engine results
+  const studyL3PrimaryTabs: TabItem[] = [
+    {
+      id: "commentary",
+      label: "Commentary",
+      icon: FileText,
+      onClick: () => nav.emitIntent("study-tab:commentary"),
+    },
+    {
+      id: "greek",
+      label: "Greek",
+      icon: Type,
+      onClick: () => nav.emitIntent("study-tab:greek"),
+    },
+    {
+      id: "crossref",
+      label: "Cross Ref",
+      icon: Link2,
+      onClick: () => nav.emitIntent("study-tab:crossref"),
+    },
+  ];
+  const studyL3MoreItems: { label: string; intent: string }[] = [
+    { label: "Doctrinal", intent: "study-tab:doctrinal" },
+    { label: "Topical Chains", intent: "study-tab:topical" },
+    { label: "Word Chain", intent: "study-tab:word-chain" },
+    { label: "Doctrine", intent: "study-tab:doctrine" },
+    { label: "Translations", intent: "study-tab:translations" },
+    { label: "Perspectives", intent: "study-tab:perspectives" },
+  ];
+
+  // Level 3 — Message Builder loaded
+  const messageL3Tabs: TabItem[] = [
+    {
+      id: "manuscript",
+      label: "Manuscript",
+      icon: ScrollText,
+      onClick: () => nav.emitIntent("msg-tab:manuscript"),
+    },
+    {
+      id: "assistant",
+      label: "Assistant",
+      icon: MessageSquare,
+      onClick: () => nav.emitIntent("msg-tab:assistant"),
+    },
+    {
+      id: "outline",
+      label: "Outline",
+      icon: ListTree,
+      onClick: () => nav.emitIntent("msg-tab:outline"),
+    },
+    {
+      id: "preach",
+      label: "Preach",
+      icon: Presentation,
+      onClick: () => nav.emitIntent("msg-tab:preach"),
+    },
+  ];
+
+  // Determine which tabs to render
+  let activeTabs: TabItem[] = level1Tabs;
+  let showBack = false;
+  let showMoreDropdown = false;
+  let crumb = "";
+
+  if (nav.currentLevel === 2 && nav.currentSection) {
+    showBack = true;
+    if (nav.currentSection === "study") {
+      activeTabs = studyL2Tabs;
+      crumb = "Study ›";
+    } else if (nav.currentSection === "bible") {
+      activeTabs = bibleL2Tabs;
+      crumb = "Bible ›";
+    } else if (nav.currentSection === "message") {
+      activeTabs = messageL2Tabs;
+      crumb = "Message ›";
+    }
+  } else if (nav.currentLevel === 3 && nav.currentSection) {
+    showBack = true;
+    if (nav.currentSection === "study") {
+      activeTabs = studyL3PrimaryTabs;
+      showMoreDropdown = true;
+      crumb = "Study › Engine ›";
+    } else if (nav.currentSection === "message") {
+      activeTabs = messageL3Tabs;
+      crumb = "Message › Builder ›";
+    }
+  }
 
   const moreItems: MoreItem[] = [
     { label: "Knowledge Base", icon: Brain, path: "/knowledge" },
@@ -122,79 +390,154 @@ export default function MobileBottomNav() {
       : { label: "Sign In", icon: LogOut, path: "/auth" },
   ];
 
-  if (keyboardOpen) return null;
+  // Sizing per level
+  const labelSize =
+    nav.currentLevel === 1 ? "text-[10px]" : nav.currentLevel === 2 ? "text-[9.5px]" : "text-[9px]";
+  const iconSize =
+    nav.currentLevel === 1 ? "h-5 w-5" : nav.currentLevel === 2 ? "h-[18px] w-[18px]" : "h-[17px] w-[17px]";
 
-  const handleTabClick = (tab: NavTab) => {
-    if (tab.isMore) {
-      setMoreOpen(true);
-      return;
-    }
-    navigate(tab.path);
-  };
+  // Animation classes based on direction
+  const slideClass =
+    nav.transitionDir === "forward"
+      ? "animate-[slideInRight_0.2s_ease-out]"
+      : "animate-[slideInLeft_0.2s_ease-out]";
 
   return (
     <>
-      {/* Bottom nav bar — mobile only */}
+      {/* Inject keyframes once */}
+      <style>{`
+        @keyframes slideInRight {
+          from { transform: translateX(20%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideInLeft {
+          from { transform: translateX(-20%); opacity: 0; }
+          to { transform: translateX(0); opacity: 1; }
+        }
+      `}</style>
+
       <nav
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-charcoal-black border-t border-accent/30"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
-        <div className="flex items-stretch h-16">
-          {tabs.map((tab) => {
-            const active = tab.matches(location.pathname, location.search);
+        {/* Breadcrumb (Level 2/3 only) */}
+        {nav.currentLevel > 1 && (
+          <div className="flex items-center justify-center pt-1 pb-0.5">
+            <span className="text-[9px] uppercase tracking-wider text-warm-white/40 font-medium">
+              {crumb}
+            </span>
+          </div>
+        )}
+
+        <div
+          key={animKey}
+          className={`flex items-stretch ${nav.currentLevel > 1 ? "h-[60px]" : "h-16"} ${slideClass}`}
+        >
+          {showBack && (
+            <button
+              onClick={() => nav.goBack()}
+              onMouseDown={handleBackPressStart}
+              onMouseUp={() => handleBackPressEnd(false)}
+              onMouseLeave={() => handleBackPressEnd(false)}
+              onTouchStart={handleBackPressStart}
+              onTouchEnd={() => handleBackPressEnd(false)}
+              className="flex flex-col items-center justify-center gap-1 px-3 transition-colors active:bg-warm-white/5 border-r border-accent/10"
+              aria-label="Back"
+            >
+              <ArrowLeft className={`${iconSize} text-warm-white/70`} />
+              <span className={`${labelSize} font-medium text-warm-white/60`}>Back</span>
+            </button>
+          )}
+
+          {activeTabs.map((tab) => {
             const Icon = tab.icon;
+            const active = tab.active;
             return (
               <button
                 key={tab.id}
-                onClick={() => handleTabClick(tab)}
-                className="flex-1 flex flex-col items-center justify-center gap-1 transition-colors active:bg-warm-white/5"
+                onClick={tab.onClick}
+                className="flex-1 flex flex-col items-center justify-center gap-1 transition-colors active:bg-warm-white/5 relative"
                 aria-label={tab.label}
               >
                 <Icon
-                  className={`h-5 w-5 ${
-                    active ? "text-accent" : "text-warm-white/50"
-                  }`}
+                  className={`${iconSize} ${active ? "text-accent" : "text-warm-white/50"}`}
                 />
                 <span
-                  className={`text-[10px] font-medium ${
+                  className={`${labelSize} font-medium ${
                     active ? "text-accent" : "text-warm-white/50"
                   }`}
                 >
                   {tab.label}
                 </span>
-                <span
-                  className={`h-1 w-1 rounded-full ${
-                    active ? "bg-accent" : "bg-transparent"
-                  }`}
-                />
+                {nav.currentLevel === 3 ? (
+                  <span
+                    className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-0.5 w-8 rounded-full ${
+                      active ? "bg-accent" : "bg-transparent"
+                    }`}
+                  />
+                ) : (
+                  <span
+                    className={`h-1 w-1 rounded-full ${
+                      active ? "bg-accent" : "bg-transparent"
+                    }`}
+                  />
+                )}
               </button>
             );
           })}
+
+          {showMoreDropdown && (
+            <button
+              onClick={() => setMoreDropdownOpen((v) => !v)}
+              className="flex-1 flex flex-col items-center justify-center gap-1 transition-colors active:bg-warm-white/5"
+              aria-label="More tabs"
+            >
+              <ChevronUp
+                className={`${iconSize} text-warm-white/60 transition-transform ${
+                  moreDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
+              <span className={`${labelSize} font-medium text-warm-white/60`}>More</span>
+            </button>
+          )}
         </div>
+
+        {/* Level 3 More dropdown */}
+        {showMoreDropdown && moreDropdownOpen && (
+          <div className="absolute bottom-full right-2 mb-2 w-44 rounded-xl bg-charcoal-black border border-accent/30 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            {studyL3MoreItems.map((item) => (
+              <button
+                key={item.intent}
+                onClick={() => {
+                  nav.emitIntent(item.intent);
+                  setMoreDropdownOpen(false);
+                }}
+                className="w-full text-left px-3.5 py-2.5 text-[12px] text-warm-white/85 hover:bg-warm-white/5 border-b border-accent/10 last:border-b-0"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
       </nav>
 
       {/* "More" bottom sheet */}
       {moreOpen && (
         <div className="md:hidden fixed inset-0 z-50">
-          {/* Overlay */}
           <button
             aria-label="Close menu"
             onClick={() => setMoreOpen(false)}
             className="absolute inset-0 bg-black/70 animate-in fade-in duration-200"
           />
-          {/* Sheet */}
           <div
             className="absolute inset-x-0 bottom-0 bg-charcoal-black border-t border-accent/30 rounded-t-2xl animate-in slide-in-from-bottom duration-300"
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           >
-            {/* Drag handle */}
             <div className="flex justify-center pt-3 pb-1">
               <div className="h-1.5 w-12 rounded-full bg-warm-white/20" />
             </div>
             <div className="flex items-center justify-between px-5 pb-2">
-              <h3 className="text-warm-white text-sm font-semibold tracking-wide">
-                More
-              </h3>
+              <h3 className="text-warm-white text-sm font-semibold tracking-wide">More</h3>
               <button
                 onClick={() => setMoreOpen(false)}
                 className="text-warm-white/60 hover:text-warm-white p-1"
@@ -204,9 +547,11 @@ export default function MobileBottomNav() {
               </button>
             </div>
             <div className="px-3 pb-4 max-h-[70vh] overflow-y-auto">
-              {/* Featured: Victory Assistant */}
               <button
-                onClick={() => { navigate("/victory"); setMoreOpen(false); }}
+                onClick={() => {
+                  navigate("/victory");
+                  setMoreOpen(false);
+                }}
                 className="w-full p-4 mb-2 rounded-xl bg-amber-900/30 border border-amber-600/30 hover:bg-amber-900/40 transition-colors"
               >
                 <div className="flex items-center gap-3">
@@ -215,7 +560,9 @@ export default function MobileBottomNav() {
                   </div>
                   <div className="text-left flex-1 min-w-0">
                     <p className="font-semibold text-warm-white">Victory Assistant</p>
-                    <p className="text-sm text-warm-white/60 truncate">Your spiritual companion</p>
+                    <p className="text-sm text-warm-white/60 truncate">
+                      Your spiritual companion
+                    </p>
                   </div>
                   <ChevronRight className="h-5 w-5 text-warm-white/50 shrink-0" />
                 </div>
@@ -227,11 +574,8 @@ export default function MobileBottomNav() {
                   <button
                     key={item.label}
                     onClick={() => {
-                      if (item.action) {
-                        item.action();
-                      } else if (item.path) {
-                        navigate(item.path);
-                      }
+                      if (item.action) item.action();
+                      else if (item.path) navigate(item.path);
                       setMoreOpen(false);
                     }}
                     className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-colors ${

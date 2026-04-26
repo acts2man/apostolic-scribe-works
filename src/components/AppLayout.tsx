@@ -2,6 +2,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import MobileBottomNav from "./MobileBottomNav";
+import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
@@ -144,8 +145,10 @@ export default function AppLayout() {
   const isMobile = useIsMobile();
   // Sidebar starts collapsed on mobile, expanded on desktop
   return (
-    <SidebarProvider defaultOpen={!isMobile}>
-      <LayoutShell />
-    </SidebarProvider>
+    <MobileNavProvider>
+      <SidebarProvider defaultOpen={!isMobile}>
+        <LayoutShell />
+      </SidebarProvider>
+    </MobileNavProvider>
   );
 }
