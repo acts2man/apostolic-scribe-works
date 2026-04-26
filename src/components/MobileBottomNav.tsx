@@ -410,6 +410,9 @@ export default function MobileBottomNav() {
     } else if (nav.currentSection === "message") {
       activeTabs = messageL2Tabs;
       crumb = "Message ›";
+    } else if (nav.currentSection === "victory") {
+      activeTabs = victoryL2Tabs;
+      crumb = "Victory ›";
     }
   } else if (nav.currentLevel === 3 && nav.currentSection) {
     showBack = true;
