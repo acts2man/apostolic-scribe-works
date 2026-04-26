@@ -880,9 +880,6 @@ export default function SermonBuilder() {
   }
 
   // ── MOBILE LAYOUT ──
-  const isMobile = useIsMobile();
-  const [mobilePreachOpen, setMobilePreachOpen] = useState(false);
-
   if (isMobile) {
     const handleMobileGenerate = async (burdenText: string, scripture: string) => {
       if (!canGenerate()) {
