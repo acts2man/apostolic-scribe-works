@@ -2,8 +2,11 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
-  GitBranch, ScrollText, Scale,
+  GitBranch, ScrollText, Scale, Users, Download,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { exportStudyToPdf, type StudyExportSection, type ExportBlock } from "@/lib/exportStudyPdf";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -96,9 +99,37 @@ interface TranslationComparePayload {
   };
 }
 
+interface PerspectivesPayload {
+  historical_church?: {
+    summary?: string;
+    fathers?: { name: string; century?: string; view: string }[];
+  };
+  reformation?: {
+    summary?: string;
+    points?: string[];
+  };
+  evangelical_protestant?: {
+    summary?: string;
+    agreements?: string[];
+    differences_from_apostolic?: string[];
+  };
+  apostolic_analysis?: {
+    interpretation?: string;
+    consistency?: {
+      original_language?: string;
+      historical_context?: string;
+      progressive_revelation?: string;
+      full_counsel?: string;
+    };
+    what_others_miss?: string;
+  };
+  formation_question?: string;
+}
+
 const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
 
 export default function StudyTools() {
+  const { user } = useAuth();
   const [searchInput, setSearchInput] = useState(DEFAULT_REFERENCE);
   const [activeReference, setActiveReference] = useState(DEFAULT_REFERENCE);
   const { data, loading, error, loadVerse } = useInterlinear(DEFAULT_REFERENCE);
@@ -133,8 +164,16 @@ export default function StudyTools() {
   const [translationsLoading, setTranslationsLoading] = useState(false);
   const [translationsError, setTranslationsError] = useState<string | null>(null);
 
+  // Perspectives tab
+  const [perspectives, setPerspectives] = useState<PerspectivesPayload | null>(null);
+  const [perspectivesLoading, setPerspectivesLoading] = useState(false);
+  const [perspectivesError, setPerspectivesError] = useState<string | null>(null);
+
+  // PDF export
+  const [exporting, setExporting] = useState(false);
+
   const [activePanel, setActivePanel] = useState<
-    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations"
+    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations" | "perspectives"
   >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -152,6 +191,8 @@ export default function StudyTools() {
     setDoctrineError(null);
     setTranslations(null);
     setTranslationsError(null);
+    setPerspectives(null);
+    setPerspectivesError(null);
   };
 
   const handleSearch = (e?: React.FormEvent) => {
@@ -179,7 +220,7 @@ export default function StudyTools() {
     didAutoSelectRef.current = false;
   };
 
-  // Fire all 5 AI tabs in parallel via Promise.allSettled.
+  // Fire all 6 AI tabs in parallel via Promise.allSettled.
   // None waits for another to start.
   const fetchAllAi = useCallback(async (
     verse: { id: string; ref: string; text: string },
@@ -194,6 +235,7 @@ export default function StudyTools() {
     setWordChainLoading(true); setWordChainError(null);
     setDoctrineLoading(true); setDoctrineError(null);
     setTranslationsLoading(true); setTranslationsError(null);
+    setPerspectivesLoading(true); setPerspectivesError(null);
 
     const wordPayload = word ? {
       english: word.english_word ?? "",
@@ -248,8 +290,16 @@ export default function StudyTools() {
       },
     });
 
-    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes] = await Promise.allSettled([
-      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall,
+    const perspectivesCall = supabase.functions.invoke("interpretive-perspectives", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes, perspectivesRes] = await Promise.allSettled([
+      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall, perspectivesCall,
     ]);
 
     if (reqId !== aiReqIdRef.current) return;
@@ -328,6 +378,21 @@ export default function StudyTools() {
       setTranslationsError(translationsRes.reason instanceof Error ? translationsRes.reason.message : "Failed to load translations");
     }
     setTranslationsLoading(false);
+
+    // Perspectives result
+    if (perspectivesRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = perspectivesRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setPerspectivesError(invokeErr.message ?? "Failed to load perspectives");
+      } else if (resp?.error) {
+        setPerspectivesError(resp.error);
+      } else {
+        setPerspectives(resp as PerspectivesPayload);
+      }
+    } else {
+      setPerspectivesError(perspectivesRes.reason instanceof Error ? perspectivesRes.reason.message : "Failed to load perspectives");
+    }
+    setPerspectivesLoading(false);
   }, []);
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
@@ -398,6 +463,235 @@ export default function StudyTools() {
   const toolsContainerRef = useRef<HTMLDivElement>(null);
   const { selection: toolsSelection, clear: clearToolsSelection } = useContainerSelection(toolsContainerRef);
 
+  // ---- Export to PDF ----
+  const handleExportPdf = useCallback(async () => {
+    if (!data) return;
+    setExporting(true);
+    try {
+      const sections: StudyExportSection[] = [];
+
+      // Greek / Hebrew word cards (DB only)
+      if (data.isFromDatabase && data.words.length > 0) {
+        const wordItems = data.words
+          .filter(w => w.english_word)
+          .map(w => {
+            const parts = [w.english_word];
+            if (w.greek_word) parts.push(`— ${w.greek_word}`);
+            if (w.transliteration) parts.push(`(${w.transliteration})`);
+            if (w.strongs_number) parts.push(`[${w.strongs_number}]`);
+            return parts.join(" ");
+          });
+        sections.push({
+          heading: "Greek / Hebrew",
+          subheading: "Interlinear word breakdown",
+          blocks: [{ type: "list", items: wordItems }],
+        });
+      }
+
+      // Doctrinal
+      if (doctrinal && !doctrinalError) {
+        const blocks: ExportBlock[] = [];
+        if (doctrinal.doctrinal_insight) {
+          blocks.push({ type: "label", label: "Doctrinal Insight", text: doctrinal.doctrinal_insight });
+        }
+        if (doctrinal.theological_meaning) {
+          blocks.push({ type: "label", label: "Theological Meaning", text: doctrinal.theological_meaning });
+        }
+        if (doctrinal.preaching_points?.length) {
+          blocks.push({ type: "subheading", text: "Preaching Points" });
+          blocks.push({ type: "list", items: doctrinal.preaching_points, ordered: true });
+        }
+        if (doctrinal.commentary) {
+          blocks.push({ type: "label", label: "Commentary", text: doctrinal.commentary });
+        }
+        if (blocks.length) sections.push({ heading: "Doctrinal", blocks });
+      }
+
+      // Cross References
+      if (crossRefs.length > 0) {
+        const items = crossRefs.slice(0, 25).map(xr => {
+          const ref = niceRef(xr.target_verse);
+          return xr.text ? `${ref} — "${xr.text}"` : ref;
+        });
+        sections.push({ heading: "Cross References", blocks: [{ type: "list", items }] });
+      }
+
+      // Topical Chains
+      if (topical?.topical_chains?.length && !topicalError) {
+        const blocks: ExportBlock[] = [];
+        topical.topical_chains.forEach(chain => {
+          blocks.push({ type: "subheading", text: chain.theme });
+          if (chain.summary) blocks.push({ type: "paragraph", text: chain.summary });
+          if (chain.scriptures?.length) {
+            blocks.push({ type: "list", items: chain.scriptures });
+          }
+          if (chain.progression_note) {
+            blocks.push({ type: "label", label: "Progression", text: chain.progression_note });
+          }
+        });
+        sections.push({ heading: "Topical Chains", blocks });
+      }
+
+      // Word Chain
+      if (wordChain && !wordChainError) {
+        const blocks: ExportBlock[] = [];
+        const w = wordChain.word;
+        if (w?.english) {
+          const headerParts = [w.english];
+          if (w.original) headerParts.push(`— ${w.original}`);
+          if (w.transliteration) headerParts.push(`(${w.transliteration})`);
+          if (w.strongs_number) headerParts.push(`[Strong's ${w.strongs_number}]`);
+          blocks.push({ type: "label", label: "Word", text: headerParts.join(" ") });
+          if (w.total_occurrences) {
+            blocks.push({ type: "label", label: "Total occurrences", text: String(w.total_occurrences) });
+          }
+        }
+        wordChain.occurrences?.forEach(occ => {
+          if (occ.verse_text_kjv) {
+            blocks.push({ type: "verse", reference: `${occ.era} · ${occ.reference}`, text: occ.verse_text_kjv });
+          } else {
+            blocks.push({ type: "subheading", text: `${occ.era} · ${occ.reference}` });
+          }
+          if (occ.usage_here) blocks.push({ type: "label", label: "Usage here", text: occ.usage_here });
+          if (occ.adds_to_meaning) blocks.push({ type: "label", label: "Adds to meaning", text: occ.adds_to_meaning });
+        });
+        if (wordChain.full_picture) {
+          blocks.push({ type: "subheading", text: "Full Picture" });
+          if (wordChain.full_picture.across_usages) blocks.push({ type: "label", label: "Across all usages", text: wordChain.full_picture.across_usages });
+          if (wordChain.full_picture.theological_significance) blocks.push({ type: "label", label: "Theological significance", text: wordChain.full_picture.theological_significance });
+          if (wordChain.full_picture.changes_how_you_read_origin) blocks.push({ type: "label", label: "Changes how you read the original verse", text: wordChain.full_picture.changes_how_you_read_origin });
+        }
+        if (blocks.length) sections.push({ heading: "Word Chain", blocks });
+      }
+
+      // Doctrine Timeline
+      if (doctrine && !doctrineError) {
+        const blocks: ExportBlock[] = [];
+        if (doctrine.doctrine_identified) {
+          blocks.push({ type: "label", label: "Doctrine Identified", text: doctrine.doctrine_identified });
+        }
+        const renderTimeline = (entries: DoctrineTimelineEntry[] | undefined, title: string, key: "establishes" | "develops" | "fulfills") => {
+          if (!entries?.length) return;
+          blocks.push({ type: "subheading", text: title });
+          entries.forEach(e => {
+            if (e.verse_text_kjv) blocks.push({ type: "verse", reference: e.reference, text: e.verse_text_kjv });
+            else blocks.push({ type: "subheading", text: e.reference });
+            if (e[key]) blocks.push({ type: "paragraph", text: e[key] as string });
+          });
+        };
+        renderTimeline(doctrine.ot_foundation, "Old Testament Foundation", "establishes");
+        renderTimeline(doctrine.progressive_development, "Progressive Development", "develops");
+        renderTimeline(doctrine.nt_fulfillment, "New Testament Fulfillment", "fulfills");
+        if (doctrine.formation_implication) blocks.push({ type: "label", label: "Formation Implication", text: doctrine.formation_implication });
+        if (doctrine.apostolic_significance?.trim()) blocks.push({ type: "label", label: "Apostolic Significance", text: doctrine.apostolic_significance });
+        if (blocks.length) sections.push({ heading: "Doctrine Timeline", blocks });
+      }
+
+      // Translations
+      if (translations && !translationsError) {
+        const blocks: ExportBlock[] = [];
+        if (translations.primary?.text) {
+          blocks.push({ type: "verse", reference: translations.primary.label || "King James Version (1611)", text: translations.primary.text });
+        }
+        translations.comparisons?.forEach(c => {
+          blocks.push({ type: "verse", reference: `${c.label}${c.abbreviation ? ` (${c.abbreviation})` : ""}`, text: c.text });
+        });
+        if (translations.word_differences?.length) {
+          blocks.push({ type: "subheading", text: "Word Difference Analysis" });
+          translations.word_differences.forEach(d => {
+            const head = `${d.kjv_word}${d.original_word ? ` — ${d.original_word}` : ""}${d.original_transliteration ? ` (${d.original_transliteration})` : ""}`;
+            blocks.push({ type: "subheading", text: head });
+            d.other_renderings?.forEach(r => {
+              blocks.push({ type: "label", label: r.translation, text: r.rendering });
+            });
+            if (d.explanation) {
+              blocks.push({ type: "label", label: `More accurate to original${d.more_accurate ? `: ${d.more_accurate}` : ""}`, text: d.explanation });
+            }
+            if (d.doctrinal_impact?.trim()) {
+              blocks.push({ type: "label", label: "Doctrinal impact", text: d.doctrinal_impact });
+            }
+          });
+        }
+        if (translations.verdict) {
+          blocks.push({ type: "subheading", text: "Translation Verdict" });
+          if (translations.verdict.best_preserves_meaning) blocks.push({ type: "label", label: "Best preserves meaning", text: translations.verdict.best_preserves_meaning });
+          if (translations.verdict.weakens_doctrine?.trim()) blocks.push({ type: "label", label: "Weakens doctrine", text: translations.verdict.weakens_doctrine });
+          if (translations.verdict.why_kjv_preferred) blocks.push({ type: "label", label: "Why KJV remains preferred", text: translations.verdict.why_kjv_preferred });
+        }
+        if (blocks.length) sections.push({ heading: "Translations", blocks });
+      }
+
+      // Perspectives
+      if (perspectives && !perspectivesError) {
+        const blocks: ExportBlock[] = [];
+        if (perspectives.historical_church) {
+          blocks.push({ type: "subheading", text: "Historical Church Understanding" });
+          if (perspectives.historical_church.summary) blocks.push({ type: "paragraph", text: perspectives.historical_church.summary });
+          perspectives.historical_church.fathers?.forEach(f => {
+            blocks.push({ type: "label", label: `${f.name}${f.century ? ` · ${f.century}` : ""}`, text: f.view });
+          });
+        }
+        if (perspectives.reformation) {
+          blocks.push({ type: "subheading", text: "Reformation Perspective" });
+          if (perspectives.reformation.summary) blocks.push({ type: "paragraph", text: perspectives.reformation.summary });
+          if (perspectives.reformation.points?.length) {
+            blocks.push({ type: "list", items: perspectives.reformation.points });
+          }
+        }
+        if (perspectives.evangelical_protestant) {
+          blocks.push({ type: "subheading", text: "Evangelical / Protestant Perspective" });
+          if (perspectives.evangelical_protestant.summary) blocks.push({ type: "paragraph", text: perspectives.evangelical_protestant.summary });
+          if (perspectives.evangelical_protestant.agreements?.length) {
+            blocks.push({ type: "label", label: "Agreements with Apostolic", text: perspectives.evangelical_protestant.agreements.join(" • ") });
+          }
+          if (perspectives.evangelical_protestant.differences_from_apostolic?.length) {
+            blocks.push({ type: "label", label: "Where they differ", text: perspectives.evangelical_protestant.differences_from_apostolic.join(" • ") });
+          }
+        }
+        if (perspectives.apostolic_analysis) {
+          blocks.push({ type: "subheading", text: "Apostolic / Oneness Analysis" });
+          if (perspectives.apostolic_analysis.interpretation) blocks.push({ type: "paragraph", text: perspectives.apostolic_analysis.interpretation });
+          const c = perspectives.apostolic_analysis.consistency;
+          if (c?.original_language) blocks.push({ type: "label", label: "Original language", text: c.original_language });
+          if (c?.historical_context) blocks.push({ type: "label", label: "Historical context", text: c.historical_context });
+          if (c?.progressive_revelation) blocks.push({ type: "label", label: "Progressive revelation", text: c.progressive_revelation });
+          if (c?.full_counsel) blocks.push({ type: "label", label: "Full counsel of Scripture", text: c.full_counsel });
+          if (perspectives.apostolic_analysis.what_others_miss) {
+            blocks.push({ type: "label", label: "What others miss", text: perspectives.apostolic_analysis.what_others_miss });
+          }
+        }
+        if (perspectives.formation_question) {
+          blocks.push({ type: "label", label: "Formation Question", text: perspectives.formation_question });
+        }
+        if (blocks.length) sections.push({ heading: "Interpretive Perspectives", blocks });
+      }
+
+      if (sections.length === 0) {
+        toast.error("No loaded study content to export yet.");
+        return;
+      }
+
+      const userName =
+        (user?.user_metadata?.display_name as string | undefined) ||
+        (user?.user_metadata?.full_name as string | undefined) ||
+        user?.email ||
+        null;
+
+      exportStudyToPdf({
+        verseReference: verseRef,
+        verseText: data.verse.text_kjv,
+        userName,
+        sections,
+      });
+      toast.success("Study export saved");
+    } catch (err) {
+      console.error("PDF export failed:", err);
+      toast.error("Could not generate PDF — please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }, [data, verseRef, user, doctrinal, doctrinalError, crossRefs, topical, topicalError, wordChain, wordChainError, doctrine, doctrineError, translations, translationsError, perspectives, perspectivesError]);
+
   return (
     <div className="min-h-screen bg-background" ref={toolsContainerRef}>
       {toolsSelection && (
@@ -426,8 +720,8 @@ export default function StudyTools() {
           </p>
         </header>
 
-        {/* Search */}
-        <form onSubmit={handleSearch} className="flex gap-2">
+        {/* Search + Export */}
+        <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -439,6 +733,27 @@ export default function StudyTools() {
           </div>
           <Button type="submit" disabled={loading} className="h-11 px-6">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Open Verse"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleExportPdf}
+            disabled={!data || exporting}
+            className="h-11 px-5 gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent"
+            title="Export the loaded study tabs as a PDF"
+          >
+            {exporting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span className="hidden sm:inline">Preparing your study export…</span>
+                <span className="sm:hidden">Preparing…</span>
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                <span>Export Study</span>
+              </>
+            )}
           </Button>
         </form>
 
@@ -504,6 +819,9 @@ export default function StudyTools() {
                 </TabsTrigger>
                 <TabsTrigger value="translations" className="gap-2">
                   <Scale className="h-3.5 w-3.5" /> Translations
+                </TabsTrigger>
+                <TabsTrigger value="perspectives" className="gap-2">
+                  <Users className="h-3.5 w-3.5" /> Perspectives
                 </TabsTrigger>
               </TabsList>
 
@@ -698,6 +1016,15 @@ export default function StudyTools() {
                   loading={translationsLoading}
                   error={translationsError}
                   data={translations}
+                />
+              </TabsContent>
+
+              {/* Interpretive Perspectives */}
+              <TabsContent value="perspectives" className="mt-4">
+                <PerspectivesPanel
+                  loading={perspectivesLoading}
+                  error={perspectivesError}
+                  data={perspectives}
                 />
               </TabsContent>
             </Tabs>
@@ -1352,6 +1679,193 @@ function TranslationsPanel({
           </div>
         </PanelCard>
       )}
+    </div>
+  );
+}
+
+/* ─── Perspectives Panel ─── */
+
+function PerspectivesPanel({
+  loading, error, data,
+}: {
+  loading: boolean;
+  error: string | null;
+  data: PerspectivesPayload | null;
+}) {
+  if (loading && !data) {
+    return <PanelCard><PanelLoading label="Gathering historical perspectives…" /></PanelCard>;
+  }
+  if (error) {
+    return (
+      <PanelCard>
+        <div className="flex items-start gap-3 text-sm text-destructive">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>{error}</div>
+        </div>
+      </PanelCard>
+    );
+  }
+  if (!data) {
+    return <PanelCard><PanelLoading label="Preparing perspectives…" /></PanelCard>;
+  }
+
+  const hist = data.historical_church;
+  const ref = data.reformation;
+  const evan = data.evangelical_protestant;
+  const apo = data.apostolic_analysis;
+
+  return (
+    <div className="space-y-4">
+      {/* Historical Church */}
+      {hist && (hist.summary || hist.fathers?.length) && (
+        <PanelCard>
+          <SectionHeading icon={<ScrollText className="h-3.5 w-3.5" />}>
+            Historical Church Understanding
+          </SectionHeading>
+          {hist.summary && (
+            <p className="text-foreground leading-relaxed mb-4">{hist.summary}</p>
+          )}
+          {hist.fathers?.length ? (
+            <div className="space-y-3">
+              {hist.fathers.map((f, i) => (
+                <div key={i} className="rounded-lg border border-border bg-muted/20 p-4">
+                  <div className="flex items-baseline justify-between gap-2 mb-1.5 flex-wrap">
+                    <span className="font-serif text-base text-foreground">{f.name}</span>
+                    {f.century && (
+                      <Badge variant="outline" className="text-[10px] border-accent/40 text-accent">
+                        {f.century}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-sm text-foreground/85 leading-relaxed">{f.view}</p>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </PanelCard>
+      )}
+
+      {/* Reformation */}
+      {ref && (ref.summary || ref.points?.length) && (
+        <PanelCard>
+          <SectionHeading icon={<BookOpen className="h-3.5 w-3.5" />}>
+            Reformation Perspective
+          </SectionHeading>
+          {ref.summary && (
+            <p className="text-foreground leading-relaxed mb-3">{ref.summary}</p>
+          )}
+          {ref.points?.length ? (
+            <ul className="space-y-2 list-disc list-outside pl-5 marker:text-accent">
+              {ref.points.map((p, i) => (
+                <li key={i} className="text-foreground/90 leading-relaxed pl-1">{p}</li>
+              ))}
+            </ul>
+          ) : null}
+        </PanelCard>
+      )}
+
+      {/* Evangelical / Protestant */}
+      {evan && (evan.summary || evan.agreements?.length || evan.differences_from_apostolic?.length) && (
+        <PanelCard>
+          <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>
+            Evangelical / Protestant Perspective
+          </SectionHeading>
+          {evan.summary && (
+            <p className="text-foreground leading-relaxed mb-4">{evan.summary}</p>
+          )}
+          <div className="grid gap-4 md:grid-cols-2">
+            {evan.agreements?.length ? (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-2">
+                  Where they agree
+                </div>
+                <ul className="space-y-1.5 list-disc list-outside pl-5 marker:text-accent/60">
+                  {evan.agreements.map((a, i) => (
+                    <li key={i} className="text-sm text-foreground/85 leading-relaxed pl-1">{a}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            {evan.differences_from_apostolic?.length ? (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-2">
+                  Where they differ
+                </div>
+                <ul className="space-y-1.5 list-disc list-outside pl-5 marker:text-accent/60">
+                  {evan.differences_from_apostolic.map((d, i) => (
+                    <li key={i} className="text-sm text-foreground/85 leading-relaxed pl-1">{d}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        </PanelCard>
+      )}
+
+      {/* Apostolic Analysis — primary, highlighted */}
+      {apo && (
+        <div className="rounded-2xl border-2 border-accent/40 bg-gradient-to-br from-accent/[0.08] via-accent/[0.04] to-transparent p-6 shadow-[var(--shadow-card)]">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-accent font-bold mb-4">
+            <Sparkles className="h-4 w-4" />
+            Apostolic / Oneness Analysis
+          </div>
+
+          {apo.interpretation && (
+            <p className="font-serif text-base leading-relaxed text-foreground mb-5">
+              {apo.interpretation}
+            </p>
+          )}
+
+          {apo.consistency && (
+            <div className="grid gap-3 sm:grid-cols-2 mb-5">
+              {apo.consistency.original_language && (
+                <ConsistencyCell label="Original language" text={apo.consistency.original_language} />
+              )}
+              {apo.consistency.historical_context && (
+                <ConsistencyCell label="Historical context" text={apo.consistency.historical_context} />
+              )}
+              {apo.consistency.progressive_revelation && (
+                <ConsistencyCell label="Progressive revelation" text={apo.consistency.progressive_revelation} />
+              )}
+              {apo.consistency.full_counsel && (
+                <ConsistencyCell label="Full counsel of Scripture" text={apo.consistency.full_counsel} />
+              )}
+            </div>
+          )}
+
+          {apo.what_others_miss && (
+            <div className="rounded-lg border border-accent/30 bg-background/60 p-4">
+              <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                What other perspectives miss
+              </div>
+              <p className="text-sm text-foreground/90 leading-relaxed">{apo.what_others_miss}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Formation Question */}
+      {data.formation_question && (
+        <PanelCard>
+          <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>
+            Formation Question
+          </SectionHeading>
+          <p className="font-serif text-lg italic leading-relaxed text-foreground">
+            "{data.formation_question}"
+          </p>
+        </PanelCard>
+      )}
+    </div>
+  );
+}
+
+function ConsistencyCell({ label, text }: { label: string; text: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-card p-3">
+      <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+        {label}
+      </div>
+      <p className="text-sm text-foreground/85 leading-relaxed">{text}</p>
     </div>
   );
 }
