@@ -2,7 +2,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronLeft, ChevronRight,
-  Pencil, Clock, Settings as SettingsIcon, X,
+  Pencil, Clock, Settings as SettingsIcon,
   Loader2, BookOpen, MessageSquare, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
