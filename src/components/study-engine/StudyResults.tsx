@@ -19,7 +19,8 @@
  *
  * If layout changes are needed, preserve all of the above patterns.
  */
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
+import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -1030,6 +1031,12 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
 export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab, onRefreshSections }: StudyResultsProps) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("commentary");
+  const selectionContainerRef = useRef<HTMLDivElement>(null);
+  const { selection, clear: clearSelection } = useContainerSelection(selectionContainerRef);
+  const studyReference = (results?.tabs?.commentary?.passage_text?.reference)
+    || (results?.tabs?.commentary?.verse_by_verse?.[0]?.reference)
+    || results?.title
+    || undefined;
 
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
     onDeepen(sectionTitle, sectionContent, outputStyle);
@@ -1068,7 +1075,16 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ];
 
     return (
-      <div className="w-full">
+      <div className="w-full" ref={selectionContainerRef}>
+        {selection && (
+          <SelectionNotePopup
+            selectedText={selection.text}
+            position={selection.position}
+            source="study_engine"
+            sourceReference={studyReference}
+            onClose={clearSelection}
+          />
+        )}
 
         {/* Tab navigation buttons */}
         <div className="flex gap-2 border-b border-border mb-6 overflow-x-auto">
