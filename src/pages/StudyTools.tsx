@@ -499,6 +499,12 @@ export default function StudyTools() {
                 <TabsTrigger value="word_chain" className="gap-2">
                   <GitBranch className="h-3.5 w-3.5" /> Word Chain
                 </TabsTrigger>
+                <TabsTrigger value="doctrine" className="gap-2">
+                  <ScrollText className="h-3.5 w-3.5" /> Doctrine
+                </TabsTrigger>
+                <TabsTrigger value="translations" className="gap-2">
+                  <Scale className="h-3.5 w-3.5" /> Translations
+                </TabsTrigger>
               </TabsList>
 
               {/* Greek/Hebrew word cards */}
@@ -673,6 +679,25 @@ export default function StudyTools() {
                   error={wordChainError}
                   data={wordChain}
                   onNavigateVerse={(ref) => loadVerse(ref)}
+                />
+              </TabsContent>
+
+              {/* Doctrine Timeline */}
+              <TabsContent value="doctrine" className="mt-4">
+                <DoctrineTimelinePanel
+                  loading={doctrineLoading}
+                  error={doctrineError}
+                  data={doctrine}
+                  onNavigateVerse={(ref) => loadVerse(ref)}
+                />
+              </TabsContent>
+
+              {/* Translations */}
+              <TabsContent value="translations" className="mt-4">
+                <TranslationsPanel
+                  loading={translationsLoading}
+                  error={translationsError}
+                  data={translations}
                 />
               </TabsContent>
             </Tabs>
