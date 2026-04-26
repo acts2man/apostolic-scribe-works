@@ -71,14 +71,38 @@ export default function StudyTools() {
   const [lexicon, setLexicon] = useState<LexiconEntry | null>(null);
   const [relatedVerses, setRelatedVerses] = useState<RelatedVerseRow[]>([]);
   const [crossRefs, setCrossRefs] = useState<{ target_verse: string; text?: string }[]>([]);
+
+  // Doctrinal tab
   const [doctrinal, setDoctrinal] = useState<DoctrinalPayload | null>(null);
   const [doctrinalLoading, setDoctrinalLoading] = useState(false);
   const [doctrinalError, setDoctrinalError] = useState<string | null>(null);
-  const [activePanel, setActivePanel] = useState<"doctrinal" | "commentary" | "cross_refs" | "topical">("doctrinal");
+
+  // Topical chains tab
+  const [topical, setTopical] = useState<TopicalChainsPayload | null>(null);
+  const [topicalLoading, setTopicalLoading] = useState(false);
+  const [topicalError, setTopicalError] = useState<string | null>(null);
+
+  // Word chain tab
+  const [wordChain, setWordChain] = useState<WordChainPayload | null>(null);
+  const [wordChainLoading, setWordChainLoading] = useState(false);
+  const [wordChainError, setWordChainError] = useState<string | null>(null);
+
+  const [activePanel, setActivePanel] = useState<
+    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain"
+  >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const doctrinalReqIdRef = useRef(0);
+  const aiReqIdRef = useRef(0);
   const didAutoSelectRef = useRef(false);
+
+  const resetAiState = () => {
+    setDoctrinal(null);
+    setDoctrinalError(null);
+    setTopical(null);
+    setTopicalError(null);
+    setWordChain(null);
+    setWordChainError(null);
+  };
 
   const handleSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -89,8 +113,7 @@ export default function StudyTools() {
     setSelectedWord(null);
     setLexicon(null);
     setRelatedVerses([]);
-    setDoctrinal(null);
-    setDoctrinalError(null);
+    resetAiState();
     didAutoSelectRef.current = false;
   };
 
@@ -101,49 +124,112 @@ export default function StudyTools() {
     setSelectedWord(null);
     setLexicon(null);
     setRelatedVerses([]);
-    setDoctrinal(null);
+    resetAiState();
     setDetailOpen(false);
     didAutoSelectRef.current = false;
   };
 
-  const fetchDoctrinal = useCallback(async (
+  // Fire all 3 AI tabs in parallel via Promise.allSettled.
+  // None waits for another to start.
+  const fetchAllAi = useCallback(async (
     verse: { id: string; ref: string; text: string },
     word: InterlinearWord | null,
     lex: LexiconEntry | null,
     related: RelatedVerseRow[],
     xrefs: { target_verse: string }[],
   ) => {
-    const reqId = ++doctrinalReqIdRef.current;
-    setDoctrinalLoading(true);
-    setDoctrinalError(null);
-    try {
-      const { data: resp, error: invokeErr } = await supabase.functions.invoke("doctrinal-insight", {
-        body: {
-          verse_reference: verse.ref,
-          verse_text: verse.text,
-          selected_word: word ? {
-            english: word.english_word ?? "",
-            greek: word.greek_word ?? undefined,
-            transliteration: word.transliteration ?? undefined,
-            strongs_number: word.strongs_number ?? undefined,
-            definition: lex?.definition ?? undefined,
-            extended_definition: lex?.extended_definition ?? undefined,
-          } : undefined,
-          related_verses: related.slice(0, 8).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
-          cross_references: xrefs.map(x => x.target_verse),
-        },
-      });
-      if (reqId !== doctrinalReqIdRef.current) return;
-      if (invokeErr) throw invokeErr;
-      if ((resp as any)?.error) throw new Error((resp as any).error);
-      setDoctrinal(resp as DoctrinalPayload);
-    } catch (e) {
-      if (reqId !== doctrinalReqIdRef.current) return;
-      console.error("doctrinal fetch failed", e);
-      setDoctrinalError(e instanceof Error ? e.message : "Failed to generate study insights");
-    } finally {
-      if (reqId === doctrinalReqIdRef.current) setDoctrinalLoading(false);
+    const reqId = ++aiReqIdRef.current;
+    setDoctrinalLoading(true); setDoctrinalError(null);
+    setTopicalLoading(true); setTopicalError(null);
+    setWordChainLoading(true); setWordChainError(null);
+
+    const wordPayload = word ? {
+      english: word.english_word ?? "",
+      greek: word.greek_word ?? undefined,
+      transliteration: word.transliteration ?? undefined,
+      strongs_number: word.strongs_number ?? undefined,
+      definition: lex?.definition ?? undefined,
+      extended_definition: lex?.extended_definition ?? undefined,
+    } : undefined;
+
+    const doctrinalCall = supabase.functions.invoke("doctrinal-insight", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+        related_verses: related.slice(0, 6).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
+        cross_references: xrefs.slice(0, 12).map(x => x.target_verse),
+      },
+    });
+
+    const topicalCall = supabase.functions.invoke("topical-chains", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const wordChainCall = supabase.functions.invoke("word-chain", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+        related_verses: related.slice(0, 12).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
+        total_occurrences: related.length || undefined,
+      },
+    });
+
+    const [doctrinalRes, topicalRes, wordChainRes] = await Promise.allSettled([
+      doctrinalCall, topicalCall, wordChainCall,
+    ]);
+
+    if (reqId !== aiReqIdRef.current) return;
+
+    // Doctrinal result
+    if (doctrinalRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = doctrinalRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setDoctrinalError(invokeErr.message ?? "Failed to load doctrinal study");
+      } else if (resp?.error) {
+        setDoctrinalError(resp.error);
+      } else {
+        setDoctrinal(resp as DoctrinalPayload);
+      }
+    } else {
+      setDoctrinalError(doctrinalRes.reason instanceof Error ? doctrinalRes.reason.message : "Failed to load doctrinal study");
     }
+    setDoctrinalLoading(false);
+
+    // Topical result
+    if (topicalRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = topicalRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setTopicalError(invokeErr.message ?? "Failed to load topical chains");
+      } else if (resp?.error) {
+        setTopicalError(resp.error);
+      } else {
+        setTopical(resp as TopicalChainsPayload);
+      }
+    } else {
+      setTopicalError(topicalRes.reason instanceof Error ? topicalRes.reason.message : "Failed to load topical chains");
+    }
+    setTopicalLoading(false);
+
+    // Word chain result
+    if (wordChainRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = wordChainRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setWordChainError(invokeErr.message ?? "Failed to load word chain");
+      } else if (resp?.error) {
+        setWordChainError(resp.error);
+      } else {
+        setWordChain(resp as WordChainPayload);
+      }
+    } else {
+      setWordChainError(wordChainRes.reason instanceof Error ? wordChainRes.reason.message : "Failed to load word chain");
+    }
+    setWordChainLoading(false);
   }, []);
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
@@ -166,14 +252,14 @@ export default function StudyTools() {
       setRelatedVerses(related);
     }
 
-    fetchDoctrinal(
+    fetchAllAi(
       { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
       word,
       lex,
       related,
       crossRefs,
     );
-  }, [data, crossRefs, fetchDoctrinal]);
+  }, [data, crossRefs, fetchAllAi]);
 
   // Load cross references whenever verse changes
   useEffect(() => {
@@ -201,8 +287,8 @@ export default function StudyTools() {
         return;
       }
     }
-    // Otherwise: fire a verse-level study so panels are never blank
-    fetchDoctrinal(
+    // Otherwise: fire all AI tabs verse-level so panels are never blank
+    fetchAllAi(
       { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
       null, null, [], crossRefs,
     );
