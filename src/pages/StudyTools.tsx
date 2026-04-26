@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
-  GitBranch,
+  GitBranch, ScrollText, Scale,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +60,42 @@ interface WordChainPayload {
   };
 }
 
+interface DoctrineTimelineEntry {
+  reference: string;
+  verse_text_kjv: string;
+  establishes?: string;
+  develops?: string;
+  fulfills?: string;
+}
+
+interface DoctrineTimelinePayload {
+  doctrine_identified: string;
+  ot_foundation: DoctrineTimelineEntry[];
+  progressive_development: DoctrineTimelineEntry[];
+  nt_fulfillment: DoctrineTimelineEntry[];
+  formation_implication: string;
+  apostolic_significance: string;
+}
+
+interface TranslationComparePayload {
+  primary: { label: string; text: string };
+  comparisons: { label: string; abbreviation: string; text: string }[];
+  word_differences: {
+    kjv_word: string;
+    other_renderings: { translation: string; rendering: string }[];
+    original_word?: string;
+    original_transliteration?: string;
+    more_accurate?: string;
+    explanation: string;
+    doctrinal_impact?: string;
+  }[];
+  verdict: {
+    best_preserves_meaning: string;
+    weakens_doctrine?: string;
+    why_kjv_preferred: string;
+  };
+}
+
 const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2");
 
 export default function StudyTools() {
@@ -87,8 +123,18 @@ export default function StudyTools() {
   const [wordChainLoading, setWordChainLoading] = useState(false);
   const [wordChainError, setWordChainError] = useState<string | null>(null);
 
+  // Doctrine timeline tab
+  const [doctrine, setDoctrine] = useState<DoctrineTimelinePayload | null>(null);
+  const [doctrineLoading, setDoctrineLoading] = useState(false);
+  const [doctrineError, setDoctrineError] = useState<string | null>(null);
+
+  // Translations tab
+  const [translations, setTranslations] = useState<TranslationComparePayload | null>(null);
+  const [translationsLoading, setTranslationsLoading] = useState(false);
+  const [translationsError, setTranslationsError] = useState<string | null>(null);
+
   const [activePanel, setActivePanel] = useState<
-    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain"
+    "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations"
   >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -102,6 +148,10 @@ export default function StudyTools() {
     setTopicalError(null);
     setWordChain(null);
     setWordChainError(null);
+    setDoctrine(null);
+    setDoctrineError(null);
+    setTranslations(null);
+    setTranslationsError(null);
   };
 
   const handleSearch = (e?: React.FormEvent) => {
@@ -129,7 +179,7 @@ export default function StudyTools() {
     didAutoSelectRef.current = false;
   };
 
-  // Fire all 3 AI tabs in parallel via Promise.allSettled.
+  // Fire all 5 AI tabs in parallel via Promise.allSettled.
   // None waits for another to start.
   const fetchAllAi = useCallback(async (
     verse: { id: string; ref: string; text: string },
@@ -142,6 +192,8 @@ export default function StudyTools() {
     setDoctrinalLoading(true); setDoctrinalError(null);
     setTopicalLoading(true); setTopicalError(null);
     setWordChainLoading(true); setWordChainError(null);
+    setDoctrineLoading(true); setDoctrineError(null);
+    setTranslationsLoading(true); setTranslationsError(null);
 
     const wordPayload = word ? {
       english: word.english_word ?? "",
@@ -180,8 +232,24 @@ export default function StudyTools() {
       },
     });
 
-    const [doctrinalRes, topicalRes, wordChainRes] = await Promise.allSettled([
-      doctrinalCall, topicalCall, wordChainCall,
+    const doctrineCall = supabase.functions.invoke("doctrine-timeline", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const translationsCall = supabase.functions.invoke("translation-compare", {
+      body: {
+        verse_reference: verse.ref,
+        verse_text: verse.text,
+        selected_word: wordPayload,
+      },
+    });
+
+    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes] = await Promise.allSettled([
+      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall,
     ]);
 
     if (reqId !== aiReqIdRef.current) return;
@@ -230,6 +298,36 @@ export default function StudyTools() {
       setWordChainError(wordChainRes.reason instanceof Error ? wordChainRes.reason.message : "Failed to load word chain");
     }
     setWordChainLoading(false);
+
+    // Doctrine timeline result
+    if (doctrineRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = doctrineRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setDoctrineError(invokeErr.message ?? "Failed to load doctrine timeline");
+      } else if (resp?.error) {
+        setDoctrineError(resp.error);
+      } else {
+        setDoctrine(resp as DoctrineTimelinePayload);
+      }
+    } else {
+      setDoctrineError(doctrineRes.reason instanceof Error ? doctrineRes.reason.message : "Failed to load doctrine timeline");
+    }
+    setDoctrineLoading(false);
+
+    // Translations result
+    if (translationsRes.status === "fulfilled") {
+      const { data: resp, error: invokeErr } = translationsRes.value as { data: any; error: any };
+      if (invokeErr) {
+        setTranslationsError(invokeErr.message ?? "Failed to load translations");
+      } else if (resp?.error) {
+        setTranslationsError(resp.error);
+      } else {
+        setTranslations(resp as TranslationComparePayload);
+      }
+    } else {
+      setTranslationsError(translationsRes.reason instanceof Error ? translationsRes.reason.message : "Failed to load translations");
+    }
+    setTranslationsLoading(false);
   }, []);
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
@@ -400,6 +498,12 @@ export default function StudyTools() {
                 </TabsTrigger>
                 <TabsTrigger value="word_chain" className="gap-2">
                   <GitBranch className="h-3.5 w-3.5" /> Word Chain
+                </TabsTrigger>
+                <TabsTrigger value="doctrine" className="gap-2">
+                  <ScrollText className="h-3.5 w-3.5" /> Doctrine
+                </TabsTrigger>
+                <TabsTrigger value="translations" className="gap-2">
+                  <Scale className="h-3.5 w-3.5" /> Translations
                 </TabsTrigger>
               </TabsList>
 
@@ -575,6 +679,25 @@ export default function StudyTools() {
                   error={wordChainError}
                   data={wordChain}
                   onNavigateVerse={(ref) => loadVerse(ref)}
+                />
+              </TabsContent>
+
+              {/* Doctrine Timeline */}
+              <TabsContent value="doctrine" className="mt-4">
+                <DoctrineTimelinePanel
+                  loading={doctrineLoading}
+                  error={doctrineError}
+                  data={doctrine}
+                  onNavigateVerse={(ref) => loadVerse(ref)}
+                />
+              </TabsContent>
+
+              {/* Translations */}
+              <TabsContent value="translations" className="mt-4">
+                <TranslationsPanel
+                  loading={translationsLoading}
+                  error={translationsError}
+                  data={translations}
                 />
               </TabsContent>
             </Tabs>
@@ -921,3 +1044,315 @@ function WordChainPanel({
     </div>
   );
 }
+
+/* ─── Doctrine Timeline Panel ─── */
+
+function DoctrineTimelinePanel({
+  loading, error, data, onNavigateVerse,
+}: {
+  loading: boolean;
+  error: string | null;
+  data: DoctrineTimelinePayload | null;
+  onNavigateVerse: (ref: string) => void;
+}) {
+  if (loading && !data) {
+    return <PanelCard><PanelLoading label="Tracing doctrine through Scripture…" /></PanelCard>;
+  }
+  if (error) {
+    return (
+      <PanelCard>
+        <div className="flex items-start gap-3 text-sm text-destructive">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>{error}</div>
+        </div>
+      </PanelCard>
+    );
+  }
+  if (!data) {
+    return <PanelCard><PanelLoading label="Preparing doctrine timeline…" /></PanelCard>;
+  }
+
+  const ot = data.ot_foundation ?? [];
+  const dev = data.progressive_development ?? [];
+  const nt = data.nt_fulfillment ?? [];
+
+  return (
+    <div className="space-y-4">
+      {/* Doctrine identified */}
+      <PanelCard>
+        <SectionHeading icon={<ScrollText className="h-3.5 w-3.5" />}>Doctrine Identified</SectionHeading>
+        <p className="font-serif text-lg leading-relaxed text-foreground">
+          {data.doctrine_identified || "—"}
+        </p>
+      </PanelCard>
+
+      {/* OT Foundation */}
+      {ot.length > 0 && (
+        <PanelCard>
+          <SectionHeading icon={<BookOpen className="h-3.5 w-3.5" />}>Old Testament Foundation</SectionHeading>
+          <DoctrineTimelineSection
+            entries={ot}
+            noteLabel="Establishes"
+            noteKey="establishes"
+            onNavigateVerse={onNavigateVerse}
+          />
+        </PanelCard>
+      )}
+
+      {/* Progressive Development */}
+      {dev.length > 0 && (
+        <PanelCard>
+          <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>Progressive Development</SectionHeading>
+          <DoctrineTimelineSection
+            entries={dev}
+            noteLabel="Develops"
+            noteKey="develops"
+            onNavigateVerse={onNavigateVerse}
+          />
+        </PanelCard>
+      )}
+
+      {/* NT Fulfillment */}
+      {nt.length > 0 && (
+        <PanelCard>
+          <SectionHeading icon={<Sparkles className="h-3.5 w-3.5" />}>New Testament Fulfillment</SectionHeading>
+          <DoctrineTimelineSection
+            entries={nt}
+            noteLabel="Fulfills"
+            noteKey="fulfills"
+            onNavigateVerse={onNavigateVerse}
+          />
+        </PanelCard>
+      )}
+
+      {/* Formation implication */}
+      {data.formation_implication && (
+        <PanelCard>
+          <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>Formation Implication</SectionHeading>
+          <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+            {data.formation_implication}
+          </p>
+        </PanelCard>
+      )}
+
+      {/* Apostolic significance */}
+      {data.apostolic_significance && data.apostolic_significance.trim() && (
+        <PanelCard>
+          <SectionHeading icon={<Sparkles className="h-3.5 w-3.5" />}>Apostolic Significance</SectionHeading>
+          <div className="rounded-lg border border-accent/30 bg-accent/[0.04] p-4">
+            <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+              {data.apostolic_significance}
+            </p>
+          </div>
+        </PanelCard>
+      )}
+    </div>
+  );
+}
+
+function DoctrineTimelineSection({
+  entries, noteLabel, noteKey, onNavigateVerse,
+}: {
+  entries: DoctrineTimelineEntry[];
+  noteLabel: string;
+  noteKey: "establishes" | "develops" | "fulfills";
+  onNavigateVerse: (ref: string) => void;
+}) {
+  return (
+    <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-px before:bg-accent/30">
+      {entries.map((e, i) => (
+        <div key={i} className="relative">
+          <span className="absolute -left-[18px] top-1.5 h-3 w-3 rounded-full bg-accent ring-2 ring-background" />
+          <div className="rounded-xl border border-border bg-card p-4 hover:border-accent/40 transition-all">
+            <button
+              type="button"
+              onClick={() => onNavigateVerse(e.reference)}
+              className="text-sm font-semibold text-accent hover:underline mb-2"
+            >
+              {e.reference}
+            </button>
+            {e.verse_text_kjv && (
+              <p className="font-serif text-sm leading-relaxed text-foreground/90 mb-3 italic rounded bg-muted/30 px-3 py-2">
+                "{e.verse_text_kjv}"
+              </p>
+            )}
+            {e[noteKey] && (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  {noteLabel}
+                </div>
+                <p className="text-sm text-foreground/80 leading-relaxed">{e[noteKey]}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ─── Translations Panel ─── */
+
+function TranslationsPanel({
+  loading, error, data,
+}: {
+  loading: boolean;
+  error: string | null;
+  data: TranslationComparePayload | null;
+}) {
+  if (loading && !data) {
+    return <PanelCard><PanelLoading label="Comparing translations…" /></PanelCard>;
+  }
+  if (error) {
+    return (
+      <PanelCard>
+        <div className="flex items-start gap-3 text-sm text-destructive">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>{error}</div>
+        </div>
+      </PanelCard>
+    );
+  }
+  if (!data) {
+    return <PanelCard><PanelLoading label="Preparing translation comparison…" /></PanelCard>;
+  }
+
+  const comparisons = data.comparisons ?? [];
+  const diffs = data.word_differences ?? [];
+
+  return (
+    <div className="space-y-4">
+      {/* Primary KJV — featured */}
+      <PanelCard>
+        <SectionHeading icon={<BookOpen className="h-3.5 w-3.5" />}>Primary Text</SectionHeading>
+        <div className="rounded-xl border border-accent/30 bg-accent/[0.04] p-5">
+          <div className="text-[10px] uppercase tracking-[0.2em] text-accent font-semibold mb-2">
+            {data.primary?.label || "King James Version (1611)"}
+          </div>
+          <p className="font-serif text-xl leading-relaxed text-foreground italic">
+            "{data.primary?.text || ""}"
+          </p>
+        </div>
+      </PanelCard>
+
+      {/* Comparison translations */}
+      {comparisons.length > 0 && (
+        <PanelCard>
+          <SectionHeading icon={<Scale className="h-3.5 w-3.5" />}>Comparison Translations</SectionHeading>
+          <div className="space-y-3">
+            {comparisons.map((c, i) => (
+              <div
+                key={i}
+                className="rounded-lg border border-border bg-card p-4 hover:border-accent/30 transition-all"
+              >
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-semibold text-foreground/80">{c.label}</span>
+                  {c.abbreviation && (
+                    <Badge variant="outline" className="text-[10px] border-accent/30 text-accent">
+                      {c.abbreviation}
+                    </Badge>
+                  )}
+                </div>
+                <p className="font-serif text-base leading-relaxed text-foreground/85">
+                  {c.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </PanelCard>
+      )}
+
+      {/* Word difference analysis */}
+      {diffs.length > 0 && (
+        <PanelCard>
+          <SectionHeading icon={<Languages className="h-3.5 w-3.5" />}>Word Difference Analysis</SectionHeading>
+          <div className="space-y-3">
+            {diffs.map((d, i) => (
+              <div key={i} className="rounded-xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-baseline gap-2 mb-3">
+                  <span className="font-serif text-lg text-foreground">{d.kjv_word}</span>
+                  <Badge variant="outline" className="text-[10px] border-accent/40 text-accent">KJV</Badge>
+                  {d.original_word && (
+                    <span className="ml-2 font-serif text-base text-accent">
+                      {d.original_word}
+                      {d.original_transliteration && (
+                        <span className="ml-2 text-xs italic text-muted-foreground">
+                          {d.original_transliteration}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
+
+                {d.other_renderings?.length > 0 && (
+                  <div className="space-y-1.5 mb-3 pl-3 border-l-2 border-border">
+                    {d.other_renderings.map((r, j) => (
+                      <div key={j} className="flex items-baseline gap-2 text-sm">
+                        <span className="text-[10px] font-mono uppercase text-muted-foreground tracking-wider w-12 shrink-0">
+                          {r.translation}
+                        </span>
+                        <span className="text-foreground/80">{r.rendering}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {d.explanation && (
+                  <div className="mb-2">
+                    <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                      More accurate to original{d.more_accurate ? `: ${d.more_accurate}` : ""}
+                    </div>
+                    <p className="text-sm text-foreground/85 leading-relaxed">{d.explanation}</p>
+                  </div>
+                )}
+
+                {d.doctrinal_impact && d.doctrinal_impact.trim() && (
+                  <div className="mt-2 rounded border border-accent/30 bg-accent/[0.04] p-3">
+                    <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                      Doctrinal impact
+                    </div>
+                    <p className="text-sm text-foreground/85 leading-relaxed">{d.doctrinal_impact}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </PanelCard>
+      )}
+
+      {/* Verdict */}
+      {data.verdict && (
+        <PanelCard>
+          <SectionHeading icon={<Sparkles className="h-3.5 w-3.5" />}>Translation Verdict</SectionHeading>
+          <div className="space-y-4">
+            {data.verdict.best_preserves_meaning && (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  Best preserves the original meaning
+                </div>
+                <p className="text-foreground leading-relaxed">{data.verdict.best_preserves_meaning}</p>
+              </div>
+            )}
+            {data.verdict.weakens_doctrine && data.verdict.weakens_doctrine.trim() && (
+              <div>
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  Translations that may weaken doctrine
+                </div>
+                <p className="text-foreground/85 leading-relaxed">{data.verdict.weakens_doctrine}</p>
+              </div>
+            )}
+            {data.verdict.why_kjv_preferred && (
+              <div className="rounded-lg border border-accent/30 bg-accent/[0.04] p-4">
+                <div className="text-[10px] uppercase tracking-wider text-accent font-semibold mb-1">
+                  Why KJV remains preferred
+                </div>
+                <p className="text-foreground leading-relaxed">{data.verdict.why_kjv_preferred}</p>
+              </div>
+            )}
+          </div>
+        </PanelCard>
+      )}
+    </div>
+  );
+}
+
