@@ -43,7 +43,7 @@ const QUICK_PROMPTS: { label: string; value: string; primary?: boolean }[] = [
 const MUTE_STORAGE_KEY = "companion-chat-muted";
 const AUTOPLAY_MAX_CHARS = 1500;
 const MANUAL_MAX_CHARS = 3000;
-const TTS_TIMEOUT_MS = 5000;
+const TTS_TIMEOUT_MS = 12000;
 const THINKING_MIN_MS = 500;
 
 export default function CompanionChat() {
