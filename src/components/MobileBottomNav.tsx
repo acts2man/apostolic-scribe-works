@@ -24,6 +24,10 @@ import {
   Presentation,
   ListTree,
   ScrollText,
+  Home,
+  Footprints,
+  Swords,
+  BookOpenCheck,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMobileNav, type SectionKey } from "@/contexts/MobileNavContext";
