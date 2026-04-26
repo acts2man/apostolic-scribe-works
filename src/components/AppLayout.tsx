@@ -1,12 +1,15 @@
-import { Outlet } from "react-router-dom";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { Outlet, useLocation } from "react-router-dom";
+import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
+import MobileBottomNav from "./MobileBottomNav";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 import { Calendar, Clock } from "lucide-react";
 import { format } from "date-fns";
+import flameLogo from "@/assets/flame-logo.webp";
 
 function LiveClock() {
   const [now, setNow] = useState(new Date());
@@ -22,68 +25,127 @@ function LiveClock() {
   );
 }
 
-export default function AppLayout() {
+/** Auto-close mobile sidebar drawer when the route changes */
+function MobileRouteSync() {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const location = useLocation();
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false);
+  }, [location.pathname, location.search, isMobile, setOpenMobile]);
+  return null;
+}
+
+function LayoutShell() {
   const { plan } = useSubscription();
   const { user } = useAuth();
   const { profile } = useProfile();
+  const isMobile = useIsMobile();
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const avatarUrl = profile?.avatar_url;
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full">
-        <AppSidebar />
-        <div className="flex-1 flex flex-col min-w-0">
-          {/* Premium header bar — solid black */}
-          <header className="h-16 flex items-center justify-between border-b border-accent/10 px-6 lg:px-10 bg-charcoal-black sticky top-0 z-30">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="text-warm-white/70 hover:text-accent" />
-              <div className="hidden md:flex items-center gap-3">
-                {/* Avatar */}
-                <div className="h-11 w-11 rounded-full overflow-hidden luxury-gradient flex items-center justify-center shadow-md border-2 border-accent/30 shrink-0">
-                  {avatarUrl ? (
-                    <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="text-charcoal-black font-bold text-sm">
-                      {displayName.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-warm-white leading-tight flex items-center gap-1.5">
-                    <span className="text-accent">✦</span> Welcome back, {displayName}
-                  </p>
-                  <p className="text-[11px] text-warm-white/40">
-                    Overview of your ministry workspace
-                  </p>
-                </div>
+    <div className="min-h-screen flex w-full">
+      <MobileRouteSync />
+      <AppSidebar />
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Header — mobile (compact) */}
+        <header className="md:hidden h-[52px] flex items-center justify-between border-b border-accent/10 px-4 bg-charcoal-black sticky top-0 z-30">
+          <div className="flex items-center gap-2.5">
+            <SidebarTrigger className="text-warm-white/70 hover:text-accent" />
+            <div className="flex items-center gap-2">
+              <img src={flameLogo} alt="KingdomOS" className="h-6 w-6 object-contain" />
+              <span className="text-sm font-semibold text-warm-white">KingdomOS</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span
+              className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                plan === "free"
+                  ? "bg-warm-white/10 text-warm-white/60 border-warm-white/20"
+                  : "bg-accent/20 text-accent border-accent/30"
+              }`}
+            >
+              {planLabel}
+            </span>
+            <div className="h-8 w-8 rounded-full overflow-hidden luxury-gradient flex items-center justify-center border border-accent/30 shrink-0">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+              ) : (
+                <span className="text-charcoal-black font-bold text-xs">
+                  {displayName.charAt(0).toUpperCase()}
+                </span>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Header — desktop (full) */}
+        <header className="hidden md:flex h-16 items-center justify-between border-b border-accent/10 px-6 lg:px-10 bg-charcoal-black sticky top-0 z-30">
+          <div className="flex items-center gap-4">
+            <SidebarTrigger className="text-warm-white/70 hover:text-accent" />
+            <div className="hidden md:flex items-center gap-3">
+              <div className="h-11 w-11 rounded-full overflow-hidden luxury-gradient flex items-center justify-center shadow-md border-2 border-accent/30 shrink-0">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt={displayName} className="h-full w-full object-cover" />
+                ) : (
+                  <span className="text-charcoal-black font-bold text-sm">
+                    {displayName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-warm-white leading-tight flex items-center gap-1.5">
+                  <span className="text-accent">✦</span> Welcome back, {displayName}
+                </p>
+                <p className="text-[11px] text-warm-white/40">
+                  Overview of your ministry workspace
+                </p>
               </div>
             </div>
+          </div>
 
-            <div className="flex items-center gap-3">
-              {/* Date */}
-              <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-accent border border-accent/20 rounded-full px-3.5 py-1.5 bg-accent/10">
-                <Calendar className="h-3.5 w-3.5" />
-                {format(new Date(), "EEEE, MMMM d, yyyy")}
-              </span>
-              {/* Live clock */}
-              <div className="hidden lg:block">
-                <LiveClock />
-              </div>
-              {/* Plan badge */}
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${plan === "free" ? "bg-warm-white/10 text-warm-white/60 border-warm-white/20" : "bg-accent/20 text-accent border-accent/30"}`}>
-                {planLabel}
-              </span>
+          <div className="flex items-center gap-3">
+            <span className="hidden lg:flex items-center gap-1.5 text-xs font-medium text-accent border border-accent/20 rounded-full px-3.5 py-1.5 bg-accent/10">
+              <Calendar className="h-3.5 w-3.5" />
+              {format(new Date(), "EEEE, MMMM d, yyyy")}
+            </span>
+            <div className="hidden lg:block">
+              <LiveClock />
             </div>
-          </header>
+            <span
+              className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${
+                plan === "free"
+                  ? "bg-warm-white/10 text-warm-white/60 border-warm-white/20"
+                  : "bg-accent/20 text-accent border-accent/30"
+              }`}
+            >
+              {planLabel}
+            </span>
+          </div>
+        </header>
 
-          <main className="flex-1 overflow-auto px-6 py-8 lg:px-10 lg:py-10 bg-warm-white">
-            <Outlet />
-          </main>
-        </div>
+        <main
+          className="flex-1 overflow-auto px-4 py-6 md:px-6 md:py-8 lg:px-10 lg:py-10 bg-warm-white"
+          style={isMobile ? { paddingBottom: "calc(80px + env(safe-area-inset-bottom))" } : undefined}
+        >
+          <Outlet />
+        </main>
       </div>
+
+      {/* Mobile bottom navigation */}
+      <MobileBottomNav />
+    </div>
+  );
+}
+
+export default function AppLayout() {
+  const isMobile = useIsMobile();
+  // Sidebar starts collapsed on mobile, expanded on desktop
+  return (
+    <SidebarProvider defaultOpen={!isMobile}>
+      <LayoutShell />
     </SidebarProvider>
   );
 }
