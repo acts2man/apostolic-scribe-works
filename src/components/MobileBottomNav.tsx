@@ -177,8 +177,8 @@ export default function MobileBottomNav() {
       label: "Engine",
       icon: Brain,
       onClick: () => {
-        nav.setLastTab("study", "/study");
-        navigate("/study");
+        nav.setLastTab("study", "/study-engine");
+        navigate("/study-engine");
       },
       active: location.pathname === "/study" || location.pathname.startsWith("/study-engine"),
     },
@@ -224,10 +224,10 @@ export default function MobileBottomNav() {
       active: location.pathname === "/bible" && !location.search.includes("view="),
     },
     {
-      id: "search",
-      label: "Search",
-      icon: Search,
-      onClick: () => nav.emitIntent("bible-search"),
+      id: "studychat",
+      label: "Study Chat",
+      icon: MessageSquare,
+      onClick: () => nav.emitIntent("open-study-chat"),
     },
     {
       id: "history",
@@ -236,10 +236,14 @@ export default function MobileBottomNav() {
       onClick: () => nav.emitIntent("bible-history"),
     },
     {
-      id: "bookmarks",
-      label: "Bookmarks",
-      icon: Bookmark,
-      onClick: () => nav.emitIntent("bible-bookmarks"),
+      id: "notes",
+      label: "Notes",
+      icon: FileText,
+      onClick: () => {
+        nav.setLastTab("bible", "/notes");
+        navigate("/notes");
+      },
+      active: location.pathname.startsWith("/notes"),
     },
   ];
 
@@ -253,33 +257,32 @@ export default function MobileBottomNav() {
         nav.setLastTab("message", "/sermons");
         navigate("/sermons");
       },
-      active: isPathMatch("/sermons", "/message-builder"),
+      active: isPathMatch("/sermons", "/message-builder") && !location.search.includes("view="),
     },
     {
       id: "sermons",
       label: "Sermons",
       icon: ScrollText,
-      onClick: () => nav.emitIntent("show-my-sermons"),
+      onClick: () => {
+        nav.setLastTab("message", "/sermons?view=drafts");
+        navigate("/sermons?view=drafts");
+      },
+      active: location.search.includes("view=drafts"),
     },
     {
-      id: "voice",
-      label: "Voice",
-      icon: Mic,
-      onClick: () => {
-        nav.setLastTab("message", "/voice-profile");
-        navigate("/voice-profile");
-      },
-      active: location.pathname.startsWith("/voice-profile"),
+      id: "preach",
+      label: "Preach",
+      icon: Presentation,
+      onClick: () => nav.emitIntent("msg-tab:preach"),
     },
     {
-      id: "kb",
-      label: "KB",
-      icon: Brain,
+      id: "new",
+      label: "New",
+      icon: Sparkles,
       onClick: () => {
-        nav.setLastTab("message", "/knowledge");
-        navigate("/knowledge");
+        nav.emitIntent("msg-new-sermon");
+        navigate("/sermons");
       },
-      active: location.pathname.startsWith("/knowledge"),
     },
   ];
 
