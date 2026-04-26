@@ -104,7 +104,13 @@ export function useVictoryKnowledgeBase() {
         .single();
       if (error) throw error;
       if (params.title || params.content) {
-        triggerEmbedding("victory_knowledge_base", data.id, `${params.title || data.title}\n\n${params.content || data.content || ""}`);
+        const fullText = `${params.title || data.title}\n\n${params.content || data.content || ""}`;
+        triggerEmbedding("victory_knowledge_base", data.id, fullText);
+        supabase.functions
+          .invoke("victory-profile-builder", {
+            body: { input: fullText, entry_type: "profile_update" },
+          })
+          .catch(() => {});
       }
       return data;
     },
