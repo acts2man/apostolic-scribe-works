@@ -220,7 +220,7 @@ export default function StudyTools() {
     didAutoSelectRef.current = false;
   };
 
-  // Fire all 5 AI tabs in parallel via Promise.allSettled.
+  // Fire all 6 AI tabs in parallel via Promise.allSettled.
   // None waits for another to start.
   const fetchAllAi = useCallback(async (
     verse: { id: string; ref: string; text: string },
@@ -235,6 +235,7 @@ export default function StudyTools() {
     setWordChainLoading(true); setWordChainError(null);
     setDoctrineLoading(true); setDoctrineError(null);
     setTranslationsLoading(true); setTranslationsError(null);
+    setPerspectivesLoading(true); setPerspectivesError(null);
 
     const wordPayload = word ? {
       english: word.english_word ?? "",
