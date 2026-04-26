@@ -280,6 +280,15 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
                     prose-blockquote:border-l-accent prose-blockquote:text-foreground/75">
                     <ReactMarkdown>{m.content}</ReactMarkdown>
                   </div>
+                  <MessageActions
+                    content={m.content}
+                    source="study_engine"
+                    sourceReference={
+                      context?.verse_reference ||
+                      (context?.book && context?.chapter ? `${context.book} ${context.chapter}` : undefined) ||
+                      context?.study_title
+                    }
+                  />
                 </div>
               )}
             </div>
