@@ -139,7 +139,7 @@ export default function MobileBottomNav() {
       onClick: () => {
         nav.enterSection("study");
         const last = nav.getLastTab("study");
-        navigate(last || "/study");
+        navigate(last || "/study-engine");
       },
       active:
         location.pathname === "/study" ||
