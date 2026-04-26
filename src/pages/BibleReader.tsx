@@ -96,18 +96,28 @@ export default function BibleReader() {
     if (isLoading) return;
     if (verses.length === 0) return;
     const verseNum = pendingScrollVerse;
-    // Wait one frame for DOM to paint.
-    const id = window.requestAnimationFrame(() => {
-      const el = document.getElementById(`verse-${verseNum}`);
+    // Wait for layout to settle (fonts, two-column flow, etc.).
+    const timeoutId = window.setTimeout(() => {
+      const selectors = [
+        `[data-verse="${verseNum}"]`,
+        `#verse-${verseNum}`,
+        `[id="verse-${verseNum}"]`,
+      ];
+      let el: HTMLElement | null = null;
+      for (const sel of selectors) {
+        el = document.querySelector(sel) as HTMLElement | null;
+        if (el) break;
+      }
       if (el) {
+        // Use scrollIntoView — works with the nearest scroll ancestor.
         el.scrollIntoView({ behavior: "smooth", block: "center" });
         el.classList.add("verse-highlight");
-        window.setTimeout(() => el.classList.remove("verse-highlight"), 2000);
+        window.setTimeout(() => el?.classList.remove("verse-highlight"), 2000);
         setSelectedVerseRef(`${book} ${chapter}:${verseNum}`);
       }
       setPendingScrollVerse(null);
-    });
-    return () => window.cancelAnimationFrame(id);
+    }, 300);
+    return () => window.clearTimeout(timeoutId);
   }, [pendingScrollVerse, isLoading, verses, book, chapter]);
 
   // Reset highlights per chapter (verse-index keyed)
@@ -393,6 +403,7 @@ export default function BibleReader() {
                     <span
                       key={verse.verse}
                       id={`verse-${verse.verse}`}
+                      data-verse={verse.verse}
                       onClick={() => selectVerse(verse)}
                       className={cn(
                         "cursor-pointer transition-colors",
