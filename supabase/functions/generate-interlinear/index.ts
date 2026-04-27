@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
     // 2. Split verses into small batches and call Claude Haiku in parallel.
     // This dramatically cuts wall-clock time vs one giant request.
     const lang = testament === "OT" ? "Hebrew" : "Greek";
-    const BATCH_SIZE = 6;
+    const BATCH_SIZE = 4;
     const batches: VerseInput[][] = [];
     for (let i = 0; i < verses.length; i += BATCH_SIZE) {
       batches.push(verses.slice(i, i + BATCH_SIZE));
