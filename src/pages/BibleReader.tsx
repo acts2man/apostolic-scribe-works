@@ -328,53 +328,96 @@ export default function BibleReader() {
         /* ─── DESKTOP TOP BAR ─── */
         <div
           className={cn(
-            "flex items-center gap-3 px-6 border-b border-border shrink-0 sticky top-0 z-30 backdrop-blur-md h-[60px] relative",
+            "flex items-center gap-4 px-6 border-b border-border shrink-0 sticky top-0 z-30 backdrop-blur-md h-[64px] relative",
             settings.theme === "dark" ? "bg-zinc-950/90" :
             settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/90" :
             "bg-card/90"
           )}
         >
           {/* Book dropdown */}
-          <Select value={book} onValueChange={(v) => setBook(v)}>
-            <SelectTrigger className="w-44 h-9 text-sm font-medium">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-h-80">
-              {BIBLE_BOOKS.map(b => (
-                <SelectItem key={b.name} value={b.name}>{b.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Book</label>
+            <Select value={book} onValueChange={(v) => setBook(v)}>
+              <SelectTrigger className="w-44 h-9 text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-80">
+                {BIBLE_BOOKS.map(b => (
+                  <SelectItem key={b.name} value={b.name}>{b.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Chapter dropdown */}
-          <Select value={String(chapter)} onValueChange={(v) => setChapter(Number(v))}>
-            <SelectTrigger className="w-24 h-9 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-h-80">
-              {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => i + 1).map(c => (
-                <SelectItem key={c} value={String(c)}>Chapter {c}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Chapter</label>
+            <Select value={String(chapter)} onValueChange={(v) => setChapter(Number(v))}>
+              <SelectTrigger className="w-24 h-9 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="max-h-80">
+                {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => i + 1).map(c => (
+                  <SelectItem key={c} value={String(c)}>{c}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Verse dropdown — scrolls to verse on select */}
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Verse</label>
+            <Select
+              value={selectedVerseNum ? String(selectedVerseNum) : ""}
+              onValueChange={(v) => {
+                const num = Number(v);
+                if (!num) return;
+                setSelectedVerseRef(`${book} ${chapter}:${num}`);
+                setPendingScrollVerse(num);
+              }}
+              disabled={isLoading || verses.length === 0}
+            >
+              <SelectTrigger className="w-24 h-9 text-sm">
+                <SelectValue placeholder="—" />
+              </SelectTrigger>
+              <SelectContent className="max-h-80">
+                {verses.map(v => (
+                  <SelectItem key={v.verse} value={String(v.verse)}>{v.verse}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Translation dropdown */}
-          <Select value={translation} onValueChange={(v) => setTranslation(v as TranslationId)}>
-            <SelectTrigger className="w-28 h-9 text-sm font-medium">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TRANSLATIONS.map(t => (
-                <SelectItem key={t.id} value={t.id}>{t.id.toUpperCase()} — {t.name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Version</label>
+            <Select value={translation} onValueChange={(v) => setTranslation(v as TranslationId)}>
+              <SelectTrigger className="w-40 h-9 text-sm font-medium">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TRANSLATIONS.map(t => (
+                  <SelectItem key={t.id} value={t.id}>{t.id.toUpperCase()} — {t.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
           {/* Spacer */}
           <div className="flex-1" />
 
-          {/* Right cluster: history + settings */}
-          <div className="flex items-center gap-1">
+          {/* Right cluster: notes + history + settings */}
+          <div className="flex items-end gap-1.5 pb-px">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
+              className="h-9 gap-1.5"
+              title="Open notes & workspace"
+            >
+              <PenLine className="h-4 w-4" />
+              <span className="text-xs font-medium">Notes & Workspace</span>
+            </Button>
             <button
               onClick={() => setHistoryOpen(o => !o)}
               className="h-9 w-9 rounded-md hover:bg-muted flex items-center justify-center transition-colors"
@@ -429,7 +472,7 @@ export default function BibleReader() {
           ref={proseRef}
           className={cn(
             "mx-auto",
-            isMobile ? "px-5 py-6 max-w-full" : "px-10 py-10 max-w-2xl"
+            isMobile ? "px-5 py-6 max-w-full" : "px-12 py-10 max-w-4xl"
           )}
           style={{
             fontFamily,
@@ -565,18 +608,7 @@ export default function BibleReader() {
       )}
       </div>
 
-      {/* ─── FLOATING ACTION BUTTONS (desktop only) ─── */}
-      {!isMobile && (
-        <div className="fixed right-[400px] xl:right-[440px] bottom-6 z-40 flex flex-col gap-3">
-          <FloatingFab
-            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
-            aria-label="Open note editor"
-            isMobile={false}
-          >
-            <Pencil className="h-5 w-5" />
-          </FloatingFab>
-        </div>
-      )}
+      {/* ─── FLOATING ACTION BUTTONS (mobile only — desktop uses top-bar Notes button) ─── */}
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
