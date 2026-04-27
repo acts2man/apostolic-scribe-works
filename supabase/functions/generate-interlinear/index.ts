@@ -127,7 +127,9 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
-    // 1. Cache check
+    // 1. Cache check — only honor cache if it covers every requested verse.
+    // Older partial caches (from failed batches) get refilled instead of served.
+    const requestedVerseNums = new Set(verses.map((v) => v.verse));
     const { data: cached } = await admin
       .from("interlinear_cache")
       .select("data")
@@ -135,12 +137,30 @@ Deno.serve(async (req) => {
       .eq("chapter", chapter)
       .maybeSingle();
 
+    let preExisting: InterlinearVerse[] = [];
     if (cached?.data) {
-      return new Response(
-        JSON.stringify({ data: cached.data, cached: true }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      const cachedVerses: InterlinearVerse[] = (cached.data as InterlinearPayload).verses ?? [];
+      const cachedNums = new Set(cachedVerses.map((v) => v.verse));
+      const allCovered = [...requestedVerseNums].every((n) => cachedNums.has(n));
+      if (allCovered) {
+        return new Response(
+          JSON.stringify({ data: cached.data, cached: true }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      preExisting = cachedVerses.filter((v) => requestedVerseNums.has(v.verse));
+      console.log(
+        "Cache incomplete — have",
+        preExisting.length,
+        "of",
+        requestedVerseNums.size,
+        "verses; regenerating missing ones.",
       );
     }
+
+    // Only generate the verses we don't already have cached
+    const haveNums = new Set(preExisting.map((v) => v.verse));
+    const versesToGenerate = verses.filter((v) => !haveNums.has(v.verse));
 
     if (!ANTHROPIC_API_KEY) {
       return new Response(
