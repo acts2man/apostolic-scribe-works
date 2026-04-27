@@ -649,6 +649,9 @@ export default function BibleReader() {
                 {verses.map((verse) => {
                   const isSelected = selectedVerseNum === verse.verse;
                   const isHighlighted = highlights[verse.verse];
+                  const ilVerse = interlinear.versesById[verse.verse];
+                  const showInterlinear = interlinearOn && !interlinear.loading && ilVerse && ilVerse.words.length > 0;
+
                   return (
                     <span
                       key={verse.verse}
@@ -661,6 +664,7 @@ export default function BibleReader() {
                         "verse-text",
                         `verse-${verse.verse}`,
                         "cursor-pointer transition-colors",
+                        showInterlinear && "block leading-loose my-3",
                         isHighlighted && HIGHLIGHT_CLASS,
                         isSelected && "ring-1 ring-accent/40 rounded px-0.5"
                       )}
@@ -668,7 +672,35 @@ export default function BibleReader() {
                       <sup className="text-accent font-bold mr-1 select-none" style={{ fontSize: "11px", lineHeight: 1, top: "-0.6em", position: "relative" }}>
                         {verse.verse}
                       </sup>
-                      <span>{verse.text.trim()}</span>{" "}
+                      {showInterlinear ? (
+                        <span className="inline">
+                          {ilVerse!.words.map((w, i) => (
+                            <span
+                              key={i}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                setActiveWord({
+                                  word: w,
+                                  verseRef: `${book} ${chapter}:${verse.verse}`,
+                                  rect,
+                                });
+                              }}
+                              className="inline-flex flex-col items-center mx-0.5 cursor-pointer hover:bg-amber-500/10 rounded px-1 py-0.5 align-baseline group"
+                            >
+                              <span className="text-[1em]">{w.english_word ?? ""}</span>
+                              {w.strongs_number && (
+                                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-mono leading-tight group-hover:text-amber-700">
+                                  {w.strongs_number}
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span>{verse.text.trim()}</span>
+                      )}
+                      {!showInterlinear && " "}
                     </span>
                   );
                 })}
