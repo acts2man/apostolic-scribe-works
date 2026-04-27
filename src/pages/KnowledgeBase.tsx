@@ -16,6 +16,7 @@ import { useKnowledgeBase, KBEntry } from "@/hooks/useKnowledgeBase";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { BackButton } from "@/components/shared/BackButton";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
