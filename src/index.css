@@ -127,6 +127,15 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Desktop only: lock the document to the viewport so internal panels handle all scrolling.
+     Mobile keeps natural document scrolling. */
+  @media (min-width: 768px) {
+    html, body, #root {
+      height: 100%;
+      overflow: hidden;
+    }
+  }
+
   h1 {
     font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 700;
