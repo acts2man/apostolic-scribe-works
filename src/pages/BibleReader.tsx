@@ -345,8 +345,26 @@ export default function BibleReader() {
             </button>
           </div>
 
-          {/* Right: translation + settings */}
+          {/* Right: interlinear + translation + settings */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => setInterlinearOn(o => !o)}
+              className={cn(
+                "h-9 px-2.5 rounded-full flex items-center gap-1 transition-colors text-xs font-semibold",
+                interlinearOn
+                  ? "bg-amber-600 text-white hover:bg-amber-700"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              )}
+              aria-label={`Toggle ${languageLabel} interlinear`}
+              title={`${languageLabel} interlinear`}
+            >
+              {interlinear.loading && interlinearOn ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Languages className="h-3.5 w-3.5" />
+              )}
+              <span className="tracking-wider">{languageLabel.slice(0, 3).toUpperCase()}</span>
+            </button>
             <button
               onClick={() => setTranslationSheetOpen(true)}
               className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
