@@ -1,7 +1,10 @@
-// Loads interlinear words for an entire chapter from the same `verses` + `words`
-// tables that Study Tools uses. Returns a per-verse map of word data.
-import { useCallback, useEffect, useState } from "react";
+// Loads interlinear words for an entire chapter. First checks the existing
+// `verses` + `words` tables (used by Study Tools), then `interlinear_cache`,
+// and finally calls the `generate-interlinear` edge function to create + cache
+// the data on demand. This means every book/chapter eventually works.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 
 export interface ChapterInterlinearWord {
   position: number;
@@ -20,14 +23,41 @@ export interface ChapterInterlinearVerse {
 interface UseChapterInterlinearResult {
   versesById: Record<number, ChapterInterlinearVerse>;
   loading: boolean;
+  generating: boolean;
   error: string | null;
   hasData: boolean;
 }
 
-// Convert "1 Samuel" → "1Samuel" so it matches the verses.id format used by
-// Study Tools (e.g. "Romans_1_16").
+const OT_BOOKS = new Set([
+  "Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth",
+  "1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra",
+  "Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon",
+  "Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos",
+  "Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi",
+]);
+
 function toIdBook(book: string): string {
   return book.replace(/\s+/g, "");
+}
+
+function fromGenerated(
+  generated: { verses: Array<{ verse: number; words: Array<{ english: string; original: string; transliteration: string; strongs: string }> }> },
+): Record<number, ChapterInterlinearVerse> {
+  const out: Record<number, ChapterInterlinearVerse> = {};
+  for (const v of generated.verses ?? []) {
+    out[v.verse] = {
+      verse: v.verse,
+      verseId: `generated-${v.verse}`,
+      words: (v.words ?? []).map((w, i) => ({
+        position: i,
+        english_word: w.english ?? null,
+        greek_word: w.original ?? null,
+        transliteration: w.transliteration ?? null,
+        strongs_number: w.strongs ?? null,
+      })),
+    };
+  }
+  return out;
 }
 
 export function useChapterInterlinear(
@@ -37,77 +67,131 @@ export function useChapterInterlinear(
 ): UseChapterInterlinearResult {
   const [versesById, setVersesById] = useState<Record<number, ChapterInterlinearVerse>>({});
   const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inflightKey = useRef<string | null>(null);
 
   const load = useCallback(async () => {
     if (!enabled) return;
+    const key = `${book}|${chapter}`;
+    if (inflightKey.current === key) return;
+    inflightKey.current = key;
+
     setLoading(true);
+    setGenerating(false);
     setError(null);
+
     try {
-      // 1. Fetch all verses for this chapter
+      // 1. Try the rich verses+words tables (Study Tools data)
       const idBook = toIdBook(book);
-      const { data: verseRows, error: verseErr } = await supabase
+      const { data: verseRows } = await supabase
         .from("verses")
         .select("id, verse")
         .eq("book", idBook)
         .eq("chapter", chapter)
         .order("verse", { ascending: true });
 
-      if (verseErr) throw verseErr;
-      if (!verseRows || verseRows.length === 0) {
-        setVersesById({});
+      let grouped: Record<number, ChapterInterlinearVerse> = {};
+
+      if (verseRows && verseRows.length > 0) {
+        const verseIds = verseRows.map((v: any) => v.id as string);
+        const { data: wordRows } = await supabase
+          .from("words")
+          .select("verse_id, position, english_word, greek_word, transliteration, strongs_number")
+          .in("verse_id", verseIds)
+          .order("position", { ascending: true });
+
+        for (const v of verseRows as any[]) {
+          grouped[v.verse as number] = {
+            verse: v.verse as number,
+            verseId: v.id as string,
+            words: [],
+          };
+        }
+        for (const w of (wordRows ?? []) as any[]) {
+          const verseRow = (verseRows as any[]).find((v) => v.id === w.verse_id);
+          if (!verseRow) continue;
+          grouped[verseRow.verse as number]?.words.push({
+            position: w.position,
+            english_word: w.english_word,
+            greek_word: w.greek_word,
+            transliteration: w.transliteration,
+            strongs_number: w.strongs_number,
+          });
+        }
+
+        const hasAnyWords = Object.values(grouped).some((v) => v.words.length > 0);
+        if (hasAnyWords) {
+          setVersesById(grouped);
+          return;
+        }
+      }
+
+      // 2. Check the on-demand cache
+      const { data: cached } = await supabase
+        .from("interlinear_cache" as any)
+        .select("data")
+        .eq("book", book)
+        .eq("chapter", chapter)
+        .maybeSingle();
+
+      if (cached && (cached as any).data) {
+        setVersesById(fromGenerated((cached as any).data));
         return;
       }
 
-      const verseIds = verseRows.map((v: any) => v.id as string);
+      // 3. Generate on demand via edge function
+      setGenerating(true);
 
-      // 2. Fetch all words for those verses
-      const { data: wordRows, error: wordErr } = await supabase
-        .from("words")
-        .select("verse_id, position, english_word, greek_word, transliteration, strongs_number")
-        .in("verse_id", verseIds)
-        .order("position", { ascending: true });
+      // Need verse text — pull from the public `verses` table (KJV) which is
+      // book-name based and complete.
+      const { data: kjvVerses, error: kjvErr } = await supabase
+        .from("verses")
+        .select("verse, text_kjv")
+        .eq("book", idBook)
+        .eq("chapter", chapter)
+        .order("verse", { ascending: true });
 
-      if (wordErr) throw wordErr;
-
-      // 3. Group words per verse
-      const grouped: Record<number, ChapterInterlinearVerse> = {};
-      for (const v of verseRows as any[]) {
-        grouped[v.verse as number] = {
-          verse: v.verse as number,
-          verseId: v.id as string,
-          words: [],
-        };
-      }
-      for (const w of (wordRows ?? []) as any[]) {
-        const verseRow = (verseRows as any[]).find((v) => v.id === w.verse_id);
-        if (!verseRow) continue;
-        grouped[verseRow.verse as number]?.words.push({
-          position: w.position,
-          english_word: w.english_word,
-          greek_word: w.greek_word,
-          transliteration: w.transliteration,
-          strongs_number: w.strongs_number,
-        });
+      if (kjvErr || !kjvVerses || kjvVerses.length === 0) {
+        throw new Error(`No verse text available for ${book} ${chapter}`);
       }
 
-      setVersesById(grouped);
+      const testament: "OT" | "NT" = OT_BOOKS.has(book) ? "OT" : "NT";
+
+      const { data: gen, error: genErr } = await invokeEdgeFunction<{
+        data: { verses: Array<{ verse: number; words: Array<{ english: string; original: string; transliteration: string; strongs: string }> }> };
+      }>(
+        "generate-interlinear",
+        {
+          book,
+          chapter,
+          testament,
+          verses: kjvVerses.map((v: any) => ({ verse: v.verse, text: v.text_kjv })),
+        },
+        180_000,
+      );
+
+      if (genErr || !gen?.data) {
+        throw new Error(genErr?.message ?? "Failed to generate interlinear");
+      }
+
+      setVersesById(fromGenerated(gen.data));
     } catch (e) {
       console.error("useChapterInterlinear error", e);
       setError(e instanceof Error ? e.message : "Failed to load interlinear data");
       setVersesById({});
     } finally {
       setLoading(false);
+      setGenerating(false);
+      inflightKey.current = null;
     }
   }, [book, chapter, enabled]);
 
   useEffect(() => {
-    if (enabled) {
-      load();
-    }
+    if (enabled) load();
   }, [enabled, load]);
 
   const hasData = Object.values(versesById).some((v) => v.words.length > 0);
 
-  return { versesById, loading, error, hasData };
+  return { versesById, loading, generating, error, hasData };
 }
