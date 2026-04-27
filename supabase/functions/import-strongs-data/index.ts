@@ -116,10 +116,13 @@ async function fetchBook(code: string): Promise<ImportRow[] | null> {
   );
 
   let m: RegExpExecArray | null;
+  const seen = new Set<string>();
   while ((m = re.exec(text)) !== null) {
     const chapter = Number(m[1]);
     const verse = Number(m[2]);
-    // Unescape standard JSON string escapes in the captured text.
+    const key = `${chapter}|${verse}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     const en = m[3]
       .replace(/\\"/g, '"')
       .replace(/\\\\/g, "\\")
