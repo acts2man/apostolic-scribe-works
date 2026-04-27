@@ -133,7 +133,65 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
     }
   };
 
-  const clearChat = () => {
+  // ── Voice input (Web Speech API) ────────────────────────────────
+  const toggleVoiceInput = () => {
+    // Stop if already listening
+    if (isListening && recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch { /* noop */ }
+      return;
+    }
+
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error("Voice input isn't supported in this browser");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
+
+    baseInputRef.current = input.trim() ? input.trim() + " " : "";
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((r: any) => r[0].transcript)
+        .join("");
+      setInput(baseInputRef.current + transcript);
+    };
+    recognition.onerror = (e: any) => {
+      if (e.error !== "aborted" && e.error !== "no-speech") {
+        toast.error("Couldn't capture voice");
+      }
+      setIsListening(false);
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+      requestAnimationFrame(() => inputRef.current?.focus());
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      toast.error("Couldn't start voice input");
+    }
+  };
+
+  // Clean up active recognition on unmount
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch { /* noop */ }
+      }
+    };
+  }, []);
+
     if (isClearing) return;
     setIsClearing(true);
     setMessages([]);
