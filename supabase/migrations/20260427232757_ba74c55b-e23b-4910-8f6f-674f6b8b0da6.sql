@@ -1,0 +1,1 @@
+DELETE FROM interlinear_cache;
