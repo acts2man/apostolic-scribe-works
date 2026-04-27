@@ -234,6 +234,7 @@ export default function KnowledgeBase() {
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <div>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
           Knowledge Base
