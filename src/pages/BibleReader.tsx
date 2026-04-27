@@ -487,11 +487,9 @@ export default function BibleReader() {
             </Select>
           </div>
 
-          {/* Spacer */}
-          <div className="flex-1" />
-
-          {/* Right cluster: interlinear + notes + history + settings */}
-          <div className="flex items-end gap-1.5 pb-px">
+          {/* Greek/Hebrew interlinear toggle — sits with the reading controls, after Version */}
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Original</label>
             <button
               onClick={() => setInterlinearOn(o => !o)}
               className={cn(
@@ -502,14 +500,22 @@ export default function BibleReader() {
               )}
               title={`${languageLabel} interlinear`}
             >
-              {interlinear.loading && interlinearOn ? (
+              {(interlinear.loading || interlinear.generating) && interlinearOn ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Languages className="h-4 w-4" />
               )}
               <span>{interlinearOn ? `${languageLabel} ON` : languageLabel}</span>
             </button>
+          </div>
+
+          {/* Spacer */}
+          <div className="flex-1" />
+
+          {/* Right cluster: notes + history + settings */}
+          <div className="flex items-end gap-1.5 pb-px">
             <Button
+
               variant="outline"
               size="sm"
               onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
