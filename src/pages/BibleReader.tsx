@@ -490,8 +490,25 @@ export default function BibleReader() {
           {/* Spacer */}
           <div className="flex-1" />
 
-          {/* Right cluster: notes + history + settings */}
+          {/* Right cluster: interlinear + notes + history + settings */}
           <div className="flex items-end gap-1.5 pb-px">
+            <button
+              onClick={() => setInterlinearOn(o => !o)}
+              className={cn(
+                "h-9 px-3 rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors",
+                interlinearOn
+                  ? "bg-amber-600 text-white hover:bg-amber-700"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              )}
+              title={`${languageLabel} interlinear`}
+            >
+              {interlinear.loading && interlinearOn ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Languages className="h-4 w-4" />
+              )}
+              <span>{interlinearOn ? `${languageLabel} ON` : languageLabel}</span>
+            </button>
             <Button
               variant="outline"
               size="sm"
