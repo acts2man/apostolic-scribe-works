@@ -39,7 +39,7 @@ export function InterlinearWordPopup({ word, verseRef, isMobile, anchorRect, onC
 
   const handleDeepStudy = () => {
     onClose();
-    navigate(`/study-tools?ref=${encodeURIComponent(verseRef)}&strongs=${word.strongs_number ?? ""}`);
+    navigate(`/study?ref=${encodeURIComponent(verseRef)}${word.strongs_number ? `&strongs=${word.strongs_number}` : ""}`);
   };
 
   const content = (
