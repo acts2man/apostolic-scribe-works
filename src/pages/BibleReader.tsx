@@ -752,6 +752,24 @@ export default function BibleReader() {
 
       {/* ─── FLOATING ACTION BUTTONS (mobile only — desktop uses top-bar Notes button) ─── */}
 
+      {/* Interlinear word popup */}
+      {activeWord && (
+        <InterlinearWordPopup
+          word={activeWord.word}
+          verseRef={activeWord.verseRef}
+          isMobile={isMobile}
+          anchorRect={activeWord.rect}
+          onClose={() => setActiveWord(null)}
+        />
+      )}
+
+      {/* Interlinear data unavailable hint */}
+      {interlinearOn && !interlinear.loading && !interlinear.hasData && verses.length > 0 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
+          {languageLabel} interlinear isn't available for {book} {chapter} yet.
+        </div>
+      )}
+
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
         open={navOpen}
