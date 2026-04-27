@@ -511,6 +511,33 @@ export type Database = {
         }
         Relationships: []
       }
+      kjv_strongs: {
+        Row: {
+          book: string
+          chapter: number
+          created_at: string
+          id: number
+          verse: number
+          words: Json
+        }
+        Insert: {
+          book: string
+          chapter: number
+          created_at?: string
+          id?: number
+          verse: number
+          words: Json
+        }
+        Update: {
+          book?: string
+          chapter?: number
+          created_at?: string
+          id?: number
+          verse?: number
+          words?: Json
+        }
+        Relationships: []
+      }
       knowledge_base_entries: {
         Row: {
           content: string | null
