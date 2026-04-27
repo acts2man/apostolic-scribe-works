@@ -56,7 +56,36 @@ Return ONLY valid JSON in this format:
   ]
 }
 
-Be accurate. Use real Strong's numbers. Cover every word in every verse.`;
+Be accurate. Use real Strong's numbers. Cover every word in every verse.
+
+CRITICAL: Return ONLY raw JSON. No markdown. No code fences. No explanation. No trailing commas. Start your response with { and end with }. Every string must be properly quoted and escaped. Do not include any text before or after the JSON object.`;
+
+function extractJSON(text: string): any {
+  let cleaned = text
+    .replace(/```json\n?/gi, "")
+    .replace(/```\n?/gi, "")
+    .trim();
+
+  const braceIdx = cleaned.indexOf("{");
+  const bracketIdx = cleaned.indexOf("[");
+  const firstBrace = Math.min(
+    braceIdx === -1 ? Infinity : braceIdx,
+    bracketIdx === -1 ? Infinity : bracketIdx,
+  );
+
+  const lastBrace = Math.max(
+    cleaned.lastIndexOf("}"),
+    cleaned.lastIndexOf("]"),
+  );
+
+  if (firstBrace !== Infinity && lastBrace !== -1) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+  }
+
+  cleaned = cleaned.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
+
+  return JSON.parse(cleaned);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -105,7 +134,7 @@ Deno.serve(async (req) => {
     // 2. Split verses into small batches and call Claude Haiku in parallel.
     // This dramatically cuts wall-clock time vs one giant request.
     const lang = testament === "OT" ? "Hebrew" : "Greek";
-    const BATCH_SIZE = 6;
+    const BATCH_SIZE = 4;
     const batches: VerseInput[][] = [];
     for (let i = 0; i < verses.length; i += BATCH_SIZE) {
       batches.push(verses.slice(i, i + BATCH_SIZE));
@@ -130,7 +159,7 @@ Return ONLY the JSON object, no prose.`;
         },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 4000,
+          max_tokens: 2000,
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: userPrompt }],
         }),
@@ -144,16 +173,18 @@ Return ONLY the JSON object, no prose.`;
       const result = await resp.json();
       const rawText: string = result?.content?.[0]?.text ?? "";
 
-      let jsonStr = rawText.trim();
-      const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
-      if (fenceMatch) jsonStr = fenceMatch[1].trim();
-      const firstBrace = jsonStr.indexOf("{");
-      const lastBrace = jsonStr.lastIndexOf("}");
-      if (firstBrace >= 0 && lastBrace > firstBrace) {
-        jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
+      let parsed: InterlinearPayload;
+      try {
+        parsed = extractJSON(rawText) as InterlinearPayload;
+      } catch (parseErr) {
+        console.error(
+          "Batch parse failed:",
+          parseErr instanceof Error ? parseErr.message : parseErr,
+          "Raw result preview:",
+          rawText.slice(0, 200),
+        );
+        return [];
       }
-
-      const parsed = JSON.parse(jsonStr) as InterlinearPayload;
       return parsed.verses ?? [];
     }
 
