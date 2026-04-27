@@ -56,6 +56,7 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-3">
         <Settings className="h-6 w-6 text-accent" /> Settings
       </h1>
