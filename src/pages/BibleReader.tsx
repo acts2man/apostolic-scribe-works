@@ -769,12 +769,23 @@ export default function BibleReader() {
         />
       )}
 
-      {/* Interlinear data unavailable hint */}
-      {interlinearOn && !interlinear.loading && !interlinear.hasData && verses.length > 0 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
-          {languageLabel} interlinear isn't available for {book} {chapter} yet.
+      {/* Interlinear generating indicator */}
+      {interlinearOn && interlinear.generating && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2.5 text-xs text-muted-foreground max-w-sm text-center flex items-center gap-2">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-600" />
+          <span>Generating {languageLabel} interlinear for {book} {chapter}…</span>
         </div>
       )}
+
+      {/* Interlinear failed (rare — only after generation attempt) */}
+      {interlinearOn && !interlinear.loading && !interlinear.generating && !interlinear.hasData && verses.length > 0 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
+          {interlinear.error
+            ? `Could not load ${languageLabel} interlinear: ${interlinear.error}`
+            : `${languageLabel} interlinear isn't available for ${book} ${chapter} yet.`}
+        </div>
+      )}
+
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
