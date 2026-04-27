@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronLeft, ChevronRight,
   Pencil, Clock, Settings as SettingsIcon,
-  Loader2, BookOpen, MessageSquare, PenLine,
+  Loader2, BookOpen, MessageSquare, PenLine, Languages,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,8 @@ import {
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
 import { useMobileNav } from "@/contexts/MobileNavContext";
+import { useChapterInterlinear, type ChapterInterlinearWord } from "@/hooks/useChapterInterlinear";
+import { InterlinearWordPopup } from "@/components/bible/InterlinearWordPopup";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -67,12 +69,30 @@ export default function BibleReader() {
   const [selectedVerseRef, setSelectedVerseRef] = useState<string | null>(null);
   const [pendingScrollVerse, setPendingScrollVerse] = useState<number | null>(null);
 
+  // Interlinear toggle (persisted in localStorage)
+  const [interlinearOn, setInterlinearOn] = useState<boolean>(() => {
+    try { return localStorage.getItem("bible_interlinear_enabled") === "true"; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("bible_interlinear_enabled", String(interlinearOn)); } catch {}
+  }, [interlinearOn]);
+
+  const [activeWord, setActiveWord] = useState<{
+    word: ChapterInterlinearWord;
+    verseRef: string;
+    rect: DOMRect | null;
+  } | null>(null);
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const proseRef = useRef<HTMLDivElement>(null);
   const { selection, clear: clearSelection } = useContainerSelection(proseRef);
   const [showAddNoteModal, setShowAddNoteModal] = useState(false);
 
   const currentBook = useMemo(() => BIBLE_BOOKS.find(b => b.name === book), [book]);
+  const isOldTestament = currentBook?.testament === "OT";
+  const languageLabel = isOldTestament ? "Hebrew" : "Greek";
+  const interlinear = useChapterInterlinear(book, chapter, interlinearOn);
 
   // Auto-collapse main app sidebar on entry (desktop only)
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
@@ -325,8 +345,26 @@ export default function BibleReader() {
             </button>
           </div>
 
-          {/* Right: translation + settings */}
+          {/* Right: interlinear + translation + settings */}
           <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => setInterlinearOn(o => !o)}
+              className={cn(
+                "h-9 px-2.5 rounded-full flex items-center gap-1 transition-colors text-xs font-semibold",
+                interlinearOn
+                  ? "bg-amber-600 text-white hover:bg-amber-700"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              )}
+              aria-label={`Toggle ${languageLabel} interlinear`}
+              title={`${languageLabel} interlinear`}
+            >
+              {interlinear.loading && interlinearOn ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Languages className="h-3.5 w-3.5" />
+              )}
+              <span className="tracking-wider">{languageLabel.slice(0, 3).toUpperCase()}</span>
+            </button>
             <button
               onClick={() => setTranslationSheetOpen(true)}
               className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
@@ -452,8 +490,25 @@ export default function BibleReader() {
           {/* Spacer */}
           <div className="flex-1" />
 
-          {/* Right cluster: notes + history + settings */}
+          {/* Right cluster: interlinear + notes + history + settings */}
           <div className="flex items-end gap-1.5 pb-px">
+            <button
+              onClick={() => setInterlinearOn(o => !o)}
+              className={cn(
+                "h-9 px-3 rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors",
+                interlinearOn
+                  ? "bg-amber-600 text-white hover:bg-amber-700"
+                  : "bg-muted text-muted-foreground hover:text-foreground"
+              )}
+              title={`${languageLabel} interlinear`}
+            >
+              {interlinear.loading && interlinearOn ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Languages className="h-4 w-4" />
+              )}
+              <span>{interlinearOn ? `${languageLabel} ON` : languageLabel}</span>
+            </button>
             <Button
               variant="outline"
               size="sm"
@@ -594,6 +649,9 @@ export default function BibleReader() {
                 {verses.map((verse) => {
                   const isSelected = selectedVerseNum === verse.verse;
                   const isHighlighted = highlights[verse.verse];
+                  const ilVerse = interlinear.versesById[verse.verse];
+                  const showInterlinear = interlinearOn && !interlinear.loading && ilVerse && ilVerse.words.length > 0;
+
                   return (
                     <span
                       key={verse.verse}
@@ -606,6 +664,7 @@ export default function BibleReader() {
                         "verse-text",
                         `verse-${verse.verse}`,
                         "cursor-pointer transition-colors",
+                        showInterlinear && "block leading-loose my-3",
                         isHighlighted && HIGHLIGHT_CLASS,
                         isSelected && "ring-1 ring-accent/40 rounded px-0.5"
                       )}
@@ -613,7 +672,35 @@ export default function BibleReader() {
                       <sup className="text-accent font-bold mr-1 select-none" style={{ fontSize: "11px", lineHeight: 1, top: "-0.6em", position: "relative" }}>
                         {verse.verse}
                       </sup>
-                      <span>{verse.text.trim()}</span>{" "}
+                      {showInterlinear ? (
+                        <span className="inline">
+                          {ilVerse!.words.map((w, i) => (
+                            <span
+                              key={i}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                setActiveWord({
+                                  word: w,
+                                  verseRef: `${book} ${chapter}:${verse.verse}`,
+                                  rect,
+                                });
+                              }}
+                              className="inline-flex flex-col items-center mx-0.5 cursor-pointer hover:bg-amber-500/10 rounded px-1 py-0.5 align-baseline group"
+                            >
+                              <span className="text-[1em]">{w.english_word ?? ""}</span>
+                              {w.strongs_number && (
+                                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-mono leading-tight group-hover:text-amber-700">
+                                  {w.strongs_number}
+                                </span>
+                              )}
+                            </span>
+                          ))}
+                        </span>
+                      ) : (
+                        <span>{verse.text.trim()}</span>
+                      )}
+                      {!showInterlinear && " "}
                     </span>
                   );
                 })}
@@ -664,6 +751,24 @@ export default function BibleReader() {
       </div>
 
       {/* ─── FLOATING ACTION BUTTONS (mobile only — desktop uses top-bar Notes button) ─── */}
+
+      {/* Interlinear word popup */}
+      {activeWord && (
+        <InterlinearWordPopup
+          word={activeWord.word}
+          verseRef={activeWord.verseRef}
+          isMobile={isMobile}
+          anchorRect={activeWord.rect}
+          onClose={() => setActiveWord(null)}
+        />
+      )}
+
+      {/* Interlinear data unavailable hint */}
+      {interlinearOn && !interlinear.loading && !interlinear.hasData && verses.length > 0 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
+          {languageLabel} interlinear isn't available for {book} {chapter} yet.
+        </div>
+      )}
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal

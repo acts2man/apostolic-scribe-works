@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
@@ -130,9 +131,11 @@ const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, "
 
 export default function StudyTools() {
   const { user } = useAuth();
-  const [searchInput, setSearchInput] = useState(DEFAULT_REFERENCE);
-  const [activeReference, setActiveReference] = useState(DEFAULT_REFERENCE);
-  const { data, loading, error, loadVerse } = useInterlinear(DEFAULT_REFERENCE);
+  const [searchParams] = useSearchParams();
+  const initialRef = searchParams.get("ref")?.trim() || DEFAULT_REFERENCE;
+  const [searchInput, setSearchInput] = useState(initialRef);
+  const [activeReference, setActiveReference] = useState(initialRef);
+  const { data, loading, error, loadVerse } = useInterlinear(initialRef);
 
   const [selectedWord, setSelectedWord] = useState<InterlinearWord | null>(null);
   const [lexicon, setLexicon] = useState<LexiconEntry | null>(null);
