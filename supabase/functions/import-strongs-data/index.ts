@@ -97,36 +97,43 @@ async function fetchBook(code: string): Promise<ImportRow[] | null> {
     console.error(`Failed to fetch ${code}: ${resp.status}`);
     return null;
   }
-  const json = await resp.json();
   const bookName = BOOK_MAP[code];
   if (!bookName) {
     console.error(`No book name mapping for ${code}`);
     return null;
   }
 
+  // The upstream dataset has malformed JSON in some books (bad escape sequences
+  // inside the non-English translations). Instead of trusting JSON.parse, we
+  // pull out only the English fields with a regex — that's all we need.
+  const text = await resp.text();
   const rows: ImportRow[] = [];
-  // Structure: { [code]: { [code|chapter]: { [code|chapter|verse]: { en, ... } } } }
-  const bookObj = json[code];
-  if (!bookObj) return null;
 
-  for (const chapKey of Object.keys(bookObj)) {
-    const chapObj = bookObj[chapKey];
-    const chapter = Number(chapKey.split("|")[1]);
-    if (!Number.isFinite(chapter)) continue;
+  // Match keys like "Mar|1|1":{"en":"<verse text>"
+  const re = new RegExp(
+    `"${code}\\|(\\d+)\\|(\\d+)"\\s*:\\s*\\{\\s*"en"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"`,
+    "g",
+  );
 
-    for (const vKey of Object.keys(chapObj)) {
-      const vObj = chapObj[vKey];
-      const verse = Number(vKey.split("|")[2]);
-      if (!Number.isFinite(verse)) continue;
-      const en: string = vObj?.en ?? "";
-      if (!en) continue;
-      rows.push({
-        book: bookName,
-        chapter,
-        verse,
-        words: parseEnText(en),
-      });
-    }
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const chapter = Number(m[1]);
+    const verse = Number(m[2]);
+    // Unescape standard JSON string escapes in the captured text.
+    const en = m[3]
+      .replace(/\\"/g, '"')
+      .replace(/\\\\/g, "\\")
+      .replace(/\\n/g, "\n")
+      .replace(/\\t/g, "\t")
+      .replace(/\\r/g, "\r")
+      .replace(/\\\//g, "/");
+    if (!Number.isFinite(chapter) || !Number.isFinite(verse) || !en) continue;
+    rows.push({
+      book: bookName,
+      chapter,
+      verse,
+      words: parseEnText(en),
+    });
   }
 
   return rows;
