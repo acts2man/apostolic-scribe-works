@@ -8,9 +8,10 @@ import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar, ChevronLeft, Clock } from "lucide-react";
 import { format } from "date-fns";
 import flameLogo from "@/assets/flame-logo.webp";
+import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
 
 function LiveClock() {
   const [now, setNow] = useState(new Date());
