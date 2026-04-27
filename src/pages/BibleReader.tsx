@@ -608,18 +608,7 @@ export default function BibleReader() {
       )}
       </div>
 
-      {/* ─── FLOATING ACTION BUTTONS (desktop only) ─── */}
-      {!isMobile && (
-        <div className="fixed right-[400px] xl:right-[440px] bottom-6 z-40 flex flex-col gap-3">
-          <FloatingFab
-            onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
-            aria-label="Open note editor"
-            isMobile={false}
-          >
-            <Pencil className="h-5 w-5" />
-          </FloatingFab>
-        </div>
-      )}
+      {/* ─── FLOATING ACTION BUTTONS (mobile only — desktop uses top-bar Notes button) ─── */}
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
