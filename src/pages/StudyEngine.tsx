@@ -334,7 +334,7 @@ export default function StudyEngine() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] bg-background overflow-hidden relative">
+    <div className="flex h-[calc(100vh-3.5rem)] md:h-[calc(100vh-4rem)] bg-background overflow-hidden relative">
       {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
       {!appSidebarOpen && (
         <button
