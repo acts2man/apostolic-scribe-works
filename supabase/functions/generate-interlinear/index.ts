@@ -189,7 +189,7 @@ Return ONLY the JSON object, no prose.`;
         },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 2000,
+          max_tokens: 4000,
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: userPrompt }],
         }),
@@ -203,6 +203,23 @@ Return ONLY the JSON object, no prose.`;
       const result = await resp.json();
       const rawText: string = result?.content?.[0]?.text ?? "";
 
+      console.log(
+        "Claude response length:",
+        rawText.length,
+        "Stop reason:",
+        result?.stop_reason,
+        "Preview:",
+        rawText.slice(0, 100),
+      );
+
+      if (!rawText || rawText.length < 10) {
+        console.error(
+          "Claude returned empty/short response. Full prompt sent:",
+          userPrompt,
+        );
+        return [];
+      }
+
       let parsed: InterlinearPayload;
       try {
         parsed = extractJSON(rawText) as InterlinearPayload;
@@ -210,8 +227,10 @@ Return ONLY the JSON object, no prose.`;
         console.error(
           "Batch parse failed:",
           parseErr instanceof Error ? parseErr.message : parseErr,
-          "Raw result preview:",
-          rawText.slice(0, 200),
+          "Stop reason:",
+          result?.stop_reason,
+          "Raw result tail:",
+          rawText.slice(-200),
         );
         return [];
       }
