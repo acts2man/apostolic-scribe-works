@@ -100,12 +100,30 @@ Deno.serve(async (req) => {
       testament: "OT" | "NT";
     };
 
+    console.log(
+      "generate-interlinear called with:",
+      JSON.stringify({
+        book,
+        chapter,
+        testament,
+        versesCount: verses?.length,
+        firstVerseText: verses?.[0]?.text?.slice(0, 80),
+      }),
+    );
+
     if (!book || !chapter || !Array.isArray(verses) || verses.length === 0) {
       return new Response(
         JSON.stringify({ error: "book, chapter, and verses[] are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    console.log(
+      "Received verses:",
+      verses.length,
+      "First verse:",
+      JSON.stringify(verses[0]),
+    );
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
@@ -140,6 +158,18 @@ Deno.serve(async (req) => {
       batches.push(verses.slice(i, i + BATCH_SIZE));
     }
 
+    batches.forEach((batch, i) => {
+      console.log(
+        `Batch ${i}:`,
+        batch.length,
+        "verses",
+        "First:",
+        batch[0]?.verse,
+        "Text preview:",
+        batch[0]?.text?.slice(0, 50),
+      );
+    });
+
     async function runBatch(batch: VerseInput[]): Promise<InterlinearVerse[]> {
       const versesText = batch.map((v) => `Verse ${v.verse}: ${v.text}`).join("\n");
       const userPrompt = `Generate ${lang} interlinear data for ${book} chapter ${chapter}.
@@ -159,7 +189,7 @@ Return ONLY the JSON object, no prose.`;
         },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 2000,
+          max_tokens: 4000,
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: userPrompt }],
         }),
@@ -173,6 +203,23 @@ Return ONLY the JSON object, no prose.`;
       const result = await resp.json();
       const rawText: string = result?.content?.[0]?.text ?? "";
 
+      console.log(
+        "Claude response length:",
+        rawText.length,
+        "Stop reason:",
+        result?.stop_reason,
+        "Preview:",
+        rawText.slice(0, 100),
+      );
+
+      if (!rawText || rawText.length < 10) {
+        console.error(
+          "Claude returned empty/short response. Full prompt sent:",
+          userPrompt,
+        );
+        return [];
+      }
+
       let parsed: InterlinearPayload;
       try {
         parsed = extractJSON(rawText) as InterlinearPayload;
@@ -180,8 +227,10 @@ Return ONLY the JSON object, no prose.`;
         console.error(
           "Batch parse failed:",
           parseErr instanceof Error ? parseErr.message : parseErr,
-          "Raw result preview:",
-          rawText.slice(0, 200),
+          "Stop reason:",
+          result?.stop_reason,
+          "Raw result tail:",
+          rawText.slice(-200),
         );
         return [];
       }
