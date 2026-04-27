@@ -102,10 +102,18 @@ Deno.serve(async (req) => {
       );
     }
 
-    // 2. Build the prompt for Claude
+    // 2. Split verses into small batches and call Claude Haiku in parallel.
+    // This dramatically cuts wall-clock time vs one giant request.
     const lang = testament === "OT" ? "Hebrew" : "Greek";
-    const versesText = verses.map((v) => `Verse ${v.verse}: ${v.text}`).join("\n");
-    const userPrompt = `Generate ${lang} interlinear data for ${book} chapter ${chapter}.
+    const BATCH_SIZE = 6;
+    const batches: VerseInput[][] = [];
+    for (let i = 0; i < verses.length; i += BATCH_SIZE) {
+      batches.push(verses.slice(i, i + BATCH_SIZE));
+    }
+
+    async function runBatch(batch: VerseInput[]): Promise<InterlinearVerse[]> {
+      const versesText = batch.map((v) => `Verse ${v.verse}: ${v.text}`).join("\n");
+      const userPrompt = `Generate ${lang} interlinear data for ${book} chapter ${chapter}.
 
 Provide a complete word-by-word breakdown for EVERY verse below. Cover every English word.
 
@@ -113,60 +121,62 @@ ${versesText}
 
 Return ONLY the JSON object, no prose.`;
 
-    const anthropicResp = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 16000,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: userPrompt }],
-      }),
-    });
+      const resp = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": ANTHROPIC_API_KEY,
+          "anthropic-version": "2023-06-01",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "claude-haiku-4-5",
+          max_tokens: 4000,
+          system: SYSTEM_PROMPT,
+          messages: [{ role: "user", content: userPrompt }],
+        }),
+      });
 
-    if (!anthropicResp.ok) {
-      const errText = await anthropicResp.text();
-      console.error("Anthropic error", anthropicResp.status, errText);
-      return new Response(
-        JSON.stringify({ error: `Generation failed: ${anthropicResp.status}` }),
-        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      if (!resp.ok) {
+        const errText = await resp.text();
+        throw new Error(`Anthropic ${resp.status}: ${errText.slice(0, 200)}`);
+      }
+
+      const result = await resp.json();
+      const rawText: string = result?.content?.[0]?.text ?? "";
+
+      let jsonStr = rawText.trim();
+      const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
+      if (fenceMatch) jsonStr = fenceMatch[1].trim();
+      const firstBrace = jsonStr.indexOf("{");
+      const lastBrace = jsonStr.lastIndexOf("}");
+      if (firstBrace >= 0 && lastBrace > firstBrace) {
+        jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
+      }
+
+      const parsed = JSON.parse(jsonStr) as InterlinearPayload;
+      return parsed.verses ?? [];
     }
 
-    const result = await anthropicResp.json();
-    const rawText: string = result?.content?.[0]?.text ?? "";
-
-    // 3. Extract JSON (Claude sometimes wraps in fences)
-    let jsonStr = rawText.trim();
-    const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
-    if (fenceMatch) jsonStr = fenceMatch[1].trim();
-    const firstBrace = jsonStr.indexOf("{");
-    const lastBrace = jsonStr.lastIndexOf("}");
-    if (firstBrace >= 0 && lastBrace > firstBrace) {
-      jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
-    }
-
-    let payload: InterlinearPayload;
+    let allVerses: InterlinearVerse[] = [];
     try {
-      payload = JSON.parse(jsonStr);
+      const results = await Promise.all(batches.map(runBatch));
+      allVerses = results.flat().sort((a, b) => a.verse - b.verse);
     } catch (e) {
-      console.error("Failed to parse Claude JSON", e, rawText.slice(0, 500));
+      console.error("Batch generation failed", e);
       return new Response(
-        JSON.stringify({ error: "Could not parse interlinear response" }),
+        JSON.stringify({ error: e instanceof Error ? e.message : "Generation failed" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    if (!payload?.verses?.length) {
+    if (!allVerses.length) {
       return new Response(
         JSON.stringify({ error: "Empty interlinear response" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    const payload: InterlinearPayload = { verses: allVerses };
 
     // 4. Cache for next time
     const { error: upsertErr } = await admin
