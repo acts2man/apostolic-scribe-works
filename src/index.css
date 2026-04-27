@@ -488,3 +488,14 @@
   border-radius: 4px;
   transition: background-color 0.5s ease;
 }
+
+/* Stronger gold highlight applied by scrollToVerse() — fades after 3s */
+.verse-target {
+  background-color: hsl(var(--accent) / 0.32) !important;
+  border-radius: 4px;
+  padding: 2px 4px;
+  transition: background-color 3s ease-out;
+}
+.verse-target-fade {
+  background-color: transparent !important;
+}
