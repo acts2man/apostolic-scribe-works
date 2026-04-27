@@ -373,20 +373,41 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about this passage…"
+            placeholder={isListening ? "Listening… speak now" : "Ask about this passage…"}
             rows={2}
             disabled={isSending}
-            className="w-full resize-none rounded-xl border border-border/60 bg-background text-sm px-3.5 py-2.5 pr-12 focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/50 placeholder:text-muted-foreground/40 disabled:opacity-60"
+            className="w-full resize-none rounded-xl border border-border/60 bg-background text-sm px-3.5 py-2.5 pr-[88px] focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/50 placeholder:text-muted-foreground/40 disabled:opacity-60"
           />
-          <button
-            onClick={handleSend}
-            disabled={isSending || !input.trim()}
-            className="absolute right-2 bottom-2 h-8 w-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-accent/90 transition-colors"
-          >
-            {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-          </button>
+
+          {/* Mic + Send cluster */}
+          <div className="absolute right-2 bottom-2 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleVoiceInput}
+              disabled={isSending}
+              aria-label={isListening ? "Stop voice input" : "Start voice input"}
+              title={isListening ? "Stop listening" : "Speak your question"}
+              className={cn(
+                "h-8 w-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-30",
+                isListening
+                  ? "bg-destructive text-destructive-foreground animate-pulse"
+                  : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+              )}
+            >
+              <Mic className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={handleSend}
+              disabled={isSending || !input.trim()}
+              className="h-8 w-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-accent/90 transition-colors"
+            >
+              {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+            </button>
+          </div>
         </div>
-        <p className="text-[10px] text-muted-foreground/50 mt-1.5 px-1">Enter to send · Shift+Enter for newline</p>
+        <p className="text-[10px] text-muted-foreground/50 mt-1.5 px-1">
+          {isListening ? "Tap mic to stop · transcribing your voice" : "Enter to send · Shift+Enter for newline · Tap mic to speak"}
+        </p>
       </div>
     </div>
   );
