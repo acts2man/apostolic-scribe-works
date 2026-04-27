@@ -93,35 +93,56 @@ export default function BibleReader() {
     }
   }, [book, chapter, pendingScrollVerse]);
 
-  // After verses render for the new chapter, scroll to the targeted verse.
+  // ── Robust scroll-to-verse with retry loop ──────────────────────
+  // Tries every 150ms up to 10 times (1.5s total) so it survives
+  // any rendering delay (font load, image flow, etc.) on both
+  // desktop and mobile.
+  const targetVerseRef = useRef<number | null>(null);
+
+  const scrollToVerse = useCallback((verseNumber: number, retries = 10) => {
+    const selectors = [
+      `[data-verse="${verseNumber}"]`,
+      `#verse-${verseNumber}`,
+      `.verse-${verseNumber}`,
+    ];
+    let el: HTMLElement | null = null;
+    for (const sel of selectors) {
+      el = document.querySelector(sel) as HTMLElement | null;
+      if (el) break;
+    }
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("verse-target");
+      window.setTimeout(() => el?.classList.remove("verse-target"), 3000);
+      setSelectedVerseRef(`${book} ${chapter}:${verseNumber}`);
+      targetVerseRef.current = null;
+      return;
+    }
+    if (retries > 0) {
+      window.setTimeout(() => scrollToVerse(verseNumber, retries - 1), 150);
+    } else {
+      targetVerseRef.current = null;
+    }
+  }, [book, chapter]);
+
+  // Kick off scroll when a target verse is queued and the chapter is ready.
   useEffect(() => {
     if (pendingScrollVerse == null) return;
     if (isLoading) return;
     if (verses.length === 0) return;
     const verseNum = pendingScrollVerse;
-    // Wait for layout to settle (fonts, two-column flow, etc.).
-    const timeoutId = window.setTimeout(() => {
-      const selectors = [
-        `[data-verse="${verseNum}"]`,
-        `#verse-${verseNum}`,
-        `[id="verse-${verseNum}"]`,
-      ];
-      let el: HTMLElement | null = null;
-      for (const sel of selectors) {
-        el = document.querySelector(sel) as HTMLElement | null;
-        if (el) break;
-      }
-      if (el) {
-        // Use scrollIntoView — works with the nearest scroll ancestor.
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        el.classList.add("verse-highlight");
-        window.setTimeout(() => el?.classList.remove("verse-highlight"), 2000);
-        setSelectedVerseRef(`${book} ${chapter}:${verseNum}`);
-      }
-      setPendingScrollVerse(null);
-    }, 300);
-    return () => window.clearTimeout(timeoutId);
-  }, [pendingScrollVerse, isLoading, verses, book, chapter]);
+    targetVerseRef.current = verseNum;
+    scrollToVerse(verseNum);
+    setPendingScrollVerse(null);
+  }, [pendingScrollVerse, isLoading, verses, scrollToVerse]);
+
+  // Safety net: if a target is still pending after the verse list updates
+  // (e.g. chapter content streamed in late), retry the scroll.
+  useEffect(() => {
+    if (targetVerseRef.current != null && verses.length > 0 && !isLoading) {
+      scrollToVerse(targetVerseRef.current);
+    }
+  }, [verses, isLoading, scrollToVerse]);
 
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
@@ -548,8 +569,12 @@ export default function BibleReader() {
                       key={verse.verse}
                       id={`verse-${verse.verse}`}
                       data-verse={verse.verse}
+                      data-chapter={chapter}
+                      data-book={book}
                       onClick={() => selectVerse(verse)}
                       className={cn(
+                        "verse-text",
+                        `verse-${verse.verse}`,
                         "cursor-pointer transition-colors",
                         isHighlighted && HIGHLIGHT_CLASS,
                         isSelected && "ring-1 ring-accent/40 rounded px-0.5"
