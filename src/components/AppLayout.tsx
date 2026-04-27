@@ -100,6 +100,17 @@ function LayoutShell() {
         <header className="hidden md:flex h-16 items-center justify-between border-b border-accent/10 px-6 lg:px-10 bg-charcoal-black sticky top-0 z-30">
           <div className="flex items-center gap-4">
             <SidebarTrigger className="text-warm-white/70 hover:text-accent" />
+            {canGoBack && (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label={`Back to ${previousLabel}`}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-accent/20 bg-warm-white/5 hover:bg-accent/15 text-warm-white/85 hover:text-accent transition-colors"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span className="text-sm font-medium truncate max-w-[180px]">{previousLabel}</span>
+              </button>
+            )}
             <div className="hidden md:flex items-center gap-3">
               <div className="h-11 w-11 rounded-full overflow-hidden luxury-gradient flex items-center justify-center shadow-md border-2 border-accent/30 shrink-0">
                 {avatarUrl ? (
