@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, matchPath } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import MobileBottomNav from "./MobileBottomNav";
@@ -43,16 +43,24 @@ function LayoutShell() {
   const { profile } = useProfile();
   const isMobile = useIsMobile();
   const { canGoBack, previousLabel, goBack } = useNavigationHistory();
+  const location = useLocation();
+
+  // Pages that manage their own viewport-locked, internal-scroll layout on desktop.
+  // For these, <main> must NOT scroll and must NOT add padding (desktop only).
+  const VIEWPORT_LOCKED_PATHS = ["/bible", "/bible-reader", "/study", "/study-engine"];
+  const isViewportLocked = !isMobile && VIEWPORT_LOCKED_PATHS.some((p) =>
+    matchPath({ path: p, end: false }, location.pathname),
+  );
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const avatarUrl = profile?.avatar_url;
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
 
   return (
-    <div className="min-h-screen flex w-full">
+    <div className="h-screen md:overflow-hidden flex w-full">
       <MobileRouteSync />
       <AppSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 md:h-screen md:overflow-hidden">
         {/* Header — mobile (compact) */}
         <header className="md:hidden h-[52px] flex items-center justify-between border-b border-accent/10 px-4 bg-charcoal-black sticky top-0 z-30">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -153,7 +161,13 @@ function LayoutShell() {
         </header>
 
         <main
-          className="flex-1 overflow-auto px-4 py-6 md:px-6 md:py-8 lg:px-10 lg:py-10 bg-warm-white"
+          className={
+            isViewportLocked
+              ? // Desktop, viewport-locked pages: no padding, no scroll, page handles its own panels
+                "flex-1 min-h-0 overflow-hidden bg-warm-white"
+              : // Default: scrollable content area (mobile keeps existing behavior)
+                "flex-1 overflow-auto px-4 py-6 md:px-6 md:py-8 lg:px-10 lg:py-10 bg-warm-white md:min-h-0"
+          }
           style={isMobile ? { paddingBottom: "calc(80px + env(safe-area-inset-bottom))" } : undefined}
         >
           <Outlet />
