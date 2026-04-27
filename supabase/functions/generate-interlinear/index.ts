@@ -257,10 +257,10 @@ Return ONLY the JSON object, no prose.`;
       return parsed.verses ?? [];
     }
 
-    let allVerses: InterlinearVerse[] = [];
+    let generatedVerses: InterlinearVerse[] = [];
     try {
       const results = await Promise.all(batches.map(runBatch));
-      allVerses = results.flat().sort((a, b) => a.verse - b.verse);
+      generatedVerses = results.flat();
     } catch (e) {
       console.error("Batch generation failed", e);
       return new Response(
@@ -268,6 +268,9 @@ Return ONLY the JSON object, no prose.`;
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    const allVerses: InterlinearVerse[] = [...preExisting, ...generatedVerses]
+      .sort((a, b) => a.verse - b.verse);
 
     if (!allVerses.length) {
       return new Response(
@@ -278,15 +281,28 @@ Return ONLY the JSON object, no prose.`;
 
     const payload: InterlinearPayload = { verses: allVerses };
 
-    // 4. Cache for next time
-    const { error: upsertErr } = await admin
-      .from("interlinear_cache")
-      .upsert({ book, chapter, data: payload }, { onConflict: "book,chapter" });
+    // 4. Cache only when we have every requested verse — never persist partial results.
+    const coveredNums = new Set(allVerses.map((v) => v.verse));
+    const isComplete = [...requestedVerseNums].every((n) => coveredNums.has(n));
 
-    if (upsertErr) console.error("Cache upsert failed", upsertErr);
+    if (isComplete) {
+      const { error: upsertErr } = await admin
+        .from("interlinear_cache")
+        .upsert({ book, chapter, data: payload }, { onConflict: "book,chapter" });
+      if (upsertErr) console.error("Cache upsert failed", upsertErr);
+    } else {
+      console.warn(
+        "Skipping cache write — incomplete result.",
+        "Have",
+        coveredNums.size,
+        "of",
+        requestedVerseNums.size,
+        "verses.",
+      );
+    }
 
     return new Response(
-      JSON.stringify({ data: payload, cached: false }),
+      JSON.stringify({ data: payload, cached: false, complete: isComplete }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
