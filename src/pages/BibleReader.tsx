@@ -685,7 +685,7 @@ export default function BibleReader() {
                         "verse-text",
                         `verse-${verse.verse}`,
                         "cursor-pointer transition-colors",
-                        showInterlinear && "block leading-loose my-3",
+                        showInterlinear && "block leading-relaxed my-3",
                         isHighlighted && HIGHLIGHT_CLASS,
                         isSelected && "ring-1 ring-accent/40 rounded px-0.5"
                       )}
