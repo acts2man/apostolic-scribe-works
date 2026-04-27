@@ -113,6 +113,7 @@ const App = () => (
             <Route path="/manuscript" element={<ManuscriptWorkspace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </NavigationHistoryProvider>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>
