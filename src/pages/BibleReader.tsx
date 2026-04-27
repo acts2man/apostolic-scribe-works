@@ -701,32 +701,25 @@ export default function BibleReader() {
                             const lower = englishRaw.toLowerCase().replace(/[^a-z']/g, "");
                             const showStrongs = !!w.strongs_number && !INTERLINEAR_SKIP_WORDS.has(lower);
 
-                            if (!showStrongs) {
-                              return (
-                                <span key={i} className="text-[1em] mx-0.5 align-baseline">
-                                  {englishRaw}
-                                </span>
-                              );
-                            }
-
                             return (
-                              <span
-                                key={i}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                  setActiveWord({
-                                    word: w,
-                                    verseRef: `${book} ${chapter}:${verse.verse}`,
-                                    rect,
-                                  });
-                                }}
-                                className="inline-flex flex-col items-center mx-0.5 cursor-pointer hover:bg-amber-500/10 rounded px-1 align-baseline group"
-                              >
-                                <span className="text-[9px] text-amber-600 dark:text-amber-400 font-mono leading-none mb-0.5 group-hover:text-amber-700">
-                                  {w.strongs_number}
-                                </span>
-                                <span className="text-[1em] leading-tight">{englishRaw}</span>
+                              <span key={i} className="mr-1">
+                                <span>{englishRaw}</span>
+                                {showStrongs && (
+                                  <span
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                      setActiveWord({
+                                        word: w,
+                                        verseRef: `${book} ${chapter}:${verse.verse}`,
+                                        rect,
+                                      });
+                                    }}
+                                    className="text-amber-500 text-[10px] font-mono ml-0.5 cursor-pointer hover:text-amber-700"
+                                  >
+                                    {w.strongs_number}
+                                  </span>
+                                )}
                               </span>
                             );
                           })}
