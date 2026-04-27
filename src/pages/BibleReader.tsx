@@ -31,6 +31,17 @@ import { cn } from "@/lib/utils";
 
 const HIGHLIGHT_CLASS = "bg-yellow-300/40 dark:bg-yellow-500/25 rounded px-0.5";
 
+// Common English words we skip showing Strong's numbers for — keeps the
+// interlinear readable by only annotating theologically significant words.
+const INTERLINEAR_SKIP_WORDS = new Set([
+  "the", "a", "an", "and", "or", "but", "in", "on", "at", "to",
+  "for", "of", "with", "by", "from", "that", "this", "it", "is", "was",
+  "be", "are", "were", "been", "not", "he", "she", "they", "we", "his",
+  "her", "their", "our", "my", "your", "i", "you", "him", "them", "us",
+  "as", "so", "if", "then", "than", "do", "did", "have", "has", "had",
+  "will", "shall", "may", "can", "into", "unto", "upon", "out", "up",
+]);
+
 const HISTORY_KEY = "bible_reader_history_v1";
 
 interface HistoryEntry { book: string; chapter: number; ts: number; }
