@@ -162,7 +162,15 @@ Deno.serve(async (req) => {
     for (const code of codes) {
       const bookName = BOOK_MAP[code];
       console.log(`Importing ${code} (${bookName})...`);
-      const rows = await fetchBook(code);
+      let rows: ImportRow[] | null = null;
+      try {
+        rows = await fetchBook(code);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`Fetch/parse failed for ${code}:`, msg);
+        errors.push(`${code}: ${msg}`);
+        continue;
+      }
       if (!rows || rows.length === 0) {
         errors.push(`${code}: no rows`);
         continue;
