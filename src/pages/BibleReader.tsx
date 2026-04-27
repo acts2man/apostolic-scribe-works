@@ -256,7 +256,7 @@ export default function BibleReader() {
 
   // ── Render ─────────────────────────────────────────────────────
   return (
-    <div className={cn("flex flex-col h-[calc(100dvh-3.5rem)] md:h-[calc(100vh-4rem)] overflow-hidden relative transition-colors", themeBg)}>
+    <div className={cn("flex flex-col h-[calc(100dvh-3.5rem)] md:h-full overflow-hidden relative transition-colors", themeBg)}>
       {/* Floating expand-sidebar tab on desktop when collapsed */}
       {!appSidebarOpen && !isMobile && (
         <button
