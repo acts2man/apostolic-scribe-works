@@ -99,6 +99,7 @@ export default function NotesWorkspace() {
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-10">
+      <BackButton className="mb-2" />
       {/* Header */}
       <div>
         <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
