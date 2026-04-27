@@ -57,10 +57,10 @@ function LayoutShell() {
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
 
   return (
-    <div className="min-h-screen flex w-full">
+    <div className="h-screen md:overflow-hidden flex w-full">
       <MobileRouteSync />
       <AppSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 md:h-screen md:overflow-hidden">
         {/* Header — mobile (compact) */}
         <header className="md:hidden h-[52px] flex items-center justify-between border-b border-accent/10 px-4 bg-charcoal-black sticky top-0 z-30">
           <div className="flex items-center gap-2.5 min-w-0">
