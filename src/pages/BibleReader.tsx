@@ -94,35 +94,48 @@ export default function BibleReader() {
   }, [book, chapter, pendingScrollVerse]);
 
   // ── Robust scroll-to-verse with retry loop ──────────────────────
-  // Tries every 150ms up to 10 times (1.5s total) so it survives
-  // any rendering delay (font load, image flow, etc.) on both
-  // desktop and mobile.
+  // Explicitly scrolls the Bible text container so document/page scroll
+  // never intercepts verse navigation.
   const targetVerseRef = useRef<number | null>(null);
 
-  const scrollToVerse = useCallback((verseNumber: number, retries = 10) => {
-    const selectors = [
-      `[data-verse="${verseNumber}"]`,
-      `#verse-${verseNumber}`,
-      `.verse-${verseNumber}`,
-    ];
-    let el: HTMLElement | null = null;
-    for (const sel of selectors) {
-      el = document.querySelector(sel) as HTMLElement | null;
-      if (el) break;
-    }
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-      el.classList.add("verse-target");
-      window.setTimeout(() => el?.classList.remove("verse-target"), 3000);
+  const scrollToVerse = useCallback((verseNumber: number, retries = 15): boolean => {
+    const verseEl =
+      (document.querySelector(`[data-verse="${verseNumber}"]`) as HTMLElement | null) ||
+      document.getElementById(`verse-${verseNumber}`);
+
+    const scrollContainer =
+      document.getElementById("bible-scroll-container") ||
+      (document.querySelector(".bible-text-container") as HTMLElement | null) ||
+      (document.querySelector("[data-bible-scroll]") as HTMLElement | null);
+
+    if (verseEl && scrollContainer) {
+      const containerRect = scrollContainer.getBoundingClientRect();
+      const verseRect = verseEl.getBoundingClientRect();
+      const scrollTop =
+        scrollContainer.scrollTop +
+        verseRect.top -
+        containerRect.top -
+        containerRect.height / 2 +
+        verseRect.height / 2;
+
+      scrollContainer.scrollTo({ top: scrollTop, behavior: "smooth" });
+      verseEl.classList.add("verse-target");
+      window.setTimeout(() => verseEl.classList.remove("verse-target"), 3000);
       setSelectedVerseRef(`${book} ${chapter}:${verseNumber}`);
       targetVerseRef.current = null;
-      return;
+      console.log("Scrolled to verse", verseNumber, "scrollTop:", scrollTop);
+      return true;
     }
+
     if (retries > 0) {
-      window.setTimeout(() => scrollToVerse(verseNumber, retries - 1), 150);
-    } else {
-      targetVerseRef.current = null;
+      console.log("Verse", verseNumber, "not found, retrying...", retries);
+      window.setTimeout(() => scrollToVerse(verseNumber, retries - 1), 100);
+      return false;
     }
+
+    targetVerseRef.current = null;
+    console.error("Could not find verse", verseNumber, "or scroll container after all retries");
+    return false;
   }, [book, chapter]);
 
   // Kick off scroll when a target verse is queued and the chapter is ready.
@@ -143,6 +156,16 @@ export default function BibleReader() {
       scrollToVerse(targetVerseRef.current);
     }
   }, [verses, isLoading, scrollToVerse]);
+
+  useEffect(() => {
+    const verseElements = document.querySelectorAll("[data-verse]");
+    console.log(
+      "Verses in DOM:",
+      verseElements.length,
+      "First verse:",
+      verseElements[0]?.getAttribute("data-verse")
+    );
+  }, [verses]);
 
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
@@ -488,7 +511,12 @@ export default function BibleReader() {
 
       {/* ─── MAIN AREA: scripture + (desktop) docked chat ─── */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-      <div ref={scrollRef} className="flex-1 overflow-y-auto min-w-0">
+      <div
+        ref={scrollRef}
+        id="bible-scroll-container"
+        data-bible-scroll="true"
+        className="bible-text-container flex-1 overflow-y-auto min-w-0"
+      >
         <article
           ref={proseRef}
           className={cn(
