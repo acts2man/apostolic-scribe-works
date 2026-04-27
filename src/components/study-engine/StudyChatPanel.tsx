@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export interface StudyChatContext {
   verse_reference?: string;
