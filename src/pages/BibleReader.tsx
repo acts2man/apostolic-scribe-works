@@ -487,11 +487,9 @@ export default function BibleReader() {
             </Select>
           </div>
 
-          {/* Spacer */}
-          <div className="flex-1" />
-
-          {/* Right cluster: interlinear + notes + history + settings */}
-          <div className="flex items-end gap-1.5 pb-px">
+          {/* Greek/Hebrew interlinear toggle — sits with the reading controls, after Version */}
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Original</label>
             <button
               onClick={() => setInterlinearOn(o => !o)}
               className={cn(
@@ -502,14 +500,22 @@ export default function BibleReader() {
               )}
               title={`${languageLabel} interlinear`}
             >
-              {interlinear.loading && interlinearOn ? (
+              {(interlinear.loading || interlinear.generating) && interlinearOn ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Languages className="h-4 w-4" />
               )}
               <span>{interlinearOn ? `${languageLabel} ON` : languageLabel}</span>
             </button>
+          </div>
+
+          {/* Spacer */}
+          <div className="flex-1" />
+
+          {/* Right cluster: notes + history + settings */}
+          <div className="flex items-end gap-1.5 pb-px">
             <Button
+
               variant="outline"
               size="sm"
               onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
@@ -763,12 +769,23 @@ export default function BibleReader() {
         />
       )}
 
-      {/* Interlinear data unavailable hint */}
-      {interlinearOn && !interlinear.loading && !interlinear.hasData && verses.length > 0 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
-          {languageLabel} interlinear isn't available for {book} {chapter} yet.
+      {/* Interlinear generating indicator */}
+      {interlinearOn && interlinear.generating && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2.5 text-xs text-muted-foreground max-w-sm text-center flex items-center gap-2">
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-600" />
+          <span>Generating {languageLabel} interlinear for {book} {chapter}…</span>
         </div>
       )}
+
+      {/* Interlinear failed (rare — only after generation attempt) */}
+      {interlinearOn && !interlinear.loading && !interlinear.generating && !interlinear.hasData && verses.length > 0 && (
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
+          {interlinear.error
+            ? `Could not load ${languageLabel} interlinear: ${interlinear.error}`
+            : `${languageLabel} interlinear isn't available for ${book} ${chapter} yet.`}
+        </div>
+      )}
+
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal

@@ -487,6 +487,30 @@ export type Database = {
         }
         Relationships: []
       }
+      interlinear_cache: {
+        Row: {
+          book: string
+          chapter: number
+          created_at: string
+          data: Json
+          id: string
+        }
+        Insert: {
+          book: string
+          chapter: number
+          created_at?: string
+          data: Json
+          id?: string
+        }
+        Update: {
+          book?: string
+          chapter?: number
+          created_at?: string
+          data?: Json
+          id?: string
+        }
+        Relationships: []
+      }
       knowledge_base_entries: {
         Row: {
           content: string | null
