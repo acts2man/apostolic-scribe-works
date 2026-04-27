@@ -84,14 +84,16 @@ export default function BibleReader() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Track history & scroll to top on chapter change (skip when we have a
-  // pending verse to scroll to — handled below).
+  // Track history & scroll to top only on chapter changes. Do not depend on
+  // pendingScrollVerse, because clearing it after a successful verse jump would
+  // immediately reset the Bible container back to the top.
   useEffect(() => {
     pushHistory(book, chapter);
     if (pendingScrollVerse == null) {
       scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, [book, chapter, pendingScrollVerse]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [book, chapter]);
 
   // ── Robust scroll-to-verse with retry loop ──────────────────────
   // Explicitly scrolls the Bible text container so document/page scroll
@@ -104,7 +106,7 @@ export default function BibleReader() {
       document.getElementById(`verse-${verseNumber}`);
 
     const scrollContainer =
-      document.getElementById("bible-scroll-container") ||
+      (document.getElementById("bible-scroll-container") as HTMLElement | null) ||
       (document.querySelector(".bible-text-container") as HTMLElement | null) ||
       (document.querySelector("[data-bible-scroll]") as HTMLElement | null);
 
