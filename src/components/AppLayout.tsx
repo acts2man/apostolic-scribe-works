@@ -42,6 +42,7 @@ function LayoutShell() {
   const { user } = useAuth();
   const { profile } = useProfile();
   const isMobile = useIsMobile();
+  const { canGoBack, previousLabel, goBack } = useNavigationHistory();
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const avatarUrl = profile?.avatar_url;
