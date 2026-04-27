@@ -9,10 +9,12 @@ import SpiritualProfile from "./SpiritualProfile";
 import { useVictoryProfile } from "@/hooks/useVictoryProfile";
 import { useVictoryCheckins, useVictoryJournal } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
+import { BackButton } from "@/components/shared/BackButton";
 
 export default function MyFoundation() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <div className="pt-4">
         <HubHero
           label="Victory Assistant"

@@ -4,10 +4,12 @@ import VictoryCheckin from "./VictoryCheckin";
 import VictoryJournal from "./VictoryJournal";
 import PatternInsights from "./PatternInsights";
 import BreakthroughTimeline from "./BreakthroughTimeline";
+import { BackButton } from "@/components/shared/BackButton";
 
 export default function MyWalk() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <div className="pt-4">
         <HubHero
           label="Victory Assistant"

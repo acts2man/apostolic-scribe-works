@@ -2,6 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import VictoryBattles from "./VictoryBattles";
 import VictoryPathways from "./VictoryPathways";
 import IdentityBuilder from "./IdentityBuilder";
+import { BackButton } from "@/components/shared/BackButton";
 
 /**
  * My Battles hub — wraps existing Victory Battles page (which already
@@ -11,6 +12,7 @@ import IdentityBuilder from "./IdentityBuilder";
 export default function MyBattles() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-6">
+      <BackButton className="mb-2" />
       <Tabs defaultValue="current" className="w-full">
         <div className="pt-4 px-1">
           <TabsList className="bg-muted/40 p-1 rounded-xl">

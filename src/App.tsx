@@ -49,6 +49,7 @@ import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
 import VoiceProfilePage from "./pages/VoiceProfilePage";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
+import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
 
 const queryClient = new QueryClient();
 
@@ -60,6 +61,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
+          <NavigationHistoryProvider>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<About />} />
@@ -111,6 +113,7 @@ const App = () => (
             <Route path="/manuscript" element={<ManuscriptWorkspace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </NavigationHistoryProvider>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

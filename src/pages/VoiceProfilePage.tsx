@@ -7,6 +7,7 @@ import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import VoiceStudio from "@/components/voice/VoiceStudio";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BackButton } from "@/components/shared/BackButton";
 
 function VoiceProfileSkeleton() {
   return (
@@ -95,6 +96,7 @@ export default function VoiceProfilePage() {
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <div>
         <div className="flex items-center gap-2.5 mb-1">
           <Mic2 className="h-5 w-5 text-accent" />

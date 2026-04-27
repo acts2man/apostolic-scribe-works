@@ -12,6 +12,7 @@ import RichNoteEditor from "@/components/notes/RichNoteEditor";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { BackButton } from "@/components/shared/BackButton";
 
 const SOURCE_META: Record<StudyNoteSource, { label: string; icon: React.ComponentType<{ className?: string }>; tagClass: string }> = {
   bible_reader: { label: "Bible Reader", icon: BookOpen, tagClass: "bg-blue-500/10 text-blue-700 border-blue-500/30" },
@@ -98,6 +99,7 @@ export default function NotesWorkspace() {
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-10">
+      <BackButton className="mb-2" />
       {/* Header */}
       <div>
         <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">

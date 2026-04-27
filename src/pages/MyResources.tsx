@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils";
 import VictoryScripture from "./VictoryScripture";
 import VictoryPrayerBuilder from "./VictoryPrayerBuilder";
 import { useVictoryTeachings } from "@/hooks/useVictoryProfile";
+import { BackButton } from "@/components/shared/BackButton";
 
 export default function MyResources() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <div className="pt-4">
         <HubHero
           label="Victory Assistant"
