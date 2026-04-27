@@ -31,6 +31,17 @@ import { cn } from "@/lib/utils";
 
 const HIGHLIGHT_CLASS = "bg-yellow-300/40 dark:bg-yellow-500/25 rounded px-0.5";
 
+// Common English words we skip showing Strong's numbers for — keeps the
+// interlinear readable by only annotating theologically significant words.
+const INTERLINEAR_SKIP_WORDS = new Set([
+  "the", "a", "an", "and", "or", "but", "in", "on", "at", "to",
+  "for", "of", "with", "by", "from", "that", "this", "it", "is", "was",
+  "be", "are", "were", "been", "not", "he", "she", "they", "we", "his",
+  "her", "their", "our", "my", "your", "i", "you", "him", "them", "us",
+  "as", "so", "if", "then", "than", "do", "did", "have", "has", "had",
+  "will", "shall", "may", "can", "into", "unto", "upon", "out", "up",
+]);
+
 const HISTORY_KEY = "bible_reader_history_v1";
 
 interface HistoryEntry { book: string; chapter: number; ts: number; }
@@ -683,30 +694,43 @@ export default function BibleReader() {
                         {verse.verse}
                       </sup>
                       {showInterlinear ? (
-                        <span className="inline">
-                          {ilVerse!.words.map((w, i) => (
-                            <span
-                              key={i}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                setActiveWord({
-                                  word: w,
-                                  verseRef: `${book} ${chapter}:${verse.verse}`,
-                                  rect,
-                                });
-                              }}
-                              className="inline-flex flex-col items-center mx-0.5 cursor-pointer hover:bg-amber-500/10 rounded px-1 py-0.5 align-baseline group"
-                            >
-                              <span className="text-[1em]">{w.english_word ?? ""}</span>
-                              {w.strongs_number && (
-                                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-mono leading-tight group-hover:text-amber-700">
+                        <>
+                          {ilVerse!.words.map((w, i) => {
+                            const englishRaw = (w.english_word ?? "").trim();
+                            if (!englishRaw) return null;
+                            const lower = englishRaw.toLowerCase().replace(/[^a-z']/g, "");
+                            const showStrongs = !!w.strongs_number && !INTERLINEAR_SKIP_WORDS.has(lower);
+
+                            if (!showStrongs) {
+                              return (
+                                <span key={i} className="text-[1em] mx-0.5 align-baseline">
+                                  {englishRaw}
+                                </span>
+                              );
+                            }
+
+                            return (
+                              <span
+                                key={i}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                  setActiveWord({
+                                    word: w,
+                                    verseRef: `${book} ${chapter}:${verse.verse}`,
+                                    rect,
+                                  });
+                                }}
+                                className="inline-flex flex-col items-center mx-0.5 cursor-pointer hover:bg-amber-500/10 rounded px-1 align-baseline group"
+                              >
+                                <span className="text-[9px] text-amber-600 dark:text-amber-400 font-mono leading-none mb-0.5 group-hover:text-amber-700">
                                   {w.strongs_number}
                                 </span>
-                              )}
-                            </span>
-                          ))}
-                        </span>
+                                <span className="text-[1em] leading-tight">{englishRaw}</span>
+                              </span>
+                            );
+                          })}
+                        </>
                       ) : (
                         <span>{verse.text.trim()}</span>
                       )}
