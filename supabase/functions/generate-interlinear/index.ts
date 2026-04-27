@@ -159,7 +159,7 @@ Return ONLY the JSON object, no prose.`;
         },
         body: JSON.stringify({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 4000,
+          max_tokens: 2000,
           system: SYSTEM_PROMPT,
           messages: [{ role: "user", content: userPrompt }],
         }),
@@ -173,16 +173,18 @@ Return ONLY the JSON object, no prose.`;
       const result = await resp.json();
       const rawText: string = result?.content?.[0]?.text ?? "";
 
-      let jsonStr = rawText.trim();
-      const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
-      if (fenceMatch) jsonStr = fenceMatch[1].trim();
-      const firstBrace = jsonStr.indexOf("{");
-      const lastBrace = jsonStr.lastIndexOf("}");
-      if (firstBrace >= 0 && lastBrace > firstBrace) {
-        jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
+      let parsed: InterlinearPayload;
+      try {
+        parsed = extractJSON(rawText) as InterlinearPayload;
+      } catch (parseErr) {
+        console.error(
+          "Batch parse failed:",
+          parseErr instanceof Error ? parseErr.message : parseErr,
+          "Raw result preview:",
+          rawText.slice(0, 200),
+        );
+        return [];
       }
-
-      const parsed = JSON.parse(jsonStr) as InterlinearPayload;
       return parsed.verses ?? [];
     }
 
