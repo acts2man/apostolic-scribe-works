@@ -96,6 +96,7 @@ export default function VoiceProfilePage() {
 
   return (
     <div className="max-w-[1200px] mx-auto space-y-8">
+      <BackButton className="mb-2" />
       <div>
         <div className="flex items-center gap-2.5 mb-1">
           <Mic2 className="h-5 w-5 text-accent" />
