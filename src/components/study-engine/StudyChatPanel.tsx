@@ -192,6 +192,7 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
     };
   }, []);
 
+  const clearChat = () => {
     if (isClearing) return;
     setIsClearing(true);
     setMessages([]);
