@@ -92,7 +92,11 @@ export default function BibleReader() {
   const currentBook = useMemo(() => BIBLE_BOOKS.find(b => b.name === book), [book]);
   const isOldTestament = currentBook?.testament === "OT";
   const languageLabel = isOldTestament ? "Hebrew" : "Greek";
-  const interlinear = useChapterInterlinear(book, chapter, interlinearOn);
+  const interlinearLoadedVerses = useMemo(
+    () => verses.map(v => ({ verse: v.verse, text: v.text })),
+    [verses],
+  );
+  const interlinear = useChapterInterlinear(book, chapter, interlinearOn, interlinearLoadedVerses);
 
   // Auto-collapse main app sidebar on entry (desktop only)
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();

@@ -64,6 +64,7 @@ export function useChapterInterlinear(
   book: string,
   chapter: number,
   enabled: boolean,
+  loadedVerses?: Array<{ verse: number; text: string }>,
 ): UseChapterInterlinearResult {
   const [versesById, setVersesById] = useState<Record<number, ChapterInterlinearVerse>>({});
   const [loading, setLoading] = useState(false);
@@ -143,18 +144,37 @@ export function useChapterInterlinear(
       // 3. Generate on demand via edge function
       setGenerating(true);
 
-      // Need verse text — pull from the public `verses` table (KJV) which is
-      // book-name based and complete.
-      const { data: kjvVerses, error: kjvErr } = await supabase
-        .from("verses")
-        .select("verse, text_kjv")
-        .eq("book", idBook)
-        .eq("chapter", chapter)
-        .order("verse", { ascending: true });
+      // Use pre-loaded verses (from BibleReader state) if available; fall back
+      // to the public `verses` table for callers that don't supply them.
+      let versesToUse: Array<{ verse: number; text: string }> = [];
 
-      if (kjvErr || !kjvVerses || kjvVerses.length === 0) {
-        throw new Error(`No verse text available for ${book} ${chapter}`);
+      if (loadedVerses && loadedVerses.length > 0) {
+        versesToUse = loadedVerses
+          .filter((v) => typeof v.verse === "number" && typeof v.text === "string" && v.text.trim().length > 0)
+          .map((v) => ({ verse: v.verse, text: v.text }));
       }
+
+      if (versesToUse.length === 0) {
+        const { data: kjvVerses, error: kjvErr } = await supabase
+          .from("verses")
+          .select("verse, text_kjv")
+          .eq("book", idBook)
+          .eq("chapter", chapter)
+          .order("verse", { ascending: true });
+
+        if (kjvErr || !kjvVerses || kjvVerses.length === 0) {
+          throw new Error(`No verse text available for ${book} ${chapter}`);
+        }
+
+        versesToUse = kjvVerses.map((v: any) => ({ verse: v.verse, text: v.text_kjv }));
+      }
+
+      console.log(
+        "Interlinear using verses:",
+        versesToUse.length,
+        "source:",
+        loadedVerses && loadedVerses.length > 0 ? "BibleReader state" : "Supabase",
+      );
 
       const testament: "OT" | "NT" = OT_BOOKS.has(book) ? "OT" : "NT";
 
@@ -166,7 +186,7 @@ export function useChapterInterlinear(
           book,
           chapter,
           testament,
-          verses: kjvVerses.map((v: any) => ({ verse: v.verse, text: v.text_kjv })),
+          verses: versesToUse,
         },
         180_000,
       );
