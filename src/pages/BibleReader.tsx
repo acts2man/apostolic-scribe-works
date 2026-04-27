@@ -69,6 +69,21 @@ export default function BibleReader() {
   const [selectedVerseRef, setSelectedVerseRef] = useState<string | null>(null);
   const [pendingScrollVerse, setPendingScrollVerse] = useState<number | null>(null);
 
+  // Interlinear toggle (persisted in localStorage)
+  const [interlinearOn, setInterlinearOn] = useState<boolean>(() => {
+    try { return localStorage.getItem("bible_interlinear_enabled") === "true"; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("bible_interlinear_enabled", String(interlinearOn)); } catch {}
+  }, [interlinearOn]);
+
+  const [activeWord, setActiveWord] = useState<{
+    word: ChapterInterlinearWord;
+    verseRef: string;
+    rect: DOMRect | null;
+  } | null>(null);
+
   const scrollRef = useRef<HTMLDivElement>(null);
   const proseRef = useRef<HTMLDivElement>(null);
   const { selection, clear: clearSelection } = useContainerSelection(proseRef);
