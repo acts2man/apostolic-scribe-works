@@ -472,7 +472,7 @@ export default function BibleReader() {
           ref={proseRef}
           className={cn(
             "mx-auto",
-            isMobile ? "px-5 py-6 max-w-full" : "px-10 py-10 max-w-2xl"
+            isMobile ? "px-5 py-6 max-w-full" : "px-12 py-10 max-w-4xl"
           )}
           style={{
             fontFamily,
