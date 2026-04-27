@@ -61,6 +61,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
+          <NavigationHistoryProvider>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<About />} />
