@@ -49,6 +49,7 @@ import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
 import VoiceProfilePage from "./pages/VoiceProfilePage";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
+import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
 
 const queryClient = new QueryClient();
 
