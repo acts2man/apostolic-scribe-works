@@ -157,6 +157,16 @@ export default function BibleReader() {
     }
   }, [verses, isLoading, scrollToVerse]);
 
+  useEffect(() => {
+    const verseElements = document.querySelectorAll("[data-verse]");
+    console.log(
+      "Verses in DOM:",
+      verseElements.length,
+      "First verse:",
+      verseElements[0]?.getAttribute("data-verse")
+    );
+  }, [verses]);
+
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
 
@@ -501,7 +511,12 @@ export default function BibleReader() {
 
       {/* ─── MAIN AREA: scripture + (desktop) docked chat ─── */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-      <div ref={scrollRef} className="flex-1 overflow-y-auto min-w-0">
+      <div
+        ref={scrollRef}
+        id="bible-scroll-container"
+        data-bible-scroll="true"
+        className="bible-text-container flex-1 overflow-y-auto min-w-0"
+      >
         <article
           ref={proseRef}
           className={cn(
