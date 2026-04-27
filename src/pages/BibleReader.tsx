@@ -34,12 +34,29 @@ const HIGHLIGHT_CLASS = "bg-yellow-300/40 dark:bg-yellow-500/25 rounded px-0.5";
 // Common English words we skip showing Strong's numbers for — keeps the
 // interlinear readable by only annotating theologically significant words.
 const INTERLINEAR_SKIP_WORDS = new Set([
-  "the", "a", "an", "and", "or", "but", "in", "on", "at", "to",
-  "for", "of", "with", "by", "from", "that", "this", "it", "is", "was",
-  "be", "are", "were", "been", "not", "he", "she", "they", "we", "his",
-  "her", "their", "our", "my", "your", "i", "you", "him", "them", "us",
-  "as", "so", "if", "then", "than", "do", "did", "have", "has", "had",
-  "will", "shall", "may", "can", "into", "unto", "upon", "out", "up",
+  // Articles
+  "a", "an", "the",
+  // Conjunctions
+  "and", "but", "or", "nor", "for", "yet", "so", "that", "which", "who",
+  "whom", "whose", "when", "where", "while", "because", "although", "though",
+  "if", "unless", "until", "after", "before", "since", "as",
+  // Prepositions
+  "of", "in", "to", "with", "on", "at", "from", "by", "about", "against",
+  "between", "into", "through", "during", "above", "below", "up", "down",
+  "out", "off", "over", "under", "again", "further", "then", "once", "upon",
+  "unto", "toward", "within", "without",
+  // Pronouns
+  "he", "she", "it", "they", "we", "i", "you", "his", "her", "its", "their",
+  "our", "your", "my", "him", "them", "us", "me", "this", "these", "those",
+  "there", "here", "such",
+  // Auxiliary / linking verbs
+  "is", "are", "was", "were", "be", "been", "being", "have", "has", "had",
+  "do", "does", "did", "will", "would", "shall", "should", "may", "might",
+  "must", "can", "could", "am",
+  // Common particles / quantifiers
+  "not", "no", "never", "also", "even", "only", "both", "either", "neither",
+  "just", "very", "too", "more", "most", "own", "same", "than", "other",
+  "another", "all", "any", "each", "every", "few", "much", "many", "some",
 ]);
 
 const HISTORY_KEY = "bible_reader_history_v1";
@@ -701,25 +718,28 @@ export default function BibleReader() {
                             const lower = englishRaw.toLowerCase().replace(/[^a-z']/g, "");
                             const showStrongs = !!w.strongs_number && !INTERLINEAR_SKIP_WORDS.has(lower);
 
+                            if (!showStrongs) {
+                              return <span key={i}>{englishRaw} </span>;
+                            }
                             return (
-                              <span key={i} className="mr-1">
-                                <span>{englishRaw}</span>
-                                {showStrongs && (
-                                  <span
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                      setActiveWord({
-                                        word: w,
-                                        verseRef: `${book} ${chapter}:${verse.verse}`,
-                                        rect,
-                                      });
-                                    }}
-                                    className="text-amber-500 text-[10px] font-mono ml-0.5 cursor-pointer hover:text-amber-700"
-                                  >
-                                    {w.strongs_number}
-                                  </span>
-                                )}
+                              <span key={i} style={{ whiteSpace: "nowrap" }}>
+                                {englishRaw}
+                                <sup
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                    setActiveWord({
+                                      word: w,
+                                      verseRef: `${book} ${chapter}:${verse.verse}`,
+                                      rect,
+                                    });
+                                  }}
+                                  className="font-mono cursor-pointer hover:opacity-80"
+                                  style={{ fontSize: "0.65em", color: "hsl(var(--accent))", marginLeft: "2px" }}
+                                >
+                                  {w.strongs_number}
+                                </sup>
+                                {" "}
                               </span>
                             );
                           })}
