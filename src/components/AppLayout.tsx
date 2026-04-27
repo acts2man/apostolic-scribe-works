@@ -55,12 +55,24 @@ function LayoutShell() {
       <div className="flex-1 flex flex-col min-w-0">
         {/* Header — mobile (compact) */}
         <header className="md:hidden h-[52px] flex items-center justify-between border-b border-accent/10 px-4 bg-charcoal-black sticky top-0 z-30">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <SidebarTrigger className="text-warm-white/70 hover:text-accent" />
-            <div className="flex items-center gap-2">
-              <img src={flameLogo} alt="KingdomOS" className="h-6 w-6 object-contain" />
-              <span className="text-sm font-semibold text-warm-white">KingdomOS</span>
-            </div>
+            {canGoBack ? (
+              <button
+                type="button"
+                onClick={goBack}
+                aria-label={`Back to ${previousLabel}`}
+                className="inline-flex items-center gap-1 h-9 px-2 rounded-full text-warm-white/90 hover:text-accent hover:bg-warm-white/5 transition-colors min-w-0"
+              >
+                <ChevronLeft className="h-4 w-4 shrink-0" />
+                <span className="text-sm font-medium truncate max-w-[140px]">{previousLabel}</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <img src={flameLogo} alt="KingdomOS" className="h-6 w-6 object-contain" />
+                <span className="text-sm font-semibold text-warm-white">KingdomOS</span>
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <span
