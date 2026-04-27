@@ -9,6 +9,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { BackButton } from "@/components/shared/BackButton";
 
 export default function SettingsPage() {
   const { user } = useAuth();
