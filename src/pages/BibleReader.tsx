@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronLeft, ChevronRight,
   Pencil, Clock, Settings as SettingsIcon,
-  Loader2, BookOpen, MessageSquare, PenLine,
+  Loader2, BookOpen, MessageSquare, PenLine, Languages,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +24,8 @@ import {
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
 import { useMobileNav } from "@/contexts/MobileNavContext";
+import { useChapterInterlinear, type ChapterInterlinearWord } from "@/hooks/useChapterInterlinear";
+import { InterlinearWordPopup } from "@/components/bible/InterlinearWordPopup";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
