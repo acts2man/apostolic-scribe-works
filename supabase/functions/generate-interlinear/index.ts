@@ -56,7 +56,36 @@ Return ONLY valid JSON in this format:
   ]
 }
 
-Be accurate. Use real Strong's numbers. Cover every word in every verse.`;
+Be accurate. Use real Strong's numbers. Cover every word in every verse.
+
+CRITICAL: Return ONLY raw JSON. No markdown. No code fences. No explanation. No trailing commas. Start your response with { and end with }. Every string must be properly quoted and escaped. Do not include any text before or after the JSON object.`;
+
+function extractJSON(text: string): any {
+  let cleaned = text
+    .replace(/```json\n?/gi, "")
+    .replace(/```\n?/gi, "")
+    .trim();
+
+  const braceIdx = cleaned.indexOf("{");
+  const bracketIdx = cleaned.indexOf("[");
+  const firstBrace = Math.min(
+    braceIdx === -1 ? Infinity : braceIdx,
+    bracketIdx === -1 ? Infinity : bracketIdx,
+  );
+
+  const lastBrace = Math.max(
+    cleaned.lastIndexOf("}"),
+    cleaned.lastIndexOf("]"),
+  );
+
+  if (firstBrace !== Infinity && lastBrace !== -1) {
+    cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+  }
+
+  cleaned = cleaned.replace(/,\s*}/g, "}").replace(/,\s*]/g, "]");
+
+  return JSON.parse(cleaned);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
