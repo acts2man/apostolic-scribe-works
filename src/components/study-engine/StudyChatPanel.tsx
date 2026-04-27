@@ -51,8 +51,11 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const baseInputRef = useRef<string>("");
 
   // Persist history across tab switches in same session
   useEffect(() => {
