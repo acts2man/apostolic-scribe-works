@@ -174,8 +174,8 @@ Deno.serve(async (req) => {
     const lang = testament === "OT" ? "Hebrew" : "Greek";
     const BATCH_SIZE = 4;
     const batches: VerseInput[][] = [];
-    for (let i = 0; i < verses.length; i += BATCH_SIZE) {
-      batches.push(verses.slice(i, i + BATCH_SIZE));
+    for (let i = 0; i < versesToGenerate.length; i += BATCH_SIZE) {
+      batches.push(versesToGenerate.slice(i, i + BATCH_SIZE));
     }
 
     batches.forEach((batch, i) => {
