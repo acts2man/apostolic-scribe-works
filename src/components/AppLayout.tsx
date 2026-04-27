@@ -43,6 +43,14 @@ function LayoutShell() {
   const { profile } = useProfile();
   const isMobile = useIsMobile();
   const { canGoBack, previousLabel, goBack } = useNavigationHistory();
+  const location = useLocation();
+
+  // Pages that manage their own viewport-locked, internal-scroll layout on desktop.
+  // For these, <main> must NOT scroll and must NOT add padding (desktop only).
+  const VIEWPORT_LOCKED_PATHS = ["/bible", "/bible-reader", "/study", "/study-engine"];
+  const isViewportLocked = !isMobile && VIEWPORT_LOCKED_PATHS.some((p) =>
+    matchPath({ path: p, end: false }, location.pathname),
+  );
 
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   const avatarUrl = profile?.avatar_url;
