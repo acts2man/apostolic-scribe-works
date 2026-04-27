@@ -569,8 +569,12 @@ export default function BibleReader() {
                       key={verse.verse}
                       id={`verse-${verse.verse}`}
                       data-verse={verse.verse}
+                      data-chapter={chapter}
+                      data-book={book}
                       onClick={() => selectVerse(verse)}
                       className={cn(
+                        "verse-text",
+                        `verse-${verse.verse}`,
                         "cursor-pointer transition-colors",
                         isHighlighted && HIGHLIGHT_CLASS,
                         isSelected && "ring-1 ring-accent/40 rounded px-0.5"
