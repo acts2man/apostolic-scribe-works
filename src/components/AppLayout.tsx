@@ -161,7 +161,13 @@ function LayoutShell() {
         </header>
 
         <main
-          className="flex-1 overflow-auto px-4 py-6 md:px-6 md:py-8 lg:px-10 lg:py-10 bg-warm-white"
+          className={
+            isViewportLocked
+              ? // Desktop, viewport-locked pages: no padding, no scroll, page handles its own panels
+                "flex-1 min-h-0 overflow-hidden bg-warm-white"
+              : // Default: scrollable content area (mobile keeps existing behavior)
+                "flex-1 overflow-auto px-4 py-6 md:px-6 md:py-8 lg:px-10 lg:py-10 bg-warm-white md:min-h-0"
+          }
           style={isMobile ? { paddingBottom: "calc(80px + env(safe-area-inset-bottom))" } : undefined}
         >
           <Outlet />
