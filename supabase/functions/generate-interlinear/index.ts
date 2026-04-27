@@ -100,12 +100,30 @@ Deno.serve(async (req) => {
       testament: "OT" | "NT";
     };
 
+    console.log(
+      "generate-interlinear called with:",
+      JSON.stringify({
+        book,
+        chapter,
+        testament,
+        versesCount: verses?.length,
+        firstVerseText: verses?.[0]?.text?.slice(0, 80),
+      }),
+    );
+
     if (!book || !chapter || !Array.isArray(verses) || verses.length === 0) {
       return new Response(
         JSON.stringify({ error: "book, chapter, and verses[] are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
+
+    console.log(
+      "Received verses:",
+      verses.length,
+      "First verse:",
+      JSON.stringify(verses[0]),
+    );
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
 
@@ -139,6 +157,18 @@ Deno.serve(async (req) => {
     for (let i = 0; i < verses.length; i += BATCH_SIZE) {
       batches.push(verses.slice(i, i + BATCH_SIZE));
     }
+
+    batches.forEach((batch, i) => {
+      console.log(
+        `Batch ${i}:`,
+        batch.length,
+        "verses",
+        "First:",
+        batch[0]?.verse,
+        "Text preview:",
+        batch[0]?.text?.slice(0, 50),
+      );
+    });
 
     async function runBatch(batch: VerseInput[]): Promise<InterlinearVerse[]> {
       const versesText = batch.map((v) => `Verse ${v.verse}: ${v.text}`).join("\n");
