@@ -90,6 +90,9 @@ export default function BibleReader() {
   const [showAddNoteModal, setShowAddNoteModal] = useState(false);
 
   const currentBook = useMemo(() => BIBLE_BOOKS.find(b => b.name === book), [book]);
+  const isOldTestament = currentBook?.testament === "OT";
+  const languageLabel = isOldTestament ? "Hebrew" : "Greek";
+  const interlinear = useChapterInterlinear(book, chapter, interlinearOn);
 
   // Auto-collapse main app sidebar on entry (desktop only)
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
