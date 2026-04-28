@@ -57,6 +57,7 @@ const INTERLINEAR_SKIP_WORDS = new Set([
   "not", "no", "never", "also", "even", "only", "both", "either", "neither",
   "just", "very", "too", "more", "most", "own", "same", "than", "other",
   "another", "all", "any", "each", "every", "few", "much", "many", "some",
+  "let", "one", "two", "three", "first", "second", "third", "then",
 ]);
 
 const HISTORY_KEY = "bible_reader_history_v1";
