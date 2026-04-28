@@ -1,6 +1,8 @@
-import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star } from "lucide-react";
+import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
 
 const stats = [
   { label: "Total Resources", value: "142", icon: BookOpen },
@@ -16,6 +18,25 @@ const resources = [
 ];
 
 export default function Admin() {
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const runStrongsImport = async () => {
+    setImporting(true);
+    setImportStatus("Importing Strong's data — this can take a few minutes…");
+    try {
+      const { data, error } = await supabase.functions.invoke("import-strongs-data");
+      if (error) throw error;
+      const total = data?.totalVersesUpserted ?? 0;
+      const books = data?.booksProcessed ?? 0;
+      setImportStatus(`Complete — ${total.toLocaleString()} verses loaded across ${books} books.`);
+    } catch (e: any) {
+      setImportStatus(`Error: ${e?.message ?? "import failed"}`);
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div>
