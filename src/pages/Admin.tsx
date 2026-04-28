@@ -1,6 +1,8 @@
-import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star } from "lucide-react";
+import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
 
 const stats = [
   { label: "Total Resources", value: "142", icon: BookOpen },
@@ -16,6 +18,25 @@ const resources = [
 ];
 
 export default function Admin() {
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+
+  const runStrongsImport = async () => {
+    setImporting(true);
+    setImportStatus("Importing Strong's data — this can take a few minutes…");
+    try {
+      const { data, error } = await supabase.functions.invoke("import-strongs-data");
+      if (error) throw error;
+      const total = data?.totalVersesUpserted ?? 0;
+      const books = data?.booksProcessed ?? 0;
+      setImportStatus(`Complete — ${total.toLocaleString()} verses loaded across ${books} books.`);
+    } catch (e: any) {
+      setImportStatus(`Error: ${e?.message ?? "import failed"}`);
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div>
@@ -87,6 +108,30 @@ export default function Admin() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Data Management */}
+      <div className="glass-card p-6 space-y-3">
+        <h2 className="font-display text-xl font-bold text-foreground flex items-center gap-2">
+          <Database className="h-5 w-5 text-accent" /> Data Management
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Re-import the KJV Strong's word dataset used by the Bible Reader's
+          Hebrew/Greek toggle. Safe to re-run — existing rows are upserted.
+        </p>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            onClick={runStrongsImport}
+            disabled={importing}
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
+          >
+            {importing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Import Strong's Bible Data
+          </Button>
+          {importStatus && (
+            <span className="text-sm text-muted-foreground">{importStatus}</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

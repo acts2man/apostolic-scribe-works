@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -53,7 +55,37 @@ import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
 
 const queryClient = new QueryClient();
 
-const App = () => (
+const App = () => {
+  useEffect(() => {
+    // One-shot: ensure the KJV Strong's dataset is loaded.
+    (async () => {
+      try {
+        const { count, error } = await supabase
+          .from("kjv_strongs")
+          .select("*", { count: "exact", head: true });
+        if (error) {
+          console.warn("[strongs-bootstrap] count check failed:", error.message);
+          return;
+        }
+        if ((count ?? 0) > 0) return;
+        console.log("[strongs-bootstrap] table empty, triggering import…");
+        const { data, error: invokeErr } = await supabase.functions.invoke(
+          "import-strongs-data",
+        );
+        if (invokeErr) {
+          console.warn("[strongs-bootstrap] import failed:", invokeErr.message);
+          return;
+        }
+        console.log(
+          `[strongs-bootstrap] import complete — ${data?.totalVersesUpserted ?? 0} verses loaded`,
+        );
+      } catch (e) {
+        console.warn("[strongs-bootstrap] unexpected error", e);
+      }
+    })();
+  }, []);
+
+  return (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <TooltipProvider>
@@ -118,6 +150,7 @@ const App = () => (
       </TooltipProvider>
     </AuthProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;
