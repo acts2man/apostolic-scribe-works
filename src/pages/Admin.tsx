@@ -108,6 +108,30 @@ export default function Admin() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Data Management */}
+      <div className="glass-card p-6 space-y-3">
+        <h2 className="font-display text-xl font-bold text-foreground flex items-center gap-2">
+          <Database className="h-5 w-5 text-accent" /> Data Management
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Re-import the KJV Strong's word dataset used by the Bible Reader's
+          Hebrew/Greek toggle. Safe to re-run — existing rows are upserted.
+        </p>
+        <div className="flex items-center gap-3 flex-wrap">
+          <Button
+            onClick={runStrongsImport}
+            disabled={importing}
+            className="bg-accent text-accent-foreground hover:bg-accent/90"
+          >
+            {importing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            Import Strong's Bible Data
+          </Button>
+          {importStatus && (
+            <span className="text-sm text-muted-foreground">{importStatus}</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
