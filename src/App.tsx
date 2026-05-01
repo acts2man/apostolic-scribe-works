@@ -25,15 +25,6 @@ import SettingsPage from "./pages/SettingsPage";
 import VictoryDashboard from "./pages/VictoryDashboard";
 import VictoryCheckin from "./pages/VictoryCheckin";
 import VictoryBattles from "./pages/VictoryBattles";
-import VictoryScripture from "./pages/VictoryScripture";
-import VictoryPrayerBuilder from "./pages/VictoryPrayerBuilder";
-import VictoryJournal from "./pages/VictoryJournal";
-import SpiritualProfile from "./pages/SpiritualProfile";
-import PatternInsights from "./pages/PatternInsights";
-import VictoryPathways from "./pages/VictoryPathways";
-import IdentityBuilder from "./pages/IdentityBuilder";
-import BreakthroughTimeline from "./pages/BreakthroughTimeline";
-import VictoryKnowledgeBase from "./pages/VictoryKnowledgeBase";
 import MyWalk from "./pages/MyWalk";
 import MyBattles from "./pages/MyBattles";
 import MyFoundation from "./pages/MyFoundation";
@@ -111,7 +102,6 @@ const App = () => {
               <Route path="/bible" element={<BibleReader />} />
               <Route path="/sermons" element={<SermonBuilder />} />
               <Route path="/message-builder" element={<SermonBuilder />} />
-              <Route path="/sermon-builder" element={<SermonBuilder />} />
               <Route path="/messages" element={<SermonBuilder />} />
               <Route path="/study" element={<StudyTools />} />
               <Route path="/study-engine" element={<StudyEngine />} />
@@ -130,17 +120,7 @@ const App = () => {
               <Route path="/victory/battles" element={<MyBattles />} />
               <Route path="/victory/foundation" element={<MyFoundation />} />
               <Route path="/victory/resources" element={<MyResources />} />
-              {/* Legacy routes — kept so deep links still resolve */}
               <Route path="/victory/checkin" element={<VictoryCheckin />} />
-              <Route path="/victory/scripture" element={<VictoryScripture />} />
-              <Route path="/victory/prayer" element={<VictoryPrayerBuilder />} />
-              <Route path="/victory/journal" element={<VictoryJournal />} />
-              <Route path="/victory/profile" element={<SpiritualProfile />} />
-              <Route path="/victory/insights" element={<PatternInsights />} />
-              <Route path="/victory/pathways" element={<VictoryPathways />} />
-              <Route path="/victory/identity" element={<IdentityBuilder />} />
-              <Route path="/victory/timeline" element={<BreakthroughTimeline />} />
-              <Route path="/victory/knowledge" element={<VictoryKnowledgeBase />} />
             </Route>
             <Route path="/manuscript" element={<ManuscriptWorkspace />} />
             <Route path="*" element={<NotFound />} />
