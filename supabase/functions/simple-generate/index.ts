@@ -23,31 +23,44 @@ async function callClaude(
   system: string,
   user: string,
   maxTokens: number,
+  options: { timeoutMs?: number; label?: string } = {},
 ): Promise<string> {
-  const resp = await fetch(ANTHROPIC_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": ANTHROPIC_VERSION,
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content: user }],
-    }),
-  });
-  if (!resp.ok) {
-    const err = await resp.json().catch(() => ({}));
-    throw new Error(`Claude API error ${resp.status}: ${JSON.stringify(err?.error ?? err)}`);
+  const { timeoutMs, label } = options;
+  const controller = new AbortController();
+  const timer = timeoutMs ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
+  try {
+    const resp = await fetch(ANTHROPIC_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": ANTHROPIC_VERSION,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: maxTokens,
+        system,
+        messages: [{ role: "user", content: user }],
+      }),
+      signal: controller.signal,
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(`Claude API error ${resp.status}: ${JSON.stringify(err?.error ?? err)}`);
+    }
+    const data = await resp.json();
+    if (label && data.usage) {
+      console.log(`[${label}] output_tokens: ${data.usage.output_tokens} / ${maxTokens} max (input: ${data.usage.input_tokens})`);
+    }
+    return (data.content ?? [])
+      .map((b: { type: string; text?: string }) =>
+        b.type === "text" ? (b.text ?? "") : ""
+      )
+      .join("");
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  const data = await resp.json();
-  return (data.content ?? [])
-    .map((b: { type: string; text?: string }) =>
-      b.type === "text" ? (b.text ?? "") : ""
-    )
-    .join("");
 }
 
 // Generate a 768-dim embedding using text-embedding-3-small (same model used
@@ -629,12 +642,25 @@ Do not include a title, explanation, notes, bullets, or a full sermon.`;
       sermonExamples,
       studyContextBlock,
     );
-    const draft = await callClaude(
-      anthropicKey,
-      pass2System,
-      buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
-      5000,
-    );
+    let draft = "";
+    try {
+      draft = await callClaude(
+        anthropicKey,
+        pass2System,
+        buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
+        4000,
+        { timeoutMs: 45_000, label: "Pass 2" },
+      );
+    } catch (err) {
+      if ((err as Error).name === "AbortError") {
+        console.warn("Pass 2 timed out after 20s.");
+        return new Response(
+          JSON.stringify({ success: false, error: "Generation is taking longer than expected. Please try again." }),
+          { status: 504, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      throw err;
+    }
     console.log(`Pass 2 complete. Draft length: ${draft.length} chars`);
 
     // PASS 3 — Doctrinal Integrity Check
