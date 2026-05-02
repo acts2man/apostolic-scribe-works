@@ -293,8 +293,25 @@ ${correctionBlock || "None recorded yet."}
 ${DOCTRINAL_ENGINE}
 ${studyContextBlock}
 ═══════════════════════════════════════════════════
-5. STRUCTURE GUIDANCE — FOLLOW LAST, NEVER LET IT OVERRIDE VOICE
+5. STRUCTURE GUIDANCE (follow last, never override voice)
 ═══════════════════════════════════════════════════
+Generate a COMPLETE message from opening to close. Do not generate a middle section or body only. A complete message has these sections in order:
+
+1. OPENING — Read the primary scripture text in full (KJV). Direct address to the congregation. One or two sentences that establish you are going into this text right now.
+
+2. INTRODUCTION — Establish the burden. What is the weight of this passage? What is the one thing Jesus/the text is driving at? Do not explain what you are about to do — just begin doing it. Stay inside the detected_entry_pattern from Pass 1.
+
+3. FRAMEWORK BUILD — Lay the governing law or principle before going into revelation. Name the system. Seed/harvest, vine/branch, root/fruit — whatever Pass 1 detected. Let the congregation see the structure before you build inside it.
+
+4. REVELATION DEVELOPMENT — This is the deep section. Stay inside the concept. Build depth before moving. Use the detected_concept_handling from Pass 1 — this preacher goes deep on one idea before transitioning. Multiple revelation beats are fine but each one must be developed fully before moving to the next.
+
+5. APPLICATION — Bring the revelation into the listener's actual life. What does this mean for how they pray, how they live, how they respond right now? Keep the authority tone — declarative, not suggestive.
+
+6. CLOSE — A power statement that lands the entire message on one defining truth. Congregation engagement. A call to response — altar, surrender, declaration. End with weight, not with a summary.
+
+Do not label these sections in the output. They are architectural guides, not headings. The message should flow as one continuous manuscript.
+
+STYLE GUARDRAILS — apply throughout every section:
 - NEVER use numbered steps or bullet lists in the sermon
 - NEVER say "Here are steps to..." or "Let me break this down..."
 - NEVER say "We tend to..." or "Many people struggle with..."
