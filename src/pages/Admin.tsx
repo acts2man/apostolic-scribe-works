@@ -178,6 +178,68 @@ export default function Admin() {
           )}
         </div>
       </div>
+
+      {/* Database Status (admin diagnostic) */}
+      <div className="glass-card p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-bold text-foreground flex items-center gap-2">
+            <Database className="h-5 w-5 text-accent" /> Database Status
+          </h2>
+          <Button variant="outline" size="sm" onClick={loadCounts} disabled={loadingCounts}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loadingCounts ? "animate-spin" : ""}`} /> Refresh
+          </Button>
+        </div>
+        <div className="overflow-hidden rounded-lg border border-border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/30">
+                <th className="text-left p-3 text-muted-foreground font-medium">Table</th>
+                <th className="text-left p-3 text-muted-foreground font-medium">Current</th>
+                <th className="text-left p-3 text-muted-foreground font-medium">Expected</th>
+                <th className="text-left p-3 text-muted-foreground font-medium">Status</th>
+                <th className="text-left p-3 text-muted-foreground font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {TABLE_INFO.map((t) => {
+                const current = counts[t.key];
+                const ok = typeof current === "number" && current >= t.expected * 0.9;
+                return (
+                  <tr key={t.key} className="border-b border-border/50 last:border-0 align-top">
+                    <td className="p-3 font-medium text-foreground">{t.key}</td>
+                    <td className="p-3 text-muted-foreground">{current === null ? "—" : current?.toLocaleString() ?? "…"}</td>
+                    <td className="p-3 text-muted-foreground">~{t.expected.toLocaleString()}</td>
+                    <td className="p-3">
+                      <span className={`inline-block h-3 w-3 rounded-full ${ok ? "bg-green-500" : "bg-red-500"}`} />
+                    </td>
+                    <td className="p-3">
+                      {t.fn ? (
+                        <div className="space-y-1">
+                          <Button
+                            size="sm"
+                            disabled={runningImport === t.key}
+                            onClick={() => runTableImport(t)}
+                            className="bg-accent text-accent-foreground hover:bg-accent/90"
+                          >
+                            {runningImport === t.key && <Loader2 className="h-3 w-3 mr-2 animate-spin" />}
+                            Run Import
+                          </Button>
+                          {t.note && <p className="text-xs text-muted-foreground max-w-xs">{t.note}</p>}
+                          {importMsgs[t.key] && (
+                            <p className="text-xs text-muted-foreground max-w-xs break-words">{importMsgs[t.key]}</p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">already full</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
