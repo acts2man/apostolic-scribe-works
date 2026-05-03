@@ -17,9 +17,55 @@ const resources = [
   { title: "Spiritual Gifts", author: "Kenneth Haney", type: "Sermon", status: "Draft" },
 ];
 
+type TableKey = "lexicon" | "verses" | "cross_references" | "kjv_strongs";
+const TABLE_INFO: { key: TableKey; expected: number; fn?: string; body?: any; note?: string }[] = [
+  { key: "lexicon", expected: 14298, fn: "import-lexicon-data" },
+  { key: "verses", expected: 31102, fn: "import-verses-data" },
+  { key: "cross_references", expected: 340000, fn: "import-cross-references", body: { startBook: 1, endBook: 15 }, note: "Run 5 times, incrementing startBook/endBook by 15 each time (1-15, 16-30, 31-45, 46-60, 61-66)" },
+  { key: "kjv_strongs", expected: 31102 },
+];
+
 export default function Admin() {
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number | null>>({});
+  const [loadingCounts, setLoadingCounts] = useState(false);
+  const [runningImport, setRunningImport] = useState<string | null>(null);
+  const [importMsgs, setImportMsgs] = useState<Record<string, string>>({});
+
+  const loadCounts = useCallback(async () => {
+    setLoadingCounts(true);
+    const next: Record<string, number | null> = {};
+    await Promise.all(
+      TABLE_INFO.map(async (t) => {
+        const { count, error } = await supabase
+          .from(t.key as any)
+          .select("*", { count: "exact", head: true });
+        next[t.key] = error ? null : count ?? 0;
+      })
+    );
+    setCounts(next);
+    setLoadingCounts(false);
+  }, []);
+
+  useEffect(() => { loadCounts(); }, [loadCounts]);
+
+  const runTableImport = async (t: typeof TABLE_INFO[number]) => {
+    if (!t.fn) return;
+    setRunningImport(t.key);
+    setImportMsgs((m) => ({ ...m, [t.key]: "Running…" }));
+    try {
+      const { data, error } = await supabase.functions.invoke(t.fn, t.body ? { body: t.body } : {});
+      if (error) throw error;
+      setImportMsgs((m) => ({ ...m, [t.key]: `Done: ${JSON.stringify(data).slice(0, 120)}` }));
+      loadCounts();
+    } catch (e: any) {
+      setImportMsgs((m) => ({ ...m, [t.key]: `Error: ${e?.message ?? "failed"}` }));
+    } finally {
+      setRunningImport(null);
+    }
+  };
+
 
   const runStrongsImport = async () => {
     setImporting(true);
