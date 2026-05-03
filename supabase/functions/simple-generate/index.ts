@@ -23,9 +23,9 @@ async function callClaude(
   system: string,
   user: string,
   maxTokens: number,
-  options: { timeoutMs?: number; label?: string } = {},
+  options: { timeoutMs?: number; label?: string; model?: string } = {},
 ): Promise<string> {
-  const { timeoutMs, label } = options;
+  const { timeoutMs, label, model } = options;
   const controller = new AbortController();
   const timer = timeoutMs ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
@@ -38,7 +38,7 @@ async function callClaude(
         "anthropic-version": ANTHROPIC_VERSION,
       },
       body: JSON.stringify({
-        model: MODEL,
+        model: model ?? MODEL,
         max_tokens: maxTokens,
         system,
         messages: [{ role: "user", content: user }],
@@ -628,7 +628,7 @@ Do not include a title, explanation, notes, bullets, or a full sermon.`;
       anthropicKey,
       PASS1_SYSTEM,
       buildPass1Prompt(scripture ?? "", topic ?? "", profile?.preaching_mind, profile?.core_identity),
-      1000,
+      800,
     );
     const pass1 = parsePass1(pass1Raw);
     console.log("Pass 1 complete. Governing framework:", pass1.detected_governing_framework);
@@ -670,6 +670,7 @@ Do not include a title, explanation, notes, bullets, or a full sermon.`;
       PASS3_SYSTEM,
       `Scan this sermon for doctrinal violations:\n\n${draft}`,
       5500,
+      { model: "claude-haiku-4-5-20251001", label: "Pass 3" },
     );
     const sermon = parsePass3(pass3Raw, draft);
     console.log("Pass 3 complete.");
