@@ -1,5 +1,5 @@
-import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2, RefreshCw } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
