@@ -102,7 +102,6 @@ const App = () => {
               <Route path="/bible" element={<BibleReader />} />
               <Route path="/sermons" element={<SermonBuilder />} />
               <Route path="/message-builder" element={<SermonBuilder />} />
-              <Route path="/messages" element={<SermonBuilder />} />
               <Route path="/study" element={<StudyTools />} />
               <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
