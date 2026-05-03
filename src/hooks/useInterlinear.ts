@@ -86,16 +86,28 @@ export function useInterlinear(initialReference: string) {
       if (verseErr) throw verseErr;
 
       if (verseRow) {
-        const { data: wordRows, error: wordErr } = await supabase
-          .from("words")
-          .select("position, english_word, greek_word, transliteration, strongs_number")
-          .eq("verse_id", parsed.id)
-          .order("position", { ascending: true });
-        if (wordErr) throw wordErr;
+        // Read word/Strong's data from kjv_strongs (populated by import-strongs-data).
+        // The words table is kept for future use but is not populated.
+        const { data: strongsRow } = await supabase
+          .from("kjv_strongs")
+          .select("words")
+          .eq("book", parsed.book)
+          .eq("chapter", parsed.chapter)
+          .eq("verse", parsed.verse)
+          .maybeSingle();
+
+        const rawWords = (strongsRow?.words ?? []) as Array<{ word: string; strongs: string | null }>;
+        const wordRows: InterlinearWord[] = rawWords.map((w, i) => ({
+          position: i + 1,
+          english_word: w.word,
+          greek_word: null,
+          transliteration: null,
+          strongs_number: w.strongs ?? null,
+        }));
 
         setData({
           verse: verseRow as VerseRecord,
-          words: (wordRows ?? []) as InterlinearWord[],
+          words: wordRows,
           isFromDatabase: true,
         });
         return;
