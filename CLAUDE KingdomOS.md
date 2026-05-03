@@ -195,7 +195,7 @@ The system must capture HOW Troy thinks, not just how he sounds:
 - Two parallel study-notes systems: `study_notes` vs `study_notes_v2` — migration incomplete
 - Multiple sermon routes all map to same component (legacy URL drift)
 - 9 legacy Victory routes alongside new 4-hub structure
-- `generate-interlinear` edge function exists but Bible Reader no longer calls it (dead code)
+- `generate-interlinear` edge function is actively called from `useChapterInterlinear.ts` for chapter-level interlinear display in the Bible Reader. Do not delete.
 - 3 orphaned components on disk: `SmartInsightsPanel`, `SmartSearchPanel`, `bible/StudyPanel`
 
 ### Security (Supabase linter — 11 warnings)
@@ -245,7 +245,7 @@ The system must capture HOW Troy thinks, not just how he sounds:
 1. Backfill `verses`, `cross_references`, `lexicon` tables
 2. Lock down security (avatars bucket, anon function access)
 3. Resolve `study_notes` vs `study_notes_v2` split
-4. Clean up dead code (`generate-interlinear`, orphaned components, duplicate routes)
+4. Clean up dead code (orphaned components, duplicate routes)
 5. Consider splitting monolithic edge functions for testability
 
 ---
