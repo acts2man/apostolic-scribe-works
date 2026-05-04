@@ -1160,6 +1160,11 @@ export default function SermonBuilder() {
             />
           ) : (
             <div className="relative h-full">
+              {isTypewriting && draftSections.every((s) => !s.content?.trim()) && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
+                  <p className="text-sm text-muted-foreground animate-pulse">Preparing your message…</p>
+                </div>
+              )}
               {isTypewriting && (
                 <button
                   type="button"

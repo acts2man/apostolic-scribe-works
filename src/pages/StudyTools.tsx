@@ -696,7 +696,7 @@ export default function StudyTools() {
   }, [data, verseRef, user, doctrinal, doctrinalError, crossRefs, topical, topicalError, wordChain, wordChainError, doctrine, doctrineError, translations, translationsError, perspectives, perspectivesError]);
 
   return (
-    <div className="min-h-screen bg-background" ref={toolsContainerRef}>
+    <div className="h-full overflow-y-auto bg-background" ref={toolsContainerRef}>
       {toolsSelection && (
         <SelectionNotePopup
           selectedText={toolsSelection.text}

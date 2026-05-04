@@ -18,7 +18,6 @@ const ROUTE_LABELS: Record<string, string> = {
   "/study-tools": "Study Tools",
   "/notes": "Notes & Workspace",
   "/message-builder": "Message Builder",
-  "/sermon-builder": "Message Builder",
   "/sermons": "My Sermons",
   "/messages": "Messages",
   "/voice-profile": "Voice Profile",
@@ -37,10 +36,6 @@ const ROUTE_LABELS: Record<string, string> = {
   "/victory/foundation": "My Foundation",
   "/victory/resources": "My Resources",
   "/victory/checkin": "Daily Check-in",
-  "/victory/scripture": "Scripture",
-  "/victory/prayer": "Prayer Builder",
-  "/victory/journal": "Journal",
-  "/victory/profile": "Spiritual Profile",
 };
 
 // Pages that should never display a back button (top-level destinations).
