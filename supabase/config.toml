@@ -24,3 +24,14 @@ verify_jwt = false
 [functions.generate-interlinear]
 verify_jwt = false
 execution_timeout_ms = 180000
+
+[functions.import-lexicon-data]
+verify_jwt = false
+execution_timeout_ms = 300000
+
+[functions.import-cross-references]
+verify_jwt = false
+execution_timeout_ms = 300000
+[functions.import-verses-data]
+verify_jwt = false
+execution_timeout_ms = 300000
