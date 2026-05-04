@@ -322,7 +322,7 @@ Generate a COMPLETE message from opening to close. Do not generate a middle sect
 
 6. CLOSE — A power statement that lands the entire message on one defining truth. Congregation engagement. A call to response — altar, surrender, declaration. End with weight, not with a summary.
 
-Do not label these sections in the output. They are architectural guides, not headings. The message should flow as one continuous manuscript.
+Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
 - NEVER use numbered steps or bullet lists in the sermon
@@ -366,14 +366,29 @@ CRITICAL — follow the Cognitive Voice Directives:
 - Stay inside each concept the full duration your detected_concept_handling specifies before moving
 - Use declarative authority throughout: "This is what it is" / "This is what Jesus is showing" — never hedging or suggesting
 
-Write the complete message:
-- Opening (enter the text or declaration per your entry pattern)
-- Context (what is actually happening in this passage)
-- Tension (what the text addresses or confronts)
-- Revelation (what God is showing — build in layers around the governing framework)
-- Application (identity-based: diagnostic then encouraging)
-- Prophetic Build (press toward the altar)
-- Altar Call (invitation)`;
+Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
+
+## Opening
+Enter inside the text or declaration per your detected entry pattern. Read the primary scripture in full (KJV). Direct address to the congregation.
+
+## Context
+What is actually happening in this passage — establish the world of the text before moving anywhere else.
+
+## Tension
+What the text addresses or confronts — the weight, the problem, the confrontation this passage creates in the listener.
+
+## Revelation
+What God is showing — build in layers around your governing framework: ${pass1.detected_governing_framework}
+Stay inside the concept the full duration your concept handling specifies before transitioning.
+
+## Application
+Bring the revelation into the listener's actual life. Identity-based: diagnostic first, then encouraging. Declarative authority throughout.
+
+## Prophetic Build
+Press toward the altar. Build the weight. This is the moment before the call — increase the pressure.
+
+## Altar Call
+The invitation. Congregation engagement. A call to response. End with weight, not with a summary.`;
 }
 
 // ─── Pass 3: Doctrinal Integrity Check ───────────────────────────────────────
