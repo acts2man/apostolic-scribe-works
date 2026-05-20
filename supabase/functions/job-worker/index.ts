@@ -618,14 +618,28 @@ ABSOLUTE RULES
 Scripture: ${scripture ?? ""}
 Topic/Burden: ${topic ?? ""}
 
-Write the complete message including:
-- Opening (congregation engagement + entering the text)
-- Context (what is happening in this passage)
-- Tension (the problem this text addresses)
-- Revelation (what God is showing — build in layers)
-- Application (identity-based, not a checklist)
-- Prophetic Build (press toward the altar)
-- Altar Call (invitation)
+Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
+
+## Opening
+Congregation engagement + entering the text per your entry pattern.
+
+## Context
+What is happening in this passage — establish the world of the text.
+
+## Tension
+The problem or confrontation this text creates in the listener.
+
+## Revelation
+What God is showing — build in layers, stay deep inside the concept.
+
+## Application
+Identity-based, not a checklist. Diagnostic first, then encouraging.
+
+## Prophetic Build
+Press toward the altar. Build the weight. Increase the pressure.
+
+## Altar Call
+The invitation. End with weight, not with a summary.
 
 Sound EXACTLY like the example sermons above.
 This should be indistinguishable from something
