@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { parseSermonIntoSections } from "@/lib/parseSermonSections";
 
 export interface RevelationMovement {
   heading: string;
@@ -225,28 +226,31 @@ export function useSermonGeneration() {
       };
       const cleanTitle = deriveTitle(manuscriptText, result.scripture || params.scripture);
 
-      const manuscriptSections = [{
-        id: "revelation",
-        label: "Revelation",
-        icon: "💡",
-        content: manuscriptText,
-        contentHtml: "",
-        visible: true,
-      }];
+      const parsedMs = parseSermonIntoSections(manuscriptText);
+      const getMs = (id: string) => parsedMs.sections.find(s => s.id === id)?.content || "";
 
+      const manuscriptSections = parsedMs.sections.length > 0
+        ? parsedMs.sections.map(s => ({
+            id: s.id, label: s.label, icon: "💡",
+            content: s.content, contentHtml: "", visible: true,
+          }))
+        : [{ id: "revelation", label: "Revelation", icon: "💡",
+             content: manuscriptText, contentHtml: "", visible: true }];
+
+      const revelationText = getMs("revelation") || manuscriptText;
       const parsed = {
         scriptureText: result.scripture || params.scripture || "",
         title: cleanTitle,
-        openingConnection: "",
-        context: "",
-        tension: "",
-        revelation1: { heading: "Message", content: manuscriptText },
+        openingConnection: getMs("opening"),
+        context: getMs("context"),
+        tension: getMs("tension"),
+        revelation1: { heading: "Revelation", content: revelationText },
         revelation2: { heading: "", content: "" },
         revelation3: { heading: "", content: "" },
         anchorStatement: "",
-        application: "",
-        propheticBuild: "",
-        altarCall: "",
+        application: getMs("application"),
+        propheticBuild: getMs("propheticBuild"),
+        altarCall: getMs("altarCall"),
         fullText: manuscriptText,
         manuscript: {
           title: cleanTitle,
