@@ -89,6 +89,7 @@ export default function SermonBuilder() {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [isRegenerating, setIsRegenerating] = useState(false);
+  const [retoneProgressLabel, setRetoneProgressLabel] = useState<string | null>(null);
   const [showPreaching, setShowPreaching] = useState(false);
   const [topicKeyword, setTopicKeyword] = useState("");
   const [topicDialogOpen, setTopicDialogOpen] = useState(false);
@@ -720,7 +721,12 @@ export default function SermonBuilder() {
     }
   }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
 
-  const handleRequestSectionRefine = useCallback(async (sectionId: string, instruction: string) => {
+  const handleRequestSectionRefine = useCallback(async (
+    sectionId: string,
+    instruction: string,
+    editType?: "retone" | "add" | "weave",
+    textToWeave?: string,
+  ) => {
     if (!sermon || !user) {
       toast.error("Sign in and start a message before refining sections.");
       return;
@@ -738,19 +744,55 @@ export default function SermonBuilder() {
         userId: user.id,
         mode: "refine",
         currentSection: section.content || "",
+        editType: editType ?? "retone",
+        textToWeave,
       }) as unknown as string;
       const cleanRefined = (refined || "").trim();
       if (!cleanRefined) {
         toast.error("Refinement returned no content. Try rephrasing your request.");
         return;
       }
-      // Replace the section, keep the rest of the manuscript intact, force editor reseed.
       handleSendToSection(sectionId, cleanRefined);
       toast.success(`${section.label} updated`, { description: "Section replaced in draft" });
     } catch (e: any) {
       toast.error(e.message || "Failed to refine section");
     } finally {
       setIsRegenerating(false);
+    }
+  }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
+
+  const handleRetoneWholeMessage = useCallback(async (instruction: string) => {
+    if (!sermon || !user) {
+      toast.error("Sign in and load a message before re-toning.");
+      return;
+    }
+    const populated = draftSections.filter(s => s.content?.trim());
+    if (!populated.length) {
+      toast.error("No sections to re-tone yet.");
+      return;
+    }
+    setIsRegenerating(true);
+    try {
+      for (let i = 0; i < populated.length; i++) {
+        const section = populated[i];
+        setRetoneProgressLabel(`Re-toning ${section.label} — ${i + 1} of ${populated.length}`);
+        const refined = await simpleGenerate({
+          scripture: sermon.scriptureText || initialScripture || "",
+          topic: instruction,
+          userId: user.id,
+          mode: "refine",
+          editType: "retone",
+          currentSection: section.content,
+        }) as unknown as string;
+        const clean = (refined || "").trim();
+        if (clean) handleSendToSection(section.id, clean);
+      }
+      toast.success("Message re-toned", { description: `All ${populated.length} sections updated` });
+    } catch (e: any) {
+      toast.error(e.message || "Failed to re-tone message");
+    } finally {
+      setIsRegenerating(false);
+      setRetoneProgressLabel(null);
     }
   }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
 
@@ -979,8 +1021,10 @@ export default function SermonBuilder() {
           onSendToSection={handleSendToSection}
           onConvertToDraft={handleConvertToDraft}
           onRequestSectionRefine={handleRequestSectionRefine}
+          onRetoneWholeMessage={sermon ? handleRetoneWholeMessage : undefined}
           onInitialBuild={handleInitialBuild}
           isRegenerating={isRegenerating}
+          regenProgressLabel={retoneProgressLabel}
           pendingCoachPrompt={pendingCoachPrompt}
         />
         {mobilePreachOpen && sermon && (
@@ -1141,12 +1185,14 @@ export default function SermonBuilder() {
             onRegenerateSection={sermon ? handleRegenerateSection : undefined}
             onRegenerateSermon={sermon ? handleRegenerateSermon : undefined}
             isRegenerating={isRegenerating}
+            regenProgressLabel={retoneProgressLabel}
             onSendToSection={handleSendToSection}
             draftSections={draftSections}
             onInitialBuild={handleInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
             onRequestSectionRefine={handleRequestSectionRefine}
+            onRetoneWholeMessage={sermon ? handleRetoneWholeMessage : undefined}
             pendingAutoPrompt={pendingCoachPrompt}
           />
         )}

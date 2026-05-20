@@ -527,7 +527,7 @@ serve(async (req) => {
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
     if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
 
-    const { scripture, topic, userId, mode, currentSection, studyContext } = await req.json();
+    const { scripture, topic, userId, mode, currentSection, studyContext, editType, textToWeave } = await req.json();
 
     if (!userId) {
       return new Response(
@@ -615,18 +615,62 @@ ${sermonExamples || "No examples yet — rely on voice profile."}
 
 ${DOCTRINAL_ENGINE}`;
 
-      const refinePrompt = `Refine this specific section for this preacher.
+      const resolvedEditType =
+        editType === "add" ? "add" : editType === "weave" ? "weave" : "retone";
+
+      let refinePrompt: string;
+
+      if (resolvedEditType === "weave") {
+        refinePrompt = `Weave provided text into this section for this preacher.
 
 Scripture: ${scripture ?? ""}
-Request: ${topic ?? ""}
 
-Current section:
+EXISTING SECTION CONTENT — PRESERVE EVERY WORD:
 ${currentSection ?? ""}
 
-Rewrite only this section.
-Match the same voice, rhythm, conviction, and Apostolic/Pentecostal style.
-Return only the refined section text.
-Do not include a title, explanation, notes, bullets, or a full sermon.`;
+TEXT TO INTEGRATE:
+${textToWeave ?? topic ?? ""}
+
+CRITICAL:
+- The existing section content above is your foundation. Do not remove or restructure any of it.
+- Integrate the "Text to Integrate" naturally at the most fitting point in the section.
+- Return the COMPLETE section: all original content plus the integrated text.
+- Match the preacher's voice and rhythm throughout.
+Return only the section text. No title, no explanation, no bullets.`;
+
+      } else if (resolvedEditType === "add") {
+        refinePrompt = `Add to this section for this preacher.
+
+Scripture: ${scripture ?? ""}
+What to add: ${topic ?? ""}
+
+EXISTING SECTION CONTENT — PRESERVE EVERY WORD:
+${currentSection ?? ""}
+
+CRITICAL:
+- The existing content above must be preserved in full. Do not remove, compress, or restructure any of it.
+- ADD the requested material naturally into the existing section.
+- Return the COMPLETE section with the new addition woven in.
+- Match the preacher's voice and rhythm.
+Return only the section text. No title, no explanation, no bullets.`;
+
+      } else {
+        // "retone" — default for all unrecognized editType values
+        refinePrompt = `Re-tone this section for this preacher.
+
+Scripture: ${scripture ?? ""}
+Instruction: ${topic ?? ""}
+
+EXISTING SECTION CONTENT — THIS IS YOUR FOUNDATION:
+${currentSection ?? ""}
+
+CRITICAL:
+- The above content is your foundation. Preserve the structure, scripture references, governing framework, and core revelation.
+- Adjust ONLY what the instruction specifies — audience-facing language, tone, applications, illustrations.
+- Return the COMPLETE section with only the requested adjustments applied.
+- Match the preacher's voice and rhythm throughout.
+Return only the section text. No title, no explanation, no bullets.`;
+      }
 
       const sermon = await callClaude(anthropicKey, refineSystem, refinePrompt, 2000);
       return new Response(

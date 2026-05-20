@@ -52,7 +52,9 @@ interface MobileSermonBuilderProps {
   onRegenerateSermon: (corrections: string[]) => Promise<void>;
   onSendToSection: (sectionId: string, content: string) => void;
   onConvertToDraft: (map: Partial<Record<string, string>>) => void;
-  onRequestSectionRefine: (sectionId: string, instruction: string) => Promise<void>;
+  onRequestSectionRefine: (sectionId: string, instruction: string, editType?: "retone" | "add" | "weave", textToWeave?: string) => Promise<void>;
+  onRetoneWholeMessage?: (instruction: string) => Promise<void> | void;
+  regenProgressLabel?: string | null;
   onInitialBuild: (prompt: string) => Promise<void>;
   isRegenerating: boolean;
   pendingCoachPrompt: { text: string; key: number } | null;
@@ -67,7 +69,8 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
     showProgressOverlay, isSaving, lastSaved, sermons, onLoadSermon, onBack,
     onGenerate, onSave, onDelete, onOpenPreach, onSectionContentChange,
     onRegenerateSection, onRegenerateSermon, onSendToSection, onConvertToDraft,
-    onRequestSectionRefine, onInitialBuild, isRegenerating, pendingCoachPrompt,
+    onRequestSectionRefine, onRetoneWholeMessage, onInitialBuild, isRegenerating,
+    regenProgressLabel, pendingCoachPrompt,
   } = props;
 
   // Screen 1 form state
@@ -516,6 +519,8 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
                 isGenerating={isGenerating}
                 onConvertToDraft={onConvertToDraft}
                 onRequestSectionRefine={onRequestSectionRefine}
+                onRetoneWholeMessage={onRetoneWholeMessage}
+                regenProgressLabel={regenProgressLabel}
                 pendingAutoPrompt={pendingCoachPrompt}
               />
             </div>
