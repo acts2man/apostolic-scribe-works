@@ -43,18 +43,29 @@ interface Message {
   triggeringUserMessage?: string;
 }
 
+type PendingAction =
+  | { type: "retone-whole" }
+  | { type: "retone-section" }
+  | { type: "add-section" }
+  | { type: "weave-section"; sectionId: string | null }
+  | null;
+
 interface Props {
   sermon: GeneratedSermon | null;
   sermonId?: string | null;
   onRegenerateSection?: (section: string, corrections: string[]) => Promise<void>;
   onRegenerateSermon?: (corrections: string[]) => Promise<void>;
   isRegenerating?: boolean;
+  /** Progress label shown during whole-message re-tone loop ("Re-toning Context — 2 of 6"). */
+  regenProgressLabel?: string | null;
   onSendToSection?: (sectionId: string, content: string) => void;
   draftSections: DraftSection[];
   onInitialBuild?: (prompt: string) => void;
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
-  onRequestSectionRefine?: (sectionId: string, instruction: string) => void;
+  onRequestSectionRefine?: (sectionId: string, instruction: string, editType?: "retone" | "add" | "weave", textToWeave?: string) => Promise<void> | void;
+  /** Loops a retone refine across all populated sections with the given instruction. */
+  onRetoneWholeMessage?: (instruction: string) => Promise<void> | void;
   /** Triggered when the assistant should auto-collapse back to its compact state. */
   onAutoCollapse?: () => void;
   /** When this object reference changes (new key), the panel auto-sends the text as an assistant prompt. */
@@ -83,10 +94,36 @@ const QUICK_ACTIONS = [
   { label: "To Notes", prompt: "Convert this conversation into structured message notes" },
 ];
 
+// ── Light keyword scope detection (fallback when no chip is selected) ──────────
+function detectScopeFromText(text: string): "whole" | "section" | "ambiguous" {
+  const lower = text.toLowerCase();
+  const WHOLE_KEYWORDS = [
+    "entire message", "whole message", "whole sermon", "entire sermon",
+    "all sections", "throughout", "this message for", "this sermon for",
+    "re-tone this for", "retone this for", "adjust this for",
+  ];
+  const SECTION_KEYWORDS = [
+    "opening", "context", "background", "tension", "problem", "the problem",
+    "revelation", "truth", "main point", "application", "apply", "response",
+    "prophetic build", "prophetic", "altar call", "altar", "closing", "close",
+    "intro", "introduction", "hook",
+  ];
+  if (WHOLE_KEYWORDS.some(k => lower.includes(k))) return "whole";
+  if (SECTION_KEYWORDS.some(k => lower.includes(k))) return "section";
+  return "ambiguous";
+}
+
+function detectEditTypeFromText(text: string): "retone" | "add" {
+  const lower = text.toLowerCase();
+  // "weave" is never auto-detected — chip only
+  const ADD_KEYWORDS = ["add ", "add a", "include ", "insert ", "work in ", "also add", "additionally"];
+  return ADD_KEYWORDS.some(k => lower.includes(k)) ? "add" : "retone";
+}
+
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
-  isRegenerating, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onAutoCollapse, pendingAutoPrompt,
+  isRegenerating, regenProgressLabel, onSendToSection, draftSections, onInitialBuild, isGenerating,
+  onConvertToDraft, onRequestSectionRefine, onRetoneWholeMessage, onAutoCollapse, pendingAutoPrompt,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -95,6 +132,7 @@ export default function CoachPanel({
   const [sendToTarget, setSendToTarget] = useState<string | null>(null);
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [micStream, setMicStream] = useState<MediaStream | null>(null);
@@ -323,8 +361,10 @@ export default function CoachPanel({
     setInput("");
     setIsStreaming(true);
 
-    // Start thinking phase
-    const thinkingLabels = getThinkingLabel(msgText);
+    // Start thinking phase — use specific labels for whole-message re-tone chip
+    const thinkingLabels = pendingAction?.type === "retone-whole"
+      ? ["Reading all sections…", "Preserving the revelation…", "Adjusting tone and voice…"]
+      : getThinkingLabel(msgText);
     setThinkingPhase(thinkingLabels[0]);
     let thinkingIdx = 0;
     const thinkingInterval = setInterval(() => {
@@ -344,24 +384,85 @@ export default function CoachPanel({
     setVisibleStreamContent("");
 
     try {
-      if (!onRequestSectionRefine) throw new Error("Message Assistant is not ready");
-      const targetSectionId = getRequestedSectionId(msgText);
+      // ── Resolve intent: chip takes priority over keyword detection ──────────
+      let resolvedScope: "whole" | "section" | "ambiguous";
+      let resolvedEditType: "retone" | "add" | "weave" = "retone";
+      let resolvedSectionId: string | null = null;
+      let resolvedTextToWeave: string | undefined;
+
+      if (pendingAction) {
+        switch (pendingAction.type) {
+          case "retone-whole":
+            resolvedScope = "whole";
+            resolvedEditType = "retone";
+            break;
+          case "retone-section":
+            resolvedScope = "section";
+            resolvedEditType = "retone";
+            break;
+          case "add-section":
+            resolvedScope = "section";
+            resolvedEditType = "add";
+            break;
+          case "weave-section":
+            resolvedScope = "section";
+            resolvedEditType = "weave";
+            resolvedSectionId = pendingAction.sectionId;
+            resolvedTextToWeave = msgText;
+            break;
+        }
+      } else {
+        // Fallback keyword detection — weave is never auto-detected
+        resolvedScope = detectScopeFromText(msgText);
+        if (resolvedScope === "section") {
+          resolvedEditType = detectEditTypeFromText(msgText);
+        }
+      }
+
       clearInterval(thinkingInterval);
       setThinkingPhase(null);
+      setPendingAction(null);
 
-      // Couldn't confidently identify which section — ask the user instead of guessing.
-      if (!targetSectionId) {
-        const availableLabels = draftSections
-          .filter(s => s.visible || s.content?.trim())
-          .map(s => s.label)
-          .join(", ");
-        assistantContent = `Which section should I refine? You can say things like "rewrite the opening", "deepen the revelation", "sharpen the altar call". Available sections: ${availableLabels || "context, tension, revelation, application, prophetic build, altar call"}.`;
+      // ── Route by scope ────────────────────────────────────────────────────
+      if (resolvedScope === "whole") {
+        if (!onRetoneWholeMessage) throw new Error("Message Assistant is not ready for whole-message re-toning.");
+        await onRetoneWholeMessage(msgText);
+        assistantContent = "All sections updated. The revelation, structure, and scripture are preserved — only the audience-facing language has shifted.";
         setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
         return;
       }
 
+      if (resolvedScope === "ambiguous") {
+        const availableLabels = draftSections
+          .filter(s => s.visible || s.content?.trim())
+          .map(s => s.label)
+          .join(", ");
+        assistantContent = `Should I re-tone the whole message, or just one section? Tap an action chip above to be precise — or tell me which section to change. Available sections: ${availableLabels || "opening, context, tension, revelation, application, prophetic build, altar call"}.`;
+        setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
+        return;
+      }
+
+      // resolvedScope === "section"
+      if (!onRequestSectionRefine) throw new Error("Message Assistant is not ready.");
+      const targetSectionId = resolvedSectionId ?? getRequestedSectionId(msgText);
+
+      if (!targetSectionId) {
+        const verb = resolvedEditType === "add" ? "add to" : "edit";
+        const availableLabels = draftSections
+          .filter(s => s.visible || s.content?.trim())
+          .map(s => s.label)
+          .join(", ");
+        assistantContent = `Which section should I ${verb}? You can say things like "rewrite the opening", "deepen the revelation", "sharpen the altar call". Available: ${availableLabels || "opening, context, tension, revelation, application, prophetic build, altar call"}.`;
+        setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
+        return;
+      }
+
+      const resolvedInstruction = resolvedEditType === "weave"
+        ? "Integrate the provided text naturally into the existing section, preserving all existing content"
+        : msgText;
+
       const targetLabel = SECTION_TARGETS.find(t => t.id === targetSectionId)?.label || "section";
-      await onRequestSectionRefine(targetSectionId, msgText);
+      await onRequestSectionRefine(targetSectionId, resolvedInstruction, resolvedEditType, resolvedTextToWeave);
       assistantContent = `${targetLabel} updated.`;
       setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
 
@@ -399,7 +500,7 @@ export default function CoachPanel({
       visibleStreamLenRef.current = 0;
       setVisibleStreamContent("");
     }
-  }, [input, messages, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, stopPacer, flushPacer, onAutoCollapse, onRequestSectionRefine, getRequestedSectionId]);
+  }, [input, messages, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, stopPacer, flushPacer, onAutoCollapse, onRequestSectionRefine, onRetoneWholeMessage, getRequestedSectionId, pendingAction]);
 
   // ── Parsing helpers ──
   const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
@@ -910,8 +1011,14 @@ export default function CoachPanel({
                 <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
                   <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   <div>
-                    <span className="text-sm text-foreground font-medium">Rebuilding with your input…</span>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Applying corrections and preserving your direction</p>
+                    <span className="text-sm text-foreground font-medium">
+                      {regenProgressLabel || "Rebuilding with your input…"}
+                    </span>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">
+                      {regenProgressLabel
+                        ? "Preserving structure and revelation — adjusting tone only"
+                        : "Applying corrections and preserving your direction"}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -921,6 +1028,62 @@ export default function CoachPanel({
           </div>
         )}
       </div>
+
+      {/* ── Intent chips — explicit operation selector ── */}
+      {hasSermon && (
+        <div className="px-4 py-2 border-t border-border/10 bg-background/60 flex flex-wrap gap-1.5">
+          {(
+            [
+              { type: "retone-whole", label: "Re-tone whole message" },
+              { type: "retone-section", label: "Edit this section" },
+              { type: "add-section", label: "Add to section" },
+              { type: "weave-section", label: "Weave in text" },
+            ] as const
+          ).map(chip => {
+            const isSelected = pendingAction?.type === chip.type;
+            return (
+              <button
+                key={chip.type}
+                onClick={() => {
+                  if (isSelected) {
+                    setPendingAction(null);
+                  } else if (chip.type === "weave-section") {
+                    setPendingAction({ type: "weave-section", sectionId: null });
+                  } else {
+                    setPendingAction({ type: chip.type });
+                  }
+                }}
+                className={cn(
+                  "text-[11px] px-3 py-1 rounded-full border font-medium transition-all",
+                  isSelected
+                    ? "bg-accent/20 text-accent border-accent/50 shadow-sm"
+                    : "bg-muted/20 text-muted-foreground border-border/30 hover:bg-muted/40 hover:text-foreground"
+                )}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Section sub-picker for weave-in */}
+      {pendingAction?.type === "weave-section" && pendingAction.sectionId === null && (
+        <div className="px-4 py-2 bg-accent/5 border-t border-accent/10">
+          <p className="text-[10px] text-accent/80 font-semibold mb-1.5 uppercase tracking-wide">Which section should this go in?</p>
+          <div className="flex flex-wrap gap-1">
+            {draftSections.filter(s => s.content?.trim()).map(s => (
+              <button
+                key={s.id}
+                onClick={() => setPendingAction({ type: "weave-section", sectionId: s.id })}
+                className="text-[10px] px-2.5 py-1 rounded-lg bg-muted/20 text-muted-foreground hover:bg-accent/15 hover:text-accent border border-border/20 transition-colors"
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Quick Actions Bar ── */}
       {hasSermon && showQuickActions && (
@@ -990,13 +1153,23 @@ export default function CoachPanel({
                   onFocus={() => setIsFocused(true)}
                   onBlur={() => setIsFocused(false)}
                   onKeyDown={handleKeyDown}
-                  disabled={isListening}
+                  disabled={isListening || (pendingAction?.type === "weave-section" && pendingAction.sectionId === null)}
                   placeholder={
                     isListening
                       ? "Recording…"
-                      : hasSermon
-                        ? "Challenge, refine, or reshape…"
-                        : "What's on your heart? Speak or type your burden…"
+                      : pendingAction?.type === "retone-whole"
+                        ? "Describe the audience or tone shift…"
+                        : pendingAction?.type === "retone-section"
+                          ? "Which section, and what to change?"
+                          : pendingAction?.type === "add-section"
+                            ? "What to add, and to which section?"
+                            : pendingAction?.type === "weave-section" && pendingAction.sectionId
+                              ? "Paste the text to weave in…"
+                              : pendingAction?.type === "weave-section"
+                                ? "Select a section above first…"
+                                : hasSermon
+                                  ? "Challenge, refine, or reshape…"
+                                  : "What's on your heart? Speak or type your burden…"
                   }
                   rows={1}
                   className="w-full bg-transparent text-foreground border-0 outline-none resize-none text-sm placeholder:text-muted-foreground/50 leading-relaxed disabled:opacity-50"

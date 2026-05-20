@@ -98,7 +98,7 @@ export function useSermonGeneration() {
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
   const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
 
-  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null }) => {
+  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string }) => {
     setIsGenerating(true);
     setGenerationStep(3);
     setGenerationPhase("Preparing your message...");
@@ -115,6 +115,8 @@ export function useSermonGeneration() {
             mode: params.mode,
             currentSection: params.currentSection,
             studyContext: params.studyContext ?? undefined,
+            editType: params.editType,
+            textToWeave: params.textToWeave,
           },
           headers: {
             Authorization: `Bearer ${session?.access_token}`,
