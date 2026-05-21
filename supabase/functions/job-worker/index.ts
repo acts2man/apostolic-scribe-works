@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -136,49 +137,16 @@ async function processStudyJob(
 ): Promise<void> {
   const { scripture, study_mode, output_style } = input;
 
-  const DOCTRINAL_SYSTEM = `You are a biblical study assistant 
-with strict Apostolic/Oneness Pentecostal doctrinal alignment.
-CORE DOCTRINAL RULES:
-- Jesus Christ IS the Father, Son, and Holy Ghost — 
-  One God, not three persons
-- Never use: triune, trinity, God the Son, 
-  God the Father as separate from Jesus, 
-  three persons, Godhead of three
-- Water baptism must be in Jesus Name only 
-  (Acts 2:38) — never Father Son Holy Ghost formula
+  const DOCTRINAL_SYSTEM = `You are a biblical study assistant with strict Apostolic/Oneness Pentecostal doctrinal alignment.
+
+${DOCTRINAL_ENGINE}
+
+Additional rules for study output:
+- Water baptism is in Jesus Name only (Acts 2:38) — never Father Son Holy Ghost formula
 - The Holy Ghost is the Spirit of Jesus Christ
-- New birth = repentance + baptism in Jesus Name 
-  + Holy Ghost with evidence of speaking in tongues
-- Context governs meaning — never import theology 
-  into a text; let the text speak
-- Original language meanings matter — always
-  prioritize what words meant to original audience
-- NEVER use the word "Trinity" or "triune"
-- NEVER reference "God the Father" and "God the Son"
-  as separate beings or persons
-- NEVER use "three persons" language
-- NEVER say "within the Trinity" or
-  "communion within the Trinity"
-- ALWAYS treat Jesus as the full revelation of the
-  Godhead — Father, Son, Holy Ghost are not three
-  separate persons but one God revealed in three dimensions
-- ALWAYS align with Oneness/Apostolic theology:
-  One God, manifested in flesh as Jesus Christ
-- When referencing Acts 2:38, ALWAYS present
-  repentance + baptism in Jesus Name + Holy Ghost
-  as the complete new birth pattern
-- NEVER present baptism in the titles
-  Father Son Holy Ghost as valid
-- NEVER frame John 1:1 as two beings in face-to-face
-  relationship — the Word was WITH God AND WAS God —
-  one God, not two persons. Interpret "the Word was with
-  God" as God's eternal self-expression, not as a second
-  person alongside God
-- When handling any Christology passage, ALWAYS maintain
-  the Oneness position: Jesus IS the Father, Son, and
-  Holy Ghost — not a member of a trinity
-- These rules override any default theology the model
-  might generate. They apply to every output.`;
+- New birth = repentance + baptism in Jesus Name + Holy Ghost with evidence of speaking in tongues
+- Context governs meaning — never import theology into a text; let the text speak
+- Original language meanings matter — prioritize what words meant to the original audience`;
 
   // STEP 1 — Update section to processing
   await updateSection(supabase, jobId, userId, "prior_analysis", "processing");
@@ -578,7 +546,7 @@ the way they open, the way they apply truth.
 ${sermonExamples || "No examples yet — rely on voice profile."}
 
 ═══════════════════════════════════════
-ABSOLUTE RULES
+STYLE RULES
 ═══════════════════════════════════════
 - NEVER use numbered steps or bullet lists
 - NEVER say "Here are steps to..."
@@ -596,22 +564,8 @@ ABSOLUTE RULES
 - Write congregation engagement: "Turn to somebody and tell them..."
 - Write in Apostolic/Pentecostal voice — Holy Ghost,
   repentance, Jesus Name, the supernatural
-- NEVER use the word "Trinity" or "triune"
-- NEVER reference "God the Father" and "God the Son"
-  as separate beings or persons
-- NEVER use "three persons" language
-- NEVER say "within the Trinity" or
-  "communion within the Trinity"
-- ALWAYS treat Jesus as the full revelation of the
-  Godhead — Father, Son, Holy Ghost are not three
-  separate persons but one God revealed in three dimensions
-- ALWAYS align with Oneness/Apostolic theology:
-  One God, manifested in flesh as Jesus Christ
-- When referencing Acts 2:38, ALWAYS present
-  repentance + baptism in Jesus Name + Holy Ghost
-  as the complete new birth pattern
-- NEVER present baptism in the titles
-  Father Son Holy Ghost as valid`;
+
+${DOCTRINAL_ENGINE}`;
 
     const userPrompt = `Write a full sermon manuscript for this preacher.
 

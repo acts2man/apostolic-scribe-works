@@ -50,6 +50,14 @@ type PendingAction =
   | { type: "weave-section"; sectionId: string | null }
   | null;
 
+/** Held when sermon-chat returns clarify_with_user. User confirms (Yes) or
+ *  cancels (No). On confirm, the stored pending tool fires the action. */
+type PendingConfirmation = {
+  messageToUser: string;
+  pendingTool: "retone_section" | "add_to_section" | "weave_in_section" | "retone_whole_message";
+  pendingArgs: Record<string, unknown>;
+} | null;
+
 interface Props {
   sermon: GeneratedSermon | null;
   sermonId?: string | null;
@@ -133,6 +141,7 @@ export default function CoachPanel({
   const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation>(null);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [micStream, setMicStream] = useState<MediaStream | null>(null);
@@ -331,6 +340,88 @@ export default function CoachPanel({
     }
   }, []);
 
+  // ── sermon-chat tool dispatch ──
+  // Executes the action returned by sermon-chat (or confirmed via clarify_with_user)
+  // by routing to the existing refine handlers, which call simple-generate with the
+  // canonical doctrinal guardrails from _shared/doctrinal-voice.ts.
+  const dispatchSermonChatAction = useCallback(async (
+    tool: "retone_section" | "add_to_section" | "weave_in_section" | "retone_whole_message",
+    args: Record<string, unknown>,
+  ): Promise<string> => {
+    if (tool === "retone_whole_message") {
+      if (!onRetoneWholeMessage) throw new Error("Whole-message re-tone is not available.");
+      await onRetoneWholeMessage((args.instruction as string) ?? "");
+      return "All sections updated. The revelation, structure, and scripture are preserved — only the audience-facing language has shifted.";
+    }
+    if (!onRequestSectionRefine) throw new Error("Section refinement is not available.");
+    const sectionId = (args.section_id as string) ?? "";
+    if (tool === "retone_section") {
+      await onRequestSectionRefine(sectionId, (args.instruction as string) ?? "", "retone");
+    } else if (tool === "add_to_section") {
+      await onRequestSectionRefine(sectionId, (args.what_to_add as string) ?? "", "add");
+    } else if (tool === "weave_in_section") {
+      await onRequestSectionRefine(
+        sectionId,
+        "Integrate the provided text naturally into the existing section, preserving all existing content",
+        "weave",
+        (args.text_to_weave as string) ?? "",
+      );
+    }
+    const targetLabel = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "section";
+    return `${targetLabel} updated.`;
+  }, [onRequestSectionRefine, onRetoneWholeMessage]);
+
+  // ── sermon-chat call ──
+  // Sends the running conversation + trimmed sermon context to the conversational
+  // edge function. Returns { text, tool } — caller decides what to do with each.
+  const callSermonChat = useCallback(async (
+    convoMessages: Array<{ role: "user" | "assistant"; content: string }>,
+  ): Promise<{ text: string; tool: { name: string; input: Record<string, unknown> } | null }> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.user) throw new Error("Not authenticated");
+
+    const sermonContext = {
+      scripture: sermon?.scriptureText ?? "",
+      sections: draftSections
+        .filter(s => s.content?.trim())
+        .map(s => ({ id: s.id, label: s.label, content: s.content })),
+    };
+
+    const { data, error } = await supabase.functions.invoke("sermon-chat", {
+      body: {
+        userId: session.user.id,
+        messages: convoMessages,
+        sermonContext,
+      },
+      headers: { Authorization: `Bearer ${session.access_token}` },
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Chat failed");
+    return { text: data.text || "", tool: data.tool || null };
+  }, [sermon?.scriptureText, draftSections]);
+
+  // ── Confirm / cancel a pending clarify_with_user action ──
+  const handleConfirmPending = useCallback(async () => {
+    if (!pendingConfirmation) return;
+    const { pendingTool, pendingArgs } = pendingConfirmation;
+    setPendingConfirmation(null);
+    setIsStreaming(true);
+    try {
+      const result = await dispatchSermonChatAction(pendingTool, { ...pendingArgs, expansion_shown: true });
+      setMessages(prev => [...prev, { role: "assistant", content: result }]);
+      if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 1800);
+    } catch (e: any) {
+      toast.error(e.message || "Action failed");
+    } finally {
+      setIsStreaming(false);
+    }
+  }, [pendingConfirmation, dispatchSermonChatAction, onAutoCollapse]);
+
+  const handleCancelPending = useCallback(() => {
+    setPendingConfirmation(null);
+    setMessages(prev => [...prev, { role: "assistant", content: "OK — cancelled. Tell me how you'd like to adjust it." }]);
+  }, []);
+
   // ── Streaming chat logic ──
   const sendMessage = useCallback(async (text?: string) => {
     const msgText = (text || input).trim();
@@ -412,32 +503,50 @@ export default function CoachPanel({
             break;
         }
       } else {
-        // Fallback keyword detection — weave is never auto-detected
-        resolvedScope = detectScopeFromText(msgText);
-        if (resolvedScope === "section") {
-          resolvedEditType = detectEditTypeFromText(msgText);
+        // No chip selected — route through sermon-chat conversational layer.
+        // sermon-chat decides whether to: ask a question (text), expand a vague
+        // instruction (clarify_with_user), or execute (action tool).
+        clearInterval(thinkingInterval);
+        setThinkingPhase(null);
+
+        const convo = updatedMessages.map(m => ({ role: m.role, content: m.content }));
+        const { text, tool } = await callSermonChat(convo);
+
+        if (tool && tool.name === "clarify_with_user") {
+          const messageToUser = (tool.input.message_to_user as string) ?? "Want me to proceed?";
+          const pendingTool = tool.input.pending_tool as PendingConfirmation extends infer T ? T extends { pendingTool: infer U } ? U : never : never;
+          const pendingArgs = (tool.input.pending_args as Record<string, unknown>) ?? {};
+          setPendingConfirmation({ messageToUser, pendingTool: pendingTool as any, pendingArgs });
+          setMessages(prev => [...prev, { role: "assistant", content: messageToUser, triggeringUserMessage: msgText }]);
+          return;
         }
+
+        if (tool && (tool.name === "retone_section" || tool.name === "add_to_section" || tool.name === "weave_in_section" || tool.name === "retone_whole_message")) {
+          // Action tool fired directly (instruction was specific enough). Show
+          // any text the model added, then execute.
+          if (text) {
+            setMessages(prev => [...prev, { role: "assistant", content: text, triggeringUserMessage: msgText }]);
+          }
+          const result = await dispatchSermonChatAction(tool.name, tool.input);
+          setMessages(prev => [...prev, { role: "assistant", content: result }]);
+          if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 1800);
+          return;
+        }
+
+        // Pure text reply — no tool fired. Show it.
+        setMessages(prev => [...prev, { role: "assistant", content: text || "OK — what would you like to change?", triggeringUserMessage: msgText }]);
+        return;
       }
 
       clearInterval(thinkingInterval);
       setThinkingPhase(null);
       setPendingAction(null);
 
-      // ── Route by scope ────────────────────────────────────────────────────
+      // ── Route by scope (chip-driven path) ─────────────────────────────────
       if (resolvedScope === "whole") {
         if (!onRetoneWholeMessage) throw new Error("Message Assistant is not ready for whole-message re-toning.");
         await onRetoneWholeMessage(msgText);
         assistantContent = "All sections updated. The revelation, structure, and scripture are preserved — only the audience-facing language has shifted.";
-        setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
-        return;
-      }
-
-      if (resolvedScope === "ambiguous") {
-        const availableLabels = draftSections
-          .filter(s => s.visible || s.content?.trim())
-          .map(s => s.label)
-          .join(", ");
-        assistantContent = `Should I re-tone the whole message, or just one section? Tap an action chip above to be precise — or tell me which section to change. Available sections: ${availableLabels || "opening, context, tension, revelation, application, prophetic build, altar call"}.`;
         setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
         return;
       }
@@ -1020,6 +1129,31 @@ export default function CoachPanel({
                         : "Applying corrections and preserving your direction"}
                     </p>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {pendingConfirmation && (
+              <div className="mx-2 my-2 rounded-lg border border-accent/30 bg-accent/5 p-3">
+                <p className="text-xs text-foreground/80 mb-2">Want me to proceed?</p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={handleConfirmPending}
+                    disabled={isStreaming}
+                    className="h-7 px-3 text-xs"
+                  >
+                    Yes, proceed
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={handleCancelPending}
+                    disabled={isStreaming}
+                    className="h-7 px-3 text-xs"
+                  >
+                    No
+                  </Button>
                 </div>
               </div>
             )}

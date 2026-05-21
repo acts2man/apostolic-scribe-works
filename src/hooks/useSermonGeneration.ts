@@ -91,6 +91,7 @@ function parseJSON<T>(text: string): T {
 
 export function useSermonGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
   const [isAnalyzingBurden, setIsAnalyzingBurden] = useState(false);
   const [generationPhase, setGenerationPhase] = useState("");
   const [generationStep, setGenerationStep] = useState(0);
@@ -99,9 +100,14 @@ export function useSermonGeneration() {
   const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
 
   const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string }) => {
-    setIsGenerating(true);
-    setGenerationStep(3);
-    setGenerationPhase("Preparing your message...");
+    const isRefine = params.mode === "refine";
+    if (isRefine) {
+      setIsRegenerating(true);
+    } else {
+      setIsGenerating(true);
+      setGenerationStep(3);
+      setGenerationPhase("Preparing your message...");
+    }
     try {
       // Refine mode still goes through the legacy synchronous path —
       // it operates on already-generated content, not a full build.
@@ -267,9 +273,13 @@ export function useSermonGeneration() {
       toast.error(e.message || "Failed to generate sermon");
       throw e;
     } finally {
-      setIsGenerating(false);
-      setGenerationPhase("");
-      setGenerationStep(0);
+      if (isRefine) {
+        setIsRegenerating(false);
+      } else {
+        setIsGenerating(false);
+        setGenerationPhase("");
+        setGenerationStep(0);
+      }
     }
   }, []);
 
@@ -375,6 +385,7 @@ export function useSermonGeneration() {
 
   return {
     isGenerating,
+    isRegenerating,
     isAnalyzingBurden,
     generationPhase,
     generationStep,
