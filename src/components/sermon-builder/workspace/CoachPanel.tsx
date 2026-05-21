@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, ArrowRight, PenLine, BookOpen, ChevronsUp, HandHeart, MessageSquare, Zap, Replace, Check, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
+import { Send, Mic, X, Loader2, PenLine, BookOpen, HandHeart, MessageSquare, Zap, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -9,8 +9,6 @@ import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
-import KbProofPanel, { type KbProofEntry } from "./KbProofPanel";
-import PromotePanel, { type PromoteSuggestion } from "./PromotePanel";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 import {
   DropdownMenu,
@@ -20,27 +18,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-interface SermonBlock {
-  section: string;
-  content: string;
-}
-
-interface KbUsage {
-  used: boolean;
-  count: number;
-  /** Rich proof — title, excerpt, relevance, and "applied" sentence per entry. */
-  entries: KbProofEntry[];
-}
-
 interface Message {
   role: "user" | "assistant";
   content: string;
-  sermonBlocks?: SermonBlock[];
-  kbUsage?: KbUsage;
-  /** Set when the model flagged this turn as containing reusable long-term guidance. */
-  promote?: PromoteSuggestion;
-  /** The user message that produced this assistant response — needed for promotion. */
-  triggeringUserMessage?: string;
 }
 
 type PendingAction =
@@ -137,8 +117,6 @@ export default function CoachPanel({
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [thinkingPhase, setThinkingPhase] = useState<string | null>(null);
-  const [sendToTarget, setSendToTarget] = useState<string | null>(null);
-  const [selectedMsgIdx, setSelectedMsgIdx] = useState<number | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation>(null);
@@ -517,7 +495,7 @@ export default function CoachPanel({
           const pendingTool = tool.input.pending_tool as PendingConfirmation extends infer T ? T extends { pendingTool: infer U } ? U : never : never;
           const pendingArgs = (tool.input.pending_args as Record<string, unknown>) ?? {};
           setPendingConfirmation({ messageToUser, pendingTool: pendingTool as any, pendingArgs });
-          setMessages(prev => [...prev, { role: "assistant", content: messageToUser, triggeringUserMessage: msgText }]);
+          setMessages(prev => [...prev, { role: "assistant", content: messageToUser }]);
           return;
         }
 
@@ -525,7 +503,7 @@ export default function CoachPanel({
           // Action tool fired directly (instruction was specific enough). Show
           // any text the model added, then execute.
           if (text) {
-            setMessages(prev => [...prev, { role: "assistant", content: text, triggeringUserMessage: msgText }]);
+            setMessages(prev => [...prev, { role: "assistant", content: text }]);
           }
           const result = await dispatchSermonChatAction(tool.name, tool.input);
           setMessages(prev => [...prev, { role: "assistant", content: result }]);
@@ -534,7 +512,7 @@ export default function CoachPanel({
         }
 
         // Pure text reply — no tool fired. Show it.
-        setMessages(prev => [...prev, { role: "assistant", content: text || "OK — what would you like to change?", triggeringUserMessage: msgText }]);
+        setMessages(prev => [...prev, { role: "assistant", content: text || "OK — what would you like to change?" }]);
         return;
       }
 
@@ -547,7 +525,7 @@ export default function CoachPanel({
         if (!onRetoneWholeMessage) throw new Error("Message Assistant is not ready for whole-message re-toning.");
         await onRetoneWholeMessage(msgText);
         assistantContent = "All sections updated. The revelation, structure, and scripture are preserved — only the audience-facing language has shifted.";
-        setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
+        setMessages(prev => [...prev, { role: "assistant", content: assistantContent }]);
         return;
       }
 
@@ -562,7 +540,7 @@ export default function CoachPanel({
           .map(s => s.label)
           .join(", ");
         assistantContent = `Which section should I ${verb}? You can say things like "rewrite the opening", "deepen the revelation", "sharpen the altar call". Available: ${availableLabels || "opening, context, tension, revelation, application, prophetic build, altar call"}.`;
-        setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
+        setMessages(prev => [...prev, { role: "assistant", content: assistantContent }]);
         return;
       }
 
@@ -573,7 +551,7 @@ export default function CoachPanel({
       const targetLabel = SECTION_TARGETS.find(t => t.id === targetSectionId)?.label || "section";
       await onRequestSectionRefine(targetSectionId, resolvedInstruction, resolvedEditType, resolvedTextToWeave);
       assistantContent = `${targetLabel} updated.`;
-      setMessages(prev => [...prev, { role: "assistant", content: assistantContent, triggeringUserMessage: msgText }]);
+      setMessages(prev => [...prev, { role: "assistant", content: assistantContent }]);
 
       if (onAutoCollapse) {
         setTimeout(() => onAutoCollapse(), 1800);
@@ -611,74 +589,6 @@ export default function CoachPanel({
     }
   }, [input, messages, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, stopPacer, flushPacer, onAutoCollapse, onRequestSectionRefine, onRetoneWholeMessage, getRequestedSectionId, pendingAction]);
 
-  // ── Parsing helpers ──
-  const parseSermonBlocks = useCallback((raw: string): SermonBlock[] => {
-    const blocks: SermonBlock[] = [];
-    const regex = /<!-- SERMON_BLOCK section="([^"]+)" -->\s*([\s\S]*?)\s*<!-- \/SERMON_BLOCK -->/g;
-    let match;
-    while ((match = regex.exec(raw)) !== null) {
-      const section = match[1].trim();
-      const content = match[2].trim();
-      if (content.length > 0) blocks.push({ section, content });
-    }
-    return blocks;
-  }, []);
-
-  /** Parse the hidden KB_APPLIED block written by the model:
-   *  <!-- KB_APPLIED [ {title, applied}, ... ] KB_APPLIED -->
-   *  Returns a map of lowercased entry title → applied sentence. */
-  const parseKbApplied = useCallback((raw: string): Map<string, string> => {
-    const out = new Map<string, string>();
-    const m = /<!--\s*KB_APPLIED\s*([\s\S]*?)\s*KB_APPLIED\s*-->/i.exec(raw);
-    if (!m) return out;
-    try {
-      const arr = JSON.parse(m[1].trim());
-      if (Array.isArray(arr)) {
-        for (const item of arr) {
-          if (item && typeof item.title === "string" && typeof item.applied === "string") {
-            out.set(item.title.trim().toLowerCase(), item.applied.trim());
-          }
-        }
-      }
-    } catch {
-      // Model returned malformed JSON — silently ignore, header proof still shows.
-    }
-    return out;
-  }, []);
-
-  /** Parse the hidden PROMOTE_SUGGESTION block — surfaces the "Remember this going
-   *  forward" action when the model thinks the user just gave a reusable preference. */
-  const parsePromoteSuggestion = useCallback((raw: string): PromoteSuggestion | undefined => {
-    const m = /<!--\s*PROMOTE_SUGGESTION\s*([\s\S]*?)\s*PROMOTE_SUGGESTION\s*-->/i.exec(raw);
-    if (!m) return undefined;
-    try {
-      const obj = JSON.parse(m[1].trim());
-      if (obj && obj.detected === true && typeof obj.summary === "string" && obj.summary.trim().length > 0) {
-        const validKinds = ["knowledge_base", "voice_preference", "correction_memory"] as const;
-        const kind = (validKinds as readonly string[]).includes(obj.kind) ? obj.kind : "knowledge_base";
-        return {
-          detected: true,
-          kind: kind as PromoteSuggestion["kind"],
-          label: typeof obj.label === "string" && obj.label.trim() ? obj.label.trim() : obj.summary.slice(0, 60),
-          summary: obj.summary.trim(),
-          section: typeof obj.section === "string" && obj.section !== "null" ? obj.section : null,
-        };
-      }
-    } catch {
-      // Malformed — silently skip; user can still type the rule manually.
-    }
-    return undefined;
-  }, []);
-
-  const stripSermonTags = useCallback((raw: string): string => {
-    return raw
-      .replace(/<!-- SERMON_BLOCK section="[^"]*" -->\s*/g, "")
-      .replace(/\s*<!-- \/SERMON_BLOCK -->/g, "")
-      .replace(/<!--\s*KB_APPLIED[\s\S]*?KB_APPLIED\s*-->/gi, "")
-      .replace(/<!--\s*PROMOTE_SUGGESTION[\s\S]*?PROMOTE_SUGGESTION\s*-->/gi, "")
-      .trim();
-  }, []);
-
   const extractSermonContent = useCallback((raw: string): string => {
     const lines = raw.split("\n");
     const coachingPatterns = [
@@ -695,52 +605,6 @@ export default function CoachPanel({
     if (result.length < 20 && raw.trim().length > 20) result = raw.trim();
     return result;
   }, []);
-
-  // ── Send-to-section handlers ──
-  const handleSendBlock = useCallback((block: SermonBlock) => {
-    if (!onSendToSection) return;
-    onSendToSection(block.section, block.content);
-    setFlashSection(block.section);
-    setTimeout(() => setFlashSection(null), 2000);
-    const label = SECTION_TARGETS.find(t => t.id === block.section)?.label || "draft";
-    toast.success(`${label} updated`, { description: "Section replaced in draft" });
-    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
-  }, [onSendToSection, onAutoCollapse]);
-
-  const handleSendBlockToSection = useCallback((sectionId: string, block: SermonBlock) => {
-    if (!onSendToSection) return;
-    onSendToSection(sectionId, block.content);
-    setFlashSection(sectionId);
-    setTimeout(() => setFlashSection(null), 2000);
-    const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
-    toast.success(`${label} updated`, { description: "Section replaced in draft" });
-    setSendToTarget(null);
-    setSelectedMsgIdx(null);
-    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
-  }, [onSendToSection, onAutoCollapse]);
-
-  const handleSendToSection = useCallback((sectionId: string) => {
-    if (selectedMsgIdx === null || !onSendToSection) return;
-    const msg = messages[selectedMsgIdx];
-    if (!msg || msg.role !== "assistant") return;
-
-    if (msg.sermonBlocks && msg.sermonBlocks.length > 0) {
-      const matching = msg.sermonBlocks.find(b => b.section === sectionId);
-      const content = matching ? matching.content : msg.sermonBlocks.map(b => b.content).join("\n\n");
-      onSendToSection(sectionId, content);
-    } else {
-      const cleanContent = extractSermonContent(msg.content);
-      onSendToSection(sectionId, cleanContent);
-    }
-
-    setSendToTarget(null);
-    setSelectedMsgIdx(null);
-    setFlashSection(sectionId);
-    setTimeout(() => setFlashSection(null), 2000);
-    const label = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "draft";
-    toast.success(`${label} updated`, { description: "Section replaced in draft" });
-    if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 800);
-  }, [selectedMsgIdx, messages, onSendToSection, extractSermonContent, onAutoCollapse]);
 
   // Auto-resize textarea — collapses to a single line when empty
   const resizeTextarea = useCallback(() => {
@@ -954,21 +818,10 @@ export default function CoachPanel({
                 )}>
                   {msg.role === "assistant" ? (
                     <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
-                      {/* KB Proof of Retrieval — premium collapsible panel.
-                          Shows entry title, excerpt, "how it shaped this", and relevance signal.
-                          Honest "no entries matched" state when retrieval came up empty. */}
-                      {msg.kbUsage && !isStreaming && (
-                        <KbProofPanel
-                          entries={msg.kbUsage.entries}
-                          used={msg.kbUsage.used}
-                        />
-                      )}
                       <ReactMarkdown>
-                        {stripSermonTags(
-                          isStreaming && i === messages.length - 1
-                            ? visibleStreamContent
-                            : msg.content
-                        )}
+                        {isStreaming && i === messages.length - 1
+                          ? visibleStreamContent
+                          : msg.content}
                       </ReactMarkdown>
                       {isStreaming && i === messages.length - 1 && (
                         <span className="inline-block w-[2px] h-[14px] bg-accent/70 animate-pulse ml-0.5 align-text-bottom" />
@@ -976,114 +829,6 @@ export default function CoachPanel({
                     </div>
                   ) : (
                     <p className="text-[13px] leading-relaxed">{msg.content}</p>
-                  )}
-
-                  {/* ── Tagged sermon blocks — smart send ── */}
-                  {msg.role === "assistant" && msg.sermonBlocks && msg.sermonBlocks.length > 0 && !isStreaming && onSendToSection && (
-                    <div className="mt-3 pt-2.5 border-t border-border/10 space-y-1.5">
-                      <p className="text-[9px] text-accent/60 uppercase tracking-wider font-semibold">Ready to send</p>
-                      {msg.sermonBlocks.map((block, bi) => {
-                        const target = SECTION_TARGETS.find(t => t.id === block.section);
-                        const draftSection = draftSections.find(s => s.id === block.section);
-                        const hasExisting = draftSection?.content?.trim();
-                        return (
-                          <div key={bi} className="flex items-center gap-1.5 flex-wrap">
-                            <button
-                              onClick={() => handleSendBlock(block)}
-                              className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1 font-medium"
-                            >
-                              <ArrowRight className="h-3 w-3" />
-                              {hasExisting ? "Replace" : "Send to"} {target && <target.Icon className="h-3 w-3 inline" />} {target?.label || block.section}
-                            </button>
-                            <button
-                              onClick={() => { setSelectedMsgIdx(i); setSendToTarget(`block-${bi}`); }}
-                              className="text-[9px] px-1.5 py-0.5 text-muted-foreground/60 hover:text-accent transition-colors"
-                            >
-                              other…
-                            </button>
-                            {selectedMsgIdx === i && sendToTarget === `block-${bi}` && (
-                              <div className="flex flex-wrap gap-1 ml-1">
-                                {SECTION_TARGETS.filter(t => t.id !== block.section).map(t => (
-                                  <button
-                                    key={t.id}
-                                    onClick={() => handleSendBlockToSection(t.id, block)}
-                                    className="text-[9px] px-2 py-0.5 rounded-md bg-muted/20 text-muted-foreground hover:bg-accent/10 hover:text-accent transition-colors"
-                                  >
-                                    <t.Icon className="h-3 w-3 inline" /> {t.label}
-                                  </button>
-                                ))}
-                                 <button onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }} className="text-[9px] px-1 text-muted-foreground">✕</button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {/* ── Fallback actions for untagged messages ── */}
-                  {msg.role === "assistant" && (!msg.sermonBlocks || msg.sermonBlocks.length === 0) && onSendToSection && !isStreaming && (
-                    <div className="mt-3 pt-2.5 border-t border-border/10">
-                      {selectedMsgIdx === i && sendToTarget === "choosing" ? (
-                        <div className="space-y-1.5">
-                          <p className="text-[9px] text-muted-foreground uppercase tracking-wider font-semibold">Send to section</p>
-                          <div className="flex flex-wrap gap-1">
-                            {SECTION_TARGETS.map(t => {
-                              const section = draftSections.find(s => s.id === t.id);
-                              const hasContent = section?.content?.trim();
-                              return (
-                                <button
-                                  key={t.id}
-                                  onClick={() => handleSendToSection(t.id)}
-                                  className={cn(
-                                    "text-[10px] px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1",
-                                    hasContent
-                                      ? "bg-accent/10 text-accent hover:bg-accent/20"
-                                      : "bg-muted/15 text-muted-foreground hover:bg-accent/10 hover:text-accent"
-                                  )}
-                                >
-                                  <t.Icon className="h-3 w-3 inline" /> {t.label}
-                                  {hasContent && <Replace className="h-2.5 w-2.5 opacity-50" />}
-                                </button>
-                              );
-                            })}
-                            <button
-                              onClick={() => { setSendToTarget(null); setSelectedMsgIdx(null); }}
-                              className="text-[10px] px-2 py-1 text-muted-foreground hover:text-foreground"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => { setSelectedMsgIdx(i); setSendToTarget("choosing"); }}
-                            className="text-[10px] text-muted-foreground/70 hover:text-accent transition-colors flex items-center gap-1 group"
-                          >
-                            <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" /> Send to Draft
-                          </button>
-                          <button
-                            onClick={() => sendMessage("Build from this further")}
-                            className="text-[10px] text-muted-foreground/70 hover:text-accent transition-colors flex items-center gap-1"
-                          >
-                            <ChevronsUp className="h-3 w-3" /> Build From This
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Long-term promotion action — appears when the model detected
-                      a reusable preference/correction in this turn. */}
-                  {msg.role === "assistant" && msg.promote && !isStreaming && (
-                    <PromotePanel
-                      suggestion={msg.promote}
-                      userMessage={msg.triggeringUserMessage || ""}
-                      assistantMessage={stripSermonTags(msg.content)}
-                      sermonId={sermonId}
-                      sermonTitle={sermon?.title}
-                    />
                   )}
                 </div>
               </div>
