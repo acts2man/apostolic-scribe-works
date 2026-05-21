@@ -1,5 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  DOCTRINAL_ENGINE,
+  REFINE_GUARDRAIL_LINE,
+} from "../_shared/doctrinal-voice.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -156,29 +160,9 @@ function formatDirections(dirs: unknown): string {
   return JSON.stringify(dirs, null, 2);
 }
 
-// ─── shared doctrinal engine ─────────────────────────────────────────────────
-// Used in Pass 2 (section 4) and Pass 3 (primary purpose).
-
-const DOCTRINAL_ENGINE = `
-═══════════════════════════════════════════════════
-4. DOCTRINAL ENGINE — ONENESS/APOSTOLIC — NON-NEGOTIABLE
-═══════════════════════════════════════════════════
-PROHIBITED — these make the output fail:
-- "Trinity" / "triune" / "triunity"
-- "three persons" / "three divine persons"
-- "God the Son" as a being distinct from Jesus
-- "second person of the Trinity" / "third person of the Trinity"
-- "within the Trinity" / "communion within the Trinity"
-- Father, Son, Holy Ghost framed as three separate beings or persons
-- Baptism in the titles Father/Son/Holy Spirit as valid or equivalent
-- John 1:1 interpreted as two Gods or two persons face-to-face
-
-REQUIRED:
-- Jesus Christ IS the full manifestation of the Godhead — Father, Son, and Holy Ghost are one God revealed in three dimensions, not three persons
-- Acts 2:38 is the complete salvation pattern: repentance + baptism in Jesus Name + Holy Ghost with tongues
-- John 1:1 — "the Word was with God" = God's eternal self-expression, not a second person alongside God
-- When handling any Christology passage, maintain: Jesus IS the Father manifested in flesh
-- These rules override any default theology the model might generate`.trim();
+// Doctrinal engine + refine guardrail line are imported from
+// _shared/doctrinal-voice.ts — single source of truth across simple-generate,
+// job-worker, and sermon-chat.
 
 // ─── Pass 1: Burden + Thinking Pattern Detection ─────────────────────────────
 
@@ -636,6 +620,10 @@ CRITICAL:
 - Integrate the "Text to Integrate" naturally at the most fitting point in the section.
 - Return the COMPLETE section: all original content plus the integrated text.
 - Match the preacher's voice and rhythm throughout.
+
+DOCTRINAL GUARDRAIL:
+${REFINE_GUARDRAIL_LINE}
+
 Return only the section text. No title, no explanation, no bullets.`;
 
       } else if (resolvedEditType === "add") {
@@ -652,6 +640,10 @@ CRITICAL:
 - ADD the requested material naturally into the existing section.
 - Return the COMPLETE section with the new addition woven in.
 - Match the preacher's voice and rhythm.
+
+DOCTRINAL GUARDRAIL:
+${REFINE_GUARDRAIL_LINE}
+
 Return only the section text. No title, no explanation, no bullets.`;
 
       } else {
@@ -665,10 +657,15 @@ EXISTING SECTION CONTENT — THIS IS YOUR FOUNDATION:
 ${currentSection ?? ""}
 
 CRITICAL:
-- The above content is your foundation. Preserve the structure, scripture references, governing framework, and core revelation.
-- Adjust ONLY what the instruction specifies — audience-facing language, tone, applications, illustrations.
-- Return the COMPLETE section with only the requested adjustments applied.
-- Match the preacher's voice and rhythm throughout.
+- The instruction above is an ACTIVE SHIFT DIRECTIVE. The output must be NOTICEABLY different from the input in the dimension the instruction targets. If the instruction says "for youth," the language must change — shorter sentences, direct you-address, contemporary references, rhetorical questions to the room. If it says "add more fire," the declarative intensity must increase. If it says "make it hit harder," the authority and confrontation must be stronger. Do NOT return the input unchanged.
+- What stays fixed: the structure, all scripture references, the governing revelation, the doctrinal framework, and the section's core argument.
+- What shifts: audience-facing language, tone, illustrations, applications, sentence rhythm, rhetorical devices — whatever the instruction targets.
+- If you preserve a sentence word-for-word, it must be because that sentence is already exactly right for the directive — not because preservation is the path of least resistance.
+- Return the COMPLETE section. Match the preacher's voice and rhythm throughout.
+
+DOCTRINAL GUARDRAIL — applies WHILE you shift language:
+${REFINE_GUARDRAIL_LINE}
+
 Return only the section text. No title, no explanation, no bullets.`;
       }
 
