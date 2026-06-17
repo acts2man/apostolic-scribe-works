@@ -1,37 +1,45 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 /**
  * useVoiceFollow — the voice-follow engine for Pulpit Mode.
  *
- * Listens to the preacher with the browser's Web Speech API and reports which
- * manuscript word is being spoken so the teleprompter can keep it on the center
- * reading line. It NEVER touches the TipTap editor or the dictation MicButton —
- * those use MediaRecorder + Whisper, a completely separate path.
+ * Input source: a persistent microphone stream whose audio is captured in short
+ * (~2s) windows and transcribed SERVER-SIDE through the existing transcribe-audio
+ * edge function (the same MediaRecorder → base64 → Whisper path MicButton uses).
+ * This replaces the Web Speech API, which depended on reaching Google's servers
+ * and failed on filtered networks, non-Chrome browsers, and iPad.
  *
- * Movement is forward-only: the cursor only walks down the page as words are
- * recognized. When the speaker drifts off-script the cursor simply doesn't
- * advance, so the page holds until they land back on a line that's ahead.
+ * The matching core below (norm / near / match, forward-only, last-7-word tail,
+ * scan [cursor, cursor+lookahead), cursor = found + 1) is UNCHANGED — only the
+ * thing that produces transcript text changed.
+ *
+ * Cost guard: Whisper bills per minute of audio. stop() releases the mic stream
+ * AND halts the transcription loop, so nothing is captured or billed while idle.
  */
 
-export type VoiceFollowStatus = "idle" | "listening" | "following" | "holding" | "error";
+export type VoiceFollowStatus =
+  | "idle" | "listening" | "transcribing" | "following" | "holding" | "error";
 
 export interface VoiceFollowConfig {
   /** How many words ahead of the cursor to scan for the next match. */
   lookahead: number;
   /** Milliseconds of no forward progress before we report 'holding'. */
   holdMs: number;
+  /** Length of each capture/transcription window, in milliseconds (~2000). */
+  chunkMs: number;
 }
 
 export interface UseVoiceFollow {
   supported: boolean;
   listening: boolean;
   status: VoiceFollowStatus;
-  /** Human-readable recognition error (network / not-allowed / audio-capture …) or null. */
+  /** Human-readable error (mic blocked / transcription hiccup …) or null. */
   error: string | null;
-  /** Most recent recognized text — surfaced as the live-caption diagnostic. */
+  /** Most recent transcribed text — surfaced as the live-caption diagnostic. */
   lastTranscript: string;
-  /** Count of recognition results received — instantly shows whether speech is heard. */
-  resultCount: number;
+  /** Count of successfully transcribed chunks — instant "is audio flowing?" signal. */
+  chunkCount: number;
   start: () => void;
   stop: () => void;
   /** Jump the matching cursor (used when the preacher taps a word to resume there). */
@@ -39,7 +47,7 @@ export interface UseVoiceFollow {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
- * Proven matching core — ported verbatim. Forward movement only.
+ * Proven matching core — ported verbatim. Forward movement only. (UNCHANGED)
  * ────────────────────────────────────────────────────────────────────────── */
 const norm = (w: string) =>
   w.toLowerCase().replace(/[^a-z0-9']+/g, "").replace(/^'+|'+$/g, "");
@@ -62,6 +70,27 @@ function near(a: string, b: string) {
 const match = (s: string, t: string) =>
   s === t || (t.length >= 4 && s.length >= 4 && near(s, t));
 
+/* ── Audio helpers (reused verbatim from MicButton's working pattern) ── */
+function pickMimeType(): string {
+  if (typeof MediaRecorder === "undefined") return "audio/webm";
+  return MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+    ? "audio/webm;codecs=opus"
+    : MediaRecorder.isTypeSupported("audio/mp4") // Safari / iOS
+      ? "audio/mp4"
+      : "audio/webm";
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const buffer = await blob.arrayBuffer();
+  let binary = "";
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+  }
+  return btoa(binary);
+}
+
 /* ────────────────────────────────────────────────────────────────────────── */
 
 export function useVoiceFollow(
@@ -72,7 +101,9 @@ export function useVoiceFollow(
   const supported = useMemo(
     () =>
       typeof window !== "undefined" &&
-      !!((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition),
+      typeof navigator !== "undefined" &&
+      !!navigator.mediaDevices?.getUserMedia &&
+      typeof (window as any).MediaRecorder !== "undefined",
     [],
   );
 
@@ -80,26 +111,30 @@ export function useVoiceFollow(
   const [status, setStatus] = useState<VoiceFollowStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [lastTranscript, setLastTranscript] = useState("");
-  const [resultCount, setResultCount] = useState(0);
+  const [chunkCount, setChunkCount] = useState(0);
 
   // Normalized manuscript words — index aligns 1:1 with the caller's word/span list.
   const normWords = useMemo(() => words.map(norm), [words]);
 
-  // Refs so the long-lived recognition callbacks always read the latest values.
+  // Refs so long-lived capture callbacks always read the latest values.
   const normWordsRef = useRef(normWords);
   const onAdvanceRef = useRef(onAdvance);
   const lookaheadRef = useRef(config.lookahead);
   const holdMsRef = useRef(config.holdMs);
+  const chunkMsRef = useRef(config.chunkMs);
   useEffect(() => { normWordsRef.current = normWords; }, [normWords]);
   useEffect(() => { onAdvanceRef.current = onAdvance; }, [onAdvance]);
   useEffect(() => { lookaheadRef.current = config.lookahead; }, [config.lookahead]);
   useEffect(() => { holdMsRef.current = config.holdMs; }, [config.holdMs]);
+  useEffect(() => { chunkMsRef.current = config.chunkMs; }, [config.chunkMs]);
 
-  const recognitionRef = useRef<any>(null);
-  const shouldListenRef = useRef(false);
-  const cursorRef = useRef(0);
-  const restartTimerRef = useRef<number | null>(null);
+  const runningRef = useRef(false);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const mimeRef = useRef<string>("audio/webm");
+  const cycleTimerRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
+  const cursorRef = useRef(0);
 
   const clearHoldTimer = () => {
     if (holdTimerRef.current != null) {
@@ -117,19 +152,10 @@ export function useVoiceFollow(
     }, Math.max(300, holdMsRef.current));
   }, []);
 
-  const handleResult = useCallback((event: any) => {
-    setResultCount((c) => c + 1);
-
-    // Build the freshly-recognized chunk (resultIndex..end).
-    let chunk = "";
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      chunk += event.results[i][0].transcript + " ";
-    }
-    const recognized = chunk.trim();
-    if (recognized) setLastTranscript(recognized);
-
-    // Take the last 7 recognized words as the matching tail.
-    const tail = recognized.split(/\s+/).map(norm).filter(Boolean).slice(-7);
+  /* ── Matching core driver (UNCHANGED logic; now fed a transcript string) ── */
+  const feed = useCallback((transcript: string) => {
+    // Take the last 7 transcribed words as the matching tail.
+    const tail = transcript.split(/\s+/).map(norm).filter(Boolean).slice(-7);
     if (tail.length === 0) return;
 
     const w = normWordsRef.current;
@@ -159,109 +185,144 @@ export function useVoiceFollow(
     }
   }, [armHoldTimer]);
 
-  const startRecognition = useCallback(() => {
-    if (!supported) return;
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    let rec = recognitionRef.current;
-    if (!rec) {
-      rec = new SR();
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.lang = "en-US";
-
-      rec.onresult = handleResult;
-
-      rec.onerror = (e: any) => {
-        const code = e?.error || "unknown";
-        if (code === "no-speech" || code === "aborted") {
-          // Benign and common — onend will auto-restart. Don't disrupt the UI.
-          return;
-        }
-        if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
-          shouldListenRef.current = false;
-          clearHoldTimer();
-          setError(
-            code === "audio-capture"
-              ? "No microphone was found."
-              : "Microphone access was blocked. Allow it in your browser, then start again.",
-          );
-          setStatus("error");
-          setListening(false);
-        } else if (code === "network") {
-          setError("Network interrupted voice-follow — it will keep trying.");
-        } else {
-          setError(`Voice-follow error: ${code}`);
-        }
-      };
-
-      rec.onend = () => {
-        // Auto-restart while we're meant to be listening (250ms debounce).
-        if (!shouldListenRef.current) return;
-        if (restartTimerRef.current != null) clearTimeout(restartTimerRef.current);
-        restartTimerRef.current = window.setTimeout(() => {
-          if (!shouldListenRef.current) return;
-          try { rec.start(); } catch { /* already started */ }
-        }, 250);
-      };
-
-      recognitionRef.current = rec;
-    }
-
-    try { rec.start(); } catch { /* InvalidStateError if already running */ }
-  }, [supported, handleResult]);
-
-  const start = useCallback(() => {
-    if (!supported) {
-      setStatus("error");
-      setError("Voice-follow isn't supported in this browser.");
+  /* ── Transcribe one captured window via the existing edge function ── */
+  const transcribeChunk = useCallback(async (blob: Blob) => {
+    // Before we've locked onto the script, reflect that audio is being processed.
+    setStatus((s) => (s === "listening" || s === "transcribing" ? "transcribing" : s));
+    let base64: string;
+    try {
+      base64 = await blobToBase64(blob);
+    } catch {
       return;
     }
-    shouldListenRef.current = true;
+    try {
+      const { data, error: fnError } = await supabase.functions.invoke("transcribe-audio", {
+        body: { audioBase64: base64, mimeType: blob.type },
+      });
+      if (fnError) throw fnError;
+      setChunkCount((c) => c + 1);
+      const text = (data?.transcript || "").trim();
+      if (text) {
+        setLastTranscript(text);
+        feed(text);
+      }
+      // data.noSpeech → a silent window; the hold timer handles 'holding'.
+    } catch {
+      // Surface the failure but keep going on the next chunk (don't stop the loop).
+      setError("Voice-follow couldn't reach transcription — retrying on the next chunk.");
+    }
+  }, [feed]);
+
+  /* ── Cycle a fresh short-lived recorder per window over the persistent stream.
+   * Each window stop() finalizes a COMPLETE, self-contained webm/m4a file — the
+   * only shape Whisper can decode standalone (and what makes iPad's mp4 work). ── */
+  const startCycleRef = useRef<() => void>(() => {});
+  const startCycle = useCallback(() => {
+    if (!runningRef.current) return;
+    const stream = streamRef.current;
+    if (!stream) return;
+
+    let rec: MediaRecorder;
+    try {
+      rec = new MediaRecorder(stream, { mimeType: mimeRef.current });
+    } catch {
+      try { rec = new MediaRecorder(stream); } catch { return; }
+    }
+
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e: BlobEvent) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+    rec.onstop = () => {
+      // Immediately open the next window so we keep capturing during network I/O.
+      if (runningRef.current) startCycleRef.current();
+      if (chunks.length === 0) return;
+      const blob = new Blob(chunks, { type: chunks[0].type || mimeRef.current });
+      if (blob.size > 1024) void transcribeChunk(blob); // skip near-empty containers
+    };
+
+    recorderRef.current = rec;
+    try { rec.start(); } catch { return; }
+
+    if (cycleTimerRef.current != null) clearTimeout(cycleTimerRef.current);
+    cycleTimerRef.current = window.setTimeout(() => {
+      const r = recorderRef.current;
+      if (r && r.state !== "inactive") {
+        try { r.stop(); } catch { /* noop */ }
+      }
+    }, Math.max(1000, chunkMsRef.current));
+  }, [transcribeChunk]);
+  useEffect(() => { startCycleRef.current = startCycle; }, [startCycle]);
+
+  // Hardware/timer teardown (no state writes — safe to call on unmount).
+  const teardown = useCallback(() => {
+    runningRef.current = false;
+    if (cycleTimerRef.current != null) { clearTimeout(cycleTimerRef.current); cycleTimerRef.current = null; }
+    clearHoldTimer();
+    const rec = recorderRef.current;
+    if (rec) {
+      rec.ondataavailable = null;
+      rec.onstop = null; // prevents the auto-restart from firing on a manual stop
+      try { if (rec.state !== "inactive") rec.stop(); } catch { /* noop */ }
+    }
+    recorderRef.current = null;
+    const stream = streamRef.current;
+    if (stream) stream.getTracks().forEach((t) => t.stop()); // releases the mic → cost guard
+    streamRef.current = null;
+  }, []);
+
+  const start = useCallback(async () => {
+    if (!supported) {
+      setStatus("error");
+      setError("Voice-follow needs microphone recording, which isn't available in this browser.");
+      return;
+    }
+    if (runningRef.current) return;
     setError(null);
-    setListening(true);
     setStatus("listening");
-    startRecognition();
-  }, [supported, startRecognition]);
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e: any) {
+      const name = e?.name;
+      runningRef.current = false;
+      setListening(false);
+      setStatus("error");
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        setError("Microphone access was blocked. Allow it in your browser, then start again.");
+      } else if (name === "NotFoundError") {
+        setError("No microphone was found.");
+      } else {
+        setError("Could not access the microphone.");
+      }
+      return;
+    }
+
+    streamRef.current = stream;
+    mimeRef.current = pickMimeType();
+    runningRef.current = true;
+    setListening(true);
+    startCycle();
+  }, [supported, startCycle]);
 
   const stop = useCallback(() => {
-    shouldListenRef.current = false;
-    if (restartTimerRef.current != null) {
-      clearTimeout(restartTimerRef.current);
-      restartTimerRef.current = null;
-    }
-    clearHoldTimer();
-    const rec = recognitionRef.current;
-    if (rec) { try { rec.stop(); } catch { /* noop */ } }
+    teardown();
     setListening(false);
     setStatus("idle");
-  }, []);
+  }, [teardown]);
 
   const setCursor = useCallback((index: number) => {
     const clamped = Math.max(0, Math.min(index, normWordsRef.current.length));
     cursorRef.current = clamped;
-    if (shouldListenRef.current) {
+    if (runningRef.current) {
       setStatus("following");
       armHoldTimer();
     }
   }, [armHoldTimer]);
 
-  // Tear down recognition + timers on unmount.
-  useEffect(() => {
-    return () => {
-      shouldListenRef.current = false;
-      if (restartTimerRef.current != null) clearTimeout(restartTimerRef.current);
-      clearHoldTimer();
-      const rec = recognitionRef.current;
-      if (rec) {
-        rec.onresult = null;
-        rec.onerror = null;
-        rec.onend = null;
-        try { rec.stop(); } catch { /* noop */ }
-      }
-      recognitionRef.current = null;
-    };
-  }, []);
+  // Release the mic + timers on unmount.
+  useEffect(() => () => teardown(), [teardown]);
 
-  return { supported, listening, status, error, lastTranscript, resultCount, start, stop, setCursor };
+  return { supported, listening, status, error, lastTranscript, chunkCount, start, stop, setCursor };
 }

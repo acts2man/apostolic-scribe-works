@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import {
   Mic, MicOff, X, ChevronUp, ChevronDown, Settings2,
   Eye, EyeOff, Type, StretchVertical, FlipHorizontal, Gauge, Timer,
+  MoveVertical, Scissors,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Slider } from "@/components/ui/slider";
@@ -45,8 +46,16 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   const [mirror, setMirror] = useState(false);
   const [lookahead, setLookahead] = useState(12); // sensitivity: 6–28 words
   const [holdSec, setHoldSec] = useState(1.6);     // hold delay: 0.6–4s
+  const [chunkSec, setChunkSec] = useState(2);     // capture window: 1–4s
+  // Lead offset: where the spoken word is pinned (fraction from the top). Below
+  // 0.5 pins it ABOVE the 50% reading band so the preacher reads slightly ahead
+  // of the (lagging) highlight. Tunable per preacher / network lag.
+  const [leadOffset, setLeadOffset] = useState(0.40);
 
   useEffect(() => { manualPausedRef.current = manualPaused; }, [manualPaused]);
+
+  const leadOffsetRef = useRef(0.40);
+  useEffect(() => { leadOffsetRef.current = leadOffset; }, [leadOffset]);
 
   // Stable close handler (stops the mic) that always sees the latest props.
   const onCloseRef = useRef(onClose);
@@ -59,7 +68,10 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     if (!cont || !el) return;
     const contRect = cont.getBoundingClientRect();
     const elRect = el.getBoundingClientRect();
-    const delta = (elRect.top + elRect.height / 2) - (contRect.top + contRect.height / 2);
+    // Pin the spoken word at the lead-offset line (default just above the 50%
+    // reading band) so the preacher reads ahead of the lagging highlight.
+    const target = contRect.top + contRect.height * leadOffsetRef.current;
+    const delta = (elRect.top + elRect.height / 2) - target;
     if (Math.abs(delta) < 1) return;
     // Flag our own programmatic scroll so it's never mistaken for a manual one.
     programmaticRef.current = true;
@@ -92,7 +104,7 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
 
   const voice = useVoiceFollow(
     words,
-    { lookahead, holdMs: Math.round(holdSec * 1000) },
+    { lookahead, holdMs: Math.round(holdSec * 1000), chunkMs: Math.round(chunkSec * 1000) },
     handleAdvance,
   );
 
@@ -241,9 +253,11 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
         ? "Following your voice"
         : voice.status === "holding"
           ? "Holding — say a line from the page to pick back up"
-          : voice.status === "listening"
-            ? "Listening for your voice…"
-            : "Ready when you are";
+          : voice.status === "transcribing"
+            ? "Listening — transcribing your voice…"
+            : voice.status === "listening"
+              ? "Listening for your voice…"
+              : "Ready when you are";
 
   return (
     <div
@@ -325,6 +339,20 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
               <SettingRow icon={<Timer className="h-3.5 w-3.5" />} label="Hold delay" value={`${holdSec.toFixed(1)}s`}>
                 <Slider value={[holdSec]} min={0.6} max={4} step={0.1}
                   onValueChange={(v) => setHoldSec(v[0])} />
+              </SettingRow>
+
+              <SettingRow
+                icon={<MoveVertical className="h-3.5 w-3.5" />}
+                label="Lead offset"
+                value={`${Math.round(leadOffset * 100)}%${leadOffset < 0.5 ? " ↑" : leadOffset > 0.5 ? " ↓" : ""}`}
+              >
+                <Slider value={[leadOffset]} min={0.30} max={0.70} step={0.01}
+                  onValueChange={(v) => setLeadOffset(v[0])} />
+              </SettingRow>
+
+              <SettingRow icon={<Scissors className="h-3.5 w-3.5" />} label="Chunk size" value={`${chunkSec.toFixed(1)}s`}>
+                <Slider value={[chunkSec]} min={1} max={4} step={0.5}
+                  onValueChange={(v) => setChunkSec(v[0])} />
               </SettingRow>
 
               <div className="flex items-center justify-between pt-1">
@@ -455,9 +483,17 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
                 <span className="truncate italic">
                   {voice.lastTranscript ? `“${voice.lastTranscript}”` : "Your spoken words will show here…"}
                 </span>
-                <span className="ml-auto shrink-0 rounded-full bg-[hsl(var(--accent)/0.12)] px-1.5 py-0.5 font-mono text-[10px] text-[hsl(var(--accent))]">
-                  {voice.resultCount}
+                <span
+                  className="ml-auto shrink-0 rounded-full bg-[hsl(var(--accent)/0.12)] px-1.5 py-0.5 font-mono text-[10px] text-[hsl(var(--accent))]"
+                  title="Transcribed chunks"
+                >
+                  {voice.chunkCount}
                 </span>
+              </div>
+            )}
+            {voice.error && voice.status !== "error" && (
+              <div className="mt-0.5 truncate text-[11px] text-[hsl(var(--destructive)/0.85)]">
+                {voice.error}
               </div>
             )}
           </div>
