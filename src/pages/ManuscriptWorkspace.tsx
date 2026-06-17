@@ -7,7 +7,7 @@ import Highlight from "@tiptap/extension-highlight";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import {
-  BookOpen, ZoomIn, ZoomOut, Maximize2, Minimize2,
+  BookOpen, ZoomIn, ZoomOut, Maximize2, Minimize2, Presentation,
   ChevronUp, ChevronDown, List, X, Check, ArrowLeft, ChevronLeft, MoreHorizontal,
   Bold, Italic, Underline as UnderlineIcon, Heading1, Heading2, Heading3,
   AlignLeft, AlignCenter, AlignRight, ListOrdered, Undo2, Redo2,
@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import MicButton from "@/components/ui/MicButton";
+import PulpitMode from "@/components/manuscript/PulpitMode";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -81,6 +82,10 @@ export default function ManuscriptWorkspace() {
   const [contentLoaded, setContentLoaded] = useState(false);
   const [sermonId, setSermonId] = useState<string | null>(null);
   const [isPersisting, setIsPersisting] = useState(false);
+  // Pulpit Mode: a self-contained voice-follow teleprompter overlay. We snapshot
+  // the editor's HTML on open so the overlay never reaches back into the editor.
+  const [pulpitOpen, setPulpitOpen] = useState(false);
+  const [pulpitHtml, setPulpitHtml] = useState("");
 
   const zoom = ZOOM_LEVELS[zoomIndex];
   const fontSize = zoom / 100;
@@ -361,6 +366,13 @@ export default function ManuscriptWorkspace() {
     }
   }, [editor]);
 
+  // Snapshot the manuscript and open the voice-follow teleprompter.
+  const openPulpit = useCallback(() => {
+    if (!editor) return;
+    setPulpitHtml(editor.getHTML());
+    setPulpitOpen(true);
+  }, [editor]);
+
   // Keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -392,6 +404,14 @@ export default function ManuscriptWorkspace() {
             {title || "Untitled"}
           </span>
           <div className="flex items-center gap-3">
+            <button
+              onClick={openPulpit}
+              className="p-1 text-accent"
+              aria-label="Pulpit Mode"
+              title="Pulpit Mode"
+            >
+              <Presentation className="h-4 w-4" />
+            </button>
             <button
               onClick={handleSave}
               className={cn("p-1", saved ? "text-muted-foreground/50" : "text-accent")}
@@ -551,6 +571,19 @@ export default function ManuscriptWorkspace() {
             <Button variant="ghost" size="sm" onClick={toggleFullscreen} className="h-7 w-7 p-0">
               {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             </Button>
+
+            <div className="w-px h-4 bg-border/15" />
+
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={openPulpit}
+              className="h-7 gap-1.5 px-2 text-xs text-accent hover:bg-accent/10"
+              title="Pulpit Mode — your message follows you"
+            >
+              <Presentation className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Pulpit</span>
+            </Button>
           </div>
         </header>
       )}
@@ -661,6 +694,11 @@ export default function ManuscriptWorkspace() {
           </div>
         </div>
       </div>
+
+      {/* ═══ PULPIT MODE — voice-follow teleprompter overlay (self-contained) ═══ */}
+      {pulpitOpen && (
+        <PulpitMode html={pulpitHtml} onClose={() => setPulpitOpen(false)} />
+      )}
     </div>
   );
 }
