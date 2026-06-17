@@ -12,6 +12,9 @@ import { useVoiceFollow } from "@/hooks/useVoiceFollow";
 
 type PulpitTheme = "midnight" | "sepia";
 
+/** How long a manual scroll suppresses auto-scroll before voice-follow may resume. */
+const SETTLE_MS = 1500;
+
 interface PulpitModeProps {
   /** The current manuscript, captured from the editor via editor.getHTML(). */
   html: string;
@@ -21,22 +24,22 @@ interface PulpitModeProps {
 /**
  * PulpitMode — a full-screen voice-follow teleprompter overlay.
  *
- * Renders the manuscript read-only, wraps every word in a span, and keeps the
- * word being spoken on a center reading line. Off-script → it holds; back on
- * the text → it resumes. Manual scroll, ▲▼ nudges, and tap-a-word-to-jump are
- * always available. Self-contained: it does not change any editing behavior.
+ * Renders the manuscript read-only and keeps the word being spoken on the
+ * reading line. It never advances on its own during silence (multi-word run
+ * match + silence gate in the engine). Scroll or skip anywhere and voice
+ * re-locks wherever you land — a manual scroll just suppresses auto-scroll for a
+ * settle window and re-anchors the search to the viewport; following resumes on
+ * its own when a run locks. Tap-a-word-to-jump and ▲▼ nudges are always there.
  */
 export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const spansRef = useRef<HTMLElement[]>([]);
   const activeRef = useRef(-1);
-  const programmaticRef = useRef(false);
-  const progTimerRef = useRef<number | null>(null);
-  const manualPausedRef = useRef(false);
+  // Auto-scroll is suppressed until this timestamp (set on any manual scroll).
+  const settleUntilRef = useRef(0);
 
   const [words, setWords] = useState<string[]>([]);
-  const [manualPaused, setManualPaused] = useState(false);
   const [captionVisible, setCaptionVisible] = useState(true);
 
   // ── Settings (React state only — no persistence) ──
@@ -46,13 +49,11 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   const [mirror, setMirror] = useState(false);
   const [lookahead, setLookahead] = useState(12); // sensitivity: 6–28 words
   const [holdSec, setHoldSec] = useState(1.6);     // hold delay: 0.6–4s
-  const [chunkSec, setChunkSec] = useState(2);     // capture window: 1–4s
+  const [chunkSec, setChunkSec] = useState(1.5);   // capture window: 1–4s
   // Lead offset: where the spoken word is pinned (fraction from the top). Below
   // 0.5 pins it ABOVE the 50% reading band so the preacher reads slightly ahead
   // of the (lagging) highlight. Tunable per preacher / network lag.
   const [leadOffset, setLeadOffset] = useState(0.40);
-
-  useEffect(() => { manualPausedRef.current = manualPaused; }, [manualPaused]);
 
   const leadOffsetRef = useRef(0.40);
   useEffect(() => { leadOffsetRef.current = leadOffset; }, [leadOffset]);
@@ -73,11 +74,7 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     const target = contRect.top + contRect.height * leadOffsetRef.current;
     const delta = (elRect.top + elRect.height / 2) - target;
     if (Math.abs(delta) < 1) return;
-    // Flag our own programmatic scroll so it's never mistaken for a manual one.
-    programmaticRef.current = true;
     cont.scrollBy({ top: delta, behavior: "smooth" });
-    if (progTimerRef.current != null) clearTimeout(progTimerRef.current);
-    progTimerRef.current = window.setTimeout(() => { programmaticRef.current = false; }, 650);
   }, []);
 
   /* ── Paint word states imperatively (the reading body is raw HTML, not React) ── */
@@ -96,24 +93,62 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     activeRef.current = next;
   }, []);
 
+  /* ── Which manuscript words are on screen right now (for wide re-acquire) ──
+   * Binary search over the (top-to-bottom monotonic) span list. */
+  const getViewportRange = useCallback((): { start: number; end: number } | null => {
+    const cont = scrollRef.current;
+    const spans = spansRef.current;
+    if (!cont || spans.length === 0) return null;
+    const r = cont.getBoundingClientRect();
+    const top = r.top, bottom = r.bottom;
+
+    let lo = 0, hi = spans.length - 1, first = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (spans[mid].getBoundingClientRect().bottom >= top) { first = mid; hi = mid - 1; }
+      else { lo = mid + 1; }
+    }
+    if (first === -1) return null;
+
+    lo = 0; hi = spans.length - 1; let last = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (spans[mid].getBoundingClientRect().top <= bottom) { last = mid; lo = mid + 1; }
+      else { hi = mid - 1; }
+    }
+    if (last === -1) return null;
+    return { start: first, end: last };
+  }, []);
+
   /* ── The engine reports which word is being spoken ── */
   const handleAdvance = useCallback((spokenIndex: number) => {
     paintActive(spokenIndex);
-    if (!manualPausedRef.current) scrollToWord(spokenIndex);
+    // Honor the settle window: a recent manual scroll holds auto-scroll briefly.
+    if (Date.now() >= settleUntilRef.current) scrollToWord(spokenIndex);
   }, [paintActive, scrollToWord]);
 
   const voice = useVoiceFollow(
     words,
     { lookahead, holdMs: Math.round(holdSec * 1000), chunkMs: Math.round(chunkSec * 1000) },
     handleAdvance,
+    getViewportRange,
   );
 
-  // Keep the engine's stop() reachable from the stable close handler.
+  // Stable refs into the engine for the long-lived listeners below.
+  const voiceReacquireRef = useRef(voice.reacquire);
+  useEffect(() => { voiceReacquireRef.current = voice.reacquire; }, [voice.reacquire]);
   const stopRef = useRef(voice.stop);
   useEffect(() => { stopRef.current = voice.stop; }, [voice.stop]);
+
   const handleClose = useCallback(() => {
     stopRef.current();
     onCloseRef.current();
+  }, []);
+
+  // Any manual scroll: hold auto-scroll for a beat and re-anchor to the viewport.
+  const markManualScroll = useCallback(() => {
+    settleUntilRef.current = Date.now() + SETTLE_MS;
+    voiceReacquireRef.current?.();
   }, []);
 
   /* ── Wrap every word of the manuscript in a <span data-i> ── */
@@ -167,21 +202,21 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     if (spans.length > 0) paintActive(0);
   }, [html, paintActive]);
 
-  /* ── Manual override: any direct scroll gesture pauses voice-follow ── */
+  /* ── Manual scroll gestures: hold auto-scroll + re-anchor to viewport ── */
   useEffect(() => {
     const cont = scrollRef.current;
     if (!cont) return;
-    const pause = () => { if (!manualPausedRef.current) setManualPaused(true); };
+    const onManual = () => markManualScroll();
     // wheel & touchmove are always user-initiated (can't be triggered by our smooth scroll).
-    cont.addEventListener("wheel", pause, { passive: true });
-    cont.addEventListener("touchmove", pause, { passive: true });
+    cont.addEventListener("wheel", onManual, { passive: true });
+    cont.addEventListener("touchmove", onManual, { passive: true });
     return () => {
-      cont.removeEventListener("wheel", pause);
-      cont.removeEventListener("touchmove", pause);
+      cont.removeEventListener("wheel", onManual);
+      cont.removeEventListener("touchmove", onManual);
     };
-  }, []);
+  }, [markManualScroll]);
 
-  /* ── Keyboard: Esc exits; arrows / page / space scroll + pause ── */
+  /* ── Keyboard: Esc exits; arrows / page / space scroll (and count as manual) ── */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); handleClose(); return; }
@@ -190,41 +225,36 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
       const page = cont.clientHeight * 0.8;
       if (e.key === "ArrowUp" || e.key === "PageUp") {
         e.preventDefault();
-        setManualPaused(true);
+        markManualScroll();
         cont.scrollBy({ top: e.key === "PageUp" ? -page : -90, behavior: "smooth" });
       } else if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === " ") {
         e.preventDefault();
-        setManualPaused(true);
+        markManualScroll();
         cont.scrollBy({ top: e.key === "PageDown" || e.key === " " ? page : 90, behavior: "smooth" });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [handleClose]);
+  }, [handleClose, markManualScroll]);
 
-  /* ── Tap a word to jump there and resume following ── */
+  /* ── Tap a word to jump there and resume following from that exact spot ── */
   const handleContentClick = useCallback((e: React.MouseEvent) => {
     const target = (e.target as HTMLElement).closest("[data-i]") as HTMLElement | null;
     if (!target) return;
     const i = Number(target.getAttribute("data-i"));
     if (Number.isNaN(i)) return;
+    settleUntilRef.current = 0; // explicit placement — let following + auto-scroll resume now
     paintActive(i);
     voice.setCursor(i);
-    setManualPaused(false);
     scrollToWord(i);
   }, [paintActive, scrollToWord, voice]);
-
-  const resumeFollow = useCallback(() => {
-    setManualPaused(false);
-    if (activeRef.current >= 0) scrollToWord(activeRef.current);
-  }, [scrollToWord]);
 
   const nudge = useCallback((dir: -1 | 1) => {
     const cont = scrollRef.current;
     if (!cont) return;
-    setManualPaused(true);
+    markManualScroll();
     cont.scrollBy({ top: dir * 120, behavior: "smooth" });
-  }, []);
+  }, [markManualScroll]);
 
   const toggleMic = useCallback(() => {
     if (voice.listening) voice.stop();
@@ -249,15 +279,17 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     ? "Voice-follow isn't available in this browser — scroll or tap to move."
     : voice.status === "error"
       ? (voice.error || "Something interrupted voice-follow.")
-      : voice.status === "following"
-        ? "Following your voice"
-        : voice.status === "holding"
-          ? "Holding — say a line from the page to pick back up"
-          : voice.status === "transcribing"
-            ? "Listening — transcribing your voice…"
-            : voice.status === "listening"
-              ? "Listening for your voice…"
-              : "Ready when you are";
+      : voice.reacquiring
+        ? "Finding your place — just keep reading"
+        : voice.status === "following"
+          ? "Following your voice"
+          : voice.status === "holding"
+            ? "Holding — say a line from the page to pick back up"
+            : voice.status === "transcribing"
+              ? "Listening — transcribing your voice…"
+              : voice.status === "listening"
+                ? "Listening for your voice…"
+                : "Ready when you are";
 
   return (
     <div
@@ -433,16 +465,6 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
           <NudgeButton label="Nudge up" onClick={() => nudge(-1)}><ChevronUp className="h-4 w-4" /></NudgeButton>
           <NudgeButton label="Nudge down" onClick={() => nudge(1)}><ChevronDown className="h-4 w-4" /></NudgeButton>
         </div>
-
-        {/* Resume pill (only while manually paused) */}
-        {manualPaused && (
-          <button
-            onClick={resumeFollow}
-            className="absolute bottom-32 left-1/2 z-20 -translate-x-1/2 animate-in fade-in slide-in-from-bottom-2 rounded-full border border-[hsl(var(--accent)/0.4)] bg-[hsl(var(--accent)/0.12)] px-4 py-2 text-sm font-medium text-[hsl(var(--accent))] backdrop-blur transition-colors hover:bg-[hsl(var(--accent)/0.2)]"
-          >
-            Resume voice-follow
-          </button>
-        )}
       </div>
 
       {/* ═══ BOTTOM DOCK ═══ */}
@@ -473,7 +495,11 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
             <div
               className={cn(
                 "truncate text-sm font-medium",
-                voice.status === "error" ? "text-[hsl(var(--destructive))]" : "text-[hsl(var(--warm-white)/0.85)]",
+                voice.status === "error"
+                  ? "text-[hsl(var(--destructive))]"
+                  : voice.reacquiring
+                    ? "text-[hsl(var(--accent))]"
+                    : "text-[hsl(var(--warm-white)/0.85)]",
               )}
             >
               {statusText}
