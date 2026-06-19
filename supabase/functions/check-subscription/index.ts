@@ -58,6 +58,25 @@ serve(async (req) => {
       });
     }
 
+    // Check DB subscription first (covers comped accounts with no Stripe record)
+    const { data: dbSub } = await supabaseClient
+      .from("subscriptions")
+      .select("plan, current_period_end")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (dbSub && (dbSub.plan === "pro" || dbSub.plan === "minister_plus")) {
+      logStep("DB subscription found", { plan: dbSub.plan });
+      return new Response(JSON.stringify({
+        subscribed: true,
+        plan: dbSub.plan,
+        subscription_end: dbSub.current_period_end,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
     const customers = await stripe.customers.list({ email: user.email, limit: 1 });
 
