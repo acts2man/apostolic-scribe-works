@@ -129,14 +129,8 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Desktop only: lock the document to the viewport so internal panels handle all scrolling.
-     Mobile keeps natural document scrolling. */
-  @media (min-width: 768px) {
-    html, body, #root {
-      height: 100%;
-      overflow: hidden;
-    }
-  }
+  /* Note: viewport locking is handled per-layout (see AppLayout) so public/marketing
+     pages outside AppLayout can scroll naturally on desktop. */
 
   h1 {
     font-family: 'Aptos', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
