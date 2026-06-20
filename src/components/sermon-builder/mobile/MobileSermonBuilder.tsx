@@ -34,6 +34,7 @@ interface MobileSermonBuilderProps {
   showProgressOverlay: boolean;
   isSaving: boolean;
   lastSaved: Date | null;
+  saveError?: boolean;
 
   // Sermons list
   sermons: SermonRow[];
@@ -68,7 +69,7 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
   const {
     sermon, activeSermonId, draftTitle, draftSections, currentStatus, setCurrentStatus,
     isGenerating, generationPhase, animatedStep, progressComplete, progressError,
-    showProgressOverlay, isSaving, lastSaved, sermons, onLoadSermon, onBack,
+    showProgressOverlay, isSaving, lastSaved, saveError, sermons, onLoadSermon, onBack,
     onGenerate, onSave, onDelete, onOpenPreach, onSectionContentChange,
     onRegenerateSection, onRegenerateSermon, onSendToSection, onConvertToDraft,
     onRequestSectionRefine, onRetoneWholeMessage, onInitialBuild, isRegenerating,
@@ -585,11 +586,15 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
               }}
               disabled={isSaving || !sermon}
             />
-            {lastSaved && (
+            {saveError ? (
+              <p className="px-3 text-[11px] text-destructive">
+                Couldn't save — your changes may not be stored
+              </p>
+            ) : lastSaved ? (
               <p className="px-3 text-[11px] text-muted-foreground">
                 Last saved {lastSaved.toLocaleTimeString()}
               </p>
-            )}
+            ) : null}
             <OptionRow
               icon={Copy}
               label="Copy to Clipboard"

@@ -127,6 +127,7 @@ export default function SermonBuilder() {
   const [currentStatus, setCurrentStatus] = useState("idea");
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [retoneProgressLabel, setRetoneProgressLabel] = useState<string | null>(null);
   const [showPreaching, setShowPreaching] = useState(false);
@@ -298,11 +299,16 @@ export default function SermonBuilder() {
         id: activeSermonId,
         title: draftTitle || sermon.title || "Untitled Message",
         content: persisted as GeneratedSermon,
-      }).then(() => setLastSaved(new Date())).catch(() => {});
+        // Persist the per-sermon style in the SAME write as content so the two
+        // can never silently diverge (only when a style is actually set).
+        ...(activeStyle ? { preaching_style: activeStyle } : {}),
+      })
+        .then(() => { setSaveError(false); setLastSaved(new Date()); })
+        .catch((e) => { setSaveError(true); console.error("[autosave] failed:", e); });
     }, 2500);
     return () => { if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftTitle, draftSections, anchorStatement, activeSermonId, user]);
+  }, [draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, user]);
 
   const buildPersistedSermonContent = useCallback((): SermonContentWithManuscript | null => {
     if (!sermon) return null;
@@ -898,7 +904,12 @@ export default function SermonBuilder() {
         setActiveSermonId((result as any)?.id || null);
       }
       setSermon(persistedContent as GeneratedSermon);
+      setSaveError(false);
       setLastSaved(new Date());
+    } catch {
+      // The mutation already surfaced a toast; also flip the persistent indicator
+      // so a failed save can never look like a success.
+      setSaveError(true);
     } finally {
       setIsSaving(false);
     }
@@ -1062,6 +1073,7 @@ export default function SermonBuilder() {
           showProgressOverlay={showProgressOverlay}
           isSaving={isSaving}
           lastSaved={lastSaved}
+          saveError={saveError}
           sermons={sermons}
           onLoadSermon={handleLoadSermon}
           onBack={handleBack}
@@ -1169,9 +1181,11 @@ export default function SermonBuilder() {
                   setWorkspaceMode(m);
                 }
               }} />
-              {lastSaved && (
+              {saveError ? (
+                <span className="text-[10px] text-destructive">Couldn't save — your changes may not be stored</span>
+              ) : lastSaved ? (
                 <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
-              )}
+              ) : null}
               <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-accent text-accent-foreground hover:bg-accent/90 text-xs gap-1.5">
                 {isSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                 {activeSermonId ? "Update" : "Save"}
