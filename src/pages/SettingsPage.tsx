@@ -54,6 +54,23 @@ export default function SettingsPage() {
     }
   };
 
+  // Preaching style (cognitive structure). Falls back to the stored value until
+  // the user changes it. NULL = not yet chosen.
+  const [styleSel, setStyleSel] = useState<string | undefined>(undefined);
+  const currentStyle = styleSel ?? profile?.preaching_style ?? undefined;
+  const [savingStyle, setSavingStyle] = useState(false);
+  const handleSaveStyle = async () => {
+    setSavingStyle(true);
+    try {
+      await updateProfile.mutateAsync({ preaching_style: currentStyle ?? null });
+      toast.success("Preaching style saved");
+    } catch {
+      toast.error("Could not save preaching style");
+    } finally {
+      setSavingStyle(false);
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto space-y-8">
       <BackButton className="mb-2" />
@@ -149,18 +166,25 @@ export default function SettingsPage() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Preferred Preaching Tone</label>
-              <Select defaultValue={profile?.preaching_style || "passionate"}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">Preaching Style</label>
+              <Select value={currentStyle} onValueChange={setStyleSel}>
+                <SelectTrigger><SelectValue placeholder="Choose a style" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="passionate">Passionate</SelectItem>
-                  <SelectItem value="teaching">Teaching</SelectItem>
-                  <SelectItem value="prophetic">Prophetic</SelectItem>
-                  <SelectItem value="conversational">Conversational</SelectItem>
+                  <SelectItem value="revelatory">Revelatory — one governing truth, deep</SelectItem>
+                  <SelectItem value="topical">Topical — a few clear points</SelectItem>
+                  <SelectItem value="narrative">Story-Driven — a Bible story carries it</SelectItem>
+                  <SelectItem value="teaching">Teaching — walk the passage line by line</SelectItem>
+                  <SelectItem value="prophetic">Prophetic — direct, urgent declaration</SelectItem>
+                  <SelectItem value="evangelistic">Evangelistic — build to the altar call</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground mt-1.5">
+                How your messages are built. You can also pick a different style for any single message.
+              </p>
             </div>
-            <Button className="bg-accent text-accent-foreground hover:bg-accent/90">Save Preferences</Button>
+            <Button onClick={handleSaveStyle} disabled={savingStyle} className="bg-accent text-accent-foreground hover:bg-accent/90">
+              {savingStyle ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Preferences"}
+            </Button>
           </div>
         </TabsContent>
 
