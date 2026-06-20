@@ -8,11 +8,12 @@ import { toast } from "sonner";
 import OnboardingProgress from "@/components/onboarding/OnboardingProgress";
 import OnboardingWelcome from "@/components/onboarding/OnboardingWelcome";
 import OnboardingRole from "@/components/onboarding/OnboardingRole";
+import OnboardingStyle from "@/components/onboarding/OnboardingStyle";
 import OnboardingIntent from "@/components/onboarding/OnboardingIntent";
 import OnboardingVoice from "@/components/onboarding/OnboardingVoice";
 import OnboardingExplainer from "@/components/onboarding/OnboardingExplainer";
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 6;
 
 const intentToRoute: Record<string, string> = {
   sermons: "/sermons",
@@ -27,6 +28,7 @@ export default function Onboarding() {
 
   const [step, setStep] = useState(0);
   const [role, setRole] = useState("");
+  const [style, setStyle] = useState("");
   const [intent, setIntent] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -39,6 +41,7 @@ export default function Onboarding() {
       const { error } = await supabase.from("profiles").update({
         role,
         intent,
+        preaching_style: style || null,
         onboarding_completed: true,
       }).eq("user_id", user.id);
 
@@ -69,9 +72,10 @@ export default function Onboarding() {
         <AnimatePresence mode="wait">
           {step === 0 && <OnboardingWelcome key="welcome" onNext={next} />}
           {step === 1 && <OnboardingRole key="role" selected={role} onChange={setRole} onNext={next} />}
-          {step === 2 && <OnboardingIntent key="intent" selected={intent} onChange={setIntent} onNext={next} />}
-          {step === 3 && <OnboardingVoice key="voice" onYes={handleVoiceYes} onSkip={next} />}
-          {step === 4 && <OnboardingExplainer key="explainer" onFinish={handleFinish} saving={saving} />}
+          {step === 2 && <OnboardingStyle key="style" selected={style} onChange={setStyle} onNext={next} />}
+          {step === 3 && <OnboardingIntent key="intent" selected={intent} onChange={setIntent} onNext={next} />}
+          {step === 4 && <OnboardingVoice key="voice" onYes={handleVoiceYes} onSkip={next} />}
+          {step === 5 && <OnboardingExplainer key="explainer" onFinish={handleFinish} saving={saving} />}
         </AnimatePresence>
 
         {/* Back link */}

@@ -26,6 +26,7 @@ import CoachPanel from "@/components/sermon-builder/workspace/CoachPanel";
 import DraftCanvas, { initSectionsFromSermon, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 import { useSermonGeneration, type TopicIdea, type GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
+import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
@@ -37,6 +38,7 @@ import type { StarterTemplate } from "@/data/starterTemplates";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
+import StylePicker from "@/components/sermon-builder/StylePicker";
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 
@@ -76,6 +78,43 @@ export default function SermonBuilder() {
   const { canGenerate } = useSubscription();
   const { user } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
+
+  // ── Preaching style (Phase 1 skeleton — all styles route to the revelatory
+  // scaffold for now, so this changes nothing about generation yet). ──────────
+  const { profile, updateProfile, isLoading: isProfileLoading } = useProfile();
+  const [perSermonStyle, setPerSermonStyle] = useState<string | null>(null);
+  const [activeStyle, setActiveStyle] = useState<string | null>(null);
+  const [styleNeeded, setStyleNeeded] = useState(false);
+  const pendingBuildRef = useRef<((style: string) => void) | null>(null);
+  const effectiveStyle = perSermonStyle ?? profile?.preaching_style ?? null;
+
+  // Gate every build: run now if a style is resolved, else surface the picker
+  // and defer the build until the preacher consciously chooses one.
+  const requireStyle = useCallback((run: (style: string) => void) => {
+    const eff = perSermonStyle ?? profile?.preaching_style ?? null;
+    if (eff) { setActiveStyle(eff); run(eff); return; }
+    pendingBuildRef.current = run;
+    setStyleNeeded(true);
+    toast.info("Pick a preaching style to continue.");
+  }, [perSermonStyle, profile?.preaching_style]);
+
+  const handlePickStyle = useCallback((style: string) => {
+    setPerSermonStyle(style);
+    setStyleNeeded(false);
+    const pending = pendingBuildRef.current;
+    pendingBuildRef.current = null;
+    if (pending) { setActiveStyle(style); pending(style); }
+  }, []);
+
+  const handleSetDefaultStyle = useCallback(async () => {
+    if (!effectiveStyle) return;
+    try {
+      await updateProfile.mutateAsync({ preaching_style: effectiveStyle });
+      toast.success("Saved as your default style");
+    } catch {
+      toast.error("Could not save default style");
+    }
+  }, [effectiveStyle, updateProfile]);
 
   // Draft canvas state
   const [draftTitle, setDraftTitle] = useState("");
@@ -292,7 +331,7 @@ export default function SermonBuilder() {
   const notesTriggered = useRef(false);
 
   useEffect(() => {
-    if (!fromStudy || isVoiceProfileLoading || studyTriggered.current) return;
+    if (!fromStudy || isVoiceProfileLoading || isProfileLoading || studyTriggered.current) return;
     studyTriggered.current = true;
 
     const studyBurden = [
@@ -302,40 +341,46 @@ export default function SermonBuilder() {
       fromStudy.god_revealing && `What God Is Revealing: ${fromStudy.god_revealing}`,
     ].filter(Boolean).join("\n\n");
 
-    generateSermon({
-      topic: fromStudy.title || "",
-      scripture: fromStudy.scripture || "",
-      context: studyBurden,
-      audience: "", tone: "", goal: "",
-      useVoice: true,
-      voiceProfile: voiceProfileData,
-      starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-    }).catch(() => {});
+    requireStyle((style) => {
+      generateSermon({
+        topic: fromStudy.title || "",
+        scripture: fromStudy.scripture || "",
+        context: studyBurden,
+        audience: "", tone: "", goal: "",
+        useVoice: true,
+        voiceProfile: voiceProfileData,
+        starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
+        preachingStyle: style,
+      }).catch(() => {});
+    });
 
     window.history.replaceState({}, document.title);
-  }, [fromStudy, isVoiceProfileLoading]);
+  }, [fromStudy, isVoiceProfileLoading, isProfileLoading]);
 
   useEffect(() => {
-    if (!fromNotes || isVoiceProfileLoading || notesTriggered.current) return;
+    if (!fromNotes || isVoiceProfileLoading || isProfileLoading || notesTriggered.current) return;
     notesTriggered.current = true;
 
-    generateSermon({
-      topic: fromNotes.title || "",
-      scripture: fromNotes.scripture_refs?.join(", ") || "",
-      context: fromNotes.content || "",
-      audience: "", tone: "", goal: "",
-      useVoice: true,
-      voiceProfile: voiceProfileData,
-      starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-    }).catch(() => {});
+    requireStyle((style) => {
+      generateSermon({
+        topic: fromNotes.title || "",
+        scripture: fromNotes.scripture_refs?.join(", ") || "",
+        context: fromNotes.content || "",
+        audience: "", tone: "", goal: "",
+        useVoice: true,
+        voiceProfile: voiceProfileData,
+        starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
+        preachingStyle: style,
+      }).catch(() => {});
+    });
 
     window.history.replaceState({}, document.title);
-  }, [fromNotes, isVoiceProfileLoading]);
+  }, [fromNotes, isVoiceProfileLoading, isProfileLoading]);
 
   // ── Study-to-Message queue consumption ──
   const queueTriggered = useRef(false);
   useEffect(() => {
-    if (queueTriggered.current || !user || isVoiceProfileLoading) return;
+    if (queueTriggered.current || !user || isVoiceProfileLoading || isProfileLoading) return;
     if (fromStudy || fromNotes) return; // location state takes precedence
     queueTriggered.current = true;
 
@@ -382,38 +427,42 @@ export default function SermonBuilder() {
         setStudyBanner({ scripture: scriptureRefs });
         if (payload.title) setDraftTitle(payload.title);
 
-        // Auto-trigger generation with study context
-        try {
-          await simpleGenerate({
-            scripture: scriptureRefs,
-            topic: burdenText,
-            userId: user.id,
-            studyContext: {
-              governing_truth: payload.governing_truth,
-              deepest_tension: payload.deepest_tension,
-              what_god_reveals: payload.what_god_reveals,
-              what_shallow_readings_miss: payload.what_shallow_readings_miss,
-              formation_purpose: payload.formation_purpose,
-              suggested_message_directions: payload.suggested_message_directions,
-            },
-          });
+        // Auto-trigger generation with study context (gated on preaching style)
+        requireStyle((style) => { void (async () => {
+          try {
+            await simpleGenerate({
+              scripture: scriptureRefs,
+              topic: burdenText,
+              userId: user.id,
+              preachingStyle: style,
+              studyContext: {
+                governing_truth: payload.governing_truth,
+                deepest_tension: payload.deepest_tension,
+                what_god_reveals: payload.what_god_reveals,
+                what_shallow_readings_miss: payload.what_shallow_readings_miss,
+                formation_purpose: payload.formation_purpose,
+                suggested_message_directions: payload.suggested_message_directions,
+              },
+            });
 
-          // Auto-save once after generation populates
-          if (!autoSavedFromStudy) {
-            setAutoSavedFromStudy(true);
-            try {
-              const result = await saveSermon.mutateAsync({
-                title: payload.title || "Message from Study",
-                topic: payload.title || "",
-                scripture: scriptureRefs,
-                content: (sermon || {}) as GeneratedSermon,
-                useVoice: true,
-              });
-              setActiveSermonId((result as any)?.id || null);
-              toast.success("Message saved to My Sermons");
-            } catch {}
-          }
-        } catch {}
+            // Auto-save once after generation populates
+            if (!autoSavedFromStudy) {
+              setAutoSavedFromStudy(true);
+              try {
+                const result = await saveSermon.mutateAsync({
+                  title: payload.title || "Message from Study",
+                  topic: payload.title || "",
+                  scripture: scriptureRefs,
+                  content: (sermon || {}) as GeneratedSermon,
+                  useVoice: true,
+                  preachingStyle: style,
+                });
+                setActiveSermonId((result as any)?.id || null);
+                toast.success("Message saved to My Sermons");
+              } catch {}
+            }
+          } catch {}
+        })(); });
       } catch {}
     })();
   }, [user, isVoiceProfileLoading, fromStudy, fromNotes]);
@@ -675,8 +724,8 @@ export default function SermonBuilder() {
       toast.error("You've reached your generation limit for this period.");
       return;
     }
-    try {
-      await generateSermon({
+    requireStyle((style) => {
+      generateSermon({
         topic: prompt.slice(0, 100),
         scripture: "",
         context: prompt,
@@ -684,9 +733,10 @@ export default function SermonBuilder() {
         useVoice: true,
         voiceProfile: voiceProfileData,
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-      });
-    } catch {}
-  }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon]);
+        preachingStyle: style,
+      }).catch(() => {});
+    });
+  }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon, requireStyle]);
 
   // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
   // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
@@ -834,6 +884,7 @@ export default function SermonBuilder() {
           title: draftTitle || sermon.title || "Untitled Message",
           content: persistedContent as GeneratedSermon,
           status: currentStatus,
+          ...(activeStyle ? { preaching_style: activeStyle } : {}),
         });
       } else {
         const result = await saveSermon.mutateAsync({
@@ -842,6 +893,7 @@ export default function SermonBuilder() {
           scripture: sermon.scriptureText,
           content: persistedContent as GeneratedSermon,
           useVoice: true,
+          preachingStyle: activeStyle,
         });
         setActiveSermonId((result as any)?.id || null);
       }
@@ -888,6 +940,7 @@ export default function SermonBuilder() {
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
     setActiveSermonId(row.id);
+    setActiveStyle(row.preaching_style ?? null); // reuse this sermon's style on refine/save
     setDraftTitle(savedManuscript?.title || content?.title || row.topic || "");
     setAnchorStatement(savedManuscript?.anchorStatement || content?.anchorStatement || "");
     setDraftSections(
@@ -951,8 +1004,8 @@ export default function SermonBuilder() {
         toast.error("You've reached your generation limit for this period.");
         return;
       }
-      try {
-        await generateSermon({
+      requireStyle((style) => {
+        generateSermon({
           topic: burdenText.slice(0, 100),
           scripture: scripture || "",
           context: burdenText,
@@ -962,8 +1015,9 @@ export default function SermonBuilder() {
           useVoice: true,
           voiceProfile: voiceProfileData,
           starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-        });
-      } catch {}
+          preachingStyle: style,
+        }).catch(() => {});
+      });
     };
 
     const handleMobileDelete = async () => {
@@ -1026,6 +1080,15 @@ export default function SermonBuilder() {
           isRegenerating={isRegenerating}
           regenProgressLabel={retoneProgressLabel}
           pendingCoachPrompt={pendingCoachPrompt}
+          styleSlot={
+            <StylePicker
+              value={effectiveStyle}
+              onChange={handlePickStyle}
+              needed={styleNeeded}
+              onSetDefault={handleSetDefaultStyle}
+              isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
+            />
+          }
         />
         {mobilePreachOpen && sermon && (
           <MobilePreachMode
@@ -1054,6 +1117,13 @@ export default function SermonBuilder() {
           {sermon && (
             <SermonStatusBadge status={currentStatus} onStatusChange={setCurrentStatus} editable />
           )}
+          <StylePicker
+            value={effectiveStyle}
+            onChange={handlePickStyle}
+            needed={styleNeeded}
+            onSetDefault={handleSetDefaultStyle}
+            isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
+          />
         </div>
         <div className="flex items-center gap-2">
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>

@@ -17,6 +17,7 @@ export interface SermonRow {
   status: string;
   prep_stage: string | null;
   use_voice: boolean;
+  preaching_style: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -48,6 +49,7 @@ export function useSermons() {
       goal?: string;
       content: GeneratedSermon;
       useVoice?: boolean;
+      preachingStyle?: string | null;
     }) => {
       const { data, error } = await supabase
         .from("sermons")
@@ -61,7 +63,9 @@ export function useSermons() {
           goal: params.goal || null,
           content: params.content as any,
           use_voice: params.useVoice ?? false,
-        })
+          // preaching_style column added in Phase 1; cast until generated types refresh.
+          preaching_style: params.preachingStyle ?? null,
+        } as any)
         .select()
         .single();
       if (error) throw error;
@@ -74,7 +78,7 @@ export function useSermons() {
     onError: (err: any) => toast.error(err.message || "Failed to save sermon"),
   });
 
-  const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
+  const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string; preaching_style?: string | null }) => {
     const { error } = await supabase
       .from("sermons")
       .update(updates as any)
