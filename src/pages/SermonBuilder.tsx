@@ -89,24 +89,35 @@ export default function SermonBuilder() {
   const [activeStyle, setActiveStyle] = useState<string | null>(null);
   const [styleNeeded, setStyleNeeded] = useState(false);
   const pendingBuildRef = useRef<((style: string) => void) | null>(null);
-  const effectiveStyle = perSermonStyle ?? profile?.preaching_style ?? null;
+  // One resolution order, used everywhere a style is read (picker display + build
+  // gate): an explicit per-sermon pick wins, then the style the loaded/built sermon
+  // carries (activeStyle), then the profile default. activeStyle MUST be in this
+  // chain — it's what handleLoadSermon restores and what buildPersistedSermonContent
+  // writes; leaving it out is why a saved style never showed back in the picker on
+  // reload (it fell through to the profile default) and looked unsaved.
+  const effectiveStyle = perSermonStyle ?? activeStyle ?? profile?.preaching_style ?? null;
 
   // Gate every build: run now if a style is resolved, else surface the picker
   // and defer the build until the preacher consciously chooses one.
   const requireStyle = useCallback((run: (style: string) => void) => {
-    const eff = perSermonStyle ?? profile?.preaching_style ?? null;
+    const eff = perSermonStyle ?? activeStyle ?? profile?.preaching_style ?? null;
     if (eff) { setActiveStyle(eff); run(eff); return; }
     pendingBuildRef.current = run;
     setStyleNeeded(true);
     toast.info("Pick a preaching style to continue.");
-  }, [perSermonStyle, profile?.preaching_style]);
+  }, [perSermonStyle, activeStyle, profile?.preaching_style]);
 
   const handlePickStyle = useCallback((style: string) => {
     setPerSermonStyle(style);
+    // Always sync activeStyle — it's the value persisted into content.preaching_style
+    // and the key the DB autosave watches. Without this, changing the picker on an
+    // already-built/loaded sermon updated the display but never wrote (and didn't even
+    // trigger an autosave), so the new choice silently dropped.
+    setActiveStyle(style);
     setStyleNeeded(false);
     const pending = pendingBuildRef.current;
     pendingBuildRef.current = null;
-    if (pending) { setActiveStyle(style); pending(style); }
+    if (pending) pending(style);
   }, []);
 
   const handleSetDefaultStyle = useCallback(async () => {
@@ -273,6 +284,9 @@ export default function SermonBuilder() {
     if (p?.draftSections) setDraftSections(p.draftSections);
     if (p?.anchorStatement) setAnchorStatement(p.anchorStatement);
     if ("activeSermonId" in (p || {})) setActiveSermonId(p.activeSermonId ?? null);
+    // Restore the per-sermon style so a raw page reload shows (and keeps saving) the
+    // style the sermon was built with — not just My-Sermons loads (handleLoadSermon).
+    if (p?.activeStyle) setActiveStyle(p.activeStyle);
     if (p?.workspaceMode === "outline" || p?.workspaceMode === "manuscript") setWorkspaceMode(p.workspaceMode);
     if (typeof p?.currentStatus === "string") setCurrentStatus(p.currentStatus);
   }, [workspace.isLoading, workspace.isRestored, workspace.session, fromStudy, fromNotes]);
@@ -282,9 +296,9 @@ export default function SermonBuilder() {
     if (!sermon || workspace.isLoading) return;
     workspace.saveSession({
       title: draftTitle || "Message Draft",
-      active_payload: { sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus },
+      active_payload: { sermon, draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, workspaceMode, currentStatus },
     });
-  }, [sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus, workspace.isLoading]);
+  }, [sermon, draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, workspaceMode, currentStatus, workspace.isLoading]);
 
   // ── Silent DB autosave ──
   // When a sermon already exists in the DB (activeSermonId), debounce-write the
@@ -937,6 +951,13 @@ export default function SermonBuilder() {
     setDraftSections(initSectionsFromSermon(null));
     setAnchorStatement("");
     setActiveSermonId(null);
+    // Reset per-sermon style so a new message fresh-prompts via the gate instead of
+    // inheriting the previous sermon's pick. A profile default, if set, still resolves
+    // automatically — only the per-sermon override and any pending gate are cleared.
+    setPerSermonStyle(null);
+    setActiveStyle(null);
+    setStyleNeeded(false);
+    pendingBuildRef.current = null;
     setWorkspaceMode("manuscript");
     setCurrentStatus("idea");
     setLastSaved(null);
