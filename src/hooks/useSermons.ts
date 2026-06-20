@@ -17,6 +17,10 @@ export interface SermonRow {
   status: string;
   prep_stage: string | null;
   use_voice: boolean;
+  // Dedicated column (exists in DB) — currently NOT written. The active per-sermon
+  // style is stored in content.preaching_style while PostgREST's schema cache is
+  // stale (PGRST204). Reads fall back to this column for sermons backfilled after
+  // the cache reload. See SermonBuilder.buildPersistedSermonContent.
   preaching_style: string | null;
   created_at: string;
   updated_at: string;
@@ -49,7 +53,6 @@ export function useSermons() {
       goal?: string;
       content: GeneratedSermon;
       useVoice?: boolean;
-      preachingStyle?: string | null;
     }) => {
       const { data, error } = await supabase
         .from("sermons")
@@ -63,9 +66,10 @@ export function useSermons() {
           goal: params.goal || null,
           content: params.content as any,
           use_voice: params.useVoice ?? false,
-          // preaching_style column added in Phase 1; cast until generated types refresh.
-          preaching_style: params.preachingStyle ?? null,
-        } as any)
+          // NOTE: preaching_style is intentionally NOT written here — it lives in
+          // content.preaching_style (JSONB) while PostgREST's cache is stale. See
+          // SermonBuilder.buildPersistedSermonContent.
+        })
         .select()
         .single();
       if (error) throw error;
@@ -78,7 +82,7 @@ export function useSermons() {
     onError: (err: any) => toast.error(err.message || "Failed to save sermon"),
   });
 
-  const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string; preaching_style?: string | null }) => {
+  const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
     const { error } = await supabase
       .from("sermons")
       .update(updates as any)

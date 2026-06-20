@@ -47,6 +47,9 @@ const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", 
 const PROGRESS_TIMINGS_MS = [0, 4000, 8000, 14000, 20000, 26000, 32000];
 
 type SermonContentWithManuscript = GeneratedSermon & {
+  // Per-sermon preaching style lives here (JSONB), NOT in the dedicated
+  // sermons.preaching_style column — see buildPersistedSermonContent for why.
+  preaching_style?: string | null;
   manuscript?: {
     title?: string;
     anchorStatement?: string;
@@ -298,10 +301,10 @@ export default function SermonBuilder() {
       silentUpdateSermon.mutateAsync({
         id: activeSermonId,
         title: draftTitle || sermon.title || "Untitled Message",
+        // The style travels inside `content` (content.preaching_style — see
+        // buildPersistedSermonContent), so it can't diverge from the content and
+        // it sidesteps the stale PostgREST cache on the dedicated column.
         content: persisted as GeneratedSermon,
-        // Persist the per-sermon style in the SAME write as content so the two
-        // can never silently diverge (only when a style is actually set).
-        ...(activeStyle ? { preaching_style: activeStyle } : {}),
       })
         .then(() => { setSaveError(false); setLastSaved(new Date()); })
         .catch((e) => { setSaveError(true); console.error("[autosave] failed:", e); });
@@ -310,6 +313,18 @@ export default function SermonBuilder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, user]);
 
+  // ── Per-sermon preaching style storage (TEMPORARY routing) ──────────────────
+  // The dedicated `sermons.preaching_style` column exists in Postgres but
+  // PostgREST's schema cache hasn't picked it up, so writes referencing it fail
+  // with PGRST204 ("Could not find the 'preaching_style' column ... in the schema
+  // cache"). `content` (JSONB) is already in the cache, so we store the style at
+  // `content.preaching_style` — it rides along with every content write, can't
+  // diverge from the content, and is immune to the stale cache.
+  //
+  // FOLLOW-UP once the cache is reloaded (migration 20260620130000 / Lovable
+  // support restart): backfill the column from content.preaching_style and route
+  // writes back to the column. Reads (handleLoadSermon) already prefer
+  // content.preaching_style, then fall back to the column.
   const buildPersistedSermonContent = useCallback((): SermonContentWithManuscript | null => {
     if (!sermon) return null;
 
@@ -317,6 +332,7 @@ export default function SermonBuilder() {
       ...(sermon as SermonContentWithManuscript),
       title: draftTitle || sermon.title,
       anchorStatement,
+      preaching_style: activeStyle ?? null,
       manuscript: {
         title: draftTitle || sermon.title || "",
         anchorStatement,
@@ -324,7 +340,7 @@ export default function SermonBuilder() {
         updated_at: new Date().toISOString(),
       },
     };
-  }, [sermon, draftTitle, anchorStatement, draftSections]);
+  }, [sermon, draftTitle, anchorStatement, draftSections, activeStyle]);
 
   useEffect(() => {
     if (initialScripture) {
@@ -459,9 +475,9 @@ export default function SermonBuilder() {
                   title: payload.title || "Message from Study",
                   topic: payload.title || "",
                   scripture: scriptureRefs,
-                  content: (sermon || {}) as GeneratedSermon,
+                  // Style stored inside content (JSONB), not the cache-blocked column.
+                  content: { ...((sermon || {}) as any), preaching_style: style } as GeneratedSermon,
                   useVoice: true,
-                  preachingStyle: style,
                 });
                 setActiveSermonId((result as any)?.id || null);
                 toast.success("Message saved to My Sermons");
@@ -888,18 +904,18 @@ export default function SermonBuilder() {
         await updateSermon.mutateAsync({
           id: activeSermonId,
           title: draftTitle || sermon.title || "Untitled Message",
+          // preaching_style is inside content (persistedContent), not a column field.
           content: persistedContent as GeneratedSermon,
           status: currentStatus,
-          ...(activeStyle ? { preaching_style: activeStyle } : {}),
         });
       } else {
         const result = await saveSermon.mutateAsync({
           title: draftTitle || sermon.title || "Untitled Message",
           topic: sermon.title || draftTitle,
           scripture: sermon.scriptureText,
+          // preaching_style is inside content (persistedContent), not a column field.
           content: persistedContent as GeneratedSermon,
           useVoice: true,
-          preachingStyle: activeStyle,
         });
         setActiveSermonId((result as any)?.id || null);
       }
@@ -951,7 +967,9 @@ export default function SermonBuilder() {
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
     setActiveSermonId(row.id);
-    setActiveStyle(row.preaching_style ?? null); // reuse this sermon's style on refine/save
+    // Style now lives in content.preaching_style (JSONB); fall back to the column
+    // for any sermon backfilled after the cache is fixed. See buildPersistedSermonContent.
+    setActiveStyle((content as any)?.preaching_style ?? row.preaching_style ?? null);
     setDraftTitle(savedManuscript?.title || content?.title || row.topic || "");
     setAnchorStatement(savedManuscript?.anchorStatement || content?.anchorStatement || "");
     setDraftSections(
