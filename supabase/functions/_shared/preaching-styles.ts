@@ -554,9 +554,8 @@ export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   evangelistic: REVELATORY_FALLBACK_FOR_NOW,
 };
 
-// Unknown / null / undefined style keys fall back to revelatory. This is what
-// guarantees Phase 2 stays byte-identical for every caller, including callers
-// that send no style at all or a profile tone value that is not a StyleKey.
+// Unknown / null / undefined style keys fall back to revelatory, including
+// callers that send no style at all or a profile tone value that is not a StyleKey.
 export function resolveScaffold(styleKey: string | null | undefined): StyleScaffold {
   return STYLE_SCAFFOLDS[styleKey as StyleKey] ?? STYLE_SCAFFOLDS.revelatory;
 }
