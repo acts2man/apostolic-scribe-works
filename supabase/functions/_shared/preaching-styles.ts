@@ -284,3 +284,74 @@ export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
 export function resolveScaffold(styleKey: string | null | undefined): StyleScaffold {
   return STYLE_SCAFFOLDS[styleKey as StyleKey] ?? STYLE_SCAFFOLDS.revelatory;
 }
+
+// ─── Pass parsing + doctrinal check (shared) ─────────────────────────────────
+// parsePass1, PASS3_SYSTEM, and parsePass3 are moved here verbatim from
+// simple-generate so simple-generate AND job-worker share the SAME Pass 1 parser
+// and the SAME Pass 3 doctrinal-integrity filter -- one safety-critical doctrinal
+// source, no second copy to drift out of sync.
+
+export function parsePass1(raw: string): Pass1Analysis | null {
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+  try {
+    const parsed = JSON.parse(cleaned) as Pass1Analysis;
+    // Validate all five fields are present and non-empty strings
+    const required: (keyof Pass1Analysis)[] = [
+      "detected_entry_pattern",
+      "detected_revelation_approach",
+      "detected_governing_framework",
+      "detected_concept_handling",
+      "burden_skeleton",
+    ];
+    for (const key of required) {
+      if (!parsed[key] || typeof parsed[key] !== "string") {
+        throw new Error(`Missing or invalid field: ${key}`);
+      }
+    }
+    return parsed;
+  } catch (e) {
+    console.warn("Pass 1 JSON parse failed, using fallback:", e);
+    return null;
+  }
+}
+
+// ─── Pass 3: Doctrinal Integrity Check ───────────────────────────────────────
+
+export const PASS3_SYSTEM = `You are a Oneness Pentecostal doctrinal integrity filter. Your sole job is to scan a sermon manuscript for any language that contradicts Oneness/Apostolic theology and correct it.
+
+PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the check:
+- "Trinity" / "triune" / "triunity"
+- "three persons" / "three divine persons"
+- "God the Son" as a being distinct from Jesus
+- "second person of the Trinity" / "third person of the Trinity"
+- "within the Trinity" / "communion within the Trinity"
+- Father, Son, Holy Ghost framed as three separate beings or persons
+- Baptism in the titles Father/Son/Holy Spirit presented as valid or equivalent to Jesus Name baptism
+- John 1:1 interpreted as two Gods or two persons face-to-face
+
+SCAN RULES:
+- If the sermon contains NO prohibited language → return ONLY: {"ok": true}
+- If violations are found → return: {"ok": false, "cleaned": "[complete corrected sermon text with violations fixed]"}
+
+Return ONLY valid JSON. No explanation. No markdown fences.`;
+
+interface Pass3Result {
+  ok: boolean;
+  cleaned?: string;
+}
+
+export function parsePass3(raw: string, fallbackDraft: string): string {
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
+  try {
+    const result = JSON.parse(cleaned) as Pass3Result;
+    if (result.ok === true) return fallbackDraft;
+    if (result.ok === false && result.cleaned) {
+      console.log("Pass 3: doctrinal violations found and corrected.");
+      return result.cleaned;
+    }
+    return fallbackDraft;
+  } catch {
+    console.warn("Pass 3 JSON parse failed — using Pass 2 draft as-is.");
+    return fallbackDraft;
+  }
+}
