@@ -1563,6 +1563,39 @@ export type Database = {
         }
         Relationships: []
       }
+      victory_pin_credentials: {
+        Row: {
+          created_at: string
+          failed_attempts: number
+          iterations: number
+          locked_until: string | null
+          pin_hash: string
+          pin_salt: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          failed_attempts?: number
+          iterations?: number
+          locked_until?: string | null
+          pin_hash: string
+          pin_salt: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          failed_attempts?: number
+          iterations?: number
+          locked_until?: string | null
+          pin_hash?: string
+          pin_salt?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       victory_prayers: {
         Row: {
           battle_category: string | null
