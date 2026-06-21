@@ -355,7 +355,10 @@ async function processSermonJob(
   // deno-lint-ignore no-explicit-any
   input: any,
 ): Promise<void> {
-  const { scripture, topic, study_context } = input;
+  const { scripture, topic, study_context, style_key = "revelatory" } = input;
+  // 3a: style_key is plumbed through and defaulted here for observability, but is
+  // NOT yet used to select a scaffold — that happens in 3b.1. Output is unchanged.
+  console.log("[job-worker] sermon style_key:", style_key);
 
   await updateSection(supabase, jobId, userId, "opening", "processing");
 
