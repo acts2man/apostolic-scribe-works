@@ -1,0 +1,1 @@
+INSERT INTO supabase_migrations.schema_migrations (version) VALUES ('20260621033029'),('20260621120000'),('20260621130000') ON CONFLICT (version) DO NOTHING;
