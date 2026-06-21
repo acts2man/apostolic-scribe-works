@@ -1,20 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Underline from "@tiptap/extension-underline";
-import Placeholder from "@tiptap/extension-placeholder";
-import {
-  Bold, Italic, Underline as UnderlineIcon, Strikethrough,
-  Heading1, Heading2, Heading3, List, ListOrdered, Loader2, Save, X,
-  AlignLeft, AlignCenter, AlignRight, Minus,
-} from "lucide-react";
-import TextAlign from "@tiptap/extension-text-align";
+import { Loader2, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import RichTextField from "@/components/ui/RichTextField";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
-import MicButton from "@/components/ui/MicButton";
-import { cn } from "@/lib/utils";
 
 interface RichNoteEditorProps {
   open: boolean;
@@ -38,10 +28,13 @@ const SOURCE_LABEL: Record<StudyNoteSource, string> = {
   manual: "Manual",
 };
 
+const plain = (html: string) => html.replace(/<[^>]+>/g, "").trim();
+
 export default function RichNoteEditor({ open, onClose, note, initial }: RichNoteEditorProps) {
   const { createNote, updateNote } = useStudyNotesV2();
 
   const [title, setTitle] = useState("");
+  const [html, setHtml] = useState("");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sourceType, setSourceType] = useState<StudyNoteSource>("manual");
   const [sourceReference, setSourceReference] = useState<string | null>(null);
@@ -49,70 +42,50 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
   const [savingState, setSavingState] = useState<"idle" | "saving" | "saved">("idle");
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedHtml = useRef<string>("");
+  const lastSavedTitle = useRef<string>("");
 
-  const editor = useEditor({
-    extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] }, bulletList: {}, orderedList: {} }),
-      Underline,
-      TextAlign.configure({ types: ["heading", "paragraph"] }),
-      Placeholder.configure({ placeholder: "Pour out your thoughts…" }),
-    ],
-    content: "",
-    editorProps: {
-      attributes: {
-        class: "prose prose-sm max-w-none focus:outline-none min-h-[360px] text-foreground",
-      },
-    },
-  });
-
-  // Initialize when opened
+  // Initialize when opened.
   useEffect(() => {
-    if (!open || !editor) return;
+    if (!open) return;
     if (note) {
       setActiveId(note.id);
       setTitle(note.title || "");
       setSourceType(note.source_type);
       setSourceReference(note.source_reference);
       setSourceStudyId(note.source_study_id);
-      const html = note.content || "";
-      editor.commands.setContent(html, { emitUpdate: false });
-      lastSavedHtml.current = html;
+      const initialHtml = note.content || "";
+      setHtml(initialHtml);
+      lastSavedHtml.current = initialHtml;
+      lastSavedTitle.current = note.title || "";
     } else {
       setActiveId(null);
       setTitle(initial?.title || "");
       setSourceType(initial?.source_type || "manual");
       setSourceReference(initial?.source_reference || null);
       setSourceStudyId(initial?.source_study_id || null);
-      const html = initial?.content
-        ? `<p>${initial.content.replace(/\n/g, "<br/>")}</p>`
-        : "";
-      editor.commands.setContent(html, { emitUpdate: false });
-      lastSavedHtml.current = html;
+      const initialHtml = initial?.content ? `<p>${initial.content.replace(/\n/g, "<br/>")}</p>` : "";
+      setHtml(initialHtml);
+      lastSavedHtml.current = initialHtml;
+      lastSavedTitle.current = initial?.title || "";
     }
     setSavingState("idle");
-  }, [open, note, initial, editor]);
+  }, [open, note, initial]);
 
-  const triggerAutoSave = () => {
+  // Debounced autosave on content/title edits (skips the initial seed via the refs).
+  useEffect(() => {
+    if (!open) return;
+    if (html === lastSavedHtml.current && title === lastSavedTitle.current) return;
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
-    if (!editor) return;
     setSavingState("saving");
     autoSaveRef.current = setTimeout(async () => {
-      const html = editor.getHTML();
       const trimmedTitle = title.trim() || "Untitled Note";
-
-      // Don't persist a totally empty new note
-      if (!activeId && !html.replace(/<[^>]+>/g, "").trim() && !title.trim()) {
+      if (!activeId && !plain(html) && !title.trim()) {
         setSavingState("idle");
         return;
       }
-
       try {
         if (activeId) {
-          await updateNote.mutateAsync({
-            id: activeId,
-            title: trimmedTitle,
-            content: html,
-          });
+          await updateNote.mutateAsync({ id: activeId, title: trimmedTitle, content: html });
         } else {
           const created = await createNote.mutateAsync({
             title: trimmedTitle,
@@ -124,55 +97,38 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
           setActiveId(created.id);
         }
         lastSavedHtml.current = html;
+        lastSavedTitle.current = title;
         setSavingState("saved");
       } catch {
         setSavingState("idle");
       }
     }, 900);
-  };
-
-  // Auto-save on edits
-  useEffect(() => {
-    if (!editor) return;
-    const handler = () => triggerAutoSave();
-    editor.on("update", handler);
     return () => {
-      editor.off("update", handler);
+      if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, activeId, title]);
-
-  // Auto-save on title change (debounced)
-  useEffect(() => {
-    if (!open) return;
-    triggerAutoSave();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title]);
+  }, [html, title, open, activeId]);
 
   const handleClose = async () => {
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
-    if (editor) {
-      const html = editor.getHTML();
-      if (html !== lastSavedHtml.current || (!activeId && (title.trim() || html.replace(/<[^>]+>/g, "").trim()))) {
-        try {
-          if (activeId) {
-            await updateNote.mutateAsync({ id: activeId, title: title.trim() || "Untitled Note", content: html });
-          } else if (title.trim() || html.replace(/<[^>]+>/g, "").trim()) {
-            await createNote.mutateAsync({
-              title: title.trim() || "Untitled Note",
-              content: html,
-              source_type: sourceType,
-              source_reference: sourceReference || undefined,
-              source_study_id: sourceStudyId || undefined,
-            });
-          }
-        } catch {}
-      }
+    const changed = html !== lastSavedHtml.current || title !== lastSavedTitle.current;
+    if (changed) {
+      try {
+        if (activeId) {
+          await updateNote.mutateAsync({ id: activeId, title: title.trim() || "Untitled Note", content: html });
+        } else if (title.trim() || plain(html)) {
+          await createNote.mutateAsync({
+            title: title.trim() || "Untitled Note",
+            content: html,
+            source_type: sourceType,
+            source_reference: sourceReference || undefined,
+            source_study_id: sourceStudyId || undefined,
+          });
+        }
+      } catch {}
     }
     onClose();
   };
-
-  if (!editor) return null;
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
@@ -213,62 +169,13 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
           />
         </div>
 
-        {/* Toolbar — rich, horizontally scrollable on mobile, wraps on desktop */}
-        <div className="px-3 md:px-6 pb-2 flex items-center gap-1 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible scrollbar-hide border-b border-border md:border-b-0 bg-background">
-          <ToolbarBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} label="Bold">
-            <Bold className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} label="Italic">
-            <Italic className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Underline">
-            <UnderlineIcon className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} label="Strikethrough">
-            <Strikethrough className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <div className="w-px h-4 bg-border mx-1 shrink-0" />
-          <ToolbarBtn active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} label="Heading 1">
-            <Heading1 className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} label="Heading 2">
-            <Heading2 className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} label="Heading 3">
-            <Heading3 className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <div className="w-px h-4 bg-border mx-1 shrink-0" />
-          <ToolbarBtn active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} label="Bullet list">
-            <List className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} label="Ordered list">
-            <ListOrdered className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <div className="w-px h-4 bg-border mx-1 shrink-0" />
-          <ToolbarBtn active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} label="Align left">
-            <AlignLeft className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} label="Align center">
-            <AlignCenter className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <ToolbarBtn active={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} label="Align right">
-            <AlignRight className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <div className="w-px h-4 bg-border mx-1 shrink-0" />
-          <ToolbarBtn active={false} onClick={() => editor.chain().focus().setHorizontalRule().run()} label="Section break">
-            <Minus className="h-3.5 w-3.5" />
-          </ToolbarBtn>
-          <div className="flex items-center shrink-0 ml-1">
-            <MicButton
-              onTranscript={(text) => editor.chain().focus().insertContent(text + " ").run()}
-              size="sm"
-              className="shrink-0"
-            />
-          </div>
-        </div>
-
-        <div className="px-6 pb-6 max-h-[55vh] overflow-y-auto">
-          <EditorContent editor={editor} />
+        <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
+          <RichTextField
+            value={html}
+            onChange={setHtml}
+            placeholder="Pour out your thoughts…"
+            editorClassName="min-h-[300px]"
+          />
         </div>
 
         <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-muted/30">
@@ -284,23 +191,5 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ToolbarBtn({
-  active, onClick, label, children,
-}: { active: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      className={cn(
-        "h-7 w-7 inline-flex items-center justify-center rounded-md transition-colors",
-        active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
   );
 }

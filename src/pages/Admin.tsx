@@ -1,5 +1,6 @@
 import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2, RefreshCw } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
@@ -102,6 +103,20 @@ export default function Admin() {
           </div>
         ))}
       </div>
+
+      {/* Victory Area Teachings — authoring */}
+      <Link to="/admin/area-teachings" className="block glass-card p-5 hover:border-accent/40 transition-colors">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <BookOpen className="h-6 w-6 text-accent" />
+            <div>
+              <p className="font-semibold text-foreground">Victory Area Teachings</p>
+              <p className="text-sm text-muted-foreground">Author the shared teaching content for each life area.</p>
+            </div>
+          </div>
+          <span className="text-sm text-accent">Open →</span>
+        </div>
+      </Link>
 
       <Tabs defaultValue="resources">
         <TabsList className="bg-muted/50">
