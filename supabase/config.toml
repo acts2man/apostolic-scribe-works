@@ -1,15 +1,15 @@
 project_id = "bhcshmgugozscdkxaqep"
 
 [functions.generate-sermon]
-verify_jwt = false
+verify_jwt = true
 execution_timeout_ms = 300000
 
 [functions.orchestrator]
-verify_jwt = false
+verify_jwt = true
 execution_timeout_ms = 300000
 
 [functions.simple-generate]
-verify_jwt = false
+verify_jwt = true
 execution_timeout_ms = 300000
 
 [functions.job-dispatcher]

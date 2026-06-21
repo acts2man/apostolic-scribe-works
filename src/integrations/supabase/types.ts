@@ -1603,17 +1603,26 @@ export type Database = {
         Row: {
           background_summary: string | null
           baptized_in_jesus_name: boolean | null
+          battle_areas: string[]
           church_connected: boolean | null
           church_name: string | null
           created_at: string
           current_season: string | null
+          disciplines: string[]
           filled_with_holy_ghost: boolean | null
+          growth_areas: string[]
           id: string
+          identity_themes: string[]
           life_themes: Json
+          pain_points: string[]
+          prayer_focuses: string[]
           profile_depth: number
           raw_context: string | null
+          recurring_patterns: string[]
+          scripture_history: string[]
           spiritual_journey: string | null
           strengths: Json
+          trigger_patterns: string[]
           updated_at: string
           user_id: string
           weakness_areas: Json
@@ -1621,17 +1630,26 @@ export type Database = {
         Insert: {
           background_summary?: string | null
           baptized_in_jesus_name?: boolean | null
+          battle_areas?: string[]
           church_connected?: boolean | null
           church_name?: string | null
           created_at?: string
           current_season?: string | null
+          disciplines?: string[]
           filled_with_holy_ghost?: boolean | null
+          growth_areas?: string[]
           id?: string
+          identity_themes?: string[]
           life_themes?: Json
+          pain_points?: string[]
+          prayer_focuses?: string[]
           profile_depth?: number
           raw_context?: string | null
+          recurring_patterns?: string[]
+          scripture_history?: string[]
           spiritual_journey?: string | null
           strengths?: Json
+          trigger_patterns?: string[]
           updated_at?: string
           user_id: string
           weakness_areas?: Json
@@ -1639,17 +1657,26 @@ export type Database = {
         Update: {
           background_summary?: string | null
           baptized_in_jesus_name?: boolean | null
+          battle_areas?: string[]
           church_connected?: boolean | null
           church_name?: string | null
           created_at?: string
           current_season?: string | null
+          disciplines?: string[]
           filled_with_holy_ghost?: boolean | null
+          growth_areas?: string[]
           id?: string
+          identity_themes?: string[]
           life_themes?: Json
+          pain_points?: string[]
+          prayer_focuses?: string[]
           profile_depth?: number
           raw_context?: string | null
+          recurring_patterns?: string[]
+          scripture_history?: string[]
           spiritual_journey?: string | null
           strengths?: Json
+          trigger_patterns?: string[]
           updated_at?: string
           user_id?: string
           weakness_areas?: Json

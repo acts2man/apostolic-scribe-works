@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +24,14 @@ Extract and return JSON:
   "sentiment": ""
 }
 
-Be precise. Only extract what is actually mentioned. Do not assume.`;
+Be precise. Only extract what is actually mentioned. Do not assume.
+
+${DOCTRINAL_ENGINE}
+
+The doctrinal rules above constrain ONLY the wording of any text you emit (e.g. the
+spiritual_state and background_details fields); they do NOT change WHAT you extract.
+Continue to extract only what is actually present — do not add, normalize, soften, or
+theologically reinterpret the user's own words. You remain a pure extractor.`;
 
 interface Extraction {
   strengths_mentioned: string[];

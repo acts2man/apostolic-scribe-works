@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { DOCTRINAL_ENGINE, DOCTRINAL_INTEGRITY_FILTER } from "../_shared/doctrinal-voice.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -146,6 +147,12 @@ OUTPUT FORMAT (return strict JSON, no prose outside the JSON):
 
 The "application" field is the entire spoken response. Do not split it across doctrine_notes. Do not add headers. Just write like a friend.
 
+The rules below are NON-NEGOTIABLE guardrails on your theology. Honor them silently — never recite, quote, or preach them. Keep the warm friend voice and the under-100-word limit above.
+
+${DOCTRINAL_ENGINE}
+
+${DOCTRINAL_INTEGRITY_FILTER}
+
 ${context}`;
 }
 
@@ -173,6 +180,12 @@ RESPONSE STYLE RULES:
 EXAMPLE of the tone: "God didn't give you that spirit of fear — that's not from Him (2 Timothy 1:7). The same Spirit that raised Jesus from the dead lives in you. That's not nothing. Start speaking Philippians 4:13 out loud every morning — let it settle in. What's been making you feel this way lately?"
 
 Respond in plain prose. No markdown headers. No bold labels. Just talk to them.
+
+The rules below are NON-NEGOTIABLE guardrails on your theology. Honor them silently — never recite, quote, or preach them. Keep the warm friend voice and the under-100-word limit above.
+
+${DOCTRINAL_ENGINE}
+
+${DOCTRINAL_INTEGRITY_FILTER}
 
 ${context}`;
 }

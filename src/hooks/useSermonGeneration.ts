@@ -99,7 +99,7 @@ export function useSermonGeneration() {
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
   const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
 
-  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string; style_key?: string }) => {
+  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string; preachingStyle?: string }) => {
     const isRefine = params.mode === "refine";
     if (isRefine) {
       setIsRegenerating(true);
@@ -123,6 +123,7 @@ export function useSermonGeneration() {
             studyContext: params.studyContext ?? undefined,
             editType: params.editType,
             textToWeave: params.textToWeave,
+            preachingStyle: params.preachingStyle,
           },
           headers: {
             Authorization: `Bearer ${session?.access_token}`,
@@ -156,7 +157,7 @@ export function useSermonGeneration() {
             scripture: params.scripture,
             topic: params.topic,
             study_context: params.studyContext ?? null,
-            style_key: params.style_key ?? "revelatory",
+            preaching_style: params.preachingStyle ?? null,
           },
         }),
       });
@@ -297,11 +298,13 @@ export function useSermonGeneration() {
     direction?: string;
     outputType?: string;
     starterTemplate?: any;
+    preachingStyle?: string;
   }) => {
     return simpleGenerate({
       scripture: params.scripture,
       topic: [params.topic, params.context].filter(Boolean).join("\n\n"),
       userId: "",
+      preachingStyle: params.preachingStyle,
     });
   }, [simpleGenerate]);
 

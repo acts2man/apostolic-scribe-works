@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import {
   ArrowLeft, Mic, Zap, ChevronRight, MoreHorizontal, MessageSquare,
@@ -34,6 +34,7 @@ interface MobileSermonBuilderProps {
   showProgressOverlay: boolean;
   isSaving: boolean;
   lastSaved: Date | null;
+  saveError?: boolean;
 
   // Sermons list
   sermons: SermonRow[];
@@ -58,6 +59,8 @@ interface MobileSermonBuilderProps {
   onInitialBuild: (prompt: string) => Promise<void>;
   isRegenerating: boolean;
   pendingCoachPrompt: { text: string; key: number } | null;
+  /** Per-sermon preaching-style picker, rendered above the Generate button. */
+  styleSlot?: ReactNode;
 }
 
 type Screen = "start" | "manuscript" | "section-editor" | "preach";
@@ -66,11 +69,11 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
   const {
     sermon, activeSermonId, draftTitle, draftSections, currentStatus, setCurrentStatus,
     isGenerating, generationPhase, animatedStep, progressComplete, progressError,
-    showProgressOverlay, isSaving, lastSaved, sermons, onLoadSermon, onBack,
+    showProgressOverlay, isSaving, lastSaved, saveError, sermons, onLoadSermon, onBack,
     onGenerate, onSave, onDelete, onOpenPreach, onSectionContentChange,
     onRegenerateSection, onRegenerateSermon, onSendToSection, onConvertToDraft,
     onRequestSectionRefine, onRetoneWholeMessage, onInitialBuild, isRegenerating,
-    regenProgressLabel, pendingCoachPrompt,
+    regenProgressLabel, pendingCoachPrompt, styleSlot,
   } = props;
 
   // Screen 1 form state
@@ -172,6 +175,8 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
             placeholder="Scripture (e.g. John 3:16)"
             className="w-full p-4 rounded-xl border border-border bg-background mt-3 text-base focus:outline-none focus:ring-2 focus:ring-accent/50"
           />
+
+          {styleSlot && <div className="mt-3">{styleSlot}</div>}
 
           <button
             onClick={handleGenerate}
@@ -581,11 +586,15 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
               }}
               disabled={isSaving || !sermon}
             />
-            {lastSaved && (
+            {saveError ? (
+              <p className="px-3 text-[11px] text-destructive">
+                Couldn't save — your changes may not be stored
+              </p>
+            ) : lastSaved ? (
               <p className="px-3 text-[11px] text-muted-foreground">
                 Last saved {lastSaved.toLocaleTimeString()}
               </p>
-            )}
+            ) : null}
             <OptionRow
               icon={Copy}
               label="Copy to Clipboard"

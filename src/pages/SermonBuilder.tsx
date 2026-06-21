@@ -26,6 +26,7 @@ import CoachPanel from "@/components/sermon-builder/workspace/CoachPanel";
 import DraftCanvas, { initSectionsFromSermon, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 import { useSermonGeneration, type TopicIdea, type GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
+import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
@@ -37,6 +38,7 @@ import type { StarterTemplate } from "@/data/starterTemplates";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
+import StylePicker from "@/components/sermon-builder/StylePicker";
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 
@@ -45,6 +47,9 @@ const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", 
 const PROGRESS_TIMINGS_MS = [0, 4000, 8000, 14000, 20000, 26000, 32000];
 
 type SermonContentWithManuscript = GeneratedSermon & {
+  // Per-sermon preaching style lives here (JSONB), NOT in the dedicated
+  // sermons.preaching_style column — see buildPersistedSermonContent for why.
+  preaching_style?: string | null;
   manuscript?: {
     title?: string;
     anchorStatement?: string;
@@ -77,6 +82,54 @@ export default function SermonBuilder() {
   const { user } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
 
+  // ── Preaching style (Phase 1 skeleton — all styles route to the revelatory
+  // scaffold for now, so this changes nothing about generation yet). ──────────
+  const { profile, updateProfile, isLoading: isProfileLoading } = useProfile();
+  const [perSermonStyle, setPerSermonStyle] = useState<string | null>(null);
+  const [activeStyle, setActiveStyle] = useState<string | null>(null);
+  const [styleNeeded, setStyleNeeded] = useState(false);
+  const pendingBuildRef = useRef<((style: string) => void) | null>(null);
+  // One resolution order, used everywhere a style is read (picker display + build
+  // gate): an explicit per-sermon pick wins, then the style the loaded/built sermon
+  // carries (activeStyle), then the profile default. activeStyle MUST be in this
+  // chain — it's what handleLoadSermon restores and what buildPersistedSermonContent
+  // writes; leaving it out is why a saved style never showed back in the picker on
+  // reload (it fell through to the profile default) and looked unsaved.
+  const effectiveStyle = perSermonStyle ?? activeStyle ?? profile?.preaching_style ?? null;
+
+  // Gate every build: run now if a style is resolved, else surface the picker
+  // and defer the build until the preacher consciously chooses one.
+  const requireStyle = useCallback((run: (style: string) => void) => {
+    const eff = perSermonStyle ?? activeStyle ?? profile?.preaching_style ?? null;
+    if (eff) { setActiveStyle(eff); run(eff); return; }
+    pendingBuildRef.current = run;
+    setStyleNeeded(true);
+    toast.info("Pick a preaching style to continue.");
+  }, [perSermonStyle, activeStyle, profile?.preaching_style]);
+
+  const handlePickStyle = useCallback((style: string) => {
+    setPerSermonStyle(style);
+    // Always sync activeStyle — it's the value persisted into content.preaching_style
+    // and the key the DB autosave watches. Without this, changing the picker on an
+    // already-built/loaded sermon updated the display but never wrote (and didn't even
+    // trigger an autosave), so the new choice silently dropped.
+    setActiveStyle(style);
+    setStyleNeeded(false);
+    const pending = pendingBuildRef.current;
+    pendingBuildRef.current = null;
+    if (pending) pending(style);
+  }, []);
+
+  const handleSetDefaultStyle = useCallback(async () => {
+    if (!effectiveStyle) return;
+    try {
+      await updateProfile.mutateAsync({ preaching_style: effectiveStyle });
+      toast.success("Saved as your default style");
+    } catch {
+      toast.error("Could not save default style");
+    }
+  }, [effectiveStyle, updateProfile]);
+
   // Draft canvas state
   const [draftTitle, setDraftTitle] = useState("");
   const [draftSections, setDraftSections] = useState<DraftSection[]>(() => initSectionsFromSermon(null));
@@ -88,6 +141,7 @@ export default function SermonBuilder() {
   const [currentStatus, setCurrentStatus] = useState("idea");
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [retoneProgressLabel, setRetoneProgressLabel] = useState<string | null>(null);
   const [showPreaching, setShowPreaching] = useState(false);
@@ -230,6 +284,9 @@ export default function SermonBuilder() {
     if (p?.draftSections) setDraftSections(p.draftSections);
     if (p?.anchorStatement) setAnchorStatement(p.anchorStatement);
     if ("activeSermonId" in (p || {})) setActiveSermonId(p.activeSermonId ?? null);
+    // Restore the per-sermon style so a raw page reload shows (and keeps saving) the
+    // style the sermon was built with — not just My-Sermons loads (handleLoadSermon).
+    if (p?.activeStyle) setActiveStyle(p.activeStyle);
     if (p?.workspaceMode === "outline" || p?.workspaceMode === "manuscript") setWorkspaceMode(p.workspaceMode);
     if (typeof p?.currentStatus === "string") setCurrentStatus(p.currentStatus);
   }, [workspace.isLoading, workspace.isRestored, workspace.session, fromStudy, fromNotes]);
@@ -239,9 +296,9 @@ export default function SermonBuilder() {
     if (!sermon || workspace.isLoading) return;
     workspace.saveSession({
       title: draftTitle || "Message Draft",
-      active_payload: { sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus },
+      active_payload: { sermon, draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, workspaceMode, currentStatus },
     });
-  }, [sermon, draftTitle, draftSections, anchorStatement, activeSermonId, workspaceMode, currentStatus, workspace.isLoading]);
+  }, [sermon, draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, workspaceMode, currentStatus, workspace.isLoading]);
 
   // ── Silent DB autosave ──
   // When a sermon already exists in the DB (activeSermonId), debounce-write the
@@ -258,13 +315,30 @@ export default function SermonBuilder() {
       silentUpdateSermon.mutateAsync({
         id: activeSermonId,
         title: draftTitle || sermon.title || "Untitled Message",
+        // The style travels inside `content` (content.preaching_style — see
+        // buildPersistedSermonContent), so it can't diverge from the content and
+        // it sidesteps the stale PostgREST cache on the dedicated column.
         content: persisted as GeneratedSermon,
-      }).then(() => setLastSaved(new Date())).catch(() => {});
+      })
+        .then(() => { setSaveError(false); setLastSaved(new Date()); })
+        .catch((e) => { setSaveError(true); console.error("[autosave] failed:", e); });
     }, 2500);
     return () => { if (dbAutosaveRef.current) clearTimeout(dbAutosaveRef.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draftTitle, draftSections, anchorStatement, activeSermonId, user]);
+  }, [draftTitle, draftSections, anchorStatement, activeSermonId, activeStyle, user]);
 
+  // ── Per-sermon preaching style storage (TEMPORARY routing) ──────────────────
+  // The dedicated `sermons.preaching_style` column exists in Postgres but
+  // PostgREST's schema cache hasn't picked it up, so writes referencing it fail
+  // with PGRST204 ("Could not find the 'preaching_style' column ... in the schema
+  // cache"). `content` (JSONB) is already in the cache, so we store the style at
+  // `content.preaching_style` — it rides along with every content write, can't
+  // diverge from the content, and is immune to the stale cache.
+  //
+  // FOLLOW-UP once the cache is reloaded (migration 20260620130000 / Lovable
+  // support restart): backfill the column from content.preaching_style and route
+  // writes back to the column. Reads (handleLoadSermon) already prefer
+  // content.preaching_style, then fall back to the column.
   const buildPersistedSermonContent = useCallback((): SermonContentWithManuscript | null => {
     if (!sermon) return null;
 
@@ -272,6 +346,7 @@ export default function SermonBuilder() {
       ...(sermon as SermonContentWithManuscript),
       title: draftTitle || sermon.title,
       anchorStatement,
+      preaching_style: activeStyle ?? null,
       manuscript: {
         title: draftTitle || sermon.title || "",
         anchorStatement,
@@ -279,7 +354,7 @@ export default function SermonBuilder() {
         updated_at: new Date().toISOString(),
       },
     };
-  }, [sermon, draftTitle, anchorStatement, draftSections]);
+  }, [sermon, draftTitle, anchorStatement, draftSections, activeStyle]);
 
   useEffect(() => {
     if (initialScripture) {
@@ -292,7 +367,7 @@ export default function SermonBuilder() {
   const notesTriggered = useRef(false);
 
   useEffect(() => {
-    if (!fromStudy || isVoiceProfileLoading || studyTriggered.current) return;
+    if (!fromStudy || isVoiceProfileLoading || isProfileLoading || studyTriggered.current) return;
     studyTriggered.current = true;
 
     const studyBurden = [
@@ -302,40 +377,46 @@ export default function SermonBuilder() {
       fromStudy.god_revealing && `What God Is Revealing: ${fromStudy.god_revealing}`,
     ].filter(Boolean).join("\n\n");
 
-    generateSermon({
-      topic: fromStudy.title || "",
-      scripture: fromStudy.scripture || "",
-      context: studyBurden,
-      audience: "", tone: "", goal: "",
-      useVoice: true,
-      voiceProfile: voiceProfileData,
-      starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-    }).catch(() => {});
+    requireStyle((style) => {
+      generateSermon({
+        topic: fromStudy.title || "",
+        scripture: fromStudy.scripture || "",
+        context: studyBurden,
+        audience: "", tone: "", goal: "",
+        useVoice: true,
+        voiceProfile: voiceProfileData,
+        starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
+        preachingStyle: style,
+      }).catch(() => {});
+    });
 
     window.history.replaceState({}, document.title);
-  }, [fromStudy, isVoiceProfileLoading]);
+  }, [fromStudy, isVoiceProfileLoading, isProfileLoading]);
 
   useEffect(() => {
-    if (!fromNotes || isVoiceProfileLoading || notesTriggered.current) return;
+    if (!fromNotes || isVoiceProfileLoading || isProfileLoading || notesTriggered.current) return;
     notesTriggered.current = true;
 
-    generateSermon({
-      topic: fromNotes.title || "",
-      scripture: fromNotes.scripture_refs?.join(", ") || "",
-      context: fromNotes.content || "",
-      audience: "", tone: "", goal: "",
-      useVoice: true,
-      voiceProfile: voiceProfileData,
-      starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-    }).catch(() => {});
+    requireStyle((style) => {
+      generateSermon({
+        topic: fromNotes.title || "",
+        scripture: fromNotes.scripture_refs?.join(", ") || "",
+        context: fromNotes.content || "",
+        audience: "", tone: "", goal: "",
+        useVoice: true,
+        voiceProfile: voiceProfileData,
+        starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
+        preachingStyle: style,
+      }).catch(() => {});
+    });
 
     window.history.replaceState({}, document.title);
-  }, [fromNotes, isVoiceProfileLoading]);
+  }, [fromNotes, isVoiceProfileLoading, isProfileLoading]);
 
   // ── Study-to-Message queue consumption ──
   const queueTriggered = useRef(false);
   useEffect(() => {
-    if (queueTriggered.current || !user || isVoiceProfileLoading) return;
+    if (queueTriggered.current || !user || isVoiceProfileLoading || isProfileLoading) return;
     if (fromStudy || fromNotes) return; // location state takes precedence
     queueTriggered.current = true;
 
@@ -382,38 +463,42 @@ export default function SermonBuilder() {
         setStudyBanner({ scripture: scriptureRefs });
         if (payload.title) setDraftTitle(payload.title);
 
-        // Auto-trigger generation with study context
-        try {
-          await simpleGenerate({
-            scripture: scriptureRefs,
-            topic: burdenText,
-            userId: user.id,
-            studyContext: {
-              governing_truth: payload.governing_truth,
-              deepest_tension: payload.deepest_tension,
-              what_god_reveals: payload.what_god_reveals,
-              what_shallow_readings_miss: payload.what_shallow_readings_miss,
-              formation_purpose: payload.formation_purpose,
-              suggested_message_directions: payload.suggested_message_directions,
-            },
-          });
+        // Auto-trigger generation with study context (gated on preaching style)
+        requireStyle((style) => { void (async () => {
+          try {
+            await simpleGenerate({
+              scripture: scriptureRefs,
+              topic: burdenText,
+              userId: user.id,
+              preachingStyle: style,
+              studyContext: {
+                governing_truth: payload.governing_truth,
+                deepest_tension: payload.deepest_tension,
+                what_god_reveals: payload.what_god_reveals,
+                what_shallow_readings_miss: payload.what_shallow_readings_miss,
+                formation_purpose: payload.formation_purpose,
+                suggested_message_directions: payload.suggested_message_directions,
+              },
+            });
 
-          // Auto-save once after generation populates
-          if (!autoSavedFromStudy) {
-            setAutoSavedFromStudy(true);
-            try {
-              const result = await saveSermon.mutateAsync({
-                title: payload.title || "Message from Study",
-                topic: payload.title || "",
-                scripture: scriptureRefs,
-                content: (sermon || {}) as GeneratedSermon,
-                useVoice: true,
-              });
-              setActiveSermonId((result as any)?.id || null);
-              toast.success("Message saved to My Sermons");
-            } catch {}
-          }
-        } catch {}
+            // Auto-save once after generation populates
+            if (!autoSavedFromStudy) {
+              setAutoSavedFromStudy(true);
+              try {
+                const result = await saveSermon.mutateAsync({
+                  title: payload.title || "Message from Study",
+                  topic: payload.title || "",
+                  scripture: scriptureRefs,
+                  // Style stored inside content (JSONB), not the cache-blocked column.
+                  content: { ...((sermon || {}) as any), preaching_style: style } as GeneratedSermon,
+                  useVoice: true,
+                });
+                setActiveSermonId((result as any)?.id || null);
+                toast.success("Message saved to My Sermons");
+              } catch {}
+            }
+          } catch {}
+        })(); });
       } catch {}
     })();
   }, [user, isVoiceProfileLoading, fromStudy, fromNotes]);
@@ -675,8 +760,8 @@ export default function SermonBuilder() {
       toast.error("You've reached your generation limit for this period.");
       return;
     }
-    try {
-      await generateSermon({
+    requireStyle((style) => {
+      generateSermon({
         topic: prompt.slice(0, 100),
         scripture: "",
         context: prompt,
@@ -684,9 +769,10 @@ export default function SermonBuilder() {
         useVoice: true,
         voiceProfile: voiceProfileData,
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-      });
-    } catch {}
-  }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon]);
+        preachingStyle: style,
+      }).catch(() => {});
+    });
+  }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon, requireStyle]);
 
   // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
   // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
@@ -832,6 +918,7 @@ export default function SermonBuilder() {
         await updateSermon.mutateAsync({
           id: activeSermonId,
           title: draftTitle || sermon.title || "Untitled Message",
+          // preaching_style is inside content (persistedContent), not a column field.
           content: persistedContent as GeneratedSermon,
           status: currentStatus,
         });
@@ -840,13 +927,19 @@ export default function SermonBuilder() {
           title: draftTitle || sermon.title || "Untitled Message",
           topic: sermon.title || draftTitle,
           scripture: sermon.scriptureText,
+          // preaching_style is inside content (persistedContent), not a column field.
           content: persistedContent as GeneratedSermon,
           useVoice: true,
         });
         setActiveSermonId((result as any)?.id || null);
       }
       setSermon(persistedContent as GeneratedSermon);
+      setSaveError(false);
       setLastSaved(new Date());
+    } catch {
+      // The mutation already surfaced a toast; also flip the persistent indicator
+      // so a failed save can never look like a success.
+      setSaveError(true);
     } finally {
       setIsSaving(false);
     }
@@ -858,6 +951,13 @@ export default function SermonBuilder() {
     setDraftSections(initSectionsFromSermon(null));
     setAnchorStatement("");
     setActiveSermonId(null);
+    // Reset per-sermon style so a new message fresh-prompts via the gate instead of
+    // inheriting the previous sermon's pick. A profile default, if set, still resolves
+    // automatically — only the per-sermon override and any pending gate are cleared.
+    setPerSermonStyle(null);
+    setActiveStyle(null);
+    setStyleNeeded(false);
+    pendingBuildRef.current = null;
     setWorkspaceMode("manuscript");
     setCurrentStatus("idea");
     setLastSaved(null);
@@ -888,6 +988,9 @@ export default function SermonBuilder() {
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
     setActiveSermonId(row.id);
+    // Style now lives in content.preaching_style (JSONB); fall back to the column
+    // for any sermon backfilled after the cache is fixed. See buildPersistedSermonContent.
+    setActiveStyle((content as any)?.preaching_style ?? row.preaching_style ?? null);
     setDraftTitle(savedManuscript?.title || content?.title || row.topic || "");
     setAnchorStatement(savedManuscript?.anchorStatement || content?.anchorStatement || "");
     setDraftSections(
@@ -951,8 +1054,8 @@ export default function SermonBuilder() {
         toast.error("You've reached your generation limit for this period.");
         return;
       }
-      try {
-        await generateSermon({
+      requireStyle((style) => {
+        generateSermon({
           topic: burdenText.slice(0, 100),
           scripture: scripture || "",
           context: burdenText,
@@ -962,8 +1065,9 @@ export default function SermonBuilder() {
           useVoice: true,
           voiceProfile: voiceProfileData,
           starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-        });
-      } catch {}
+          preachingStyle: style,
+        }).catch(() => {});
+      });
     };
 
     const handleMobileDelete = async () => {
@@ -1008,6 +1112,7 @@ export default function SermonBuilder() {
           showProgressOverlay={showProgressOverlay}
           isSaving={isSaving}
           lastSaved={lastSaved}
+          saveError={saveError}
           sermons={sermons}
           onLoadSermon={handleLoadSermon}
           onBack={handleBack}
@@ -1026,6 +1131,15 @@ export default function SermonBuilder() {
           isRegenerating={isRegenerating}
           regenProgressLabel={retoneProgressLabel}
           pendingCoachPrompt={pendingCoachPrompt}
+          styleSlot={
+            <StylePicker
+              value={effectiveStyle}
+              onChange={handlePickStyle}
+              needed={styleNeeded}
+              onSetDefault={handleSetDefaultStyle}
+              isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
+            />
+          }
         />
         {mobilePreachOpen && sermon && (
           <MobilePreachMode
@@ -1054,6 +1168,13 @@ export default function SermonBuilder() {
           {sermon && (
             <SermonStatusBadge status={currentStatus} onStatusChange={setCurrentStatus} editable />
           )}
+          <StylePicker
+            value={effectiveStyle}
+            onChange={handlePickStyle}
+            needed={styleNeeded}
+            onSetDefault={handleSetDefaultStyle}
+            isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
+          />
         </div>
         <div className="flex items-center gap-2">
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
@@ -1099,9 +1220,11 @@ export default function SermonBuilder() {
                   setWorkspaceMode(m);
                 }
               }} />
-              {lastSaved && (
+              {saveError ? (
+                <span className="text-[10px] text-destructive">Couldn't save — your changes may not be stored</span>
+              ) : lastSaved ? (
                 <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
-              )}
+              ) : null}
               <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-accent text-accent-foreground hover:bg-accent/90 text-xs gap-1.5">
                 {isSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                 {activeSermonId ? "Update" : "Save"}

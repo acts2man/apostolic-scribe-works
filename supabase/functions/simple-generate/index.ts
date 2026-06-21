@@ -322,17 +322,43 @@ serve(async (req) => {
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
     const openaiKey = Deno.env.get("OPENAI_API_KEY") ?? "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
-    if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
+    if (!supabaseUrl || !supabaseServiceKey || !supabaseAnonKey) throw new Error("Backend configuration is missing");
 
-    const { scripture, topic, userId, mode, currentSection, studyContext, editType, textToWeave, preachingStyle } = await req.json();
-
-    if (!userId) {
+    // ── Authenticate: require a valid JWT and derive the user from it. The
+    // userId is taken from the verified token, NEVER from the request body, so a
+    // caller cannot generate against another preacher's voice profile / KB. ────
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (!authHeader.startsWith("Bearer ")) {
       return new Response(
-        JSON.stringify({ success: false, error: "userId is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        JSON.stringify({ success: false, error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { authorization: authHeader } },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser(
+      authHeader.replace("Bearer ", ""),
+    );
+    if (authError || !authData.user) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+    const userId = authData.user.id;
+
+    const { scripture, topic, userId: bodyUserId, mode, currentSection, studyContext, editType, textToWeave, preachingStyle } = await req.json();
+
+    // A client-supplied userId, if present, must match the authenticated user.
+    if (bodyUserId && bodyUserId !== userId) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Forbidden: userId does not match authenticated user" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 

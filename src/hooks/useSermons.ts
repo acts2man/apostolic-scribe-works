@@ -17,6 +17,11 @@ export interface SermonRow {
   status: string;
   prep_stage: string | null;
   use_voice: boolean;
+  // Dedicated column (exists in DB) — currently NOT written. The active per-sermon
+  // style is stored in content.preaching_style while PostgREST's schema cache is
+  // stale (PGRST204). Reads fall back to this column for sermons backfilled after
+  // the cache reload. See SermonBuilder.buildPersistedSermonContent.
+  preaching_style: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -61,6 +66,9 @@ export function useSermons() {
           goal: params.goal || null,
           content: params.content as any,
           use_voice: params.useVoice ?? false,
+          // NOTE: preaching_style is intentionally NOT written here — it lives in
+          // content.preaching_style (JSONB) while PostgREST's cache is stale. See
+          // SermonBuilder.buildPersistedSermonContent.
         })
         .select()
         .single();
