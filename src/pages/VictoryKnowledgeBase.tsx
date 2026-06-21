@@ -3,7 +3,6 @@ import {
   FileText, Upload, Mic, Search, Plus, Edit3, Trash2, Eye, X,
   Brain, MessageCircle, Send, CheckCircle2, AlertCircle, Loader2,
 } from "lucide-react";
-import VictoryPinGate from "@/components/victory/VictoryPinGate";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import { Button } from "@/components/ui/button";
@@ -276,7 +275,6 @@ export default function VictoryKnowledgeBase() {
   };
 
   return (
-    <VictoryPinGate>
       <div className="max-w-[1200px] mx-auto space-y-8 px-4 py-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
@@ -782,6 +780,5 @@ export default function VictoryKnowledgeBase() {
           </DialogContent>
         </Dialog>
       </div>
-    </VictoryPinGate>
   );
 }
