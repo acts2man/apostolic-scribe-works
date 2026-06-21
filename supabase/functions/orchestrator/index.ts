@@ -945,7 +945,7 @@ function buildCadenceBlock(voiceProfile: any): string {
   } else if (flow === "victory") {
     promises.push(Promise.resolve({ data: [] }), Promise.resolve({ data: [] }));
     promises.push(
-      supabase.from("spiritual_profiles").select("*").maybeSingle(),
+      supabase.from("victory_profiles").select("*").maybeSingle(),
       supabase.from("victory_knowledge_base").select("*").order("created_at", { ascending: false }).limit(10),
     );
   } else {

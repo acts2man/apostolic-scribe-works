@@ -257,7 +257,7 @@ serve(async (req) => {
 
     // ═══════ LOAD ALL CONTEXT IN PARALLEL ═══════
     const [profileRes, checkinsRes, battlesRes, personalKBRes, voiceRes] = await Promise.all([
-      supabase.from("spiritual_profiles").select("*").eq("user_id", user.id).maybeSingle(),
+      supabase.from("victory_profiles").select("*").eq("user_id", user.id).maybeSingle(),
       supabase.from("victory_checkins").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(10),
       supabase.from("victory_battles").select("*").eq("user_id", user.id).eq("status", "active").limit(20),
       supabase.from("victory_knowledge_base").select("*").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(50),
