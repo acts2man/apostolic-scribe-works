@@ -4,6 +4,7 @@ import {
   DOCTRINAL_ENGINE,
   REFINE_GUARDRAIL_LINE,
 } from "../_shared/doctrinal-voice.ts";
+import { resolveScaffold, type Pass1Analysis } from "../_shared/preaching-styles.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -166,63 +167,7 @@ function formatDirections(dirs: unknown): string {
 
 // ─── Pass 1: Burden + Thinking Pattern Detection ─────────────────────────────
 
-const PASS1_SYSTEM = `You are a preaching-mind analyzer. Your only job is to read a specific preacher's cognitive voice profile and determine exactly how THAT PREACHER would approach a given scripture and topic.
-
-Do not describe generic sermon patterns. Extract the concrete thinking patterns and governing frameworks that define this preacher's cognitive approach to THIS specific message.
-
-If the preaching_mind profile is sparse or absent, make sound inferences from the scripture itself and Apostolic/Pentecostal preaching tradition — but always name a specific governing framework, not a generic one.
-
-Return ONLY valid JSON. No preamble. No explanation. No markdown fences.`;
-
-function buildPass1Prompt(
-  scripture: string,
-  topic: string,
-  preachingMind: unknown,
-  coreIdentity: unknown,
-): string {
-  return `SCRIPTURE: ${scripture || "(not specified)"}
-BURDEN/TOPIC: ${topic || "(not specified)"}
-
-THIS PREACHER'S COGNITIVE PROFILE (preaching_mind):
-${JSON.stringify(preachingMind ?? {}, null, 2)}
-
-CORE IDENTITY CONTEXT:
-${formatProfileValue(coreIdentity)}
-
-Based on this preacher's cognitive profile, determine how THEY SPECIFICALLY would approach THIS message.
-
-Return this exact JSON:
-{
-  "detected_entry_pattern": "How this preacher would open this specific message — context-first, revelation-first, or declaration-first. Give the concrete opening strategy in 1-2 sentences.",
-  "detected_revelation_approach": "How this preacher uncovers truth here — parallel systems, progressive unveiling, law/principle, contradiction/resolution. 1-2 sentences.",
-  "detected_governing_framework": "The specific law, principle, or system this preacher would build this entire message around. Name the exact framework (e.g. 'vine/branch as connection/production', 'abide/fruit as source/output', 'seed/harvest as planting/yield'). 1-2 sentences.",
-  "detected_concept_handling": "Does this preacher stay deep inside one concept or move through many? How long do they dwell before moving? 1 sentence.",
-  "burden_skeleton": "The core reasoning structure already present in the input — what the passage is showing, what tension exists, what the revelation is. 3-5 sentences written in this preacher's voice and cadence, as if he is preparing to preach it."
-}`;
-}
-
-interface Pass1Analysis {
-  detected_entry_pattern: string;
-  detected_revelation_approach: string;
-  detected_governing_framework: string;
-  detected_concept_handling: string;
-  burden_skeleton: string;
-}
-
-const PASS1_FALLBACK: Pass1Analysis = {
-  detected_entry_pattern:
-    "Open inside the text — establish what is actually happening in the passage before moving to application.",
-  detected_revelation_approach:
-    "Uncover truth progressively — identify the governing law or principle, then demonstrate it across the passage.",
-  detected_governing_framework:
-    "Build around the dominant cause/effect or source/fruit principle in the passage.",
-  detected_concept_handling:
-    "Stay deep inside each concept before moving — do not rush through multiple points.",
-  burden_skeleton:
-    "Preach the weight of this text with authority. The passage contains a revelation — uncover it, demonstrate its law, apply it to identity.",
-};
-
-function parsePass1(raw: string): Pass1Analysis {
+function parsePass1(raw: string): Pass1Analysis | null {
   const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
   try {
     const parsed = JSON.parse(cleaned) as Pass1Analysis;
@@ -242,137 +187,8 @@ function parsePass1(raw: string): Pass1Analysis {
     return parsed;
   } catch (e) {
     console.warn("Pass 1 JSON parse failed, using fallback:", e);
-    return PASS1_FALLBACK;
+    return null;
   }
-}
-
-// ─── Pass 2: Draft Generation ─────────────────────────────────────────────────
-
-function buildPass2System(
-  pass1: Pass1Analysis,
-  voiceBlock: string,
-  correctionBlock: string,
-  sermonExamples: string,
-  studyContextBlock: string,
-): string {
-  return `You are a sermon ghostwriter. Your only job is to write a message that sounds exactly like this preacher — not just in tone, but in HOW THEY THINK.
-
-═══════════════════════════════════════════════════
-1. COGNITIVE VOICE DIRECTIVES — APPLY THESE FIRST
-   These describe how THIS preacher thinks through THIS specific message.
-   They override any generic sermon structure you might default to.
-═══════════════════════════════════════════════════
-ENTRY PATTERN — open the message this way:
-${pass1.detected_entry_pattern}
-
-REVELATION APPROACH — uncover truth this way:
-${pass1.detected_revelation_approach}
-
-GOVERNING FRAMEWORK — build the entire message around this:
-${pass1.detected_governing_framework}
-
-CONCEPT HANDLING — move through ideas this way:
-${pass1.detected_concept_handling}
-
-BURDEN SKELETON — the reasoning structure underneath the message:
-${pass1.burden_skeleton}
-
-═══════════════════════════════════════════════════
-2. VOICE PROFILE DNA
-═══════════════════════════════════════════════════
-${voiceBlock || "No voice profile available — rely on cognitive directives above."}
-
-═══════════════════════════════════════════════════
-3. CORRECTIONS — WHAT THIS PREACHER HAS REJECTED
-═══════════════════════════════════════════════════
-${correctionBlock || "None recorded yet."}
-
-${DOCTRINAL_ENGINE}
-${studyContextBlock}
-═══════════════════════════════════════════════════
-5. STRUCTURE GUIDANCE (follow last, never override voice)
-═══════════════════════════════════════════════════
-Generate a COMPLETE message from opening to close. Do not generate a middle section or body only. A complete message has these sections in order:
-
-1. OPENING — Read the primary scripture text in full (KJV). Direct address to the congregation. One or two sentences that establish you are going into this text right now.
-
-2. INTRODUCTION — Establish the burden. What is the weight of this passage? What is the one thing Jesus/the text is driving at? Do not explain what you are about to do — just begin doing it. Stay inside the detected_entry_pattern from Pass 1.
-
-3. FRAMEWORK BUILD — Lay the governing law or principle before going into revelation. Name the system. Seed/harvest, vine/branch, root/fruit — whatever Pass 1 detected. Let the congregation see the structure before you build inside it.
-
-4. REVELATION DEVELOPMENT — This is the deep section. Stay inside the concept. Build depth before moving. Use the detected_concept_handling from Pass 1 — this preacher goes deep on one idea before transitioning. Multiple revelation beats are fine but each one must be developed fully before moving to the next.
-
-5. APPLICATION — Bring the revelation into the listener's actual life. What does this mean for how they pray, how they live, how they respond right now? Keep the authority tone — declarative, not suggestive.
-
-6. CLOSE — A power statement that lands the entire message on one defining truth. Congregation engagement. A call to response — altar, surrender, declaration. End with weight, not with a summary.
-
-Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
-
-STYLE GUARDRAILS — apply throughout every section:
-- NEVER use numbered steps or bullet lists in the sermon
-- NEVER say "Here are steps to..." or "Let me break this down..."
-- NEVER say "We tend to..." or "Many people struggle with..."
-- NEVER use life coach language or self-help framing
-- NEVER write a generic message any pastor could preach
-- ALWAYS use KJV scripture references
-- ALWAYS open inside the text OR inside a declaration — never a generic observation
-- ALWAYS use short punchy sentences after long buildups
-- ALWAYS diagnose before encouraging
-- ALWAYS build to a power statement at section peaks
-- ALWAYS use ellipses for breath and pause
-- ALWAYS repeat key phrases like a drumbeat
-- Write congregation engagement lines: "Turn to somebody and tell them..."
-- Write in Apostolic/Pentecostal voice — Holy Ghost, repentance, Jesus Name, the supernatural
-- Use "This is what it is" / "This is what Jesus is saying" authority — not "It's possible that..." / "Perhaps..."
-
-═══════════════════════════════════════════════════
-EXAMPLE SERMONS — VOICE REFERENCE ONLY
-Study these for HOW this preacher thinks, moves, and builds.
-DO NOT copy phrases. Replicate the cognitive pattern and authority.
-═══════════════════════════════════════════════════
-${sermonExamples || "No examples yet — rely on cognitive directives and voice profile above."}`;
-}
-
-function buildPass2Prompt(
-  scripture: string,
-  topic: string,
-  pass1: Pass1Analysis,
-): string {
-  return `Write a complete message manuscript for this preacher.
-
-Scripture: ${scripture || "(not specified)"}
-Topic/Burden: ${topic || "(not specified)"}
-
-CRITICAL — follow the Cognitive Voice Directives:
-- Open exactly as your detected_entry_pattern specifies — NOT with "We tend to..." or any generic observation
-- Build the ENTIRE message around the governing framework: ${pass1.detected_governing_framework}
-- Use the burden skeleton as your underlying reasoning structure
-- Stay inside each concept the full duration your detected_concept_handling specifies before moving
-- Use declarative authority throughout: "This is what it is" / "This is what Jesus is showing" — never hedging or suggesting
-
-Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
-
-## Opening
-Enter inside the text or declaration per your detected entry pattern. Read the primary scripture in full (KJV). Direct address to the congregation.
-
-## Context
-What is actually happening in this passage — establish the world of the text before moving anywhere else.
-
-## Tension
-What the text addresses or confronts — the weight, the problem, the confrontation this passage creates in the listener.
-
-## Revelation
-What God is showing — build in layers around your governing framework: ${pass1.detected_governing_framework}
-Stay inside the concept the full duration your concept handling specifies before transitioning.
-
-## Application
-Bring the revelation into the listener's actual life. Identity-based: diagnostic first, then encouraging. Declarative authority throughout.
-
-## Prophetic Build
-Press toward the altar. Build the weight. This is the moment before the call — increase the pressure.
-
-## Altar Call
-The invitation. Congregation engagement. A call to response. End with weight, not with a summary.`;
 }
 
 // ─── Pass 3: Doctrinal Integrity Check ───────────────────────────────────────
@@ -511,7 +327,7 @@ serve(async (req) => {
     if (!anthropicKey) throw new Error("ANTHROPIC_API_KEY is not configured");
     if (!supabaseUrl || !supabaseServiceKey) throw new Error("Backend configuration is missing");
 
-    const { scripture, topic, userId, mode, currentSection, studyContext, editType, textToWeave } = await req.json();
+    const { scripture, topic, userId, mode, currentSection, studyContext, editType, textToWeave, preachingStyle } = await req.json();
 
     if (!userId) {
       return new Response(
@@ -677,21 +493,24 @@ Return only the section text. No title, no explanation, no bullets.`;
     }
 
     // ── Full generation: 3-pass system ───────────────────────────────────────
+    // Style selects the cognitive scaffold (Pass 1 + Pass 2 prompts). Phase 2:
+    // every style resolves to the revelatory scaffold, so output is unchanged.
+    const scaffold = resolveScaffold(preachingStyle);
 
     // PASS 1 — Burden + Thinking Pattern Detection
     console.log("Pass 1: detecting thinking patterns...");
     const pass1Raw = await callClaude(
       anthropicKey,
-      PASS1_SYSTEM,
-      buildPass1Prompt(scripture ?? "", topic ?? "", profile?.preaching_mind, profile?.core_identity),
+      scaffold.pass1System,
+      scaffold.buildPass1Prompt(scripture ?? "", topic ?? "", profile?.preaching_mind, profile?.core_identity),
       800,
     );
-    const pass1 = parsePass1(pass1Raw);
+    const pass1 = parsePass1(pass1Raw) ?? scaffold.pass1Fallback;
     console.log("Pass 1 complete. Governing framework:", pass1.detected_governing_framework);
 
     // PASS 2 — Draft Generation (cognitive voice first)
     console.log("Pass 2: generating draft...");
-    const pass2System = buildPass2System(
+    const pass2System = scaffold.buildPass2System(
       pass1,
       voiceBlock,
       correctionBlock,
@@ -703,7 +522,7 @@ Return only the section text. No title, no explanation, no bullets.`;
       draft = await callClaude(
         anthropicKey,
         pass2System,
-        buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
+        scaffold.buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
         4000,
         { timeoutMs: 45_000, label: "Pass 2" },
       );
