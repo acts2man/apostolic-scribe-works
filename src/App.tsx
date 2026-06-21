@@ -21,6 +21,8 @@ import TopicsIdeas from "./pages/TopicsIdeas";
 import Illustrations from "./pages/Illustrations";
 import NotesWorkspace from "./pages/NotesWorkspace";
 import Admin from "./pages/Admin";
+import AdminGuard from "./components/AdminGuard";
+import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
 import SettingsPage from "./pages/SettingsPage";
 import VictoryDashboard from "./pages/VictoryDashboard";
 import VictoryCheckin from "./pages/VictoryCheckin";
@@ -111,8 +113,12 @@ const App = () => {
               <Route path="/topics" element={<TopicsIdeas />} />
               <Route path="/illustrations" element={<Illustrations />} />
               <Route path="/notes" element={<NotesWorkspace />} />
-              <Route path="/admin" element={<Admin />} />
-              <Route path="/admin/audit" element={<SystemAuditDashboard />} />
+              {/* Admin — gated by has_role(auth.uid(),'admin'); non-admins redirected */}
+              <Route element={<AdminGuard />}>
+                <Route path="/admin" element={<Admin />} />
+                <Route path="/admin/audit" element={<SystemAuditDashboard />} />
+                <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
+              </Route>
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>
