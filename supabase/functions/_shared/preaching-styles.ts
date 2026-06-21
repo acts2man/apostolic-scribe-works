@@ -7,12 +7,11 @@
 // the doctrinal engine (imported from ./doctrinal-voice.ts) composes into every
 // scaffold -- it stays the single source of truth for Oneness/Apostolic guardrails.
 //
-// Phase 2 is structural only. The "revelatory" scaffold below is a VERBATIM
-// extraction of the prompts that previously lived inline in simple-generate --
-// same text, same structure, same voice DNA, same fallback. Every other style
-// key resolves to the revelatory scaffold via REVELATORY_FALLBACK_FOR_NOW, so
-// output is byte-identical no matter which style the user selects. Alternative
-// scaffolds (topical first) land in Phase 3.
+// Phase 2 is structural only. The "revelatory" scaffold below is the original
+// VERBATIM extraction of the prompts that previously lived inline in simple-generate.
+// "topical" is now a real, populated scaffold with its own Pass 1 system and Pass 2
+// builders. The remaining styles (narrative, teaching, prophetic, evangelistic)
+// fall back to revelatory until their own scaffolds ship.
 //
 // Pass 3 (the doctrinal integrity check) is invariant across all styles and
 // stays in simple-generate; it is intentionally NOT part of a scaffold.
@@ -555,9 +554,8 @@ export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   evangelistic: REVELATORY_FALLBACK_FOR_NOW,
 };
 
-// Unknown / null / undefined style keys fall back to revelatory. This is what
-// guarantees Phase 2 stays byte-identical for every caller, including callers
-// that send no style at all or a profile tone value that is not a StyleKey.
+// Unknown / null / undefined style keys fall back to revelatory, including
+// callers that send no style at all or a profile tone value that is not a StyleKey.
 export function resolveScaffold(styleKey: string | null | undefined): StyleScaffold {
   return STYLE_SCAFFOLDS[styleKey as StyleKey] ?? STYLE_SCAFFOLDS.revelatory;
 }
