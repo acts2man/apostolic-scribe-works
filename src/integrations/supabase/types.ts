@@ -1320,6 +1320,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       verses: {
         Row: {
           book: string
@@ -1341,6 +1359,63 @@ export type Database = {
           id?: string
           text_kjv?: string
           verse?: number
+        }
+        Relationships: []
+      }
+      victory_area_teachings: {
+        Row: {
+          accountability_html: string | null
+          archetype: string
+          created_at: string
+          display_order: number
+          id: string
+          is_keystone: boolean
+          is_published: boolean
+          practice: Json
+          principle_html: string | null
+          progression: Json
+          scripture_anchor: Json
+          slug: string
+          tagline: string | null
+          title: string
+          updated_at: string
+          why_html: string | null
+        }
+        Insert: {
+          accountability_html?: string | null
+          archetype: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_keystone?: boolean
+          is_published?: boolean
+          practice?: Json
+          principle_html?: string | null
+          progression?: Json
+          scripture_anchor?: Json
+          slug: string
+          tagline?: string | null
+          title: string
+          updated_at?: string
+          why_html?: string | null
+        }
+        Update: {
+          accountability_html?: string | null
+          archetype?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_keystone?: boolean
+          is_published?: boolean
+          practice?: Json
+          principle_html?: string | null
+          progression?: Json
+          scripture_anchor?: Json
+          slug?: string
+          tagline?: string | null
+          title?: string
+          updated_at?: string
+          why_html?: string | null
         }
         Relationships: []
       }
@@ -2223,6 +2298,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       match_knowledge_base: {
         Args: {
           match_count?: number
