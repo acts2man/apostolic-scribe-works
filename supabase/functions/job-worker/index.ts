@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
+import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3 } from "../_shared/preaching-styles.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -355,7 +356,7 @@ async function processSermonJob(
   // deno-lint-ignore no-explicit-any
   input: any,
 ): Promise<void> {
-  const { scripture, topic, study_context } = input;
+  const { scripture, topic, study_context, preaching_style } = input;
 
   await updateSection(supabase, jobId, userId, "opening", "processing");
 
@@ -407,13 +408,6 @@ async function processSermonJob(
       .eq("active", true)
       .limit(10);
 
-    // Load voice preferences
-    const { data: preferences } = await supabase
-      .from("voice_preferences")
-      .select("preference_type, content, is_preferred")
-      .eq("user_id", userId)
-      .limit(10);
-
     // Build sermon examples block
     const sermonExamples = scoredSermons?.length
       // deno-lint-ignore no-explicit-any
@@ -432,14 +426,6 @@ ${s.content?.slice(0, 4000)}
             ? ` | PREFER: ${c.preferred_pattern}`
             : ""
         }`
-      ).join("\n")
-      : "";
-
-    // Build preferences block
-    const preferenceBlock = preferences?.length
-      // deno-lint-ignore no-explicit-any
-      ? preferences.map((p: any) =>
-        `- ${p.is_preferred ? "DO" : "DO NOT"}: ${p.content}`
       ).join("\n")
       : "";
 
@@ -516,90 +502,46 @@ the actual study — not just from a topic
 description.
 ` : "";
 
-    // THE SYSTEM PROMPT
-    const systemPrompt = `You are a sermon ghostwriter. Your only job is to
-write exactly like this preacher. Study every example sermon carefully —
-that is the voice, the rhythm, the structure, the DNA you must replicate.
+    // ── 3-pass scaffold generation ──────────────────────────────────────────
+    // Style selects the cognitive scaffold (Pass 1 detect + Pass 2 draft prompts).
+    // Only the revelatory scaffold is populated, so every style resolves to it.
+    const scaffold = resolveScaffold(preaching_style);
+    console.log(`[job-worker] sermon via 3-pass scaffold "${scaffold.key}" (requested: ${preaching_style ?? "revelatory"})`);
 
-═══════════════════════════════════════
-THIS PREACHER'S VOICE PROFILE
-═══════════════════════════════════════
-${voiceBlock}
+    // PASS 1 — detect how THIS preacher would approach THIS message
+    const pass1Raw = await callClaude(
+      scaffold.pass1System,
+      scaffold.buildPass1Prompt(scripture ?? "", topic ?? "", profile?.preaching_mind, profile?.core_identity),
+      MODEL_DEEP,
+      800,
+    );
+    const pass1 = parsePass1(pass1Raw) ?? scaffold.pass1Fallback;
 
-═══════════════════════════════════════
-CORRECTIONS — THINGS TO AVOID
-═══════════════════════════════════════
-${correctionBlock || "None yet."}
+    // PASS 2 — draft the manuscript. The worker's existing context blocks compose
+    // into the scaffold's Pass 2 system prompt in this exact order:
+    //   (pass1, voiceBlock, correctionBlock, sermonExamples, studyContextBlock)
+    const pass2System = scaffold.buildPass2System(
+      pass1,
+      voiceBlock,
+      correctionBlock,
+      sermonExamples,
+      studyContextBlock,
+    );
+    const draft = await callClaude(
+      pass2System,
+      scaffold.buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
+      MODEL_DEEP,
+      8000,
+    );
 
-═══════════════════════════════════════
-PREFERENCES
-═══════════════════════════════════════
-${preferenceBlock || "None yet."}
-${studyContextBlock}
-═══════════════════════════════════════
-EXAMPLE SERMONS — STUDY THESE DEEPLY
-This is exactly how this preacher sounds.
-Replicate the rhythm, the sentence patterns,
-the way they build and release tension,
-the way they open, the way they apply truth.
-═══════════════════════════════════════
-${sermonExamples || "No examples yet — rely on voice profile."}
-
-═══════════════════════════════════════
-STYLE RULES
-═══════════════════════════════════════
-- NEVER use numbered steps or bullet lists
-- NEVER say "Here are steps to..."
-- NEVER say "Let me know how this resonates"
-- NEVER say "We tend to..." or "Many people struggle"
-- NEVER use life coach language
-- NEVER write a generic sermon any pastor could preach
-- ALWAYS use KJV scripture references
-- ALWAYS open inside the text or inside a declaration
-- ALWAYS use short punchy sentences after long buildups
-- ALWAYS diagnose before encouraging
-- ALWAYS build to a power statement at section peaks
-- ALWAYS use ellipses for breath and pause like the examples show
-- ALWAYS repeat key phrases like a drumbeat
-- Write congregation engagement: "Turn to somebody and tell them..."
-- Write in Apostolic/Pentecostal voice — Holy Ghost,
-  repentance, Jesus Name, the supernatural
-
-${DOCTRINAL_ENGINE}`;
-
-    const userPrompt = `Write a full sermon manuscript for this preacher.
-
-Scripture: ${scripture ?? ""}
-Topic/Burden: ${topic ?? ""}
-
-Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
-
-## Opening
-Congregation engagement + entering the text per your entry pattern.
-
-## Context
-What is happening in this passage — establish the world of the text.
-
-## Tension
-The problem or confrontation this text creates in the listener.
-
-## Revelation
-What God is showing — build in layers, stay deep inside the concept.
-
-## Application
-Identity-based, not a checklist. Diagnostic first, then encouraging.
-
-## Prophetic Build
-Press toward the altar. Build the weight. Increase the pressure.
-
-## Altar Call
-The invitation. End with weight, not with a summary.
-
-Sound EXACTLY like the example sermons above.
-This should be indistinguishable from something
-this preacher wrote themselves.`;
-
-    const sermon = await callClaude(systemPrompt, userPrompt, MODEL_DEEP, 8192);
+    // PASS 3 — doctrinal integrity check (shared filter, fast model)
+    const pass3Raw = await callClaude(
+      PASS3_SYSTEM,
+      `Scan this sermon for doctrinal violations:\n\n${draft}`,
+      MODEL_FAST,
+      5500,
+    );
+    const sermon = parsePass3(pass3Raw, draft);
 
     await supabase
       .from("sermon_results")
