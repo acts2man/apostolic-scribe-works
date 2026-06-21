@@ -1617,6 +1617,15 @@ export type Database = {
           updated_at: string
           user_id: string
           weakness_areas: Json
+          battle_areas: string[]
+          recurring_patterns: Json
+          growth_areas: string[]
+          identity_themes: string[]
+          trigger_patterns: Json
+          scripture_history: Json
+          prayer_focuses: Json
+          disciplines: string[]
+          pain_points: string[]
         }
         Insert: {
           background_summary?: string | null
@@ -1635,6 +1644,15 @@ export type Database = {
           updated_at?: string
           user_id: string
           weakness_areas?: Json
+          battle_areas?: string[]
+          recurring_patterns?: Json
+          growth_areas?: string[]
+          identity_themes?: string[]
+          trigger_patterns?: Json
+          scripture_history?: Json
+          prayer_focuses?: Json
+          disciplines?: string[]
+          pain_points?: string[]
         }
         Update: {
           background_summary?: string | null
@@ -1653,6 +1671,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
           weakness_areas?: Json
+          battle_areas?: string[]
+          recurring_patterns?: Json
+          growth_areas?: string[]
+          identity_themes?: string[]
+          trigger_patterns?: Json
+          scripture_history?: Json
+          prayer_focuses?: Json
+          disciplines?: string[]
+          pain_points?: string[]
         }
         Relationships: []
       }

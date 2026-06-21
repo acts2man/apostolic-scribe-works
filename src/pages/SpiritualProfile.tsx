@@ -29,7 +29,7 @@ export default function SpiritualProfile() {
   const { data: profile, isLoading } = useQuery({
     queryKey: ["spiritual-profile", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from("spiritual_profiles").select("*").eq("user_id", user!.id).maybeSingle();
+      const { data, error } = await supabase.from("victory_profiles").select("*").eq("user_id", user!.id).maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -48,7 +48,7 @@ export default function SpiritualProfile() {
   useEffect(() => {
     if (profile) {
       setBattleAreas(profile.battle_areas || []);
-      setStrengths(profile.strengths || []);
+      setStrengths((profile.strengths as unknown as string[]) || []);
       setGrowthAreas(profile.growth_areas || []);
       setIdentityThemes(profile.identity_themes || []);
       setPainPoints(profile.pain_points || []);
@@ -60,10 +60,10 @@ export default function SpiritualProfile() {
     mutationFn: async () => {
       const payload = { user_id: user!.id, battle_areas: battleAreas, strengths, growth_areas: growthAreas, identity_themes: identityThemes, pain_points: painPoints, disciplines };
       if (profile) {
-        const { error } = await supabase.from("spiritual_profiles").update(payload).eq("id", profile.id);
+        const { error } = await supabase.from("victory_profiles").update(payload).eq("id", profile.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("spiritual_profiles").insert(payload);
+        const { error } = await supabase.from("victory_profiles").insert(payload);
         if (error) throw error;
       }
     },
