@@ -1,0 +1,54 @@
+name: Migration order check
+
+# Fails a PR if it adds a migration whose 14-digit timestamp is NOT newer than
+# the newest migration already on main. This is the guard against the
+# out-of-order merge that jammed deploys (an earlier-stamped migration merged
+# after a later one had already applied → the runner aborts the whole push).
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ensure new migrations sort after main
+        run: |
+          set -euo pipefail
+          git fetch origin main
+
+          main_max=$(git ls-tree -r --name-only origin/main -- supabase/migrations \
+            | grep -oE '[0-9]{14}' | sort | tail -1 || true)
+          echo "Newest migration on main: ${main_max:-<none>}"
+          if [ -z "${main_max:-}" ]; then
+            echo "No migrations on main yet; nothing to check."
+            exit 0
+          fi
+
+          # Migration timestamps present on this branch but not on main = what this PR adds.
+          added=$(comm -23 \
+            <(git ls-tree -r --name-only HEAD -- supabase/migrations | grep -oE '[0-9]{14}' | sort -u) \
+            <(git ls-tree -r --name-only origin/main -- supabase/migrations | grep -oE '[0-9]{14}' | sort -u) || true)
+
+          if [ -z "${added}" ]; then
+            echo "This PR adds no new migrations."
+            exit 0
+          fi
+
+          fail=0
+          for ts in $added; do
+            if [ "$ts" -le "$main_max" ]; then
+              echo "::error::Migration $ts is not newer than the latest migration on main ($main_max). Restamp the file with a current-UTC timestamp greater than $main_max so it applies in order."
+              fail=1
+            else
+              echo "OK: $ts > $main_max"
+            fi
+          done
+          exit $fail
