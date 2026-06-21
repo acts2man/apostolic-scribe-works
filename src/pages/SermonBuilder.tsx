@@ -762,7 +762,11 @@ export default function SermonBuilder() {
     }
     requireStyle((style) => {
       generateSermon({
-        topic: prompt.slice(0, 100),
+        // Bug A fix: the chat box is one free-text burden. Send it once via
+        // context; topic stays empty (no short label to split from raw chat).
+        // generateSermon joins [topic, context], so feeding prompt into both
+        // produced the "<prompt>\n\n<prompt>" duplication.
+        topic: "",
         scripture: "",
         context: prompt,
         audience: "", tone: "", goal: "",
@@ -1056,7 +1060,9 @@ export default function SermonBuilder() {
       }
       requireStyle((style) => {
         generateSermon({
-          topic: burdenText.slice(0, 100),
+          // Bug A fix (same as handleInitialBuild): send the burden once via
+          // context; topic stays empty to avoid the topic/context duplication.
+          topic: "",
           scripture: scripture || "",
           context: burdenText,
           audience: "",
