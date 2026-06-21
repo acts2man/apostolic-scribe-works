@@ -4,7 +4,7 @@ import {
   DOCTRINAL_ENGINE,
   REFINE_GUARDRAIL_LINE,
 } from "../_shared/doctrinal-voice.ts";
-import { resolveScaffold, type Pass1Analysis } from "../_shared/preaching-styles.ts";
+import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3, type Pass1Analysis } from "../_shared/preaching-styles.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -164,73 +164,6 @@ function formatDirections(dirs: unknown): string {
 // Doctrinal engine + refine guardrail line are imported from
 // _shared/doctrinal-voice.ts — single source of truth across simple-generate,
 // job-worker, and sermon-chat.
-
-// ─── Pass 1: Burden + Thinking Pattern Detection ─────────────────────────────
-
-function parsePass1(raw: string): Pass1Analysis | null {
-  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
-  try {
-    const parsed = JSON.parse(cleaned) as Pass1Analysis;
-    // Validate all five fields are present and non-empty strings
-    const required: (keyof Pass1Analysis)[] = [
-      "detected_entry_pattern",
-      "detected_revelation_approach",
-      "detected_governing_framework",
-      "detected_concept_handling",
-      "burden_skeleton",
-    ];
-    for (const key of required) {
-      if (!parsed[key] || typeof parsed[key] !== "string") {
-        throw new Error(`Missing or invalid field: ${key}`);
-      }
-    }
-    return parsed;
-  } catch (e) {
-    console.warn("Pass 1 JSON parse failed, using fallback:", e);
-    return null;
-  }
-}
-
-// ─── Pass 3: Doctrinal Integrity Check ───────────────────────────────────────
-
-const PASS3_SYSTEM = `You are a Oneness Pentecostal doctrinal integrity filter. Your sole job is to scan a sermon manuscript for any language that contradicts Oneness/Apostolic theology and correct it.
-
-PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the check:
-- "Trinity" / "triune" / "triunity"
-- "three persons" / "three divine persons"
-- "God the Son" as a being distinct from Jesus
-- "second person of the Trinity" / "third person of the Trinity"
-- "within the Trinity" / "communion within the Trinity"
-- Father, Son, Holy Ghost framed as three separate beings or persons
-- Baptism in the titles Father/Son/Holy Spirit presented as valid or equivalent to Jesus Name baptism
-- John 1:1 interpreted as two Gods or two persons face-to-face
-
-SCAN RULES:
-- If the sermon contains NO prohibited language → return ONLY: {"ok": true}
-- If violations are found → return: {"ok": false, "cleaned": "[complete corrected sermon text with violations fixed]"}
-
-Return ONLY valid JSON. No explanation. No markdown fences.`;
-
-interface Pass3Result {
-  ok: boolean;
-  cleaned?: string;
-}
-
-function parsePass3(raw: string, fallbackDraft: string): string {
-  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
-  try {
-    const result = JSON.parse(cleaned) as Pass3Result;
-    if (result.ok === true) return fallbackDraft;
-    if (result.ok === false && result.cleaned) {
-      console.log("Pass 3: doctrinal violations found and corrected.");
-      return result.cleaned;
-    }
-    return fallbackDraft;
-  } catch {
-    console.warn("Pass 3 JSON parse failed — using Pass 2 draft as-is.");
-    return fallbackDraft;
-  }
-}
 
 // ─── block builders ───────────────────────────────────────────────────────────
 
