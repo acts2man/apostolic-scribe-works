@@ -35,3 +35,6 @@ execution_timeout_ms = 300000
 [functions.import-verses-data]
 verify_jwt = false
 execution_timeout_ms = 300000
+
+[functions.victory-pin]
+verify_jwt = true
