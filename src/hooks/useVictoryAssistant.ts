@@ -273,6 +273,29 @@ export function useVictoryPrayers() {
   return { prayers: query.data ?? [], isLoading: query.isLoading, savePrayer };
 }
 
+// Convert a journal entry's stored HTML into plain text for the profile-builder
+// feed only (the saved entry itself stays full HTML). Strips tags, decodes the
+// common entities, and turns block/<br> boundaries into newlines so words don't
+// run together.
+function htmlToPlainText(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/<\s*br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|h[1-6]|li|blockquote|pre)>/gi, "\n")
+    .replace(/<\s*hr\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/&apos;/gi, "'")
+    .replace(/&amp;/gi, "&")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function useVictoryJournal() {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -302,7 +325,7 @@ export function useVictoryJournal() {
         .single();
       if (error) throw error;
       // Feed journal entry into the profile builder.
-      const learnText = `${params.title || "Journal"}\n\n${params.content || ""}${
+      const learnText = `${params.title || "Journal"}\n\n${htmlToPlainText(params.content || "")}${
         params.mood ? `\n\nMood: ${params.mood}` : ""
       }`;
       if (learnText.trim()) {
