@@ -57,11 +57,12 @@ const libraryNav: NavItem[] = [
   { title: "Illustrations", url: "/illustrations", icon: Image },
 ];
 
+// Intent-based order: Home first, then Foundation → Walk → Battles → Resources.
 const victoryNav: NavItem[] = [
   { title: "Victory Home", url: "/victory", icon: Sun },
+  { title: "My Foundation", url: "/victory/foundation", icon: AnchorIcon },
   { title: "My Walk", url: "/victory/walk", icon: Footprints },
   { title: "My Battles", url: "/victory/battles", icon: Swords },
-  { title: "My Foundation", url: "/victory/foundation", icon: AnchorIcon },
   { title: "My Resources", url: "/victory/resources", icon: LibraryIcon },
 ];
 

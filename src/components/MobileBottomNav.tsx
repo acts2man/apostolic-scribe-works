@@ -25,6 +25,7 @@ import {
   ListTree,
   ScrollText,
   Home,
+  Anchor,
   Footprints,
   Swords,
   BookOpenCheck,
@@ -295,7 +296,7 @@ export default function MobileBottomNav() {
     },
   ];
 
-  // Level 2 — Victory
+  // Level 2 — Victory  (intent order: Home · Foundation · Walk · Battles · Resources)
   const victoryL2Tabs: TabItem[] = [
     {
       id: "home",
@@ -306,6 +307,16 @@ export default function MobileBottomNav() {
         navigate("/victory");
       },
       active: location.pathname === "/victory",
+    },
+    {
+      id: "foundation",
+      label: "Foundation",
+      icon: Anchor,
+      onClick: () => {
+        nav.setLastTab("victory", "/victory/foundation");
+        navigate("/victory/foundation");
+      },
+      active: location.pathname.startsWith("/victory/foundation"),
     },
     {
       id: "walk",
@@ -335,9 +346,7 @@ export default function MobileBottomNav() {
         nav.setLastTab("victory", "/victory/resources");
         navigate("/victory/resources");
       },
-      active:
-        location.pathname.startsWith("/victory/resources") ||
-        location.pathname.startsWith("/victory/foundation"),
+      active: location.pathname.startsWith("/victory/resources"),
     },
   ];
 
