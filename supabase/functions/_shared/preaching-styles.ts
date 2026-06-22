@@ -1250,6 +1250,8 @@ PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the che
 - Father, Son, Holy Ghost framed as three separate beings or persons
 - Baptism in the titles Father/Son/Holy Spirit presented as valid or equivalent to Jesus Name baptism
 - John 1:1 interpreted as two Gods or two persons face-to-face
+- "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
+- "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, will, or speech (Christ divided into two selves)
 
 SCAN RULES:
 - If the sermon contains NO prohibited language → return ONLY: {"ok": true}
