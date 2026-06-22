@@ -2,6 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import VictoryBattles from "./VictoryBattles";
 import VictoryPathways from "./VictoryPathways";
 import IdentityBuilder from "./IdentityBuilder";
+import VictoryCheckin from "./VictoryCheckin";
 import { BackButton } from "@/components/shared/BackButton";
 
 /**
@@ -17,6 +18,7 @@ export default function MyBattles() {
         <div className="pt-4 px-1">
           <TabsList className="bg-muted/40 p-1 rounded-xl">
             <TabsTrigger value="current">Current Battles</TabsTrigger>
+            <TabsTrigger value="checkin">Check In</TabsTrigger>
             <TabsTrigger value="pathways">Pathways</TabsTrigger>
             <TabsTrigger value="identity">Identity</TabsTrigger>
           </TabsList>
@@ -24,6 +26,9 @@ export default function MyBattles() {
 
         <TabsContent value="current" className="mt-6 focus-visible:outline-none">
           <VictoryBattles />
+        </TabsContent>
+        <TabsContent value="checkin" className="mt-6 focus-visible:outline-none">
+          <VictoryCheckin />
         </TabsContent>
         <TabsContent value="pathways" className="mt-6 focus-visible:outline-none">
           <VictoryPathways />
