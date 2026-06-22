@@ -1,7 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import HubHero from "@/components/victory/HubHero";
 import MyWalkAreas from "@/components/victory/walk/MyWalkAreas";
-import VictoryCheckin from "./VictoryCheckin";
 import VictoryJournal from "./VictoryJournal";
 import PatternInsights from "./PatternInsights";
 import BreakthroughTimeline from "./BreakthroughTimeline";
@@ -15,14 +14,13 @@ export default function MyWalk() {
         <HubHero
           label="Victory Assistant"
           title="My Walk"
-          subtitle="Your ongoing journey with God — daily check-ins, journal entries, patterns, and breakthroughs."
+          subtitle="Your ongoing journey with God — journal entries, patterns, and breakthroughs."
         />
       </div>
 
       <Tabs defaultValue="areas" className="w-full">
         <TabsList className="bg-muted/40 p-1 rounded-xl">
           <TabsTrigger value="areas">My Plan</TabsTrigger>
-          <TabsTrigger value="checkin">Check In</TabsTrigger>
           <TabsTrigger value="journal">Journal</TabsTrigger>
           <TabsTrigger value="insights">Insights</TabsTrigger>
           <TabsTrigger value="breakthroughs">Breakthroughs</TabsTrigger>
@@ -30,9 +28,6 @@ export default function MyWalk() {
 
         <TabsContent value="areas" className="mt-6 focus-visible:outline-none">
           <MyWalkAreas />
-        </TabsContent>
-        <TabsContent value="checkin" className="mt-6 focus-visible:outline-none">
-          <VictoryCheckin />
         </TabsContent>
         <TabsContent value="journal" className="mt-6 focus-visible:outline-none">
           <VictoryJournal />
