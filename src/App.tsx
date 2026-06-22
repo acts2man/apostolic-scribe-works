@@ -32,6 +32,7 @@ import MyBattles from "./pages/MyBattles";
 import MyFoundation from "./pages/MyFoundation";
 import MyResources from "./pages/MyResources";
 import VictoryGate from "./components/victory/VictoryGate";
+import VictoryCompanionLayout from "./components/victory/companion/VictoryCompanion";
 import About from "./pages/About";
 import FeaturesPage from "./pages/FeaturesPage";
 import ForMinisters from "./pages/ForMinisters";
@@ -122,13 +123,16 @@ const App = () => {
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>
-                <Route path="/victory" element={<VictoryDashboard />} />
-                {/* New 4-hub structure */}
-                <Route path="/victory/walk" element={<MyWalk />} />
-                <Route path="/victory/battles" element={<MyBattles />} />
-                <Route path="/victory/foundation" element={<MyFoundation />} />
-                <Route path="/victory/resources" element={<MyResources />} />
-                <Route path="/victory/checkin" element={<VictoryCheckin />} />
+                {/* Persistent right-hand Companion (Michael) wraps all Victory sections, inside the gate */}
+                <Route element={<VictoryCompanionLayout />}>
+                  <Route path="/victory" element={<VictoryDashboard />} />
+                  {/* New 4-hub structure */}
+                  <Route path="/victory/walk" element={<MyWalk />} />
+                  <Route path="/victory/battles" element={<MyBattles />} />
+                  <Route path="/victory/foundation" element={<MyFoundation />} />
+                  <Route path="/victory/resources" element={<MyResources />} />
+                  <Route path="/victory/checkin" element={<VictoryCheckin />} />
+                </Route>
               </Route>
             </Route>
             <Route path="/manuscript" element={<ManuscriptWorkspace />} />
