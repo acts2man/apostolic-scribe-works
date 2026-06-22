@@ -2,13 +2,35 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import RichTextField from "@/components/ui/RichTextField";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { PenTool, ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useVictoryJournal } from "@/hooks/useVictoryAssistant";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+
+// TipTap always wraps content in block tags, so detect those rather than any
+// stray "<". Anything without them is treated as a legacy plain-text entry.
+const RICH_HTML_RE = /<(?:p|h[1-6]|ul|ol|blockquote|pre|hr)\b/i;
+
+// True when the (possibly-HTML) content has any visible text.
+function contentHasText(html: string): boolean {
+  return html.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, "").trim().length > 0;
+}
+
+// Render-time backward compatibility: rich HTML passes through untouched; a
+// legacy plain-text entry is escaped and its line breaks preserved. Storage is
+// never migrated — this is purely how old entries display.
+function toRenderableHtml(content: string): string {
+  const c = content ?? "";
+  if (RICH_HTML_RE.test(c)) return c;
+  const escaped = c
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return `<p>${escaped.replace(/\r?\n/g, "<br>")}</p>`;
+}
 
 export default function VictoryJournal() {
   const navigate = useNavigate();
@@ -19,7 +41,7 @@ export default function VictoryJournal() {
   const [scriptureRef, setScriptureRef] = useState("");
 
   const handleAdd = async () => {
-    if (!content.trim()) return;
+    if (!contentHasText(content)) return;
     await addEntry.mutateAsync({
       title: title || "Untitled Entry",
       content,
@@ -56,9 +78,9 @@ export default function VictoryJournal() {
             </DialogHeader>
             <div className="space-y-3">
               <Input placeholder="Title (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
-              <Textarea placeholder="Write what's on your heart…" value={content} onChange={(e) => setContent(e.target.value)} rows={6} />
+              <RichTextField value={content} onChange={setContent} placeholder="Write what's on your heart…" />
               <Input placeholder="Scripture reference (optional)" value={scriptureRef} onChange={(e) => setScriptureRef(e.target.value)} />
-              <Button onClick={handleAdd} disabled={!content.trim() || addEntry.isPending} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
+              <Button onClick={handleAdd} disabled={!contentHasText(content) || addEntry.isPending} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
                 {addEntry.isPending ? "Saving…" : "Save Entry"}
               </Button>
             </div>
@@ -103,7 +125,15 @@ export default function VictoryJournal() {
                   <div className="flex-1 space-y-2">
                     <h3 className={cn("font-semibold text-sm", isGold ? "text-charcoal-black" : "text-warm-white")}>{e.title || "Untitled"}</h3>
                     <p className={cn("text-[11px]", isGold ? "text-charcoal-black/50" : "text-warm-white/40")}>{format(new Date(e.created_at), "MMMM d, yyyy · h:mm a")}</p>
-                    <p className={cn("text-sm whitespace-pre-line leading-relaxed", isGold ? "text-charcoal-black/70" : "text-warm-white/60")}>{e.content}</p>
+                    <div
+                      className={cn(
+                        "prose prose-sm max-w-none leading-relaxed",
+                        isGold
+                          ? "prose-headings:text-charcoal-black prose-p:text-charcoal-black/70 prose-strong:text-charcoal-black prose-em:text-charcoal-black/70 prose-li:text-charcoal-black/70"
+                          : "prose-headings:text-warm-white prose-p:text-warm-white/60 prose-strong:text-warm-white prose-em:text-warm-white/60 prose-li:text-warm-white/60",
+                      )}
+                      dangerouslySetInnerHTML={{ __html: toRenderableHtml(e.content) }}
+                    />
                     {e.scripture_refs?.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-1">
                         {e.scripture_refs.map((r: string, idx: number) => (
