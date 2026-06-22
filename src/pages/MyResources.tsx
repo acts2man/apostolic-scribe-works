@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { ChevronDown, ChevronUp, BookOpen, Flame } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import VictoryScripture from "./VictoryScripture";
 import VictoryPrayerBuilder from "./VictoryPrayerBuilder";
 import { useVictoryTeachings } from "@/hooks/useVictoryProfile";
 import { BackButton } from "@/components/shared/BackButton";
@@ -19,20 +18,16 @@ export default function MyResources() {
         <HubHero
           label="Victory Assistant"
           title="My Resources"
-          subtitle="Scripture, prayer, and teaching for your journey."
+          subtitle="Prayer and teaching for your journey."
         />
       </div>
 
-      <Tabs defaultValue="scripture" className="w-full">
+      <Tabs defaultValue="prayer" className="w-full">
         <TabsList className="bg-muted/40 p-1 rounded-xl">
-          <TabsTrigger value="scripture">Scripture for My Situation</TabsTrigger>
           <TabsTrigger value="prayer">Prayer Builder</TabsTrigger>
           <TabsTrigger value="teachings">My Teachings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="scripture" className="mt-6 focus-visible:outline-none">
-          <VictoryScripture />
-        </TabsContent>
         <TabsContent value="prayer" className="mt-6 focus-visible:outline-none">
           <VictoryPrayerBuilder />
         </TabsContent>
