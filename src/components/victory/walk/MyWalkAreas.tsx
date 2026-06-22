@@ -186,7 +186,10 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
 
   return (
     <div className="space-y-6">
-      <button onClick={onBack} className="inline-flex items-center gap-1 text-sm text-warm-white/60 hover:text-accent">
+      <button
+        onClick={onBack}
+        className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-charcoal-black/5 px-3 py-1.5 text-sm font-medium text-charcoal-black hover:bg-accent/10 hover:text-accent hover:border-accent/50 transition-colors"
+      >
         <ArrowLeft className="h-4 w-4" /> All areas
       </button>
 
