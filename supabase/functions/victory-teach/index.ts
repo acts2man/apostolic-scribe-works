@@ -114,6 +114,77 @@ RECENT TEACHINGS GIVEN (avoid repeating the same scriptures unless asked):
 ${teachingsBlock}`;
 }
 
+// Compact, human-readable state for one walk area (never raw jsonb).
+function summarizeAreaState(archetype: string, progress: any, progression: any[]): string {
+  const p = progress || {};
+  if (archetype === "ladder") {
+    const lvl = Number(p.current_level ?? 0);
+    const rung =
+      Array.isArray(progression) && progression[lvl]?.title
+        ? `"${progression[lvl].title}"`
+        : `level ${lvl + 1}`;
+    const consistency = Number(p.consistency ?? 0);
+    const total = Number(p.total_practices ?? 0);
+    return `at ${rung}, consistency ${consistency}${total ? `, ${total} total` : ""}`;
+  }
+  if (archetype === "daily-vigilance") {
+    const streak = Number(p.current_streak ?? 0);
+    const longest = Number(p.longest_streak ?? 0);
+    return `${streak}-day streak (longest ${longest})`;
+  }
+  if (archetype === "commitment") {
+    const milestones = Array.isArray(p.milestones) ? p.milestones.length : 0;
+    return p.committed
+      ? `committed${milestones ? `, ${milestones} milestone${milestones === 1 ? "" : "s"}` : ""}`
+      : "not yet committed";
+  }
+  if (archetype === "reflection") {
+    const cycles = Number(p.cycles_completed ?? 0);
+    return `${cycles} cycle${cycles === 1 ? "" : "s"} completed`;
+  }
+  return "in progress";
+}
+
+// Tight summary of the user's five-area walk for Michael's context. Returns "" if
+// the user has no plans yet.
+function buildWalkSummary(plans: any[], teachings: any[], activity: any[]): string {
+  if (!Array.isArray(plans) || plans.length === 0) return "";
+  const bySlug = new Map<string, any>();
+  for (const t of teachings || []) bySlug.set(t.slug, t);
+
+  // Keystone first, then by the teaching's authored display order.
+  const ordered = [...plans].sort((a, b) => {
+    const ta = bySlug.get(a.area_slug);
+    const tb = bySlug.get(b.area_slug);
+    const ka = ta?.is_keystone ? 0 : 1;
+    const kb = tb?.is_keystone ? 0 : 1;
+    if (ka !== kb) return ka - kb;
+    return (ta?.display_order ?? 99) - (tb?.display_order ?? 99);
+  });
+
+  const lines = ordered.map((plan) => {
+    const t = bySlug.get(plan.area_slug);
+    const title = t?.title || plan.area_slug;
+    const archetype = plan.archetype || t?.archetype || "";
+    const keystone = t?.is_keystone ? " (keystone)" : "";
+    return `- ${title}${keystone} — ${summarizeAreaState(archetype, plan.progress, t?.progression)}`;
+  });
+
+  const verbFor = (e: string) =>
+    e === "practice" ? "practiced" :
+    e === "reflection" ? "reflected on" :
+    e === "level_up" ? "stepped up in" :
+    e === "commitment" ? "committed in" :
+    e === "milestone" ? "marked a milestone in" : "engaged";
+  const recent = (Array.isArray(activity) ? activity : [])
+    .slice(0, 4)
+    .map((e) => `${verbFor(e.event_type)} ${bySlug.get(e.area_slug)?.title || e.area_slug}`);
+  const recentLine = recent.length ? `\nRecently: ${recent.join("; ")}.` : "";
+
+  return `THE WALK (their five-area discipline plan — keystone is Ruling Your Spirit):
+${lines.join("\n")}${recentLine}`;
+}
+
 function buildTeachingPrompt(context: string): string {
   return `You are Michael — a wise, warm Apostolic Pentecostal friend who knows this person deeply. You're not a preacher delivering a sermon. You're the trusted friend they text when life gets heavy.
 
@@ -298,6 +369,10 @@ Deno.serve(async (req) => {
             }))
         : [];
 
+    // Which Victory section the user is currently in (sent by the dock; optional).
+    const section =
+      typeof body?.section === "string" ? body.section.trim().slice(0, 60) : "";
+
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const [profileRes, entriesRes, activeBattlesRes, resolvedBattlesRes, recentTeachingsRes, appProfileRes] =
@@ -351,14 +426,48 @@ Deno.serve(async (req) => {
     const firstName =
       (rawDisplay.trim().split(/\s+/)[0] || (user.email ? user.email.split("@")[0] : "")).trim();
 
-    const context = buildContextBlock(
+    // The five-area walk plan — additive context. Read separately and guarded so a
+    // missing/empty plan (or absent tables) never fails the request.
+    let walkSummary = "";
+    try {
+      const [areaPlansRes, areaTeachingsRes, areaActivityRes] = await Promise.all([
+        admin
+          .from("victory_area_plans")
+          .select("area_slug, archetype, progress, status")
+          .eq("user_id", user.id),
+        admin
+          .from("victory_area_teachings")
+          .select("slug, title, archetype, is_keystone, progression, display_order")
+          .eq("is_published", true),
+        admin
+          .from("victory_area_activity")
+          .select("area_slug, event_type, created_at")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(6),
+      ]);
+      walkSummary = buildWalkSummary(
+        areaPlansRes.data ?? [],
+        areaTeachingsRes.data ?? [],
+        areaActivityRes.data ?? [],
+      );
+    } catch (_walkErr) {
+      walkSummary = "";
+    }
+
+    const sectionLine = section
+      ? `\n\nCURRENT SECTION: The user is in the "${section}" part of their Victory space right now — speak naturally into where they are.`
+      : "";
+    const walkBlock = walkSummary ? `\n\n${walkSummary}` : "";
+
+    const context = `${buildContextBlock(
       profile,
       entries,
       activeBattles,
       resolvedBattles,
       recentTeachings,
       firstName,
-    );
+    )}${sectionLine}${walkBlock}`;
 
     // Auto-detect teaching intent in chat mode
     const treatAsTeaching =
