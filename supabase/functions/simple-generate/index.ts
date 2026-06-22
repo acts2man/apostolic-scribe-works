@@ -208,8 +208,15 @@ function buildCorrectionBlock(
     .join("\n");
 }
 
-function buildSermonExamples(sermons: KbEntry[]): string {
+function buildSermonExamples(sermons: KbEntry[], nativeStyle = true): string {
   if (!sermons.length) return "";
+  if (!nativeStyle) {
+    const top = sermons[0];
+    return `
+--- VOICE SNIPPET: ${top.title} ---
+${(top.content ?? "").slice(0, 800)}
+--- END VOICE SNIPPET ---`;
+  }
   return sermons
     .map(
       (s, i) => `
@@ -331,9 +338,14 @@ serve(async (req) => {
     const preferences = preferencesResult.data ?? [];
 
     // ── Build context blocks ─────────────────────────────────────────────────
+    // Style selects the cognitive scaffold; non-native styles (which fall back to
+    // revelatory) gate the KB examples down to a short voice snippet so the
+    // revelatory exemplars don't override the requested structure.
+    const scaffold = resolveScaffold(preachingStyle);
+    const nativeStyle = scaffold.key === "revelatory";
     const voiceBlock = buildVoiceBlock(profile);
     const correctionBlock = buildCorrectionBlock(corrections);
-    const sermonExamples = buildSermonExamples(kbSermons);
+    const sermonExamples = buildSermonExamples(kbSermons, nativeStyle);
     const studyContextBlock = buildStudyContextBlock(
       studyContext as Record<string, unknown> | null,
     );
@@ -452,9 +464,8 @@ Return only the section text. No title, no explanation, no bullets.`;
     }
 
     // ── Full generation: 3-pass system ───────────────────────────────────────
-    // Style selects the cognitive scaffold (Pass 1 + Pass 2 prompts). Phase 2:
-    // every style resolves to the revelatory scaffold, so output is unchanged.
-    const scaffold = resolveScaffold(preachingStyle);
+    // Style selects the cognitive scaffold (Pass 1 + Pass 2 prompts), resolved
+    // above where the KB examples are gated for non-native styles.
 
     // PASS 1 — Burden + Thinking Pattern Detection
     console.log("Pass 1: detecting thinking patterns...");

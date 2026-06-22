@@ -358,6 +358,12 @@ async function processSermonJob(
 ): Promise<void> {
   const { scripture, topic, study_context, preaching_style } = input;
 
+  // Resolve the cognitive scaffold up front. Non-native styles (which fall back
+  // to revelatory) gate the KB examples down to a short voice snippet below, so
+  // the revelatory exemplars don't override the requested structure.
+  const scaffold = resolveScaffold(preaching_style);
+  const nativeStyle = scaffold.key === "revelatory";
+
   await updateSection(supabase, jobId, userId, "opening", "processing");
 
   try {
@@ -408,14 +414,24 @@ async function processSermonJob(
       .eq("active", true)
       .limit(10);
 
-    // Build sermon examples block
-    const sermonExamples = scoredSermons?.length
+    // Build sermon examples block. Native (revelatory) styles get the full set of
+    // exemplars; non-native styles get a single short voice snippet so the
+    // revelatory cognition in the examples can't override the requested structure.
+    const fullExamples = scoredSermons?.length
       // deno-lint-ignore no-explicit-any
       ? scoredSermons.map((s: any, i: number) => `
 --- SERMON EXAMPLE ${i + 1}: ${s.title} ---
 ${s.content?.slice(0, 4000)}
 --- END EXAMPLE ${i + 1} ---`).join("\n")
       : "";
+    const sermonExamples = nativeStyle
+      ? fullExamples
+      : (scoredSermons?.[0]
+        ? `
+--- VOICE SNIPPET: ${scoredSermons[0].title} ---
+${scoredSermons[0].content?.slice(0, 800)}
+--- END VOICE SNIPPET ---`
+        : "");
 
     // Build corrections block
     const correctionBlock = corrections?.length
@@ -503,9 +519,8 @@ description.
 ` : "";
 
     // ── 3-pass scaffold generation ──────────────────────────────────────────
-    // Style selects the cognitive scaffold (Pass 1 detect + Pass 2 draft prompts).
-    // Only the revelatory scaffold is populated, so every style resolves to it.
-    const scaffold = resolveScaffold(preaching_style);
+    // Style selects the cognitive scaffold (Pass 1 detect + Pass 2 draft prompts),
+    // resolved above where the KB examples are gated for non-native styles.
     console.log(`[job-worker] sermon via 3-pass scaffold "${scaffold.key}" (requested: ${preaching_style ?? "revelatory"})`);
 
     // PASS 1 — detect how THIS preacher would approach THIS message
@@ -516,6 +531,7 @@ description.
       800,
     );
     const pass1 = parsePass1(pass1Raw) ?? scaffold.pass1Fallback;
+    console.log(`[job-worker] pass1 topical_points: ${pass1.topical_points?.length ?? 0}`);
 
     // PASS 2 — draft the manuscript. The worker's existing context blocks compose
     // into the scaffold's Pass 2 system prompt in this exact order:
