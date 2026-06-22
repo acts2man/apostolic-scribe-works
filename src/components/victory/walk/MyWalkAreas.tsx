@@ -170,7 +170,7 @@ function AreaCard({ area, walk, onOpen }: { area: WalkArea; walk: Walk; onOpen: 
           variant="outline"
           onClick={() => (actionNeedsDetail(area) ? onOpen() : runPrimary(area, walk))}
           disabled={busy}
-          className="w-full border-accent/30 text-warm-white hover:bg-accent/10"
+          className="w-full bg-transparent border-accent/30 text-warm-white hover:bg-accent/10 hover:text-warm-white"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : primaryActionLabel(area)}
         </Button>
