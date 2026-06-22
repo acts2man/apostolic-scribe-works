@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
@@ -22,6 +22,8 @@ import VictoryHero from "@/components/victory/VictoryHero";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import { useVictoryWalk, type WalkArea } from "@/hooks/useVictoryWalk";
 import { useVictoryBattles } from "@/hooks/useVictoryAssistant";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FiveGatesForm } from "@/components/victory/walk/RulingReflection";
 
 // KJV fallbacks — used only until the seeded area scripture anchors load.
 const DAILY_VERSES = [
@@ -38,6 +40,7 @@ export default function VictoryDashboard() {
   const navigate = useNavigate();
   const walk = useVictoryWalk();
   const { activeBattles, resolvedBattles } = useVictoryBattles();
+  const [reflectOpen, setReflectOpen] = useState(false);
 
   // (a) Verse for today — deterministic across the seeded area anchors, stable
   // per day and rotating daily. Falls back to the KJV set until areas load.
@@ -103,7 +106,11 @@ export default function VictoryDashboard() {
                 {dueToday.map((a) => (
                   <button
                     key={a.teaching.slug}
-                    onClick={() => walk.logPractice.mutate({ slug: a.teaching.slug })}
+                    onClick={() =>
+                      a.teaching.slug === "ruling-your-spirit"
+                        ? setReflectOpen(true)
+                        : walk.logPractice.mutate({ slug: a.teaching.slug })
+                    }
                     disabled={busy}
                     className="group flex items-center gap-3 rounded-2xl border border-accent/20 bg-charcoal-black p-4 text-left transition-colors hover:border-accent/40 disabled:opacity-60"
                   >
@@ -243,6 +250,24 @@ export default function VictoryDashboard() {
           </div>
         )}
       </section>
+
+      {/* Ruling Your Spirit — evening reflection captures the five gates */}
+      <Dialog open={reflectOpen} onOpenChange={setReflectOpen}>
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-charcoal-black border-accent/20 text-warm-white">
+          <DialogHeader>
+            <DialogTitle className="text-warm-white">Ruling Your Spirit — Evening Reflection</DialogTitle>
+          </DialogHeader>
+          <FiveGatesForm
+            submitting={busy}
+            onSubmit={(detail) =>
+              walk.logPractice.mutate(
+                { slug: "ruling-your-spirit", detail },
+                { onSuccess: () => setReflectOpen(false) },
+              )
+            }
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
