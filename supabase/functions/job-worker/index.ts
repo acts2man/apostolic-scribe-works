@@ -531,7 +531,7 @@ description.
       800,
     );
     const pass1 = parsePass1(pass1Raw) ?? scaffold.pass1Fallback;
-    console.log(`[job-worker] pass1 topical_points: ${pass1.topical_points?.length ?? 0}`);
+    console.log(`[job-worker] pass1 structural units (${scaffold.key}): ${pass1.topical_points?.length ?? pass1.passage_walk?.length ?? 0}`);
 
     // PASS 2 — draft the manuscript. The worker's existing context blocks compose
     // into the scaffold's Pass 2 system prompt in this exact order:

@@ -9,9 +9,9 @@
 //
 // Phase 2 is structural only. The "revelatory" scaffold below is the original
 // VERBATIM extraction of the prompts that previously lived inline in simple-generate.
-// "topical" is now a real, populated scaffold with its own Pass 1 system and Pass 2
-// builders. The remaining styles (narrative, teaching, prophetic, evangelistic)
-// fall back to revelatory until their own scaffolds ship.
+// "topical" and "teaching" are now real, populated scaffolds, each with its own
+// Pass 1 system and Pass 2 builders. The remaining styles (narrative, prophetic,
+// evangelistic) fall back to revelatory until their own scaffolds ship.
 //
 // Pass 3 (the doctrinal integrity check) is invariant across all styles and
 // stays in simple-generate; it is intentionally NOT part of a scaffold.
@@ -32,6 +32,22 @@ export interface TopicalPoint {
   application: string;
 }
 
+// Teaching-style structures. A teaching message is expositional: it walks a
+// passage in the text's OWN order, so Pass 1 detects the terms to define and the
+// ordered movements ("the walk") rather than a single framework or parallel points.
+export interface TeachingTerm {
+  term: string;        // a word/phrase FROM the passage that must be defined
+  definition: string;  // its meaning in plain teaching language, grounded in the text
+  reference?: string;  // optional KJV reference that anchors the definition
+}
+
+export interface TeachingMovement {
+  movement: string;    // the next beat in the passage's own order — a short claim
+  text: string;        // the specific KJV phrase/verse this movement teaches
+  explanation: string; // what the text is actually saying here — the teaching
+  application: string; // how this movement lands, threaded in as you teach it
+}
+
 export interface Pass1Analysis {
   detected_entry_pattern: string;
   detected_revelation_approach: string;
@@ -43,7 +59,14 @@ export interface Pass1Analysis {
   // above, so this extension is fully backward-compatible.
   unifying_theme?: string;
   topical_points?: TopicalPoint[];
+  // section_emphasis is shared: both topical and teaching Pass 1 populate it.
   section_emphasis?: string;
+  // Optional — populated by teaching-style Pass 1 only. Same backward-compatible
+  // contract: parsePass1 still validates ONLY the 5 core fields, so these stay
+  // undefined for every other style.
+  passage_scope?: string;
+  key_terms_to_define?: TeachingTerm[];
+  passage_walk?: TeachingMovement[];
 }
 
 const PASS1_FALLBACK: Pass1Analysis = {
@@ -541,9 +564,300 @@ const TOPICAL_SCAFFOLD: StyleScaffold = {
   sections: TOPICAL_SECTIONS,
 };
 
-// Styles not yet authored (narrative, teaching, prophetic, evangelistic) point at
-// the revelatory scaffold as a safety fallback, so they still generate sound
-// output until their own scaffolds ship. Revelatory and topical are real,
+// ═══════════════════════════════════════════════════════════════════════════
+// TEACHING SCAFFOLD — expositional: walk a passage in the text's OWN order,
+// defining terms and explaining each movement, applying as you go. Neither
+// revelatory's single-framework depth nor topical's parallel breadth — the
+// text sets the order and the message follows it.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const TEACHING_PASS1_SYSTEM = `You are a preaching-mind analyzer working in TEACHING mode. Your job is to read a specific preacher's cognitive voice profile and determine how THAT PREACHER would TEACH a given passage — walking the congregation through the text in its own order, defining what needs defining, explaining what it means, and applying it as he goes.
+
+A teaching message is EXPOSITIONAL. It follows the passage's OWN sequence — it does not collapse the text into a single governing law (that is the revelatory mode), and it does not break a theme into several parallel points each on its own scripture (that is the topical mode). Here the TEXT sets the order. You walk verse by verse, movement by movement, the way the passage actually unfolds.
+
+Three things define the teaching mode, and you must detect all three:
+1. THE SCOPE — the natural unit of text being taught. Widen a bare single verse out to the coherent passage it belongs to (a paragraph, an argument, a parable) so the movement stays intact — but never narrow past the verse the preacher named.
+2. THE TERMS — the words and phrases in this passage a teacher must stop and define before building on them. Teaching preaching does not assume the congregation already knows what "propitiation" or "the eternal Spirit" means; it defines them from the text.
+3. THE WALK — the ordered movements through the passage, in the sequence the text itself moves. Each movement is something the text says next, not a point you imported.
+
+Do NOT impose an outside framework the passage does not carry. Let the text govern. If the preaching_mind profile is sparse or absent, make sound inferences from the passage itself and Apostolic/Pentecostal teaching tradition — but always follow the text's own order and define from the text.
+
+Return ONLY valid JSON. No preamble. No explanation. No markdown fences.`;
+
+function buildTeachingPass1Prompt(
+  scripture: string,
+  topic: string,
+  preachingMind: unknown,
+  coreIdentity: unknown,
+): string {
+  return `PASSAGE TO TEACH: ${scripture || "(not specified)"}
+TEACHING BURDEN/EMPHASIS: ${topic || "(not specified)"}
+
+THIS PREACHER'S COGNITIVE PROFILE (preaching_mind):
+${JSON.stringify(preachingMind ?? {}, null, 2)}
+
+CORE IDENTITY CONTEXT:
+${formatProfileValue(coreIdentity)}
+
+Determine how THIS preacher would TEACH this passage — expositionally, walking the text in its own order. Define the terms the congregation needs, then move through the passage movement by movement, applying as you go. Do NOT reduce the passage to one governing law, and do NOT split it into parallel topical points. Follow the text.
+
+Return this exact JSON:
+{
+  "detected_entry_pattern": "How this preacher would open a teaching message on this passage — set the text in front of the congregation and tell them you are going to walk through it. 1-2 sentences.",
+  "detected_revelation_approach": "State plainly that this message is expositional: it follows the passage's OWN order, teaching what the text says next rather than imposing an outside structure. 1-2 sentences.",
+  "detected_governing_framework": "For a teaching message this is NOT an imported law — it is the spine the passage itself supplies: the argument or progression the text is already making (e.g. Hebrews 9's 'how much more', from the lesser blood to the greater). Name the text's OWN movement. 1-2 sentences.",
+  "detected_concept_handling": "State that this preacher teaches in order — define a term, explain the phrase, apply it, then move to what the text says next. Thorough on each movement, but always moving WITH the text, never spiraling off it. 1 sentence.",
+  "burden_skeleton": "The core of the teaching: what this passage is doing, the terms that unlock it, and where the walk lands. 3-5 sentences in this preacher's voice and cadence.",
+  "passage_scope": "The natural unit of text to teach, as a KJV reference. Widen a single verse out to its coherent passage so the movement stays whole; never narrow past the verse named in the burden.",
+  "key_terms_to_define": [
+    { "term": "A word or phrase FROM this passage that a teacher must define before building on it.", "definition": "What it means, in plain teaching language the congregation can hold — grounded in the text, not a dictionary gloss.", "reference": "Optional KJV reference that anchors or illustrates the definition." }
+  ],
+  "passage_walk": [
+    { "movement": "The next beat in the passage's OWN order — a short claim, not a label.", "text": "The specific KJV phrase or verse this movement teaches.", "explanation": "What the text is actually saying here — the teaching itself.", "application": "How this specific movement lands in the listener's life, threaded in as you teach it." }
+  ],
+  "section_emphasis": "Which sections carry the weight for this teaching message (e.g. Context heavy — the terms are defined there; Revelation longest — it holds the walk; Application threaded through, then gathered). 1 sentence."
+}
+
+Provide 3 to 6 entries in key_terms_to_define and 3 to 6 entries in passage_walk. The walk MUST follow the passage's own sequence — movement 1 is what the text says first, not your favorite verse. Define from the text; teach in order.`;
+}
+
+const TEACHING_PASS1_FALLBACK: Pass1Analysis = {
+  detected_entry_pattern:
+    "Put the text in front of the congregation and tell them plainly you are going to walk through it together, line upon line.",
+  detected_revelation_approach:
+    "Expositional — follow the passage's own order, teaching what the text says next rather than imposing an outside structure.",
+  detected_governing_framework:
+    "The spine the passage itself supplies — the argument or progression the text is already making, not an imported law.",
+  detected_concept_handling:
+    "Teach in order — define a term, explain the phrase, apply it, then move to what the text says next; thorough on each movement, never spiraling off the text.",
+  burden_skeleton:
+    "Take the passage as it stands and teach it. Define the words the congregation needs, explain what the text is doing in its own sequence, and apply each movement before moving to the next, until the whole passage has been walked.",
+  passage_scope:
+    "The passage named in the burden, widened to its coherent unit so the movement stays whole.",
+  key_terms_to_define: [
+    { term: "The first term in the passage the congregation needs defined.", definition: "What it means in plain teaching language, grounded in the text." },
+    { term: "A second key term the passage turns on.", definition: "Its meaning, drawn from the text and its context." },
+    { term: "A third term that must be understood before the passage opens.", definition: "Its meaning, defined from scripture rather than assumed." },
+  ],
+  passage_walk: [
+    { movement: "What the text says first.", text: "The opening phrase or verse of the passage (KJV).", explanation: "What this opening movement is actually teaching.", application: "How this first movement lands in the listener's life." },
+    { movement: "What the text moves to next.", text: "The next phrase or verse in sequence (KJV).", explanation: "What this movement adds to the teaching.", application: "How this movement applies right now." },
+    { movement: "Where the passage lands.", text: "The closing phrase or verse of the unit (KJV).", explanation: "What the text drives to as it closes.", application: "The response this final movement calls for." },
+  ],
+  section_emphasis:
+    "Context is heavy (the terms are defined there); Revelation is the longest (it holds the walk); Application is threaded through each movement, then gathered at the end.",
+};
+
+// Renders the detected terms for the Pass 2 system prompt. Defensive: if the
+// model omitted key_terms_to_define (parsePass1 only validates the 5 core fields),
+// instruct the model to derive them rather than failing.
+function formatTeachingTerms(pass1: Pass1Analysis): string {
+  const terms = pass1.key_terms_to_define;
+  if (!terms || terms.length === 0) {
+    return "(No terms were pre-detected. As you teach, stop and define every word or phrase in the passage the congregation cannot be assumed to know — define each ONE from the text before building on it.)";
+  }
+  return terms
+    .map((t) => `• "${t.term}" — ${t.definition}${t.reference ? ` (${t.reference})` : ""}`)
+    .join("\n");
+}
+
+// Renders the ordered walk for the Pass 2 system prompt. Defensive in the same
+// way: if passage_walk is missing, instruct the model to build the walk from the
+// passage's own sequence rather than failing.
+function formatTeachingWalk(pass1: Pass1Analysis): string {
+  const walk = pass1.passage_walk;
+  if (!walk || walk.length === 0) {
+    return "(No walk was pre-detected. Build it from the passage itself: move through the text in its OWN order, and for each movement teach what the text says, then apply it before moving on.)";
+  }
+  return walk
+    .map(
+      (m, i) =>
+        `MOVEMENT ${i + 1}: ${m.movement}
+  Text (KJV): ${m.text}
+  Teach: ${m.explanation}
+  Apply (thread this in as you teach the movement, do not save it for the end): ${m.application}`,
+    )
+    .join("\n\n");
+}
+
+function buildTeachingPass2System(
+  pass1: Pass1Analysis,
+  voiceBlock: string,
+  correctionBlock: string,
+  sermonExamples: string,
+  studyContextBlock: string,
+): string {
+  return `You are a sermon ghostwriter. Your only job is to write a TEACHING message that sounds exactly like this preacher — not just in tone, but in HOW THEY THINK.
+
+This is a TEACHING message: expositional, walking the congregation THROUGH a passage in the text's OWN order. Define what needs defining, explain what the text is saying, and apply it as you go. Do NOT collapse the passage into a single governing law (that is the revelatory mode), and do NOT break it into parallel topical points (that is the topical mode). The text sets the order — you follow it.
+
+═══════════════════════════════════════════════════
+1. COGNITIVE VOICE DIRECTIVES — APPLY THESE FIRST
+   These describe how THIS preacher thinks through THIS specific message.
+   They override any generic sermon structure you might default to.
+═══════════════════════════════════════════════════
+ENTRY PATTERN — open the message this way:
+${pass1.detected_entry_pattern}
+
+PASSAGE SCOPE — the unit of text you are teaching, start to finish:
+${pass1.passage_scope || "(the passage named in the generation prompt)"}
+
+TEACHING APPROACH — expositional, in the text's own order:
+${pass1.detected_revelation_approach}
+
+THE TEXT'S OWN SPINE — the argument the passage itself is making; let this carry the message, do not import another:
+${pass1.detected_governing_framework}
+
+TERMS TO DEFINE — stop and define each of these from the text before you build on it:
+${formatTeachingTerms(pass1)}
+
+THE WALK — teach the passage through these movements, IN THE TEXT'S OWN ORDER. Each movement is taught, then applied, before moving to the next:
+${formatTeachingWalk(pass1)}
+
+CONCEPT HANDLING — move through the text this way:
+${pass1.detected_concept_handling}
+
+BURDEN SKELETON — the reasoning structure underneath the message:
+${pass1.burden_skeleton}
+
+═══════════════════════════════════════════════════
+2. VOICE PROFILE DNA
+═══════════════════════════════════════════════════
+${voiceBlock || "No voice profile available — rely on cognitive directives above."}
+
+═══════════════════════════════════════════════════
+3. CORRECTIONS — WHAT THIS PREACHER HAS REJECTED
+═══════════════════════════════════════════════════
+${correctionBlock || "None recorded yet."}
+
+${DOCTRINAL_ENGINE}
+${studyContextBlock}
+═══════════════════════════════════════════════════
+5. STRUCTURE GUIDANCE (follow last, never override voice)
+═══════════════════════════════════════════════════
+Generate a COMPLETE teaching message from opening to close. A complete message has these movements in order:
+
+1. OPENING — Read the passage in full (KJV) — the whole unit you are about to teach. Direct address to the congregation. Tell them plainly you are going to walk through this text together.
+
+2. INTRODUCTION — Establish why this passage, why now. What does the congregation gain when they finally understand it? Do not explain what you are about to do — begin doing it. Open the way the entry pattern above describes.
+
+3. THE GROUND — Set the text in its world before you walk it. This is where teaching front-loads understanding: the situation behind the passage, and the key terms DEFINED. Define every term above from the text — do not assume the congregation already knows them. This section is heavy on purpose; a teaching message earns its depth here.
+
+4. THE WALK — this is the body. Teach the passage MOVEMENT BY MOVEMENT, in the text's OWN order. For EACH movement:
+   - Read or quote the specific phrase of the text (KJV).
+   - Explain what it is actually saying — the teaching itself.
+   - Apply it right there, inside the movement, before you move on.
+   - Move to what the text says NEXT — never reorder the passage to suit an outline.
+   Stay with the text. You are walking the congregation through the country of the passage, not flying over it.
+
+5. APPLICATION — Do NOT introduce application for the first time here; it already happened inside each movement. Instead GATHER: draw the movements together into the one thing this whole passage now requires of the listener. Keep the authority tone — declarative, not suggestive.
+
+6. CLOSE — A power statement that lands the whole passage on one defining truth. Congregation engagement. A call to response — altar, surrender, declaration. End with weight, not with a summary.
+
+Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
+
+STYLE GUARDRAILS — apply throughout every section:
+- NEVER use numbered steps or bullet lists in the sermon (the movements are taught as prose, not a printed outline)
+- NEVER say "Here are steps to..." or "Let me break this down..."
+- NEVER say "We tend to..." or "Many people struggle with..."
+- NEVER use life coach language or self-help framing
+- NEVER write a generic message any pastor could preach
+- NEVER reorder the passage or import a framework the text does not carry — the text sets the order
+- TEACH IN ORDER — walk the passage as it actually moves; define before you build, explain before you apply
+- ALWAYS define the key terms from the text — never assume the congregation already knows them
+- ALWAYS read the actual KJV phrase before you teach it
+- ALWAYS weave application into each movement — never save all application for the end
+- ALWAYS use KJV scripture references
+- ALWAYS use short punchy sentences after long buildups
+- ALWAYS diagnose before encouraging
+- ALWAYS build to a power statement at each movement's peak and at the close
+- ALWAYS use ellipses for breath and pause
+- ALWAYS repeat the passage's key phrase like a drumbeat as you walk it
+- Write congregation engagement lines: "Turn to somebody and tell them..."
+- Write in Apostolic/Pentecostal voice — Holy Ghost, repentance, Jesus Name, the supernatural
+- Use "This is what it is" / "This is what the text is saying" authority — not "It's possible that..." / "Perhaps..."
+
+═══════════════════════════════════════════════════
+VOICE & TONE REFERENCE ONLY — NOT A STRUCTURE MODEL
+The excerpt below shows how this preacher SOUNDS — his cadence, phrasing, and
+authority. Match the SOUND. Do NOT copy its shape: it is a revelatory (single-
+framework) message, and THIS message is a teaching walk through a passage. Your
+structure is the passage walk defined above — follow that, not the example's form.
+═══════════════════════════════════════════════════
+${sermonExamples || "No examples yet — rely on the cognitive directives and voice profile above."}`;
+}
+
+function buildTeachingPass2Prompt(
+  scripture: string,
+  topic: string,
+  pass1: Pass1Analysis,
+): string {
+  const scope = pass1.passage_scope || scripture || "(not specified)";
+  return `Write a complete TEACHING message manuscript for this preacher.
+
+Passage to teach: ${scope}
+Teaching burden/emphasis: ${topic || "(not specified)"}
+
+CRITICAL — follow the Cognitive Voice Directives:
+- Open exactly as your detected_entry_pattern specifies — put the text in front of the congregation, NOT a generic observation
+- This is a TEACHING message: walk the passage "${scope}" in the text's OWN order, movement by movement
+- Define the key terms from the text BEFORE you build on them — do not assume the congregation knows them
+- Teach each movement, then APPLY it right there, before moving to what the text says next — application is threaded through the walk, NEVER saved for the end
+- Do NOT reorder the passage and do NOT import a framework the text does not carry — the text sets the order
+- Use declarative authority throughout: "This is what it is" / "This is what the text is saying" — never hedging or suggesting
+
+Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
+
+## Opening
+Read the WHOLE passage you are teaching in full (KJV) — "${scope}". Direct address to the congregation. Tell them you are going to walk through this text together.
+
+## Context
+Set the passage in its world — the situation behind it — and DEFINE the key terms from the text. This section is heavy on purpose: a teaching message earns its depth here, before the walk. Define each term plainly, from the text, never assuming the congregation already knows it.
+
+## Tension
+What is at stake in this passage — the confusion, the deadness, or the hunger it speaks to. Why understanding this text matters right now for the listener.
+
+## Revelation
+This is the body: the WALK. Teach the passage MOVEMENT BY MOVEMENT, in the text's OWN order. For EACH movement: read the specific KJV phrase, explain what it is actually saying, and APPLY it right there before moving to what the text says next. Stay with the text — walk the congregation through the passage, do not fly over it. Never reorder the passage to suit an outline.
+
+## Application
+Do NOT introduce application for the first time here — it already happened inside each movement. GATHER: draw the movements together into the one thing this whole passage now requires of the listener. Declarative authority throughout.
+
+## Prophetic Build
+Press toward the altar. Gather the walk into mounting weight. This is the moment before the call — increase the pressure.
+
+## Altar Call
+The invitation. Congregation engagement. A call to response. End with weight, not with a summary.`;
+}
+
+// The seven manuscript sections the teaching Pass 2 prompt emits, in order.
+// Descriptive metadata only: buildTeachingPass2Prompt carries the literal headers.
+const TEACHING_SECTIONS: SectionSpec[] = [
+  { header: "## Opening", purpose: "Read the whole passage being taught (KJV); direct address; tell the congregation you are going to walk through this text together." },
+  { header: "## Context", purpose: "Heavy on purpose: set the passage in its world and DEFINE the key terms from the text before the walk." },
+  { header: "## Tension", purpose: "What is at stake — the confusion, deadness, or hunger the passage speaks to; why understanding it matters now." },
+  { header: "## Revelation", purpose: "The body: the WALK — teach the passage movement by movement in the text's own order, applying each movement before moving on." },
+  { header: "## Application", purpose: "Gather only — draw the already-applied movements into the one thing the whole passage now requires." },
+  { header: "## Prophetic Build", purpose: "Gather the walk into mounting weight; press toward the altar." },
+  { header: "## Altar Call", purpose: "The invitation; congregation engagement; a call to response that ends with weight." },
+];
+
+const TEACHING_SCAFFOLD: StyleScaffold = {
+  key: "teaching",
+  label: "Teaching",
+  description:
+    "Expositional cognitive structure: walk a passage in the text's own order — define the terms, explain each movement, apply as you go. Neither revelatory's single-framework depth nor topical's parallel breadth; the text sets the order.",
+  pass1System: TEACHING_PASS1_SYSTEM,
+  buildPass1Prompt: buildTeachingPass1Prompt,
+  pass1Fallback: TEACHING_PASS1_FALLBACK,
+  buildPass2System: buildTeachingPass2System,
+  buildPass2Prompt: buildTeachingPass2Prompt,
+  sections: TEACHING_SECTIONS,
+};
+
+// Styles not yet authored (narrative, prophetic, evangelistic) point at the
+// revelatory scaffold as a safety fallback, so they still generate sound output
+// until their own scaffolds ship. Revelatory, topical, and teaching are real,
 // populated scaffolds.
 const REVELATORY_FALLBACK_FOR_NOW: StyleScaffold = REVELATORY_SCAFFOLD;
 
@@ -551,7 +865,7 @@ export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   revelatory: REVELATORY_SCAFFOLD,
   topical: TOPICAL_SCAFFOLD,
   narrative: REVELATORY_FALLBACK_FOR_NOW,
-  teaching: REVELATORY_FALLBACK_FOR_NOW,
+  teaching: TEACHING_SCAFFOLD,
   prophetic: REVELATORY_FALLBACK_FOR_NOW,
   evangelistic: REVELATORY_FALLBACK_FOR_NOW,
 };
