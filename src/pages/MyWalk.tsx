@@ -1,6 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import HubHero from "@/components/victory/HubHero";
 import MyWalkAreas from "@/components/victory/walk/MyWalkAreas";
+import VictoryPrayerBuilder from "./VictoryPrayerBuilder";
 import VictoryJournal from "./VictoryJournal";
 import PatternInsights from "./PatternInsights";
 import BreakthroughTimeline from "./BreakthroughTimeline";
@@ -19,15 +20,21 @@ export default function MyWalk() {
       </div>
 
       <Tabs defaultValue="areas" className="w-full">
-        <TabsList className="bg-muted/40 p-1 rounded-xl">
-          <TabsTrigger value="areas">My Plan</TabsTrigger>
-          <TabsTrigger value="journal">Journal</TabsTrigger>
-          <TabsTrigger value="insights">Insights</TabsTrigger>
-          <TabsTrigger value="breakthroughs">Breakthroughs</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <TabsList className="bg-muted/40 p-1 rounded-xl">
+            <TabsTrigger value="areas">My Plan</TabsTrigger>
+            <TabsTrigger value="prayer">Prayer Builder</TabsTrigger>
+            <TabsTrigger value="journal">Journal</TabsTrigger>
+            <TabsTrigger value="insights">Insights</TabsTrigger>
+            <TabsTrigger value="breakthroughs">Breakthroughs</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="areas" className="mt-6 focus-visible:outline-none">
           <MyWalkAreas />
+        </TabsContent>
+        <TabsContent value="prayer" className="mt-6 focus-visible:outline-none">
+          <VictoryPrayerBuilder />
         </TabsContent>
         <TabsContent value="journal" className="mt-6 focus-visible:outline-none">
           <VictoryJournal />
