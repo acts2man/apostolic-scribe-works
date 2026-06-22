@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Loader2, Flame, ArrowUpRight, BookOpen, HandHeart, Footprints,
   ShieldCheck, Sparkles, ChevronRight, Star, CheckCircle2,
@@ -16,7 +17,9 @@ type Walk = ReturnType<typeof useVictoryWalk>;
 
 export default function MyWalkAreas() {
   const walk = useVictoryWalk();
-  const [openSlug, setOpenSlug] = useState<string | null>(null);
+  // Home deep-links into a specific area via /victory/walk?area=<slug>.
+  const [searchParams] = useSearchParams();
+  const [openSlug, setOpenSlug] = useState<string | null>(searchParams.get("area"));
 
   if (walk.isLoading) {
     return (

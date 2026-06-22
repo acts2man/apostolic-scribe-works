@@ -69,6 +69,12 @@ function periodGap(cadence: Cadence, now: Date, lastISO: string): number {
   return differenceInCalendarDays(now, last);
 }
 
+/** True when the last action falls inside the current cadence period (done today / this week). */
+export function isSamePeriod(lastISO: string | null | undefined, cadence: Cadence, now: Date = new Date()): boolean {
+  if (!lastISO) return false;
+  return periodGap(cadence, now, lastISO) <= 0;
+}
+
 // ── Ladder ───────────────────────────────────────────────────────────────────
 // gap 1 = consecutive → consistency++ ; gap 2 = one period missed → GRACE (hold);
 // gap >=3 = more than one missed → reset to 1. Level never changes here.

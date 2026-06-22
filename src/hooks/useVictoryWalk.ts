@@ -13,6 +13,7 @@ import {
   applyMilestone,
   ladderStepUpAvailable,
   outcomeMessage,
+  isSamePeriod,
   type AnyProgress,
   type Cadence,
   type LadderProgress,
@@ -55,6 +56,7 @@ export interface WalkArea {
   rungs: AreaProgressionStep[];
   stepUpAvailable: boolean;
   nextRungTitle: string | null;
+  practicedThisPeriod: boolean;
 }
 
 function resolveCadence(t: AreaTeaching): Cadence {
@@ -141,16 +143,26 @@ export function useVictoryWalk() {
     const stepUpAvailable =
       escalating && ladderStepUpAvailable(progress as unknown as LadderProgress, rungs.length, escalating);
     const lvl = Number((progress as any)?.current_level ?? 0);
+    const cadence = resolveCadence(teaching);
+    // Has this area's cadence action already been done this period? Commitments
+    // have no recurring action, so they're never "due" in the daily/weekly sense.
+    const lastForPeriod =
+      teaching.archetype === "reflection"
+        ? (progress as any)?.last_reflected_on
+        : (progress as any)?.last_practiced_on;
+    const practicedThisPeriod =
+      teaching.archetype === "commitment" ? false : isSamePeriod(lastForPeriod, cadence);
     return {
       teaching,
       plan,
       progress,
       archetype: teaching.archetype,
-      cadence: resolveCadence(teaching),
+      cadence,
       escalating,
       rungs,
       stepUpAvailable,
       nextRungTitle: rungs[lvl + 1]?.title ?? null,
+      practicedThisPeriod,
     };
   });
 
