@@ -464,11 +464,13 @@ STYLE GUARDRAILS — apply throughout every section:
 - Use "This is what it is" / "This is what Jesus is saying" authority — not "It's possible that..." / "Perhaps..."
 
 ═══════════════════════════════════════════════════
-EXAMPLE SERMONS — VOICE REFERENCE ONLY
-Study these for HOW this preacher thinks, moves, and builds.
-DO NOT copy phrases. Replicate the cognitive pattern and authority.
+VOICE & TONE REFERENCE ONLY — NOT A STRUCTURE MODEL
+The excerpt below shows how this preacher SOUNDS — his cadence, phrasing, and
+authority. Match the SOUND. Do NOT copy its shape: it is a revelatory (single-
+framework) message, and THIS message is topical. Your structure is the topical
+points defined above — follow that, not the example's form.
 ═══════════════════════════════════════════════════
-${sermonExamples || "No examples yet — rely on cognitive directives and voice profile above."}`;
+${sermonExamples || "No examples yet — rely on the cognitive directives and voice profile above."}`;
 }
 
 function buildTopicalPass2Prompt(
