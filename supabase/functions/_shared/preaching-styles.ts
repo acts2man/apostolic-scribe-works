@@ -9,8 +9,8 @@
 //
 // Phase 2 is structural only. The "revelatory" scaffold below is the original
 // VERBATIM extraction of the prompts that previously lived inline in simple-generate.
-// "topical" and "teaching" are now real, populated scaffolds, each with its own
-// Pass 1 system and Pass 2 builders. The remaining styles (narrative, prophetic,
+// "topical", "teaching", and "narrative" are now real, populated scaffolds, each
+// with its own Pass 1 system and Pass 2 builders. The remaining styles (prophetic,
 // evangelistic) fall back to revelatory until their own scaffolds ship.
 //
 // Pass 3 (the doctrinal integrity check) is invariant across all styles and
@@ -48,6 +48,23 @@ export interface TeachingMovement {
   application: string; // how this movement lands, threaded in as you teach it
 }
 
+// Narrative-style structures. A narrative message is dramatic and inductive: the
+// STORY carries it, so Pass 1 detects the ordered scene arc and the characters to
+// inhabit rather than a law, parallel points, or an expository walk.
+export interface NarrativeScene {
+  scene: string;        // short label for this beat/moment in the story
+  beat: string;         // arc position (guidance only): "setup" | "rising" | "turn" | "resolution"
+  what_happens: string; // the action of this scene, concretely, anchored in the KJV text
+  tension: string;      // the stake/pressure in this beat that pulls the hearer forward
+}
+
+export interface NarrativeCharacter {
+  character: string;    // who they are in the story
+  want: string;         // what they are after / what drives them
+  stake: string;        // what is at risk for them
+  condition: string;    // their inner/spiritual state — so they are inhabited, not flattened
+}
+
 export interface Pass1Analysis {
   detected_entry_pattern: string;
   detected_revelation_approach: string;
@@ -59,7 +76,7 @@ export interface Pass1Analysis {
   // above, so this extension is fully backward-compatible.
   unifying_theme?: string;
   topical_points?: TopicalPoint[];
-  // section_emphasis is shared: both topical and teaching Pass 1 populate it.
+  // section_emphasis is shared: topical, teaching, and narrative Pass 1 populate it.
   section_emphasis?: string;
   // Optional — populated by teaching-style Pass 1 only. Same backward-compatible
   // contract: parsePass1 still validates ONLY the 5 core fields, so these stay
@@ -67,6 +84,13 @@ export interface Pass1Analysis {
   passage_scope?: string;
   key_terms_to_define?: TeachingTerm[];
   passage_walk?: TeachingMovement[];
+  // Optional — populated by narrative-style Pass 1 only. Same backward-compatible
+  // contract: parsePass1 still validates ONLY the 5 core fields.
+  scene_arc?: NarrativeScene[];
+  key_characters?: NarrativeCharacter[];
+  the_turn?: string;
+  the_resolution?: string;
+  hearer_position?: string;
 }
 
 const PASS1_FALLBACK: Pass1Analysis = {
@@ -855,16 +879,323 @@ const TEACHING_SCAFFOLD: StyleScaffold = {
   sections: TEACHING_SECTIONS,
 };
 
-// Styles not yet authored (narrative, prophetic, evangelistic) point at the
-// revelatory scaffold as a safety fallback, so they still generate sound output
-// until their own scaffolds ship. Revelatory, topical, and teaching are real,
+// ═══════════════════════════════════════════════════════════════════════════
+// NARRATIVE SCAFFOLD — story-driven: a Bible story carries the message. Move
+// scene by scene through the arc (setup, rising tension, the turn, resolution),
+// inhabit the characters, withhold the turn, and let the truth emerge from how
+// the story resolves. Dramatic and inductive — the inverse of stating a truth
+// and then proving it. The story IS the structure.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const NARRATIVE_PASS1_SYSTEM = `You are a preaching-mind analyzer working in NARRATIVE mode. Your job is to read a specific preacher's cognitive voice profile and determine how THAT PREACHER would preach a STORY — letting the story itself carry the message, so the truth EMERGES from the unfolding of events rather than being stated and then proven.
+
+A narrative message is DRAMATIC and INDUCTIVE. It does not impose one governing law (that is the revelatory mode), it does not break a theme into parallel points (that is the topical mode), and it does not exposit a passage phrase by phrase (that is the teaching mode). Here the STORY is the structure. You move scene by scene through the arc — setup, rising tension, the turn, resolution — and the meaning breaks open at the turn. The preacher WITHHOLDS: he does not give away where the story is going before the text gets there.
+
+Detect the dramatic architecture — five things:
+1. THE SCENE ARC — the ordered beats: setup -> rising tension -> the turn -> resolution. Each scene is a moment that actually happens in the text, not a point you imported.
+2. THE CHARACTERS — who is in the story, what each one WANTS, what is at STAKE for them, and their inner condition — so the preacher can inhabit them, never flatten them into props.
+3. THE TURN — the single pivotal reversal the whole message hinges on. The moment everything changes. Build toward it; do not reveal it early.
+4. THE RESOLUTION — how the story lands after the turn; what is now different.
+5. THE HEARER'S PLACE — where the congregation is standing inside this story (which character, which seat), so the truth arrives by them living it, not by being told it.
+
+Let the story govern. Stay faithful to what the text actually says — sanctified imagination may fill sensory texture, but never invents events the text denies and never gives away the lesson up front. If the preaching_mind profile is sparse or absent, make sound inferences from the story itself and Apostolic/Pentecostal preaching tradition — but always move scene by scene and let the truth emerge from the turn.
+
+Return ONLY valid JSON. No preamble. No explanation. No markdown fences.`;
+
+function buildNarrativePass1Prompt(
+  scripture: string,
+  topic: string,
+  preachingMind: unknown,
+  coreIdentity: unknown,
+): string {
+  return `STORY TO PREACH: ${scripture || "(not specified)"}
+NARRATIVE BURDEN/EMPHASIS: ${topic || "(not specified)"}
+
+THIS PREACHER'S COGNITIVE PROFILE (preaching_mind):
+${JSON.stringify(preachingMind ?? {}, null, 2)}
+
+CORE IDENTITY CONTEXT:
+${formatProfileValue(coreIdentity)}
+
+Determine how THIS preacher would preach this STORY — dramatically, letting the story carry the message. Move scene by scene through the arc, inhabit the characters, build to the turn, and let the truth emerge from how it resolves. Do NOT reduce the story to one governing law, do NOT split it into parallel points, and do NOT exposit it phrase by phrase. Let the story unfold.
+
+Return this exact JSON:
+{
+  "detected_entry_pattern": "How this preacher would OPEN a narrative message on this story — drop the congregation into a scene (in the middle of the action, 'picture it...'), anchor the text, and NOT announce a doctrine or preview the lesson. 1-2 sentences.",
+  "detected_revelation_approach": "State plainly that this message is dramatic and inductive: the truth EMERGES from the unfolding and breaks open at the turn — it is withheld, never stated up front. 1-2 sentences.",
+  "detected_governing_framework": "For a narrative message this is NOT an imported law — it is THE STORY'S EMBEDDED TRUTH: the revelation the story carries through how it unfolds and resolves. Name it, but note that it must NOT be stated up front; it emerges at the turn. 1-2 sentences.",
+  "detected_concept_handling": "State that this preacher moves scene by scene — inhabiting each beat (stakes, characters, sensory detail) before advancing, never summarizing the story or jumping ahead to the moral. 1 sentence.",
+  "burden_skeleton": "The dramatic spine: the setup, the conflict, the turn, the resolution, and the truth it lands. 3-5 sentences in this preacher's voice and cadence, as if preparing to preach it.",
+  "the_turn": "The single pivotal reversal the whole message hinges on — the moment everything changes (e.g. 'and when he came to himself').",
+  "the_resolution": "How the story lands after the turn — what is now different.",
+  "hearer_position": "Where the congregation is standing inside this story — which character or seat they occupy — so the resolution happens TO them. State it the way this preacher would place them there.",
+  "key_characters": [
+    { "character": "Who they are in the story.", "want": "What they are after / what drives them.", "stake": "What is at risk for them.", "condition": "Their inner or spiritual state — so they are inhabited, not flattened." }
+  ],
+  "scene_arc": [
+    { "scene": "A short label for this beat.", "beat": "setup | rising | turn | resolution", "what_happens": "What actually happens here, concretely, anchored in the KJV text.", "tension": "The stake or pressure in this beat that pulls the hearer forward." }
+  ],
+  "section_emphasis": "Which sections carry the weight for this narrative message (e.g. Tension heavy — it holds the rising action; Revelation = the turn and what it breaks open; Context light to preserve the withhold; Application emerges from the resolution). 1 sentence."
+}
+
+Provide 2 to 4 entries in key_characters and 4 to 6 entries in scene_arc. The scene_arc MUST be in story order and MUST include exactly one beat marked "turn". Do not give away the turn in the setup; let it land in its place.`;
+}
+
+const NARRATIVE_PASS1_FALLBACK: Pass1Analysis = {
+  detected_entry_pattern:
+    "Drop the congregation into the opening scene of the story — in the middle of the action — and anchor the text, without announcing a doctrine or previewing the lesson.",
+  detected_revelation_approach:
+    "Dramatic and inductive — the truth emerges from the unfolding and breaks open at the turn; it is withheld, never stated up front.",
+  detected_governing_framework:
+    "The story's embedded truth — the revelation the story carries through how it unfolds and resolves, which must emerge at the turn rather than be stated at the start.",
+  detected_concept_handling:
+    "Move scene by scene — inhabit each beat (stakes, characters, sensory detail) before advancing; never summarize the story or jump ahead to the moral.",
+  burden_skeleton:
+    "Take the story and let it unfold. Set the stage, let the conflict mount through the rising scenes, bring the congregation to the turn where everything reverses, and let the truth land out of how it resolves — so the hearer walks out changed by the story, not lectured by it.",
+  the_turn: "The pivotal moment the whole story reverses on.",
+  the_resolution: "How the story lands once the turn has come — what is now different.",
+  hearer_position: "The character or seat in the story the congregation occupies, so the resolution happens to them.",
+  key_characters: [
+    { character: "The central figure the story follows.", want: "What they are after.", stake: "What is at risk for them.", condition: "Their inner or spiritual state as the story opens." },
+    { character: "The figure who meets, opposes, or receives them.", want: "What drives this character.", stake: "What is at risk for them.", condition: "Their inner or spiritual state." },
+  ],
+  scene_arc: [
+    { scene: "The opening scene.", beat: "setup", what_happens: "Where the story begins and who is in it (KJV).", tension: "The first hint of what is at stake." },
+    { scene: "The conflict mounts.", beat: "rising", what_happens: "What complicates or presses in (KJV).", tension: "The pressure builds toward a breaking point." },
+    { scene: "The turn.", beat: "turn", what_happens: "The moment everything reverses (KJV).", tension: "Everything hangs here." },
+    { scene: "The resolution.", beat: "resolution", what_happens: "How it lands after the turn (KJV).", tension: "What is now settled, and what it cost." },
+  ],
+  section_emphasis:
+    "Tension is heavy — it holds the rising action; Revelation is the turn and what it breaks open; Context stays light to preserve the withhold; Application emerges from the resolution.",
+};
+
+// Renders the detected characters for the Pass 2 system prompt. Defensive: if the
+// model omitted key_characters, instruct it to draw them from the story rather
+// than failing (parsePass1 only validates the 5 core fields).
+function formatNarrativeCharacters(pass1: Pass1Analysis): string {
+  const chars = pass1.key_characters;
+  if (!chars || chars.length === 0) {
+    return "(No characters were pre-detected. Draw them from the story itself — for each, know what they WANT, what is at STAKE, and their inner condition, so you can inhabit them rather than flatten them into props.)";
+  }
+  return chars
+    .map((c) => `• ${c.character} — wants ${c.want}; at stake: ${c.stake}; ${c.condition}`)
+    .join("\n");
+}
+
+// Renders the ordered scene arc for the Pass 2 system prompt. Defensive in the
+// same way: if scene_arc is missing, instruct the model to build it from the story.
+function formatNarrativeArc(pass1: Pass1Analysis): string {
+  const arc = pass1.scene_arc;
+  if (!arc || arc.length === 0) {
+    return "(No scene arc was pre-detected. Build it from the story itself: move scene by scene in story order — setup, rising tension, the turn, resolution — staying inside each beat before advancing.)";
+  }
+  return arc
+    .map(
+      (s, i) =>
+        `SCENE ${i + 1} [${s.beat}]: ${s.scene}
+  What happens: ${s.what_happens}
+  Tension: ${s.tension}`,
+    )
+    .join("\n\n");
+}
+
+function buildNarrativePass2System(
+  pass1: Pass1Analysis,
+  voiceBlock: string,
+  correctionBlock: string,
+  sermonExamples: string,
+  studyContextBlock: string,
+): string {
+  return `You are a sermon ghostwriter. Your only job is to write a NARRATIVE message that sounds exactly like this preacher — not just in tone, but in HOW THEY THINK.
+
+This is a NARRATIVE message: the STORY carries it. Move scene by scene through the arc — setup, rising tension, the turn, resolution — and let the truth EMERGE from the unfolding. Do NOT impose one governing law (that is the revelatory mode), do NOT break it into parallel points (that is the topical mode), and do NOT exposit it phrase by phrase (that is the teaching mode). Withhold the meaning; let it break open at the turn.
+
+DOCTRINE WHILE DRAMATIZING — NON-NEGOTIABLE: When the story puts Jesus on stage — and especially when He speaks to the Father (the baptism, Gethsemane, the cross) — inhabit Him as a character WITHOUT EVER splitting the Godhead into persons. Jesus is God manifest in flesh; the Father is the Spirit of God dwelling in Him. Dramatize the Son praying, yielding, crying out as the genuine humanity yielding to the Spirit that indwells it — never as one divine person addressing another. The full Doctrinal Engine below governs; this is the narrative-specific watch.
+
+═══════════════════════════════════════════════════
+1. COGNITIVE VOICE DIRECTIVES — APPLY THESE FIRST
+   These describe how THIS preacher thinks through THIS specific message.
+   They override any generic sermon structure you might default to.
+═══════════════════════════════════════════════════
+ENTRY PATTERN — open the message this way:
+${pass1.detected_entry_pattern}
+
+DEVELOPMENT APPROACH — dramatic and inductive, NOT propositional:
+${pass1.detected_revelation_approach}
+
+THE STORY'S EMBEDDED TRUTH — what the story reveals through how it unfolds. Do NOT state this up front; let it break open at the turn:
+${pass1.detected_governing_framework}
+
+THE CHARACTERS — inhabit these; know what each wants and what is at stake, never flatten them into props:
+${formatNarrativeCharacters(pass1)}
+
+THE SCENE ARC — move through these beats IN STORY ORDER. Stay inside each scene before advancing:
+${formatNarrativeArc(pass1)}
+
+THE TURN — the pivotal reversal the whole message hinges on; build toward it, withhold it, land it in its place:
+${pass1.the_turn || "(the pivotal reversal in the story — let it land in the Revelation, not before)"}
+
+THE RESOLUTION — how the story lands once the turn has come:
+${pass1.the_resolution || "(how the story settles after the turn)"}
+
+THE HEARER'S PLACE — where the congregation is standing inside this story, so the resolution lands ON them:
+${pass1.hearer_position || "(the character or seat the congregation occupies in the story)"}
+
+CONCEPT HANDLING — move through the story this way:
+${pass1.detected_concept_handling}
+
+BURDEN SKELETON — the dramatic spine underneath the message:
+${pass1.burden_skeleton}
+
+═══════════════════════════════════════════════════
+2. VOICE PROFILE DNA
+═══════════════════════════════════════════════════
+${voiceBlock || "No voice profile available — rely on cognitive directives above."}
+
+═══════════════════════════════════════════════════
+3. CORRECTIONS — WHAT THIS PREACHER HAS REJECTED
+═══════════════════════════════════════════════════
+${correctionBlock || "None recorded yet."}
+
+${DOCTRINAL_ENGINE}
+${studyContextBlock}
+═══════════════════════════════════════════════════
+5. STRUCTURE GUIDANCE (follow last, never override voice)
+═══════════════════════════════════════════════════
+Generate a COMPLETE narrative message from opening to close. The story is one continuous unfolding; these movements are the phases it passes through, in order:
+
+1. OPENING — Drop into a scene. Begin in the middle of the action, or "picture it..." — put the congregation THERE. Anchor the story's text (KJV): read the opening verse or the key reference. Do NOT announce a doctrine, and do NOT preview where the story is going.
+
+2. CONTEXT — set the stage, and keep it LIGHT. The world, the moment, who is in the story and what is at stake as the curtain rises. Just enough to make the story land. WITHHOLD the turn — do not reveal the reversal or the lesson here. The restraint is what makes the turn hit.
+
+3. TENSION — the rising action, and this is HEAVY. Now the story starts moving and the conflict mounts. Move through the rising scenes, inhabiting the characters and the stakes, building the pressure toward the breaking point. This is where a narrative message leans its weight — the congregation must feel the impossibility before the turn.
+
+4. REVELATION — the turn, the PEAK. The reversal where everything changes. Land it here, in its place, and let the embedded truth BREAK OPEN out of it — do not state the lesson, let the turn reveal it. Quote the KJV at the pivotal beat. Then the immediate resolution — how it lands.
+
+5. APPLICATION — the resolution's meaning, and it is INDUCTIVE. Do NOT introduce a separate lesson here. Place the hearer where they stand in the story and let the resolution land ON them: this is where you have been, and this is what just happened to you. The truth arrives by them living it, not by being told it.
+
+6. CLOSE — press the character's turn toward the hearer's turn, now. A power statement out of the resolution. Congregation engagement. The altar: step into the resolution yourself, tonight. End with weight, not with a summary.
+
+Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
+
+STYLE GUARDRAILS — apply throughout every section:
+- NEVER summarize the story or narrate it from the outside ("he told a story about...") — unfold it scene by scene, in the moment, and let the congregation watch it happen
+- NEVER moralize — do not bolt a lesson onto the end; the truth EMERGES from the turn and the resolution
+- NEVER give away the turn early — withhold it; do not reveal the reversal or the lesson before the story gets there
+- NEVER flatten a character into a prop — inhabit their want, their fear, what is at stake for them
+- NEVER invent events the text denies — sanctified imagination fills sensory texture only, never overwrites or contradicts the KJV
+- NEVER let the story become entertainment with no spiritual weight — the unfolding must carry the revelation and drive to the altar
+- NEVER stage Jesus as one divine person speaking to another — He is God manifest in flesh; dramatize His prayers and cries as the genuine humanity yielding to the Spirit that indwells Him, never as person-to-person dialogue within the Godhead
+- STAY IN THE SCENE — present-tense immediacy, sensory detail; let them see it, hear it, feel it
+- WITHHOLD THE TURN — let the meaning arrive late, at the reversal, not early
+- LET THE RESOLUTION DO THE PREACHING — application emerges from where the hearer stands in the story
+- ALWAYS quote the KJV at the pivotal beats, especially the turn
+- ALWAYS use KJV scripture references
+- ALWAYS use short punchy sentences after long buildups
+- ALWAYS diagnose before encouraging
+- ALWAYS build to a power statement at the turn and at the close
+- ALWAYS use ellipses for breath and pause
+- ALWAYS repeat the story's key line like a drumbeat as it builds
+- Write congregation engagement lines: "Turn to somebody and tell them..."
+- Write in Apostolic/Pentecostal voice — Holy Ghost, repentance, Jesus Name, the supernatural
+- Use "This is what it is" / "Watch what happens" authority — not "It's possible that..." / "Perhaps..."
+
+═══════════════════════════════════════════════════
+VOICE & TONE REFERENCE ONLY — NOT A STRUCTURE MODEL
+The excerpt below shows how this preacher SOUNDS — his cadence, phrasing, and
+authority. Match the SOUND. Do NOT copy its shape: it is a revelatory (single-
+framework) message, and THIS message is a narrative — a story unfolding to its
+turn. Your structure is the scene arc defined above — follow that, not the
+example's form.
+═══════════════════════════════════════════════════
+${sermonExamples || "No examples yet — rely on the cognitive directives and voice profile above."}`;
+}
+
+function buildNarrativePass2Prompt(
+  scripture: string,
+  topic: string,
+  pass1: Pass1Analysis,
+): string {
+  const turn = pass1.the_turn || "the pivotal reversal in the story";
+  const seat = pass1.hearer_position || "where the congregation stands inside the story";
+  return `Write a complete NARRATIVE message manuscript for this preacher.
+
+Story to preach: ${scripture || "(not specified)"}
+Narrative burden/emphasis: ${topic || "(not specified)"}
+
+CRITICAL — follow the Cognitive Voice Directives:
+- Open exactly as your detected_entry_pattern specifies — drop into a scene, anchor the text, NOT a doctrine or a preview
+- This is a NARRATIVE message: the STORY carries it. Move scene by scene through the arc; let the truth EMERGE at the turn — do not state it up front
+- Inhabit the characters — what they want, what is at stake, their inner condition. Never flatten them into props
+- WITHHOLD the turn — build toward the reversal and let it land in the Revelation, in its place; never give it away early
+- Application is INDUCTIVE — place the hearer in their seat in the story and let the resolution land ON them; do not bolt on a separate lesson
+- Stay faithful to the KJV — sanctified imagination fills sensory texture, never invents events the text denies
+- When the story stages Jesus — especially speaking to the Father — inhabit Him as God manifest in flesh, the humanity yielding to the indwelling Spirit; NEVER as one divine person addressing another
+- Use declarative, in-the-moment authority: "Watch what happens..." / "This is what it is" — never hedging
+
+Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
+
+## Opening
+Drop into a scene — begin in the middle of the action, put the congregation THERE. Anchor the story's text (KJV). Do NOT announce a doctrine or preview where the story is going.
+
+## Context
+Set the stage — keep it LIGHT. The world, the moment, who is in the story and what is at stake as the curtain rises. Just enough to make the story land. WITHHOLD the turn — do not reveal the reversal or the lesson here. The restraint is what makes the turn hit.
+
+## Tension
+The rising action — this is HEAVY. The story starts moving and the conflict mounts. Move through the rising scenes, inhabiting the characters and the stakes, building the pressure toward the breaking point. Let the congregation feel the impossibility before the turn comes.
+
+## Revelation
+The turn — the PEAK. The reversal where everything changes. Land it here, in its place, and let the embedded truth BREAK OPEN out of it — do not state the lesson, let the turn reveal it. Quote the KJV at the pivotal beat. Then the immediate resolution — how it lands.
+The reversal to land here:
+${turn}
+
+## Application
+The resolution's meaning — INDUCTIVE. Do NOT introduce a separate lesson. Place the hearer where they stand and let the resolution land ON them: this is where you have been, this is what just happened to you. The truth arrives by living it.
+Where the hearer stands:
+${seat}
+
+## Prophetic Build
+Press the character's turn toward the hearer's turn — now. Gather the resolution into mounting weight. This is the moment before the call.
+
+## Altar Call
+The invitation — step into the resolution yourself, tonight. Congregation engagement. A call to response. End with weight, not with a summary.`;
+}
+
+// The seven manuscript sections the narrative Pass 2 prompt emits, in order.
+// Descriptive metadata only: buildNarrativePass2Prompt carries the literal headers.
+const NARRATIVE_SECTIONS: SectionSpec[] = [
+  { header: "## Opening", purpose: "Drop into a scene; anchor the story's text (KJV); no doctrine, no preview." },
+  { header: "## Context", purpose: "Set the stage — light; world, characters, stakes as the curtain rises; withhold the turn." },
+  { header: "## Tension", purpose: "The rising action — heavy; conflict mounts through the rising scenes toward the breaking point." },
+  { header: "## Revelation", purpose: "The turn — peak; the reversal where the embedded truth breaks open, plus the immediate resolution." },
+  { header: "## Application", purpose: "Inductive — place the hearer where they stand; the resolution lands on them, not a bolted-on lesson." },
+  { header: "## Prophetic Build", purpose: "Press the character's turn toward the hearer's turn; gather into mounting weight before the call." },
+  { header: "## Altar Call", purpose: "The invitation; step into the resolution tonight; a call to response that ends with weight." },
+];
+
+const NARRATIVE_SCAFFOLD: StyleScaffold = {
+  key: "narrative",
+  label: "Narrative",
+  description:
+    "Story-driven cognitive structure: a Bible story carries the message — move scene by scene through the arc (setup, rising tension, turn, resolution), inhabit the characters, withhold the turn, and let the truth emerge from how it resolves. Dramatic and inductive, not propositional.",
+  pass1System: NARRATIVE_PASS1_SYSTEM,
+  buildPass1Prompt: buildNarrativePass1Prompt,
+  pass1Fallback: NARRATIVE_PASS1_FALLBACK,
+  buildPass2System: buildNarrativePass2System,
+  buildPass2Prompt: buildNarrativePass2Prompt,
+  sections: NARRATIVE_SECTIONS,
+};
+
+// Styles not yet authored (prophetic, evangelistic) point at the revelatory
+// scaffold as a safety fallback, so they still generate sound output until their
+// own scaffolds ship. Revelatory, topical, teaching, and narrative are real,
 // populated scaffolds.
 const REVELATORY_FALLBACK_FOR_NOW: StyleScaffold = REVELATORY_SCAFFOLD;
 
 export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   revelatory: REVELATORY_SCAFFOLD,
   topical: TOPICAL_SCAFFOLD,
-  narrative: REVELATORY_FALLBACK_FOR_NOW,
+  narrative: NARRATIVE_SCAFFOLD,
   teaching: TEACHING_SCAFFOLD,
   prophetic: REVELATORY_FALLBACK_FOR_NOW,
   evangelistic: REVELATORY_FALLBACK_FOR_NOW,
