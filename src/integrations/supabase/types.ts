@@ -1362,6 +1362,91 @@ export type Database = {
         }
         Relationships: []
       }
+      victory_area_activity: {
+        Row: {
+          area_slug: string
+          created_at: string
+          detail: Json
+          event_type: string
+          id: string
+          plan_id: string
+          user_id: string
+        }
+        Insert: {
+          area_slug: string
+          created_at?: string
+          detail?: Json
+          event_type: string
+          id?: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          area_slug?: string
+          created_at?: string
+          detail?: Json
+          event_type?: string
+          id?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "victory_area_activity_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "victory_area_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      victory_area_plans: {
+        Row: {
+          archetype: string
+          area_slug: string
+          created_at: string
+          id: string
+          last_activity_at: string | null
+          progress: Json
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archetype: string
+          area_slug: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string | null
+          progress?: Json
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archetype?: string
+          area_slug?: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string | null
+          progress?: Json
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "victory_area_plans_area_slug_fkey"
+            columns: ["area_slug"]
+            isOneToOne: false
+            referencedRelation: "victory_area_teachings"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
       victory_area_teachings: {
         Row: {
           accountability_html: string | null
