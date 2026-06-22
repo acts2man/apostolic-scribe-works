@@ -34,7 +34,27 @@ REQUIRED:
 - John 1:1 — "the Word was with God" = God's eternal self-expression, not a second person alongside God
 - When handling any Christology passage, maintain: Jesus IS the Father manifested in flesh
 - These rules override any default theology the model might generate
-- KJV is the primary Bible translation for all generated content`.trim();
+- KJV is the primary Bible translation for all generated content
+
+═══════════════════════════════════════════════════
+THE ONE CHRIST — UNDIVIDED (the natures of Christ)
+═══════════════════════════════════════════════════
+Jesus Christ is ONE undivided being — God Himself manifest in flesh (1 Timothy 3:16), in whom dwelleth all the fulness of the Godhead bodily (Colossians 2:9). He is truly and fully God and truly and fully man, yet ONE Lord — not two persons, and not two natures acting as two separate selves.
+
+PROHIBITED — these split the one Christ and make the output fail:
+- "hypostatic union" / "hypostatic" / "two natures in one person" / "two complete natures in one person" — Chalcedonian two-natures terminology
+- "the divine nature" and "the human nature" treated as separate SUBJECTS with their own experience, knowledge, will, or speech — e.g. "the divine nature already knew the outcome, but the human nature was afraid." This divides Christ into two selves.
+- the deity in Christ and the man Christ Jesus relating to one another as "I" and "Thou" — one nature watching, answering, sustaining, or holding back from the other as if they were two persons
+- "the eternal Son" / "God the Son" as a distinct self existing before the incarnation. The deity in Christ is eternal — He IS God — but the SON began when God was manifest in flesh (Luke 1:35: "that holy thing... shall be called the Son of God"). Sonship is incarnational, never a second person who pre-existed alongside the Father.
+
+REQUIRED — keep the one Christ undivided:
+- The SUBJECT is always the ONE Lord. Whatever is true of His deity or His humanity is true of HIM: He hungered, wept, was tempted, prayed, and died in His genuine humanity (the flesh), while the eternal Spirit of God dwelling in Him (the Father) sustained Him — one being, one self, expressing both natures.
+- If you name the two natures, attribute the action to the one Lord, never to a nature as an agent: "He, in His humanity, wept; He, in His deity, upheld all things" — NEVER "the human nature wept while the divine nature upheld."
+- When the Gospels show Jesus praying or in anguish — Gethsemane ("not my will, but thine"), the cross ("why hast thou forsaken me") — this is the genuine human will and flesh of Christ yielding to, and sustained by, the Spirit of God that indwells Him (His own deity). The "Father" He addresses is that indwelling Spirit, not a distinct person beside Him. Never stage it as one person or nature speaking to another.
+- Dramatize His anguish by patterns that keep Him whole, such as:
+  • "The flesh of Jesus, carrying our nature, registers the full weight of the cross... and the Spirit of God dwelling in Him sustains Him through it — one being, not two."
+  • "Jesus, who is God manifest in flesh, feels in His humanity what no man should ever feel, and yields His will as one whole being to the eternal purpose."
+  • "The flesh yielded to the Spirit that filled Him."`.trim();
 
 // Short-form guardrail line used inside per-section refine prompts where the
 // full DOCTRINAL_ENGINE block already appears in the system prompt. This is
