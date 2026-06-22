@@ -1251,7 +1251,7 @@ PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the che
 - Baptism in the titles Father/Son/Holy Spirit presented as valid or equivalent to Jesus Name baptism
 - John 1:1 interpreted as two Gods or two persons face-to-face
 - "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
-- "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, will, or speech (Christ divided into two selves)
+- "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, or speech (Christ divided into two selves; two distinct WILLS — "not my will, but thine" — is legitimate dyothelitism, NOT a violation)
 
 SCAN RULES:
 - If the sermon contains NO prohibited language → return ONLY: {"ok": true}
