@@ -1320,6 +1320,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       verses: {
         Row: {
           book: string
@@ -1341,6 +1359,148 @@ export type Database = {
           id?: string
           text_kjv?: string
           verse?: number
+        }
+        Relationships: []
+      }
+      victory_area_activity: {
+        Row: {
+          area_slug: string
+          created_at: string
+          detail: Json
+          event_type: string
+          id: string
+          plan_id: string
+          user_id: string
+        }
+        Insert: {
+          area_slug: string
+          created_at?: string
+          detail?: Json
+          event_type: string
+          id?: string
+          plan_id: string
+          user_id: string
+        }
+        Update: {
+          area_slug?: string
+          created_at?: string
+          detail?: Json
+          event_type?: string
+          id?: string
+          plan_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "victory_area_activity_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "victory_area_plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      victory_area_plans: {
+        Row: {
+          archetype: string
+          area_slug: string
+          created_at: string
+          id: string
+          last_activity_at: string | null
+          progress: Json
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archetype: string
+          area_slug: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string | null
+          progress?: Json
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archetype?: string
+          area_slug?: string
+          created_at?: string
+          id?: string
+          last_activity_at?: string | null
+          progress?: Json
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "victory_area_plans_area_slug_fkey"
+            columns: ["area_slug"]
+            isOneToOne: false
+            referencedRelation: "victory_area_teachings"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      victory_area_teachings: {
+        Row: {
+          accountability_html: string | null
+          archetype: string
+          created_at: string
+          display_order: number
+          id: string
+          is_keystone: boolean
+          is_published: boolean
+          practice: Json
+          principle_html: string | null
+          progression: Json
+          scripture_anchor: Json
+          slug: string
+          tagline: string | null
+          title: string
+          updated_at: string
+          why_html: string | null
+        }
+        Insert: {
+          accountability_html?: string | null
+          archetype: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_keystone?: boolean
+          is_published?: boolean
+          practice?: Json
+          principle_html?: string | null
+          progression?: Json
+          scripture_anchor?: Json
+          slug: string
+          tagline?: string | null
+          title: string
+          updated_at?: string
+          why_html?: string | null
+        }
+        Update: {
+          accountability_html?: string | null
+          archetype?: string
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_keystone?: boolean
+          is_published?: boolean
+          practice?: Json
+          principle_html?: string | null
+          progression?: Json
+          scripture_anchor?: Json
+          slug?: string
+          tagline?: string | null
+          title?: string
+          updated_at?: string
+          why_html?: string | null
         }
         Relationships: []
       }
@@ -2223,6 +2383,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      has_role: { Args: { _role: string; _user_id: string }; Returns: boolean }
       match_knowledge_base: {
         Args: {
           match_count?: number
