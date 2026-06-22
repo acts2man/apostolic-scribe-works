@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import AuthoredHtml from "@/components/victory/AuthoredHtml";
 import { useVictoryWalk, type WalkArea } from "@/hooks/useVictoryWalk";
 import { weeksSinceReflection, type ReflectionProgress } from "@/lib/victoryWalkEngine";
+import { RulingReflectionPanel, ReflectionJournal } from "@/components/victory/walk/RulingReflection";
 
 type Walk = ReturnType<typeof useVictoryWalk>;
 
@@ -83,6 +84,9 @@ function progressSummary(a: WalkArea): string {
 }
 
 function primaryActionLabel(a: WalkArea): string {
+  if (a.teaching.slug === "ruling-your-spirit") {
+    return a.practicedThisPeriod ? "View tonight's reflection" : "Evening reflection";
+  }
   switch (a.archetype) {
     case "ladder": return a.escalating ? "Log prayer" : "I studied this week's chapter";
     case "daily-vigilance": return "Complete today's watch";
@@ -92,9 +96,11 @@ function primaryActionLabel(a: WalkArea): string {
   }
 }
 
-// Whether the primary action runs inline on a card, or needs the detail view (text input).
+// Whether the primary action runs inline on a card, or needs the detail view.
 function actionNeedsDetail(a: WalkArea): boolean {
-  return a.archetype === "commitment";
+  // Ruling Your Spirit captures the five gates in the detail view, so its
+  // overview button opens detail rather than logging an empty watch inline.
+  return a.archetype === "commitment" || a.teaching.slug === "ruling-your-spirit";
 }
 
 function runPrimary(a: WalkArea, walk: Walk) {
@@ -218,8 +224,10 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
       <Scriptures area={area} />
       <Authored title="The Accountability" html={t.accountability_html} />
 
-      {/* Recent activity */}
-      {recent.length > 0 && (
+      {/* Recent activity — a reflection journal for Ruling Your Spirit, the plain log elsewhere */}
+      {t.slug === "ruling-your-spirit" ? (
+        <ReflectionJournal activity={walk.activity} slug={t.slug} />
+      ) : recent.length > 0 ? (
         <Block title="Recent">
           <ul className="space-y-2">
             {recent.map((e) => (
@@ -231,7 +239,7 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
             ))}
           </ul>
         </Block>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -261,11 +269,18 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
         </div>
       )}
 
-      {(area.archetype === "ladder" || area.archetype === "daily-vigilance" || area.archetype === "reflection") && (
+      {area.teaching.slug === "ruling-your-spirit" ? (
+        <RulingReflectionPanel
+          area={area}
+          activity={walk.activity}
+          submitting={busy}
+          onSubmit={(detail) => walk.logPractice.mutate({ slug: area.teaching.slug, detail })}
+        />
+      ) : (area.archetype === "ladder" || area.archetype === "daily-vigilance" || area.archetype === "reflection") ? (
         <Button disabled={busy} onClick={() => walk.logPractice.mutate({ slug: area.teaching.slug })} className="bg-accent text-charcoal-black hover:bg-accent/90">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : primaryActionLabel(area)}
         </Button>
-      )}
+      ) : null}
 
       {area.archetype === "commitment" && (
         <div className="space-y-4">
