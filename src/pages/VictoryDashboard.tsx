@@ -24,6 +24,7 @@ import { useVictoryWalk, type WalkArea } from "@/hooks/useVictoryWalk";
 import { useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FiveGatesForm } from "@/components/victory/walk/RulingReflection";
+import { useVictoryCompanion, CompanionDesktopDock } from "@/components/victory/companion/VictoryCompanion";
 
 // KJV fallbacks — used only until the seeded area scripture anchors load.
 const DAILY_VERSES = [
@@ -40,6 +41,7 @@ export default function VictoryDashboard() {
   const navigate = useNavigate();
   const walk = useVictoryWalk();
   const { activeBattles, resolvedBattles } = useVictoryBattles();
+  const { isMobile, desktopOpen } = useVictoryCompanion();
   const [reflectOpen, setReflectOpen] = useState(false);
 
   // (a) Verse for today — deterministic across the seeded area anchors, stable
@@ -77,8 +79,8 @@ export default function VictoryDashboard() {
   const busy = walk.logPractice.isPending;
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-10">
-      {/* ─── (a) HERO — verse for today ─── */}
+    <div className="max-w-[1200px] mx-auto">
+      {/* ─── (a) HERO — verse for today (full width, above the split) ─── */}
       <div className="pt-8">
         <VictoryHero
           label="Victory Assistant"
@@ -92,6 +94,9 @@ export default function VictoryDashboard() {
         />
       </div>
 
+      {/* Below the hero: page content on the left, Michael docked on the right */}
+      <div className="mt-10 flex items-start">
+        <div className="flex-1 min-w-0 md:pr-6 space-y-10">
       {walk.isLoading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-accent/60" />
@@ -250,6 +255,9 @@ export default function VictoryDashboard() {
           </div>
         )}
       </section>
+        </div>
+        {!isMobile && desktopOpen && <CompanionDesktopDock />}
+      </div>
 
       {/* Ruling Your Spirit — evening reflection captures the five gates */}
       <Dialog open={reflectOpen} onOpenChange={setReflectOpen}>

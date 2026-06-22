@@ -47,7 +47,7 @@ const MANUAL_MAX_CHARS = 3000;
 const TTS_TIMEOUT_MS = 12000;
 const THINKING_MIN_MS = 500;
 
-export default function CompanionChat() {
+export default function CompanionChat({ section }: { section?: string }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -414,6 +414,9 @@ export default function CompanionChat() {
           mode: "chat",
           message: trimmed,
           history: historyForApi,
+          // Which Victory section the user is in — forward-compatible; victory-teach
+          // can fold this into its context block in a follow-up.
+          ...(section ? { section } : {}),
         },
       });
       if (error) throw error;
