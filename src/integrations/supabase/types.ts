@@ -682,6 +682,36 @@ export type Database = {
         }
         Relationships: []
       }
+      message_builder_guide_sections: {
+        Row: {
+          body_html: string
+          display_order: number
+          id: string
+          is_published: boolean
+          section_key: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body_html?: string
+          display_order?: number
+          id?: string
+          is_published?: boolean
+          section_key: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body_html?: string
+          display_order?: number
+          id?: string
+          is_published?: boolean
+          section_key?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notes: {
         Row: {
           content: string | null
