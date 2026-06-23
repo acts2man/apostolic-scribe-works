@@ -13,6 +13,7 @@ import AuthoredHtml from "@/components/victory/AuthoredHtml";
 import { useVictoryWalk, type WalkArea } from "@/hooks/useVictoryWalk";
 import { weeksSinceReflection, type ReflectionProgress } from "@/lib/victoryWalkEngine";
 import { RulingReflectionPanel, ReflectionJournal } from "@/components/victory/walk/RulingReflection";
+import { WordStudyPanel, WordStudyJournal } from "@/components/victory/walk/WordStudy";
 
 type Walk = ReturnType<typeof useVictoryWalk>;
 
@@ -87,6 +88,9 @@ function primaryActionLabel(a: WalkArea): string {
   if (a.teaching.slug === "ruling-your-spirit") {
     return a.practicedThisPeriod ? "View tonight's reflection" : "Evening reflection";
   }
+  if (a.teaching.slug === "the-word") {
+    return a.practicedThisPeriod ? "View this week's study" : "Log this week's study";
+  }
   switch (a.archetype) {
     case "ladder": return a.escalating ? "Log prayer" : "I studied this week's chapter";
     case "daily-vigilance": return "Complete today's watch";
@@ -98,9 +102,14 @@ function primaryActionLabel(a: WalkArea): string {
 
 // Whether the primary action runs inline on a card, or needs the detail view.
 function actionNeedsDetail(a: WalkArea): boolean {
-  // Ruling Your Spirit captures the five gates in the detail view, so its
-  // overview button opens detail rather than logging an empty watch inline.
-  return a.archetype === "commitment" || a.teaching.slug === "ruling-your-spirit";
+  // Ruling Your Spirit (five gates) and the Word (chapter + method) capture detail
+  // in the detail view, so their overview buttons open detail rather than logging
+  // an empty entry inline.
+  return (
+    a.archetype === "commitment" ||
+    a.teaching.slug === "ruling-your-spirit" ||
+    a.teaching.slug === "the-word"
+  );
 }
 
 function runPrimary(a: WalkArea, walk: Walk) {
@@ -224,9 +233,11 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
       <Scriptures area={area} />
       <Authored title="The Accountability" html={t.accountability_html} />
 
-      {/* Recent activity — a reflection journal for Ruling Your Spirit, the plain log elsewhere */}
+      {/* Recent activity — reflection/study journals for the keystone & the Word, plain log elsewhere */}
       {t.slug === "ruling-your-spirit" ? (
         <ReflectionJournal activity={walk.activity} slug={t.slug} />
+      ) : t.slug === "the-word" ? (
+        <WordStudyJournal activity={walk.activity} slug={t.slug} />
       ) : recent.length > 0 ? (
         <Block title="Recent">
           <ul className="space-y-2">
@@ -271,6 +282,13 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
 
       {area.teaching.slug === "ruling-your-spirit" ? (
         <RulingReflectionPanel
+          area={area}
+          activity={walk.activity}
+          submitting={busy}
+          onSubmit={(detail) => walk.logPractice.mutate({ slug: area.teaching.slug, detail })}
+        />
+      ) : area.teaching.slug === "the-word" ? (
+        <WordStudyPanel
           area={area}
           activity={walk.activity}
           submitting={busy}
