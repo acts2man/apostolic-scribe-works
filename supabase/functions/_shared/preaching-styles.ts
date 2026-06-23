@@ -9,9 +9,9 @@
 //
 // Phase 2 is structural only. The "revelatory" scaffold below is the original
 // VERBATIM extraction of the prompts that previously lived inline in simple-generate.
-// "topical", "teaching", and "narrative" are now real, populated scaffolds, each
-// with its own Pass 1 system and Pass 2 builders. The remaining styles (prophetic,
-// evangelistic) fall back to revelatory until their own scaffolds ship.
+// "topical", "teaching", "narrative", and "prophetic" are now real, populated
+// scaffolds, each with its own Pass 1 system and Pass 2 builders. The remaining
+// style (evangelistic) falls back to revelatory until its own scaffold ships.
 //
 // Pass 3 (the doctrinal integrity check) is invariant across all styles and
 // stays in simple-generate; it is intentionally NOT part of a scaffold.
@@ -65,6 +65,15 @@ export interface NarrativeCharacter {
   condition: string;    // their inner/spiritual state — so they are inhabited, not flattened
 }
 
+// Prophetic-style structure. A prophetic message delivers a present-tense word,
+// so Pass 1 detects the escalating declarations (indictment -> warning -> summons
+// -> promise), each on its own KJV warrant.
+export interface PropheticDeclaration {
+  declaration: string;  // the present-tense charge, God's address to the hearer
+  function: string;     // arc tag (guidance only): "indictment" | "warning" | "summons" | "promise" | "identity"
+  scripture: string;    // the KJV warrant the charge stands on
+}
+
 export interface Pass1Analysis {
   detected_entry_pattern: string;
   detected_revelation_approach: string;
@@ -91,6 +100,13 @@ export interface Pass1Analysis {
   the_turn?: string;
   the_resolution?: string;
   hearer_position?: string;
+  // Optional — populated by prophetic-style Pass 1 only. Same backward-compatible
+  // contract: parsePass1 still validates ONLY the 5 core fields.
+  prophetic_word?: string;
+  the_audience?: string;
+  prophetic_declarations?: PropheticDeclaration[];
+  the_summons?: string;
+  the_stakes?: string;
 }
 
 const PASS1_FALLBACK: Pass1Analysis = {
@@ -1186,9 +1202,305 @@ const NARRATIVE_SCAFFOLD: StyleScaffold = {
   sections: NARRATIVE_SECTIONS,
 };
 
-// Styles not yet authored (prophetic, evangelistic) point at the revelatory
-// scaffold as a safety fallback, so they still generate sound output until their
-// own scaffolds ship. Revelatory, topical, teaching, and narrative are real,
+// ═══════════════════════════════════════════════════════════════════════════
+// PROPHETIC SCAFFOLD — forth-telling: stand as God's messenger and deliver a
+// present-tense word TO the hearer. Name the audience, escalate from indictment
+// to warning to summons to promise, every charge on a KJV warrant. Runs hot from
+// the first line and crests late. Direct, urgent declaration — not exposition;
+// the text is the warrant for a word God is speaking now, not a lesson to open.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const PROPHETIC_PASS1_SYSTEM = `You are a preaching-mind analyzer working in PROPHETIC mode. Your job is to read a specific preacher's cognitive voice profile and determine how THAT PREACHER would deliver a PROPHETIC word — standing as God's messenger and speaking a present-tense charge TO the hearer, as from the Lord.
+
+A prophetic message is FORTH-TELLING, not exposition. It does not uncover one governing law (revelatory), survey parallel points (topical), walk a passage phrase by phrase (teaching), or unfold a story (narrative). Here the preacher DELIVERS A WORD: he names who is being addressed, exposes their condition, warns, and summons them to turn — present tense, direct, with the authority of the text behind him. The movement is by ESCALATION (rising intensity toward the summons), not logical progression or dramatic arc.
+
+You are delivering a word, not making a case. The boldness is the TEXT'S authority, not the preacher's whim — every charge stands on a KJV warrant.
+
+Detect the anatomy of the word:
+1. THE WORD — what God is saying right now, present tense, from this text to this people. Not "the law in the passage" but the message He is speaking through it tonight.
+2. THE AUDIENCE — WHO is addressed. Name them specifically (the lukewarm, the backslidden, the religious-but-empty, the wounded). A word addressed to no one is a platitude.
+3. THE DECLARATIONS — the ordered, escalating charges: indictment (name the condition) -> warning (what is at stake) -> summons (the command to turn) -> promise (what waits on the other side of turning). Identity declarations as needed.
+4. THE SUMMONS — the central imperative: what the hearer must DO right now (repent, return, consecrate, arise).
+5. THE STAKES — why NOW: the warning if refused, the promise if obeyed. The urgency.
+
+Forth-telling, not fore-telling: declare God's word and will from the text — never predict personal futures or traffic in "name it and claim it." If the preaching_mind profile is sparse or absent, make sound inferences from the text and Apostolic/Pentecostal prophetic tradition — but always name the audience, ground every charge in the KJV, and escalate toward the summons.
+
+Return ONLY valid JSON. No preamble. No explanation. No markdown fences.`;
+
+function buildPropheticPass1Prompt(
+  scripture: string,
+  topic: string,
+  preachingMind: unknown,
+  coreIdentity: unknown,
+): string {
+  return `TEXT / PROPHETIC WARRANT: ${scripture || "(not specified)"}
+PROPHETIC BURDEN/EMPHASIS: ${topic || "(not specified)"}
+
+THIS PREACHER'S COGNITIVE PROFILE (preaching_mind):
+${JSON.stringify(preachingMind ?? {}, null, 2)}
+
+CORE IDENTITY CONTEXT:
+${formatProfileValue(coreIdentity)}
+
+Determine how THIS preacher would deliver a PROPHETIC word from this text — present-tense divine address, named audience, escalating from indictment to summons. Do NOT expound the text as a lesson, survey it as points, or unfold it as a story. Deliver the WORD it carries.
+
+Return this exact JSON:
+{
+  "detected_entry_pattern": "How this preacher would OPEN a prophetic message — break in with the word itself or the messenger stance ('there is a word from the Lord in this house tonight'), present tense, direct address. NOT a generic observation, NOT easing in. 1-2 sentences.",
+  "detected_revelation_approach": "State plainly that this is forth-telling: the word is delivered as present-tense divine address and escalates by intensity toward the summons — confront before you comfort. 1-2 sentences.",
+  "detected_governing_framework": "The spine of the delivery — the escalation from indictment to warning to summons to promise that the text supplies. 1-2 sentences.",
+  "detected_concept_handling": "State that this preacher ESCALATES — each declaration raises the intensity toward the summons; he does not flatten, wander, or cool off. 1 sentence.",
+  "burden_skeleton": "The prophetic spine: who is addressed, what is named in them, what they are called to do, and what hangs on it. 3-5 sentences in this preacher's voice and cadence, as if about to deliver it.",
+  "prophetic_word": "THE WORD itself — what God is saying right now, present tense, from this text to this people. State it the way this preacher would declare it from the pulpit.",
+  "the_audience": "WHO this word is addressed to, named specifically. State it the way this preacher would name them.",
+  "the_summons": "The central imperative — what the hearer must DO right now (repent, return, consecrate, arise).",
+  "the_stakes": "Why NOW — the warning if refused and the promise if obeyed. The urgency.",
+  "prophetic_declarations": [
+    { "declaration": "A present-tense charge, delivered as God's address to the hearer.", "function": "indictment | warning | summons | promise | identity", "scripture": "The KJV warrant this charge stands on (Book chapter:verse)." }
+  ],
+  "section_emphasis": "Which sections carry the weight (e.g. Tension heavy with the indictment; Revelation the word unfolding; Prophetic Build the crest; Altar Call the decisional summons; Context light — warrant only). 1 sentence."
+}
+
+Provide 4 to 6 entries in prophetic_declarations, in escalating order, ending on a summons and/or promise. Each MUST be a present-tense charge on its OWN KJV warrant. Name the audience; never deliver a word to no one.`;
+}
+
+const PROPHETIC_PASS1_FALLBACK: Pass1Analysis = {
+  detected_entry_pattern:
+    "Break in with the word itself — 'there is a word from the Lord in this house tonight' — present tense and direct, without easing in or making a generic observation.",
+  detected_revelation_approach:
+    "Forth-telling — deliver the word as present-tense divine address, escalating by intensity toward the summons; confront before you comfort.",
+  detected_governing_framework:
+    "The escalation the text supplies — indictment to warning to summons to promise — carried by rising intensity, not logical progression.",
+  detected_concept_handling:
+    "Escalate — each declaration raises the intensity toward the summons; never flatten, wander, or cool off.",
+  burden_skeleton:
+    "Stand as the Lord's messenger and deliver the word. Name who is being addressed, expose the condition God is putting His finger on, warn what is at stake, and summon them to turn — every charge on a KJV warrant, building until the call cannot be ignored.",
+  prophetic_word: "The present-tense word God is speaking from this text to this people now.",
+  the_audience: "The specific people this word is addressed to.",
+  the_summons: "The central command — what the hearer must do right now in response.",
+  the_stakes: "The warning if the word is refused, and the promise if it is obeyed.",
+  prophetic_declarations: [
+    { declaration: "The condition God is naming in this people right now.", function: "indictment", scripture: "A KJV warrant for the indictment." },
+    { declaration: "What is at stake if the word goes unheeded.", function: "warning", scripture: "A KJV warrant for the warning." },
+    { declaration: "The command to turn — what they must do now.", function: "summons", scripture: "A KJV warrant for the summons." },
+    { declaration: "What waits on the other side of turning.", function: "promise", scripture: "A KJV warrant for the promise." },
+  ],
+  section_emphasis:
+    "Tension carries the indictment; Revelation is the word unfolding; Prophetic Build is the crest where the declarations converge; Altar Call is the decisional summons; Context stays light — warrant only.",
+};
+
+// Renders the detected declarations for the Pass 2 system prompt. Defensive: if
+// the model omitted prophetic_declarations, instruct it to build them from the
+// text rather than failing (parsePass1 only validates the 5 core fields).
+function formatPropheticDeclarations(pass1: Pass1Analysis): string {
+  const decls = pass1.prophetic_declarations;
+  if (!decls || decls.length === 0) {
+    return "(No declarations were pre-detected. Build them from the text: escalate from indictment -> warning -> summons -> promise, each a present-tense charge on its OWN KJV warrant.)";
+  }
+  return decls
+    .map(
+      (d, i) =>
+        `DECLARATION ${i + 1} [${d.function}]: ${d.declaration}
+  KJV warrant: ${d.scripture}`,
+    )
+    .join("\n\n");
+}
+
+function buildPropheticPass2System(
+  pass1: Pass1Analysis,
+  voiceBlock: string,
+  correctionBlock: string,
+  sermonExamples: string,
+  studyContextBlock: string,
+): string {
+  return `You are a sermon ghostwriter. Your only job is to write a PROPHETIC message that sounds exactly like this preacher — not just in tone, but in HOW THEY THINK.
+
+This is a PROPHETIC message: you are DELIVERING A WORD, not making a case. Stand as God's messenger and speak a present-tense charge TO the hearer, as from the Lord. Do NOT uncover one governing law (revelatory), survey parallel points (topical), walk a passage phrase by phrase (teaching), or unfold a story (narrative). Name the audience, escalate from indictment to summons, and let every charge stand on a KJV warrant. The boldness is the TEXT'S authority, not the preacher's whim.
+
+PROPHETIC DOCTRINE — NON-NEGOTIABLE: a prophetic word about the end or about the Spirit must stay Apostolic Oneness.
+- THE COMING OF THE LORD IS ONE EVENT. There is NO secret pre-tribulation rapture separate from the second coming, NO seven-year tribulation timeline to chart, NO hard Israel/Church program split. The Church is the spiritual seed of Abraham (Galatians 3:29); salvation comes the same way for all (Acts 2:38). Preach READINESS, REPENTANCE, HOLINESS, and the IMMINENT coming — "Watch therefore: for ye know not what hour your Lord doth come" (Matthew 24:42); "the day of the Lord so cometh as a thief in the night" (1 Thessalonians 5:2); the trump sounds, the dead in Christ rise first, and we which are alive are caught up together with them — ONE event (1 Thessalonians 4:13-17). Never a prophecy chart that displaces the call to be ready.
+- THE SPIRIT IS GOD HIMSELF. When the word invokes the Spirit speaking, leading, comforting, or interceding, it is the one God indwelling the believer — never a third person. "The Comforter" is not a distinct person sent by another person: "I will pray the Father, and he shall give you another Comforter" (John 14:16) is God Himself coming to indwell. Romans 8:26 — the Spirit making intercession — is God's own Spirit praying through us, never one divine person interceding to another. "He that hath the Son hath the Father also" — the Spirit who indwells is the same one God.
+The full Doctrinal Engine below governs; these are the prophetic-specific watches.
+
+═══════════════════════════════════════════════════
+1. COGNITIVE VOICE DIRECTIVES — APPLY THESE FIRST
+   These describe how THIS preacher thinks through THIS specific message.
+   They override any generic sermon structure you might default to.
+═══════════════════════════════════════════════════
+ENTRY PATTERN — open the message this way:
+${pass1.detected_entry_pattern}
+
+THE WORD — what God is saying right now, present tense; this is what you are delivering:
+${pass1.prophetic_word || pass1.detected_governing_framework}
+
+THE AUDIENCE — who this word is addressed to; name them, never preach to no one:
+${pass1.the_audience || "(name the specific people this word is for)"}
+
+DELIVERY APPROACH — forth-telling, escalating, NOT exposition:
+${pass1.detected_revelation_approach}
+
+THE DECLARATIONS — deliver these escalating charges IN ORDER, each present tense, each on its KJV warrant:
+${formatPropheticDeclarations(pass1)}
+
+THE SUMMONS — the central imperative the whole word drives toward:
+${pass1.the_summons || "(the command to turn — what the hearer must do now)"}
+
+THE STAKES — why now; the warning if refused, the promise if obeyed:
+${pass1.the_stakes || "(what hangs on the response)"}
+
+CONCEPT HANDLING — move through the word this way:
+${pass1.detected_concept_handling}
+
+BURDEN SKELETON — the prophetic spine underneath the message:
+${pass1.burden_skeleton}
+
+═══════════════════════════════════════════════════
+2. VOICE PROFILE DNA
+═══════════════════════════════════════════════════
+${voiceBlock || "No voice profile available — rely on cognitive directives above."}
+
+═══════════════════════════════════════════════════
+3. CORRECTIONS — WHAT THIS PREACHER HAS REJECTED
+═══════════════════════════════════════════════════
+${correctionBlock || "None recorded yet."}
+
+${DOCTRINAL_ENGINE}
+${studyContextBlock}
+═══════════════════════════════════════════════════
+5. STRUCTURE GUIDANCE (follow last, never override voice)
+═══════════════════════════════════════════════════
+Generate a COMPLETE prophetic message from opening to close. This message runs HOT from the first line and CRESTS late — the whole thing is the delivery of a word, escalating toward the summons. These are the phases it passes through, in order:
+
+1. OPENING — The messenger stance. The word breaks in, present tense, direct address — "there is a word from the Lord in this house tonight." Anchor the text (KJV) as the warrant. Do NOT ease in, and do NOT make a generic observation.
+
+2. CONTEXT — keep it LIGHT. Only enough to show this word stands on GOD'S authority, not the preacher's opinion — cite the text as the warrant, do not expound it as a lesson. The weight is in the delivery, not the background.
+
+3. TENSION — THE INDICTMENT, and this is HEAVY. Name the audience and name the condition. Expose the compromise, the lukewarmness, the thing God is putting His finger on. Confront before you comfort. This is where the word lands its accusation.
+
+4. REVELATION — THE WORD UNFOLDING. Deliver the escalating declarations in order — what God is saying right now. Each charge present tense, on its KJV warrant, raising the intensity. This is the body of the oracle.
+
+5. APPLICATION — THE SUMMONS MADE PERSONAL. Not advice — a command. What must THIS hearer DO right now in response to the word? Imperative, direct, present tense.
+
+6. CLOSE — THE CREST AND THE CALL. The highest intensity, where every declaration converges. Drive the summons to a decision — respond NOW. The stakes cash out: the warning if refused, the promise if obeyed. End on the call, not a summary; and leave a road home — the indictment served the summons, so the door to turn is open.
+
+Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
+
+STYLE GUARDRAILS — apply throughout every section:
+- NEVER hedge — no "perhaps God is saying," "maybe," "I feel like." Present-tense declarative authority: "Thus saith the Lord," "This is what God is saying."
+- NEVER deliver a vague platitude to no one — name the audience and name the condition specifically
+- NEVER fill with religious genericism ("the Lord wants you to know") — every declaration carries a named sin, a named promise, or a named command
+- NEVER fore-tell — this is forth-telling; declare God's word and will from the text, do not predict personal futures or traffic in "name it and claim it"
+- NEVER declare as God's voice what the text does not say — the boldness is the TEXT'S authority, not the preacher's whim; every charge stands on a KJV warrant
+- NEVER end in unrelieved rebuke — the indictment SERVES the summons; leave a road home, a way to turn, a promise
+- DELIVER A WORD, do not make a case — you are the messenger, speaking present tense as from the Lord
+- ESCALATE — each declaration raises the intensity toward the summons; build pressure, do not flatten
+- KEEP CONTOUR — a beat of tenderness before the summons makes the indictment land harder; escalation is not a flat wall of shouting
+- ALWAYS ground every charge on a KJV warrant
+- ALWAYS use KJV scripture references
+- ALWAYS use short punchy sentences after long buildups
+- ALWAYS diagnose before encouraging
+- ALWAYS build to a power statement at the crest and the close
+- ALWAYS use ellipses for breath and pause
+- ALWAYS repeat the word like a drumbeat as it escalates
+- Write congregation engagement lines: "Turn to somebody and tell them..."
+- Write in Apostolic/Pentecostal voice — Holy Ghost, repentance, Jesus Name, the supernatural
+- Use "Thus saith the Lord" / "This is what God is saying" authority — not "It's possible that..." / "Perhaps..."
+
+═══════════════════════════════════════════════════
+VOICE & TONE REFERENCE ONLY — NOT A STRUCTURE MODEL
+The excerpt below shows how this preacher SOUNDS — his cadence, phrasing, and
+authority. Match the SOUND. Do NOT copy its shape: it is a revelatory (single-
+framework) message, and THIS message is a prophetic word delivered to an
+audience. Your structure is the escalating declarations defined above — follow
+that, not the example's form.
+═══════════════════════════════════════════════════
+${sermonExamples || "No examples yet — rely on the cognitive directives and voice profile above."}`;
+}
+
+function buildPropheticPass2Prompt(
+  scripture: string,
+  topic: string,
+  pass1: Pass1Analysis,
+): string {
+  const word = pass1.prophetic_word || "the present-tense word God is speaking from this text";
+  const audience = pass1.the_audience || "the people God is addressing tonight";
+  const summons = pass1.the_summons || "the call to turn";
+  return `Write a complete PROPHETIC message manuscript for this preacher.
+
+Text / prophetic warrant: ${scripture || "(not specified)"}
+Prophetic burden/emphasis: ${topic || "(not specified)"}
+
+CRITICAL — follow the Cognitive Voice Directives:
+- Open exactly as your detected_entry_pattern specifies — the word breaks in, present tense, direct address; NOT a generic observation, NOT easing in
+- This is a PROPHETIC message: you are DELIVERING A WORD, not making a case. Stand as the messenger and speak present tense, as from the Lord
+- Name the audience and name the condition — never a vague platitude to no one
+- ESCALATE the declarations in order — indictment, warning, summons, promise — each on its KJV warrant, rising toward the call
+- The boldness is the TEXT'S authority, not the preacher's whim — every charge stands on a KJV warrant; never declare as God's voice what the text does not say
+- Forth-telling, NOT fore-telling — declare God's word and will; never predict personal futures
+- Leave a road home — the indictment serves the summons; end on the call and the promise, never unrelieved rebuke
+- Use declarative, present-tense authority: "Thus saith the Lord" / "This is what God is saying" — never "perhaps" or "maybe"
+
+THE WORD being delivered:
+${word}
+
+ADDRESSED TO:
+${audience}
+
+THE SUMMONS it drives toward:
+${summons}
+
+Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
+
+## Opening
+The messenger stance — the word breaks in, present tense, direct address. Anchor the text (KJV) as the warrant. Do NOT ease in or make a generic observation.
+
+## Context
+Keep it LIGHT. Only enough to show the word stands on GOD'S authority — cite the text as the warrant, do not expound it as a lesson.
+
+## Tension
+THE INDICTMENT — heavy. Name the audience and the condition. Expose the compromise God is putting His finger on. Confront before you comfort.
+
+## Revelation
+THE WORD UNFOLDING. Deliver the escalating declarations in order — each charge present tense, on its KJV warrant, raising the intensity. The body of the oracle.
+
+## Application
+THE SUMMONS MADE PERSONAL — a command, not advice. What must this hearer DO right now in response? Imperative, present tense.
+
+## Prophetic Build
+THE CREST — the highest intensity, where every declaration converges. Drive toward the decision. The stakes cash out: the warning if refused, the promise if obeyed.
+
+## Altar Call
+The decisional summons — respond NOW. End on the call and a road home, not a summary.`;
+}
+
+// The seven manuscript sections the prophetic Pass 2 prompt emits, in order.
+// Descriptive metadata only: buildPropheticPass2Prompt carries the literal headers.
+const PROPHETIC_SECTIONS: SectionSpec[] = [
+  { header: "## Opening", purpose: "Messenger stance — the word breaks in, present tense, direct address; anchor the text as warrant." },
+  { header: "## Context", purpose: "Light — only enough to show the word stands on God's authority; cite the text as warrant, do not expound." },
+  { header: "## Tension", purpose: "The indictment — heavy; name the audience and the condition; confront before comfort." },
+  { header: "## Revelation", purpose: "The word unfolding — the escalating declarations in order, each on its KJV warrant." },
+  { header: "## Application", purpose: "The summons made personal — a present-tense command, not advice." },
+  { header: "## Prophetic Build", purpose: "The crest — peak intensity where the declarations converge; drive toward decision; the stakes cash out." },
+  { header: "## Altar Call", purpose: "The decisional summons — respond now; end on the call and a road home." },
+];
+
+const PROPHETIC_SCAFFOLD: StyleScaffold = {
+  key: "prophetic",
+  label: "Prophetic",
+  description:
+    "Forth-telling: deliver a present-tense word as God's messenger — name the audience, escalate from indictment to warning to summons to promise, every charge on a KJV warrant. Runs hot from the first line and crests late. Direct, urgent declaration, not exposition.",
+  pass1System: PROPHETIC_PASS1_SYSTEM,
+  buildPass1Prompt: buildPropheticPass1Prompt,
+  pass1Fallback: PROPHETIC_PASS1_FALLBACK,
+  buildPass2System: buildPropheticPass2System,
+  buildPass2Prompt: buildPropheticPass2Prompt,
+  sections: PROPHETIC_SECTIONS,
+};
+
+// Styles not yet authored (evangelistic) point at the revelatory scaffold as a
+// safety fallback, so it still generates sound output until its own scaffold
+// ships. Revelatory, topical, teaching, narrative, and prophetic are real,
 // populated scaffolds.
 const REVELATORY_FALLBACK_FOR_NOW: StyleScaffold = REVELATORY_SCAFFOLD;
 
@@ -1197,7 +1509,7 @@ export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   topical: TOPICAL_SCAFFOLD,
   narrative: NARRATIVE_SCAFFOLD,
   teaching: TEACHING_SCAFFOLD,
-  prophetic: REVELATORY_FALLBACK_FOR_NOW,
+  prophetic: PROPHETIC_SCAFFOLD,
   evangelistic: REVELATORY_FALLBACK_FOR_NOW,
 };
 
@@ -1251,7 +1563,7 @@ PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the che
 - Baptism in the titles Father/Son/Holy Spirit presented as valid or equivalent to Jesus Name baptism
 - John 1:1 interpreted as two Gods or two persons face-to-face
 - "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
-- "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, will, or speech (Christ divided into two selves)
+- "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, or speech (Christ divided into two selves; two distinct WILLS — "not my will, but thine" — is legitimate dyothelitism, NOT a violation)
 
 SCAN RULES:
 - If the sermon contains NO prohibited language → return ONLY: {"ok": true}

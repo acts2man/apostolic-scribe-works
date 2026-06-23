@@ -43,13 +43,24 @@ Jesus Christ is ONE undivided being — God Himself manifest in flesh (1 Timothy
 
 PROHIBITED — these split the one Christ and make the output fail:
 - "hypostatic union" / "hypostatic" / "two natures in one person" / "two complete natures in one person" — Chalcedonian two-natures terminology
-- "the divine nature" and "the human nature" treated as separate SUBJECTS with their own experience, knowledge, will, or speech — e.g. "the divine nature already knew the outcome, but the human nature was afraid." This divides Christ into two selves.
+- "the divine nature" and "the human nature" treated as separate SUBJECTS with their own experience, knowledge, or speech — e.g. "the divine nature already knew the outcome, but the human nature was afraid." This divides Christ into two selves. (The one faculty that IS legitimately distinguished is the will — see REQUIRED.)
 - the deity in Christ and the man Christ Jesus relating to one another as "I" and "Thou" — one nature watching, answering, sustaining, or holding back from the other as if they were two persons
 - "the eternal Son" / "God the Son" as a distinct self existing before the incarnation. The deity in Christ is eternal — He IS God — but the SON began when God was manifest in flesh (Luke 1:35: "that holy thing... shall be called the Son of God"). Sonship is incarnational, never a second person who pre-existed alongside the Father.
 
 REQUIRED — keep the one Christ undivided:
 - The SUBJECT is always the ONE Lord. Whatever is true of His deity or His humanity is true of HIM: He hungered, wept, was tempted, prayed, and died in His genuine humanity (the flesh), while the eternal Spirit of God dwelling in Him (the Father) sustained Him — one being, one self, expressing both natures.
-- If you name the two natures, attribute the action to the one Lord, never to a nature as an agent: "He, in His humanity, wept; He, in His deity, upheld all things" — NEVER "the human nature wept while the divine nature upheld."
+- Attribute EXPERIENCE, KNOWLEDGE, and SPEECH to the one Lord, never to a nature as a separate self: "He, in His humanity, wept; in His deity, He upheld all things" — NEVER "the human nature wept while the divine nature watched," or "the divine nature knew while the human nature did not."
+- TWO WILLS, ONE LORD — the one distinction the text itself requires, and NOT the splitting prohibited above. "Not my will, but thine" (Luke 22:42): His genuine human will yields to the divine will of the God He Himself IS. This is ONE Lord who has both a fully human will and the divine will of God; the yielding happens WITHIN one person, never between two. To deny Christ a real human will is itself error — His humanity is complete. So a WILL may be the subject of willing or yielding, even though a NATURE may never be the subject of experiencing, knowing, or speaking.
+- Keep the line clear:
+  ACCEPTABLE (two wills, one Lord):
+  • "His human will yielded to the divine will"
+  • "in His humanity He prayed for the cup to pass; in His deity He had ordained that cup from before the foundation of the world"
+  • "the will of the flesh asked that the cup pass; the will of the Spirit He IS willed to receive it"
+  UNACCEPTABLE (two experiencers, two selves):
+  • "the divine nature already knew the outcome, but the human nature was afraid"
+  • "the human nature wept while the divine nature watched"
+  • "one part of Jesus prayed while another part listened"
+  The principle: two wills, one Lord — not two experiencers, not two knowers, not two speakers.
 - When the Gospels show Jesus praying or in anguish — Gethsemane ("not my will, but thine"), the cross ("why hast thou forsaken me") — this is the genuine human will and flesh of Christ yielding to, and sustained by, the Spirit of God that indwells Him (His own deity). The "Father" He addresses is that indwelling Spirit, not a distinct person beside Him. Never stage it as one person or nature speaking to another.
 - Dramatize His anguish by patterns that keep Him whole, such as:
   • "The flesh of Jesus, carrying our nature, registers the full weight of the cross... and the Spirit of God dwelling in Him sustains Him through it — one being, not two."
