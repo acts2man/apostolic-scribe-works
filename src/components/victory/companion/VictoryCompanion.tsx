@@ -15,6 +15,7 @@ import CompanionChat from "@/components/victory/CompanionChat";
 const OPEN_KEY = "victory_companion_open";
 
 const SECTION_LABELS: Record<string, string> = {
+  "/victory/getting-started": "Getting Started",
   "/victory": "Victory Home",
   "/victory/foundation": "My Foundation",
   "/victory/walk": "My Walk",

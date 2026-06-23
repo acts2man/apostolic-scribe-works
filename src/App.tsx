@@ -33,6 +33,8 @@ import MyFoundation from "./pages/MyFoundation";
 import MyResources from "./pages/MyResources";
 import VictoryGate from "./components/victory/VictoryGate";
 import VictoryCompanionLayout from "./components/victory/companion/VictoryCompanion";
+import VictoryGettingStarted from "./pages/VictoryGettingStarted";
+import VictoryGuideAdmin from "./pages/VictoryGuideAdmin";
 import About from "./pages/About";
 import FeaturesPage from "./pages/FeaturesPage";
 import ForMinisters from "./pages/ForMinisters";
@@ -119,12 +121,14 @@ const App = () => {
                 <Route path="/admin" element={<Admin />} />
                 <Route path="/admin/audit" element={<SystemAuditDashboard />} />
                 <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
+                <Route path="/admin/guide" element={<VictoryGuideAdmin />} />
               </Route>
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>
                 {/* Persistent right-hand Companion (Michael) wraps all Victory sections, inside the gate */}
                 <Route element={<VictoryCompanionLayout />}>
+                  <Route path="/victory/getting-started" element={<VictoryGettingStarted />} />
                   <Route path="/victory" element={<VictoryDashboard />} />
                   {/* New 4-hub structure */}
                   <Route path="/victory/walk" element={<MyWalk />} />

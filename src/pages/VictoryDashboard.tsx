@@ -14,6 +14,7 @@ import {
   Footprints,
   Flame,
   ArrowRight,
+  Compass,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,21 @@ export default function VictoryDashboard() {
           scale={1.05}
         />
       </div>
+
+      {/* Mobile-only entry to the guide (desktop has it first in the sidebar) */}
+      <button
+        onClick={() => navigate("/victory/getting-started")}
+        className="md:hidden mt-6 w-full flex items-center gap-3 rounded-2xl border border-accent/25 bg-charcoal-black p-4 text-left transition-colors hover:border-accent/40"
+      >
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent shrink-0">
+          <Compass className="h-4 w-4" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-medium text-warm-white">New to Victory? Start with the guide</p>
+          <p className="text-[12px] text-warm-white/50">How everything works, and how to begin.</p>
+        </div>
+        <ArrowRight className="h-4 w-4 text-accent/70 shrink-0" />
+      </button>
 
       {/* Below the hero: page content on the left, Michael docked on the right */}
       <div className="mt-10 flex items-start">

@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2, RefreshCw } from "lucide-react";
+import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2, RefreshCw, Compass } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -112,6 +112,20 @@ export default function Admin() {
             <div>
               <p className="font-semibold text-foreground">Victory Area Teachings</p>
               <p className="text-sm text-muted-foreground">Author the shared teaching content for each life area.</p>
+            </div>
+          </div>
+          <span className="text-sm text-accent">Open →</span>
+        </div>
+      </Link>
+
+      {/* Getting Started Guide — authoring */}
+      <Link to="/admin/guide" className="block glass-card p-5 hover:border-accent/40 transition-colors">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Compass className="h-6 w-6 text-accent" />
+            <div>
+              <p className="font-semibold text-foreground">Getting Started Guide</p>
+              <p className="text-sm text-muted-foreground">Edit the Victory "Getting Started" tab — overrides the built-in defaults.</p>
             </div>
           </div>
           <span className="text-sm text-accent">Open →</span>
