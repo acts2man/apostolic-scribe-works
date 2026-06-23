@@ -262,6 +262,45 @@ export function useVictoryWalk() {
     onError: (e: any) => toast.error(e?.message || "Couldn't add that milestone just now"),
   });
 
+  // Record/refresh THIS WEEK'S study detail WITHOUT moving the streak. Updates the
+  // existing this-week 'practice' event's detail, or inserts a detail-carrying event
+  // if none exists. Never touches consistency / total_practices / current_level /
+  // last_practiced_on — those belong to the once-per-week logPractice path.
+  const saveWordStudyDetail = useMutation({
+    mutationFn: async ({ slug, detail }: { slug: string; detail: Record<string, any> }) => {
+      const events = activity.data ?? [];
+      const existing = events.find(
+        (e) => e.area_slug === slug && e.event_type === "practice" && isSamePeriod(e.created_at, "weekly"),
+      );
+      if (existing) {
+        const { error } = await supabase
+          .from("victory_area_activity" as any)
+          .update({ detail })
+          .eq("id", existing.id)
+          .eq("user_id", uid);
+        if (error) throw error;
+        return;
+      }
+      // No event this week yet — insert a detail-carrying practice event (no progress change).
+      const { data: planRow, error: pErr } = await supabase
+        .from("victory_area_plans" as any)
+        .select("id")
+        .eq("user_id", uid)
+        .eq("area_slug", slug)
+        .single();
+      if (pErr) throw pErr;
+      const { error } = await supabase
+        .from("victory_area_activity" as any)
+        .insert({ user_id: uid, plan_id: (planRow as any).id, area_slug: slug, event_type: "practice", detail });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("This week's study saved");
+      invalidate();
+    },
+    onError: (e: any) => toast.error(e?.message || "Couldn't save that just now"),
+  });
+
   return {
     areas,
     activity: activity.data ?? [],
@@ -270,5 +309,6 @@ export function useVictoryWalk() {
     confirmStepUp,
     recordCommitment,
     addMilestone,
+    saveWordStudyDetail,
   };
 }

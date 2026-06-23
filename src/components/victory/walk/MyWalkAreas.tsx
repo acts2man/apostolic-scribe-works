@@ -260,7 +260,7 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
 
 function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
   const p: any = area.progress;
-  const busy = walk.logPractice.isPending || walk.confirmStepUp.isPending || walk.recordCommitment.isPending || walk.addMilestone.isPending;
+  const busy = walk.logPractice.isPending || walk.confirmStepUp.isPending || walk.recordCommitment.isPending || walk.addMilestone.isPending || walk.saveWordStudyDetail.isPending;
   const [commitText, setCommitText] = useState<string>(p.commitment_text ?? "");
   const [milestone, setMilestone] = useState("");
 
@@ -295,7 +295,8 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
           area={area}
           activity={walk.activity}
           submitting={busy}
-          onSubmit={(detail) => walk.logPractice.mutate({ slug: area.teaching.slug, detail })}
+          onLog={(detail) => walk.logPractice.mutate({ slug: area.teaching.slug, detail })}
+          onSaveDetail={(detail) => walk.saveWordStudyDetail.mutate({ slug: area.teaching.slug, detail })}
         />
       ) : (area.archetype === "ladder" || area.archetype === "daily-vigilance" || area.archetype === "reflection") ? (
         <Button disabled={busy} onClick={() => walk.logPractice.mutate({ slug: area.teaching.slug })} className="bg-accent text-charcoal-black hover:bg-accent/90">
