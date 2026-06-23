@@ -8,12 +8,26 @@ function hasHtml(s?: string | null): boolean {
   return !!s && !!s.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, "").trim();
 }
 
-// Dark-surface prose for the guide cards — same prose pattern as AuthoredHtml,
-// tuned with prose-invert + the Victory palette so lists/quotes read cleanly.
+// Dark-surface guide prose. The Tailwind Typography plugin isn't registered in
+// this project, so `prose-*` variants are no-ops — we style child tags via
+// arbitrary `[&_tag]:` variants so text stays readable on the dark card.
 function GuideProse({ html }: { html: string }) {
   return (
     <div
-      className="prose prose-invert prose-sm max-w-none leading-relaxed prose-headings:text-warm-white prose-headings:font-display prose-p:text-warm-white/75 prose-li:text-warm-white/75 prose-strong:text-accent prose-em:text-warm-white/85 prose-a:text-accent marker:text-accent/60"
+      className={[
+        "max-w-none text-sm leading-relaxed text-warm-white/80",
+        "[&_p]:text-warm-white/80 [&_p]:my-3",
+        "[&_h1]:text-warm-white [&_h2]:text-warm-white [&_h3]:text-warm-white [&_h4]:text-warm-white",
+        "[&_h1]:font-display [&_h2]:font-display [&_h3]:font-display",
+        "[&_strong]:text-accent [&_strong]:font-semibold",
+        "[&_em]:text-warm-white/90",
+        "[&_a]:text-accent hover:[&_a]:text-accent/80 [&_a]:underline",
+        "[&_ul]:list-disc [&_ul]:pl-5 [&_ul]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:my-3",
+        "[&_li]:text-warm-white/80 [&_li]:my-1 [&_li]:marker:text-accent/70",
+        "[&_blockquote]:border-l-2 [&_blockquote]:border-accent/50 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-warm-white/75",
+        "[&_code]:text-accent [&_code]:bg-warm-white/5 [&_code]:px-1 [&_code]:rounded",
+        "[&_hr]:border-warm-white/15 [&_hr]:my-4",
+      ].join(" ")}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
