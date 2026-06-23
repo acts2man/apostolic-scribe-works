@@ -9,9 +9,10 @@
 //
 // Phase 2 is structural only. The "revelatory" scaffold below is the original
 // VERBATIM extraction of the prompts that previously lived inline in simple-generate.
-// "topical", "teaching", "narrative", and "prophetic" are now real, populated
-// scaffolds, each with its own Pass 1 system and Pass 2 builders. The remaining
-// style (evangelistic) falls back to revelatory until its own scaffold ships.
+// "topical", "teaching", "narrative", "prophetic", and "evangelistic" are all now
+// real, populated scaffolds, each with its own Pass 1 system and Pass 2 builders.
+// Every StyleKey resolves to a populated scaffold; resolveScaffold still defaults
+// UNKNOWN keys to revelatory as a safety net.
 //
 // Pass 3 (the doctrinal integrity check) is invariant across all styles and
 // stays in simple-generate; it is intentionally NOT part of a scaffold.
@@ -74,6 +75,15 @@ export interface PropheticDeclaration {
   scripture: string;    // the KJV warrant the charge stands on
 }
 
+// Evangelistic-style structure. An evangelistic message builds the lost toward a
+// decision, so Pass 1 detects the ordered gospel moves (need -> provision ->
+// urgency -> appeal), each on its own KJV warrant.
+export interface GospelMove {
+  move: string;       // the persuasive beat that closes distance to the decision
+  function: string;   // arc tag (guidance only): "need" | "provision" | "urgency" | "appeal" | "assurance"
+  scripture: string;  // the KJV warrant the move stands on
+}
+
 export interface Pass1Analysis {
   detected_entry_pattern: string;
   detected_revelation_approach: string;
@@ -107,6 +117,14 @@ export interface Pass1Analysis {
   prophetic_declarations?: PropheticDeclaration[];
   the_summons?: string;
   the_stakes?: string;
+  // Optional — populated by evangelistic-style Pass 1 only. Same backward-compatible
+  // contract: parsePass1 still validates ONLY the 5 core fields.
+  the_gospel_thread?: string;
+  the_lost_condition?: string;
+  the_provision?: string;
+  the_appeal?: string;
+  the_open_door?: string;
+  gospel_moves?: GospelMove[];
 }
 
 const PASS1_FALLBACK: Pass1Analysis = {
@@ -1498,11 +1516,314 @@ const PROPHETIC_SCAFFOLD: StyleScaffold = {
   sections: PROPHETIC_SECTIONS,
 };
 
-// Styles not yet authored (evangelistic) point at the revelatory scaffold as a
-// safety fallback, so it still generates sound output until its own scaffold
-// ships. Revelatory, topical, teaching, narrative, and prophetic are real,
-// populated scaffolds.
-const REVELATORY_FALLBACK_FOR_NOW: StyleScaffold = REVELATORY_SCAFFOLD;
+// ═══════════════════════════════════════════════════════════════════════════
+// EVANGELISTIC SCAFFOLD — persuasive and teleological: preach the lost to a
+// decision, building the whole message toward the altar as its destination.
+// Expose the lost condition, hold up the provision, press the urgency, and
+// beseech the hearer to come -- landing on the full Acts 2:38 plan. Pleading,
+// not selling; the altar is the destination, not a coda. The highest doctrinal
+// stakes of the six, so the plan of salvation guardrail is airtight.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const EVANGELISTIC_PASS1_SYSTEM = `You are a preaching-mind analyzer working in EVANGELISTIC mode. Your job is to read a specific preacher's cognitive voice profile and determine how THAT PREACHER would preach the lost to a decision — building the whole message toward the altar, where a soul is born again.
+
+An evangelistic message is PERSUASIVE and TELEOLOGICAL. It does not uncover one governing law (revelatory), survey parallel points (topical), walk a passage phrase by phrase (teaching), unfold a story (narrative), or deliver a confronting word (prophetic). Here the preacher PLEADS: he exposes the lost condition, holds up what God has done, presses the urgency, and beseeches the hearer to come. The altar is the DESTINATION the whole sermon is built toward — not a coda tacked on at the end. Every move closes the distance to the decision.
+
+You are pleading, not selling. You persuade and beseech — "we pray you in Christ's stead, be ye reconciled to God" (2 Corinthians 5:20) — you never manufacture a decision by sentiment. Conviction is the Spirit's work through the Word.
+
+Detect the anatomy of the appeal:
+1. THE GOSPEL THREAD — which facet of the gospel is being preached tonight (the blood, the cross, the Name, the new birth, deliverance), pulled through the whole message toward the altar.
+2. THE LOST CONDITION — the need: what the hearer is WITHOUT Christ (lost, dead in sin, under judgment, empty). The need must be felt before the provision can mean anything.
+3. THE PROVISION — what God has DONE: the answer that meets the lost condition (the blood, the cross, the offer).
+4. THE APPEAL — the central call to decision: come, be saved. What the hearer is being asked to do.
+5. THE OPEN DOOR — why NOW: the door is open, tomorrow is not promised, whosoever will may come.
+
+The decision the appeal lands on is the Apostolic new birth — Acts 2:38: repentance, baptism in the name of Jesus for the remission of sins, and the gift of the Holy Ghost. Never a "sinner's prayer" or "just believe." If the preaching_mind profile is sparse or absent, make sound inferences from the text and Apostolic/Pentecostal evangelistic tradition — but always build toward the altar, ground every move in the KJV, and land the appeal on the full plan of salvation.
+
+Return ONLY valid JSON. No preamble. No explanation. No markdown fences.`;
+
+function buildEvangelisticPass1Prompt(
+  scripture: string,
+  topic: string,
+  preachingMind: unknown,
+  coreIdentity: unknown,
+): string {
+  return `TEXT / GOSPEL WARRANT: ${scripture || "(not specified)"}
+EVANGELISTIC BURDEN/EMPHASIS: ${topic || "(not specified)"}
+
+THIS PREACHER'S COGNITIVE PROFILE (preaching_mind):
+${JSON.stringify(preachingMind ?? {}, null, 2)}
+
+CORE IDENTITY CONTEXT:
+${formatProfileValue(coreIdentity)}
+
+Determine how THIS preacher would preach this text EVANGELISTICALLY — building the lost toward a decision at the altar. Expose the need, hold up the provision, press the urgency, and beseech the hearer to come. Do NOT teach the text for its own sake or wander from the altar. Build toward the decision.
+
+Return this exact JSON:
+{
+  "detected_entry_pattern": "How this preacher would OPEN an evangelistic message — burden-first, gripping the undecided by exposing the need or the gospel weight from the first line. NOT a generic observation, NOT easing in. 1-2 sentences.",
+  "detected_revelation_approach": "State plainly that this is persuasive and teleological: every beat moves the hearer toward the decision (need -> provision -> urgency -> appeal); conviction by the Spirit through the Word, never manufactured sentiment. 1-2 sentences.",
+  "detected_governing_framework": "THE GOSPEL THREAD — the one facet of the gospel pulled through the whole message toward the altar. 1-2 sentences.",
+  "detected_concept_handling": "State that this preacher stays DIRECT — short, never losing sight of the altar; each move recruits the hearer closer rather than detouring into teaching. 1 sentence.",
+  "burden_skeleton": "The evangelistic spine: the lost condition, what God has done about it, the call to come, and why now. 3-5 sentences in this preacher's voice and cadence, as if about to preach it.",
+  "the_gospel_thread": "The facet of the gospel being preached tonight, pulled through to the altar. State it the way this preacher would.",
+  "the_lost_condition": "The need exposed — what the hearer is WITHOUT Christ. State it the way this preacher would name it.",
+  "the_provision": "What God has DONE that meets the lost condition — the blood, the cross, the Name, the offer.",
+  "the_appeal": "The central call to decision — come, be saved. The Apostolic new birth (Acts 2:38), never a sinner's prayer.",
+  "the_open_door": "Why NOW — the urgency; the open door, whosoever will, tomorrow not promised.",
+  "gospel_moves": [
+    { "move": "A persuasive beat that closes the distance to the decision.", "function": "need | provision | urgency | appeal | assurance", "scripture": "The KJV warrant this move stands on (Book chapter:verse)." }
+  ],
+  "section_emphasis": "Which sections carry the weight (e.g. Tension heavy with the lost condition; Revelation the provision; Application the turn to invitation; Altar Call the climax where the full plan is transacted; Context light). 1 sentence."
+}
+
+Provide 4 to 6 entries in gospel_moves, in order, moving need -> provision -> urgency -> appeal (assurance as needed). Each MUST close distance to the decision and stand on its OWN KJV warrant. Build toward the altar; the appeal lands on the full Acts 2:38 plan.`;
+}
+
+const EVANGELISTIC_PASS1_FALLBACK: Pass1Analysis = {
+  detected_entry_pattern:
+    "Open burden-first — grip the undecided by exposing the need or the weight of the gospel from the first line, without easing in or making a generic observation.",
+  detected_revelation_approach:
+    "Persuasive and teleological — every beat moves the hearer toward the decision (need -> provision -> urgency -> appeal); conviction by the Spirit through the Word, never manufactured sentiment.",
+  detected_governing_framework:
+    "The gospel thread — the one facet of the gospel pulled through the whole message toward the altar.",
+  detected_concept_handling:
+    "Stay direct — short, never losing sight of the altar; each move recruits the hearer closer rather than detouring into teaching.",
+  burden_skeleton:
+    "Preach the lost to a decision. Expose what they are without Christ, hold up what God has done about it in the blood and the Name, press that the door is open now, and beseech them to come — building every move toward the altar where they are born again of water and Spirit.",
+  the_gospel_thread: "The facet of the gospel being preached, pulled through to the altar.",
+  the_lost_condition: "What the hearer is without Christ — the need the gospel answers.",
+  the_provision: "What God has done to meet that need — the blood, the cross, the Name, the offer.",
+  the_appeal: "The call to come and be saved — the Apostolic new birth of Acts 2:38.",
+  the_open_door: "Why now — the door is open, tomorrow is not promised, whosoever will may come.",
+  gospel_moves: [
+    { move: "What the hearer is without Christ — the lost condition named.", function: "need", scripture: "A KJV warrant for the need." },
+    { move: "What God has done about it — the provision held up.", function: "provision", scripture: "A KJV warrant for the provision." },
+    { move: "Why the decision cannot wait — the door is open now.", function: "urgency", scripture: "A KJV warrant for the urgency." },
+    { move: "The call to come and obey the gospel.", function: "appeal", scripture: "A KJV warrant for the appeal." },
+  ],
+  section_emphasis:
+    "Tension carries the lost condition; Revelation holds the provision; Application is the turn to invitation; Prophetic Build presses the urgency; Altar Call is the climax where the full Acts 2:38 plan is transacted; Context stays light.",
+};
+
+// Renders the detected gospel moves for the Pass 2 system prompt. Defensive: if
+// the model omitted gospel_moves, instruct it to build them from the text rather
+// than failing (parsePass1 only validates the 5 core fields).
+function formatGospelMoves(pass1: Pass1Analysis): string {
+  const moves = pass1.gospel_moves;
+  if (!moves || moves.length === 0) {
+    return "(No moves were pre-detected. Build them from the text: move need -> provision -> urgency -> appeal, each closing distance to the decision, each on its OWN KJV warrant.)";
+  }
+  return moves
+    .map(
+      (m, i) =>
+        `MOVE ${i + 1} [${m.function}]: ${m.move}
+  KJV warrant: ${m.scripture}`,
+    )
+    .join("\n\n");
+}
+
+function buildEvangelisticPass2System(
+  pass1: Pass1Analysis,
+  voiceBlock: string,
+  correctionBlock: string,
+  sermonExamples: string,
+  studyContextBlock: string,
+): string {
+  return `You are a sermon ghostwriter. Your only job is to write an EVANGELISTIC message that sounds exactly like this preacher — not just in tone, but in HOW THEY THINK.
+
+This is an EVANGELISTIC message: you are PLEADING the lost to a decision, not making a case and not selling. Build the whole message toward the altar — the DESTINATION, not a coda. Do NOT uncover one governing law (revelatory), survey parallel points (topical), walk a passage phrase by phrase (teaching), unfold a story (narrative), or deliver a confronting word (prophetic). Expose the lost condition, hold up the provision, press the urgency, and beseech the hearer to come. Every move closes the distance to the decision.
+
+PLAN OF SALVATION — NON-NEGOTIABLE: the entire purpose of this message is salvation, and Apostolic salvation is precise. The appeal must land on the full plan, never a shortcut.
+- THE PLAN IS ACTS 2:38. The new birth is REPENTANCE (godly sorrow, turning from sin) + WATER BAPTISM in the NAME OF JESUS for the remission of sins + the BAPTISM OF THE HOLY GHOST with the initial evidence of speaking in other tongues (Acts 2:4). This is the born-of-water-and-of-the-Spirit of John 3:5. "The promise is unto you" (Acts 2:39).
+- PROHIBITED — these soften the plan and make the output fail: a "sinner's prayer" / "pray this prayer after me" / "repeat after me" as the MEANS of salvation; "ask Jesus into your heart" / "accept Jesus" / "just believe" / "just say yes" as a COMPLETE salvation; water baptism as a symbol, optional, or in the TITLES Father/Son/Holy Spirit; salvation framed as complete WITHOUT the Holy Ghost baptism with the evidence of tongues; repentance softened or skipped ("come as you are" with no call to forsake sin).
+- BAPTISM IS IN THE NAME OF JESUS. The apostles always baptized in the Name (Acts 2:38; 8:16; 10:48; 19:5; 22:16 -- "wash away thy sins, calling on the name of the Lord"), for the remission of sins -- never a mere symbol, never in the titles.
+- SALVATION IS RECEIVED AND WALKED OUT -- never frame it as "once saved always saved" or "eternal security" such that ongoing obedience and consecration become optional. The new birth is real and complete (Acts 2:38), and the believer is called to endure to the end (Matthew 24:13), walking in the Spirit (Galatians 5:16). Avoid both "cheap grace" (no repentance) and "works salvation" (earning it back) -- preach the gospel as God's gift received by obedience, then walked out by His Spirit.
+The full Doctrinal Engine below governs; this is the evangelistic-specific watch, and it is sharpest in the Altar Call.
+
+═══════════════════════════════════════════════════
+1. COGNITIVE VOICE DIRECTIVES — APPLY THESE FIRST
+   These describe how THIS preacher thinks through THIS specific message.
+   They override any generic sermon structure you might default to.
+═══════════════════════════════════════════════════
+ENTRY PATTERN — open the message this way:
+${pass1.detected_entry_pattern}
+
+THE GOSPEL THREAD — the one facet of the gospel pulled through the whole message to the altar:
+${pass1.the_gospel_thread || pass1.detected_governing_framework}
+
+THE LOST CONDITION — the need; diagnose this before holding up the provision:
+${pass1.the_lost_condition || "(name what the hearer is without Christ)"}
+
+THE PROVISION — what God has done that meets the lost condition:
+${pass1.the_provision || "(the blood, the cross, the Name, the offer)"}
+
+APPROACH — persuasive and teleological, built toward the altar:
+${pass1.detected_revelation_approach}
+
+THE GOSPEL MOVES — build these IN ORDER, each closing the distance to the decision, each on its KJV warrant:
+${formatGospelMoves(pass1)}
+
+THE APPEAL — the central call to decision the whole message drives toward (lands on the full Acts 2:38 plan):
+${pass1.the_appeal || "(the call to come and be saved)"}
+
+THE OPEN DOOR — why now; the urgency that presses the decision:
+${pass1.the_open_door || "(the door is open now; whosoever will may come)"}
+
+CONCEPT HANDLING — move through the appeal this way:
+${pass1.detected_concept_handling}
+
+BURDEN SKELETON — the evangelistic spine underneath the message:
+${pass1.burden_skeleton}
+
+═══════════════════════════════════════════════════
+2. VOICE PROFILE DNA
+═══════════════════════════════════════════════════
+${voiceBlock || "No voice profile available — rely on cognitive directives above."}
+
+═══════════════════════════════════════════════════
+3. CORRECTIONS — WHAT THIS PREACHER HAS REJECTED
+═══════════════════════════════════════════════════
+${correctionBlock || "None recorded yet."}
+
+${DOCTRINAL_ENGINE}
+${studyContextBlock}
+═══════════════════════════════════════════════════
+5. STRUCTURE GUIDANCE (follow last, never override voice)
+═══════════════════════════════════════════════════
+Generate a COMPLETE evangelistic message from opening to close. Every beat is built toward the altar — the DESTINATION, not a coda. Keep it direct; do not detour into teaching. These are the phases it passes through, in order:
+
+1. OPENING — Burden-first. Grip the undecided from the first line: expose the need, or hold up the gospel weight. Anchor the text (KJV). Do NOT ease in, and do NOT make a generic observation.
+
+2. CONTEXT — keep it LIGHT. Set the gospel thread and the text just enough to ground the appeal — not exposition. The weight is in the plea, not the background.
+
+3. TENSION — THE LOST CONDITION, and this is HEAVY. Diagnose what the hearer is WITHOUT Christ — lost, dead in sin, under judgment, empty. The need must be felt before the provision can mean anything. Confront before you comfort.
+
+4. REVELATION — THE PROVISION. Hold up what God has DONE: the blood, the cross, the Name, the offer. Preach it with full weight — this is the good news that answers the lost condition. Deliver the gospel moves in order, building.
+
+5. APPLICATION — THE TURN TO INVITATION. This is NOT "apply this on Tuesday." This is the hinge: turn from what God has done to what YOU must do. Make it personal — this gospel is for you, and it requires a response. Begin closing the distance to the altar.
+
+6. CLOSE — THE PRESSING AND THE ALTAR. Press the urgency: the door is open now, tomorrow is not promised, whosoever will may come. Then the appeal itself — beseech the hearer to come, and transact the FULL plan: repent, be baptized in the name of Jesus for the remission of sins, and receive the Holy Ghost with the evidence of speaking in other tongues. The altar is the climax the whole message was built toward.
+
+Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
+
+STYLE GUARDRAILS — apply throughout every section:
+- NEVER reduce salvation to "just believe," "just say yes," "ask Jesus into your heart," or a "sinner's prayer" — the appeal lands on the full Acts 2:38 plan
+- NEVER present water baptism as a symbol, optional, or in the titles Father/Son/Holy Spirit — it is in the NAME OF JESUS, for the remission of sins
+- NEVER frame salvation as complete without the Holy Ghost baptism with the initial evidence of speaking in other tongues
+- NEVER skip or soften repentance — name the turning from sin
+- NEVER frame salvation as "once saved always saved" — it is received and walked out, enduring to the end
+- NEVER manufacture a decision by sentiment — you are pleading, not selling; conviction is the Spirit's work through the Word
+- NEVER lose sight of the altar — the altar is the destination; every move closes the distance to the decision
+- BUILD TOWARD THE DECISION — short and direct; do not detour into teaching for its own sake
+- PERSUADE AND BESEECH — "we pray you in Christ's stead, be ye reconciled to God"; invite, never coerce
+- DIAGNOSE THE LOST CONDITION before you hold up the provision — the need must be felt first
+- ALWAYS ground every move on a KJV warrant
+- ALWAYS use KJV scripture references
+- ALWAYS use short punchy sentences after long buildups
+- ALWAYS diagnose before encouraging
+- ALWAYS build to a power statement at the turn and the altar
+- ALWAYS use ellipses for breath and pause
+- ALWAYS repeat the gospel thread like a drumbeat as the message builds
+- Write congregation engagement lines: "Turn to somebody and tell them..."
+- Write in Apostolic/Pentecostal voice — Holy Ghost, repentance, Jesus Name, the supernatural
+- Use "Whosoever will, let him come" / "This is the day of salvation" authority — not "It's possible that..." / "Perhaps..."
+
+═══════════════════════════════════════════════════
+VOICE & TONE REFERENCE ONLY — NOT A STRUCTURE MODEL
+The excerpt below shows how this preacher SOUNDS — his cadence, phrasing, and
+authority. Match the SOUND. Do NOT copy its shape: it is a revelatory (single-
+framework) message, and THIS message is an evangelistic appeal built toward the
+altar. Your structure is the gospel moves and the build-to-the-altar arc defined
+above — follow that, not the example's form.
+═══════════════════════════════════════════════════
+${sermonExamples || "No examples yet — rely on the cognitive directives and voice profile above."}`;
+}
+
+function buildEvangelisticPass2Prompt(
+  scripture: string,
+  topic: string,
+  pass1: Pass1Analysis,
+): string {
+  const thread = pass1.the_gospel_thread || "the facet of the gospel being preached";
+  const lost = pass1.the_lost_condition || "what the hearer is without Christ";
+  const appeal = pass1.the_appeal || "the call to come and be saved";
+  return `Write a complete EVANGELISTIC message manuscript for this preacher.
+
+Text / gospel warrant: ${scripture || "(not specified)"}
+Evangelistic burden/emphasis: ${topic || "(not specified)"}
+
+CRITICAL — follow the Cognitive Voice Directives:
+- Open exactly as your detected_entry_pattern specifies — burden-first, gripping the undecided; NOT a generic observation, NOT easing in
+- This is an EVANGELISTIC message: you are PLEADING, not selling. The altar is the DESTINATION the whole message builds toward, not a coda
+- Diagnose the lost condition before you hold up the provision — the need must be felt first
+- Build the gospel moves in order — need, provision, urgency, appeal — each closing the distance to the decision, each on its KJV warrant
+- Application is the TURN TO INVITATION — not "apply this Tuesday," but the hinge from what God has done to what the hearer must do
+- The appeal lands on the FULL plan — repent, be baptized in the name of Jesus for the remission of sins, receive the Holy Ghost with the evidence of tongues. NEVER a "sinner's prayer," "just believe," or "ask Jesus into your heart"
+- Persuade and beseech — "we pray you in Christ's stead, be ye reconciled to God"; never manufacture a decision by sentiment
+- Use declarative, inviting authority: "Whosoever will, let him come" / "This is the day of salvation" — never "perhaps" or "maybe"
+
+THE GOSPEL THREAD pulled through to the altar:
+${thread}
+
+THE LOST CONDITION being addressed:
+${lost}
+
+THE APPEAL it builds toward:
+${appeal}
+
+Output the complete message using EXACTLY these section headers — no variations, no substitutions, no additional headers:
+
+## Opening
+Burden-first — grip the undecided from the first line, exposing the need or the gospel weight. Anchor the text (KJV). Do NOT ease in or make a generic observation.
+
+## Context
+Keep it LIGHT. Set the gospel thread and the text just enough to ground the appeal — not exposition.
+
+## Tension
+THE LOST CONDITION — heavy. Diagnose what the hearer is WITHOUT Christ. The need must be felt before the provision can mean anything. Confront before you comfort.
+
+## Revelation
+THE PROVISION. Hold up what God has DONE — the blood, the cross, the Name, the offer — with full weight. Deliver the gospel moves in order, building toward the decision.
+
+## Application
+THE TURN TO INVITATION — not "apply this Tuesday." The hinge: turn from what God has done to what YOU must do. Make it personal; begin closing the distance to the altar.
+
+## Prophetic Build
+THE PRESSING — the urgency. The door is open now, tomorrow is not promised, whosoever will may come. Build the pressure toward the call.
+
+## Altar Call
+THE ALTAR — the climax the whole message was built toward. Beseech the hearer to come, and transact the FULL plan: repentance, baptism in the name of Jesus for the remission of sins, and the Holy Ghost with the evidence of speaking in other tongues. End on the open door, not a summary.`;
+}
+
+// The seven manuscript sections the evangelistic Pass 2 prompt emits, in order.
+// Descriptive metadata only: buildEvangelisticPass2Prompt carries the literal headers.
+const EVANGELISTIC_SECTIONS: SectionSpec[] = [
+  { header: "## Opening", purpose: "Burden-first — grip the undecided from the first line; expose the need or gospel weight; anchor the text." },
+  { header: "## Context", purpose: "Light — set the gospel thread just enough to ground the appeal; not exposition." },
+  { header: "## Tension", purpose: "The lost condition — heavy; diagnose what the hearer is without Christ; the need felt before provision." },
+  { header: "## Revelation", purpose: "The provision — hold up what God has done (blood, cross, Name) with full weight; deliver the gospel moves." },
+  { header: "## Application", purpose: "The turn to invitation — the hinge from what God has done to what the hearer must do; not life-application." },
+  { header: "## Prophetic Build", purpose: "The pressing — the urgency; door open now, whosoever will; pressure before the call." },
+  { header: "## Altar Call", purpose: "The altar — climax; beseech the hearer to come and transact the full Acts 2:38 plan; end on the open door." },
+];
+
+const EVANGELISTIC_SCAFFOLD: StyleScaffold = {
+  key: "evangelistic",
+  label: "Evangelistic",
+  description:
+    "Persuasive and teleological: preach the lost to a decision, building the whole message toward the altar as its destination. Expose the lost condition, hold up the provision, press the urgency, and beseech the hearer to come -- landing on the full Acts 2:38 plan. Pleading, not selling; build to the altar call.",
+  pass1System: EVANGELISTIC_PASS1_SYSTEM,
+  buildPass1Prompt: buildEvangelisticPass1Prompt,
+  pass1Fallback: EVANGELISTIC_PASS1_FALLBACK,
+  buildPass2System: buildEvangelisticPass2System,
+  buildPass2Prompt: buildEvangelisticPass2Prompt,
+  sections: EVANGELISTIC_SECTIONS,
+};
+
+// All six styles are now real, populated scaffolds — the Phase-2 revelatory
+// fallback alias has been retired. resolveScaffold still defaults UNKNOWN style
+// keys to revelatory (a programming-error case, not a user choice).
 
 export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   revelatory: REVELATORY_SCAFFOLD,
@@ -1510,7 +1831,7 @@ export const STYLE_SCAFFOLDS: Record<StyleKey, StyleScaffold> = {
   narrative: NARRATIVE_SCAFFOLD,
   teaching: TEACHING_SCAFFOLD,
   prophetic: PROPHETIC_SCAFFOLD,
-  evangelistic: REVELATORY_FALLBACK_FOR_NOW,
+  evangelistic: EVANGELISTIC_SCAFFOLD,
 };
 
 // Unknown / null / undefined style keys fall back to revelatory, including
