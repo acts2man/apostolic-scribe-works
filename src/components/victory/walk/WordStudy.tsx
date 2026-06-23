@@ -62,15 +62,36 @@ export function WordStudyForm({
   rungs,
   onSubmit,
   submitting,
+  initial,
+  submitLabel = "Log this week's study",
+  showIntro = true,
+  onCancel,
 }: {
   rungs: AreaProgressionStep[];
   onSubmit: (detail: WordStudyDetail) => void;
   submitting: boolean;
+  /** Pre-fill the form from an existing study (editing this week's entry). */
+  initial?: WordStudyDetail;
+  submitLabel?: string;
+  showIntro?: boolean;
+  onCancel?: () => void;
 }) {
   const steps = methodSteps(rungs);
-  const [chapter, setChapter] = useState("");
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
+  const initialByKey = new Map((initial?.steps ?? []).map((s) => [s.key, s]));
+  const [chapter, setChapter] = useState(initial?.chapter ?? "");
+  const [checked, setChecked] = useState<Record<string, boolean>>(() => {
+    const o: Record<string, boolean> = {};
+    for (const s of steps) o[s.key] = !!initialByKey.get(s.key)?.checked;
+    return o;
+  });
+  const [notes, setNotes] = useState<Record<string, string>>(() => {
+    const o: Record<string, string> = {};
+    for (const s of steps) {
+      const n = initialByKey.get(s.key)?.note;
+      if (n) o[s.key] = n;
+    }
+    return o;
+  });
 
   const submit = () => {
     const payload: WordStudyStep[] = steps.map((s) => ({
@@ -84,11 +105,13 @@ export function WordStudyForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-warm-white/55 italic leading-relaxed">
-        A study aid, not a grade. Work the chapter through the method — check what you walked
-        through and jot what you saw. Logging your study keeps the rhythm, however many steps you
-        worked this week.
-      </p>
+      {showIntro && (
+        <p className="text-[13px] text-warm-white/55 italic leading-relaxed">
+          A study aid, not a grade. Work the chapter through the method — check what you walked
+          through and jot what you saw. Logging your study keeps the rhythm, however many steps you
+          worked this week.
+        </p>
+      )}
 
       <div className="space-y-2">
         <label className="text-xs font-medium text-warm-white/55">Which chapter did you study?</label>
@@ -111,12 +134,27 @@ export function WordStudyForm({
         />
       ))}
 
-      <Button onClick={submit} disabled={submitting} className="bg-accent text-charcoal-black hover:bg-accent/90">
-        {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : "Log this week's study"}
-      </Button>
-      <p className="text-[11px] text-warm-white/35">
-        Your rhythm holds no matter how many steps you worked — completing the study is what counts.
-      </p>
+      <div className="flex items-center gap-2">
+        <Button onClick={submit} disabled={submitting} className="bg-accent text-charcoal-black hover:bg-accent/90">
+          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : submitLabel}
+        </Button>
+        {onCancel && (
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={onCancel}
+            disabled={submitting}
+            className="text-warm-white/60 hover:text-warm-white hover:bg-warm-white/5"
+          >
+            Cancel
+          </Button>
+        )}
+      </div>
+      {showIntro && (
+        <p className="text-[11px] text-warm-white/35">
+          Your rhythm holds no matter how many steps you worked — completing the study is what counts.
+        </p>
+      )}
     </div>
   );
 }
@@ -204,31 +242,86 @@ export function WordStudyReadout({ detail }: { detail: WordStudyDetail }) {
   );
 }
 
-// Action surface for the area detail view: this week's form, or this week's study
-// read-only once it's logged.
+// Action surface for the area detail view. Never a dead end:
+//  • fresh week        → form; submitting logs the practice (advances) + records detail
+//  • done, no detail   → self-heals into a fillable form; saving records detail only
+//  • done, has detail  → read-only readout + "Edit this week's study"
+// onLog advances the streak (first study of the week); onSaveDetail only records/updates
+// this week's study detail, never moving the streak.
 export function WordStudyPanel({
   area,
   activity,
   submitting,
-  onSubmit,
+  onLog,
+  onSaveDetail,
 }: {
   area: WalkArea;
   activity: AreaActivity[];
   submitting: boolean;
-  onSubmit: (detail: WordStudyDetail) => void;
+  onLog: (detail: WordStudyDetail) => void;
+  onSaveDetail: (detail: WordStudyDetail) => void;
 }) {
   const doneThisWeek = area.practicedThisPeriod;
   const study = doneThisWeek ? thisWeeksStudy(activity, area.teaching.slug) : null;
+  const [editing, setEditing] = useState(false);
 
-  if (doneThisWeek) {
+  // Fresh week → first study logs the practice (advances consistency) and records detail.
+  if (!doneThisWeek) {
+    return <WordStudyForm rungs={area.rungs} submitting={submitting} onSubmit={onLog} />;
+  }
+
+  // Editing an existing study → pre-filled form, detail-only save (no streak movement).
+  if (editing) {
+    return (
+      <WordStudyForm
+        rungs={area.rungs}
+        initial={study ?? undefined}
+        submitting={submitting}
+        showIntro={false}
+        submitLabel="Update this week's study"
+        onSubmit={(d) => {
+          onSaveDetail(d);
+          setEditing(false);
+        }}
+        onCancel={() => setEditing(false)}
+      />
+    );
+  }
+
+  // Done this week but nothing captured (old/bare log) → self-heal into a fillable form.
+  if (!study) {
     return (
       <div className="space-y-3">
-        <p className="text-sm text-accent/90">This week's study is logged — the rhythm holds. Well done.</p>
-        {study && <WordStudyReadout detail={study} />}
+        <p className="text-[13px] text-warm-white/65">
+          You kept the rhythm this week — capture what you studied, if you'd like.
+        </p>
+        <WordStudyForm
+          rungs={area.rungs}
+          submitting={submitting}
+          showIntro={false}
+          submitLabel="Save this week's study"
+          onSubmit={onSaveDetail}
+        />
       </div>
     );
   }
-  return <WordStudyForm rungs={area.rungs} submitting={submitting} onSubmit={onSubmit} />;
+
+  // Done this week with detail → read-only readout + an edit affordance.
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-accent/90">This week's study is logged — the rhythm holds. Well done.</p>
+      <WordStudyReadout detail={study} />
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => setEditing(true)}
+        className="border-accent/30 text-warm-white hover:bg-accent/10"
+      >
+        Edit this week's study
+      </Button>
+    </div>
+  );
 }
 
 // A warm, journal-style record of chapters worked through (not a stats panel).
