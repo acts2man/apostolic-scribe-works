@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText } from "lucide-react";
+import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText, Compass } from "lucide-react";
 import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
 import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
 
@@ -1183,6 +1183,15 @@ export default function SermonBuilder() {
           />
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate("/sermons/getting-started")}
+            className="gap-1.5 text-xs text-muted-foreground hover:text-accent"
+            title="Getting Started guide"
+          >
+            <Compass className="h-3.5 w-3.5" /> Getting Started
+          </Button>
           <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1.5 text-xs">

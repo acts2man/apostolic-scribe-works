@@ -33,6 +33,7 @@ const homeNav: NavItem[] = [
 const sermonWorkspace: NavItem[] = [
   { title: "Message Builder", url: "/sermons", icon: Mic, forceNavigate: true },
   { title: "My Sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true },
+  { title: "Getting Started", url: "/sermons/getting-started", icon: Compass },
 ];
 
 const voiceWorkspace: NavItem[] = [

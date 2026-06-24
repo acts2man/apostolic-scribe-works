@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
+import { Link } from "react-router-dom";
 import {
   ArrowLeft, Mic, Zap, ChevronRight, MoreHorizontal, MessageSquare,
-  Edit, Loader2, X, Save, Copy, Trash2, Share2, Check,
+  Edit, Loader2, X, Save, Copy, Trash2, Share2, Check, Compass,
 } from "lucide-react";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
@@ -143,7 +144,13 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
     <div className="flex flex-col h-full bg-background">
       {/* Top bar */}
       <header className="h-13 px-3 flex items-center justify-between border-b border-border/30 bg-card/40 backdrop-blur-sm shrink-0">
-        <div className="w-16" />
+        <Link
+          to="/sermons/getting-started"
+          className="w-16 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-accent"
+          title="Getting Started guide"
+        >
+          <Compass className="h-3.5 w-3.5 shrink-0" /> Guide
+        </Link>
         <h1 className="text-sm font-semibold text-foreground">Message Builder</h1>
         <div className="w-16 flex justify-end">
           {sermon && (

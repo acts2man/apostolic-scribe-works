@@ -35,6 +35,8 @@ import VictoryGate from "./components/victory/VictoryGate";
 import VictoryCompanionLayout from "./components/victory/companion/VictoryCompanion";
 import VictoryGettingStarted from "./pages/VictoryGettingStarted";
 import VictoryGuideAdmin from "./pages/VictoryGuideAdmin";
+import MessageBuilderGettingStarted from "./pages/MessageBuilderGettingStarted";
+import MessageBuilderGuideAdmin from "./pages/MessageBuilderGuideAdmin";
 import About from "./pages/About";
 import FeaturesPage from "./pages/FeaturesPage";
 import ForMinisters from "./pages/ForMinisters";
@@ -108,6 +110,7 @@ const App = () => {
               <Route path="/bible" element={<BibleReader />} />
               <Route path="/sermons" element={<SermonBuilder />} />
               <Route path="/message-builder" element={<SermonBuilder />} />
+              <Route path="/sermons/getting-started" element={<MessageBuilderGettingStarted />} />
               <Route path="/study" element={<StudyTools />} />
               <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
@@ -122,6 +125,7 @@ const App = () => {
                 <Route path="/admin/audit" element={<SystemAuditDashboard />} />
                 <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
                 <Route path="/admin/guide" element={<VictoryGuideAdmin />} />
+                <Route path="/admin/message-guide" element={<MessageBuilderGuideAdmin />} />
               </Route>
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}

@@ -1,4 +1,4 @@
-import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2, RefreshCw, Compass } from "lucide-react";
+import { LayoutDashboard, BookOpen, Users, FileText, Tag, Star, Database, Loader2, RefreshCw, Compass, Mic } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -126,6 +126,20 @@ export default function Admin() {
             <div>
               <p className="font-semibold text-foreground">Getting Started Guide</p>
               <p className="text-sm text-muted-foreground">Edit the Victory "Getting Started" tab — overrides the built-in defaults.</p>
+            </div>
+          </div>
+          <span className="text-sm text-accent">Open →</span>
+        </div>
+      </Link>
+
+      {/* Message Builder Guide — authoring */}
+      <Link to="/admin/message-guide" className="block glass-card p-5 hover:border-accent/40 transition-colors">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Mic className="h-6 w-6 text-accent" />
+            <div>
+              <p className="font-semibold text-foreground">Message Builder Guide</p>
+              <p className="text-sm text-muted-foreground">Edit the Message Builder "Getting Started" tab — overrides the built-in defaults.</p>
             </div>
           </div>
           <span className="text-sm text-accent">Open →</span>
