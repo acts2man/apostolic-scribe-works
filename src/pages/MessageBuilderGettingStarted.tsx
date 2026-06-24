@@ -1,4 +1,5 @@
-import { Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Sparkles, X, Expand } from "lucide-react";
 import { BackButton } from "@/components/shared/BackButton";
 import { useMessageBuilderGuide } from "@/hooks/useMessageBuilderGuide";
 import { MESSAGE_GUIDE_SECTIONS } from "@/lib/messageBuilderGuideContent";
@@ -15,8 +16,6 @@ function hasHtml(s?: string | null): boolean {
   return !!s && !!s.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, "").trim();
 }
 
-// Per-section visual: image (or stacked images) shown beside the copy on
-// desktop, between heading and body on mobile (see mobile-image-placement rule).
 type GuideVisual = { src: string; alt: string }[];
 
 const SECTION_VISUALS: Record<string, GuideVisual> = {
@@ -30,25 +29,7 @@ const SECTION_VISUALS: Record<string, GuideVisual> = {
   "where-it-goes": [{ src: mySermonsImg.url, alt: "The My Sermons list" }],
 };
 
-function SectionVisual({ images, className = "" }: { images: GuideVisual; className?: string }) {
-  return (
-    <div className={`space-y-3 ${className}`}>
-      {images.map((img) => (
-        <div
-          key={img.src}
-          className="overflow-hidden rounded-xl border border-accent/15 bg-background/40"
-          style={{ boxShadow: "0 10px 28px -20px hsl(var(--gold) / 0.25)" }}
-        >
-          <img src={img.src} alt={img.alt} className="w-full h-auto block" loading="lazy" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Guide prose on the app's standard (navy) surface. The Tailwind Typography
-// plugin isn't registered, so `prose-*` variants are no-ops — we style child tags
-// via arbitrary `[&_tag]:` variants using the app's semantic tokens.
+// Guide prose on the app's standard (navy) surface.
 function GuideProse({ html }: { html: string }) {
   return (
     <div
@@ -71,12 +52,79 @@ function GuideProse({ html }: { html: string }) {
   );
 }
 
+// Image panel — sits beside the card as its own section block. Click to expand.
+function VisualPanel({ images, onExpand }: { images: GuideVisual; onExpand: (src: string, alt: string) => void }) {
+  return (
+    <div className="space-y-5">
+      {images.map((img) => (
+        <button
+          key={img.src}
+          type="button"
+          onClick={() => onExpand(img.src, img.alt)}
+          className="group relative block w-full overflow-hidden rounded-2xl border border-accent/20 bg-card cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-accent/60"
+          style={{
+            boxShadow: "0 18px 44px -26px hsl(var(--gold) / 0.22), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
+          }}
+          aria-label={`Expand image: ${img.alt}`}
+        >
+          <img src={img.src} alt={img.alt} className="w-full h-auto block" loading="lazy" />
+          <span className="pointer-events-none absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-lg bg-background/70 text-foreground/90 backdrop-blur-sm border border-accent/25 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Expand className="h-4 w-4" />
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Lightbox — full-viewport overlay with the image at native scale.
+function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 backdrop-blur-sm p-4 md:p-10 animate-fade-in"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt}
+    >
+      <button
+        type="button"
+        onClick={onClose}
+        className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl bg-card border border-accent/30 text-foreground hover:bg-accent/15 transition-colors"
+        aria-label="Close"
+      >
+        <X className="h-5 w-5" />
+      </button>
+      <img
+        src={src}
+        alt={alt}
+        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      />
+    </div>
+  );
+}
+
 export default function MessageBuilderGettingStarted() {
   const { sections } = useMessageBuilderGuide();
   const byKey = new Map(sections.map((r) => [r.section_key, r]));
+  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
 
   return (
-    <div className="max-w-[980px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
+    <div className="max-w-[1280px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
       <BackButton className="mb-2" />
 
       {/* Header */}
@@ -100,20 +148,18 @@ export default function MessageBuilderGettingStarted() {
       </div>
 
       {/* Sections */}
-      <div className="space-y-5">
+      <div className="space-y-8">
         {MESSAGE_GUIDE_SECTIONS.map((sec, i) => {
           const row = byKey.get(sec.key);
-          // Admin's published, non-empty edit overrides the built-in default.
           const html = row?.is_published && hasHtml(row?.body_html) ? (row!.body_html as string) : sec.defaultHtml;
           const title = row?.is_published && row?.title?.trim() ? row.title : sec.title;
           const Icon = sec.icon;
           const visuals = SECTION_VISUALS[sec.key];
           const hasVisual = !!visuals?.length;
 
-          return (
+          const card = (
             <section
-              key={sec.key}
-              className="relative overflow-hidden rounded-[1.5rem] border border-accent/20 bg-card p-6 md:p-7"
+              className="relative overflow-hidden rounded-[1.5rem] border border-accent/20 bg-card p-6 md:p-7 h-full"
               style={{
                 boxShadow:
                   "0 18px 44px -26px hsl(var(--gold) / 0.18), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
@@ -124,7 +170,6 @@ export default function MessageBuilderGettingStarted() {
                 style={{ background: "linear-gradient(180deg, hsl(var(--gold) / 0.05) 0%, transparent 55%)" }}
               />
               <div className="relative">
-                {/* Heading row (always full-width) */}
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
                     <Icon className="h-5 w-5" />
@@ -136,28 +181,35 @@ export default function MessageBuilderGettingStarted() {
                     <h2 className="font-display text-xl md:text-2xl text-foreground leading-tight">{title}</h2>
                   </div>
                 </div>
-
-                {hasVisual ? (
-                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 items-start">
-                    {/* Mobile-only image: between heading and body */}
-                    <SectionVisual images={visuals} className="lg:hidden" />
-                    {/* Text column */}
-                    <div className="lg:col-span-3 min-w-0">
-                      <GuideProse html={html} />
-                    </div>
-                    {/* Desktop-only image column */}
-                    <div className="hidden lg:block lg:col-span-2 min-w-0">
-                      <SectionVisual images={visuals} />
-                    </div>
-                  </div>
-                ) : (
-                  <GuideProse html={html} />
-                )}
+                <GuideProse html={html} />
               </div>
             </section>
           );
+
+          if (!hasVisual) {
+            return <div key={sec.key}>{card}</div>;
+          }
+
+          return (
+            <div
+              key={sec.key}
+              className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start"
+            >
+              <div className="min-w-0">{card}</div>
+              <div className="min-w-0">
+                <VisualPanel
+                  images={visuals}
+                  onExpand={(src, alt) => setLightbox({ src, alt })}
+                />
+              </div>
+            </div>
+          );
         })}
       </div>
+
+      {lightbox && (
+        <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
+      )}
     </div>
   );
 }
