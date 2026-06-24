@@ -2375,6 +2375,7 @@ export type Database = {
           id: string
           overall_confidence: number
           phrasebook: Json
+          phrasebook_v2_confidence: string | null
           preaching_mind: Json
           structural_profile: Json
           theme_map: Json
@@ -2400,6 +2401,7 @@ export type Database = {
           id?: string
           overall_confidence?: number
           phrasebook?: Json
+          phrasebook_v2_confidence?: string | null
           preaching_mind?: Json
           structural_profile?: Json
           theme_map?: Json
@@ -2425,6 +2427,7 @@ export type Database = {
           id?: string
           overall_confidence?: number
           phrasebook?: Json
+          phrasebook_v2_confidence?: string | null
           preaching_mind?: Json
           structural_profile?: Json
           theme_map?: Json
