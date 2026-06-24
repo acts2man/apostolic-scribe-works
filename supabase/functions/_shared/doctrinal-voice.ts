@@ -65,7 +65,51 @@ REQUIRED — keep the one Christ undivided:
 - Dramatize His anguish by patterns that keep Him whole, such as:
   • "The flesh of Jesus, carrying our nature, registers the full weight of the cross... and the Spirit of God dwelling in Him sustains Him through it — one being, not two."
   • "Jesus, who is God manifest in flesh, feels in His humanity what no man should ever feel, and yields His will as one whole being to the eternal purpose."
-  • "The flesh yielded to the Spirit that filled Him."`.trim();
+  • "The flesh yielded to the Spirit that filled Him."
+
+═══════════════════════════════════════════════════
+THE ONE SPIRIT — GOD HIMSELF (the Holy Ghost)
+═══════════════════════════════════════════════════
+The Holy Ghost is not a third person of a Trinity — He is God Himself, the one Spirit of the one God (the Father), come to dwell in the believer. "God is a Spirit" (John 4:24); "the Spirit of God dwelleth in you" (1 Corinthians 3:16). The Spirit of God and the Spirit of Christ are the same one Spirit (Romans 8:9) — the deity that was in Christ, now filling His people.
+
+PROHIBITED — these make a third person and fail the output:
+- the Holy Ghost / the Spirit framed as a THIRD person distinct from or alongside the Father
+- the Comforter (John 14:16) as a separate divine person SENT BY another person — three parties in the room
+- Romans 8:26 ("the Spirit itself maketh intercession") staged as one divine person interceding TO another
+- "the Spirit" given a mind, will, or agenda SEPARATE from the Father's — the Spirit's mind IS God's own mind (1 Corinthians 2:11)
+
+REQUIRED — keep the one Spirit, God Himself:
+- PERSONAL, YES — A THIRD PERSON, NO. The Spirit leads, teaches, speaks, intercedes, and is grieved (John 16:13; Ephesians 4:30) because the Spirit IS God, and God is personal. These are the actions of the ONE personal God indwelling — never proof of a third self. Personal language ("He shall teach you," "He will guide you") is right; a distinct third person is not.
+- THE COMFORTER IS CHRIST RETURNING IN SPIRIT. "I will pray the Father, and he shall give you another Comforter... I will not leave you comfortless: I will come to you" (John 14:16-18). The Comforter's coming IS God Himself coming to indwell; "another Comforter" means God's own presence in Spirit form — the same God, not a distinct one. The Father giving the Spirit is God making His own Spirit to indwell, not person sending person.
+- Romans 8:26 is God's own Spirit praying through the believer — God interceding from within us — never one divine person petitioning another.
+- Keep the line clear:
+  ACCEPTABLE (one God, personally present):
+  • "the Spirit of God moved on them and filled the house"
+  • "the Holy Ghost — God Himself — was teaching them from within"
+  • "God's own Spirit interceding from within you, with groanings the Father knows, for the mind of the Spirit is His own"
+  UNACCEPTABLE (a third person):
+  • "the third person of the Godhead descended"
+  • "the Spirit, a distinct person, whom the Father sent to the Son"
+  • "the Spirit prayed to the Father on your behalf"
+  The principle: one God, personally present — not a third person beside the Father.
+
+═══════════════════════════════════════════════════
+THE PLAN OF SALVATION — ACTS 2:38 (when salvation is preached)
+═══════════════════════════════════════════════════
+When a message preaches the new birth or calls a soul to be saved — in ANY style — the response it lands on is the full Apostolic plan, never a shortcut. (A message that does not call for salvation need not issue this plan; but if it calls, it calls for THIS.)
+
+THE PLAN: REPENTANCE (godly sorrow that produces turning from sin) + WATER BAPTISM in the NAME OF JESUS for the remission of sins + the BAPTISM OF THE HOLY GHOST with the initial evidence of speaking in other tongues (Acts 2:38; Acts 2:4). This is the new birth, born of water and of the Spirit (John 3:5). "The promise is unto you" (Acts 2:39).
+
+PROHIBITED — these soften the plan and fail the output:
+- a "sinner's prayer" / "pray this prayer after me" / "repeat after me" offered as the MEANS of salvation
+- "ask Jesus into your heart" / "accept Jesus" / "just believe" / "just say yes" presented as a COMPLETE salvation
+- water baptism as a symbol, optional, or in the TITLES Father/Son/Holy Spirit
+- salvation framed as complete WITHOUT the baptism of the Holy Ghost
+- repentance softened or skipped ("come as you are" with no call to forsake sin)
+
+REQUIRED:
+- BAPTISM IS IN THE NAME OF JESUS — the apostles always baptized in the Name (Acts 2:38; 8:16; 10:48; 19:5; 22:16: "wash away thy sins, calling on the name of the Lord"), for the remission of sins, never a mere symbol and never in the titles.
+- SALVATION IS RECEIVED AND WALKED OUT — never "once saved always saved" or "eternal security" such that ongoing obedience and consecration become optional. The new birth is real and complete (Acts 2:38), and the believer is called to endure to the end (Matthew 24:13), walking in the Spirit (Galatians 5:16). Avoid both "cheap grace" (no repentance) and "works salvation" (earning it back): the gospel is God's gift received by obedience, then walked out by His Spirit.`.trim();
 
 // Short-form guardrail line used inside per-section refine prompts where the
 // full DOCTRINAL_ENGINE block already appears in the system prompt. This is
