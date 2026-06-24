@@ -47,18 +47,17 @@ export const MESSAGE_GUIDE_SECTIONS: GuideSectionDef[] = [
 <li><strong>Topical</strong> — Breadth-first. One theme opened through three to five parallel points, each on its own scripture. Preach this when you want to cover a subject from several angles.</li>
 <li><strong>Teaching</strong> — Expositional. Walks one passage in its own order, defining the terms and applying each movement as you go. Preach this when you want to take a congregation carefully through a text.</li>
 <li><strong>Story-Driven (Narrative)</strong> — A Bible story carries the whole message. It moves scene by scene, builds the tension, withholds the turn, and lets the truth break open in the resolution. Preach this when the story itself is the sermon.</li>
-<li><strong>Prophetic</strong> — A present-tense word delivered as God's messenger. It runs hot from the first line and escalates — indictment, warning, summons, promise — every charge on a scripture. Preach this when the moment calls for confrontation and a call to return.</li>
-<li><strong>Evangelistic</strong> — Built toward the altar as its destination. It exposes the lost condition, lifts up the provision, presses the urgency, and pleads the hearer to come — landing on the full Acts 2:38 plan. Preach this when souls need to be born again.</li>
+<li><strong>Prophetic</strong> — A present-tense word delivered as God's messenger. It runs hot from the first line and escalates — indictment, warning, summons, promise — every charge anchored in Scripture. Preach this when the moment calls for confrontation and a call to return.</li>
+<li><strong>Evangelistic</strong> — Built toward the altar as its destination. It exposes the lost condition, lifts up the provision, presses the urgency, and pleads the hearer to come — landing on a clear call to salvation. Preach this when souls need to be born again.</li>
 </ul>`,
   },
   {
     key: "doctrine-guard",
-    title: "Your Doctrine Is Guarded — Every Time",
+    title: "Your Doctrine Is Protected",
     icon: ShieldCheck,
-    defaultHtml: `<p>You don't have to worry that the AI will drift. Every message, in every style, is built with Apostolic doctrine wired into the generation itself — and then passed through a second silent check that scans and corrects the draft before you ever see it.</p>
-<p>Jesus is the fullness of the Godhead; there is no Trinitarian language; salvation is the full Acts 2:38 pattern.</p>
-<p>The Evangelistic style holds the plan of salvation without compromise — repentance, baptism in the name of Jesus for the remission of sins, and the baptism of the Holy Ghost with the evidence of speaking in tongues — and will not soften it into a sinner's prayer or &ldquo;just believe.&rdquo; The Prophetic style preaches the coming of the Lord as readiness and repentance, not a prophecy chart.</p>
-<p>You preach with confidence; the guardrails hold the line.</p>`,
+    defaultHtml: `<p>You don't have to worry that the AI will drift into shaky theology or contradict itself. Every message, in every style, is built with sound doctrine wired into the generation itself — and then passed through a second silent check that reviews and corrects the draft before you ever see it, so what you get is theologically consistent and faithful to Scripture.</p>
+<p>The Evangelistic style holds a clear, biblical plan of salvation and won't water it down into an empty formula. The Prophetic style preaches the return of the Lord as a call to readiness and repentance, not a speculative timeline.</p>
+<p>You bring your message; the guardrails keep it sound.</p>`,
   },
   {
     key: "first-message",
