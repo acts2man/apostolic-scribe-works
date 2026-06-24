@@ -3,9 +3,47 @@ import { BackButton } from "@/components/shared/BackButton";
 import { useMessageBuilderGuide } from "@/hooks/useMessageBuilderGuide";
 import { MESSAGE_GUIDE_SECTIONS } from "@/lib/messageBuilderGuideContent";
 
+import builderOverview from "@/assets/mb-guide/builder-overview.png.asset.json";
+import sevenMovements from "@/assets/mb-guide/seven-movements.png.asset.json";
+import preachingStyles from "@/assets/mb-guide/preaching-styles.png.asset.json";
+import manuscriptImg from "@/assets/mb-guide/manuscript.png.asset.json";
+import pulpitMode from "@/assets/mb-guide/pulpit-mode.png.asset.json";
+import mySermonsImg from "@/assets/mb-guide/my-sermons.png.asset.json";
+
 // True when HTML has any visible text (ignores empty <p></p> / &nbsp;).
 function hasHtml(s?: string | null): boolean {
   return !!s && !!s.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, "").trim();
+}
+
+// Per-section visual: image (or stacked images) shown beside the copy on
+// desktop, between heading and body on mobile (see mobile-image-placement rule).
+type GuideVisual = { src: string; alt: string }[];
+
+const SECTION_VISUALS: Record<string, GuideVisual> = {
+  overview: [{ src: builderOverview.url, alt: "The Message Builder workspace — Assistant on the left, manuscript on the right" }],
+  "seven-movements": [{ src: sevenMovements.url, alt: "The seven-section message outline" }],
+  "six-styles": [{ src: preachingStyles.url, alt: "The preaching-style picker open in the Message Builder" }],
+  "manuscript-pulpit": [
+    { src: manuscriptImg.url, alt: "The Preach Editor — your message as one continuous document" },
+    { src: pulpitMode.url, alt: "Pulpit Mode — full-screen teleprompter for the pulpit" },
+  ],
+  "where-it-goes": [{ src: mySermonsImg.url, alt: "The My Sermons list" }],
+};
+
+function SectionVisual({ images, className = "" }: { images: GuideVisual; className?: string }) {
+  return (
+    <div className={`space-y-3 ${className}`}>
+      {images.map((img) => (
+        <div
+          key={img.src}
+          className="overflow-hidden rounded-xl border border-accent/15 bg-background/40"
+          style={{ boxShadow: "0 10px 28px -20px hsl(var(--gold) / 0.25)" }}
+        >
+          <img src={img.src} alt={img.alt} className="w-full h-auto block" loading="lazy" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // Guide prose on the app's standard (navy) surface. The Tailwind Typography
@@ -38,7 +76,7 @@ export default function MessageBuilderGettingStarted() {
   const byKey = new Map(sections.map((r) => [r.section_key, r]));
 
   return (
-    <div className="max-w-[880px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
+    <div className="max-w-[980px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
       <BackButton className="mb-2" />
 
       {/* Header */}
@@ -69,6 +107,9 @@ export default function MessageBuilderGettingStarted() {
           const html = row?.is_published && hasHtml(row?.body_html) ? (row!.body_html as string) : sec.defaultHtml;
           const title = row?.is_published && row?.title?.trim() ? row.title : sec.title;
           const Icon = sec.icon;
+          const visuals = SECTION_VISUALS[sec.key];
+          const hasVisual = !!visuals?.length;
+
           return (
             <section
               key={sec.key}
@@ -83,6 +124,7 @@ export default function MessageBuilderGettingStarted() {
                 style={{ background: "linear-gradient(180deg, hsl(var(--gold) / 0.05) 0%, transparent 55%)" }}
               />
               <div className="relative">
+                {/* Heading row (always full-width) */}
                 <div className="flex items-center gap-3 mb-4">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
                     <Icon className="h-5 w-5" />
@@ -94,7 +136,23 @@ export default function MessageBuilderGettingStarted() {
                     <h2 className="font-display text-xl md:text-2xl text-foreground leading-tight">{title}</h2>
                   </div>
                 </div>
-                <GuideProse html={html} />
+
+                {hasVisual ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 lg:gap-8 items-start">
+                    {/* Mobile-only image: between heading and body */}
+                    <SectionVisual images={visuals} className="lg:hidden" />
+                    {/* Text column */}
+                    <div className="lg:col-span-3 min-w-0">
+                      <GuideProse html={html} />
+                    </div>
+                    {/* Desktop-only image column */}
+                    <div className="hidden lg:block lg:col-span-2 min-w-0">
+                      <SectionVisual images={visuals} />
+                    </div>
+                  </div>
+                ) : (
+                  <GuideProse html={html} />
+                )}
               </div>
             </section>
           );
