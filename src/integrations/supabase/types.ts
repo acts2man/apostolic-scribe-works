@@ -448,6 +448,44 @@ export type Database = {
         }
         Relationships: []
       }
+      entry_sections: {
+        Row: {
+          confidence: string
+          created_at: string
+          end_offset: number
+          entry_id: string
+          id: string
+          section_type: string
+          start_offset: number
+        }
+        Insert: {
+          confidence?: string
+          created_at?: string
+          end_offset: number
+          entry_id: string
+          id?: string
+          section_type: string
+          start_offset: number
+        }
+        Update: {
+          confidence?: string
+          created_at?: string
+          end_offset?: number
+          entry_id?: string
+          id?: string
+          section_type?: string
+          start_offset?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "entry_sections_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "knowledge_base_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       formation_snapshots: {
         Row: {
           categories: Json
@@ -545,6 +583,7 @@ export type Database = {
           date_preached: string | null
           embedding: string | null
           id: string
+          register: string | null
           scripture_refs: string[] | null
           tags: string[] | null
           title: string
@@ -558,6 +597,7 @@ export type Database = {
           date_preached?: string | null
           embedding?: string | null
           id?: string
+          register?: string | null
           scripture_refs?: string[] | null
           tags?: string[] | null
           title: string
@@ -571,6 +611,7 @@ export type Database = {
           date_preached?: string | null
           embedding?: string | null
           id?: string
+          register?: string | null
           scripture_refs?: string[] | null
           tags?: string[] | null
           title?: string
@@ -792,6 +833,42 @@ export type Database = {
           strengths?: string[]
           user_id?: string
           weaknesses?: string[]
+        }
+        Relationships: []
+      }
+      phrasebook_v2: {
+        Row: {
+          confidence: string
+          first_seen_at: string
+          function_category: string
+          id: string
+          last_seen_at: string
+          occurrence_count: number
+          phrase_text: string
+          source_entry_ids: string[] | null
+          user_id: string
+        }
+        Insert: {
+          confidence?: string
+          first_seen_at?: string
+          function_category: string
+          id?: string
+          last_seen_at?: string
+          occurrence_count?: number
+          phrase_text: string
+          source_entry_ids?: string[] | null
+          user_id: string
+        }
+        Update: {
+          confidence?: string
+          first_seen_at?: string
+          function_category?: string
+          id?: string
+          last_seen_at?: string
+          occurrence_count?: number
+          phrase_text?: string
+          source_entry_ids?: string[] | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -2028,6 +2105,36 @@ export type Database = {
           scriptures?: Json
           teaching_area?: string | null
           trigger_phrase?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      voice_directions: {
+        Row: {
+          created_at: string
+          direction_text: string
+          extracted_constraints: Json | null
+          id: string
+          is_active: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          direction_text: string
+          extracted_constraints?: Json | null
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          direction_text?: string
+          extracted_constraints?: Json | null
+          id?: string
+          is_active?: boolean
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
