@@ -290,6 +290,340 @@ async function callAI(apiKey: string, systemPrompt: string, userPrompt: string, 
 }
 
 
+// ═══════ PHRASEBOOK V2 — VERBATIM SIGNATURE-PHRASE EXTRACTION (PR 2) ═══════
+// ADDITIVE pass. The legacy Pass-3 signature_language extraction is unchanged and
+// still writes voice_profiles.phrasebook. This pass extracts VERBATIM phrases by
+// function category from the user's FULL corpus, then counts them DETERMINISTICALLY
+// in code (the model finds candidates; code does the counting, distribution, and
+// thresholds) and UPSERTs into phrasebook_v2. The whole thing is wrapped in
+// try/catch at the call site so a failure here can never abort the main analysis.
+
+const PHRASEBOOK_V2_CATEGORIES = [
+  "opener",
+  "burden_declaration",
+  "transition",
+  "call_response",
+  "drumbeat",
+  "scripture_intro",
+  "altar_call_opener",
+  "stage_direction",
+  "closing",
+] as const;
+
+// Per-batch INPUT budget. ~4 chars/token; reserve ~32k chars (~8k tokens) for the
+// system prompt so each batch's corpus stays comfortably under ~120k input tokens.
+const PB2_INPUT_TOKEN_BUDGET = 120_000;
+const PB2_CHARS_PER_TOKEN = 4;
+const PB2_BATCH_CHAR_BUDGET = PB2_INPUT_TOKEN_BUDGET * PB2_CHARS_PER_TOKEN - 32_000;
+const PB2_MAX_PER_CATEGORY = 10;
+
+// The extraction prompt. Deliberately tradition-AGNOSTIC: it names NO example
+// wording, makes NO assumption about denomination/style, forbids paraphrase and
+// fabrication, and treats an empty category as the correct answer. Categories are
+// defined purely by the FUNCTION a phrase performs.
+const PHRASEBOOK_V2_SYSTEM = `You are a linguistic extraction engine. You are given one person's own sermon or teaching material. Your only task is to extract the VERBATIM recurring phrases THIS person uses, grouped by the FUNCTION each phrase performs in their delivery.
+
+ABSOLUTE RULES — follow every one:
+1. VERBATIM ONLY. Return phrases exactly as they appear in the material — same words, same order, same form. Never paraphrase, summarize, normalize, translate, correct, or "clean up" a phrase. If you cannot quote it exactly from the text, do not return it.
+2. NO FABRICATION. Extract only what is literally present in the material provided. Never invent a phrase, never infer what this person "would" say, and never import a phrase from any other speaker, tradition, or your own expectations. If you are unsure whether a phrase is genuinely in the text, leave it out.
+3. EMPTY IS CORRECT. If a function category has no recurring phrase for this person, return an empty array for it. Many people will leave several categories empty — that is the right answer. Never pad a category to fill it.
+4. RECURRENCE. Prefer phrases that recur — that appear more than once, ideally across more than one place in the material. A one-off line is usually not a signature phrase.
+5. CLEAN THE PHRASE, NOT THE VOICE. Ignore disfluency and false starts (filler sounds, stutters, a word accidentally repeated) and capture the actual phrase the person lands on. Do NOT improve their grammar or wording — preserve their real cadence exactly.
+6. FUNCTION IS BY USE. Assign each phrase to a category based on how THIS person actually uses it in THIS material, judging from the surrounding context you are reading. The same phrase may be listed under more than one category if the person genuinely uses it for more than one function.
+7. NO ASSUMPTIONS ABOUT TRADITION. Make no assumption about this person's denomination, theology, region, or style, and do not look for any particular kind of phrasing. Report only the recurring phrases that are actually there, whatever they happen to be.
+
+THE NINE FUNCTION CATEGORIES — each defined by the JOB the phrase does, never by any expected wording:
+- opener: how this person begins a message, or begins a new section within it.
+- burden_declaration: how this person states their purpose, or the thing they have set out to say.
+- transition: how this person moves from one part of the message to the next. Also include any literal pause, breath, or beat notations written into the text as movement cues.
+- call_response: a phrase that directly invites the listeners to respond, react, agree, or participate.
+- drumbeat: a short phrase the person repeats as a refrain to build momentum or pressure across a stretch of the message.
+- scripture_intro: how this person introduces, frames, or hands off to a quoted text or passage.
+- altar_call_opener: how this person begins an invitation or appeal for a response or decision.
+- stage_direction: a literal written cue in the text directing music, posture, movement, or staging — not spoken content.
+- closing: how this person signals that the message, or a section of it, is coming to an end.
+
+For EACH phrase, return an object:
+- "phrase_text": the exact verbatim phrase.
+- "function_category": one of the nine category names above.
+- "occurrence_count": your integer estimate of how many times it appears in the material you were given (a rough estimate is fine — it is recounted exactly afterward).
+- "example": one short verbatim excerpt from the material containing the phrase, showing it in use.
+
+Return at most the 15 most clearly recurring phrases in any single category.
+
+Return ONLY valid JSON, with ALL NINE keys present and an array (possibly empty) for each:
+{
+  "opener": [],
+  "burden_declaration": [],
+  "transition": [],
+  "call_response": [],
+  "drumbeat": [],
+  "scripture_intro": [],
+  "altar_call_opener": [],
+  "stage_direction": [],
+  "closing": []
+}
+No preamble, no commentary, no markdown fences.`;
+
+function pb2NormalizeForMatch(s: string): string {
+  return (s || "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+// Deterministic count of non-overlapping occurrences of `phrase` across entries.
+// Returns the total count and the deduped list of entry ids that contain it.
+function pb2CountPhrase(
+  phrase: string,
+  entries: Array<{ id: string; content: string | null }>,
+): { total: number; entryIds: string[] } {
+  const needle = pb2NormalizeForMatch(phrase);
+  if (needle.length < 2) return { total: 0, entryIds: [] };
+  let total = 0;
+  const entryIds: string[] = [];
+  for (const e of entries) {
+    const hay = pb2NormalizeForMatch(e.content ?? "");
+    if (!hay) continue;
+    let count = 0;
+    let idx = hay.indexOf(needle);
+    while (idx !== -1) {
+      count++;
+      idx = hay.indexOf(needle, idx + needle.length);
+    }
+    if (count > 0) {
+      total += count;
+      entryIds.push(e.id);
+    }
+  }
+  return { total, entryIds };
+}
+
+// Pack entries into batches whose combined content stays within the char budget,
+// so each extraction call stays under the input-token target. A single oversized
+// entry is sliced for the LLM input only — the deterministic count below always
+// scans full content, so source_entry_ids and counts stay accurate either way.
+function pb2BatchEntries<T extends { content: string | null }>(entries: T[], budget: number): T[][] {
+  const batches: T[][] = [];
+  let cur: T[] = [];
+  let curChars = 0;
+  for (const e of entries) {
+    const c = e.content?.length ?? 0;
+    if (c === 0) continue;
+    if (curChars + c > budget && cur.length) {
+      batches.push(cur);
+      cur = [];
+      curChars = 0;
+    }
+    cur.push(e);
+    curChars += c;
+  }
+  if (cur.length) batches.push(cur);
+  return batches;
+}
+
+// Dedicated Claude call for extraction. Like callAI but WITHOUT the ONENESS_DOCTRINE
+// append — phrasebook extraction must stay tradition-agnostic and cannot be steered
+// by any doctrinal framing.
+async function callExtractor(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_DEEP): Promise<string> {
+  const maxAttempts = 4;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 120_000);
+    try {
+      const response = await fetch(ANTHROPIC_API_URL, {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: 16000,
+          system: systemPrompt,
+          messages: [{ role: "user", content: userPrompt }],
+        }),
+        signal: controller.signal,
+      });
+      const responseText = await response.text();
+      const retryAfterSeconds = Number.parseFloat(response.headers.get("retry-after") || "");
+      const retryAfterMs = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds * 1000 : 0;
+      if (!response.ok) {
+        if ((response.status === 429 || response.status === 529) && attempt < maxAttempts) {
+          await wait(Math.max(retryAfterMs, attempt * 2500));
+          continue;
+        }
+        if (response.status >= 500 && attempt < maxAttempts) {
+          await wait(attempt * 2000);
+          continue;
+        }
+        throw new Error(`Claude extraction failed (${response.status})`);
+      }
+      const result = safeParseJSON<any>(responseText, "Claude extraction response");
+      let text = String(result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
+      if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
+      return text;
+    } catch (error) {
+      const message = getErrorMessage(error).toLowerCase();
+      const retryable = attempt < maxAttempts && (
+        message.includes("abort") || message.includes("network") || message.includes("rate limited")
+      );
+      if (retryable) {
+        await wait(attempt * 1500);
+        continue;
+      }
+      throw error instanceof Error ? error : new Error(getErrorMessage(error));
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+  throw new Error("Claude extraction request failed after retries");
+}
+
+// One extraction call over a batch → flattened candidate phrases (counts discarded;
+// recounted deterministically across the full corpus afterward).
+async function pb2ExtractBatch(
+  apiKey: string,
+  batch: Array<{ title: string; content: string | null }>,
+): Promise<Array<{ phrase_text: string; function_category: string; example: string }>> {
+  const corpus = batch
+    .map((e, i) => `--- ENTRY ${i + 1}: ${e.title} ---\n${(e.content ?? "").slice(0, PB2_BATCH_CHAR_BUDGET)}`)
+    .join("\n\n");
+  const userPrompt = `Here is the person's own material. Extract verbatim recurring phrases by function, following the rules exactly.\n\n${corpus}`;
+  const raw = await callExtractor(apiKey, PHRASEBOOK_V2_SYSTEM, userPrompt, MODEL_DEEP);
+  const parsed = safeParseJSON<Record<string, any>>(raw, "Phrasebook v2 extraction");
+  const out: Array<{ phrase_text: string; function_category: string; example: string }> = [];
+  for (const cat of PHRASEBOOK_V2_CATEGORIES) {
+    const arr = Array.isArray(parsed?.[cat]) ? parsed[cat] : [];
+    for (const item of arr) {
+      const phrase = typeof item?.phrase_text === "string" ? item.phrase_text.trim() : "";
+      if (!phrase) continue;
+      out.push({
+        phrase_text: phrase,
+        function_category: cat,
+        example: typeof item?.example === "string" ? item.example : "",
+      });
+    }
+  }
+  return out;
+}
+
+// Orchestrates extract → dedupe candidates → deterministic count/threshold/confidence
+// → cap → UPSERT. Returns the profile-level confidence + stats to fold into the
+// voice_profiles row and analysis_log. NEVER throws to the caller's happy path:
+// the caller wraps this so the existing 5-pass analysis is unaffected on failure.
+async function runPhrasebookV2Extraction(
+  apiKey: string,
+  adminSupabase: any,
+  userId: string,
+  allEntries: Array<{ id: string; title: string; content: string | null; register?: string | null }>,
+): Promise<{ confidence: string | null; stats: Record<string, unknown> }> {
+  // Exclude voice_direction entries (those are PR 6's job) and empties.
+  const entries = allEntries.filter(
+    (e) => e.register !== "voice_direction" && (e.content?.length ?? 0) > 0,
+  );
+  const N = entries.length;
+  const emptyStats = (note: string) => ({
+    total_phrases_extracted: 0,
+    by_category: Object.fromEntries(PHRASEBOOK_V2_CATEGORIES.map((c) => [c, 0])),
+    confidence: "sparse",
+    entries_scanned: N,
+    note,
+  });
+  if (N === 0) return { confidence: "sparse", stats: emptyStats("no extractable entries (all empty or voice_direction)") };
+
+  // 1) LLM extraction over token-budgeted batches; union candidates by (category, phrase).
+  //    Per-batch counts are intentionally ignored — counting happens once over the
+  //    full corpus below, so results aggregate correctly however batches were split.
+  const batches = pb2BatchEntries(entries, PB2_BATCH_CHAR_BUDGET);
+  const candidates = new Map<string, { phrase_text: string; function_category: string; example: string }>();
+  for (const batch of batches) {
+    const found = await pb2ExtractBatch(apiKey, batch);
+    for (const c of found) {
+      const key = `${c.function_category}\n${pb2NormalizeForMatch(c.phrase_text)}`;
+      if (!candidates.has(key)) candidates.set(key, c);
+    }
+  }
+
+  // 2) Deterministic count + threshold + confidence per candidate, over the FULL corpus.
+  const half = Math.ceil(N * 0.5);
+  type Scored = {
+    phrase_text: string;
+    function_category: string;
+    occurrence_count: number;
+    source_entry_ids: string[];
+    confidence: string;
+  };
+  const byCat: Record<string, Scored[]> = {};
+  for (const c of candidates.values()) {
+    const { total, entryIds } = pb2CountPhrase(c.phrase_text, entries);
+    const entryCount = entryIds.length;
+
+    let qualifies: boolean;
+    let confidence: string;
+    if (N <= 1) {
+      // Single-entry library: still extract, but flag clearly.
+      qualifies = total >= 1;
+      confidence = "insufficient";
+    } else if (N < 5) {
+      // Sparse library fallback: lower threshold, flagged emerging.
+      qualifies = total >= 2 || entryCount >= 2;
+      confidence = "emerging";
+    } else {
+      // Normal threshold: 3+ total OR across 3+ entries.
+      qualifies = total >= 3 || entryCount >= 3;
+      confidence = entryCount >= half ? "verified" : "extracted";
+    }
+    if (!qualifies) continue;
+
+    (byCat[c.function_category] ??= []).push({
+      phrase_text: c.phrase_text,
+      function_category: c.function_category,
+      occurrence_count: total,
+      source_entry_ids: entryIds,
+      confidence,
+    });
+  }
+
+  // 3) Cap each category at the top N by occurrence.
+  const rows: Scored[] = [];
+  for (const cat of PHRASEBOOK_V2_CATEGORIES) {
+    const list = (byCat[cat] ?? [])
+      .sort((a, b) => b.occurrence_count - a.occurrence_count)
+      .slice(0, PB2_MAX_PER_CATEGORY);
+    rows.push(...list);
+  }
+
+  // 4) UPSERT. Omit first_seen_at so INSERT uses default now() and ON CONFLICT leaves
+  //    it untouched (preserving accumulated voice memory). Below-threshold phrases
+  //    from earlier runs are never deleted.
+  const nowIso = new Date().toISOString();
+  if (rows.length) {
+    const payload = rows.map((r) => ({
+      user_id: userId,
+      phrase_text: r.phrase_text,
+      function_category: r.function_category,
+      occurrence_count: r.occurrence_count,
+      source_entry_ids: r.source_entry_ids,
+      confidence: r.confidence,
+      last_seen_at: nowIso,
+    }));
+    const { error } = await adminSupabase
+      .from("phrasebook_v2")
+      .upsert(payload, { onConflict: "user_id,phrase_text,function_category" });
+    if (error) throw error;
+  }
+
+  // 5) Profile-level confidence + stats.
+  const total = rows.length;
+  const confidence = total < 3 ? "sparse" : total < 15 ? "emerging" : total < 40 ? "moderate" : "strong";
+  const by_category: Record<string, number> = {};
+  for (const cat of PHRASEBOOK_V2_CATEGORIES) by_category[cat] = rows.filter((r) => r.function_category === cat).length;
+
+  return {
+    confidence,
+    stats: { total_phrases_extracted: total, by_category, confidence, batches: batches.length, entries_scanned: N },
+  };
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -383,7 +717,7 @@ serve(async (req) => {
     // Fetch all KB entries
     const { data: entries, error: dbError } = await supabase
       .from("knowledge_base_entries")
-      .select("id, title, content, tags, scripture_refs, tone, date_preached, created_at")
+      .select("id, title, content, tags, scripture_refs, tone, date_preached, register, created_at")
       .order("created_at", { ascending: false });
 
     if (dbError) throw dbError;
@@ -805,6 +1139,23 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         }),
       ]);
 
+      // ═══ PHRASEBOOK V2 EXTRACTION (PR 2) — additive, fail-safe ═══
+      // Runs alongside the legacy phrasebook (pass3.signature_language) above.
+      // A failure here must NOT abort the analysis, so it is fully guarded.
+      let phrasebookV2Confidence: string | null = (existingProfile as any)?.phrasebook_v2_confidence ?? null;
+      let phrasebookV2Stats: Record<string, unknown> = { ran: false };
+      try {
+        const pb2 = await runPhrasebookV2Extraction(ANTHROPIC_API_KEY, adminSupabase, userId, entries as any);
+        phrasebookV2Confidence = pb2.confidence;
+        phrasebookV2Stats = pb2.stats;
+        console.log(`Phrasebook v2 extraction: ${JSON.stringify(pb2.stats)}`);
+      } catch (pbErr) {
+        const msg = getErrorMessage(pbErr);
+        console.error("Phrasebook v2 extraction failed (non-fatal):", msg);
+        analysisWarnings.push("Phrasebook v2 extraction could not complete this run — existing phrases were preserved.");
+        phrasebookV2Stats = { ran: false, error: msg };
+      }
+
       // Compute confidence using ALL categories including mind engine
       const categoryResults = {
         opening_style: pass1.opening_style,
@@ -850,6 +1201,7 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         analysis_mode: analysisMode,
         used_fallback_sections: usedFallbackSections,
         warnings: analysisWarnings,
+        phrasebook_v2_stats: phrasebookV2Stats,
       };
 
       // Store in NEW structure including Preaching Mind Engine
@@ -901,6 +1253,7 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
         total_uploads_analyzed: entries.length,
         total_words_analyzed: totalWords,
         upload_guidance: uploadGuidance,
+        phrasebook_v2_confidence: phrasebookV2Confidence,
       };
 
       const existingLog = Array.isArray(existingProfile?.analysis_log) ? existingProfile.analysis_log : [];
