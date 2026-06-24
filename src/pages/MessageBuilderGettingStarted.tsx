@@ -168,19 +168,13 @@ export default function MessageBuilderGettingStarted() {
             >
               <div className="min-w-0">{card}</div>
               <div className="min-w-0">
-                <VisualPanel
-                  images={visuals}
-                  onExpand={(src, alt) => setLightbox({ src, alt })}
-                />
+                <VisualPanel images={visuals} />
               </div>
             </div>
           );
         })}
       </div>
 
-      {lightbox && (
-        <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
-      )}
     </div>
   );
 }
