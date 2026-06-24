@@ -92,7 +92,7 @@ function VisualPanel({ images }: { images: GuideVisual }) {
 export default function MessageBuilderGettingStarted() {
   const { sections } = useMessageBuilderGuide();
   const byKey = new Map(sections.map((r) => [r.section_key, r]));
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
