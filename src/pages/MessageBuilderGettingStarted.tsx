@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Sparkles, X, Expand } from "lucide-react";
+import { useState } from "react";
+import { Sparkles } from "lucide-react";
 import { BackButton } from "@/components/shared/BackButton";
 import { useMessageBuilderGuide } from "@/hooks/useMessageBuilderGuide";
 import { MESSAGE_GUIDE_SECTIONS } from "@/lib/messageBuilderGuideContent";
@@ -52,68 +52,39 @@ function GuideProse({ html }: { html: string }) {
   );
 }
 
-// Image panel — sits beside the card as its own section block. Click to expand.
-function VisualPanel({ images, onExpand }: { images: GuideVisual; onExpand: (src: string, alt: string) => void }) {
+// Image panel — hover (desktop) or tap (mobile) grows the image to 2× in place.
+function VisualPanel({ images }: { images: GuideVisual }) {
+  const [activeSrc, setActiveSrc] = useState<string | null>(null);
+
   return (
     <div className="space-y-5">
-      {images.map((img) => (
-        <button
-          key={img.src}
-          type="button"
-          onClick={() => onExpand(img.src, img.alt)}
-          className="group relative block w-full overflow-hidden rounded-2xl border border-accent/20 bg-card cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-accent/60"
-          style={{
-            boxShadow: "0 18px 44px -26px hsl(var(--gold) / 0.22), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
-          }}
-          aria-label={`Expand image: ${img.alt}`}
-        >
-          <img src={img.src} alt={img.alt} className="w-full h-auto block" loading="lazy" />
-          <span className="pointer-events-none absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-lg bg-background/70 text-foreground/90 backdrop-blur-sm border border-accent/25 opacity-0 group-hover:opacity-100 transition-opacity">
-            <Expand className="h-4 w-4" />
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// Lightbox — full-viewport overlay with the image at native scale.
-function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 backdrop-blur-sm p-4 md:p-10 animate-fade-in"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={alt}
-    >
-      <button
-        type="button"
-        onClick={onClose}
-        className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl bg-card border border-accent/30 text-foreground hover:bg-accent/15 transition-colors"
-        aria-label="Close"
-      >
-        <X className="h-5 w-5" />
-      </button>
-      <img
-        src={src}
-        alt={alt}
-        className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      />
+      {images.map((img) => {
+        const isActive = activeSrc === img.src;
+        return (
+          <div
+            key={img.src}
+            className="relative z-0 hover:z-20"
+            style={{ zIndex: isActive ? 20 : undefined }}
+          >
+            <button
+              type="button"
+              onClick={() => setActiveSrc(isActive ? null : img.src)}
+              className={[
+                "group relative block w-full overflow-hidden rounded-2xl border border-accent/20 bg-card",
+                "origin-center transition-transform duration-300 ease-out will-change-transform",
+                "hover:scale-[2] focus:scale-[2] focus:outline-none focus:ring-2 focus:ring-accent/60",
+                isActive ? "scale-[2]" : "",
+              ].join(" ")}
+              style={{
+                boxShadow: "0 18px 44px -26px hsl(var(--gold) / 0.22), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
+              }}
+              aria-label={img.alt}
+            >
+              <img src={img.src} alt={img.alt} className="w-full h-auto block" loading="lazy" />
+            </button>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -121,7 +92,7 @@ function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: ()
 export default function MessageBuilderGettingStarted() {
   const { sections } = useMessageBuilderGuide();
   const byKey = new Map(sections.map((r) => [r.section_key, r]));
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
@@ -197,19 +168,13 @@ export default function MessageBuilderGettingStarted() {
             >
               <div className="min-w-0">{card}</div>
               <div className="min-w-0">
-                <VisualPanel
-                  images={visuals}
-                  onExpand={(src, alt) => setLightbox({ src, alt })}
-                />
+                <VisualPanel images={visuals} />
               </div>
             </div>
           );
         })}
       </div>
 
-      {lightbox && (
-        <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />
-      )}
     </div>
   );
 }
