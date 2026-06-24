@@ -72,8 +72,8 @@ function VisualPanel({ images }: { images: GuideVisual }) {
               className={[
                 "group relative block w-full overflow-hidden rounded-2xl border border-accent/20 bg-card",
                 "origin-center transition-transform duration-300 ease-out will-change-transform",
-                "hover:scale-[2] focus:scale-[2] focus:outline-none focus:ring-2 focus:ring-accent/60",
-                isActive ? "scale-[2]" : "",
+                "hover:scale-[1.5] focus:scale-[1.5] focus:outline-none focus:ring-2 focus:ring-accent/60",
+                isActive ? "scale-[1.5]" : "",
               ].join(" ")}
               style={{
                 boxShadow: "0 18px 44px -26px hsl(var(--gold) / 0.22), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
