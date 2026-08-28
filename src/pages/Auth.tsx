@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import WarriorVisual from "@/components/victory/WarriorVisual";
+import flameLogo from "@/assets/flame-logo.png";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 type Mode = "signin" | "signup" | "forgot" | "sent";
