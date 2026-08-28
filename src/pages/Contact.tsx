@@ -120,9 +120,16 @@ export default function Contact() {
                     <textarea required rows={5} value={message} onChange={e => setMessage(e.target.value)}
                       className="w-full px-4 py-3 border border-charcoal-black/20 rounded-lg bg-white text-charcoal-black focus:outline-none focus:border-accent transition-colors resize-none" placeholder="How can we help?" />
                   </div>
-                  <button type="submit"
-                    className="w-full py-3 luxury-gradient text-charcoal-black font-bold text-sm tracking-widest transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)] flex items-center justify-center gap-2">
-                    SEND MESSAGE <ArrowRight className="w-4 h-4" />
+                  {error && (
+                    <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</p>
+                  )}
+                  <button type="submit" disabled={sending}
+                    className="w-full py-3 luxury-gradient text-charcoal-black font-bold text-sm tracking-widest transition-all duration-300 hover:shadow-[0_0_30px_rgba(199,167,74,0.5)] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+                    {sending ? (
+                      <>SENDING <Loader2 className="w-4 h-4 animate-spin" /></>
+                    ) : (
+                      <>SEND MESSAGE <ArrowRight className="w-4 h-4" /></>
+                    )}
                   </button>
                 </form>
               )}
