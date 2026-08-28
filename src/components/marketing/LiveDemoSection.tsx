@@ -107,7 +107,7 @@ export default function LiveDemoSection() {
               <div className="w-2.5 h-2.5 rounded-full bg-red-400/60" />
               <div className="w-2.5 h-2.5 rounded-full bg-yellow-400/60" />
               <div className="w-2.5 h-2.5 rounded-full bg-green-400/60" />
-              <span className="ml-3 text-[10px] text-warm-white/25 tracking-wider">kingdom-os.app</span>
+              <span className="ml-3 text-[10px] text-warm-white/25 tracking-wider">ministry-os.app</span>
             </div>
 
             <AnimatePresence mode="wait">

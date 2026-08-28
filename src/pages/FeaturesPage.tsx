@@ -80,7 +80,7 @@ export default function FeaturesPage() {
 
       {/* §1 Complete System — image right */}
       <TwoCol image={imgBibleStudy} imageAlt="Bible study workspace">
-        <SectionTitle>A Complete <span className="text-accent">Kingdom System</span></SectionTitle>
+        <SectionTitle>A Complete <span className="text-accent">Ministry System</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           Ministry OS is not a collection of disconnected tools. It is a fully integrated system where every feature connects —
           your study flows into your preparation, your preparation flows into your delivery, and your growth is tracked

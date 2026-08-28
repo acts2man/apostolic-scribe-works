@@ -253,7 +253,7 @@ function CoreSystemsSection() {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="text-center mb-20">
           <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold text-warm-white tracking-tight mb-4">
-            The Complete <span className="text-accent">Kingdom System</span>
+            The Complete <span className="text-accent">Ministry System</span>
           </h2>
           <p className="text-warm-white/50 max-w-2xl mx-auto leading-relaxed">
             Everything is built around three core systems — each designed to work together so your study, preparation, and growth are fully connected.
