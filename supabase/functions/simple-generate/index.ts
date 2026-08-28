@@ -103,7 +103,8 @@ interface KbEntry {
 // Semantic KB search with length-based fallback.
 // Matches generate-sermon's RPC call pattern exactly.
 async function loadKbSermons(
-  supabase: ReturnType<typeof createClient>,
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
   openaiKey: string,
   userId: string,
   query: string,
@@ -112,7 +113,7 @@ async function loadKbSermons(
     const embedding = await generateEmbedding(openaiKey, query);
     if (embedding) {
       try {
-        const { data, error } = await supabase.rpc("match_knowledge_base", {
+        const { data, error } = await supabase.rpc("match_knowledge_base" as never, {
           query_embedding: JSON.stringify(embedding),
           match_threshold: 0.25,
           match_count: 5,
