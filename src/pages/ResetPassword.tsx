@@ -25,8 +25,22 @@ export default function ResetPassword() {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLinkError(readHashError());
+    const err = readHashError();
+    if (err) {
+      setLinkError(err);
+      return;
+    }
+    // PKCE-style recovery links arrive as ?code=... and must be exchanged
+    // for the temporary recovery session before updateUser() will work.
+    const code = new URLSearchParams(window.location.search).get("code");
+    if (code) {
+      supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+        if (error) setLinkError(error.message);
+        else window.history.replaceState(null, "", window.location.pathname);
+      });
+    }
   }, []);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,9 +70,19 @@ export default function ResetPassword() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-background">
       <div className="relative hidden lg:flex flex-col items-center justify-center bg-charcoal-black overflow-hidden">
-        <p className="text-accent tracking-[0.2em] uppercase text-xs font-semibold mb-2">Victory Assistant</p>
-        <WarriorVisual state="engaged" height="h-[460px]" opacity={1} brightness={1.15} scale={1.05} />
-        <p className="mt-6 text-warm-white/50 text-xs tracking-[0.25em] uppercase">Ministry OS</p>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--accent)/0.10),transparent_65%)]" />
+        <div className="relative z-10 flex flex-col items-center">
+          <p className="font-display text-5xl font-bold tracking-tight mb-3">
+            <span className="text-warm-white">Ministry</span>{" "}
+            <span className="text-accent">OS</span>
+          </p>
+          <WarriorVisual state="engaged" height="h-[460px]" opacity={1} brightness={1.15} scale={1.05} />
+          <p className="mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
+            Study · Preach · Walk in Victory
+          </p>
+          <div className="mt-4 h-px w-16 bg-accent/60" />
+        </div>
+
       </div>
 
       <div className="flex items-center justify-center p-8">
