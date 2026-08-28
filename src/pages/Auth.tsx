@@ -85,18 +85,18 @@ export default function Auth() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-background">
       {/* Left — Victory Assistant visual */}
-      <div className="relative hidden lg:flex flex-col items-center justify-center bg-charcoal-black overflow-hidden">
+      <div className="relative flex flex-col items-center justify-center bg-charcoal-black overflow-hidden py-6 lg:min-h-screen lg:py-0">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--accent)/0.10),transparent_65%)]" />
         <div className="relative z-10 flex flex-col items-center">
           <div className="flex items-center gap-3 mb-3">
-            <img src={flameLogo} alt="" className="h-12 w-12 object-contain" />
-            <p className="font-display text-5xl font-bold tracking-tight">
+            <img src={flameLogo} alt="" className="h-10 w-10 lg:h-12 lg:w-12 object-contain" />
+            <p className="font-display text-3xl lg:text-5xl font-bold tracking-tight">
               <span className="text-warm-white">Ministry</span>{" "}
               <span className="text-accent">OS</span>
             </p>
           </div>
-          <WarriorVisual state={warriorState} height="h-[500px]" opacity={1} brightness={1.15} scale={1.06} />
-          <p className="mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
+          <WarriorVisual state={warriorState} height="h-48 lg:h-[500px]" opacity={1} brightness={1.15} scale={1.06} />
+          <p className="mt-4 lg:mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
             Study · Preach · Walk in Victory
           </p>
           <div className="mt-4 h-px w-16 bg-accent/60" />
