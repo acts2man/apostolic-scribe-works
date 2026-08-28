@@ -39,3 +39,14 @@ execution_timeout_ms = 300000
 
 [functions.victory-pin]
 verify_jwt = true
+
+[functions.analyze-voice]
+verify_jwt = true
+execution_timeout_ms = 300000
+
+# Triggered fire-and-forget by analyze-voice using the service role key, so JWT
+# verification is off at the gateway and both callers are authenticated inside the
+# function itself (service role key + explicit user_id, or a real user JWT).
+[functions.extract-phrasebook-v2]
+verify_jwt = false
+execution_timeout_ms = 300000
