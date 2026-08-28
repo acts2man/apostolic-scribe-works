@@ -25,8 +25,22 @@ export default function ResetPassword() {
   const [linkError, setLinkError] = useState<string | null>(null);
 
   useEffect(() => {
-    setLinkError(readHashError());
+    const err = readHashError();
+    if (err) {
+      setLinkError(err);
+      return;
+    }
+    // PKCE-style recovery links arrive as ?code=... and must be exchanged
+    // for the temporary recovery session before updateUser() will work.
+    const code = new URLSearchParams(window.location.search).get("code");
+    if (code) {
+      supabase.auth.exchangeCodeForSession(code).then(({ error }) => {
+        if (error) setLinkError(error.message);
+        else window.history.replaceState(null, "", window.location.pathname);
+      });
+    }
   }, []);
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
