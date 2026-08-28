@@ -325,7 +325,7 @@ function triggerPhrasebookV2Extraction(supabaseUrl: string, serviceKey: string, 
     const runtime = (globalThis as any).EdgeRuntime;
     if (runtime && typeof runtime.waitUntil === "function") runtime.waitUntil(pending);
 
-    console.log(`Triggered extract-phrasebook-v2 for user ${userId}`);
+    console.log(`Triggered extract-phrasebook-v2 for user ${userId} at ${new Date().toISOString()}`);
   } catch (e) {
     // Never let the handoff break the analysis response.
     console.error(`Failed to trigger extract-phrasebook-v2 for user ${userId}:`, getErrorMessage(e));

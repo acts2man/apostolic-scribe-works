@@ -7,11 +7,20 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // Standalone extraction of verbatim signature phrases into phrasebook_v2.
 //
 // WHY THIS IS ITS OWN FUNCTION: this pass used to run inline at the tail of
-// analyze-voice, after that function's 5 core analysis passes. The combined
-// work overran analyze-voice's isolate — the worker was shut down before the
-// final voice_profiles upsert, so the whole analysis was lost silently. This
-// pass now gets its own isolate with its own budget, and analyze-voice triggers
-// it fire-and-forget once its own work is durably written.
+// analyze-voice, after that function's 5 core analysis passes. The combined work
+// overran analyze-voice's isolate — the worker was shut down before the final
+// voice_profiles upsert, so the whole analysis was lost silently. This pass now
+// gets its own isolate with its own budget, and analyze-voice triggers it
+// fire-and-forget once its own work is durably written.
+//
+// FAILURE VISIBILITY IS THE POINT. The previous failure was invisible: no error,
+// no output, no profile write. So this function is built so a failure always
+// leaves two traces —
+//   1. a [PB2][user=<id>] log line naming the stage and the real error, and
+//   2. a phrasebook_v2_stats entry appended to voice_profiles.analysis_log with
+//      status 'failed', the error, and the stage it died in.
+// It never returns a non-200: the caller is fire-and-forget, so a thrown status
+// would be swallowed. The error travels in the body and in the profile instead.
 //
 // This function OWNS:
 //   - phrasebook_v2 rows for the user (UPSERT, never delete)
@@ -21,10 +30,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // analysis analyze-voice just wrote.
 //
 // Helpers below (respond/getErrorMessage/extractJSON/repairTruncatedJSON/
-// safeParseJSON/wait) are intentionally DUPLICATED from analyze-voice rather
-// than hoisted into _shared/. _shared/ holds domain content (doctrinal-voice,
-// preaching-styles), not utilities, and each edge function deploys
-// independently — duplicating ~90 lines keeps this split self-contained.
+// safeParseJSON/wait) are intentionally DUPLICATED from analyze-voice rather than
+// hoisted into _shared/. _shared/ holds domain content (doctrinal-voice,
+// preaching-styles), not utilities, and each edge function deploys independently —
+// duplicating ~90 lines keeps this split self-contained.
 // ═══════════════════════════════════════════════════════════════════════════
 
 // ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
@@ -38,11 +47,58 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// ═══════ INTERNAL TIME BUDGET ═══════
+// config.toml gives this function execution_timeout_ms = 300000. These budgets sit
+// INSIDE that so we always fail with a real error we can read, rather than being
+// killed mid-flight and leaving another phantom timeout.
+//   - total budget 240s leaves ~60s for the profile write, the stats append and the
+//     response after extraction returns or gives up.
+//   - each Anthropic call is capped at 90s, and is further shortened when less than
+//     that remains on the total budget.
+const PB2_TOTAL_BUDGET_MS = 240_000;
+const PB2_LLM_CALL_TIMEOUT_MS = 90_000;
+// Below this there is not enough time left for a call to plausibly finish, so we
+// stop and report rather than burning the remaining budget on a doomed request.
+const PB2_MIN_CALL_BUDGET_MS = 10_000;
+
+// Skip a run if a successful extraction for this user landed within this window.
+// analyze-voice can be triggered repeatedly in quick succession (double-click, a
+// recalibrate right after an analyze); without this each one would re-run the full
+// LLM extraction over the same unchanged corpus.
+const PB2_IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
+
 // NOTE: ONENESS_DOCTRINE is deliberately NOT imported or applied here. Phrasebook
 // extraction must stay tradition-agnostic — it reports the phrases that are
 // literally in the user's own material and must never be steered by doctrinal
 // framing. The doctrinal guardrails remain fully in force in analyze-voice and
 // every generation path; this function generates no user-facing content.
+
+// ═══════ STAGE TRACKING ═══════
+// Every failure is attributed to the stage it happened in, so the stats entry says
+// WHERE it broke, not just that it broke.
+type Pb2Stage =
+  | "authenticate"
+  | "load_profile"
+  | "idempotency_check"
+  | "load_entries"
+  | "llm_call"
+  | "extraction"
+  | "counting"
+  | "upsert"
+  | "profile_write";
+
+type StageTracker = { stage: Pb2Stage };
+
+// ═══════ LOGGING ═══════
+// Requirement: every log line carries the user_id so logs can be filtered per user.
+function logInfo(userId: string, message: string): void {
+  console.log(`[PB2][user=${userId}] ${message}`);
+}
+
+function logError(userId: string, message: string, detail?: unknown): void {
+  if (detail === undefined) console.error(`[PB2][user=${userId}] ${message}`);
+  else console.error(`[PB2][user=${userId}] ${message}`, detail);
+}
 
 function respond(ok: boolean, payload: Record<string, unknown> = {}) {
   return new Response(JSON.stringify({ ok, ...payload }), {
@@ -138,11 +194,9 @@ function safeParseJSON<T>(text: string, label: string): T {
   }
 }
 
-
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
-
 
 const PHRASEBOOK_V2_CATEGORIES = [
   "opener",
@@ -215,15 +269,23 @@ function pb2NormalizeForMatch(s: string): string {
   return (s || "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+// Normalize every entry's content exactly once, so pb2CountPhrase can scan the
+// corpus per candidate without re-lowercasing megabytes of text each time.
+function pb2NormalizeEntries(
+  entries: Array<{ id: string; content: string | null }>,
+): Array<{ id: string; normalized: string }> {
+  return entries.map((e) => ({ id: e.id, normalized: pb2NormalizeForMatch(e.content ?? "") }));
+}
+
 // Deterministic count of non-overlapping occurrences of `phrase` across entries.
 // Returns the total count and the deduped list of entry ids that contain it.
 //
-// Takes entries whose content is ALREADY normalized (see pb2NormalizeEntries).
-// The inline version of this in analyze-voice re-normalized the whole corpus on
-// every call — once per candidate phrase, so ~135x for a full run — allocating a
-// fresh lowercased copy of every sermon each time. Normalizing once up front is
+// Takes entries whose content is ALREADY normalized (see pb2NormalizeEntries). The
+// inline version of this in analyze-voice re-normalized the whole corpus on every
+// call — once per candidate phrase, so ~135x for a full run — allocating a fresh
+// lowercased copy of every sermon each time. Normalizing once up front is
 // behaviourally identical and removes that CPU/allocation spike, which is a prime
-// suspect for the isolate being killed mid-run.
+// suspect for the isolate being killed.
 function pb2CountPhrase(
   phrase: string,
   entries: Array<{ id: string; normalized: string }>,
@@ -249,10 +311,10 @@ function pb2CountPhrase(
   return { total, entryIds };
 }
 
-// Pack entries into batches whose combined content stays within the char budget,
-// so each extraction call stays under the input-token target. A single oversized
-// entry is sliced for the LLM input only — the deterministic count below always
-// scans full content, so source_entry_ids and counts stay accurate either way.
+// Pack entries into batches whose combined content stays within the char budget, so
+// each extraction call stays under the input-token target. A single oversized entry
+// is sliced for the LLM input only — the deterministic count always scans full
+// content, so source_entry_ids and counts stay accurate either way.
 function pb2BatchEntries<T extends { content: string | null }>(entries: T[], budget: number): T[][] {
   const batches: T[][] = [];
   let cur: T[] = [];
@@ -272,14 +334,33 @@ function pb2BatchEntries<T extends { content: string | null }>(entries: T[], bud
   return batches;
 }
 
-// Dedicated Claude call for extraction. Like callAI but WITHOUT the ONENESS_DOCTRINE
-// append — phrasebook extraction must stay tradition-agnostic and cannot be steered
-// by any doctrinal framing.
-async function callExtractor(apiKey: string, systemPrompt: string, userPrompt: string, model = MODEL_DEEP): Promise<string> {
+// Dedicated Claude call for extraction. Like analyze-voice's callAI but WITHOUT the
+// ONENESS_DOCTRINE append — phrasebook extraction must stay tradition-agnostic and
+// cannot be steered by any doctrinal framing.
+//
+// Every attempt is bounded twice: by PB2_LLM_CALL_TIMEOUT_MS, and by whatever is
+// left of the run's total budget. When the budget runs out we throw a message that
+// says so explicitly, so "we ran out of time" is never mistaken for a silent kill.
+async function callExtractor(
+  userId: string,
+  apiKey: string,
+  systemPrompt: string,
+  userPrompt: string,
+  deadlineAt: number,
+  model = MODEL_DEEP,
+): Promise<string> {
   const maxAttempts = 4;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const remaining = deadlineAt - Date.now();
+    if (remaining < PB2_MIN_CALL_BUDGET_MS) {
+      throw new Error(
+        `Extraction time budget exhausted before attempt ${attempt} (${Math.round(remaining / 1000)}s left of ${PB2_TOTAL_BUDGET_MS / 1000}s)`,
+      );
+    }
+    const callTimeout = Math.min(PB2_LLM_CALL_TIMEOUT_MS, remaining);
+
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 120_000);
+    const timeoutId = setTimeout(() => controller.abort(), callTimeout);
     try {
       const response = await fetch(ANTHROPIC_API_URL, {
         method: "POST",
@@ -300,6 +381,7 @@ async function callExtractor(apiKey: string, systemPrompt: string, userPrompt: s
       const retryAfterSeconds = Number.parseFloat(response.headers.get("retry-after") || "");
       const retryAfterMs = Number.isFinite(retryAfterSeconds) ? retryAfterSeconds * 1000 : 0;
       if (!response.ok) {
+        logError(userId, `Anthropic returned ${response.status} on attempt ${attempt}/${maxAttempts}: ${responseText.slice(0, 500)}`);
         if ((response.status === 429 || response.status === 529) && attempt < maxAttempts) {
           await wait(Math.max(retryAfterMs, attempt * 2500));
           continue;
@@ -308,14 +390,21 @@ async function callExtractor(apiKey: string, systemPrompt: string, userPrompt: s
           await wait(attempt * 2000);
           continue;
         }
-        throw new Error(`Claude extraction failed (${response.status})`);
+        throw new Error(`Claude extraction failed (${response.status}): ${responseText.slice(0, 300)}`);
       }
       const result = safeParseJSON<any>(responseText, "Claude extraction response");
       let text = String(result.content?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "").join("") || "").trim();
       if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*/, "").replace(/\s*```$/, "");
       return text;
     } catch (error) {
-      const message = getErrorMessage(error).toLowerCase();
+      const raw = getErrorMessage(error);
+      const message = raw.toLowerCase();
+      // An abort here is OUR timeout firing, not a Supabase kill. Say so plainly.
+      if (message.includes("abort")) {
+        logError(userId, `Anthropic call aborted by internal ${Math.round(callTimeout / 1000)}s timeout on attempt ${attempt}/${maxAttempts}`);
+      } else {
+        logError(userId, `Anthropic call failed on attempt ${attempt}/${maxAttempts}: ${raw}`);
+      }
       const retryable = attempt < maxAttempts && (
         message.includes("abort") || message.includes("network") || message.includes("rate limited")
       );
@@ -323,7 +412,7 @@ async function callExtractor(apiKey: string, systemPrompt: string, userPrompt: s
         await wait(attempt * 1500);
         continue;
       }
-      throw error instanceof Error ? error : new Error(getErrorMessage(error));
+      throw error instanceof Error ? error : new Error(raw);
     } finally {
       clearTimeout(timeoutId);
     }
@@ -334,14 +423,21 @@ async function callExtractor(apiKey: string, systemPrompt: string, userPrompt: s
 // One extraction call over a batch → flattened candidate phrases (counts discarded;
 // recounted deterministically across the full corpus afterward).
 async function pb2ExtractBatch(
+  userId: string,
   apiKey: string,
   batch: Array<{ title: string; content: string | null }>,
+  deadlineAt: number,
+  tracker: StageTracker,
 ): Promise<Array<{ phrase_text: string; function_category: string; example: string }>> {
   const corpus = batch
     .map((e, i) => `--- ENTRY ${i + 1}: ${e.title} ---\n${(e.content ?? "").slice(0, PB2_BATCH_CHAR_BUDGET)}`)
     .join("\n\n");
   const userPrompt = `Here is the person's own material. Extract verbatim recurring phrases by function, following the rules exactly.\n\n${corpus}`;
-  const raw = await callExtractor(apiKey, PHRASEBOOK_V2_SYSTEM, userPrompt, MODEL_DEEP);
+
+  tracker.stage = "llm_call";
+  const raw = await callExtractor(userId, apiKey, PHRASEBOOK_V2_SYSTEM, userPrompt, deadlineAt, MODEL_DEEP);
+
+  tracker.stage = "extraction";
   const parsed = safeParseJSON<Record<string, any>>(raw, "Phrasebook v2 extraction");
   const out: Array<{ phrase_text: string; function_category: string; example: string }> = [];
   for (const cat of PHRASEBOOK_V2_CATEGORIES) {
@@ -359,53 +455,54 @@ async function pb2ExtractBatch(
   return out;
 }
 
-// Normalize every entry's content exactly once, so pb2CountPhrase can scan the
-// corpus per candidate without re-lowercasing megabytes of text each time.
-function pb2NormalizeEntries(
-  entries: Array<{ id: string; content: string | null }>,
-): Array<{ id: string; normalized: string }> {
-  return entries.map((e) => ({ id: e.id, normalized: pb2NormalizeForMatch(e.content ?? "") }));
-}
-
 // Orchestrates extract → dedupe candidates → deterministic count/threshold/confidence
-// → cap → UPSERT. Returns the profile-level confidence + stats for the caller to
-// write onto voice_profiles. Throws on failure; the request handler catches and
-// reports the real error rather than dying silently.
+// → cap → UPSERT. Returns the profile-level confidence + stats. Throws on failure,
+// with `tracker.stage` naming where it died; the handler turns that into a 'failed'
+// stats entry rather than letting the failure vanish.
 async function runPhrasebookV2Extraction(
+  userId: string,
   apiKey: string,
   adminSupabase: any,
-  userId: string,
   allEntries: Array<{ id: string; title: string; content: string | null; register?: string | null }>,
+  deadlineAt: number,
+  tracker: StageTracker,
 ): Promise<{ confidence: string | null; stats: Record<string, unknown> }> {
   // Exclude voice_direction entries (those are PR 6's job) and empties.
   const entries = allEntries.filter(
     (e) => e.register !== "voice_direction" && (e.content?.length ?? 0) > 0,
   );
   const N = entries.length;
-  const emptyStats = (note: string) => ({
-    total_phrases_extracted: 0,
-    by_category: Object.fromEntries(PHRASEBOOK_V2_CATEGORIES.map((c) => [c, 0])),
-    confidence: "sparse",
-    entries_scanned: N,
-    note,
-  });
-  if (N === 0) return { confidence: "sparse", stats: emptyStats("no extractable entries (all empty or voice_direction)") };
+  if (N === 0) {
+    logInfo(userId, "No extractable entries (all empty or voice_direction) — nothing to do");
+    return {
+      confidence: "sparse",
+      stats: {
+        total_phrases_extracted: 0,
+        by_category: Object.fromEntries(PHRASEBOOK_V2_CATEGORIES.map((c) => [c, 0])),
+        confidence: "sparse",
+        entries_scanned: 0,
+        note: "no extractable entries (all empty or voice_direction)",
+      },
+    };
+  }
 
   // 1) LLM extraction over token-budgeted batches; union candidates by (category, phrase).
   //    Per-batch counts are intentionally ignored — counting happens once over the
   //    full corpus below, so results aggregate correctly however batches were split.
   const batches = pb2BatchEntries(entries, PB2_BATCH_CHAR_BUDGET);
+  logInfo(userId, `Extracting from ${N} entries in ${batches.length} batch(es)`);
   const candidates = new Map<string, { phrase_text: string; function_category: string; example: string }>();
-  for (const batch of batches) {
-    const found = await pb2ExtractBatch(apiKey, batch);
+  for (let i = 0; i < batches.length; i++) {
+    const found = await pb2ExtractBatch(userId, apiKey, batches[i], deadlineAt, tracker);
     for (const c of found) {
       const key = `${c.function_category}\n${pb2NormalizeForMatch(c.phrase_text)}`;
       if (!candidates.has(key)) candidates.set(key, c);
     }
+    logInfo(userId, `Batch ${i + 1}/${batches.length} returned ${found.length} candidate(s); ${candidates.size} unique so far`);
   }
-  console.log(`[PB2] extraction produced ${candidates.size} unique candidates across ${batches.length} batch(es)`);
 
   // 2) Deterministic count + threshold + confidence per candidate, over the FULL corpus.
+  tracker.stage = "counting";
   const normalizedEntries = pb2NormalizeEntries(entries);
   const half = Math.ceil(N * 0.5);
   type Scored = {
@@ -458,6 +555,7 @@ async function runPhrasebookV2Extraction(
   // 4) UPSERT. Omit first_seen_at so INSERT uses default now() and ON CONFLICT leaves
   //    it untouched (preserving accumulated voice memory). Below-threshold phrases
   //    from earlier runs are never deleted.
+  tracker.stage = "upsert";
   const nowIso = new Date().toISOString();
   if (rows.length) {
     const payload = rows.map((r) => ({
@@ -472,7 +570,10 @@ async function runPhrasebookV2Extraction(
     const { error } = await adminSupabase
       .from("phrasebook_v2")
       .upsert(payload, { onConflict: "user_id,phrase_text,function_category" });
-    if (error) throw error;
+    if (error) throw new Error(`phrasebook_v2 upsert failed: ${error.message ?? getErrorMessage(error)}`);
+    logInfo(userId, `Upserted ${payload.length} phrase row(s) into phrasebook_v2`);
+  } else {
+    logInfo(userId, "No phrases met the recurrence threshold — nothing upserted");
   }
 
   // 5) Profile-level confidence + stats.
@@ -487,10 +588,98 @@ async function runPhrasebookV2Extraction(
   };
 }
 
+// ═══════ ANALYSIS LOG ═══════
+
+// True if a successful extraction for this user was recorded within the idempotency
+// window. Reads the log newest-first and stops at the first phrasebook_v2_stats it
+// finds, so an older success cannot mask a newer failure.
+function hasRecentSuccess(analysisLog: unknown, now: number): { skip: boolean; at?: string } {
+  if (!Array.isArray(analysisLog)) return { skip: false };
+  for (let i = analysisLog.length - 1; i >= 0; i--) {
+    const entry = analysisLog[i] as any;
+    const stats = entry?.phrasebook_v2_stats;
+    if (!stats || typeof stats !== "object") continue;
+    if (stats.status !== "success") return { skip: false };
+    const ts = Date.parse(stats.timestamp ?? entry?.timestamp ?? "");
+    if (!Number.isFinite(ts)) return { skip: false };
+    return { skip: now - ts < PB2_IDEMPOTENCY_WINDOW_MS, at: new Date(ts).toISOString() };
+  }
+  return { skip: false };
+}
+
+// Append a phrasebook_v2_stats entry to voice_profiles.analysis_log, and set
+// phrasebook_v2_confidence on success. Re-reads analysis_log immediately before
+// writing so a concurrent append is not clobbered.
+//
+// This is called on BOTH the success and failure paths — a failure that never
+// reaches the profile is exactly the invisible failure this PR exists to kill. Its
+// own errors are caught and logged rather than thrown: if the profile write is what
+// broke, the caller still needs to report the ORIGINAL error.
+async function appendPhrasebookV2Stats(
+  userId: string,
+  adminSupabase: any,
+  stats: Record<string, unknown>,
+  confidence: string | null,
+  durationMs: number,
+): Promise<void> {
+  try {
+    const { data: profile, error: readError } = await adminSupabase
+      .from("voice_profiles")
+      .select("id, analysis_log")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (readError) throw readError;
+
+    const logEntry = {
+      timestamp: new Date().toISOString(),
+      source: "extract-phrasebook-v2",
+      duration_ms: durationMs,
+      phrasebook_v2_stats: stats,
+    };
+
+    if (profile?.id) {
+      const existingLog = Array.isArray(profile.analysis_log) ? profile.analysis_log : [];
+      // Only ever touch these two columns, so the core analysis analyze-voice wrote
+      // moments ago can never be overwritten from here.
+      const patch: Record<string, unknown> = { analysis_log: [...existingLog, logEntry] };
+      if (confidence !== null) patch.phrasebook_v2_confidence = confidence;
+
+      const { error: updateError } = await adminSupabase
+        .from("voice_profiles")
+        .update(patch)
+        .eq("id", profile.id);
+      if (updateError) throw updateError;
+    } else {
+      // No profile row yet (extraction ran before any analysis completed). Seed one
+      // rather than dropping the result; analyze-voice fills in the rest of the
+      // columns on its next successful run.
+      const { error: insertError } = await adminSupabase
+        .from("voice_profiles")
+        .insert({
+          user_id: userId,
+          phrasebook_v2_confidence: confidence,
+          analysis_log: [logEntry],
+        });
+      if (insertError) throw insertError;
+      logInfo(userId, "No existing voice_profiles row — seeded one");
+    }
+    logInfo(userId, `Wrote phrasebook_v2_stats (status=${stats.status}) to analysis_log`);
+  } catch (e) {
+    logError(userId, `Could not write phrasebook_v2_stats to analysis_log: ${getErrorMessage(e)}`, e);
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  let userId = "unknown";
+  const startedAt = Date.now();
+  const deadlineAt = startedAt + PB2_TOTAL_BUDGET_MS;
+  const tracker: StageTracker = { stage: "authenticate" };
+  // Set as soon as the caller is resolved; until then logs are tagged "unresolved"
+  // rather than pretending to know who this is.
+  let userId = "unresolved";
+  let adminSupabase: any = null;
+
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -500,40 +689,70 @@ serve(async (req) => {
 
     const authHeader = req.headers.get("authorization") || "";
     if (!authHeader.startsWith("Bearer ")) {
+      logError(userId, "Rejected request with no bearer token");
       return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate" } });
     }
     const token = authHeader.replace("Bearer ", "").trim();
 
-    const adminSupabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY, {
+    adminSupabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
 
     const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-    // Two callers, two auth shapes:
-    //  a) analyze-voice hands off with the service-role key and an explicit user_id.
-    //  b) a user (or a manual re-run) calls with their own JWT; user_id comes from it.
-    // verify_jwt is off for this function so (a) is possible, so BOTH paths are
-    // verified here — an anon key or a bad JWT resolves to no user and is rejected.
+    // ═══ USER RESOLUTION ═══
+    // This function resolves its own user and never borrows the caller's auth
+    // context, so it is independently testable and free of RLS surprises:
+    //  a) service-role key + explicit user_id — how analyze-voice hands off.
+    //  b) a user's own JWT — a manual re-run from the client; user_id comes from it.
+    // verify_jwt is off at the gateway so (a) is possible, so BOTH paths are verified
+    // here — an anon key or a bad JWT resolves to no user and is rejected.
     if (token === SUPABASE_SERVICE_ROLE_KEY) {
       const requested = typeof (body as any)?.user_id === "string" ? (body as any).user_id.trim() : "";
       if (!requested) {
+        logError(userId, "Service-role call arrived without a user_id");
         return respond(false, {
           error: "user_id is required when calling with the service role key",
-          diagnostics: { stage: "authenticate_service_role" },
+          diagnostics: { stage: "authenticate" },
         });
       }
       userId = requested;
     } else {
       const { data: userData, error: userError } = await adminSupabase.auth.getUser(token);
       if (userError || !userData.user) {
-        return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate_user" } });
+        logError(userId, `Could not resolve a user from the supplied token: ${userError ? getErrorMessage(userError) : "no user"}`);
+        return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate" } });
       }
       userId = userData.user.id;
     }
 
-    // Same corpus analyze-voice reads. The admin client bypasses RLS, so scope to
-    // the user explicitly — there is no user JWT on the service-role handoff path.
+    logInfo(userId, `Received extraction request for user ${userId} at ${new Date(startedAt).toISOString()}`);
+
+    // ═══ IDEMPOTENCY ═══
+    tracker.stage = "load_profile";
+    const { data: profileForCheck, error: profileReadError } = await adminSupabase
+      .from("voice_profiles")
+      .select("analysis_log")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (profileReadError) throw profileReadError;
+
+    tracker.stage = "idempotency_check";
+    const recent = hasRecentSuccess(profileForCheck?.analysis_log, startedAt);
+    if (recent.skip) {
+      logInfo(userId, `Skipping — a successful extraction was recorded at ${recent.at}, within the ${PB2_IDEMPOTENCY_WINDOW_MS / 1000}s idempotency window`);
+      return respond(true, {
+        user_id: userId,
+        skipped: true,
+        reason: "recent_success",
+        last_success_at: recent.at,
+      });
+    }
+
+    // ═══ CORPUS ═══
+    // Same corpus analyze-voice reads. The admin client bypasses RLS, so scope to the
+    // user explicitly — there is no user JWT on the service-role handoff path.
+    tracker.stage = "load_entries";
     const { data: entries, error: dbError } = await adminSupabase
       .from("knowledge_base_entries")
       .select("id, title, content, register, created_at")
@@ -542,78 +761,69 @@ serve(async (req) => {
 
     if (dbError) throw dbError;
     if (!entries || entries.length === 0) {
+      logError(userId, "No knowledge base entries found — nothing to extract");
       return respond(false, {
         error: "No entries found. Upload content to your Knowledge Base first.",
         diagnostics: { stage: "load_entries", user_id: userId },
       });
     }
+    logInfo(userId, `Loaded ${entries.length} knowledge base entries`);
 
-    console.log(`[PB2] Starting phrasebook v2 extraction for user ${userId} — ${entries.length} entries`);
-    const startedAt = Date.now();
+    // ═══ EXTRACT ═══
+    const pb2 = await runPhrasebookV2Extraction(
+      userId,
+      ANTHROPIC_API_KEY,
+      adminSupabase,
+      entries as any,
+      deadlineAt,
+      tracker,
+    );
 
-    const pb2 = await runPhrasebookV2Extraction(ANTHROPIC_API_KEY, adminSupabase, userId, entries as any);
     const durationMs = Date.now() - startedAt;
-    console.log(`[PB2] Extraction complete for user ${userId} in ${durationMs}ms: ${JSON.stringify(pb2.stats)}`);
-
-    // Write confidence + APPEND a log entry. Only these two columns are touched, so
-    // the core analysis analyze-voice wrote moments ago is never overwritten.
-    const { data: profile, error: profileError } = await adminSupabase
-      .from("voice_profiles")
-      .select("id, analysis_log")
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (profileError) throw profileError;
-
-    const logEntry = {
+    const stats = {
+      status: "success",
+      ...pb2.stats,
       timestamp: new Date().toISOString(),
-      source: "extract-phrasebook-v2",
-      duration_ms: durationMs,
-      entries_analyzed: entries.length,
-      phrasebook_v2_stats: pb2.stats,
     };
+    logInfo(userId, `Extraction complete in ${durationMs}ms: ${JSON.stringify(stats)}`);
 
-    if (profile?.id) {
-      const existingLog = Array.isArray(profile.analysis_log) ? profile.analysis_log : [];
-      const { error: updateError } = await adminSupabase
-        .from("voice_profiles")
-        .update({
-          phrasebook_v2_confidence: pb2.confidence,
-          analysis_log: [...existingLog, logEntry],
-        })
-        .eq("id", profile.id);
-      if (updateError) throw updateError;
-    } else {
-      // No profile row yet (extraction ran before any analysis completed). Seed one
-      // rather than dropping the result on the floor; analyze-voice will fill in the
-      // rest of the columns on its next successful run.
-      const { error: insertError } = await adminSupabase
-        .from("voice_profiles")
-        .insert({
-          user_id: userId,
-          phrasebook_v2_confidence: pb2.confidence,
-          analysis_log: [logEntry],
-        });
-      if (insertError) throw insertError;
-      console.log(`[PB2] No existing voice_profiles row for user ${userId} — seeded one`);
-    }
+    tracker.stage = "profile_write";
+    await appendPhrasebookV2Stats(userId, adminSupabase, stats, pb2.confidence, durationMs);
 
     return respond(true, {
       user_id: userId,
       duration_ms: durationMs,
       phrasebook_v2_confidence: pb2.confidence,
-      phrasebook_v2_stats: pb2.stats,
+      phrasebook_v2_stats: stats,
     });
 
   } catch (e) {
     // Deliberately a 200 with an error body: this function is normally invoked
-    // fire-and-forget, so the only place a failure becomes visible is this log line
-    // and the response body of a manual re-run. Make both say what actually broke.
+    // fire-and-forget, so a non-200 would be swallowed by the caller. The error
+    // travels in the body, in this log line, and in the profile stats entry below.
+    const durationMs = Date.now() - startedAt;
     const message = getErrorMessage(e);
-    console.error(`[PB2] Extraction FAILED for user ${userId}:`, message, e);
+    logError(userId, `Extraction FAILED at stage '${tracker.stage}' after ${durationMs}ms: ${message}`, e);
+
+    const stats = {
+      status: "failed",
+      error: message,
+      stage: tracker.stage,
+      timestamp: new Date().toISOString(),
+    };
+
+    // Record the failure on the profile so it is visible without reading logs. Only
+    // possible once we know who the user is and have a client.
+    if (adminSupabase && userId !== "unresolved") {
+      await appendPhrasebookV2Stats(userId, adminSupabase, stats, null, durationMs);
+    }
+
     return respond(false, {
       error: message,
-      diagnostics: { stage: "extract_phrasebook_v2_handler", user_id: userId },
+      user_id: userId,
+      duration_ms: durationMs,
+      phrasebook_v2_stats: stats,
+      diagnostics: { stage: tracker.stage, user_id: userId },
     });
   }
 });
