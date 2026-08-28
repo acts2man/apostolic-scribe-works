@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, MapPin, Send, ArrowRight } from "lucide-react";
+import { Mail, MapPin, Send, ArrowRight, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import imgChurch from "@/assets/img-church-interior.jpg";
@@ -11,10 +13,28 @@ export default function Contact() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setSending(true);
+    setError(null);
+    try {
+      const { error: fnError } = await supabase.functions.invoke("send-contact-email", {
+        body: { name, email, message },
+      });
+      if (fnError) {
+        const details = fnError instanceof FunctionsHttpError ? await fnError.context.text() : fnError.message;
+        console.error("send-contact-email failed:", details);
+        throw new Error("send failed");
+      }
+      setSubmitted(true);
+    } catch {
+      setError("Something went wrong sending your message. Please try again in a moment.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
