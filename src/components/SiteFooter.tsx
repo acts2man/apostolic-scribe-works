@@ -11,7 +11,7 @@ export default function SiteFooter() {
               <img src={flameLogo} alt="" className="h-10 w-10 object-contain" />
               <div className="flex flex-col">
                 <span className="text-warm-white font-bold text-lg tracking-wider">Ministry<span className="text-accent">OS</span></span>
-                <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Ministry Hub</span>
+                <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Study · Preach · Walk in Victory</span>
               </div>
             </div>
             <p className="text-warm-white/40 text-sm leading-relaxed">A complete ministry operating system for ministers and believers.</p>

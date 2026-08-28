@@ -38,7 +38,7 @@ export default function SiteNav() {
             <img src={flameLogo} alt="" className="h-10 w-10 object-contain transition-transform duration-300 group-hover:scale-110" />
             <div className="flex flex-col">
               <span className="text-warm-white font-bold text-lg tracking-wider">Ministry<span className="text-accent">OS</span></span>
-              <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Ministry Hub</span>
+              <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Study · Preach · Walk in Victory</span>
             </div>
           </Link>
 
@@ -85,6 +85,7 @@ export default function SiteNav() {
             <span className="mt-2 font-display text-2xl font-bold text-warm-white tracking-wide">
               Ministry <span className="text-accent">OS</span>
             </span>
+            <span className="mt-1 text-warm-white/50 text-[10px] tracking-widest uppercase">Study · Preach · Walk in Victory</span>
             <SheetClose asChild>
               <button
                 aria-label="Close menu"
