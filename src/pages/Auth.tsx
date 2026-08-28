@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import WarriorVisual from "@/components/victory/WarriorVisual";
+import flameLogo from "@/assets/flame-logo.png";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 type Mode = "signin" | "signup" | "forgot" | "sent";
@@ -87,10 +88,13 @@ export default function Auth() {
       <div className="relative hidden lg:flex flex-col items-center justify-center bg-charcoal-black overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--accent)/0.10),transparent_65%)]" />
         <div className="relative z-10 flex flex-col items-center">
-          <p className="font-display text-5xl font-bold tracking-tight mb-3">
-            <span className="text-warm-white">Ministry</span>{" "}
-            <span className="text-accent">OS</span>
-          </p>
+          <div className="flex items-center gap-3 mb-3">
+            <img src={flameLogo} alt="" className="h-12 w-12 object-contain" />
+            <p className="font-display text-5xl font-bold tracking-tight">
+              <span className="text-warm-white">Ministry</span>{" "}
+              <span className="text-accent">OS</span>
+            </p>
+          </div>
           <WarriorVisual state={warriorState} height="h-[500px]" opacity={1} brightness={1.15} scale={1.06} />
           <p className="mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
             Study · Preach · Walk in Victory
