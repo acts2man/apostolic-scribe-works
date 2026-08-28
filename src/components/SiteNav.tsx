@@ -79,17 +79,21 @@ export default function SiteNav() {
         >
           <SheetTitle className="sr-only">Menu</SheetTitle>
 
-          {/* Panel header — navy band with centered branding */}
-          <div className="relative bg-charcoal-black p-6 border-b border-accent/20 flex flex-col items-center">
-            <img src={flameLogo} alt="Ministry OS flame logo" className="h-16 w-16 object-contain" />
-            <span className="mt-2 font-display text-2xl font-bold text-warm-white tracking-wide">
-              Ministry <span className="text-accent">OS</span>
-            </span>
-            <span className="mt-1 text-warm-white/50 text-[10px] tracking-widest uppercase">Study · Preach · Walk in Victory</span>
+          {/* Panel header — compact horizontal branding */}
+          <div className="relative bg-charcoal-black p-4 border-b border-accent/20 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <img src={flameLogo} alt="Ministry OS flame logo" className="h-10 w-10 object-contain" />
+              <div className="flex flex-col">
+                <span className="font-display text-xl font-bold text-warm-white tracking-wide">
+                  Ministry <span className="text-accent">OS</span>
+                </span>
+                <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Study · Preach · Walk in Victory</span>
+              </div>
+            </div>
             <SheetClose asChild>
               <button
                 aria-label="Close menu"
-                className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-md text-warm-white hover:bg-warm-white/10 transition-colors"
+                className="w-10 h-10 flex items-center justify-center rounded-md text-warm-white hover:bg-warm-white/10 transition-colors"
               >
                 <X className="w-5 h-5" />
                 <span className="sr-only">Close menu</span>
@@ -104,7 +108,7 @@ export default function SiteNav() {
                 key={link.name}
                 to={link.path}
                 onClick={() => setMobileOpen(false)}
-                className="block px-6 py-4 text-2xl font-semibold text-charcoal-black border-b border-charcoal-black/10 hover:text-accent transition-colors"
+                className="block px-6 py-3 text-lg font-semibold text-charcoal-black border-b border-charcoal-black/10 hover:text-accent transition-colors"
               >
                 {link.name}
               </Link>
@@ -112,15 +116,22 @@ export default function SiteNav() {
           </nav>
 
           {/* CTA + socials */}
-          <div className="p-6 border-t border-charcoal-black/10 space-y-5">
+          <div className="p-4 border-t border-charcoal-black/10 space-y-3">
             <Link
               to="/auth"
               onClick={() => setMobileOpen(false)}
-              className="block w-full text-center px-6 py-4 luxury-gradient text-charcoal-black text-lg tracking-widest font-semibold transition-all duration-300 gold-border-glow"
+              className="block w-full text-center px-4 py-3 border border-accent text-accent text-sm tracking-widest font-semibold transition-all duration-300 hover:bg-accent hover:text-charcoal-black"
+            >
+              SIGN IN
+            </Link>
+            <Link
+              to="/auth"
+              onClick={() => setMobileOpen(false)}
+              className="block w-full text-center px-4 py-3 luxury-gradient text-charcoal-black text-sm tracking-widest font-semibold transition-all duration-300 gold-border-glow"
             >
               GET STARTED
             </Link>
-            <div className="flex items-center justify-center gap-6">
+            <div className="flex items-center justify-center gap-6 pt-1">
               <a href="#" aria-label="Facebook" className="text-charcoal-black/60 hover:text-accent transition-colors">
                 <Facebook className="w-6 h-6" />
               </a>
