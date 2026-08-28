@@ -77,7 +77,7 @@ export default function ForBelievers() {
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           And most people don't have a system to do that. They read sporadically, study without direction,
-          and wonder why their walk with God feels inconsistent. Kingdom OS was built to change that.
+          and wonder why their walk with God feels inconsistent. Ministry OS was built to change that.
         </p>
         <p className="text-accent font-bold text-lg">Growth requires intention — and tools that support it.</p>
       </TwoCol>
@@ -89,7 +89,7 @@ export default function ForBelievers() {
       <TwoCol bg="gray" reverse image={imgBibleStudy} imageAlt="Bible study materials">
         <SectionTitle>This Is Not Just a <span className="text-accent">Bible Tool</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Kingdom OS is not just for reading scripture. It's built to help you understand what you're reading,
+          Ministry OS is not just for reading scripture. It's built to help you understand what you're reading,
           see what God is revealing, apply truth to your life, and grow in consistency and strength.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
@@ -118,7 +118,7 @@ export default function ForBelievers() {
       <TwoCol bg="gray" reverse image={imgModernWorship} imageAlt="Worship and growth">
         <SectionTitle>Real Spiritual <span className="text-accent">Growth</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Truth is not meant to stay in your mind. It's meant to change your life. Kingdom OS helps you move from
+          Truth is not meant to stay in your mind. It's meant to change your life. Ministry OS helps you move from
           hearing to understanding, from understanding to application, and from application to transformation.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
@@ -149,7 +149,7 @@ export default function ForBelievers() {
       <TwoCol bg="gray" reverse image={imgPrayer} imageAlt="Journaling and reflection">
         <SectionTitle>Track Your Growth. Capture What <span className="text-accent">God Gives You</span>.</SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Your walk with God shouldn't feel random. With Kingdom OS, you can track spiritual battles, see patterns over time,
+          Your walk with God shouldn't feel random. With Ministry OS, you can track spiritual battles, see patterns over time,
           capture what God shows you, and build consistency in your life. Growth becomes visible.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">

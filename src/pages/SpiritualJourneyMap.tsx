@@ -71,7 +71,7 @@ export default function SpiritualJourneyMap() {
         {emphasisThemes.length === 0 ? (
           <div className="bg-white rounded-2xl border border-accent/10 p-6">
             <p className="text-sm text-charcoal-black/40 leading-relaxed">
-              As you continue using Kingdom OS, patterns in your study and growth will begin to appear here.
+              As you continue using Ministry OS, patterns in your study and growth will begin to appear here.
             </p>
           </div>
         ) : (

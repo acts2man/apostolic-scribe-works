@@ -77,8 +77,8 @@ function LayoutShell() {
               </button>
             ) : (
               <div className="flex items-center gap-2">
-                <img src={flameLogo} alt="KingdomOS" className="h-6 w-6 object-contain" />
-                <span className="text-sm font-semibold text-warm-white">KingdomOS</span>
+                <img src={flameLogo} alt="MinistryOS" className="h-6 w-6 object-contain" />
+                <span className="text-sm font-semibold text-warm-white">MinistryOS</span>
               </div>
             )}
           </div>

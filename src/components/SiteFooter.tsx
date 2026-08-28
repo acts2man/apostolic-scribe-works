@@ -10,7 +10,7 @@ export default function SiteFooter() {
             <div className="flex items-center gap-3">
               <img src={flameLogo} alt="" className="h-10 w-10 object-contain" />
               <div className="flex flex-col">
-                <span className="text-warm-white font-bold text-lg tracking-wider">Kingdom<span className="text-accent">OS</span></span>
+                <span className="text-warm-white font-bold text-lg tracking-wider">Ministry<span className="text-accent">OS</span></span>
                 <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Ministry Hub</span>
               </div>
             </div>
@@ -43,7 +43,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="pt-8 border-t border-accent/20 text-center">
-          <p className="text-warm-white/30 text-sm">© {new Date().getFullYear()} KingdomOS. All rights reserved.</p>
+          <p className="text-warm-white/30 text-sm">© {new Date().getFullYear()} MinistryOS. All rights reserved.</p>
         </div>
       </div>
     </footer>

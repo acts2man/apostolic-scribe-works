@@ -114,7 +114,7 @@ export default function HowItWorks({ standalone = false }: { standalone?: boolea
       <div className="bg-white">
         <InlineCTA
           label="START BUILDING WITH CLARITY"
-          microcopy="Begin using Kingdom OS in minutes — no credit card required"
+          microcopy="Begin using Ministry OS in minutes — no credit card required"
         />
       </div>
     </div>
@@ -137,7 +137,7 @@ function ReinforcementSection() {
               Built to Work <span className="text-accent">With You</span> — Not Replace You
             </h2>
             <p className="text-charcoal-black/60 leading-relaxed">
-              Kingdom OS does not replace your relationship with God.
+              Ministry OS does not replace your relationship with God.
               It supports the work you're already called to do.
             </p>
           </div>
