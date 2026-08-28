@@ -112,7 +112,7 @@ async function loadKbSermons(
     const embedding = await generateEmbedding(openaiKey, query);
     if (embedding) {
       try {
-        const { data, error } = await supabase.rpc("match_knowledge_base", {
+        const { data, error } = await supabase.rpc("match_knowledge_base" as never, {
           query_embedding: JSON.stringify(embedding),
           match_threshold: 0.25,
           match_count: 5,

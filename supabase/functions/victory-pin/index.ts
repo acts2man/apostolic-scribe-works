@@ -44,7 +44,7 @@ async function pbkdf2Hex(pin: string, saltHex: string, iterations: number): Prom
   const enc = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", salt: hexToBytes(saltHex), iterations, hash: "SHA-256" },
+    { name: "PBKDF2", salt: hexToBytes(saltHex) as unknown as BufferSource, iterations, hash: "SHA-256" },
     keyMaterial,
     256,
   );
