@@ -87,7 +87,9 @@ export default function Auth() {
       <div className="relative hidden lg:flex flex-col items-center justify-center bg-charcoal-black overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--accent)/0.10),transparent_65%)]" />
         <div className="relative z-10 flex flex-col items-center">
-          <p className="text-accent tracking-[0.2em] uppercase text-xs font-semibold mb-3">Victory Assistant</p>
+          <p className="tracking-[0.2em] uppercase text-xs font-semibold mb-3">
+            Ministry <span className="text-accent">OS</span>
+          </p>
           <WarriorVisual state={warriorState} height="h-[500px]" opacity={1} brightness={1.15} scale={1.06} />
           <p className="mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
             Study · Preach · Walk in Victory
