@@ -85,7 +85,7 @@ export default function SiteNav() {
               <img src={flameLogo} alt="Ministry OS flame logo" className="h-10 w-10 object-contain" />
               <div className="flex flex-col">
                 <span className="font-display text-xl font-bold text-warm-white tracking-wide">
-                  Ministry <span className="text-accent">OS</span>
+                  Ministry<span className="text-accent">OS</span>
                 </span>
                 <span className="text-warm-white/50 text-[10px] tracking-widest uppercase">Study · Preach · Walk in Victory</span>
               </div>

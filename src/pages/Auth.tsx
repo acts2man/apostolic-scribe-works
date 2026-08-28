@@ -91,7 +91,7 @@ export default function Auth() {
           <div className="flex items-center gap-3 mb-3">
             <img src={flameLogo} alt="" className="h-10 w-10 lg:h-12 lg:w-12 object-contain" />
             <p className="font-display text-3xl lg:text-5xl font-bold tracking-tight">
-              <span className="text-warm-white">Ministry</span>{" "}
+              <span className="text-warm-white">Ministry</span>
               <span className="text-accent">OS</span>
             </p>
           </div>
