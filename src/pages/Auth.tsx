@@ -97,7 +97,9 @@ export default function Auth() {
           </div>
           <WarriorVisual state={warriorState} height="h-48 lg:h-[500px]" opacity={1} brightness={1.15} scale={1.06} />
           <p className="mt-4 lg:mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
-            Study · Preach · Walk in Victory
+            <span className="block md:inline">Study · Preach</span>
+            <span className="hidden md:inline"> · </span>
+            <span className="block md:inline">Walk in Victory</span>
           </p>
           <div className="mt-4 h-px w-16 bg-accent/60" />
         </div>
