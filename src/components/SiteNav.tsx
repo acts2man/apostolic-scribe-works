@@ -1,6 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { X, Facebook, Youtube, Mail } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetClose,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import flameLogo from "@/assets/flame-logo.png";
 
 const navLinks = [
@@ -51,24 +57,82 @@ export default function SiteNav() {
             </Link>
           </div>
 
-          <button onClick={() => setMobileOpen(!mobileOpen)} className="lg:hidden text-warm-white">
-            {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          {/* Mobile hamburger trigger */}
+          <button
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            className="lg:hidden w-8 h-8 flex flex-col items-center justify-center gap-1.5"
+          >
+            <span className="w-8 h-0.5 rounded-full bg-warm-white transition-all duration-300" />
+            <span className="w-8 h-0.5 rounded-full bg-warm-white transition-all duration-300" />
+            <span className="w-8 h-0.5 rounded-full bg-warm-white transition-all duration-300" />
+            <span className="sr-only">Open menu</span>
           </button>
         </div>
+      </div>
 
-        {mobileOpen && (
-          <div className="lg:hidden pb-6 space-y-3 animate-fade-in">
+      {/* Mobile off-canvas menu */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent
+          side="right"
+          className="w-full max-w-sm p-0 bg-warm-white border-l-0 flex flex-col [&>button]:hidden"
+        >
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+
+          {/* Panel header — navy band with centered branding */}
+          <div className="relative bg-charcoal-black p-6 border-b border-accent/20 flex flex-col items-center">
+            <img src={flameLogo} alt="Ministry OS flame logo" className="h-16 w-16 object-contain" />
+            <span className="mt-2 font-display text-2xl font-bold text-warm-white tracking-wide">
+              Ministry <span className="text-accent">OS</span>
+            </span>
+            <SheetClose asChild>
+              <button
+                aria-label="Close menu"
+                className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-md text-warm-white hover:bg-warm-white/10 transition-colors"
+              >
+                <X className="w-5 h-5" />
+                <span className="sr-only">Close menu</span>
+              </button>
+            </SheetClose>
+          </div>
+
+          {/* Nav links */}
+          <nav className="flex-1 overflow-y-auto">
             {navLinks.map((link) => (
-              <Link key={link.name} to={link.path} onClick={() => setMobileOpen(false)}
-                className="block py-2 text-sm text-warm-white/70 hover:text-accent transition-colors">{link.name}</Link>
+              <Link
+                key={link.name}
+                to={link.path}
+                onClick={() => setMobileOpen(false)}
+                className="block px-6 py-4 text-2xl font-semibold text-charcoal-black border-b border-charcoal-black/10 hover:text-accent transition-colors"
+              >
+                {link.name}
+              </Link>
             ))}
-            <div className="flex gap-3 pt-3">
-              <Link to="/auth" className="px-4 py-2 border border-accent text-accent text-sm font-medium">SIGN IN</Link>
-              <Link to="/auth" className="px-4 py-2 luxury-gradient text-charcoal-black text-sm font-medium">GET STARTED</Link>
+          </nav>
+
+          {/* CTA + socials */}
+          <div className="p-6 border-t border-charcoal-black/10 space-y-5">
+            <Link
+              to="/auth"
+              onClick={() => setMobileOpen(false)}
+              className="block w-full text-center px-6 py-4 luxury-gradient text-charcoal-black text-lg tracking-widest font-semibold transition-all duration-300 gold-border-glow"
+            >
+              GET STARTED
+            </Link>
+            <div className="flex items-center justify-center gap-6">
+              <a href="#" aria-label="Facebook" className="text-charcoal-black/60 hover:text-accent transition-colors">
+                <Facebook className="w-6 h-6" />
+              </a>
+              <a href="#" aria-label="YouTube" className="text-charcoal-black/60 hover:text-accent transition-colors">
+                <Youtube className="w-6 h-6" />
+              </a>
+              <Link to="/contact" onClick={() => setMobileOpen(false)} aria-label="Email us" className="text-charcoal-black/60 hover:text-accent transition-colors">
+                <Mail className="w-6 h-6" />
+              </Link>
             </div>
           </div>
-        )}
-      </div>
+        </SheetContent>
+      </Sheet>
     </nav>
   );
 }
