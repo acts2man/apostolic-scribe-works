@@ -103,7 +103,8 @@ interface KbEntry {
 // Semantic KB search with length-based fallback.
 // Matches generate-sermon's RPC call pattern exactly.
 async function loadKbSermons(
-  supabase: ReturnType<typeof createClient>,
+  // deno-lint-ignore no-explicit-any
+  supabase: any,
   openaiKey: string,
   userId: string,
   query: string,
