@@ -82,7 +82,7 @@ export default function FeaturesPage() {
       <TwoCol image={imgBibleStudy} imageAlt="Bible study workspace">
         <SectionTitle>A Complete <span className="text-accent">Kingdom System</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Kingdom OS is not a collection of disconnected tools. It is a fully integrated system where every feature connects —
+          Ministry OS is not a collection of disconnected tools. It is a fully integrated system where every feature connects —
           your study flows into your preparation, your preparation flows into your delivery, and your growth is tracked
           across the entire journey.
         </p>
@@ -148,7 +148,7 @@ export default function FeaturesPage() {
       </TwoCol>
 
       {/* Mid-page CTA */}
-      <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
+      <InlineCTA label="START USING MINISTRY OS" microcopy="Start free in seconds" />
 
       {/* §5 Study Engine — cards grid */}
       <StudyEngineGrid />
@@ -193,13 +193,13 @@ export default function FeaturesPage() {
       <TwoCol image={imgBibleStudy} imageAlt="Premium study tools">
         <SectionTitle>The <span className="text-accent">Difference</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Most tools give you information. Kingdom OS gives you structure, clarity, direction, consistency, and transformation.
+          Most tools give you information. Ministry OS gives you structure, clarity, direction, consistency, and transformation.
           Whether you're preparing a message, studying scripture, working through struggles, or growing in your walk with God —
           this system adapts to you.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           Because scripture is not just information. It is revelation. And the tools you use to engage with it should reflect that depth.
-          Everything in Kingdom OS is designed to help you move from surface to substance, from knowledge to lived experience.
+          Everything in Ministry OS is designed to help you move from surface to substance, from knowledge to lived experience.
         </p>
         <div className="flex flex-wrap gap-3 mt-4">
           {["Structure", "Clarity", "Direction", "Consistency", "Transformation"].map((item, i) => (

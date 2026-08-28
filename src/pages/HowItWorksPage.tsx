@@ -12,7 +12,7 @@ export default function HowItWorksPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">Getting Started</p>
           <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5 tracking-tight">
-            How <span className="text-accent">Kingdom OS</span> Works
+            How <span className="text-accent">Ministry OS</span> Works
           </h1>
           <p className="text-lg text-warm-white/60 max-w-2xl mx-auto">
             A clear, simple process — from idea to impact.

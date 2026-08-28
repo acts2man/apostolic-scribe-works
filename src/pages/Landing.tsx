@@ -80,7 +80,7 @@ const Landing = () => {
 
       {/* §1 Welcome — image RIGHT */}
       <TwoCol image={imgBibleStudy} imageAlt="Bible study with notepad and glasses"
-        title={<SectionTitle>Welcome to <span className="text-accent">Kingdom OS</span></SectionTitle>}>
+        title={<SectionTitle>Welcome to <span className="text-accent">Ministry OS</span></SectionTitle>}>
         <p className="text-lg font-medium text-charcoal-black mb-4">
           This is not just a tool. This is a system designed to help you build, grow, and walk in truth with clarity.
         </p>
@@ -166,7 +166,7 @@ const Landing = () => {
       </TwoCol>
 
       {/* Mid-page CTA */}
-      <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
+      <InlineCTA label="START USING MINISTRY OS" microcopy="Start free in seconds" />
 
       {/* §6 How It Works */}
       <HowItWorks />
@@ -532,7 +532,7 @@ function FinalCTASection() {
           <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold text-warm-white tracking-tight mb-4">
             Ready to Step Into a Better Way to <span className="text-accent">Study, Build, and Grow?</span>
           </h2>
-          <p className="text-warm-white/60 max-w-2xl mx-auto mb-12 leading-relaxed">Start using Kingdom OS today.</p>
+          <p className="text-warm-white/60 max-w-2xl mx-auto mb-12 leading-relaxed">Start using Ministry OS today.</p>
           <Link to="/auth">
             <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
               className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">

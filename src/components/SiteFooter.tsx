@@ -43,7 +43,7 @@ export default function SiteFooter() {
           </div>
         </div>
         <div className="pt-8 border-t border-accent/20 text-center">
-          <p className="text-warm-white/30 text-sm">© {new Date().getFullYear()} KingdomOS. All rights reserved.</p>
+          <p className="text-warm-white/30 text-sm">© {new Date().getFullYear()} MinistryOS. All rights reserved.</p>
         </div>
       </div>
     </footer>

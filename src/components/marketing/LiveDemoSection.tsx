@@ -54,7 +54,7 @@ export default function LiveDemoSection() {
         >
           <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-3">See It In Action</p>
           <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold text-warm-white tracking-tight mb-4">
-            A Glimpse Into <span className="text-accent">Kingdom OS</span>
+            A Glimpse Into <span className="text-accent">Ministry OS</span>
           </h2>
           <p className="text-warm-white/50 max-w-2xl mx-auto leading-relaxed">
             See how the platform helps you study, build, and grow — with real examples.
@@ -134,7 +134,7 @@ export default function LiveDemoSection() {
               whileTap={{ scale: 0.95 }}
               className="group inline-flex items-center gap-2 px-7 py-3.5 text-sm tracking-widest font-bold luxury-gradient text-charcoal-black rounded-full transition-all duration-300 hover:shadow-[0_0_40px_rgba(199,167,74,0.5)]"
             >
-              TRY KINGDOM OS NOW
+              TRY MINISTRY OS NOW
               <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
             </motion.button>
           </Link>

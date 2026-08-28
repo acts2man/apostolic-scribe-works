@@ -77,7 +77,7 @@ export default function ForMinisters() {
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           The challenge is not access to scripture. The challenge is organizing what you receive, building it with clarity,
-          and delivering it with strength. That's where Kingdom OS comes in — providing the structure your preparation needs.
+          and delivering it with strength. That's where Ministry OS comes in — providing the structure your preparation needs.
         </p>
         <p className="text-accent font-bold text-lg">Structure. Clarity. Strength.</p>
       </TwoCol>
@@ -118,7 +118,7 @@ export default function ForMinisters() {
         <SectionTitle>Revelation-Driven <span className="text-accent">Message Building</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           Not just what the text says. But what it means. And more importantly — what God is revealing through it.
-          Kingdom OS helps you identify the governing truth of a passage, uncover the tension inside the message,
+          Ministry OS helps you identify the governing truth of a passage, uncover the tension inside the message,
           build around real spiritual insight, and move beyond surface-level preaching.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">

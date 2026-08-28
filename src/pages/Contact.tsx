@@ -58,7 +58,7 @@ export default function Contact() {
                   </div>
                   <div>
                     <h3 className="font-bold text-charcoal-black">Email</h3>
-                    <p className="text-charcoal-black/60 text-sm">support@kingdomos.app</p>
+                    <p className="text-charcoal-black/60 text-sm">support@ministryos.app</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">

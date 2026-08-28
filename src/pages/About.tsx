@@ -60,7 +60,7 @@ export default function About() {
         </div>
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">About Kingdom OS</p>
+            <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">About Ministry OS</p>
             <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5 tracking-tight">
               A System Built to <span className="text-accent">Assist</span>
             </h1>
@@ -73,7 +73,7 @@ export default function About() {
 
       {/* §1 Why Exists — image right */}
       <TwoCol image={imgMinisterDeskStudy} imageAlt="Minister studying at desk">
-        <SectionTitle>Why <span className="text-accent">Kingdom OS</span> Exists</SectionTitle>
+        <SectionTitle>Why <span className="text-accent">Ministry OS</span> Exists</SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           There has always been a need in ministry and in the life of every believer — clarity in study, structure in preparation,
           and consistency in spiritual growth. For generations, people relied on concordances, lexicons, commentaries, and handwritten notes.
@@ -83,14 +83,14 @@ export default function About() {
           But accessibility never guaranteed depth. And speed never guaranteed understanding.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Kingdom OS was built to solve that problem — to bridge the gap between access and true comprehension,
+          Ministry OS was built to solve that problem — to bridge the gap between access and true comprehension,
           between information and transformation.
         </p>
         <p className="text-accent font-bold text-lg">Depth. Structure. Consistency.</p>
       </TwoCol>
 
       {/* Early CTA */}
-      <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" microcopy="See what Kingdom OS can do" />
+      <InlineCTA variant="secondary" label="EXPLORE FEATURES" to="/features" microcopy="See what Ministry OS can do" />
 
       {/* §2 What This Is */}
       <WhatThisIsSection />
@@ -99,7 +99,7 @@ export default function About() {
       <TwoCol image={imgGroupStudy} imageAlt="Group studying Bible together">
         <SectionTitle>What This Platform <span className="text-accent">Actually Does</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Kingdom OS exists to assist you in the work you're already doing. It doesn't create the message —
+          Ministry OS exists to assist you in the work you're already doing. It doesn't create the message —
           it helps you build it. It doesn't replace your study — it deepens it.
         </p>
         <div className="space-y-3 mb-6">
@@ -129,19 +129,19 @@ export default function About() {
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
           So revelation gets lost, messages stay unrefined, growth becomes inconsistent, and cycles repeat.
-          Kingdom OS was built to bring structure, clarity, and intentionality to all of that.
+          Ministry OS was built to bring structure, clarity, and intentionality to all of that.
         </p>
         <p className="text-accent font-bold text-lg">Structure where there was chaos. Clarity where there was confusion.</p>
       </TwoCol>
 
       {/* Mid-page CTA */}
-      <InlineCTA label="START USING KINGDOM OS" microcopy="Start free in seconds" />
+      <InlineCTA label="START USING MINISTRY OS" microcopy="Start free in seconds" />
 
       {/* §5 Core — image right */}
       <TwoCol image={imgBibleStudy} imageAlt="Bible with study materials">
         <SectionTitle>The Core of <span className="text-accent">the Platform</span></SectionTitle>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Everything inside Kingdom OS is built around one central idea: truth is meant to be lived, not just understood.
+          Everything inside Ministry OS is built around one central idea: truth is meant to be lived, not just understood.
           That means study must lead to clarity, clarity must lead to structure, structure must lead to application,
           and application must lead to transformation.
         </p>
@@ -167,7 +167,7 @@ export default function About() {
           each advancement made preparation easier and study more accessible.
         </p>
         <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Kingdom OS is no different. The difference is that this system does not just give you information —
+          Ministry OS is no different. The difference is that this system does not just give you information —
           it helps you work with it. It organizes, structures, and refines what you already have.
         </p>
         <p className="text-accent font-bold text-lg">The next step in how ministry prepares.</p>
@@ -308,7 +308,7 @@ function FinalWordSection() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
           <SectionTitle>Final <span className="text-accent">Word</span></SectionTitle>
           <p className="text-charcoal-black/70 leading-relaxed mb-4">
-            Kingdom OS is a tool. Nothing more. Nothing less. It will not replace your relationship with God.
+            Ministry OS is a tool. Nothing more. Nothing less. It will not replace your relationship with God.
             It will not replace the leading of His Spirit. It will not replace the work that must happen in your life.
           </p>
           <p className="text-charcoal-black/60 mb-6">But if used correctly —</p>

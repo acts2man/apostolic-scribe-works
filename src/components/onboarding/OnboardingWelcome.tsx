@@ -20,7 +20,7 @@ export default function OnboardingWelcome({ onNext }: Props) {
 
       <div>
         <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground tracking-tight">
-          Welcome to Kingdom OS
+          Welcome to Ministry OS
         </h1>
         <p className="text-muted-foreground mt-3 leading-relaxed">
           A system to help you study deeper, build with clarity, and grow in truth.

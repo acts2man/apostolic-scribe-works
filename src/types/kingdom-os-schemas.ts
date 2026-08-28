@@ -1,5 +1,5 @@
 /**
- * Kingdom OS — Unified Internal Schema Layer
+ * Ministry OS — Unified Internal Schema Layer
  * 
  * Every AI engine in the orchestration pipeline reads and writes
  * structured objects defined here. No engine relies on raw text
