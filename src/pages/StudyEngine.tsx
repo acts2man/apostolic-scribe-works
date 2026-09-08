@@ -334,7 +334,7 @@ export default function StudyEngine() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] md:h-full bg-background overflow-hidden relative">
+    <div className="study-workspace flex h-[calc(100dvh-9rem)] md:h-full bg-background overflow-hidden relative">
       {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
       {!appSidebarOpen && (
         <button
@@ -357,7 +357,7 @@ export default function StudyEngine() {
 
       {/* LEFT SIDEBAR — Study Modes + Library */}
       {showLeftSidebar && (
-        <div className="hidden lg:flex w-64 shrink-0 border-r border-sidebar-border">
+        <div className="hidden lg:flex w-56 shrink-0 border-r border-border">
           {sidebarContent}
         </div>
       )}
@@ -466,30 +466,14 @@ export default function StudyEngine() {
               {/* Study input */}
               {!results && !isStudying && !showFeatured && (
                 <div className="space-y-6">
-                  <div className="mb-6">
-                    <h1 className="font-['Playfair_Display'] text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                      Study Engine
-                    </h1>
-                    <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
+                  <div className="mos-engine-welcome text-center mb-8">
+                    <div className="mos-engine-emblem"><BookOpen /></div>
+                    <p className="mos-eyebrow">The Study Engine</p>
+                    <h1>There's more <em>in the Word.</em></h1>
+                    <p>
                       {MODE_DESCRIPTIONS[studyMode]}
                     </p>
                   </div>
-
-                  {/* Featured Study */}
-                  <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group" onClick={() => setShowFeatured(true)}>
-                    <CardContent className="p-5 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-                          <BookOpen className="h-5 w-5 text-accent" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study</p>
-                        </div>
-                      </div>
-                      <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
-                    </CardContent>
-                  </Card>
 
                   <div className="flex items-center gap-2">
                     <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
@@ -539,6 +523,22 @@ export default function StudyEngine() {
                       ))}
                     </div>
                   </div>
+                  {/* Featured Study */}
+                  <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group" role="button" tabIndex={0} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShowFeatured(true); } }} onClick={() => setShowFeatured(true)}>
+                    <CardContent className="p-5 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
+                          <BookOpen className="h-5 w-5 text-accent" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study</p>
+                        </div>
+                      </div>
+                      <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
+                    </CardContent>
+                  </Card>
+
                 </div>
               )}
 

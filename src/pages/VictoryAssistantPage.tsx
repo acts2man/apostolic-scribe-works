@@ -50,11 +50,11 @@ export default function VictoryAssistantPage() {
   const [heroState, setHeroState] = useState<WarriorState>("idle");
 
   return (
-    <div className="min-h-screen bg-white">
+    <div className="mos-subpage min-h-screen bg-white">
       <SiteNav />
 
       {/* Hero — warrior fully visible on right */}
-      <section
+      <section id="main-content" tabIndex={-1}
         className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden bg-charcoal-black"
         onMouseEnter={() => setHeroState("engaged")}
         onMouseLeave={() => setHeroState("idle")}

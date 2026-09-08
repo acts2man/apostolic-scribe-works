@@ -33,13 +33,14 @@ export default function ApostolicLibrary() {
   }
 
   return (
-    <div className="max-w-[1100px] mx-auto space-y-8">
-      <div>
+    <div className="mos-collection mos-resource-library max-w-[1200px] mx-auto space-y-8">
+      <div className="mos-page-heading"><div>
+        <p className="mos-eyebrow">Your collection</p>
         <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
           <Library className="h-7 w-7 text-accent" /> Resource Library
         </h1>
         <p className="text-muted-foreground mt-1 text-sm">Curated resources rooted in Biblical truth. Filter by doctrine to find what you need.</p>
-      </div>
+      </div></div>
 
       {/* Doctrine Tag Filter */}
       <div className="bg-white rounded-2xl border border-accent/15 p-5 shadow-sm">
@@ -80,7 +81,7 @@ export default function ApostolicLibrary() {
           return (
             <div key={r.id}
               className={cn(
-                "relative overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 hover:-translate-y-0.5",
+                "mos-resource-card relative overflow-hidden rounded-xl border p-7 transition-all duration-300 hover:-translate-y-0.5",
                 isGold
                   ? "luxury-gradient border-charcoal-black/85 text-charcoal-black"
                   : "bg-charcoal-black border-accent/28 text-warm-white"

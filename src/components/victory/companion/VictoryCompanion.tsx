@@ -124,7 +124,7 @@ export default function VictoryCompanionLayout() {
 export function CompanionDesktopDock() {
   const { setDesktopOpen, section } = useVictoryCompanion();
   return (
-    <aside className="hidden md:flex sticky top-6 self-start w-[340px] xl:w-[380px] shrink-0 flex-col border-l border-accent/15 pl-6">
+    <aside className="mos-companion-dock hidden md:flex sticky top-6 self-start w-[320px] xl:w-[340px] shrink-0 flex-col">
       <div className="flex items-center justify-between pb-2">
         <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground truncate">
           Michael · {section}

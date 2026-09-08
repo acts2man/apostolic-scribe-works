@@ -487,7 +487,7 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
    * ────────────────────────────────────────────── */
 
   return (
-    <div className="h-[calc(100vh-3.5rem)] relative">
+    <div className="mos-mobile-builder h-[calc(100dvh-9rem)] relative">
       {screen === "section-editor"
         ? sectionEditorScreen
         : screen === "manuscript"

@@ -38,11 +38,11 @@ export default function Contact() {
   };
 
   return (
-    <div className="min-h-screen bg-charcoal-black">
+    <div className="mos-subpage min-h-screen bg-charcoal-black">
       <SiteNav />
 
       {/* Hero */}
-      <section className="relative pt-32 pb-20 overflow-hidden">
+      <section id="main-content" tabIndex={-1} className="relative pt-32 pb-20 overflow-hidden">
         <div className="absolute inset-0">
           <img src={imgChurch} alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-black/80" />

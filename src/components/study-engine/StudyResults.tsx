@@ -1075,7 +1075,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     ];
 
     return (
-      <div className="w-full" ref={selectionContainerRef}>
+      <div className="mos-study-results w-full" ref={selectionContainerRef}>
         {selection && (
           <SelectionNotePopup
             selectedText={selection.text}
@@ -1087,7 +1087,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         )}
 
         {/* Tab navigation buttons */}
-        <div className="flex gap-2 border-b border-border mb-6 overflow-x-auto">
+        <div className="mos-study-tabs flex gap-2 mb-6 overflow-x-auto">
           {TAB_CONFIG.map(tab => (
             <button
               key={tab.id}
@@ -1151,7 +1151,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   const displayKeys = sortedKeys.filter(k => k !== "suggested_message_directions");
 
   return (
-    <div className="space-y-3" ref={selectionContainerRef}>
+    <div className="mos-study-results space-y-3" ref={selectionContainerRef}>
       {selection && (
         <SelectionNotePopup
           selectedText={selection.text}

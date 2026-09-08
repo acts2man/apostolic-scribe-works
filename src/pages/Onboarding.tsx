@@ -12,6 +12,7 @@ import OnboardingStyle from "@/components/onboarding/OnboardingStyle";
 import OnboardingIntent from "@/components/onboarding/OnboardingIntent";
 import OnboardingVoice from "@/components/onboarding/OnboardingVoice";
 import OnboardingExplainer from "@/components/onboarding/OnboardingExplainer";
+import { MinistryBrand } from "@/components/SiteNav";
 
 const TOTAL_STEPS = 6;
 
@@ -61,8 +62,9 @@ export default function Onboarding() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-lg space-y-8">
+    <div className="mos-onboarding min-h-screen flex flex-col items-center justify-center px-5 py-10">
+      <div className="mos-onboarding-brand"><MinistryBrand /></div>
+      <div className="mos-onboarding-card w-full max-w-xl space-y-8">
         {/* Progress */}
         {step > 0 && (
           <OnboardingProgress current={step} total={TOTAL_STEPS} />

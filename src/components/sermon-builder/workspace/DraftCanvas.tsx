@@ -250,9 +250,9 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
   const hasContent = sections.some(s => (s.contentHtml || s.content).trim().length > 0);
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-card/20 to-background/60">
+    <div className="mos-draft flex flex-col h-full min-w-0">
       {/* Document header — manuscript style */}
-      <div className="px-6 py-4 border-b border-border/10 bg-card/30 backdrop-blur-sm shrink-0">
+      <div className="px-7 py-5 border-b border-border bg-card shrink-0">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
             <FileText className="h-3.5 w-3.5 text-accent/50" />

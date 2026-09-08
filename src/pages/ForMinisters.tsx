@@ -48,11 +48,11 @@ function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
 
 export default function ForMinisters() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="mos-subpage min-h-screen bg-white">
       <SiteNav />
 
       {/* Hero */}
-      <section className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
+      <section id="main-content" tabIndex={-1} className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
         <div className="absolute inset-0">
           <img src={imgPreaching} alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-black/70" />

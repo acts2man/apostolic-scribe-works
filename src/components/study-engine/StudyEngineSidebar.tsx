@@ -152,7 +152,7 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
   );
 
   return (
-    <aside className="w-full h-full flex flex-col bg-sidebar text-sidebar-foreground">
+    <aside className="mos-study-sidebar w-full h-full flex flex-col bg-sidebar text-sidebar-foreground">
       {/* Logo / Title */}
       <div className="px-5 pt-6 pb-4">
         <div className="flex items-center gap-2.5">

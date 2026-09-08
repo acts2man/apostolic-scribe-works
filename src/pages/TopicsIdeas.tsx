@@ -13,13 +13,14 @@ export default function TopicsIdeas() {
     : enhancedTopics.filter((t) => t.tags.some((tag) => selectedTags.includes(tag)));
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div>
+    <div className="mos-collection mos-topics max-w-[1200px] mx-auto space-y-7">
+      <div className="mos-page-heading"><div>
+        <p className="mos-eyebrow">A starting point for your message</p>
         <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
           <Lightbulb className="h-7 w-7 text-accent" /> Topics & Ideas
         </h1>
         <p className="text-muted-foreground mt-1">Explore sermon themes with doctrinal direction, scriptures, and preaching angles.</p>
-      </div>
+      </div></div>
 
       {/* Doctrine Tag Filter */}
       <div className="glass-card p-4">

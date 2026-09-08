@@ -95,9 +95,11 @@ export default function VoiceProfilePage() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-8">
+    <div className="mos-voice-workspace max-w-[1200px] mx-auto space-y-8">
       <BackButton className="mb-2" />
-      <div>
+      <div className="mos-page-heading">
+        <div>
+        <p className="mos-eyebrow">Your preaching identity</p>
         <div className="flex items-center gap-2.5 mb-1">
           <Mic2 className="h-5 w-5 text-accent" />
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
@@ -105,8 +107,9 @@ export default function VoiceProfilePage() {
           </h1>
         </div>
         <p className="text-muted-foreground text-sm max-w-xl">
-          Your preaching identity — how you think, build, and deliver truth. This profile shapes every output the system generates for you.
+          How you think, build, and deliver truth. Help your workspace understand what makes your voice yours.
         </p>
+        </div>
       </div>
 
       <Tabs defaultValue="studio" className="w-full">

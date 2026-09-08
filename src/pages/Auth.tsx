@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import WarriorVisual from "@/components/victory/WarriorVisual";
-import flameLogo from "@/assets/flame-logo.png";
+import { MinistryBrand } from "@/components/SiteNav";
+import studyImage from "@/assets/img-minister-studying.jpg";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 
 type Mode = "signin" | "signup" | "forgot" | "sent";
@@ -83,31 +83,20 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-background">
-      {/* Left — Victory Assistant visual */}
-      <div className="relative flex flex-col items-center justify-center bg-charcoal-black overflow-hidden py-6 lg:min-h-screen lg:py-0">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--accent)/0.10),transparent_65%)]" />
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="flex items-center gap-3 mb-3">
-            <img src={flameLogo} alt="" className="h-10 w-10 lg:h-12 lg:w-12 object-contain" />
-            <p className="font-display text-3xl lg:text-5xl font-bold tracking-tight">
-              <span className="text-warm-white">Ministry</span>
-              <span className="text-accent">OS</span>
-            </p>
-          </div>
-          <WarriorVisual state={warriorState} height="h-48 lg:h-[500px]" opacity={1} brightness={1.15} scale={1.06} />
-          <p className="mt-4 lg:mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
-            <span className="block md:inline">Study · Preach</span>
-            <span className="hidden md:inline"> · </span>
-            <span className="block md:inline">Walk in Victory</span>
-          </p>
-          <div className="mt-4 h-px w-16 bg-accent/60" />
+    <div className="mos-auth min-h-screen grid grid-cols-1 lg:grid-cols-2">
+      <aside className="mos-auth-story">
+        <img className="mos-auth-photo" src={studyImage} alt="" />
+        <div className="mos-auth-shade" />
+        <div className="mos-auth-brand"><MinistryBrand /></div>
+        <div className="mos-auth-intro">
+          <p className="mos-eyebrow">A life rooted in the Word</p>
+          <h2>For the message.<br />For the ministry.<br /><em>For the walk.</em></h2>
+          <p>Your study, your voice, and your daily growth.<br className="hidden sm:block" /> Together in one intentional space.</p>
+          <div className="mos-auth-pillars"><span>01 <b>Study</b></span><span>02 <b>Preach</b></span><span>03 <b>Walk</b></span></div>
         </div>
-      </div>
-
-      {/* Right — form */}
-      <div className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-sm space-y-6">
+      </aside>
+      <div className="mos-auth-form flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-[400px] space-y-7">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -122,7 +111,7 @@ export default function Auth() {
                 <MailCheck className="h-6 w-6 text-accent" />
               </div>
               <div>
-                <h1 className="font-display text-3xl font-bold text-foreground">Check your email</h1>
+                <h1 className="font-display text-4xl font-medium text-foreground">Check your email</h1>
                 <p className="text-muted-foreground text-sm mt-2">
                   We sent a password reset link to{" "}
                   <span className="text-foreground font-medium">{resetEmail.trim()}</span>. Open it on this device to set
@@ -194,7 +183,7 @@ export default function Auth() {
                   <div>
                     <label className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
                     <Input
-                      placeholder="Minister's name"
+                      placeholder="Your full name"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
                       className="h-11"

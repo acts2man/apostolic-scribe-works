@@ -41,9 +41,9 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
   const hasContent = sections.some(s => (s.contentHtml?.trim() || s.content?.trim() || "").length > 0);
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-card/20 to-background/60">
+    <div className="mos-outline flex flex-col h-full bg-card">
       {/* Header */}
-      <div className="px-6 py-4 border-b border-border/10 bg-card/30 backdrop-blur-sm shrink-0">
+      <div className="px-7 py-5 border-b border-border bg-card shrink-0">
         <div className="flex items-center gap-2 mb-2">
           <Layers className="h-3.5 w-3.5 text-accent/50" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/60">Message Outline</span>
@@ -57,7 +57,7 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
       </div>
 
       {/* Outline blocks */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2">
+      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-3 bg-muted/30">
         {!hasContent && (
           <div className="flex flex-col items-center justify-center h-full text-center py-20 space-y-4">
             <div className="h-14 w-14 rounded-2xl bg-accent/5 flex items-center justify-center">
@@ -85,7 +85,7 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
           return (
             <div
               key={section.id}
-              className="group rounded-xl border border-border/10 bg-card/30 hover:border-border/25 hover:bg-card/45 transition-all"
+              className="group rounded-lg border border-border bg-card hover:border-accent/30 transition-all"
             >
               <div className="flex items-start gap-3 px-4 py-3">
                 {/* Drag handle + icon */}
@@ -116,7 +116,7 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
                 </div>
 
                 {/* Controls */}
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
                   {idx > 0 && (
                     <button onClick={() => moveSection(section.id, -1)} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move up">
                       <ChevronUp className="h-3 w-3 text-muted-foreground/50" />

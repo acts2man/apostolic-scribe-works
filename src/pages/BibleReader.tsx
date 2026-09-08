@@ -334,7 +334,7 @@ export default function BibleReader() {
 
   // ── Render ─────────────────────────────────────────────────────
   return (
-    <div className={cn("flex flex-col h-[calc(100dvh-3.5rem)] md:h-full overflow-hidden relative transition-colors", themeBg)}>
+    <div className={cn("mos-bible flex flex-col h-[calc(100dvh-9rem)] md:h-full overflow-hidden relative transition-colors", themeBg)} data-reading-theme={settings.theme}>
       {/* Floating expand-sidebar tab on desktop when collapsed */}
       {!appSidebarOpen && !isMobile && (
         <button
@@ -445,7 +445,7 @@ export default function BibleReader() {
         /* ─── DESKTOP TOP BAR ─── */
         <div
           className={cn(
-            "flex items-center gap-4 px-6 border-b border-border shrink-0 sticky top-0 z-30 backdrop-blur-md h-[64px] relative",
+            "mos-bible-toolbar flex items-center gap-4 px-6 border-b border-border shrink-0 sticky top-0 z-30 backdrop-blur-md min-h-[82px] relative flex-wrap py-3",
             settings.theme === "dark" ? "bg-zinc-950/90" :
             settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/90" :
             "bg-card/90"
@@ -616,8 +616,8 @@ export default function BibleReader() {
         <article
           ref={proseRef}
           className={cn(
-            "mx-auto",
-            isMobile ? "px-5 py-6 max-w-full" : "px-12 py-10 max-w-4xl"
+            "mos-bible-text mx-auto",
+            isMobile ? "px-5 py-8 max-w-full" : "px-12 py-14 max-w-4xl"
           )}
           style={{
             fontFamily,
@@ -626,12 +626,12 @@ export default function BibleReader() {
           }}
         >
           {/* Chapter heading */}
-          <header className="mb-6">
+          <header className="mos-chapter-heading mb-10 pb-7 border-b border-current/10">
             <p className={cn("text-[11px] uppercase tracking-[0.2em] font-semibold", themeMuted)}>
               {TRANSLATIONS.find(t => t.id === translation)?.name}
             </p>
             <h1
-              className="font-bold tracking-tight mt-1"
+              className="font-normal tracking-tight mt-3"
               style={{ fontFamily, fontSize: `${Math.max(28, settings.fontSize * 1.7)}px`, lineHeight: 1.15 }}
             >
               {book} {chapter}

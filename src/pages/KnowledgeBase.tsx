@@ -233,15 +233,18 @@ export default function KnowledgeBase() {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-8">
+    <div className="mos-collection mos-knowledge max-w-[1200px] mx-auto space-y-8">
       <BackButton className="mb-2" />
-      <div>
+      <div className="mos-page-heading">
+        <div>
+        <p className="mos-eyebrow">The foundation of your voice</p>
         <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
           Knowledge Base
         </h1>
         <p className="text-muted-foreground mt-1 text-sm">
           Upload sermons, outlines, and style notes that reflect how you preach.
         </p>
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

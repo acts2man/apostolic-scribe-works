@@ -14,13 +14,14 @@ export default function Illustrations() {
   });
 
   return (
-    <div className="max-w-[1100px] mx-auto space-y-8">
-      <div>
+    <div className="mos-collection mos-illustrations max-w-[1200px] mx-auto space-y-8">
+      <div className="mos-page-heading"><div>
+        <p className="mos-eyebrow">Make truth memorable</p>
         <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
           <Image className="h-7 w-7 text-accent" /> Illustrations Bank
         </h1>
         <p className="text-muted-foreground mt-1 text-sm">Stories, analogies, and examples for your sermons.</p>
-      </div>
+      </div></div>
       <Input placeholder="Search by topic, emotion, or keyword..." className="max-w-md h-11 bg-white border-accent/15" />
       <div className="grid md:grid-cols-2 gap-4">
         {sampleIllustrations.map((ill, i) => {
@@ -28,7 +29,7 @@ export default function Illustrations() {
           return (
             <div key={ill.id}
               className={cn(
-                "relative overflow-hidden rounded-[1.75rem] border p-6 transition-all duration-300 hover:-translate-y-0.5",
+                "mos-resource-card relative overflow-hidden rounded-xl border p-7 transition-all duration-300 hover:-translate-y-0.5",
                 isGold
                   ? "luxury-gradient border-charcoal-black/85 text-charcoal-black"
                   : "bg-charcoal-black border-accent/28 text-warm-white"

@@ -1161,9 +1161,9 @@ export default function SermonBuilder() {
   // ── MAIN WORKSPACE ──
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col animate-fade-in">
+    <div className="mos-sermon-workspace h-full min-h-0 flex flex-col animate-fade-in">
       {/* Top bar */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/20 bg-card/30 shrink-0">
+      <div className="mos-workspace-toolbar flex flex-wrap items-center justify-between gap-3 px-1 pb-5 shrink-0">
         <div className="flex items-center gap-3">
           {sermon && (
             <Button variant="ghost" size="sm" onClick={handleBack} className="text-xs text-muted-foreground">

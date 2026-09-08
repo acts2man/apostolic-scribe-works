@@ -62,233 +62,28 @@ export default function Dashboard() {
     { label: "Sermons Analyzed", value: totalUploads, sub: "Voice model training", icon: <TrendingUp className="h-4 w-4" />, variant: "gold" as const },
   ];
 
-  if (!showDashboard) {
-    return (
-      <div className="max-w-[1200px] mx-auto space-y-8">
-        {/* Skeleton stat cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map(i => (
-            <div key={i} className="rounded-[1.75rem] border border-accent/15 p-5 h-[120px] animate-pulse bg-muted/30" />
-          ))}
-        </div>
-        {/* Skeleton retention row */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="rounded-2xl border border-accent/15 p-6 h-[140px] animate-pulse bg-muted/30" />
-          ))}
-        </div>
-        {/* Skeleton two-column */}
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-2 rounded-2xl border border-accent/15 p-6 h-[260px] animate-pulse bg-muted/30" />
-          <div className="lg:col-span-3 rounded-2xl border border-accent/15 p-6 h-[260px] animate-pulse bg-muted/30" />
-        </div>
-      </div>
-    );
-  }
 
-  return (
-    <div className="max-w-[1200px] mx-auto space-y-8 animate-in fade-in duration-300">
-
-      {/* ── Re-engagement prompt (shown after inactivity) ── */}
-      {user && stats && <ReEngagementPrompt stats={stats} />}
-
-      {/* ── Stat Cards Row ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {statCards.map((card) => (
-          <StatCard key={card.label} {...card} />
-        ))}
-      </div>
-
-      {/* ── Retention Row: Check-in + Weekly Focus + Growth ── */}
-      {user && stats && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <DailyCheckin
-            onCheckin={(mood) => dailyCheckin.mutate(mood)}
-            isLoading={dailyCheckin.isPending}
-            completed={!!stats.todayCheckin}
-            completedMood={stats.todayCheckin?.mood}
-          />
-          <WeeklyReset
-            currentFocus={stats.weeklyFocus}
-            onSetFocus={(f) => setWeeklyFocus.mutate(f)}
-            isLoading={setWeeklyFocus.isPending}
-          />
-          <ContextualSuggestions stats={stats} />
-        </div>
-      )}
-
-      {/* ── Formation Engine ── */}
-      {user && snapshot && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <FormationInsightPanel snapshot={snapshot} previousCategories={previousCategories} />
-          <WeeklyFormationSummary snapshot={snapshot} />
-        </div>
-      )}
-
-      {/* ── Growth Stats ── */}
-      {user && stats && (
-        <GrowthStats stats={stats} />
-      )}
-
-      {/* ── Two Column: Quick Actions + Recent Sermons ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-
-        {/* Quick Actions */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-accent/15 p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
-          <h2 className="text-base font-semibold text-charcoal-black mb-5 flex items-center gap-2">
-            <Zap className="h-4 w-4 text-accent" />
-            Quick Actions
-          </h2>
-          <div className="space-y-1">
-            <QuickActionRow icon={<Mic className="h-4 w-4" />} title="New Sermon" sub="Start message builder" onClick={() => navigate("/sermons")} />
-            <QuickActionRow icon={<Brain className="h-4 w-4" />} title="Knowledge Base" sub="Upload & train your voice" onClick={() => navigate("/knowledge")} />
-            <QuickActionRow icon={<BookOpen className="h-4 w-4" />} title="Bible Reader" sub="Study scripture" onClick={() => navigate("/bible")} />
-            <QuickActionRow icon={<HandHeart className="h-4 w-4" />} title="Victory Check-In" sub="Spiritual growth" onClick={() => navigate("/victory/checkin")} />
-            <QuickActionRow icon={<FileText className="h-4 w-4" />} title="Notes" sub="Your workspace" onClick={() => navigate("/notes")} />
-          </div>
-        </div>
-
-        {/* Recent Sermons */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-accent/15 p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-base font-semibold text-charcoal-black flex items-center gap-2">
-              <ScrollText className="h-4 w-4 text-accent" />
-              Recent Sermons
-            </h2>
-            <Link to="/sermons?view=drafts" className="text-accent text-xs font-medium hover:underline underline-offset-4">
-              View All
-            </Link>
-          </div>
-
-          {sermonsLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="rounded-xl border border-accent/10 p-4 space-y-2.5">
-                  <div className="h-4 w-3/4 rounded skeleton-shimmer" />
-                  <div className="h-3 w-1/2 rounded skeleton-shimmer" />
-                </div>
-              ))}
-            </div>
-          ) : sermons.length === 0 ? (
-            <div className="py-12 text-center space-y-3">
-              <PenLine className="h-7 w-7 text-charcoal-black/20 mx-auto" />
-              <h3 className="text-sm font-medium text-charcoal-black">No sermons yet</h3>
-              <p className="text-charcoal-black/40 text-xs max-w-xs mx-auto">
-                Start building your first message.
-              </p>
-              <Link to="/sermons">
-                <Button className="gap-2 mt-2 luxury-gradient text-charcoal-black hover:shadow-[0_0_20px_rgba(199,167,74,0.4)]" size="sm">
-                  <Plus className="h-3.5 w-3.5" /> Create Sermon
-                </Button>
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {sermons.slice(0, 6).map(s => (
-                <Link
-                  key={s.id}
-                  to="/sermons?view=drafts"
-                  className="flex items-center justify-between p-3.5 rounded-xl hover:bg-accent/5 transition-all duration-200 group"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-charcoal-black truncate group-hover:text-accent transition-colors duration-200">
-                      {s.title}
-                    </p>
-                    <p className="text-[11px] text-charcoal-black/40 mt-0.5 flex items-center gap-1.5">
-                      {s.scripture || "No scripture"} · <Clock className="h-3 w-3" /> {new Date(s.updated_at).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <SermonStatusBadge status={s.status} />
-                    <ChevronRight className="h-3.5 w-3.5 text-charcoal-black/20 group-hover:text-accent transition-colors duration-200" />
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Sign in prompt for unauthenticated */}
-      {!user && (
-        <div className="bg-charcoal-black rounded-2xl border border-accent/20 p-8 text-center space-y-3 gold-border-glow">
-          <h3 className="text-base font-medium text-warm-white">Sign in to access all features</h3>
-          <p className="text-sm text-warm-white/50">Save sermons, build your voice model, and track your growth.</p>
-          <Link to="/auth">
-            <Button className="gap-2 luxury-gradient text-charcoal-black hover:shadow-[0_0_30px_rgba(199,167,74,0.5)]">
-              <LogIn className="h-4 w-4" /> Sign In
-            </Button>
-          </Link>
-        </div>
-      )}
+  const greeting = new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening";
+  const firstName=(userProfile?.display_name||user?.user_metadata?.display_name||"").split(" ")[0];
+  if (!showDashboard) return <div className="space-y-6"><div className="h-20 w-2/3 rounded-xl bg-muted/50 animate-pulse"/><div className="grid md:grid-cols-3 gap-4">{[1,2,3].map(i=><div key={i} className="h-24 rounded-xl bg-muted/50 animate-pulse"/>)}</div><div className="h-64 rounded-2xl bg-muted/50 animate-pulse"/></div>;
+  return <div className="space-y-7">
+    <div className="mos-page-heading"><div><p className="mos-eyebrow">Your ministry workspace</p><h1>{firstName?`${greeting}, ${firstName}.`:"Make space for the work."}</h1><p>Where would you like to begin today?</p></div><Link to="/sermons" className="mos-btn mos-btn-gold"><Plus size={16}/>New message</Link></div>
+    {user && stats && <ReEngagementPrompt stats={stats}/>}
+    <div className="mos-dashboard-launchers">
+      {[{to:"/bible",icon:BookOpen,title:"Open the Word",sub:"Read, explore, and go deeper"},{to:"/sermons",icon:PenLine,title:"Develop your message",sub:"Bring the burden. Find the thread."},{to:"/victory",icon:HandHeart,title:"Continue your walk",sub:"Reflect, grow, and walk in victory"}].map(x=><Link key={x.to} to={x.to} className="mos-launcher"><span className="mos-icon"><x.icon/></span><div><strong>{x.title}</strong><p>{x.sub}</p></div><ArrowRight/></Link>)}
     </div>
-  );
-}
-
-/* ── Stat Card ── */
-function StatCard({ label, value, sub, icon, variant }: {
-  label: string;
-  value: string | number;
-  sub: string;
-  icon: React.ReactNode;
-  variant: "dark" | "gold";
-}) {
-  const isDark = variant === "dark";
-  return (
-    <div className={cn(
-      "relative flex items-start justify-between overflow-hidden rounded-[1.75rem] border p-5 transition-all duration-300 will-change-transform hover:-translate-y-1.5",
-      isDark
-        ? "bg-charcoal-black border-accent/28 text-warm-white"
-        : "luxury-gradient border-charcoal-black/85 text-charcoal-black"
-    )}
-    style={{
-      boxShadow: isDark
-        ? "0 22px 52px -30px hsl(var(--gold) / 0.4), inset 0 1px 0 hsl(var(--warm-white) / 0.04)"
-        : "0 22px 52px -30px hsl(var(--charcoal-black) / 0.35), inset 0 1px 0 hsl(var(--warm-white) / 0.35)",
-    }}>
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background: isDark
-            ? "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.06) 100%)"
-            : "linear-gradient(180deg, hsl(var(--warm-white) / 0.18) 0%, transparent 100%)",
-        }}
-      />
-      <div className="relative">
-        <p className={cn("mb-1.5 text-[11px] font-medium uppercase tracking-[0.12em]", isDark ? "text-accent/70" : "text-charcoal-black/65")}>{label}</p>
-        <p className="text-2xl font-bold tracking-tight">{value}</p>
-        <p className={cn("mt-1 text-[11px]", isDark ? "text-warm-white/38" : "text-charcoal-black/45")}>{sub}</p>
-      </div>
-      <div className={cn(
-        "relative flex h-10 w-10 items-center justify-center rounded-xl border",
-        isDark ? "border-accent/15 bg-accent/10 text-accent" : "border-charcoal-black/12 bg-charcoal-black/10 text-charcoal-black"
-      )}>
-        {icon}
-      </div>
+    <div className="mos-dashboard-stats">{statCards.map(card=><div className="mos-stat" key={card.label}><div className="mos-stat-label">{card.icon}{card.label}</div><p className="mos-stat-value">{card.value}</p><p className="mos-stat-sub">{card.sub}</p></div>)}</div>
+    <div className="mos-dashboard-panels">
+      <section className="mos-panel"><div className="mos-panel-header"><h2>Your recent messages</h2><Link to="/sermons?view=drafts">View all</Link></div>
+        {sermons.length===0?<div className="mos-empty"><PenLine/><h3>Every message begins somewhere.</h3><p>Bring a scripture, a thought, or the burden on your heart.</p><Link to="/sermons" className="mos-btn mos-btn-light">Begin your first message <ArrowRight/></Link></div>:<div>{sermons.slice(0,6).map(s=><Link key={s.id} to="/sermons?view=drafts" className="mos-sermon-row"><span className="mos-sermon-row-icon"><ScrollText size={18}/></span><div className="min-w-0 flex-1"><strong>{s.title}</strong><p>{s.scripture||"Message draft"}<span> · {new Date(s.updated_at).toLocaleDateString()}</span></p></div><SermonStatusBadge status={s.status}/><ChevronRight size={15}/></Link>)}</div>}
+      </section>
+      <section className="mos-panel"><div className="mos-panel-header"><h2>Within reach</h2><span className="mos-eyebrow text-muted-foreground">Your tools</span></div>
+        {[{to:"/study-engine",icon:Zap,title:"Study Engine",sub:"Follow a question into a deeper study"},{to:"/voice-profile",icon:Mic,title:"Voice Profile",sub:"Refine how the system understands you"},{to:"/knowledge",icon:Brain,title:"Knowledge Base",sub:"Your sermons, notes, and source material"},{to:"/notes",icon:FileText,title:"Notes & Workspace",sub:"Keep the thoughts worth coming back to"},{to:"/victory/checkin",icon:HandHeart,title:"Victory check-in",sub:"A moment to pause and reflect"}].map(x=><Link className="mos-tool-row" to={x.to} key={x.to}><x.icon/><div><strong>{x.title}</strong><p>{x.sub}</p></div><ChevronRight/></Link>)}
+      </section>
     </div>
-  );
-}
-
-/* ── Quick Action Row ── */
-function QuickActionRow({ icon, title, sub, onClick }: {
-  icon: React.ReactNode;
-  title: string;
-  sub: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center gap-3.5 p-3.5 rounded-xl hover:bg-accent/5 transition-all duration-200 text-left group"
-    >
-      <div className="h-9 w-9 rounded-xl bg-accent/10 flex items-center justify-center shrink-0 group-hover:bg-accent/20 group-hover:scale-105 transition-all duration-200">
-        <span className="text-accent/70 group-hover:text-accent transition-colors duration-200">{icon}</span>
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-charcoal-black">{title}</p>
-        <p className="text-[11px] text-charcoal-black/40">{sub}</p>
-      </div>
-      <ArrowRight className="h-3.5 w-3.5 text-charcoal-black/20 group-hover:text-accent group-hover:translate-x-0.5 transition-all duration-200 shrink-0" />
-    </button>
-  );
+    {user&&stats&&<><div className="mos-section-label"><span>Your rhythm</span><div/></div><div className="grid grid-cols-1 md:grid-cols-3 gap-4"><DailyCheckin onCheckin={mood=>dailyCheckin.mutate(mood)} isLoading={dailyCheckin.isPending} completed={!!stats.todayCheckin} completedMood={stats.todayCheckin?.mood}/><WeeklyReset currentFocus={stats.weeklyFocus} onSetFocus={f=>setWeeklyFocus.mutate(f)} isLoading={setWeeklyFocus.isPending}/><ContextualSuggestions stats={stats}/></div></>}
+    {user&&snapshot&&<div className="grid grid-cols-1 md:grid-cols-2 gap-4"><FormationInsightPanel snapshot={snapshot} previousCategories={previousCategories}/><WeeklyFormationSummary snapshot={snapshot}/></div>}
+    {user&&stats&&<GrowthStats stats={stats}/>}
+    {!user&&<div className="mos-signin-panel"><div><h2>A workspace that grows with you.</h2><p>Sign in to save your messages, build your voice profile, and continue your journey.</p></div><Link to="/auth" className="mos-btn mos-btn-gold">Sign in <ArrowRight/></Link></div>}
+  </div>;
 }

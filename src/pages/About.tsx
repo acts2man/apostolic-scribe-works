@@ -6,7 +6,7 @@ import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import InlineCTA from "@/components/marketing/InlineCTA";
 import aboutHeroChurch from "@/assets/about-hero-church.jpg";
-import imgMinisterDeskStudy from "@/assets/img-minister-desk-study.jpg";
+import imgMinisterDeskStudy from "@/assets/img-minister-studying.jpg";
 import imgGroupStudy from "@/assets/img-group-study.jpg";
 import imgModernChurchPreach from "@/assets/img-modern-church-preach.jpg";
 import imgPrayer from "@/assets/img-prayer.jpg";
@@ -49,11 +49,11 @@ function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
 
 export default function About() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="mos-subpage min-h-screen bg-white">
       <SiteNav />
 
       {/* Hero */}
-      <section className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
+      <section id="main-content" tabIndex={-1} className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
         <div className="absolute inset-0">
           <img src={aboutHeroChurch} alt="" className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-charcoal-black/70" />

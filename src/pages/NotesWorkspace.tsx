@@ -98,16 +98,20 @@ export default function NotesWorkspace() {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-10">
+    <div className="mos-collection mos-notes max-w-[1200px] mx-auto space-y-8">
       <BackButton className="mb-2" />
       {/* Header */}
-      <div>
+      <div className="mos-page-heading">
+        <div>
+        <p className="mos-eyebrow">Your collection</p>
         <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
           <FileText className="h-7 w-7 text-accent" /> Notes & Workspace
         </h1>
         <p className="text-muted-foreground mt-1.5 text-sm max-w-xl">
           Your ministry notes, outlines, and drafts — gathered from across the system.
         </p>
+        </div>
+        <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" />New note</Button>
       </div>
 
       {everythingEmpty ? (

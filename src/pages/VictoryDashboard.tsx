@@ -80,9 +80,9 @@ export default function VictoryDashboard() {
   const busy = walk.logPractice.isPending;
 
   return (
-    <div className="max-w-[1200px] mx-auto">
+    <div className="mos-victory-home max-w-[1200px] mx-auto">
       {/* ─── (a) HERO — verse for today (full width, above the split) ─── */}
-      <div className="pt-8">
+      <div>
         <VictoryHero
           label="Victory Assistant"
           title="Walk in Victory"
@@ -111,7 +111,7 @@ export default function VictoryDashboard() {
       </button>
 
       {/* Below the hero: page content on the left, Michael docked on the right */}
-      <div className="mt-10 flex items-start">
+      <div className="mt-7 flex items-start">
         <div className="flex-1 min-w-0 md:pr-6 space-y-10">
       {walk.isLoading ? (
         <div className="flex items-center justify-center py-16">

@@ -696,7 +696,7 @@ export default function StudyTools() {
   }, [data, verseRef, user, doctrinal, doctrinalError, crossRefs, topical, topicalError, wordChain, wordChainError, doctrine, doctrineError, translations, translationsError, perspectives, perspectivesError]);
 
   return (
-    <div className="h-full overflow-y-auto bg-background" ref={toolsContainerRef}>
+    <div className="mos-study-tools h-full overflow-y-auto bg-background" ref={toolsContainerRef}>
       {toolsSelection && (
         <SelectionNotePopup
           selectedText={toolsSelection.text}
@@ -714,7 +714,7 @@ export default function StudyTools() {
             <Languages className="h-4 w-4" />
             Interlinear Study
           </div>
-          <h1 className="font-serif text-3xl lg:text-4xl text-foreground">
+          <h1 className="font-display text-3xl lg:text-4xl text-foreground">
             Study Tools
           </h1>
           <p className="text-sm text-muted-foreground max-w-2xl">

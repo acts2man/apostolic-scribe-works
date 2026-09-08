@@ -60,11 +60,11 @@ function FeatureCard({ icon: Icon, title, desc }: { icon: React.ElementType; tit
 
 export default function FeaturesPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="mos-subpage min-h-screen bg-white">
       <SiteNav />
 
       {/* Hero */}
-      <section className="relative pt-36 pb-32 md:pt-44 md:pb-40 bg-charcoal-black">
+      <section id="main-content" tabIndex={-1} className="relative pt-36 pb-32 md:pt-44 md:pb-40 bg-charcoal-black">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
             <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">Features</p>

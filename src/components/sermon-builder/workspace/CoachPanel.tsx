@@ -698,7 +698,7 @@ export default function CoachPanel({
 
   // ── Render ──
   return (
-    <div className="flex flex-col h-full rounded-2xl overflow-hidden border border-border/30 shadow-lg">
+    <div className="mos-coach flex flex-col h-full min-w-0 rounded-xl overflow-hidden border border-border">
       {/* ── Header — dark bg ── */}
       <div className="flex items-center justify-between px-5 py-4 bg-primary text-primary-foreground">
         <div className="flex items-center gap-3">
@@ -720,7 +720,7 @@ export default function CoachPanel({
           </div>
         </div>
 
-        <div className="flex flex-col items-end gap-0.5">
+        <div className="hidden 2xl:flex flex-col items-end gap-0.5">
           <p className="text-[11px] font-medium text-primary-foreground/80">
             {hasSermon ? "Let's Refine This Message" : "Let's Build Something"}
           </p>

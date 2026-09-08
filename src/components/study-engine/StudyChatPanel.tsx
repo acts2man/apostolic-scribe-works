@@ -235,8 +235,8 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
     <div
       className={
         isMobileVariant
-          ? "flex w-full h-full bg-card flex-col"
-          : "hidden lg:flex w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex-col h-full"
+          ? "mos-chat-panel flex w-full h-full bg-card flex-col"
+          : "mos-chat-panel hidden lg:flex w-[340px] xl:w-[390px] shrink-0 border-l border-border bg-card flex-col h-full"
       }
     >
       {/* Header — dark bg matching Message Assistant */}

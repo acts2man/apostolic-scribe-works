@@ -487,7 +487,7 @@ export default function MobileBottomNav() {
       `}</style>
 
       <nav
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-charcoal-black border-t border-accent/30"
+        className="mos-mobile-nav md:hidden fixed bottom-0 inset-x-0 z-40 bg-charcoal-black border-t border-accent/30"
         style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       >
         {/* Breadcrumb (Level 2/3 only) */}
@@ -528,6 +528,7 @@ export default function MobileBottomNav() {
                 onClick={tab.onClick}
                 className="flex-1 flex flex-col items-center justify-center gap-1 transition-colors active:bg-warm-white/5 relative"
                 aria-label={tab.label}
+                aria-current={active ? "page" : undefined}
               >
                 <Icon
                   className={`${iconSize} ${active ? "text-accent" : "text-warm-white/50"}`}

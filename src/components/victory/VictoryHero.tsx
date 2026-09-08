@@ -41,7 +41,7 @@ export default function VictoryHero({
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl bg-charcoal-black p-8 md:p-12"
+      className="mos-victory-hero relative overflow-hidden rounded-2xl bg-charcoal-black p-6 md:p-9"
       style={{
         backgroundImage: `url(${mobileImage})`,
         backgroundSize: "cover",
@@ -64,12 +64,12 @@ export default function VictoryHero({
         style={{ background: "radial-gradient(ellipse at 75% 50%, hsl(var(--accent) / 0.08) 0%, transparent 60%)" }}
       />
 
-      <div className="relative grid min-h-[340px] grid-cols-1 items-center gap-8 lg:grid-cols-2">
+      <div className="mos-victory-hero-grid relative grid min-h-[230px] grid-cols-1 items-center gap-6 lg:grid-cols-[1.45fr_1fr]">
         <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="space-y-5 z-10"
+          className="space-y-4 z-10"
         >
           {onBack && (
             <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 text-warm-white/40 hover:text-warm-white">
@@ -103,7 +103,7 @@ export default function VictoryHero({
           {cta}
         </motion.div>
 
-        <div className="hidden items-center justify-center lg:flex">
+        <div className="mos-victory-figure hidden items-center justify-center lg:flex">
           <WarriorVisual
             state={warriorState}
             height={warriorHeight}

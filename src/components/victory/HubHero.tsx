@@ -14,7 +14,7 @@ interface HubHeroProps {
  */
 export default function HubHero({ label, title, subtitle, cta }: HubHeroProps) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-charcoal-black p-8 md:p-12">
+    <div className="mos-hub-hero relative overflow-hidden rounded-2xl bg-charcoal-black p-7 md:p-9">
       <div
         className="absolute inset-0 pointer-events-none"
         style={{

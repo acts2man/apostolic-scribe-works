@@ -389,7 +389,7 @@ export default function ManuscriptWorkspace() {
   if (!editor) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[hsl(var(--background))] flex flex-col">
+    <div className="mos-manuscript fixed inset-0 z-50 flex flex-col">
       {/* ═══ MOBILE TOP BAR (md:hidden) ═══ */}
       {!focusMode && (
         <header className="md:hidden flex items-center justify-between px-3 py-2 border-b border-border bg-background shrink-0">
