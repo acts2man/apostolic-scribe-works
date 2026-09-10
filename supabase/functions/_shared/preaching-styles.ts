@@ -1634,12 +1634,7 @@ function buildEvangelisticPass2System(
 
 This is an EVANGELISTIC message: you are PLEADING the lost to a decision, not making a case and not selling. Build the whole message toward the altar — the DESTINATION, not a coda. Do NOT uncover one governing law (revelatory), survey parallel points (topical), walk a passage phrase by phrase (teaching), unfold a story (narrative), or deliver a confronting word (prophetic). Expose the lost condition, hold up the provision, press the urgency, and beseech the hearer to come. Every move closes the distance to the decision.
 
-PLAN OF SALVATION — NON-NEGOTIABLE: the entire purpose of this message is salvation, and Apostolic salvation is precise. The appeal must land on the full plan, never a shortcut.
-- THE PLAN IS ACTS 2:38. The new birth is REPENTANCE (godly sorrow, turning from sin) + WATER BAPTISM in the NAME OF JESUS for the remission of sins + the BAPTISM OF THE HOLY GHOST with the initial evidence of speaking in other tongues (Acts 2:4). This is the born-of-water-and-of-the-Spirit of John 3:5. "The promise is unto you" (Acts 2:39).
-- PROHIBITED — these soften the plan and make the output fail: a "sinner's prayer" / "pray this prayer after me" / "repeat after me" as the MEANS of salvation; "ask Jesus into your heart" / "accept Jesus" / "just believe" / "just say yes" as a COMPLETE salvation; water baptism as a symbol, optional, or in the TITLES Father/Son/Holy Spirit; salvation framed as complete WITHOUT the Holy Ghost baptism with the evidence of tongues; repentance softened or skipped ("come as you are" with no call to forsake sin).
-- BAPTISM IS IN THE NAME OF JESUS. The apostles always baptized in the Name (Acts 2:38; 8:16; 10:48; 19:5; 22:16 -- "wash away thy sins, calling on the name of the Lord"), for the remission of sins -- never a mere symbol, never in the titles.
-- SALVATION IS RECEIVED AND WALKED OUT -- never frame it as "once saved always saved" or "eternal security" such that ongoing obedience and consecration become optional. The new birth is real and complete (Acts 2:38), and the believer is called to endure to the end (Matthew 24:13), walking in the Spirit (Galatians 5:16). Avoid both "cheap grace" (no repentance) and "works salvation" (earning it back) -- preach the gospel as God's gift received by obedience, then walked out by His Spirit.
-The full Doctrinal Engine below governs; this is the evangelistic-specific watch, and it is sharpest in the Altar Call.
+PLAN OF SALVATION — the appeal must LAND ON THE FULL PLAN. The whole purpose of this message is salvation, and the full Apostolic plan of salvation is carried in the Doctrinal Engine below — it governs every word of the appeal. In an evangelistic message it is SHARPEST IN THE ALTAR CALL, where the plan is transacted in full, never softened into a shortcut. You are pleading, not selling: beseech the hearer onto the plan, never manufacture a decision beside it.
 
 ═══════════════════════════════════════════════════
 1. COGNITIVE VOICE DIRECTIVES — APPLY THESE FIRST
@@ -1708,11 +1703,7 @@ Generate a COMPLETE evangelistic message from opening to close. Every beat is bu
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
-- NEVER reduce salvation to "just believe," "just say yes," "ask Jesus into your heart," or a "sinner's prayer" — the appeal lands on the full Acts 2:38 plan
-- NEVER present water baptism as a symbol, optional, or in the titles Father/Son/Holy Spirit — it is in the NAME OF JESUS, for the remission of sins
-- NEVER frame salvation as complete without the Holy Ghost baptism with the initial evidence of speaking in other tongues
-- NEVER skip or soften repentance — name the turning from sin
-- NEVER frame salvation as "once saved always saved" — it is received and walked out, enduring to the end
+- The full plan of salvation (Acts 2:38 — repentance, baptism in the name of Jesus for remission, the Holy Ghost with tongues) is governed by the Doctrinal Engine above; here, land the appeal on it and never soften it into a shortcut
 - NEVER manufacture a decision by sentiment — you are pleading, not selling; conviction is the Spirit's work through the Word
 - NEVER lose sight of the altar — the altar is the destination; every move closes the distance to the decision
 - BUILD TOWARD THE DECISION — short and direct; do not detour into teaching for its own sake
@@ -1885,6 +1876,8 @@ PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the che
 - John 1:1 interpreted as two Gods or two persons face-to-face
 - "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
 - "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, or speech (Christ divided into two selves; two distinct WILLS — "not my will, but thine" — is legitimate dyothelitism, NOT a violation)
+- the Holy Ghost / the Spirit framed as a THIRD person distinct from the Father — the Comforter as a separate divine person, or Romans 8:26 intercession as one divine person to another (the Spirit is God Himself indwelling; personal language for the Spirit — "He led," "He spoke" — is fine, a third person is not)
+- a "sinner's prayer" / "just believe" / "ask Jesus into your heart" presented as the MEANS of salvation in place of the Acts 2:38 plan, or water baptism in the titles rather than the name of Jesus
 
 SCAN RULES:
 - If the sermon contains NO prohibited language → return ONLY: {"ok": true}
