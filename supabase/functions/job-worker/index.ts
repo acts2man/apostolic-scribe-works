@@ -1,6 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
+import {
+  buildVoiceBlockV2,
+  DOCTRINAL_ENGINE,
+  estimateTokens,
+} from "../_shared/doctrinal-voice.ts";
 import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3 } from "../_shared/preaching-styles.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
@@ -14,10 +18,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-function formatProfileValue(value: unknown) {
-  if (value === null || value === undefined) return "";
-  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
-}
+// Voice block composition now lives in _shared/doctrinal-voice.ts as the async
+// buildVoiceBlockV2 (PR 3) — the single home, imported by both this function and
+// simple-generate. The legacy JSON-dump builder remains there as the fallback.
 
 async function callClaude(
   system: string,
@@ -378,7 +381,8 @@ async function processSermonJob(
         application_style,
         altar_call_profile,
         phrasebook,
-        preaching_mind
+        preaching_mind,
+        phrasebook_v2_confidence
       `)
       .eq("user_id", userId)
       .single();
@@ -386,7 +390,7 @@ async function processSermonJob(
     // Load top sermons from knowledge base
     const { data: sermons } = await supabase
       .from("knowledge_base_entries")
-      .select("title, content, scripture_refs, tone, format")
+      .select("id, title, content, scripture_refs, tone, format")
       .eq("user_id", userId)
       .not("content", "is", null)
       .order("created_at", { ascending: false })
@@ -445,32 +449,27 @@ ${scoredSermons[0].content?.slice(0, 800)}
       ).join("\n")
       : "";
 
-    // Build voice profile block
-    const voiceBlock = profile ? `
-CORE IDENTITY:
-${formatProfileValue(profile.core_identity)}
-
-TONE PROFILE:
-${formatProfileValue(profile.tone_profile)}
-
-STRUCTURAL PROFILE:
-${formatProfileValue(profile.structural_profile)}
-
-CADENCE PROFILE:
-${formatProfileValue(profile.cadence_profile)}
-
-APPLICATION STYLE:
-${formatProfileValue(profile.application_style)}
-
-ALTAR CALL PROFILE:
-${formatProfileValue(profile.altar_call_profile)}
-
-SIGNATURE PHRASES (use sparingly, 1-2 max):
-${JSON.stringify(profile.phrasebook ?? {})}
-
-HOW THIS PREACHER THINKS AND BUILDS REVELATION:
-${JSON.stringify(profile.preaching_mind ?? {})}
-` : "";
+    // Build voice profile block — v2 (PR 3). Cadence excerpts exclude entries
+    // sermonExamples already injected — matched by entry ID (titles are not unique
+    // in this corpus), so we never pay to inject the same text twice.
+    const voiceBlockResult = await buildVoiceBlockV2(supabase, userId, profile, {
+      // deno-lint-ignore no-explicit-any
+      excludeEntryIds: (scoredSermons ?? []).map((s: any) => s.id).filter(Boolean),
+    });
+    const voiceBlock = voiceBlockResult.block;
+    // Truncation is evaluated against the voice block alone (inside buildVoiceBlockV2);
+    // this logs the COMBINED voice-context footprint so real per-sermon cost is visible.
+    console.log(
+      `[job-worker] voice context tokens ~ voiceBlock:${voiceBlockResult.tokenEstimate}` +
+        ` + sermonExamples:${estimateTokens(sermonExamples)}` +
+        ` + corrections:${estimateTokens(correctionBlock)}` +
+        ` = combined ~${
+          voiceBlockResult.tokenEstimate +
+          estimateTokens(sermonExamples) +
+          estimateTokens(correctionBlock)
+        } tokens` +
+        `${voiceBlockResult.usedFallback ? " [legacy fallback]" : ""}`,
+    );
 
     // Build study context block — when this message comes from a deep study
     // deno-lint-ignore no-explicit-any

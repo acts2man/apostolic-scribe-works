@@ -1,7 +1,9 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
+  buildVoiceBlockV2,
   DOCTRINAL_ENGINE,
+  estimateTokens,
   REFINE_GUARDRAIL_LINE,
 } from "../_shared/doctrinal-voice.ts";
 import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3, type Pass1Analysis } from "../_shared/preaching-styles.ts";
@@ -17,11 +19,6 @@ const corsHeaders = {
 };
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
-
-function formatProfileValue(value: unknown): string {
-  if (value === null || value === undefined) return "";
-  return typeof value === "string" ? value : JSON.stringify(value, null, 2);
-}
 
 async function callClaude(
   apiKey: string,
@@ -93,6 +90,7 @@ async function generateEmbedding(openaiKey: string, text: string): Promise<numbe
 }
 
 interface KbEntry {
+  id: string;
   title: string;
   content: string | null;
   scripture_refs: unknown;
@@ -132,7 +130,7 @@ async function loadKbSermons(
   // Fallback: top 5 by content length from recent 20
   const { data } = await supabase
     .from("knowledge_base_entries")
-    .select("title, content, scripture_refs, tone, format")
+    .select("id, title, content, scripture_refs, tone, format")
     .eq("user_id", userId)
     .not("content", "is", null)
     .order("created_at", { ascending: false })
@@ -168,32 +166,9 @@ function formatDirections(dirs: unknown): string {
 
 // ─── block builders ───────────────────────────────────────────────────────────
 
-function buildVoiceBlock(profile: Record<string, unknown> | null): string {
-  if (!profile) return "";
-  return `CORE IDENTITY:
-${formatProfileValue(profile.core_identity)}
-
-TONE PROFILE:
-${formatProfileValue(profile.tone_profile)}
-
-STRUCTURAL PROFILE:
-${formatProfileValue(profile.structural_profile)}
-
-CADENCE PROFILE:
-${formatProfileValue(profile.cadence_profile)}
-
-APPLICATION STYLE:
-${formatProfileValue(profile.application_style)}
-
-ALTAR CALL PROFILE:
-${formatProfileValue(profile.altar_call_profile)}
-
-SIGNATURE PHRASES (use sparingly, 1-2 max):
-${JSON.stringify(profile.phrasebook ?? {})}
-
-HOW THIS PREACHER THINKS AND BUILDS REVELATION:
-${JSON.stringify(profile.preaching_mind ?? {})}`;
-}
+// Voice block composition now lives in _shared/doctrinal-voice.ts as the async
+// buildVoiceBlockV2 (PR 3) — the single home, imported by both this function and
+// job-worker. The legacy JSON-dump builder remains there as the graceful fallback.
 
 function buildCorrectionBlock(
   corrections: Array<{ correction_text?: string | null; preferred_pattern?: string | null }> | null,
@@ -316,7 +291,7 @@ serve(async (req) => {
       supabase
         .from("voice_profiles")
         .select(
-          "core_identity, tone_profile, structural_profile, cadence_profile, application_style, altar_call_profile, phrasebook, preaching_mind",
+          "core_identity, tone_profile, structural_profile, cadence_profile, application_style, altar_call_profile, phrasebook, preaching_mind, phrasebook_v2_confidence",
         )
         .eq("user_id", userId)
         .single(),
@@ -344,11 +319,32 @@ serve(async (req) => {
     // revelatory exemplars don't override the requested structure.
     const scaffold = resolveScaffold(preachingStyle);
     const nativeStyle = scaffold.key === "revelatory";
-    const voiceBlock = buildVoiceBlock(profile);
     const correctionBlock = buildCorrectionBlock(corrections);
     const sermonExamples = buildSermonExamples(kbSermons, nativeStyle);
     const studyContextBlock = buildStudyContextBlock(
       studyContext as Record<string, unknown> | null,
+    );
+
+    // Voice block v2 (PR 3). Cadence excerpts exclude entries buildSermonExamples
+    // already injected — matched by entry ID (titles are not unique in this
+    // corpus), so we never pay to inject the same text twice.
+    const voiceBlockResult = await buildVoiceBlockV2(supabase, userId, profile, {
+      excludeEntryIds: kbSermons.map((s) => s.id).filter(Boolean),
+    });
+    const voiceBlock = voiceBlockResult.block;
+    // The truncation threshold is evaluated against the voice block alone (inside
+    // buildVoiceBlockV2); this line logs the COMBINED footprint of everything the
+    // voice-shaping context costs per generation, so real per-sermon cost is visible.
+    console.log(
+      `[simple-generate] voice context tokens ~ voiceBlock:${voiceBlockResult.tokenEstimate}` +
+        ` + sermonExamples:${estimateTokens(sermonExamples)}` +
+        ` + corrections:${estimateTokens(correctionBlock)}` +
+        ` = combined ~${
+          voiceBlockResult.tokenEstimate +
+          estimateTokens(sermonExamples) +
+          estimateTokens(correctionBlock)
+        } tokens` +
+        `${voiceBlockResult.usedFallback ? " [legacy fallback]" : ""}`,
     );
 
     const preferenceBlock = preferences.length

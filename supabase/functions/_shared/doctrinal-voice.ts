@@ -181,6 +181,495 @@ HOW THIS PREACHER THINKS AND BUILDS REVELATION:
 ${JSON.stringify(profile.preaching_mind ?? {})}`;
 }
 
+// ─── VOICE BLOCK v2 (PR 3) ───────────────────────────────────────────────────
+// The wire that connects extraction (phrasebook_v2) to generation. Replaces the
+// JSON-dump voice block above with a structured block carrying: verbatim cadence
+// excerpts from the user's own sermons, the full phrasebook_v2 phrase library
+// grouped by function, confidence-flagged structural labels, any voice_directions,
+// and an explicit anti-plagiarism guard. buildVoiceBlock (above) is retained as
+// the graceful fallback when a user has no extracted phrasebook_v2 yet.
+//
+// This is the single home: simple-generate and job-worker both import THIS. No
+// third or fourth copy anywhere.
+//
+// EVERY database read here is individually try/caught. Sermon generation is a
+// paid, user-facing path — a database hiccup must never break it. Failure of the
+// phrasebook read degrades to the legacy block; failure of an optional read
+// (voice_directions, excerpts) omits only that one section.
+
+// ~4 chars per token. Rough, but stable across the block and good enough for the
+// budget check and cost logging.
+export function estimateTokens(text: string): number {
+  return Math.ceil((text?.length ?? 0) / 4);
+}
+
+// Above this the voice block alone is trimmed (phrasebook → top N per category).
+// Evaluated against the voice block in ISOLATION, per spec.
+const VOICE_BLOCK_TOKEN_BUDGET = 4000;
+const TRUNCATE_PER_CATEGORY = 5;
+
+// Extraction order (mirrors extract-phrasebook-v2). Drives library section order.
+const PHRASEBOOK_V2_CATEGORIES = [
+  "opener",
+  "burden_declaration",
+  "transition",
+  "call_response",
+  "drumbeat",
+  "scripture_intro",
+  "altar_call_opener",
+  "stage_direction",
+  "closing",
+] as const;
+
+const CATEGORY_LABELS: Record<string, string> = {
+  opener: "OPENERS (phrases the user uses to begin messages or sections)",
+  burden_declaration:
+    "BURDEN DECLARATIONS (phrases the user uses to state their purpose or the thing they've set out to say)",
+  transition:
+    "TRANSITIONS (phrases the user uses to move between sections; includes written pause/breath/beat cues)",
+  call_response:
+    "CALL-AND-RESPONSE TRIGGERS (phrases the user uses to invite congregation response)",
+  drumbeat:
+    "DRUMBEATS (short refrains the user repeats to build momentum or pressure)",
+  scripture_intro:
+    "SCRIPTURE INTROS (phrases the user uses to introduce or hand off to a quoted text)",
+  altar_call_opener:
+    "ALTAR CALL OPENERS (phrases the user uses to begin an invitation or appeal)",
+  stage_direction:
+    "STAGE DIRECTIONS (written cues for music, posture, movement, or staging)",
+  closing:
+    "CLOSINGS (phrases the user uses to signal a message or a section is ending)",
+};
+
+// Static text, verbatim per spec. The distinction generation must respect:
+// LANGUAGE LIBRARY phrases = reuse freely; CADENCE excerpt sentences = reference
+// rhythm, never reproduce.
+const ANTI_PLAGIARISM_GUARD =
+  `[ANTI-PLAGIARISM GUARD]
+Do not lift entire sentences or extended passages from the excerpts above into the new sermon. The excerpts illustrate cadence and rhythm — reference them for texture, don't reproduce them. However, you MAY and SHOULD echo the signature phrases from the LANGUAGE LIBRARY freely and in context. Echoing a short signature phrase is voice fidelity; reproducing a sentence or paragraph is plagiarism. The distinction is: phrases from LANGUAGE LIBRARY = use them; sentences from CADENCE TEXTURE excerpts = reference their rhythm, don't reuse their content.`;
+
+// Not global-flagged: .test() with /g carries lastIndex between calls and would
+// silently skip matches. Fresh, stateless matching every call.
+const SCRIPTURE_RE = /\b(?:[1-3]\s?)?[A-Z][a-z]+\.?\s+\d{1,3}:\d{1,3}\b/;
+const STAGE_DIR_RE =
+  /\b(the musicians can come|musicians can come|the band can come|let'?s stand|let us stand|come to the altar|lift your hands?|make your way (?:to|down)|come on down)\b/i;
+
+export interface PhrasebookV2Row {
+  phrase_text: string;
+  function_category: string;
+  occurrence_count: number;
+  confidence?: string | null;
+}
+
+interface KbExcerptEntry {
+  id: string;
+  title: string;
+  content: string;
+  register?: string | null;
+  created_at?: string | null;
+}
+
+export interface VoiceBlockV2Options {
+  // knowledge_base_entries.id values already injected by buildSermonExamples in
+  // the caller's prompt. Cadence excerpts skip these so we don't pay to inject
+  // the same text twice. Matched by ID, not title — titles are not unique in this
+  // corpus (near-duplicates like "... (AutoRecovered)"), so title matching would
+  // silently miss and reintroduce the double-spend.
+  excludeEntryIds?: string[];
+  // Reserved for a future style-register match slot (PR 5/7). Unused for now.
+  targetStyleRegister?: string;
+  // Cap on cadence excerpts (default 5). Lowered to 3 automatically when the
+  // corpus is too small for exclusion to leave any un-reused entries.
+  maxCadenceExcerpts?: number;
+}
+
+export interface VoiceBlockV2Result {
+  block: string;
+  tokenEstimate: number;
+  usedFallback: boolean;
+  phraseCount: number;
+  truncated: boolean;
+  cadenceExcerptCount: number;
+}
+
+// ── excerpt helpers (temporary heuristics — PR 7 replaces these with proper
+//    entry_sections-based selection) ──────────────────────────────────────────
+
+function splitParagraphs(text: string): string[] {
+  const byBlank = text
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p.length > 0);
+  // Some entries are single-newline separated; if we got one giant blob, fall
+  // back to single-newline splitting so windowing has boundaries to work with.
+  if (byBlank.length <= 1) {
+    return text
+      .split(/\n+/)
+      .map((p) => p.replace(/\s+/g, " ").trim())
+      .filter((p) => p.length > 0);
+  }
+  return byBlank;
+}
+
+function wordCount(s: string): number {
+  return s.split(/\s+/).filter(Boolean).length;
+}
+
+// Accumulate consecutive paragraphs from `start` until >= min words, capped at
+// max (last window truncated on a word boundary). Returns null if there is not
+// enough usable text.
+function windowFrom(
+  paras: string[],
+  start: number,
+  min = 50,
+  max = 150,
+): string | null {
+  if (start < 0 || start >= paras.length) return null;
+  const acc: string[] = [];
+  let words = 0;
+  for (let i = start; i < paras.length && words < min; i++) {
+    acc.push(paras[i]);
+    words += wordCount(paras[i]);
+  }
+  if (acc.length === 0) return null;
+  let text = acc.join(" ");
+  const w = text.split(/\s+/).filter(Boolean);
+  if (w.length > max) text = w.slice(0, max).join(" ") + "…";
+  // Reject a window too tiny to illustrate anything.
+  if (wordCount(text) < 20) return null;
+  return text;
+}
+
+// Select 3-5 cadence excerpts across sermon functions, one per source entry.
+function selectCadenceExcerpts(
+  pool: KbExcerptEntry[],
+  max: number,
+): Array<{ header: string; text: string }> {
+  const used = new Set<string>();
+  const out: Array<{ header: string; text: string }> = [];
+
+  const tryPush = (header: string, text: string | null, id: string): boolean => {
+    if (!text || used.has(id) || out.length >= max) return false;
+    used.add(id);
+    out.push({ header, text });
+    return true;
+  };
+
+  // OPENER — opening ~15% of an entry: window from the first paragraph.
+  for (const e of pool) {
+    if (out.length >= max) break;
+    const paras = splitParagraphs(e.content);
+    if (tryPush("OPENING", windowFrom(paras, 0), e.id)) break;
+  }
+
+  // REVELATION / BUILD — a mid-body paragraph carrying a scripture reference.
+  for (const e of pool) {
+    if (out.length >= max) break;
+    if (used.has(e.id)) continue;
+    const paras = splitParagraphs(e.content);
+    const mid = Math.floor(paras.length / 3);
+    let idx = paras.findIndex((p, i) => i >= mid && SCRIPTURE_RE.test(p));
+    if (idx < 0) idx = paras.findIndex((p) => SCRIPTURE_RE.test(p));
+    if (idx >= 0 && tryPush("REVELATION / BUILD", windowFrom(paras, idx), e.id)) break;
+  }
+
+  // APPLICATION — a paragraph from the last ~40% of an entry.
+  for (const e of pool) {
+    if (out.length >= max) break;
+    if (used.has(e.id)) continue;
+    const paras = splitParagraphs(e.content);
+    const start = Math.max(0, Math.floor(paras.length * 0.6));
+    if (tryPush("APPLICATION", windowFrom(paras, start), e.id)) break;
+  }
+
+  // ALTAR CALL OPENING — a paragraph near a stage-direction marker. Skipped
+  // (slot left empty) when no entry carries one.
+  for (const e of pool) {
+    if (out.length >= max) break;
+    if (used.has(e.id)) continue;
+    const paras = splitParagraphs(e.content);
+    const idx = paras.findIndex((p) => STAGE_DIR_RE.test(p));
+    if (idx >= 0 && tryPush("ALTAR CALL OPENING", windowFrom(paras, idx), e.id)) break;
+  }
+
+  return out;
+}
+
+function renderCadenceSection(
+  excerpts: Array<{ header: string; text: string }>,
+): string {
+  if (!excerpts.length) return "";
+  const intro =
+    `This is how this preacher actually preaches. Match this texture — the sentence rhythm, the pacing, the movement between declaration and expansion, the natural cadence. Do not reproduce these excerpts verbatim in the new sermon; use them as texture references.`;
+  const body = excerpts.map((e) => `--- ${e.header} ---\n${e.text}`).join("\n\n");
+  return `[CADENCE TEXTURE]\n${intro}\n\n${body}`;
+}
+
+function renderLanguageLibrary(
+  rows: PhrasebookV2Row[],
+  isSparse: boolean,
+  perCategoryCap?: number,
+): string {
+  const byCat = new Map<string, PhrasebookV2Row[]>();
+  for (const r of rows) {
+    const list = byCat.get(r.function_category) ?? [];
+    list.push(r);
+    byCat.set(r.function_category, list);
+  }
+
+  const parts: string[] = [];
+  // Known categories first, in extraction order; then any unexpected ones.
+  const seen = new Set<string>();
+  const ordered = [
+    ...PHRASEBOOK_V2_CATEGORIES,
+    ...[...byCat.keys()].filter((k) => !PHRASEBOOK_V2_CATEGORIES.includes(k as never)),
+  ];
+  for (const cat of ordered) {
+    if (seen.has(cat)) continue;
+    seen.add(cat);
+    let list = (byCat.get(cat) ?? [])
+      .slice()
+      .sort((a, b) => (b.occurrence_count ?? 0) - (a.occurrence_count ?? 0));
+    if (perCategoryCap) list = list.slice(0, perCategoryCap);
+    if (!list.length) continue;
+    const lines = list.map((r) => {
+      const n = r.occurrence_count ?? 0;
+      return `  - "${r.phrase_text}" (used ${n} time${n === 1 ? "" : "s"})`;
+    });
+    parts.push(`${CATEGORY_LABELS[cat] ?? cat.toUpperCase()}:\n${lines.join("\n")}`);
+  }
+
+  const intro =
+    `These are recurring phrases this preacher uses across their sermons. Use them naturally throughout the new sermon in their appropriate function contexts. These are their voice — use them freely and often.`;
+  const sparseNote = isSparse
+    ? `\n\nNOTE: This library is still emerging — use the phrases here freely, but the user's full voice fingerprint will strengthen as more material is analyzed.`
+    : "";
+  return `[SIGNATURE LANGUAGE LIBRARY]\n${intro}${sparseNote}\n\n${parts.join("\n\n")}`;
+}
+
+// One profile column → a labeled block, flagging any dimension whose
+// confidence_score is below 50. Two shapes are handled: a column that is itself a
+// single dimension (top-level confidence_score, e.g. tone_profile), and a column
+// keyed by dimension where each sub-object carries its own score (preaching_mind,
+// cadence_profile).
+function formatStructuralLabelSection(label: string, value: unknown): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value !== "object") {
+    const s = formatProfileValue(value).trim();
+    return s ? `${label}:\n${s}` : "";
+  }
+  const LOW = " (low confidence — emerging signal only, do not enforce)";
+  const obj = value as Record<string, unknown>;
+
+  if (typeof (obj as { confidence_score?: unknown }).confidence_score === "number") {
+    const cs = (obj as { confidence_score: number }).confidence_score;
+    const flag = cs < 50 ? LOW : "";
+    return `${label}${flag}:\n${JSON.stringify(obj, null, 2)}`;
+  }
+
+  const parts: string[] = [];
+  for (const [dim, dv] of Object.entries(obj)) {
+    if (
+      dv && typeof dv === "object" &&
+      typeof (dv as { confidence_score?: unknown }).confidence_score === "number"
+    ) {
+      const cs = (dv as { confidence_score: number }).confidence_score;
+      const flag = cs < 50 ? LOW : "";
+      parts.push(`  • ${dim}${flag}: ${JSON.stringify(dv)}`);
+    } else {
+      const inner = formatProfileValue(dv).trim();
+      if (inner) parts.push(`  • ${dim}: ${inner}`);
+    }
+  }
+  return parts.length ? `${label}:\n${parts.join("\n")}` : "";
+}
+
+function renderStructuralLabels(
+  profile: VoiceProfile | null,
+  supplementary: boolean,
+): string {
+  if (!profile) return "";
+  const sections = [
+    formatStructuralLabelSection("PREACHING MIND", profile.preaching_mind),
+    formatStructuralLabelSection("CADENCE PROFILE", profile.cadence_profile),
+    formatStructuralLabelSection("TONE PROFILE", profile.tone_profile),
+  ].filter(Boolean);
+  if (!sections.length) return "";
+  const note = supplementary
+    ? " With a populated phrase library above, these labels are supplementary reference only — the SIGNATURE LANGUAGE LIBRARY is the primary voice source."
+    : "";
+  return `[STRUCTURAL LABELS]\nClassification labels from voice analysis. A dimension flagged low-confidence is an emerging signal — do not enforce it.${note}\n\n${sections.join("\n\n")}`;
+}
+
+function renderDirections(directions: string[]): string {
+  if (!directions.length) return "";
+  const body = directions.map((d) => `- ${d}`).join("\n");
+  return `[USER VOICE DIRECTION]\nThe user has given these explicit voice constraints. Treat them as direct instructions that override inferred patterns:\n\n${body}`;
+}
+
+// deno-lint-ignore no-explicit-any
+type AnySupabase = any;
+
+// The single voice-block builder for generation. Async because it owns the reads
+// that connect extraction to generation. Never throws: on any read failure it
+// degrades (legacy block, or a dropped optional section) and logs.
+export async function buildVoiceBlockV2(
+  supabase: AnySupabase,
+  userId: string,
+  profile: VoiceProfile | null,
+  options: VoiceBlockV2Options = {},
+): Promise<VoiceBlockV2Result> {
+  const maxCadence = options.maxCadenceExcerpts ?? 5;
+
+  // ── READ 1: phrasebook_v2 (drives everything; failure/empty → legacy block) ──
+  let phraseRows: PhrasebookV2Row[] = [];
+  let phraseReadFailed = false;
+  try {
+    const { data, error } = await supabase
+      .from("phrasebook_v2")
+      .select("phrase_text, function_category, occurrence_count, confidence")
+      .eq("user_id", userId)
+      .order("function_category", { ascending: true })
+      .order("occurrence_count", { ascending: false });
+    if (error) throw error;
+    phraseRows = (data ?? []) as PhrasebookV2Row[];
+  } catch (e) {
+    phraseReadFailed = true;
+    console.warn(
+      `[voiceBlockV2] user ${userId}: phrasebook_v2 read failed — falling back to legacy voice block:`,
+      e,
+    );
+  }
+
+  if (phraseReadFailed || phraseRows.length === 0) {
+    if (!phraseReadFailed) {
+      console.warn(
+        `[voiceBlockV2] user ${userId}: phrasebook_v2 empty — using legacy voice block (extraction may not have run yet)`,
+      );
+    }
+    const legacy = buildVoiceBlock(profile);
+    return {
+      block: legacy,
+      tokenEstimate: estimateTokens(legacy),
+      usedFallback: true,
+      phraseCount: 0,
+      truncated: false,
+      cadenceExcerptCount: 0,
+    };
+  }
+
+  const totalPhrases = phraseRows.length;
+  const profileConfidence =
+    (profile as { phrasebook_v2_confidence?: string | null } | null)
+      ?.phrasebook_v2_confidence ?? null;
+  const isSparse = totalPhrases < 10 ||
+    profileConfidence === "sparse" || profileConfidence === "emerging";
+  const structuralSupplementary = totalPhrases >= 15;
+
+  // ── READ 2: voice_directions (optional; failure → omit section) ─────────────
+  let directions: string[] = [];
+  try {
+    const { data, error } = await supabase
+      .from("voice_directions")
+      .select("direction_text")
+      .eq("user_id", userId)
+      .eq("is_active", true);
+    if (error) throw error;
+    directions = ((data ?? []) as Array<{ direction_text: string | null }>)
+      .map((d) => (d.direction_text ?? "").trim())
+      .filter(Boolean);
+  } catch (e) {
+    console.warn(
+      `[voiceBlockV2] user ${userId}: voice_directions read failed — omitting USER VOICE DIRECTION section:`,
+      e,
+    );
+  }
+
+  // ── READ 3: knowledge_base_entries → cadence excerpts (optional) ────────────
+  let cadenceSection = "";
+  let cadenceCount = 0;
+  try {
+    const excludeIds = new Set(
+      (options.excludeEntryIds ?? [])
+        .map((id) => (id ?? "").trim())
+        .filter(Boolean),
+    );
+    const { data, error } = await supabase
+      .from("knowledge_base_entries")
+      .select("id, title, content, register, created_at")
+      .eq("user_id", userId)
+      .not("content", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(40);
+    if (error) throw error;
+
+    const entries = ((data ?? []) as KbExcerptEntry[]).filter(
+      (e) => (e.content?.length ?? 0) >= 500 && e.register !== "voice_direction",
+    );
+
+    // Overlap decision (a): exclude entries already injected by
+    // buildSermonExamples (matched by ID) so we don't pay to inject the same text
+    // twice. Bounded fallback (b): if exclusion empties the pool (small corpus),
+    // allow reuse but cap at 3 rather than leave the cadence section empty.
+    let pool = entries.filter((e) => !excludeIds.has((e.id ?? "").trim()));
+    let effectiveMax = maxCadence;
+    if (pool.length === 0) {
+      pool = entries;
+      effectiveMax = Math.min(3, maxCadence);
+    }
+
+    const excerpts = selectCadenceExcerpts(pool, effectiveMax);
+    cadenceCount = excerpts.length;
+    cadenceSection = renderCadenceSection(excerpts);
+  } catch (e) {
+    console.warn(
+      `[voiceBlockV2] user ${userId}: excerpt read/selection failed — omitting CADENCE TEXTURE section:`,
+      e,
+    );
+  }
+
+  const structuralSection = renderStructuralLabels(profile, structuralSupplementary);
+  const directionSection = renderDirections(directions);
+
+  const assemble = (library: string): string =>
+    [cadenceSection, library, structuralSection, directionSection, ANTI_PLAGIARISM_GUARD]
+      .filter(Boolean)
+      .join("\n\n");
+
+  let block = assemble(renderLanguageLibrary(phraseRows, isSparse));
+  let tokenEstimate = estimateTokens(block);
+  let truncated = false;
+
+  // Token budget applies to the voice block ALONE (per spec). Only the phrasebook
+  // is trimmed — cadence/structural/directions carry irreplaceable signal.
+  if (tokenEstimate > VOICE_BLOCK_TOKEN_BUDGET) {
+    console.warn(
+      `[voiceBlockV2] user ${userId}: voice block ~${tokenEstimate} tokens exceeds ${VOICE_BLOCK_TOKEN_BUDGET} — truncating phrasebook to top ${TRUNCATE_PER_CATEGORY} per category`,
+    );
+    block = assemble(
+      renderLanguageLibrary(phraseRows, isSparse, TRUNCATE_PER_CATEGORY),
+    );
+    tokenEstimate = estimateTokens(block);
+    truncated = true;
+  }
+
+  console.log(
+    `[voiceBlockV2] user ${userId}: ${totalPhrases} phrases` +
+      `${profileConfidence ? ` (conf=${profileConfidence})` : ""}, ` +
+      `${cadenceCount} cadence excerpt(s), ${directions.length} direction(s), ` +
+      `~${tokenEstimate} voice-block tokens${truncated ? " (phrasebook truncated)" : ""}`,
+  );
+
+  return {
+    block,
+    tokenEstimate,
+    usedFallback: false,
+    phraseCount: totalPhrases,
+    truncated,
+    cadenceExcerptCount: cadenceCount,
+  };
+}
+
 // Short voice summary used by sermon-chat — token-cheap, just enough so the
 // conversational layer knows whose voice it's protecting.
 export function buildVoiceSummary(profile: VoiceProfile | null): string {
