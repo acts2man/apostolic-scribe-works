@@ -97,7 +97,8 @@ function matchHeader(rawLine: string): { id: ParsedSectionId; label: string } | 
 
 /**
  * Parse a free-form sermon string into title + sections.
- * If no headers are found, returns a single "revelation" section with the full body.
+ * If fewer than two section headers are recognized, returns a single "revelation"
+ * section with the full body (see the < 2 fallback below for why not just zero).
  */
 export function parseSermonIntoSections(raw: string): ParsedSermon {
   const text = (raw || "").replace(/\r\n/g, "\n").trim();
@@ -148,12 +149,28 @@ export function parseSermonIntoSections(raw: string): ParsedSermon {
     }
   }
 
-  // If no headers matched, bucket everything under revelation so content still flows
-  if (sections.length === 0 && (intro || text)) {
+  // Fallback threshold is < 2, deliberately NOT === 0. A single spurious keyword
+  // match — e.g. a short prose line beginning "Come to the altar", "Closing", or
+  // "Response" that matchHeader accepts as a header — parses as the ONLY section, so
+  // everything before it is swallowed into the discarded __intro bucket and the UI
+  // renders nothing but that one stray section (this is exactly how a heading-less
+  // generate-direct manuscript collapsed to just the Altar Call). The parse is valid
+  // and throws no error, so the failure is SILENT. A real structured sermon always
+  // emits several headers, so requiring at least 2 before trusting the split — and
+  // otherwise showing the whole manuscript — is safe for the scaffold path and
+  // defends against future prompt drift. Do NOT simplify this back to === 0: that
+  // reintroduces the swallow-the-whole-manuscript bug.
+  if (sections.length < 2 && text) {
+    // Everything after the optional title line — the whole body, including any
+    // content the single stray "header" would otherwise have hidden.
+    const fullBody = lines.slice(startIdx).join("\n").trim();
+    console.warn(
+      `[parseSermonIntoSections] only ${sections.length} section header(s) recognized in a ${text.length}-char manuscript — falling back to the full manuscript as one section (headings missing, or a single spurious keyword match). See the comment in parseSermonSections.ts.`,
+    );
     return {
       title,
       intro: "",
-      sections: [{ id: "revelation", label: "Revelation", content: intro || text }],
+      sections: [{ id: "revelation", label: "Revelation", content: fullBody || text }],
     };
   }
 
