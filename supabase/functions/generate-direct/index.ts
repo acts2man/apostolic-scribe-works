@@ -313,6 +313,30 @@ You may — and should — freely echo this preacher's signature phrases and rep
 const ROLE_TASK =
   `You are a sermon ghostwriter. Write a complete, finished sermon manuscript in THIS preacher's voice, based on the brief at the end of this prompt, using the preacher's own sermons below as the voice reference. Produce the whole manuscript from opening through altar call — flowing prose, not an outline, not notes, not bullet points, and not commentary about the sermon. Output ONLY the sermon manuscript itself.`;
 
+// PR 6: the frontend splits the stored manuscript into seven display sections by
+// detecting these markdown H2 headers (see src/lib/parseSermonSections.ts). Without
+// them the whole message collapses into one card, so the headers are a hard output
+// contract — required, exact, in order, no variations or extras. This is the ONLY
+// structure imposed on this path; it is NOT a scaffold and carries no structural
+// labels or per-section coaching beyond naming the seven headers.
+const OUTPUT_FORMAT =
+  `OUTPUT FORMAT — REQUIRED
+Structure the manuscript under EXACTLY these seven markdown section headers, in this order, each on its own line, written EXACTLY as shown:
+
+## Opening
+## Context
+## Tension
+## Revelation
+## Application
+## Prophetic Build
+## Altar Call
+
+Rules for the headers:
+- Use all seven, in this exact order, spelled exactly as above (markdown "## " + the exact title).
+- Do NOT rename, translate, renumber, merge, split, omit, or add headers, and do NOT add any other headers or sub-headers.
+- The sermon content flows as prose under each header. A short message title may appear as a single "# Title" line at the very top, before "## Opening"; everything after that must fall under one of the seven headers.
+- These headers organize the manuscript for display only — they do not change the voice, and the writing under them must still read as one continuous sermon in this preacher's voice, not a labeled outline.`;
+
 function buildCorpusBlock(included: KbRow[]): string {
   const intro =
     `Below are complete sermons this preacher has written and delivered. Study them for how this preacher thinks, builds an argument, moves between exposition and declaration, paces sentences, handles scripture, and closes. Everything about how the new sermon should sound is in these documents. Write as this preacher writes.`;
@@ -589,13 +613,20 @@ serve(async (req) => {
     const corpusBlock = buildCorpusBlock(sel.included);
     const phrasebookBlock = buildPhrasebookBlock(phraseRows);
     const directionsBlock = buildDirectionsBlock(directions);
-    const craftBlock = buildCraftBlock(DEFAULT_ANAPHORA_CAP); // PR 6 will thread a per-user cap here
+    const craftBlock = buildCraftBlock(DEFAULT_ANAPHORA_CAP); // a later voice-direction PR will thread a per-user cap here
     const briefText = buildBriefText(brief);
 
     // system = array of content blocks; the cache_control breakpoint sits on the
     // LAST stable block (doctrine), so the whole prefix (corpus → phrasebook →
-    // directions → craft → anti-plagiarism → doctrine) is the cacheable prefix and
-    // only the brief (in the user message) varies between generations.
+    // directions → craft → anti-plagiarism → output-format → doctrine) is the
+    // cacheable prefix and only the brief (in the user message) varies between
+    // generations.
+    //
+    // TTL is 1h (not the default 5m): a generation runs ~110s and the user then
+    // reads a ~20k-char manuscript before regenerating, so the same-corpus repeat
+    // almost always lands past 5 minutes but within an hour — the one window where
+    // the 2× write premium is repaid by a single ~0.1× cache read on the ~85k-token
+    // corpus. A 5m TTL would pay the write every time and never get the read.
     const systemBlocks: Array<Record<string, unknown>> = [
       { type: "text", text: ROLE_TASK },
       { type: "text", text: corpusBlock },
@@ -604,10 +635,11 @@ serve(async (req) => {
     if (directionsBlock) systemBlocks.push({ type: "text", text: directionsBlock });
     systemBlocks.push({ type: "text", text: craftBlock });
     systemBlocks.push({ type: "text", text: ANTI_PLAGIARISM_GUARD });
+    systemBlocks.push({ type: "text", text: OUTPUT_FORMAT });
     systemBlocks.push({
       type: "text",
       text: DOCTRINAL_ENGINE,
-      cache_control: { type: "ephemeral" },
+      cache_control: { type: "ephemeral", ttl: "1h" },
     });
 
     const stablePromptTokens = estimateTokens(
