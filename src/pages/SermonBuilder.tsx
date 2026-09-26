@@ -70,7 +70,28 @@ export default function SermonBuilder() {
 
   const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
   const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
-  const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
+  // Bug 2a — On a return-from-Preach remount, adopt the sermon id synchronously
+  // from the sessionStorage payload so CoachPanel mounts with the correct
+  // workspaceKey (voice_coach:<id>) on the FIRST paint, instead of briefly binding
+  // the "unbound" thread and churning to the real key once the async return effect
+  // resolves (the conversation race, Bug 2).
+  const [activeSermonId, setActiveSermonId] = useState<string | null>(() => {
+    try {
+      if (sessionStorage.getItem("manuscript_workspace_return") === "true") {
+        const raw = sessionStorage.getItem("manuscript_workspace_data");
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data && "sermonId" in data) return data.sermonId ?? null;
+        }
+      }
+    } catch {}
+    return null;
+  });
+  // Bug 2b — true while a return-from-Preach is still settling. Passed to CoachPanel
+  // so it won't hydrate/clear the "unbound" thread during the transient.
+  const [returnInProgress, setReturnInProgress] = useState<boolean>(() => {
+    try { return sessionStorage.getItem("manuscript_workspace_return") === "true"; } catch { return false; }
+  });
 
   const {
     isGenerating, generationPhase, generationStep,
@@ -233,6 +254,8 @@ export default function SermonBuilder() {
           }
         } catch {}
       }
+      // Return has fully settled — release the CoachPanel unbound-load guard (Bug 2b).
+      setReturnInProgress(false);
     })();
   }, []);
 
@@ -1224,10 +1247,40 @@ export default function SermonBuilder() {
 
           {sermon && (
             <>
-              <WorkspaceModeSwitcher mode={workspaceMode} onChange={(m) => {
+              <WorkspaceModeSwitcher mode={workspaceMode} onChange={async (m) => {
                 if (m === "preach") {
-                  // Only Preach navigates to full-page rich editor
-                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: "preach", sermonId: activeSermonId || null };
+                  // Bug 1b — Ensure the sermon has a DB row BEFORE opening Preach.
+                  // A freshly generated, never-saved sermon has activeSermonId === null;
+                  // without an id the Preach editor can only write to sessionStorage and
+                  // its edits are lost on reload while the header still says "Saved".
+                  // Create the row first (reusing the Builder's own insert path), adopt
+                  // the new id, and only then navigate — so every Preach save persists.
+                  let sermonIdForPreach = activeSermonId;
+                  if (!sermonIdForPreach) {
+                    if (!user) { toast.error("Please sign in to open the Preach editor"); return; }
+                    if (!sermon) return;
+                    const persistedContent = buildPersistedSermonContent();
+                    if (!persistedContent) return;
+                    try {
+                      const result = await saveSermon.mutateAsync({
+                        title: draftTitle || sermon.title || "Untitled Message",
+                        topic: sermon.title || draftTitle,
+                        scripture: sermon.scriptureText,
+                        content: persistedContent as GeneratedSermon,
+                        useVoice: true,
+                      });
+                      sermonIdForPreach = (result as any)?.id || null;
+                      if (!sermonIdForPreach) throw new Error("No sermon id returned from insert");
+                      setActiveSermonId(sermonIdForPreach);
+                      setSermon(persistedContent as GeneratedSermon);
+                    } catch (e) {
+                      // Do NOT open the editor in a broken (id-less) state — surface it.
+                      console.error("[Preach] pre-open save failed:", e);
+                      toast.error("Couldn't open the Preach editor — saving the message failed. Please try again.");
+                      return;
+                    }
+                  }
+                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: "preach", sermonId: sermonIdForPreach };
                   sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
                   navigate("/manuscript");
                 } else {
@@ -1320,6 +1373,7 @@ export default function SermonBuilder() {
           <CoachPanel
             sermon={sermon ?? null}
             sermonId={activeSermonId}
+            deferUnboundLoad={returnInProgress}
             onRegenerateSection={sermon ? handleRegenerateSection : undefined}
             onRegenerateSermon={sermon ? handleRegenerateSermon : undefined}
             isRegenerating={isRegenerating}

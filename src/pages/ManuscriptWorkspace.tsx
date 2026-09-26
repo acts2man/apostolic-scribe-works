@@ -21,6 +21,7 @@ import MicButton from "@/components/ui/MicButton";
 import PulpitMode from "@/components/manuscript/PulpitMode";
 import SECTION_ICONS from "@/components/icons/SectionIcons";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 
@@ -69,6 +70,7 @@ const ZOOM_LEVELS = [85, 100, 115, 130, 150];
 
 export default function ManuscriptWorkspace() {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [title, setTitle] = useState("");
   const [anchorStatement, setAnchorStatement] = useState("");
@@ -78,7 +80,12 @@ export default function ManuscriptWorkspace() {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [focusMode, setFocusMode] = useState(false);
-  const [saved, setSaved] = useState(true);
+  // Save state must reflect what actually happened, not intent:
+  //  - "saved"   → confirmed written to the sermons DB row
+  //  - "local"   → only in sessionStorage (no DB id / no auth); NOT a real save
+  //  - "unsaved" → edits made since the last successful save
+  // "local" is rendered distinctly so it can never be mistaken for "Saved" (Bug 1a).
+  const [saveState, setSaveState] = useState<"saved" | "local" | "unsaved">("saved");
   const [contentLoaded, setContentLoaded] = useState(false);
   const [sermonId, setSermonId] = useState<string | null>(null);
   const [isPersisting, setIsPersisting] = useState(false);
@@ -161,7 +168,7 @@ export default function ManuscriptWorkspace() {
       },
     },
     onUpdate: () => {
-      setSaved(false);
+      setSaveState("unsaved");
     },
   });
 
@@ -294,7 +301,7 @@ export default function ManuscriptWorkspace() {
     const data = { title: newTitle, anchorStatement: newAnchor, sections: newSections, mode: "preach", sermonId };
     sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
 
-    if (sermonId) {
+    if (sermonId && user) {
       setIsPersisting(true);
       try {
         const { data: row } = await supabase
@@ -312,25 +319,43 @@ export default function ManuscriptWorkspace() {
             updated_at: new Date().toISOString(),
           },
         };
-        const { error } = await supabase
+        // .eq("user_id") is defense-in-depth on top of RLS; .select("id") returns
+        // the affected rows so we can detect a zero-row no-op. A Supabase UPDATE
+        // that matches no rows resolves with error === null, so without this check
+        // a stale/wrong id or an RLS rejection is indistinguishable from a real
+        // save and the UI would falsely report "Saved" (Bug 1c).
+        const { data: updatedRows, error } = await supabase
           .from("sermons")
           .update({ title: newTitle || "Untitled Message", content: merged as any })
-          .eq("id", sermonId);
+          .eq("id", sermonId)
+          .eq("user_id", user.id)
+          .select("id");
         if (error) {
           console.error("[Manuscript] save failed:", error);
           if (opts?.showToast) toast.error("Could not save changes. Please try again.");
           return;
         }
+        if (!updatedRows || updatedRows.length === 0) {
+          console.error("[Manuscript] save matched 0 rows — nothing persisted (stale id or RLS).");
+          if (opts?.showToast) toast.error("Could not save changes. Please try again.");
+          return;
+        }
         if (opts?.showToast) toast.success("Manuscript saved");
+        setSaveState("saved");
       } finally {
         setIsPersisting(false);
       }
-    } else if (opts?.showToast) {
-      toast.info("Saved locally — open from a saved sermon to persist across refreshes.");
+    } else {
+      // No DB id (or no auth): edits live ONLY in sessionStorage. This is NOT a real
+      // save — mark it "local" so the header shows a visibly distinct state instead
+      // of "Saved" (Bug 1a). With the Builder now creating the row before opening
+      // Preach (Bug 1b), this branch should be reachable only in edge cases.
+      if (opts?.showToast) {
+        toast.info("Saved locally — open from a saved sermon to persist across refreshes.");
+      }
+      setSaveState("local");
     }
-
-    setSaved(true);
-  }, [extractSectionsFromEditor, sermonId]);
+  }, [extractSectionsFromEditor, sermonId, user]);
 
   const handleBack = async () => {
     // CRITICAL: await the save before navigating. Otherwise the Builder will
@@ -346,6 +371,34 @@ export default function ManuscriptWorkspace() {
   const handleSave = useCallback(() => {
     void syncBack({ showToast: true });
   }, [syncBack]);
+
+  // Bug 1d — Never silently lose edits when the user leaves via the browser back
+  // button, a tab close, or a sidebar link (none of which run handleBack/handleSave).
+  // Refs keep the once-registered handlers pointed at the latest save fn + state
+  // without re-subscribing. This is a best-effort flush, NOT a full debounced
+  // autosave (deliberately out of scope for this PR).
+  const syncBackRef = useRef(syncBack);
+  const saveStateRef = useRef(saveState);
+  useEffect(() => { syncBackRef.current = syncBack; }, [syncBack]);
+  useEffect(() => { saveStateRef.current = saveState; }, [saveState]);
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (saveStateRef.current === "unsaved") {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      // Flush on unmount (fire-and-forget — a cleanup fn can't await). This effect
+      // is registered after useEditor, so it cleans up before the editor is torn
+      // down; the editor is still readable here.
+      if (saveStateRef.current === "unsaved") {
+        try { void syncBackRef.current(); } catch {}
+      }
+    };
+  }, []);
 
   const zoomIn = () => setZoomIndex(prev => Math.min(prev + 1, ZOOM_LEVELS.length - 1));
   const zoomOut = () => setZoomIndex(prev => Math.max(prev - 1, 0));
@@ -414,8 +467,14 @@ export default function ManuscriptWorkspace() {
             </button>
             <button
               onClick={handleSave}
-              className={cn("p-1", saved ? "text-muted-foreground/50" : "text-accent")}
-              aria-label="Save"
+              className={cn(
+                "p-1",
+                saveState === "unsaved" ? "text-accent"
+                  : saveState === "local" ? "text-amber-500"
+                  : "text-muted-foreground/50",
+              )}
+              aria-label={saveState === "local" ? "Saved locally (not persisted)" : "Save"}
+              title={saveState === "local" ? "Saved locally — not persisted to your account" : "Save"}
             >
               <Save className="h-4 w-4" />
             </button>
@@ -531,10 +590,18 @@ export default function ManuscriptWorkspace() {
               variant="ghost"
               size="sm"
               onClick={handleSave}
-              className={cn("h-8 gap-1.5 text-xs", saved ? "text-muted-foreground/40" : "text-accent")}
+              className={cn(
+                "h-8 gap-1.5 text-xs",
+                saveState === "unsaved" ? "text-accent"
+                  : saveState === "local" ? "text-amber-500"
+                  : "text-muted-foreground/40",
+              )}
+              title={saveState === "local" ? "Saved locally — not persisted to your account" : undefined}
             >
               <Save className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">{saved ? "Saved" : "Save"}</span>
+              <span className="hidden md:inline">
+                {saveState === "unsaved" ? "Save" : saveState === "local" ? "Saved locally" : "Saved"}
+              </span>
             </Button>
 
             <div className="w-px h-4 bg-border/15" />

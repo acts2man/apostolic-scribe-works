@@ -83,11 +83,17 @@ export function useSermons() {
   });
 
   const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
-    const { error } = await supabase
-      .from("sermons")
-      .update(updates as any)
-      .eq("id", id);
+    // .eq("user_id") is defense-in-depth on top of RLS; .select("id") returns the
+    // affected rows so we can detect a zero-row no-op. A Supabase UPDATE that
+    // matches no rows resolves with error === null, so without this check a stale
+    // id or an RLS rejection would look identical to a successful save (autosave
+    // would set "Saved" though nothing was written). Treat 0 rows as a failure.
+    const query = supabase.from("sermons").update(updates as any).eq("id", id);
+    const { data, error } = await (user ? query.eq("user_id", user.id) : query).select("id");
     if (error) throw error;
+    if (!data || data.length === 0) {
+      throw new Error("Update affected 0 rows — the message was not saved (it may have been removed, or you may not have access).");
+    }
   };
 
   const updateSermon = useMutation({
