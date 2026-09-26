@@ -2384,6 +2384,7 @@ export type Database = {
           total_words_analyzed: number
           updated_at: string
           upload_guidance: Json
+          use_direct_generation: boolean
           user_id: string
         }
         Insert: {
@@ -2410,6 +2411,7 @@ export type Database = {
           total_words_analyzed?: number
           updated_at?: string
           upload_guidance?: Json
+          use_direct_generation?: boolean
           user_id: string
         }
         Update: {
@@ -2436,6 +2438,7 @@ export type Database = {
           total_words_analyzed?: number
           updated_at?: string
           upload_guidance?: Json
+          use_direct_generation?: boolean
           user_id?: string
         }
         Relationships: []
