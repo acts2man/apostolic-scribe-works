@@ -351,6 +351,35 @@ This is for an Apostolic minister studying scripture.`,
 // ─────────────────────────────────────────
 // SERMON JOB PROCESSOR
 // ─────────────────────────────────────────
+// PR 5: invoke the generate-direct edge function with the service role key.
+// Returns its JSON body ({ success, manuscript, meta } or { success:false, error })
+// on any 2xx, and throws on a transport or non-2xx HTTP error so the caller can
+// fall back to the existing pipeline.
+async function invokeGenerateDirect(
+  userId: string,
+  // deno-lint-ignore no-explicit-any
+  brief: { scripture: any; topic: any; study_context: any; preaching_style: any },
+): Promise<{ success?: boolean; manuscript?: string; error?: string; meta?: unknown }> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const resp = await fetch(`${supabaseUrl}/functions/v1/generate-direct`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${serviceKey}`,
+      "apikey": serviceKey,
+    },
+    body: JSON.stringify({ user_id: userId, ...brief }),
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    throw new Error(
+      `generate-direct HTTP ${resp.status}: ${JSON.stringify(data).slice(0, 200)}`,
+    );
+  }
+  return data;
+}
+
 async function processSermonJob(
   // deno-lint-ignore no-explicit-any
   supabase: any,
@@ -382,10 +411,55 @@ async function processSermonJob(
         altar_call_profile,
         phrasebook,
         preaching_mind,
-        phrasebook_v2_confidence
+        phrasebook_v2_confidence,
+        use_direct_generation
       `)
       .eq("user_id", userId)
       .single();
+
+    // ── PR 5: direct "corpus" generation path (feature-flagged) ──────────────
+    // When the user's use_direct_generation flag is on, produce the manuscript
+    // with the single-writing-call generate-direct function instead of the Pass
+    // 1/2/3 pipeline below. On ANY failure (throw, non-success, empty manuscript),
+    // `sermon` stays null and we fall through to the existing pipeline — a
+    // generation request never fails outright. Persistence further down is
+    // identical for both paths, so the result lands in the same shape and the UI
+    // needs no changes.
+    let sermon: string | null = null;
+    if (profile?.use_direct_generation === true) {
+      try {
+        const direct = await invokeGenerateDirect(userId, {
+          scripture,
+          topic,
+          study_context,
+          preaching_style,
+        });
+        if (
+          direct?.success === true &&
+          typeof direct.manuscript === "string" &&
+          direct.manuscript.trim().length > 0
+        ) {
+          sermon = direct.manuscript;
+          console.log(
+            `[job-worker] job ${jobId}: direct generation succeeded (${sermon.length} chars)`,
+          );
+        } else {
+          console.warn(
+            `[job-worker] job ${jobId}: direct generation returned no manuscript (${direct?.error ?? "unknown"}); falling back to Pass 1/2/3`,
+          );
+        }
+      } catch (e) {
+        console.error(
+          `[job-worker] job ${jobId}: direct generation threw; falling back to Pass 1/2/3:`,
+          e instanceof Error ? e.message : String(e),
+        );
+      }
+    }
+
+    // Existing Pass 1/2/3 pipeline — runs only when the direct path did not
+    // produce a manuscript (flag off, or generate-direct failed/fell back). Left
+    // exactly as-is; only wrapped in this guard.
+    if (sermon === null) {
 
     // Load top sermons from knowledge base
     const { data: sermons } = await supabase
@@ -556,7 +630,8 @@ description.
       MODEL_FAST,
       5500,
     );
-    const sermon = parsePass3(pass3Raw, draft);
+      sermon = parsePass3(pass3Raw, draft);
+    }
 
     await supabase
       .from("sermon_results")
