@@ -19,6 +19,14 @@ verify_jwt = false
 verify_jwt = false
 execution_timeout_ms = 300000
 
+# Invoked by job-worker with the service role key when a user's
+# voice_profiles.use_direct_generation flag is on. JWT verification is off at the
+# gateway; the function authenticates the caller itself (service role key + explicit
+# user_id, or a real user JWT for a manual invoke).
+[functions.generate-direct]
+verify_jwt = false
+execution_timeout_ms = 300000
+
 [functions.tts]
 verify_jwt = false
 
