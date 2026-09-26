@@ -564,7 +564,13 @@ export async function buildVoiceBlockV2(
       ?.phrasebook_v2_confidence ?? null;
   const isSparse = totalPhrases < 10 ||
     profileConfidence === "sparse" || profileConfidence === "emerging";
-  const structuralSupplementary = totalPhrases >= 15;
+  // 10+ phrases (lowered from 15 in PR 4): once the phrase library is this
+  // populated, the phrasebook is the primary voice signal and the structural
+  // classification labels drop to supplementary reference. Lowered because a
+  // ~14-phrase profile sat just under the old threshold, letting a misclassified
+  // structural label (e.g. an "architecture_structure" governing metaphor) still
+  // read as primary voice signal.
+  const structuralSupplementary = totalPhrases >= 10;
 
   // ── READ 2: voice_directions (optional; failure → omit section) ─────────────
   let directions: string[] = [];
