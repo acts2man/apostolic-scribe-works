@@ -19,6 +19,23 @@
 
 import { DOCTRINAL_ENGINE, formatProfileValue } from "./doctrinal-voice.ts";
 
+// ─── Anaphora / repetition cap (craft constraint, PR 4) ──────────────────────
+// The model tends to over-run repeated-word / repeated-phrase / repeated
+// sentence-opening constructions to four or five beats; the user's real corpus
+// runs three at most. This constraint caps consecutive repetition.
+//
+// DEFAULT_ANAPHORA_CAP is a DEFAULT, not an immutable rule. PR 6 (voice_directions)
+// will thread a per-user cap through buildPass2System into buildAnaphoraConstraint()
+// so a user-supplied direction can raise or lower it. Until then every style calls
+// buildAnaphoraConstraint() with no argument and gets the default of 3.
+export const DEFAULT_ANAPHORA_CAP = 3;
+
+export function buildAnaphoraConstraint(cap: number = DEFAULT_ANAPHORA_CAP): string {
+  return `REPETITION CAP — a repeated word, phrase, or sentence-opening construction may run at most ${cap} times consecutively. Past ${cap} beats, vary the wording, use a synonym, or imply the repeated element rather than restating it. (The drumbeat lands the hammer a few times — it does not flail. This is a default; a preacher's own voice direction may later raise or lower it.)
+  Too many:  "Maybe you tried willpower, tried religion, tried being better, tried promising God that this time would be different."
+  Correct:   "Maybe you tried willpower, tried religion, tried being a better person — or promising God that this time would be different."`;
+}
+
 export type StyleKey =
   | "revelatory"
   | "topical"
@@ -236,6 +253,7 @@ Generate a COMPLETE message from opening to close. Do not generate a middle sect
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
+${buildAnaphoraConstraint()}
 - NEVER use numbered steps or bullet lists in the sermon
 - NEVER say "Here are steps to..." or "Let me break this down..."
 - NEVER say "We tend to..." or "Many people struggle with..."
@@ -255,7 +273,6 @@ STYLE GUARDRAILS — apply throughout every section:
 ═══════════════════════════════════════════════════
 EXAMPLE SERMONS — VOICE REFERENCE ONLY
 Study these for HOW this preacher thinks, moves, and builds.
-DO NOT copy phrases. Replicate the cognitive pattern and authority.
 ═══════════════════════════════════════════════════
 ${sermonExamples || "No examples yet — rely on cognitive directives and voice profile above."}`;
 }
@@ -525,6 +542,7 @@ Generate a COMPLETE topical message from opening to close. A complete message ha
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
+${buildAnaphoraConstraint()}
 - NEVER use numbered steps or bullet lists in the sermon (the points are preached as prose movements, not a printed list)
 - NEVER say "Here are steps to..." or "Let me break this down..."
 - NEVER say "We tend to..." or "Many people struggle with..."
@@ -815,6 +833,7 @@ Generate a COMPLETE teaching message from opening to close. A complete message h
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
+${buildAnaphoraConstraint()}
 - NEVER use numbered steps or bullet lists in the sermon (the movements are taught as prose, not a printed outline)
 - NEVER say "Here are steps to..." or "Let me break this down..."
 - NEVER say "We tend to..." or "Many people struggle with..."
@@ -1113,6 +1132,7 @@ Generate a COMPLETE narrative message from opening to close. The story is one co
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
+${buildAnaphoraConstraint()}
 - NEVER summarize the story or narrate it from the outside ("he told a story about...") — unfold it scene by scene, in the moment, and let the congregation watch it happen
 - NEVER moralize — do not bolt a lesson onto the end; the truth EMERGES from the turn and the resolution
 - NEVER give away the turn early — withhold it; do not reveal the reversal or the lesson before the story gets there
@@ -1404,6 +1424,7 @@ Generate a COMPLETE prophetic message from opening to close. This message runs H
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
+${buildAnaphoraConstraint()}
 - NEVER hedge — no "perhaps God is saying," "maybe," "I feel like." Present-tense declarative authority: "Thus saith the Lord," "This is what God is saying."
 - NEVER deliver a vague platitude to no one — name the audience and name the condition specifically
 - NEVER fill with religious genericism ("the Lord wants you to know") — every declaration carries a named sin, a named promise, or a named command
@@ -1708,6 +1729,7 @@ Generate a COMPLETE evangelistic message from opening to close. Every beat is bu
 Label each section with its exact markdown header as specified in the generation prompt. The section content flows as prose under each header.
 
 STYLE GUARDRAILS — apply throughout every section:
+${buildAnaphoraConstraint()}
 - NEVER reduce salvation to "just believe," "just say yes," "ask Jesus into your heart," or a "sinner's prayer" — the appeal lands on the full Acts 2:38 plan
 - NEVER present water baptism as a symbol, optional, or in the titles Father/Son/Holy Spirit — it is in the NAME OF JESUS, for the remission of sins
 - NEVER frame salvation as complete without the Holy Ghost baptism with the initial evidence of speaking in other tongues
@@ -1885,6 +1907,7 @@ PROHIBITED LANGUAGE — if any of the following appear, the sermon fails the che
 - John 1:1 interpreted as two Gods or two persons face-to-face
 - "hypostatic union" / "two natures in one person" — Chalcedonian two-natures terminology
 - "the divine nature" and "the human nature" as separate subjects with separate experience, knowledge, or speech (Christ divided into two selves; two distinct WILLS — "not my will, but thine" — is legitimate dyothelitism, NOT a violation)
+- "the Son" as the grammatical SUBJECT of an act of submission — submitting, yielding, praying in Gethsemane, or otherwise subordinating a human will (e.g. "the Son yielded His human will to the eternal purpose" / "the Son submitted to the Father"). The two-wills idea itself is permitted; this rule restricts only the grammatical subject used to express it, because "the Son" as the one submitting implies two distinct persons acting on each other. When the text describes Christ submitting/yielding/praying, the subject must be "the flesh," "His humanity," "the human will," or equivalent — NOT "the Son." Correct forms: "the flesh yielded to the eternal purpose" / "His humanity yielded" / "the human will submitted to the divine will."
 
 SCAN RULES:
 - If the sermon contains NO prohibited language → return ONLY: {"ok": true}
