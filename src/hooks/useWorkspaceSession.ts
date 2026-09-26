@@ -92,9 +92,15 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
       last_active_at: new Date().toISOString(),
     };
 
+    // Bug 2c — Track the latest payload for BOTH paths. Previously only the update
+    // path set this, so a brand-new thread's first messages were held only in the
+    // debounced timer / in-flight insert and could be lost on a fast unmount. Once
+    // the create resolves and a session.id exists, the unmount flush can persist
+    // this pending payload.
+    pendingPayload.current = payload;
+
     if (session?.id) {
       // Update existing
-      pendingPayload.current = payload;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(async () => {
         setIsSaving(true);
@@ -140,6 +146,7 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
         }
       } finally {
         setIsSaving(false);
+        pendingPayload.current = null;
       }
     }
   }, [user, session?.id, sessionType, workspaceKey, debounceMs]);
