@@ -1,10 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
-import {
-  buildAnaphoraConstraint,
-  DEFAULT_ANAPHORA_CAP,
-} from "../_shared/preaching-styles.ts";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GENERATE-DIRECT (PR 5) — single-call "direct corpus" generation path
@@ -293,18 +289,13 @@ function buildDirectionsBlock(directions: string[]): string {
   return `USER VOICE DIRECTION\nThe preacher has given these explicit voice constraints. Treat them as direct instructions that override inferred patterns:\n\n${body}`;
 }
 
-function buildCraftBlock(cap: number): string {
-  // Anaphora cap carried forward from PR 4 (default DEFAULT_ANAPHORA_CAP, per-user
-  // overridable later by PR 6 via the `cap` argument). The base helper's example is
-  // a mid-sentence comma run; the added paragraph makes explicit that the SAME cap
-  // governs sentence-opening runs, which validation showed escaping the constraint.
-  return `CRAFT CONSTRAINTS
-${buildAnaphoraConstraint(cap)}
-The cap above applies to BOTH mid-sentence comma-separated runs of the same word or construction AND runs across consecutive sentence openings. A sentence-opening run must also break on the beat past ${cap}:
-  Too many (sentence openings):  "Every category. Every depth. Every year. Every repetition."
-  Correct:                       "Every category, every depth, every year — and every repetition after that."
-Whether the run is inside one sentence or across several short ones, vary the wording, use a synonym, or imply the repeated element once you pass ${cap}.`;
-}
+// NOTE: This path intentionally has NO anaphora / repetition-cap craft block.
+// The old scaffold pipeline enforces a fixed universal cap (buildAnaphoraConstraint,
+// DEFAULT_ANAPHORA_CAP in _shared/preaching-styles.ts) and keeps it. This path
+// exists to reproduce ONE preacher's rhythm learned from that preacher's own
+// corpus, so repetition patterns are learned per-preacher from the sermons in
+// context — a fixed number would argue with that corpus signal (another preacher
+// may legitimately run longer sequences). No craft block is assembled below.
 
 const ANTI_PLAGIARISM_GUARD =
   `ANTI-PLAGIARISM GUARD
@@ -336,6 +327,31 @@ Rules for the headers:
 - Do NOT rename, translate, renumber, merge, split, omit, or add headers, and do NOT add any other headers or sub-headers.
 - The sermon content flows as prose under each header. A short message title may appear as a single "# Title" line at the very top, before "## Opening"; everything after that must fall under one of the seven headers.
 - These headers organize the manuscript for display only — they do not change the voice, and the writing under them must still read as one continuous sermon in this preacher's voice, not a labeled outline.`;
+
+// Given the same cached treatment as OUTPUT_FORMAT (a plain top-level const pushed
+// unconditionally into the stable prefix), so it is stable across generations and
+// cannot be dropped when the brief varies. The engine cannot distinguish genuine
+// recall from invention, so any invented autobiography would be presented as the
+// preacher's real personal history — a conversion timeline that never happened.
+// This bars generating NEW biography; it does NOT bar the preacher's first-person
+// voice in general, nor material the preacher actually wrote in the corpus sermons.
+const NO_INVENTED_TESTIMONY =
+  `TESTIMONY — DO NOT INVENT THE PREACHER'S LIFE
+The model must NOT invent:
+  - Autobiographical narrative about the preacher (conversion stories, personal struggles, family events, past circumstances)
+  - Durations or timelines attached to the preacher ("twenty-five years later," "when I was nineteen," "back in 2003")
+  - First-person eyewitness claims ("I've watched," "I've seen," "I remember when," "I can tell you")
+  - Specific named people, places, or events from the preacher's life
+
+Instead, where the message's flow calls for the preacher's own testimony, emit a clearly marked placeholder on its own line, in this exact form:
+
+> **[TESTIMONY — insert your own]** _<one sentence naming what this moment calls for and why it belongs here>_
+
+The bracketed note describes the RHETORICAL FUNCTION only (e.g. "a testimony of deliverance from something long-standing, to make the preceding point concrete") — never invented content, never a suggested story.
+
+IMPORTANT DISTINCTION — general observations about the congregation or about believers broadly are NOT autobiographical and remain allowed — e.g. "there are people in this building who can tell you it works," or "every transformed life in this room is evidence." What is barred is FIRST-PERSON claims about the preacher's OWN history or what he personally witnessed. Do not over-restrict into removing the preacher's voice; the ban is on invented biography, not on first person generally.
+
+It is also fine and expected to reference material the preacher actually wrote in the corpus sermons above. The bar is on generating NEW biographical claims not present in the source material.`;
 
 function buildCorpusBlock(included: KbRow[]): string {
   const intro =
@@ -613,14 +629,13 @@ serve(async (req) => {
     const corpusBlock = buildCorpusBlock(sel.included);
     const phrasebookBlock = buildPhrasebookBlock(phraseRows);
     const directionsBlock = buildDirectionsBlock(directions);
-    const craftBlock = buildCraftBlock(DEFAULT_ANAPHORA_CAP); // a later voice-direction PR will thread a per-user cap here
     const briefText = buildBriefText(brief);
 
     // system = array of content blocks; the cache_control breakpoint sits on the
     // LAST stable block (doctrine), so the whole prefix (corpus → phrasebook →
-    // directions → craft → anti-plagiarism → output-format → doctrine) is the
-    // cacheable prefix and only the brief (in the user message) varies between
-    // generations.
+    // directions → anti-plagiarism → output-format → no-invented-testimony →
+    // doctrine) is the cacheable prefix and only the brief (in the user message)
+    // varies between generations.
     //
     // TTL is 1h (not the default 5m): a generation runs ~110s and the user then
     // reads a ~20k-char manuscript before regenerating, so the same-corpus repeat
@@ -633,9 +648,9 @@ serve(async (req) => {
     ];
     if (phrasebookBlock) systemBlocks.push({ type: "text", text: phrasebookBlock });
     if (directionsBlock) systemBlocks.push({ type: "text", text: directionsBlock });
-    systemBlocks.push({ type: "text", text: craftBlock });
     systemBlocks.push({ type: "text", text: ANTI_PLAGIARISM_GUARD });
     systemBlocks.push({ type: "text", text: OUTPUT_FORMAT });
+    systemBlocks.push({ type: "text", text: NO_INVENTED_TESTIMONY });
     systemBlocks.push({
       type: "text",
       text: DOCTRINAL_ENGINE,
