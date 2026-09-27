@@ -446,7 +446,7 @@ async function invokeGenerateDirect(
   userId: string,
   // deno-lint-ignore no-explicit-any
   brief: { scripture: any; topic: any; study_context: any; preaching_style: any },
-): Promise<{ success?: boolean; manuscript?: string; error?: string; incomplete?: boolean; meta?: unknown }> {
+): Promise<{ success?: boolean; manuscript?: string; error?: string; incomplete?: boolean; stop_reason?: string | null; meta?: unknown }> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const resp = await fetch(`${supabaseUrl}/functions/v1/generate-direct`, {
@@ -534,8 +534,12 @@ async function processSermonJob(
           direct.manuscript.trim().length > 0
         ) {
           sermon = direct.manuscript;
+          // Carry generate-direct's stop_reason across the boundary so the pre-persist
+          // completeness gate below reflects the real value on the direct path instead
+          // of a stale null.
+          draftStopReason = direct.stop_reason ?? null;
           console.log(
-            `[job-worker] job ${jobId}: direct generation succeeded (${sermon.length} chars)`,
+            `[job-worker] job ${jobId}: direct generation succeeded (${sermon.length} chars, stop_reason: ${direct.stop_reason ?? "null"})`,
           );
         } else if (direct?.incomplete === true) {
           // Produced a manuscript but refused it as truncated/missing a section.
