@@ -30,13 +30,21 @@ interface StylePickerProps {
 export default function StylePicker({
   value, onChange, needed = false, onSetDefault, isDefault = false, className,
 }: StylePickerProps) {
+  // Full label of the selected style, for the trigger's tooltip — the visible
+  // trigger text is capped and truncated (line-clamp-1) to keep the Message
+  // Builder header on one row, so the full "Label — short" lives in `title`.
+  const selected = PREACHING_STYLES.find((s) => s.value === value);
+  const fullLabel = selected ? `${selected.label} — ${selected.short}` : "Preaching style";
   return (
-    <div className={cn("flex flex-col gap-1", className)}>
-      <div className="flex items-center gap-2">
+    <div className={cn("flex flex-col gap-1 min-w-0", className)}>
+      <div className="flex items-center gap-2 min-w-0">
         <Select value={value ?? undefined} onValueChange={onChange}>
           <SelectTrigger
+            title={fullLabel}
             className={cn(
-              "h-9 min-w-[180px] text-xs",
+              // min-w-0 + max-w lets the trigger shrink and truncate instead of
+              // widening the header row; [&>span]:line-clamp-1 (base) does the ellipsis.
+              "h-9 min-w-0 max-w-[200px] text-xs",
               needed && "border-accent ring-1 ring-accent/40",
             )}
             aria-label="Preaching style"
