@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import { PenLine, Lightbulb, Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText, Compass } from "lucide-react";
+import { Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText, Compass } from "lucide-react";
 import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
 import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
 
@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
@@ -23,8 +22,9 @@ import VersionHistory from "@/components/sermon-builder/VersionHistory";
 import ComparisonView from "@/components/sermon-builder/ComparisonView";
 import WhyThisWasBuiltThisWay from "@/components/sermon-builder/WhyThisWasBuiltThisWay";
 import CoachPanel from "@/components/sermon-builder/workspace/CoachPanel";
+import ManuscriptEditor from "@/components/manuscript/ManuscriptEditor";
 import DraftCanvas, { initSectionsFromSermon, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
-import { useSermonGeneration, type TopicIdea, type GeneratedSermon } from "@/hooks/useSermonGeneration";
+import { useSermonGeneration, type GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
 import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
@@ -35,7 +35,6 @@ import { useCorrectionMemory } from "@/hooks/useCorrectionMemory";
 import { supabase } from "@/integrations/supabase/client";
 import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 import type { StarterTemplate } from "@/data/starterTemplates";
-import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
 import StylePicker from "@/components/sermon-builder/StylePicker";
@@ -70,33 +69,16 @@ export default function SermonBuilder() {
 
   const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
   const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
-  // Bug 2a — On a return-from-Preach remount, adopt the sermon id synchronously
-  // from the sessionStorage payload so CoachPanel mounts with the correct
-  // workspaceKey (voice_coach:<id>) on the FIRST paint, instead of briefly binding
-  // the "unbound" thread and churning to the real key once the async return effect
-  // resolves (the conversation race, Bug 2).
-  const [activeSermonId, setActiveSermonId] = useState<string | null>(() => {
-    try {
-      if (sessionStorage.getItem("manuscript_workspace_return") === "true") {
-        const raw = sessionStorage.getItem("manuscript_workspace_data");
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data && "sermonId" in data) return data.sermonId ?? null;
-        }
-      }
-    } catch {}
-    return null;
-  });
-  // Bug 2b — true while a return-from-Preach is still settling. Passed to CoachPanel
-  // so it won't hydrate/clear the "unbound" thread during the transient.
-  const [returnInProgress, setReturnInProgress] = useState<boolean>(() => {
-    try { return sessionStorage.getItem("manuscript_workspace_return") === "true"; } catch { return false; }
-  });
+  const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
+  // Preach is an in-place overlay (not a route) so SermonBuilder + CoachPanel + the
+  // TipTap editor never unmount. This is the root-cause fix for both the save race
+  // (Bug A) and the Message Assistant conversation loss (Bug B).
+  const [preachOverlayOpen, setPreachOverlayOpen] = useState(false);
 
   const {
     isGenerating, generationPhase, generationStep,
-    sermon, setSermon, topicIdeas,
-    generateSermon, simpleGenerate, generateTopics,
+    sermon, setSermon,
+    generateSermon, simpleGenerate,
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
@@ -166,8 +148,6 @@ export default function SermonBuilder() {
   const [isRegenerating, setIsRegenerating] = useState(false);
   const [retoneProgressLabel, setRetoneProgressLabel] = useState<string | null>(null);
   const [showPreaching, setShowPreaching] = useState(false);
-  const [topicKeyword, setTopicKeyword] = useState("");
-  const [topicDialogOpen, setTopicDialogOpen] = useState(false);
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
   const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
   const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
@@ -187,77 +167,30 @@ export default function SermonBuilder() {
   const [pendingCoachPrompt, setPendingCoachPrompt] = useState<{ text: string; key: number } | null>(null);
   const typewriterAbortRef = useRef<{ cancelled: boolean } | null>(null);
 
-  // Read back changes from ManuscriptWorkspace on return.
-  // The Preach editor is the source of truth while it's open — we mirror its
-  // saved state (and the freshly-persisted DB row) back into Builder so that
-  // manuscript view, preach view, and "My Sermons" all show the same content.
-  useEffect(() => {
-    const returnFlag = sessionStorage.getItem("manuscript_workspace_return");
-    if (returnFlag !== "true") return;
-    sessionStorage.removeItem("manuscript_workspace_return");
-
-    (async () => {
-      let returnedSermonId: string | null = null;
-      try {
-        const raw = sessionStorage.getItem("manuscript_workspace_data");
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data.title) setDraftTitle(data.title);
-          if (data.anchorStatement !== undefined) setAnchorStatement(data.anchorStatement);
-          if (data.sections) setDraftSections(data.sections);
-          if ("sermonId" in data) {
-            returnedSermonId = data.sermonId ?? null;
-            setActiveSermonId(returnedSermonId);
-          }
-          setWorkspaceMode("manuscript");
-
-          // Mirror manuscript edits onto the in-memory sermon object so the
-          // outline view, preach mode, and a subsequent Save all reflect the
-          // latest content (no stale state, no duplicate sermon on save).
-          setSermon(prev => {
-            if (!prev) return prev;
-            const merged: SermonContentWithManuscript = {
-              ...(prev as SermonContentWithManuscript),
-              title: data.title || prev.title,
-              anchorStatement: data.anchorStatement ?? (prev as any).anchorStatement,
-              manuscript: {
-                title: data.title || prev.title || "",
-                anchorStatement: data.anchorStatement ?? "",
-                sections: data.sections || [],
-                updated_at: new Date().toISOString(),
-              },
-            };
-            return merged as GeneratedSermon;
-          });
-        }
-      } catch {}
-
-      // Pull the freshest copy from the DB so Builder is never behind Preach.
-      if (returnedSermonId) {
-        try {
-          const { data: row } = await supabase
-            .from("sermons")
-            .select("id, title, content, status, updated_at")
-            .eq("id", returnedSermonId)
-            .maybeSingle();
-          if (row) {
-            const content = row.content as unknown as SermonContentWithManuscript;
-            const savedManuscript = content?.manuscript;
-            setSermon(content as GeneratedSermon);
-            setDraftTitle(savedManuscript?.title || content?.title || row.title || "");
-            setAnchorStatement(savedManuscript?.anchorStatement || (content as any)?.anchorStatement || "");
-            if (Array.isArray(savedManuscript?.sections) && savedManuscript.sections.length > 0) {
-              setDraftSections(savedManuscript.sections);
-            }
-            if (row.status) setCurrentStatus(row.status);
-            setLastSaved(new Date(row.updated_at));
-          }
-        } catch {}
-      }
-      // Return has fully settled — release the CoachPanel unbound-load guard (Bug 2b).
-      setReturnInProgress(false);
-    })();
-  }, []);
+  // Mirror the Preach overlay's edits back into the Builder's in-memory state.
+  // The overlay calls this after every save, so the outline view, preach mode, and
+  // a subsequent Save all reflect the latest content with no DB refetch and no
+  // remount — the old sessionStorage return-handshake is gone entirely.
+  const handleManuscriptPersistLocal = useCallback((data: { title: string; anchorStatement: string; sections: DraftSection[] }) => {
+    setDraftTitle(data.title);
+    setAnchorStatement(data.anchorStatement);
+    setDraftSections(data.sections);
+    setSermon(prev => {
+      if (!prev) return prev;
+      const merged: SermonContentWithManuscript = {
+        ...(prev as SermonContentWithManuscript),
+        title: data.title || prev.title,
+        anchorStatement: data.anchorStatement ?? (prev as any).anchorStatement,
+        manuscript: {
+          title: data.title || prev.title || "",
+          anchorStatement: data.anchorStatement ?? "",
+          sections: data.sections || [],
+          updated_at: new Date().toISOString(),
+        },
+      };
+      return merged as GeneratedSermon;
+    });
+  }, [setSermon]);
 
   const workspace = useWorkspaceSession({
     sessionType: "sermon_builder",
@@ -1031,16 +964,6 @@ export default function SermonBuilder() {
     setSearchParams({});
   };
 
-  const handleTopicGenerate = async () => {
-    if (!topicKeyword.trim()) return;
-    await generateTopics(topicKeyword);
-  };
-
-  const handleTopicSelect = (idea: TopicIdea) => {
-    setTopicDialogOpen(false);
-    handleInitialBuild(`${idea.title} — ${idea.scripture}. ${idea.direction}`);
-  };
-
   // ── Subviews ──
 
   if (view === "improvement") {
@@ -1194,9 +1117,6 @@ export default function SermonBuilder() {
             </Button>
           )}
           <h1 className="text-sm font-semibold text-foreground">Message Builder</h1>
-          {sermon && (
-            <SermonStatusBadge status={currentStatus} onStatusChange={setCurrentStatus} editable />
-          )}
           <StylePicker
             value={effectiveStyle}
             onChange={handlePickStyle}
@@ -1215,36 +1135,6 @@ export default function SermonBuilder() {
           >
             <Compass className="h-3.5 w-3.5" /> Getting Started
           </Button>
-          <Dialog open={topicDialogOpen} onOpenChange={setTopicDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                <Lightbulb className="h-3.5 w-3.5" /> Ideas
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-lg">
-              <DialogHeader><DialogTitle>Generate Message Ideas</DialogTitle></DialogHeader>
-              <div className="space-y-4">
-                <div className="flex gap-2">
-                  <Input placeholder="Enter a theme or keyword..." value={topicKeyword} onChange={e => setTopicKeyword(e.target.value)} onKeyDown={e => e.key === "Enter" && handleTopicGenerate()} />
-                  <Button onClick={handleTopicGenerate} disabled={isGenerating} className="shrink-0 bg-accent text-accent-foreground hover:bg-accent/90">
-                    {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
-                  </Button>
-                </div>
-                {topicIdeas.length > 0 && (
-                  <div className="space-y-2 max-h-80 overflow-y-auto">
-                    {topicIdeas.map((idea, i) => (
-                      <button key={i} onClick={() => handleTopicSelect(idea)} className="w-full text-left p-4 rounded-xl border border-border/40 hover:bg-muted/30 transition-all space-y-1.5">
-                        <div className="font-medium text-foreground text-sm">{idea.title}</div>
-                        <div className="text-xs text-muted-foreground">{idea.direction}</div>
-                        <span className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{idea.scripture}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </DialogContent>
-          </Dialog>
-
           {sermon && (
             <>
               <WorkspaceModeSwitcher mode={workspaceMode} onChange={async (m) => {
@@ -1280,9 +1170,8 @@ export default function SermonBuilder() {
                       return;
                     }
                   }
-                  const data = { title: draftTitle, anchorStatement, sections: draftSections, mode: "preach", sermonId: sermonIdForPreach };
-                  sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
-                  navigate("/manuscript");
+                  // Open Preach as an in-place overlay — no navigation, no unmount.
+                  setPreachOverlayOpen(true);
                 } else {
                   // Outline and Manuscript stay in split view
                   setWorkspaceMode(m);
@@ -1373,7 +1262,6 @@ export default function SermonBuilder() {
           <CoachPanel
             sermon={sermon ?? null}
             sermonId={activeSermonId}
-            deferUnboundLoad={returnInProgress}
             onRegenerateSection={sermon ? handleRegenerateSection : undefined}
             onRegenerateSermon={sermon ? handleRegenerateSermon : undefined}
             isRegenerating={isRegenerating}
@@ -1428,6 +1316,18 @@ export default function SermonBuilder() {
           )
         }
       />
+
+      {/* ═══ PREACH — in-place overlay (keeps Builder + CoachPanel mounted) ═══ */}
+      {preachOverlayOpen && sermon && (
+        <ManuscriptEditor
+          sermonId={activeSermonId}
+          initialTitle={draftTitle}
+          initialAnchorStatement={anchorStatement}
+          initialSections={draftSections}
+          onClose={() => setPreachOverlayOpen(false)}
+          onPersistLocal={handleManuscriptPersistLocal}
+        />
+      )}
     </div>
   );
 }
