@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, PenLine, BookOpen, HandHeart, MessageSquare, Zap, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser } from "lucide-react";
+import { Send, Mic, X, Loader2, PenLine, BookOpen, HandHeart, MessageSquare, Zap, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -51,9 +51,19 @@ interface Props {
   onInitialBuild?: (prompt: string) => void;
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
+  /** Legacy refine props (simple-generate). No longer driven by CoachPanel now that
+   *  the assistant edits via sermon-chat's precise path, but kept for compatibility. */
   onRequestSectionRefine?: (sectionId: string, instruction: string, editType?: "retone" | "add" | "weave", textToWeave?: string) => Promise<void> | void;
-  /** Loops a retone refine across all populated sections with the given instruction. */
   onRetoneWholeMessage?: (instruction: string) => Promise<void> | void;
+  /** Apply a precise edit returned by sermon-chat: replace one section's content. */
+  onApplyEdit?: (sectionId: string, newContent: string) => void;
+  /** Snapshot the current sermon state before a turn's edits so a single undo reverts
+   *  the whole turn. Called once with the number of edits about to apply. */
+  onSnapshotForUndo?: (editCount: number) => void;
+  /** Restore the most recent snapshot. Returns how many edits it reverted (0 if none). */
+  onUndo?: () => number;
+  /** Whether an undo is available (drives the Undo control). */
+  canUndo?: boolean;
   /** Triggered when the assistant should auto-collapse back to its compact state. */
   onAutoCollapse?: () => void;
   /** When this object reference changes (new key), the panel auto-sends the text as an assistant prompt. */
@@ -81,6 +91,9 @@ const QUICK_ACTIONS = [
   { label: "Rebuild Message", prompt: "Rebuild this entire message with all my coaching applied" },
   { label: "To Notes", prompt: "Convert this conversation into structured message notes" },
 ];
+
+// Bounded edit-memory window sent back to the assistant each turn.
+const EDIT_LOG_LIMIT = 20;
 
 // ── Light keyword scope detection (fallback when no chip is selected) ──────────
 function detectScopeFromText(text: string): "whole" | "section" | "ambiguous" {
@@ -111,15 +124,17 @@ function detectEditTypeFromText(text: string): "retone" | "add" {
 export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, regenProgressLabel, onSendToSection, draftSections, onInitialBuild, isGenerating,
-  onConvertToDraft, onRequestSectionRefine, onRetoneWholeMessage, onAutoCollapse, pendingAutoPrompt,
+  onConvertToDraft, onApplyEdit, onSnapshotForUndo, onUndo, canUndo, onAutoCollapse, pendingAutoPrompt,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [thinkingPhase, setThinkingPhase] = useState<string | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
-  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
-  const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation>(null);
+  // The assistant's edit memory for THIS session: {section_id, section_label,
+  // instruction, before, after}. Sent to sermon-chat each turn so it can answer
+  // "did you change X?" from the record instead of guessing. In-memory only.
+  const [editRecords, setEditRecords] = useState<Array<{ section_id: string; section_label: string; instruction: string; before: string; after: string }>>([]);
   const [flashSection, setFlashSection] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const [micStream, setMicStream] = useState<MediaStream | null>(null);
@@ -230,6 +245,9 @@ export default function CoachPanel({
       ) as Message[];
       hasRestoredRef.current = workspaceKey;
       setMessages(hydrated);
+      // Edit memory is per-session and not persisted; start fresh for a restored
+      // thread (the sermon content itself is already current).
+      setEditRecords([]);
     } else if (messages.length === 0) {
       // Empty load and nothing on screen. Belt-and-suspenders: only lock a
       // NON-unbound key as restored-empty once a row for THAT key has actually
@@ -395,43 +413,19 @@ export default function CoachPanel({
     }
   }, []);
 
-  // ── sermon-chat tool dispatch ──
-  // Executes the action returned by sermon-chat (or confirmed via clarify_with_user)
-  // by routing to the existing refine handlers, which call simple-generate with the
-  // canonical doctrinal guardrails from _shared/doctrinal-voice.ts.
-  const dispatchSermonChatAction = useCallback(async (
-    tool: "retone_section" | "add_to_section" | "weave_in_section" | "retone_whole_message",
-    args: Record<string, unknown>,
-  ): Promise<string> => {
-    if (tool === "retone_whole_message") {
-      if (!onRetoneWholeMessage) throw new Error("Whole-message re-tone is not available.");
-      await onRetoneWholeMessage((args.instruction as string) ?? "");
-      return "All sections updated. The revelation, structure, and scripture are preserved — only the audience-facing language has shifted.";
-    }
-    if (!onRequestSectionRefine) throw new Error("Section refinement is not available.");
-    const sectionId = (args.section_id as string) ?? "";
-    if (tool === "retone_section") {
-      await onRequestSectionRefine(sectionId, (args.instruction as string) ?? "", "retone");
-    } else if (tool === "add_to_section") {
-      await onRequestSectionRefine(sectionId, (args.what_to_add as string) ?? "", "add");
-    } else if (tool === "weave_in_section") {
-      await onRequestSectionRefine(
-        sectionId,
-        "Integrate the provided text naturally into the existing section, preserving all existing content",
-        "weave",
-        (args.text_to_weave as string) ?? "",
-      );
-    }
-    const targetLabel = SECTION_TARGETS.find(t => t.id === sectionId)?.label || "section";
-    return `${targetLabel} updated.`;
-  }, [onRequestSectionRefine, onRetoneWholeMessage]);
-
   // ── sermon-chat call ──
-  // Sends the running conversation + trimmed sermon context to the conversational
-  // edge function. Returns { text, tool } — caller decides what to do with each.
+  // Sends the running conversation + FULL sermon context + the running edit log to
+  // the conversational editor. sermon-chat performs any precise edits itself and
+  // returns { text, edits[], clarification, undo }. Each edit carries newContent
+  // (to apply) plus a trimmed before/after (for the assistant's edit memory).
   const callSermonChat = useCallback(async (
     convoMessages: Array<{ role: "user" | "assistant"; content: string }>,
-  ): Promise<{ text: string; tool: { name: string; input: Record<string, unknown> } | null }> => {
+  ): Promise<{
+    text: string;
+    edits: Array<{ section_id: string; section_label: string; instruction: string; before: string; after: string; newContent: string }>;
+    clarification: string | null;
+    undo: boolean;
+  }> => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) throw new Error("Not authenticated");
 
@@ -447,44 +441,28 @@ export default function CoachPanel({
         userId: session.user.id,
         messages: convoMessages,
         sermonContext,
+        editRecords, // the assistant's memory of what it has already changed
       },
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
     if (error) throw error;
     if (!data?.success) throw new Error(data?.error || "Chat failed");
-    return { text: data.text || "", tool: data.tool || null };
-  }, [sermon?.scriptureText, draftSections]);
+    return {
+      text: data.text || "",
+      edits: Array.isArray(data.edits) ? data.edits : [],
+      clarification: data.clarification ?? null,
+      undo: !!data.undo,
+    };
+  }, [sermon?.scriptureText, draftSections, editRecords]);
 
-  // ── Confirm / cancel a pending clarify_with_user action ──
-  const handleConfirmPending = useCallback(async () => {
-    if (!pendingConfirmation) return;
-    const { pendingTool, pendingArgs } = pendingConfirmation;
-    setPendingConfirmation(null);
-    setIsStreaming(true);
-    try {
-      const result = await dispatchSermonChatAction(pendingTool, { ...pendingArgs, expansion_shown: true });
-      setMessages(prev => [...prev, { role: "assistant", content: result }]);
-      if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 1800);
-    } catch (e: any) {
-      toast.error(e.message || "Action failed");
-    } finally {
-      setIsStreaming(false);
-    }
-  }, [pendingConfirmation, dispatchSermonChatAction, onAutoCollapse]);
-
-  const handleCancelPending = useCallback(() => {
-    setPendingConfirmation(null);
-    setMessages(prev => [...prev, { role: "assistant", content: "OK — cancelled. Tell me how you'd like to adjust it." }]);
-  }, []);
-
-  // ── Streaming chat logic ──
+  // ── Conversational editing turn ──
   const sendMessage = useCallback(async (text?: string) => {
     const msgText = (text || input).trim();
     if (!msgText || isStreaming) return;
 
     const lowerMsg = msgText.toLowerCase();
     if (onConvertToDraft && messages.length >= 2 && (
-      lowerMsg.includes("convert") && lowerMsg.includes("notes") ||
+      (lowerMsg.includes("convert") && lowerMsg.includes("notes")) ||
       lowerMsg.includes("to notes") ||
       lowerMsg.includes("organize this into") ||
       lowerMsg.includes("build outline from")
@@ -493,10 +471,10 @@ export default function CoachPanel({
       return;
     }
 
+    // First message with no sermon yet → kick off the initial build.
     if (!hasSermon && onInitialBuild && messages.length === 0) {
       onInitialBuild(msgText);
-      const userMsg: Message = { role: "user", content: msgText };
-      setMessages([userMsg]);
+      setMessages([{ role: "user", content: msgText }]);
       setInput("");
       return;
     }
@@ -507,164 +485,76 @@ export default function CoachPanel({
     setInput("");
     setIsStreaming(true);
 
-    // Start thinking phase — use specific labels for whole-message re-tone chip
-    const thinkingLabels = pendingAction?.type === "retone-whole"
-      ? ["Reading all sections…", "Preserving the revelation…", "Adjusting tone and voice…"]
-      : getThinkingLabel(msgText);
+    const thinkingLabels = getThinkingLabel(msgText);
     setThinkingPhase(thinkingLabels[0]);
     let thinkingIdx = 0;
     const thinkingInterval = setInterval(() => {
       thinkingIdx++;
-      if (thinkingIdx < thinkingLabels.length) {
-        setThinkingPhase(thinkingLabels[thinkingIdx]);
-      }
+      if (thinkingIdx < thinkingLabels.length) setThinkingPhase(thinkingLabels[thinkingIdx]);
     }, 2200);
 
-    let assistantContent = "";
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    // Reset pacer for this turn
-    targetStreamContentRef.current = "";
-    visibleStreamLenRef.current = 0;
-    setVisibleStreamContent("");
-
     try {
-      // ── Resolve intent: chip takes priority over keyword detection ──────────
-      let resolvedScope: "whole" | "section" | "ambiguous";
-      let resolvedEditType: "retone" | "add" | "weave" = "retone";
-      let resolvedSectionId: string | null = null;
-      let resolvedTextToWeave: string | undefined;
+      const convo = updatedMessages.map(m => ({ role: m.role, content: m.content }));
+      const { text: replyText, edits, clarification, undo } = await callSermonChat(convo);
 
-      if (pendingAction) {
-        switch (pendingAction.type) {
-          case "retone-whole":
-            resolvedScope = "whole";
-            resolvedEditType = "retone";
-            break;
-          case "retone-section":
-            resolvedScope = "section";
-            resolvedEditType = "retone";
-            break;
-          case "add-section":
-            resolvedScope = "section";
-            resolvedEditType = "add";
-            break;
-          case "weave-section":
-            resolvedScope = "section";
-            resolvedEditType = "weave";
-            resolvedSectionId = pendingAction.sectionId;
-            resolvedTextToWeave = msgText;
-            break;
+      // "Undo that" honored by the assistant.
+      if (undo && onUndo) {
+        const revertedCount = onUndo();
+        if (revertedCount > 0) {
+          setEditRecords(prev => prev.slice(0, Math.max(0, prev.length - revertedCount)));
         }
-      } else {
-        // No chip selected — route through sermon-chat conversational layer.
-        // sermon-chat decides whether to: ask a question (text), expand a vague
-        // instruction (clarify_with_user), or execute (action tool).
-        clearInterval(thinkingInterval);
-        setThinkingPhase(null);
+      }
 
-        const convo = updatedMessages.map(m => ({ role: m.role, content: m.content }));
-        const { text, tool } = await callSermonChat(convo);
-
-        if (tool && tool.name === "clarify_with_user") {
-          const messageToUser = (tool.input.message_to_user as string) ?? "Want me to proceed?";
-          const pendingTool = tool.input.pending_tool as PendingConfirmation extends infer T ? T extends { pendingTool: infer U } ? U : never : never;
-          const pendingArgs = (tool.input.pending_args as Record<string, unknown>) ?? {};
-          setPendingConfirmation({ messageToUser, pendingTool: pendingTool as any, pendingArgs });
-          setMessages(prev => [...prev, { role: "assistant", content: messageToUser }]);
-          return;
+      // Apply each precise edit in order. Snapshot ONCE before the batch so a single
+      // undo reverts the whole turn; record before/after for the assistant's memory.
+      if (edits.length && onApplyEdit) {
+        onSnapshotForUndo?.(edits.length);
+        for (const e of edits) {
+          if (!e.newContent) continue;
+          onApplyEdit(e.section_id, e.newContent);
         }
-
-        if (tool && (tool.name === "retone_section" || tool.name === "add_to_section" || tool.name === "weave_in_section" || tool.name === "retone_whole_message")) {
-          // Action tool fired directly (instruction was specific enough). Show
-          // any text the model added, then execute.
-          if (text) {
-            setMessages(prev => [...prev, { role: "assistant", content: text }]);
-          }
-          const result = await dispatchSermonChatAction(tool.name, tool.input);
-          setMessages(prev => [...prev, { role: "assistant", content: result }]);
-          if (onAutoCollapse) setTimeout(() => onAutoCollapse(), 1800);
-          return;
-        }
-
-        // Pure text reply — no tool fired. Show it.
-        setMessages(prev => [...prev, { role: "assistant", content: text || "OK — what would you like to change?" }]);
-        return;
+        setEditRecords(prev => {
+          const next = [
+            ...prev,
+            ...edits.map(e => ({
+              section_id: e.section_id,
+              section_label: e.section_label,
+              instruction: e.instruction,
+              before: e.before,
+              after: e.after,
+            })),
+          ];
+          return next.slice(-EDIT_LOG_LIMIT);
+        });
       }
 
-      clearInterval(thinkingInterval);
-      setThinkingPhase(null);
-      setPendingAction(null);
-
-      // ── Route by scope (chip-driven path) ─────────────────────────────────
-      if (resolvedScope === "whole") {
-        if (!onRetoneWholeMessage) throw new Error("Message Assistant is not ready for whole-message re-toning.");
-        await onRetoneWholeMessage(msgText);
-        assistantContent = "All sections updated. The revelation, structure, and scripture are preserved — only the audience-facing language has shifted.";
-        setMessages(prev => [...prev, { role: "assistant", content: assistantContent }]);
-        return;
+      // Compose the assistant's reply: its own line first; else a natural summary
+      // of what was applied; else the clarifying question.
+      let reply = (replyText || "").trim();
+      if (!reply && clarification) reply = clarification;
+      if (!reply && edits.length) {
+        const labels = Array.from(new Set(edits.map(e => e.section_label)));
+        reply = `Done — updated ${labels.join(" and ")}.`;
       }
+      if (!reply && undo) reply = "Put it back.";
+      if (!reply) reply = "What would you like to change?";
+      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
 
-      // resolvedScope === "section"
-      if (!onRequestSectionRefine) throw new Error("Message Assistant is not ready.");
-      const targetSectionId = resolvedSectionId ?? getRequestedSectionId(msgText);
-
-      if (!targetSectionId) {
-        const verb = resolvedEditType === "add" ? "add to" : "edit";
-        const availableLabels = draftSections
-          .filter(s => s.visible || s.content?.trim())
-          .map(s => s.label)
-          .join(", ");
-        assistantContent = `Which section should I ${verb}? You can say things like "rewrite the opening", "deepen the revelation", "sharpen the altar call". Available: ${availableLabels || "opening, context, tension, revelation, application, prophetic build, altar call"}.`;
-        setMessages(prev => [...prev, { role: "assistant", content: assistantContent }]);
-        return;
-      }
-
-      const resolvedInstruction = resolvedEditType === "weave"
-        ? "Integrate the provided text naturally into the existing section, preserving all existing content"
-        : msgText;
-
-      const targetLabel = SECTION_TARGETS.find(t => t.id === targetSectionId)?.label || "section";
-      await onRequestSectionRefine(targetSectionId, resolvedInstruction, resolvedEditType, resolvedTextToWeave);
-      assistantContent = `${targetLabel} updated.`;
-      setMessages(prev => [...prev, { role: "assistant", content: assistantContent }]);
-
-      if (onAutoCollapse) {
-        setTimeout(() => onAutoCollapse(), 1800);
-      }
+      if (edits.length && onAutoCollapse) setTimeout(() => onAutoCollapse(), 1800);
     } catch (e: any) {
-      if (e.name === "AbortError") {
-        // User interrupted — flush whatever we had so far and commit it
-        flushPacer();
-        if (assistantContent) {
-          setMessages(prev => prev.map((m, i) =>
-            i === prev.length - 1 && m.role === "assistant"
-              ? { ...m, content: assistantContent }
-              : m
-          ));
-        } else {
-          setMessages(prev => prev.slice(0, -1));
-        }
-      } else {
-        toast.error(e.message || "Failed to get response");
-        flushPacer();
-        if (!assistantContent) {
-          setMessages(prev => prev.slice(0, -1));
-        }
-      }
+      toast.error(e.message || "Failed to get response");
+      // Roll back the optimistic user message so the thread isn't left dangling.
+      setMessages(prev => (prev.length && prev[prev.length - 1].role === "user" ? prev.slice(0, -1) : prev));
     } finally {
       clearInterval(thinkingInterval);
-      stopPacer();
       setThinkingPhase(null);
       setIsStreaming(false);
-      abortRef.current = null;
-      // Clear paced buffer so next turn starts fresh
-      targetStreamContentRef.current = "";
-      visibleStreamLenRef.current = 0;
-      setVisibleStreamContent("");
     }
-  }, [input, messages, isStreaming, hasSermon, onInitialBuild, onConvertToDraft, getThinkingLabel, stopPacer, flushPacer, onAutoCollapse, onRequestSectionRefine, onRetoneWholeMessage, getRequestedSectionId, pendingAction]);
+    // handleConvertToDraft is defined below and is only *called* at runtime (never
+    // read during this useCallback's dependency evaluation), so it is intentionally
+    // omitted from deps to avoid a temporal-dead-zone reference.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [input, isStreaming, messages, hasSermon, onInitialBuild, onConvertToDraft, callSermonChat, getThinkingLabel, onApplyEdit, onUndo, onSnapshotForUndo, onAutoCollapse]);
 
   const extractSermonContent = useCallback((raw: string): string => {
     const lines = raw.split("\n");
@@ -741,6 +631,7 @@ export default function CoachPanel({
   // REFRESH: reload the persisted thread from storage (useful if it drifted out of sync).
   const clearChat = useCallback(() => {
     setMessages([]);
+    setEditRecords([]);
     // Persist the empty state so collapse/reopen reflects it
     coachSession.saveSession({
       conversation_history: [],
@@ -753,6 +644,7 @@ export default function CoachPanel({
     // Archive the current thread (preserves it server-side under archived status)
     await coachSession.archiveSession();
     setMessages([]);
+    setEditRecords([]);
     hasRestoredRef.current = null; // allow next save to create a fresh active session
     toast.success("New coaching thread started", {
       description: sermon?.title ? `Fresh thread for "${sermon.title}"` : "Your draft is preserved.",
@@ -955,89 +847,29 @@ export default function CoachPanel({
               </div>
             )}
 
-            {pendingConfirmation && (
-              <div className="mx-2 my-2 rounded-lg border border-accent/30 bg-accent/5 p-3">
-                <p className="text-xs text-foreground/80 mb-2">Want me to proceed?</p>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={handleConfirmPending}
-                    disabled={isStreaming}
-                    className="h-7 px-3 text-xs"
-                  >
-                    Yes, proceed
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleCancelPending}
-                    disabled={isStreaming}
-                    className="h-7 px-3 text-xs"
-                  >
-                    No
-                  </Button>
-                </div>
-              </div>
-            )}
-
             <div ref={messagesEndRef} />
           </div>
         )}
       </div>
 
-      {/* ── Intent chips — explicit operation selector ── */}
-      {hasSermon && (
-        <div className="px-4 py-2 border-t border-border/10 bg-background/60 flex flex-wrap gap-1.5">
-          {(
-            [
-              { type: "retone-whole", label: "Re-tone whole message" },
-              { type: "retone-section", label: "Edit this section" },
-              { type: "add-section", label: "Add to section" },
-              { type: "weave-section", label: "Weave in text" },
-            ] as const
-          ).map(chip => {
-            const isSelected = pendingAction?.type === chip.type;
-            return (
-              <button
-                key={chip.type}
-                onClick={() => {
-                  if (isSelected) {
-                    setPendingAction(null);
-                  } else if (chip.type === "weave-section") {
-                    setPendingAction({ type: "weave-section", sectionId: null });
-                  } else {
-                    setPendingAction({ type: chip.type });
-                  }
-                }}
-                className={cn(
-                  "text-[11px] px-3 py-1 rounded-full border font-medium transition-all",
-                  isSelected
-                    ? "bg-accent/20 text-accent border-accent/50 shadow-sm"
-                    : "bg-muted/20 text-muted-foreground border-border/30 hover:bg-muted/40 hover:text-foreground"
-                )}
-              >
-                {chip.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Section sub-picker for weave-in */}
-      {pendingAction?.type === "weave-section" && pendingAction.sectionId === null && (
-        <div className="px-4 py-2 bg-accent/5 border-t border-accent/10">
-          <p className="text-[10px] text-accent/80 font-semibold mb-1.5 uppercase tracking-wide">Which section should this go in?</p>
-          <div className="flex flex-wrap gap-1">
-            {draftSections.filter(s => s.content?.trim()).map(s => (
-              <button
-                key={s.id}
-                onClick={() => setPendingAction({ type: "weave-section", sectionId: s.id })}
-                className="text-[10px] px-2.5 py-1 rounded-lg bg-muted/20 text-muted-foreground hover:bg-accent/15 hover:text-accent border border-border/20 transition-colors"
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+      {/* ── Undo control — edits apply without a confirm gate, so undo is here ── */}
+      {hasSermon && canUndo && onUndo && !isStreaming && (
+        <div className="px-4 py-2 border-t border-border/10 bg-background/60 flex items-center justify-between">
+          <span className="text-[11px] text-muted-foreground">Applied an edit you didn't want?</span>
+          <button
+            onClick={() => {
+              const reverted = onUndo();
+              if (reverted > 0) {
+                setEditRecords(prev => prev.slice(0, Math.max(0, prev.length - reverted)));
+                toast.success("Reverted the last edit");
+              } else {
+                toast.info("Nothing to undo");
+              }
+            }}
+            className="text-[11px] px-3 py-1 rounded-full border font-medium bg-muted/20 text-muted-foreground border-border/30 hover:bg-muted/40 hover:text-foreground transition-all inline-flex items-center gap-1.5"
+          >
+            <Undo2 className="h-3 w-3" /> Undo last edit
+          </button>
         </div>
       )}
 
@@ -1109,23 +941,13 @@ export default function CoachPanel({
                   onFocus={() => setIsFocused(true)}
                   onBlur={() => setIsFocused(false)}
                   onKeyDown={handleKeyDown}
-                  disabled={isListening || (pendingAction?.type === "weave-section" && pendingAction.sectionId === null)}
+                  disabled={isListening}
                   placeholder={
                     isListening
                       ? "Recording…"
-                      : pendingAction?.type === "retone-whole"
-                        ? "Describe the audience or tone shift…"
-                        : pendingAction?.type === "retone-section"
-                          ? "Which section, and what to change?"
-                          : pendingAction?.type === "add-section"
-                            ? "What to add, and to which section?"
-                            : pendingAction?.type === "weave-section" && pendingAction.sectionId
-                              ? "Paste the text to weave in…"
-                              : pendingAction?.type === "weave-section"
-                                ? "Select a section above first…"
-                                : hasSermon
-                                  ? "Challenge, refine, or reshape…"
-                                  : "What's on your heart? Speak or type your burden…"
+                      : hasSermon
+                        ? "Ask, refine, or reshape — in your own words…"
+                        : "What's on your heart? Speak or type your burden…"
                   }
                   rows={1}
                   className="w-full bg-transparent text-foreground border-0 outline-none resize-none text-sm placeholder:text-muted-foreground/50 leading-relaxed disabled:opacity-50"
@@ -1147,14 +969,12 @@ export default function CoachPanel({
                 {!isListening && (
                   <div className="flex items-center gap-1 shrink-0">
                     {isStreaming ? (
-                      <button
-                        type="button"
-                        onClick={handleAbort}
-                        className="h-8 w-8 rounded-full flex items-center justify-center bg-foreground text-background hover:bg-foreground/85 transition-colors"
-                        title="Stop generating"
+                      <div
+                        className="h-8 w-8 rounded-full flex items-center justify-center bg-muted/40 text-muted-foreground"
+                        title="Working…"
                       >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      </div>
                     ) : (
                       <>
                         {!hasSermon ? (

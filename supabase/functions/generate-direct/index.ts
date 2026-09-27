@@ -1,6 +1,20 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
+// Corpus loading, token-budget selection, prompt-block builders, and the
+// cache-aware Anthropic caller now live in _shared/corpus.ts so sermon-chat can
+// reuse the exact same corpus + cache structure. callAnthropicCached is aliased
+// to callAnthropic to keep this file's call sites unchanged.
+import {
+  callAnthropicCached as callAnthropic,
+  estimateTokens,
+  CORPUS_TOKEN_BUDGET,
+  selectCorpus,
+  buildCorpusBlock,
+  buildPhrasebookBlock,
+  buildDirectionsBlock,
+  loadCorpusBundle,
+} from "../_shared/corpus.ts";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // GENERATE-DIRECT (PR 5) — single-call "direct corpus" generation path
@@ -31,34 +45,20 @@ import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
 // across generations for a user, which is exactly what prompt caching is for.
 // ═══════════════════════════════════════════════════════════════════════════
 
-const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
-const ANTHROPIC_VERSION = "2023-06-01"; // prompt caching is GA on this version — no beta header needed
-
 // Large-context model for the writing call (whole corpus in context); fast model
 // for the verify-only scan (input is just the finished manuscript). Matches the
 // models the existing path already uses.
 const MODEL_WRITE = "claude-sonnet-4-6";
 const MODEL_VERIFY = "claude-haiku-4-5-20251001";
 
-// ~4 chars per token — rough, but stable, and only used for budgeting + logging.
-const CHARS_PER_TOKEN = 4;
-// Target ceiling for sermon-corpus text per generation. Above this, whole entries
-// are dropped (never truncated mid-document) to fit.
-const CORPUS_TOKEN_BUDGET = 100_000;
-
-// Registers that indicate a fragment rather than a full manuscript. Manuscripts
-// (including entries with no register set) are prioritized over these.
-const FRAGMENT_REGISTERS = new Set(["fragment", "snippet", "note", "voice_direction"]);
+// CHARS_PER_TOKEN, CORPUS_TOKEN_BUDGET, FRAGMENT_REGISTERS, estimateTokens now
+// come from _shared/corpus.ts (imported above).
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
-
-function estimateTokens(text: string): number {
-  return Math.ceil((text?.length ?? 0) / CHARS_PER_TOKEN);
-}
 
 function getErrorMessage(e: unknown): string {
   if (e instanceof Error) return e.message;
@@ -81,213 +81,13 @@ function extractJSON(text: string): string {
   return clean;
 }
 
-// ─── ANTHROPIC CALL (own builder; supports system-as-blocks + cache_control) ──
+// The cache-aware Anthropic caller (callAnthropicCached, aliased to callAnthropic
+// above), corpus selection, and prompt-block builders now live in
+// _shared/corpus.ts. The two call sites below pass logPrefix:"generate-direct" so
+// the usage log lines are unchanged.
 
-interface AnthropicUsage {
-  input_tokens?: number;
-  output_tokens?: number;
-  cache_read_input_tokens?: number;
-  cache_creation_input_tokens?: number;
-}
-
-async function callAnthropic(opts: {
-  apiKey: string;
-  model: string;
-  maxTokens: number;
-  // string OR an array of content blocks (blocks carry the cache_control breakpoint)
-  system: string | Array<Record<string, unknown>>;
-  userText: string;
-  label: string;
-  timeoutMs?: number;
-}): Promise<{ text: string; usage: AnthropicUsage }> {
-  const { apiKey, model, maxTokens, system, userText, label, timeoutMs = 180_000 } = opts;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  const callStartedAt = Date.now();
-  try {
-    const resp = await fetch(ANTHROPIC_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": ANTHROPIC_VERSION,
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: maxTokens,
-        system,
-        messages: [{ role: "user", content: userText }],
-      }),
-      signal: controller.signal,
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) {
-      throw new Error(
-        `Anthropic ${resp.status}: ${JSON.stringify(data?.error ?? data).slice(0, 300)}`,
-      );
-    }
-    const text = (data.content ?? [])
-      .map((b: { type: string; text?: string }) => (b.type === "text" ? (b.text ?? "") : ""))
-      .join("");
-    const u: AnthropicUsage = data.usage ?? {};
-    const elapsedMs = Date.now() - callStartedAt;
-    // Token logging is absent from the rest of this codebase; this path has it from
-    // day one, including cache read vs. write so cache effectiveness is measurable.
-    // Wall-clock is logged per call so we can see how close real runs come to the
-    // internal timeout ceilings (write 180s, verify 45s) rather than guess.
-    console.log(
-      `[generate-direct] ${label} usage — input:${u.input_tokens ?? 0} output:${u.output_tokens ?? 0} ` +
-        `cache_write:${u.cache_creation_input_tokens ?? 0} cache_read:${u.cache_read_input_tokens ?? 0} ` +
-        `— wall-clock ${elapsedMs}ms of ${timeoutMs}ms ceiling`,
-    );
-    return { text, usage: u };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-// ─── CORPUS SELECTION + TOKEN BUDGET (Change 2 + Amendment C) ─────────────────
-
-interface KbRow {
-  id: string;
-  title: string;
-  content: string | null;
-  register: string | null;
-  created_at: string | null;
-}
-
-function isManuscriptRegister(register: string | null): boolean {
-  // Manuscripts (and entries with no register set) rank above fragments.
-  return !register || !FRAGMENT_REGISTERS.has(register.toLowerCase());
-}
-
-interface CorpusSelection {
-  included: KbRow[];
-  excluded: Array<{ title: string; reason: string }>;
-  totalCharsAll: number;
-  totalTokensAll: number;
-  includedTokens: number;
-  selectionApplied: boolean;
-}
-
-function selectCorpus(rows: KbRow[]): CorpusSelection {
-  const excluded: Array<{ title: string; reason: string }> = [];
-
-  // Exclude voice_direction entries (those belong to the voice-direction path) and
-  // empties before ranking.
-  const usable: KbRow[] = [];
-  for (const r of rows) {
-    if ((r.register ?? "").toLowerCase() === "voice_direction") {
-      excluded.push({ title: r.title, reason: "voice_direction" });
-      continue;
-    }
-    if (!r.content || r.content.trim().length === 0) {
-      excluded.push({ title: r.title, reason: "empty" });
-      continue;
-    }
-    usable.push(r);
-  }
-
-  const totalCharsAll = usable.reduce((n, r) => n + (r.content?.length ?? 0), 0);
-  const totalTokensAll = estimateTokens(usable.map((r) => r.content ?? "").join(""));
-
-  // Priority: (a) manuscript register over fragments, (b) longer/more complete,
-  // (c) recency.
-  const ranked = usable.slice().sort((a, b) => {
-    const am = isManuscriptRegister(a.register) ? 1 : 0;
-    const bm = isManuscriptRegister(b.register) ? 1 : 0;
-    if (am !== bm) return bm - am;
-    const al = a.content?.length ?? 0;
-    const bl = b.content?.length ?? 0;
-    if (al !== bl) return bl - al;
-    return (b.created_at ?? "").localeCompare(a.created_at ?? "");
-  });
-
-  const included: KbRow[] = [];
-  let includedTokens = 0;
-  for (const r of ranked) {
-    const t = estimateTokens(r.content ?? "");
-    // Never truncate a sermon mid-document — include or exclude the whole entry.
-    if (includedTokens + t <= CORPUS_TOKEN_BUDGET) {
-      included.push(r);
-      includedTokens += t;
-    } else {
-      excluded.push({ title: r.title, reason: "budget" });
-    }
-  }
-
-  const selectionApplied = included.length < usable.length;
-  return {
-    included,
-    excluded,
-    totalCharsAll,
-    totalTokensAll,
-    includedTokens,
-    selectionApplied,
-  };
-}
-
-// ─── PROMPT SECTION BUILDERS (stable prefix — cached) ─────────────────────────
-
-const PHRASEBOOK_V2_CATEGORIES = [
-  "opener",
-  "burden_declaration",
-  "transition",
-  "call_response",
-  "drumbeat",
-  "scripture_intro",
-  "altar_call_opener",
-  "stage_direction",
-  "closing",
-] as const;
-
-const CATEGORY_LABELS: Record<string, string> = {
-  opener: "OPENERS",
-  burden_declaration: "BURDEN DECLARATIONS",
-  transition: "TRANSITIONS (incl. written pause/breath cues)",
-  call_response: "CALL-AND-RESPONSE TRIGGERS",
-  drumbeat: "DRUMBEATS (repeated refrains)",
-  scripture_intro: "SCRIPTURE INTROS",
-  altar_call_opener: "ALTAR CALL OPENERS",
-  stage_direction: "STAGE DIRECTIONS",
-  closing: "CLOSINGS",
-};
-
-interface PhraseRow {
-  phrase_text: string;
-  function_category: string;
-  occurrence_count: number;
-}
-
-function buildPhrasebookBlock(rows: PhraseRow[]): string {
-  if (!rows.length) return "";
-  const byCat = new Map<string, PhraseRow[]>();
-  for (const r of rows) {
-    const list = byCat.get(r.function_category) ?? [];
-    list.push(r);
-    byCat.set(r.function_category, list);
-  }
-  const parts: string[] = [];
-  for (const cat of PHRASEBOOK_V2_CATEGORIES) {
-    const list = (byCat.get(cat) ?? []).sort(
-      (a, b) => (b.occurrence_count ?? 0) - (a.occurrence_count ?? 0),
-    );
-    if (!list.length) continue;
-    const lines = list.map((r) => {
-      const n = r.occurrence_count ?? 0;
-      return `  - "${r.phrase_text}" (used ${n} time${n === 1 ? "" : "s"})`;
-    });
-    parts.push(`${CATEGORY_LABELS[cat] ?? cat.toUpperCase()}:\n${lines.join("\n")}`);
-  }
-  if (!parts.length) return "";
-  return `SIGNATURE LANGUAGE LIBRARY\nThese are recurring phrases this preacher uses across their sermons, grouped by function. Use them naturally and often in their appropriate function contexts — this is their voice.\n\n${parts.join("\n\n")}`;
-}
-
-function buildDirectionsBlock(directions: string[]): string {
-  if (!directions.length) return "";
-  const body = directions.map((d) => `- ${d}`).join("\n");
-  return `USER VOICE DIRECTION\nThe preacher has given these explicit voice constraints. Treat them as direct instructions that override inferred patterns:\n\n${body}`;
-}
+// selectCorpus, buildCorpusBlock, buildPhrasebookBlock, buildDirectionsBlock, and
+// the KbRow/PhraseRow types now live in _shared/corpus.ts (imported above).
 
 // NOTE: This path intentionally has NO anaphora / repetition-cap craft block.
 // The old scaffold pipeline enforces a fixed universal cap (buildAnaphoraConstraint,
@@ -352,15 +152,6 @@ The bracketed note describes the RHETORICAL FUNCTION only (e.g. "a testimony of 
 IMPORTANT DISTINCTION — general observations about the congregation or about believers broadly are NOT autobiographical and remain allowed — e.g. "there are people in this building who can tell you it works," or "every transformed life in this room is evidence." What is barred is FIRST-PERSON claims about the preacher's OWN history or what he personally witnessed. Do not over-restrict into removing the preacher's voice; the ban is on invented biography, not on first person generally.
 
 It is also fine and expected to reference material the preacher actually wrote in the corpus sermons above. The bar is on generating NEW biographical claims not present in the source material.`;
-
-function buildCorpusBlock(included: KbRow[]): string {
-  const intro =
-    `Below are complete sermons this preacher has written and delivered. Study them for how this preacher thinks, builds an argument, moves between exposition and declaration, paces sentences, handles scripture, and closes. Everything about how the new sermon should sound is in these documents. Write as this preacher writes.`;
-  const body = included
-    .map((e, i) => `━━━ SERMON ${i + 1}: ${e.title} ━━━\n${(e.content ?? "").trim()}`)
-    .join("\n\n");
-  return `THE PREACHER'S SERMONS\n${intro}\n\n${body}`;
-}
 
 // ─── THE BRIEF (variable — placed last, uncached) ─────────────────────────────
 
@@ -564,26 +355,8 @@ serve(async (req) => {
       free_text: (body.free_text as string) ?? null,
     };
 
-    // ── LOAD corpus + phrasebook + directions concurrently ──
-    const [entriesRes, phrasesRes, directionsRes] = await Promise.all([
-      admin
-        .from("knowledge_base_entries")
-        .select("id, title, content, register, created_at")
-        .eq("user_id", userId)
-        .not("content", "is", null)
-        .order("created_at", { ascending: false }),
-      admin
-        .from("phrasebook_v2")
-        .select("phrase_text, function_category, occurrence_count")
-        .eq("user_id", userId),
-      admin
-        .from("voice_directions")
-        .select("direction_text")
-        .eq("user_id", userId)
-        .eq("is_active", true),
-    ]);
-
-    const rows = (entriesRes.data ?? []) as KbRow[];
+    // ── LOAD corpus + phrasebook + directions concurrently (shared loader) ──
+    const { rows, phraseRows, directions } = await loadCorpusBundle(admin, userId);
     if (rows.length === 0) {
       console.warn(`[generate-direct] user ${userId}: no knowledge base entries — cannot build corpus`);
       return new Response(
@@ -619,11 +392,6 @@ serve(async (req) => {
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-
-    const phraseRows = (phrasesRes.data ?? []) as PhraseRow[];
-    const directions = ((directionsRes.data ?? []) as Array<{ direction_text: string | null }>)
-      .map((d) => (d.direction_text ?? "").trim())
-      .filter(Boolean);
 
     // ── ASSEMBLE the writing prompt. Stable content first (cached), brief last. ──
     const corpusBlock = buildCorpusBlock(sel.included);
@@ -673,6 +441,7 @@ serve(async (req) => {
       system: systemBlocks,
       userText: briefText,
       label: "Call A (write)",
+      logPrefix: "generate-direct",
     });
     let manuscript = (write.text ?? "").trim();
     if (!manuscript) {
@@ -695,6 +464,7 @@ serve(async (req) => {
         userText: `Scan this sermon manuscript for doctrinal violations:\n\n${manuscript}`,
         label: "Call B (verify)",
         timeoutMs: 45_000,
+        logPrefix: "generate-direct",
       });
       const parsed = JSON.parse(extractJSON(verify.text)) as {
         ok?: boolean;

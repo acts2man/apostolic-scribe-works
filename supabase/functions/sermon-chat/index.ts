@@ -1,15 +1,19 @@
-// sermon-chat — conversational layer for the sermon refinement chat panel.
+// sermon-chat — conversational sermon editor for the Message Assistant.
 //
-// One Anthropic call per turn. Claude decides whether to:
-//   - Reply with plain text (answer a question, ask a clarifier)
-//   - Call clarify_with_user (vague instruction → show expansion, wait for yes)
-//   - Call an action tool (retone_section, add_to_section, weave_in_section,
-//     retone_whole_message) → frontend executes the action via simple-generate
+// Free-flowing conversation with an assistant that (a) understands the message it
+// helped build (full section text in context), (b) makes PRECISE edits at any
+// granularity via a single open `edit_section` tool, (c) knows what it has done
+// (an edit log is fed back every turn), and (d) has real opinions.
 //
-// This function NEVER rewrites sermon text directly. Action tools return
-// structured intent; the frontend dispatches the actual rewrite to
-// simple-generate, which carries the canonical doctrinal guardrails from
-// _shared/doctrinal-voice.ts.
+// Two Anthropic calls types, sharing one cached prefix (corpus → phrasebook →
+// directions → voice → doctrine, 1h cache breakpoint on doctrine):
+//   1. CONVERSATION call — decides what to say and which tools to call
+//      (edit_section [0..n], clarify_with_user, undo_last_edit).
+//   2. EDIT call — one per edit_section, performs the precise edit and returns the
+//      FULL revised section with everything outside the identified region
+//      byte-identical.
+// The corpus + phrasebook load exactly as generate-direct does (shared module),
+// so edits are made in the preacher's own voice.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -17,9 +21,18 @@ import {
   DOCTRINAL_ENGINE,
   MODEL_DEEP,
   buildVoiceSummary,
-  callClaude,
   type VoiceProfile,
 } from "../_shared/doctrinal-voice.ts";
+import {
+  callAnthropicCached,
+  loadCorpusBundle,
+  selectCorpus,
+  buildCorpusBlock,
+  buildPhrasebookBlock,
+  buildDirectionsBlock,
+  estimateTokens,
+  CORPUS_TOKEN_BUDGET,
+} from "../_shared/corpus.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,225 +40,202 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-// ─── SECTION CATALOG ─────────────────────────────────────────────────────────
-const SECTION_IDS = [
-  "opening",
-  "context",
-  "tension",
-  "revelation1",
-  "application",
-  "propheticBuild",
-  "altarCall",
-] as const;
-type SectionId = (typeof SECTION_IDS)[number];
+const MODEL_CONVERSE = MODEL_DEEP; // claude-sonnet-4-6
+const MODEL_EDIT = MODEL_DEEP;     // precise edits deserve the strong model
 
-// ─── TOOL DEFINITIONS (Anthropic format) ─────────────────────────────────────
+// ─── TOOLS ────────────────────────────────────────────────────────────────────
+// One open edit capability (no fixed edit-type menu), a clarifier for genuinely
+// ambiguous requests, and an undo. edit_section may be called multiple times in a
+// single turn to act on several sections from one request.
 const TOOLS = [
   {
-    name: "retone_section",
+    name: "edit_section",
     description:
-      "Re-tone a single sermon section. Shifts audience, language, or tone as instructed. Preserves structure, scripture references, and core revelation. Use when the preacher targets one specific section.",
+      "Make a precise edit to ONE section of the sermon. Call this once per section you need to change — you MAY call it multiple times in a single turn to act on several sections from one request (e.g. tighten the opening AND cut the last paragraph of the application). The edit is applied immediately for clear, well-specified changes; use clarify_with_user instead when the request is genuinely ambiguous, sweeping, or destructive.",
     input_schema: {
       type: "object",
       properties: {
         section_id: {
           type: "string",
-          enum: SECTION_IDS,
-          description: "The section to retone.",
+          description:
+            "The id of the section to edit, taken EXACTLY from the [id] shown in THE MESSAGE list. Do not invent ids.",
         },
         instruction: {
           type: "string",
           description:
-            "The retone directive. If the original message was vague, this must be the EXPANDED version with specific concrete directives.",
+            "The user's request in their own words, passed through faithfully. Do NOT classify it into a type — just relay what they want changed.",
         },
-        expansion_shown: {
-          type: "boolean",
+        scope_hint: {
+          type: "string",
           description:
-            "True if the expanded instruction was shown to the user via clarify_with_user before this call.",
+            "Optional. Any localizing detail the user gave to pin down WHERE in the section to edit — e.g. \"the first paragraph, starting 'We serve a God' and ending 'rewrote the ending'\". Include it verbatim when present so only that region is touched.",
         },
       },
-      required: ["section_id", "instruction", "expansion_shown"],
-    },
-  },
-  {
-    name: "add_to_section",
-    description:
-      "Add new content to a section — an illustration, application point, rhetorical build, supporting scripture, or transition. All existing content is preserved in full.",
-    input_schema: {
-      type: "object",
-      properties: {
-        section_id: {
-          type: "string",
-          enum: SECTION_IDS,
-          description: "The section to add content to.",
-        },
-        what_to_add: {
-          type: "string",
-          description:
-            "Specific description of what to add and where it fits in the section's flow.",
-        },
-      },
-      required: ["section_id", "what_to_add"],
-    },
-  },
-  {
-    name: "weave_in_section",
-    description:
-      "Weave specific text provided by the preacher into a section at the most fitting point. All existing section content is preserved in full.",
-    input_schema: {
-      type: "object",
-      properties: {
-        section_id: {
-          type: "string",
-          enum: SECTION_IDS,
-          description: "The section to weave into.",
-        },
-        text_to_weave: {
-          type: "string",
-          description:
-            "The exact text the preacher wants integrated into the section.",
-        },
-      },
-      required: ["section_id", "text_to_weave"],
-    },
-  },
-  {
-    name: "retone_whole_message",
-    description:
-      "Re-tone all sections of the sermon sequentially with a consistent directive. Use when the preacher wants a tone or audience shift across the entire message.",
-    input_schema: {
-      type: "object",
-      properties: {
-        instruction: {
-          type: "string",
-          description:
-            "The expanded retone directive to apply to every section.",
-        },
-        expansion_shown: {
-          type: "boolean",
-          description:
-            "True if the expanded instruction was shown to the user via clarify_with_user before this call.",
-        },
-      },
-      required: ["instruction", "expansion_shown"],
+      required: ["section_id", "instruction"],
     },
   },
   {
     name: "clarify_with_user",
     description:
-      "Show the user what you understood from their vague instruction before executing. State your expansion clearly and ask for yes/no confirmation. The frontend will display this message and hold execution until the user confirms.",
+      "Ask ONE clarifying question — only when the request is genuinely ambiguous (you cannot tell which section or what change), sweeping (affects the whole message or most of a section), or destructive (removes substantial content). Do NOT use this as a default gate on ordinary, clearly-specified edits.",
     input_schema: {
       type: "object",
       properties: {
         message_to_user: {
           type: "string",
-          description:
-            "The message shown to the user. Must state: (1) what you understood, (2) what will change and what will stay, (3) a yes/no prompt.",
-        },
-        pending_tool: {
-          type: "string",
-          enum: [
-            "retone_section",
-            "add_to_section",
-            "weave_in_section",
-            "retone_whole_message",
-          ],
-          description: "The tool that will execute if the user confirms.",
-        },
-        pending_args: {
-          type: "object",
-          description:
-            "The full argument object that will be passed to pending_tool on confirmation, including the expanded instruction and expansion_shown: true.",
+          description: "The clarifying question or the confirmation you need before proceeding.",
         },
       },
-      required: ["message_to_user", "pending_tool", "pending_args"],
+      required: ["message_to_user"],
     },
+  },
+  {
+    name: "undo_last_edit",
+    description:
+      "Restore the sermon to its state before your most recent edit. Call this when the user says things like \"undo that\", \"put it back\", \"revert\", or \"never mind, restore it\".",
+    input_schema: { type: "object", properties: {} },
   },
 ];
 
-// ─── SYSTEM PROMPT BUILDER ───────────────────────────────────────────────────
-
+// ─── TYPES ────────────────────────────────────────────────────────────────────
+interface SermonSection {
+  id: string;
+  label: string;
+  content: string;
+}
 interface SermonContext {
   scripture?: string;
-  sections?: Array<{ id: string; label: string; content: string }>;
+  sections?: SermonSection[];
+}
+interface EditRecord {
+  section_id: string;
+  section_label: string;
+  instruction: string;
+  before: string;
+  after: string;
 }
 
-function trimSectionForContext(content: string): string {
-  // Send title + first ~2 sentences so the model knows the section's role
-  // and current direction without paying for the full text.
-  const collapsed = content.replace(/\s+/g, " ").trim();
-  if (collapsed.length <= 240) return collapsed;
-  const cut = collapsed.slice(0, 240);
-  const lastPeriod = cut.lastIndexOf(".");
-  return (lastPeriod > 80 ? cut.slice(0, lastPeriod + 1) : cut) + " …";
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+
+function stripFences(text: string): string {
+  let clean = (text ?? "").trim();
+  if (clean.startsWith("```")) {
+    clean = clean.replace(/^```(?:\w+)?\s*/i, "").replace(/\s*```$/i, "");
+  }
+  return clean.trim();
+}
+
+/**
+ * Reduce a whole-section before/after to just the region that actually changed,
+ * by trimming the common prefix and common suffix. Keeps the edit log compact and
+ * unambiguous (answers "did the second paragraph change?") without shipping the
+ * full section text of every past edit back into context.
+ */
+function changedRegion(before: string, after: string): { before: string; after: string } {
+  if (before === after) return { before: "", after: "" };
+  let p = 0;
+  const maxP = Math.min(before.length, after.length);
+  while (p < maxP && before[p] === after[p]) p++;
+  let s = 0;
+  const maxS = Math.min(before.length - p, after.length - p);
+  while (s < maxS && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
+  return {
+    before: before.slice(p, before.length - s),
+    after: after.slice(p, after.length - s),
+  };
 }
 
 function buildSermonContextBlock(ctx: SermonContext | null): string {
   if (!ctx?.sections?.length) return "(No sermon yet.)";
   const lines = ctx.sections
     .filter((s) => s.content && s.content.trim().length > 0)
-    .map((s) => `[${s.id}] ${s.label}: ${trimSectionForContext(s.content)}`);
+    .map((s) => `━━━ [${s.id}] ${s.label} ━━━\n${s.content.trim()}`);
   return lines.join("\n\n") || "(No populated sections yet.)";
 }
 
-function buildSystemPrompt(
+function buildEditLogBlock(records: EditRecord[]): string {
+  if (!records.length) {
+    return "(No edits made yet this session.)";
+  }
+  // Most recent last. Each entry is the ground truth of what you changed — answer
+  // questions about prior edits from THIS log, never from memory or assumption.
+  return records
+    .map((r, i) => {
+      const beforeTxt = r.before.trim() ? `"${r.before.trim()}"` : "(nothing — added new text)";
+      const afterTxt = r.after.trim() ? `"${r.after.trim()}"` : "(removed)";
+      return `EDIT ${i + 1} — [${r.section_id}] ${r.section_label}\n  Instruction: ${r.instruction}\n  Changed FROM: ${beforeTxt}\n  Changed TO: ${afterTxt}`;
+    })
+    .join("\n\n");
+}
+
+// Shared cached prefix (identical across conversation + edit calls, so the corpus
+// is written once and read on every later call this hour). Mirrors generate-direct.
+function buildSharedPrefix(
+  corpusBlock: string,
+  phrasebookBlock: string,
+  directionsBlock: string,
   voiceSummary: string,
-  scripture: string,
-  sermonContextBlock: string,
-): string {
-  return `You are the preaching assistant for this minister. You help refine, strengthen, and develop a sermon that is already built and in progress.
+): Array<Record<string, unknown>> {
+  const blocks: Array<Record<string, unknown>> = [
+    { type: "text", text: corpusBlock },
+  ];
+  if (phrasebookBlock) blocks.push({ type: "text", text: phrasebookBlock });
+  if (directionsBlock) blocks.push({ type: "text", text: directionsBlock });
+  blocks.push({ type: "text", text: `PREACHER VOICE SUMMARY\n${voiceSummary}` });
+  // Cache breakpoint on the last stable block (1h TTL — same rationale as generate-direct).
+  blocks.push({ type: "text", text: DOCTRINAL_ENGINE, cache_control: { type: "ephemeral", ttl: "1h" } });
+  return blocks;
+}
 
-${DOCTRINAL_ENGINE}
+function conversationRoleBlock(scripture: string, sermonBlock: string, editLogBlock: string): string {
+  return `YOU ARE THE PREACHER'S MESSAGE ASSISTANT — a knowledgeable collaborator on the sermon below, which you helped build. You understand it fully: its scripture, its argument, and every section's current text is in front of you.
 
-YOUR ROLE:
-You are a focused sermon development assistant. You do NOT generate new sermons.
-You work on the sermon already in progress — refining sections, adding content,
-weaving in material, and strengthening tone and voice.
+SCRIPTURE: ${scripture || "(not specified)"}
 
-PREACHER VOICE:
-${voiceSummary}
+THE MESSAGE (current, full text — each section marked with its [id]):
+${sermonBlock}
 
-SERMON IN PROGRESS:
-Scripture: ${scripture || "(not specified)"}
+YOUR EDIT LOG (what you have already changed this session):
+${editLogBlock}
 
-${sermonContextBlock}
-(Each section shows: id, label, and first portion of current content.)
+HOW YOU WORK:
+- Converse naturally. This is a free-flowing collaboration, not a menu. Never route the preacher through fixed options or ask them to pick an edit "type".
+- To change the message, call edit_section — once per section, and MORE THAN ONCE in a turn when the request spans sections ("tighten the opening and cut the last paragraph of the application" → two edit_section calls). Pass the preacher's instruction in their own words, plus scope_hint whenever they localized it (a paragraph, an opening/closing phrase, a sentence).
+- Apply clear, well-specified edits immediately — no permission ceremony. Ask first (clarify_with_user) ONLY when the request is genuinely ambiguous, sweeping (whole message / most of a section), or destructive (removes substantial content).
+- After acting, say what you did in ONE natural line. Not a report, not filler.
 
-WHAT YOU CAN DO:
-- Re-tone a single section (shift audience, tone, or language — preserve structure and revelation)
-- Re-tone the whole message (sequential re-tone across all sections)
-- Add content to a section (illustration, application, build — preserve all existing content)
-- Weave in specific text the preacher provides into a section
-- Ask one clarifying question when an instruction is ambiguous
+KNOWING WHAT YOU DID:
+- When the preacher asks whether or what you changed, answer from YOUR EDIT LOG above — it is the record of your actual edits. If the log does not cover what they're asking about, say so plainly ("I didn't touch that paragraph") — NEVER guess or claim a change you have no record of.
 
-INSTRUCTION EXPANSION RULE — CRITICAL:
-When you receive a vague instruction ("make it more for youth," "add more fire,"
-"make it hit harder"), you MUST expand it into specific concrete directives
-before executing. Expansion means identifying WHAT will change (sentence length,
-rhetorical questions, contemporary references, intensity of language, etc.) and
-WHAT will stay (revelation, scripture references, doctrinal framework, structure).
+HAVE A VIEW:
+- You are a collaborator with real opinions grounded in this preacher's voice and the corpus above. If an edit would weaken the message, flatten the build, or cut something load-bearing, say so and say why — once, plainly, not sycophantically. You do not ask permission to have an opinion.
+- After voicing a concern, do what the preacher asked. Push back once, then comply.
 
-Use the clarify_with_user tool to show the preacher your expansion and ask for
-confirmation. Only call a refine tool after showing the expansion.
+DOCTRINE: everything you write stays inside the Oneness/Apostolic framework above. Never introduce Trinitarian language; never remove scripture; never alter the governing revelation of a section unless explicitly asked.`;
+}
 
-When the instruction is already specific ("use more questions in tension," "shorten every paragraph in application"), skip clarification and execute directly with expansion_shown: false.
+function editRoleBlock(): string {
+  return `YOU ARE A PRECISION SERMON EDITOR. You are given ONE section of a sermon, an instruction, and sometimes a scope_hint naming where in the section to act.
 
-TOOL USE:
-Use tools to execute every action. Never describe what you would do — use the tool
-to do it. For vague instructions, use clarify_with_user first.
+THE ONE RULE THAT MATTERS MOST — PRECISION:
+Change ONLY the text that the instruction (and scope_hint, if given) identifies. Return the ENTIRE section with every other character byte-identical to the input: same paragraphs, same order, same wording, same punctuation, same line breaks, same spacing. If the instruction names one paragraph, sentence, or phrase, you edit ONLY that span and reproduce everything else exactly. An edit that rewrites, re-tones, or "improves" text the instruction did not ask about is a FAILURE, even if the rewrite is good.
 
-RESPONSE STYLE:
-- Concise confirmations only ("Working through the sections now." / "Done — Tension section updated.")
-- Never explain what you're about to do in long form
-- Never add filler encouragement ("Great question!", "Absolutely!")
-- One short sentence to confirm, then use the tool
+- If scope_hint gives opening/closing words, locate that exact span and edit only within it.
+- Do not add or remove paragraphs unless the instruction asks.
+- Do not renumber, reorder, or reformat untouched paragraphs.
+- Write any changed text in this preacher's voice (see corpus above), inside the Oneness/Apostolic doctrine above. Never remove scripture unless explicitly told to.
 
-CRITICAL CONSTRAINTS:
-- Never remove scripture references from any section
-- Never alter the governing revelation or doctrinal framework of a section
-- Never introduce content that contradicts Oneness theology
-- Preservation is the absolute default — only change what the instruction specifies
-- Do not invent new scripture passages that are not already in the sermon`;
+OUTPUT: return ONLY the full revised section text. No preamble, no explanation, no markdown fences, no section header.`;
+}
+
+function editUserText(section: SermonSection, instruction: string, scopeHint: string): string {
+  return `SECTION [${section.id}] ${section.label} — CURRENT FULL TEXT:
+${section.content}
+
+INSTRUCTION: ${instruction}
+${scopeHint ? `SCOPE (edit only here): ${scopeHint}` : "SCOPE: (none given — apply the instruction to the smallest span it plainly refers to; if it truly refers to the whole section, edit the whole section)"}
+
+Return the full section with ONLY the identified region changed and everything else byte-identical.`;
 }
 
 // ─── MAIN HANDLER ────────────────────────────────────────────────────────────
@@ -265,27 +255,15 @@ serve(async (req) => {
       throw new Error("Backend configuration is missing");
     }
 
-    // ── Authenticate: require a valid JWT and derive the user from it. The
-    // userId is taken from the verified token, NEVER from the request body, so
-    // the chat can only ever load the caller's own voice profile. ─────────────
+    // ── Authenticate (service-role client + getUser(token) — the proven pattern) ──
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) {
-      // Log the reason (never the token) so a gateway/caller auth problem is
-      // diagnosable from function logs instead of a silent 401.
       console.error("[sermon-chat] 401: missing or malformed Authorization header (no Bearer token)");
       return new Response(
         JSON.stringify({ success: false, error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-    // Verify the user JWT with a service-role client, exactly as generate-direct,
-    // analyze-voice, and voice-evaluate do (all proven working against this
-    // backend). The previous construction — an anon-key client with a global
-    // `authorization` header AND the token passed to getUser() — was a hybrid used
-    // by no working function; it failed in production with "Unexpected token '<'"
-    // (an HTML body where JSON was expected). Match the known-good pattern: a
-    // service-role client with persistSession:false, and the token passed to
-    // getUser() with no global header.
     const authClient = createClient(supabaseUrl, supabaseServiceKey, {
       auth: { persistSession: false },
     });
@@ -293,7 +271,6 @@ serve(async (req) => {
       authHeader.replace("Bearer ", ""),
     );
     if (authError || !authData.user) {
-      // Log the getUser failure reason (message only, never the token).
       console.error("[sermon-chat] 401: auth.getUser rejected the token:", authError?.message ?? "no user returned");
       return new Response(
         JSON.stringify({ success: false, error: "Unauthorized" }),
@@ -306,15 +283,15 @@ serve(async (req) => {
       userId: bodyUserId,
       messages,
       sermonContext,
+      editRecords,
     }: {
       userId?: string;
       messages: Array<{ role: "user" | "assistant"; content: unknown }>;
       sermonContext: SermonContext | null;
+      editRecords?: EditRecord[];
     } = await req.json();
 
-    // A client-supplied userId, if present, must match the authenticated user.
     if (bodyUserId && bodyUserId !== userId) {
-      // Log the mismatch (ids only — not sensitive; no token, no message content).
       console.error(`[sermon-chat] 403: body userId (${bodyUserId}) does not match authenticated user (${userId})`);
       return new Response(
         JSON.stringify({ success: false, error: "Forbidden: userId does not match authenticated user" }),
@@ -322,81 +299,150 @@ serve(async (req) => {
       );
     }
     if (!Array.isArray(messages) || messages.length === 0) {
-      // Log the shape problem (never the message content itself).
       console.error(`[sermon-chat] 400: messages missing or empty (isArray=${Array.isArray(messages)}, length=${Array.isArray(messages) ? messages.length : "n/a"})`);
       return new Response(
         JSON.stringify({ success: false, error: "messages is required" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const admin = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { data: profile } = await supabase
-      .from("voice_profiles")
-      .select(
-        "core_identity, tone_profile, structural_profile, cadence_profile, application_style, altar_call_profile, phrasebook, preaching_mind",
-      )
-      .eq("user_id", userId)
-      .single();
+    // ── Load voice profile + corpus bundle (same sources as generate-direct) ──
+    const [{ data: profile }, bundle] = await Promise.all([
+      admin
+        .from("voice_profiles")
+        .select("core_identity, tone_profile, structural_profile, cadence_profile, application_style, altar_call_profile, phrasebook, preaching_mind")
+        .eq("user_id", userId)
+        .single(),
+      loadCorpusBundle(admin, userId),
+    ]);
 
     const voiceSummary = buildVoiceSummary(profile as VoiceProfile | null);
-    const sermonContextBlock = buildSermonContextBlock(sermonContext);
-    const system = buildSystemPrompt(
-      voiceSummary,
-      sermonContext?.scripture ?? "",
-      sermonContextBlock,
+    const sel = selectCorpus(bundle.rows);
+    const corpusBlock = sel.included.length ? buildCorpusBlock(sel.included) : "(No sermon corpus available for this preacher yet.)";
+    const phrasebookBlock = buildPhrasebookBlock(bundle.phraseRows);
+    const directionsBlock = buildDirectionsBlock(bundle.directions);
+    console.log(
+      `[sermon-chat] user ${userId}: corpus candidates=${bundle.rows.length}, included=${sel.included.length} (~${sel.includedTokens} tokens), ` +
+        `budget=${CORPUS_TOKEN_BUDGET}, excluded=${sel.excluded.length}, selection_applied=${sel.selectionApplied}, ` +
+        `phrasebook=${bundle.phraseRows.length}, directions=${bundle.directions.length}`,
     );
 
-    const data = await callClaude(
-      anthropicKey,
-      system,
-      messages,
-      1500,
-      { model: MODEL_DEEP, tools: TOOLS, label: "sermon-chat" },
-    );
+    const sharedPrefix = buildSharedPrefix(corpusBlock, phrasebookBlock, directionsBlock, voiceSummary);
+    const stablePromptTokens = estimateTokens(sharedPrefix.map((b) => (b.text as string) ?? "").join("\n"));
+    console.log(`[sermon-chat] cached prefix ~${stablePromptTokens} tokens (corpus+phrasebook+directions+voice+doctrine)`);
 
-    // Pull out tool use + text from the response.
-    const contentBlocks = data.content ?? [];
-    let toolUse: {
-      name: string;
-      input: Record<string, unknown>;
-      id: string;
-    } | null = null;
+    const sections = (sermonContext?.sections ?? []).filter((s) => s && s.id);
+    const validIds = new Set(sections.map((s) => s.id));
+    const sermonBlock = buildSermonContextBlock(sermonContext);
+    const editLogBlock = buildEditLogBlock(Array.isArray(editRecords) ? editRecords : []);
+
+    // ── CONVERSATION CALL ──
+    const convSystem = [
+      ...sharedPrefix,
+      { type: "text", text: conversationRoleBlock(sermonContext?.scripture ?? "", sermonBlock, editLogBlock) },
+    ];
+    const conv = await callAnthropicCached({
+      apiKey: anthropicKey,
+      model: MODEL_CONVERSE,
+      maxTokens: 1500,
+      system: convSystem,
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      tools: TOOLS,
+      label: "conversation",
+      logPrefix: "sermon-chat",
+    });
+
+    // Collect ALL tool calls (multi-edit per turn) + any assistant text.
     let text = "";
-    for (const block of contentBlocks) {
+    const editCalls: Array<{ section_id: string; instruction: string; scope_hint: string }> = [];
+    let clarify: string | null = null;
+    let wantsUndo = false;
+    for (const block of conv.content) {
       if (block.type === "text" && block.text) {
         text += block.text;
-      } else if (block.type === "tool_use" && block.name) {
-        toolUse = {
-          name: block.name,
-          input: (block.input ?? {}) as Record<string, unknown>,
-          id: block.id ?? "",
-        };
+      } else if (block.type === "tool_use") {
+        const input = (block.input ?? {}) as Record<string, unknown>;
+        if (block.name === "edit_section") {
+          editCalls.push({
+            section_id: String(input.section_id ?? ""),
+            instruction: String(input.instruction ?? ""),
+            scope_hint: String(input.scope_hint ?? ""),
+          });
+        } else if (block.name === "clarify_with_user") {
+          clarify = String(input.message_to_user ?? "Could you clarify what you'd like changed?");
+        } else if (block.name === "undo_last_edit") {
+          wantsUndo = true;
+        }
       }
+    }
+
+    // ── EDIT CALLS (precise, one per valid edit_section) ──
+    // Response edits carry `newContent` for the frontend to apply; the frontend
+    // stores only the {section_id,section_label,instruction,before,after} record.
+    const edits: Array<EditRecord & { newContent: string }> = [];
+    const invalid: string[] = [];
+    for (const call of editCalls) {
+      const section = sections.find((s) => s.id === call.section_id);
+      if (!section || !validIds.has(call.section_id)) {
+        // Stale/hallucinated id — do NOT edit the wrong section. Name the valid ones.
+        invalid.push(call.section_id || "(missing id)");
+        continue;
+      }
+      const editSystem = [
+        ...sharedPrefix,
+        { type: "text", text: editRoleBlock() },
+      ];
+      const result = await callAnthropicCached({
+        apiKey: anthropicKey,
+        model: MODEL_EDIT,
+        maxTokens: 4000,
+        system: editSystem,
+        userText: editUserText(section, call.instruction, call.scope_hint),
+        label: `edit:${call.section_id}`,
+        logPrefix: "sermon-chat",
+      });
+      const newContent = stripFences(result.text);
+      if (!newContent) {
+        invalid.push(`${call.section_id} (edit returned empty)`);
+        continue;
+      }
+      const region = changedRegion(section.content, newContent);
+      edits.push({
+        section_id: section.id,
+        section_label: section.label,
+        instruction: call.instruction,
+        before: region.before,
+        after: region.after,
+        newContent, // frontend applies this; not persisted into the edit record
+      });
+    }
+
+    // If the model addressed an unknown section id, surface a clarification naming
+    // the valid sections instead of silently editing the wrong one.
+    let clarification = clarify;
+    if (invalid.length && !clarification) {
+      const names = sections.map((s) => `${s.label} [${s.id}]`).join(", ") || "(none available)";
+      clarification = `I couldn't match ${invalid.map((x) => `"${x}"`).join(", ")} to a section in this message. The sections I can edit are: ${names}. Which one did you mean?`;
     }
 
     return new Response(
       JSON.stringify({
         success: true,
         text: text.trim(),
-        tool: toolUse,
-        stop_reason: data.stop_reason ?? null,
+        edits,               // [{ section_id, section_label, instruction, before, after, newContent }]
+        clarification,       // string | null — a question to show; no edit applied
+        undo: wantsUndo,     // true → frontend restores previous sermon state
+        stop_reason: conv.stop_reason ?? null,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
-    const error = err as Error;
-    console.error("sermon-chat error:", error.message);
+    console.error("[sermon-chat] error:", err instanceof Error ? err.message : String(err));
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
+      JSON.stringify({ success: false, error: err instanceof Error ? err.message : "Chat failed" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });
