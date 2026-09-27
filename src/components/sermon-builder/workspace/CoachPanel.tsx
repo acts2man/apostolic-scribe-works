@@ -58,10 +58,6 @@ interface Props {
   onAutoCollapse?: () => void;
   /** When this object reference changes (new key), the panel auto-sends the text as an assistant prompt. */
   pendingAutoPrompt?: { text: string; key: number } | null;
-  /** Bug 2b — true while a return-from-Preach is settling; suppresses hydrating/
-   *  clearing the "unbound" thread during the transient before the real sermon id
-   *  is bound. */
-  deferUnboundLoad?: boolean;
 }
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
@@ -116,7 +112,6 @@ export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, regenProgressLabel, onSendToSection, draftSections, onInitialBuild, isGenerating,
   onConvertToDraft, onRequestSectionRefine, onRetoneWholeMessage, onAutoCollapse, pendingAutoPrompt,
-  deferUnboundLoad,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -156,14 +151,52 @@ export default function CoachPanel({
   });
   const hasRestoredRef = useRef<string | null>(null);
 
+  // ── Bug B root fix: migrate the unbound thread onto the sermon-bound key ──
+  // A brand-new message has no sermon id, so the burden + conversation persist
+  // under "voice_coach:unbound". The moment the sermon gets a real id (first
+  // Save, or the pre-open save when Preach opens) the workspaceKey flips to
+  // "voice_coach:<id>". Without migration that new key points at an empty row and
+  // the thread is lost. Now that Preach is an overlay the panel stays mounted, so
+  // we can migrate in place: rename the ephemeral unbound row to the bound key so
+  // the thread follows the sermon and reads back correctly on any later remount.
+  //
+  // In-memory `messages` are authoritative: we preemptively mark the bound key as
+  // already-restored (so the restore effect below can't hydrate an empty bound row
+  // over the live thread) and never clear messages here, so a failed DB rename can
+  // never blank the visible panel.
+  const prevSermonIdRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    const prev = prevSermonIdRef.current;
+    prevSermonIdRef.current = sermonId ?? null;
+    if (prev === undefined) return;      // first mount — establish baseline only
+    if (prev || !sermonId) return;       // only handle the null → real-id transition
+    const boundKey = `voice_coach:${sermonId}`;
+    hasRestoredRef.current = boundKey;   // guard the restore effect against a wipe
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const uid = session?.user?.id;
+        if (!uid) return;
+        // Rename the active unbound row(s) → bound key. The hook keeps writing to
+        // the same row id (now bound) on its debounced saves; if no unbound row
+        // exists yet, this no-ops and the hook's create path writes the in-memory
+        // thread under the bound key instead.
+        await supabase
+          .from("workspace_sessions" as any)
+          .update({ workspace_key: boundKey, last_active_at: new Date().toISOString() })
+          .eq("user_id", uid)
+          .eq("workspace_key", "voice_coach:unbound")
+          .eq("status", "active");
+      } catch {
+        // Best-effort — the in-memory thread stays visible regardless.
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sermonId]);
+
   // Restore messages when the persisted session loads (or when the active sermon changes)
   useEffect(() => {
     if (coachSession.isLoading) return;
-    // Bug 2b — During a return-from-Preach, the real sermon id resolves on first
-    // paint (Bug 2a), but guard anyway: don't hydrate or clear the "unbound" thread
-    // while the return is still settling, or a transient unbound key could wipe the
-    // visible conversation before the sermon-bound key takes over.
-    if (deferUnboundLoad && workspaceKey === "voice_coach:unbound") return;
     // Reset restoration tracking when the workspace key changes
     if (hasRestoredRef.current !== workspaceKey) {
       hasRestoredRef.current = workspaceKey;
@@ -178,7 +211,7 @@ export default function CoachPanel({
         setMessages([]);
       }
     }
-  }, [workspaceKey, coachSession.isLoading, coachSession.session, deferUnboundLoad]);
+  }, [workspaceKey, coachSession.isLoading, coachSession.session]);
 
   // Auto-persist conversation whenever messages change (debounced inside the hook).
   // We avoid persisting empty threads and skip while a stream is in flight to avoid

@@ -13,7 +13,6 @@ import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { SermonRow } from "@/hooks/useSermons";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 import CoachPanel from "@/components/sermon-builder/workspace/CoachPanel";
-import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
@@ -324,7 +323,6 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
           <h1 className="text-sm font-semibold text-foreground truncate">
             {draftTitle || sermon.title || "Untitled Message"}
           </h1>
-          <SermonStatusBadge status={currentStatus} onStatusChange={setCurrentStatus} editable />
         </div>
         <button
           onClick={() => setOptionsOpen(true)}
