@@ -249,18 +249,30 @@ serve(async (req) => {
     // caller cannot generate against another preacher's voice profile / KB. ────
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) {
+      // Log the reason (never the token) so a caller/gateway auth problem is
+      // diagnosable from function logs instead of a silent 401.
+      console.error("[simple-generate] 401: missing or malformed Authorization header (no Bearer token)");
       return new Response(
         JSON.stringify({ success: false, error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { authorization: authHeader } },
+    // Verify the user JWT with a service-role client, exactly as generate-direct
+    // and sermon-chat do (proven working against this backend). The previous
+    // construction — an anon-key client with a global `authorization` header AND
+    // the token passed to getUser() — was a hybrid used by no working function;
+    // it failed in production with "Unexpected token '<'" (an HTML body where
+    // JSON was expected). Match the known-good pattern: a service-role client with
+    // persistSession:false, token passed to getUser(), no global header.
+    const authClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { persistSession: false },
     });
     const { data: authData, error: authError } = await authClient.auth.getUser(
       authHeader.replace("Bearer ", ""),
     );
     if (authError || !authData.user) {
+      // Log the getUser failure reason (message only, never the token).
+      console.error("[simple-generate] 401: auth.getUser rejected the token:", authError?.message ?? "no user returned");
       return new Response(
         JSON.stringify({ success: false, error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -272,6 +284,8 @@ serve(async (req) => {
 
     // A client-supplied userId, if present, must match the authenticated user.
     if (bodyUserId && bodyUserId !== userId) {
+      // Log the mismatch (ids only — not sensitive; no token, no message content).
+      console.error(`[simple-generate] 403: body userId (${bodyUserId}) does not match authenticated user (${userId})`);
       return new Response(
         JSON.stringify({ success: false, error: "Forbidden: userId does not match authenticated user" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
