@@ -1147,14 +1147,17 @@ export default function SermonBuilder() {
   return (
     <div className="mos-sermon-workspace h-full min-h-0 flex flex-col animate-fade-in">
       {/* Top bar */}
-      <div className="mos-workspace-toolbar flex flex-wrap items-center justify-between gap-3 px-1 pb-5 shrink-0">
-        <div className="flex items-center gap-3">
+      {/* Desktop header (mobile has its own layout, returned earlier). Kept on ONE
+          row at all desktop widths: no wrap, and the only elastic element — the
+          style picker — truncates rather than widening the row. */}
+      <div className="mos-workspace-toolbar flex flex-nowrap items-center justify-between gap-2 px-1 pb-5 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           {sermon && (
-            <Button variant="ghost" size="sm" onClick={handleBack} className="text-xs text-muted-foreground">
+            <Button variant="ghost" size="sm" onClick={handleBack} className="text-xs text-muted-foreground shrink-0">
               ← New
             </Button>
           )}
-          <h1 className="text-sm font-semibold text-foreground">Message Builder</h1>
+          <h1 className="hidden lg:inline text-sm font-semibold text-foreground shrink-0">Message Builder</h1>
           <StylePicker
             value={effectiveStyle}
             onChange={handlePickStyle}
@@ -1163,15 +1166,19 @@ export default function SermonBuilder() {
             isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
+          {/* Getting Started is a discoverability aid, not a working control, so it
+              degrades first as the row narrows: labeled at ≥xl, icon-only from lg–xl,
+              hidden entirely below lg (returns at lg+ where there is room). */}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate("/sermons/getting-started")}
-            className="gap-1.5 text-xs text-muted-foreground hover:text-accent"
+            className="hidden lg:inline-flex gap-1.5 text-xs text-muted-foreground hover:text-accent shrink-0"
             title="Getting Started guide"
           >
-            <Compass className="h-3.5 w-3.5" /> Getting Started
+            <Compass className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Getting Started</span>
           </Button>
           {sermon && (
             <>
@@ -1216,11 +1223,11 @@ export default function SermonBuilder() {
                 }
               }} />
               {saveError ? (
-                <span className="text-[10px] text-destructive">Couldn't save — your changes may not be stored</span>
+                <span className="text-[10px] text-destructive shrink-0">Couldn't save — your changes may not be stored</span>
               ) : lastSaved ? (
-                <span className="text-[10px] text-muted-foreground">Saved {lastSaved.toLocaleTimeString()}</span>
+                <span className="hidden lg:inline text-[10px] text-muted-foreground shrink-0">Saved {lastSaved.toLocaleTimeString()}</span>
               ) : null}
-              <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-accent text-accent-foreground hover:bg-accent/90 text-xs gap-1.5">
+              <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-accent text-accent-foreground hover:bg-accent/90 text-xs gap-1.5 shrink-0">
                 {isSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
                 {activeSermonId ? "Update" : "Save"}
               </Button>
