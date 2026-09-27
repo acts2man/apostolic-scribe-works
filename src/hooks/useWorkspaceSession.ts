@@ -39,8 +39,29 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
   const pendingPayload = useRef<Record<string, any> | null>(null);
 
   // Load active session on mount
+  const loadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
     if (!user) { setIsLoading(false); return; }
+
+    // Reset load state when the workspace key changes on an already-mounted hook.
+    // A cold page load resolves activeSermonId asynchronously, so CoachPanel's key
+    // flips voice_coach:unbound → voice_coach:<id> after mount. Without this reset
+    // `session` still describes the OLD key while the new row loads, and that null/
+    // stale session slips past the consumer's key-match guard — letting the panel
+    // lock itself into an empty state before the real conversation row arrives.
+    // Clearing session/isRestored and re-raising isLoading makes the consumer's
+    // `if (isLoading) return` gate hold through the transition. No-op for
+    // constant-key consumers (SermonBuilder, StudyEngine, VoiceStudio) whose key
+    // never changes, so this branch never runs for them.
+    if (loadedKeyRef.current !== null && loadedKeyRef.current !== workspaceKey) {
+      if (saveTimer.current) clearTimeout(saveTimer.current); // abandon the old key's pending save
+      pendingPayload.current = null;
+      setSession(null);
+      setIsRestored(false);
+      setIsLoading(true);
+    }
+    loadedKeyRef.current = workspaceKey;
+
     let cancelled = false;
 
     (async () => {

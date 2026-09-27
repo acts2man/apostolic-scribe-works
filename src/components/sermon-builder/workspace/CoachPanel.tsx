@@ -231,9 +231,17 @@ export default function CoachPanel({
       hasRestoredRef.current = workspaceKey;
       setMessages(hydrated);
     } else if (messages.length === 0) {
-      // Empty load and nothing on screen → safe to mark this key restored as empty.
-      hasRestoredRef.current = workspaceKey;
-      setMessages([]);
+      // Empty load and nothing on screen. Belt-and-suspenders: only lock a
+      // NON-unbound key as restored-empty once a row for THAT key has actually
+      // loaded (sess matches the key). A null session on a bound key means its row
+      // may still be loading (the sermon id just resolved), so don't mark it
+      // restored yet — wait for the load rather than locking in empty. The unbound
+      // scratch key has no row by design, so an empty result there is final.
+      const loadCompletedForThisKey = !!sess && sess.workspace_key === workspaceKey;
+      if (workspaceKey === "voice_coach:unbound" || loadCompletedForThisKey) {
+        hasRestoredRef.current = workspaceKey;
+        setMessages([]);
+      }
     }
     // Empty load but a conversation is already visible → keep it; do not blank and
     // do not mark restored, so a later load carrying history can still hydrate.
