@@ -170,6 +170,13 @@ export default function CoachPanel({
     prevSermonIdRef.current = sermonId ?? null;
     if (prev === undefined) return;      // first mount — establish baseline only
     if (prev || !sermonId) return;       // only handle the null → real-id transition
+    // Only migrate when there is a live in-memory thread to carry across. A cold
+    // page load also transitions null → id (the id resolves asynchronously after
+    // mount), but there's no unbound conversation to preserve there — firing the
+    // rename would clobber the scratch row, and setting the guard below would block
+    // the legitimate load of the bound thread, leaving the panel blank until a
+    // remount. So bail unless the user has actually built up an unbound thread.
+    if (messages.length === 0) return;
     const boundKey = `voice_coach:${sermonId}`;
     hasRestoredRef.current = boundKey;   // guard the restore effect against a wipe
     (async () => {
@@ -192,26 +199,45 @@ export default function CoachPanel({
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sermonId]);
+  }, [sermonId, messages.length]);
 
-  // Restore messages when the persisted session loads (or when the active sermon changes)
+  // Restore messages when the persisted session loads (or when the active sermon changes).
+  //
+  // Reload-shows-empty fix: on a cold load the sermon id resolves asynchronously,
+  // so this panel first mounts under "voice_coach:unbound" and only later flips to
+  // "voice_coach:<id>". The workspace hook does NOT reset its `session` (or re-raise
+  // isLoading) when the key changes in place, so for a moment `coachSession.session`
+  // still describes the OLD key. Restoring from that stale/empty session and then
+  // marking the key restored is exactly what left the panel blank until a remount
+  // (tab switch). Two guards fix it:
+  //   1. Only act once the loaded session actually corresponds to the current key
+  //      (a null session means a fresh mount with no row yet — allowed).
+  //   2. Never blank an on-screen conversation: an empty load only sets [] when
+  //      nothing is in memory; if a thread is already visible, keep it (in-memory
+  //      stays authoritative) and don't mark restored, so a later load that does
+  //      carry history can still hydrate.
   useEffect(() => {
     if (coachSession.isLoading) return;
-    // Reset restoration tracking when the workspace key changes
-    if (hasRestoredRef.current !== workspaceKey) {
+    const sess = coachSession.session;
+    if (sess && sess.workspace_key !== workspaceKey) return; // stale session — wait
+    if (hasRestoredRef.current === workspaceKey) return;
+
+    const history = sess?.conversation_history;
+    if (Array.isArray(history) && history.length > 0) {
+      // Hydrate prior thread (skip placeholder/in-flight assistant messages)
+      const hydrated = history.filter((m: any) =>
+        m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
+      ) as Message[];
       hasRestoredRef.current = workspaceKey;
-      const history = coachSession.session?.conversation_history;
-      if (Array.isArray(history) && history.length > 0) {
-        // Hydrate prior thread (skip placeholder/in-flight assistant messages)
-        const hydrated = history.filter((m: any) =>
-          m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
-        ) as Message[];
-        setMessages(hydrated);
-      } else {
-        setMessages([]);
-      }
+      setMessages(hydrated);
+    } else if (messages.length === 0) {
+      // Empty load and nothing on screen → safe to mark this key restored as empty.
+      hasRestoredRef.current = workspaceKey;
+      setMessages([]);
     }
-  }, [workspaceKey, coachSession.isLoading, coachSession.session]);
+    // Empty load but a conversation is already visible → keep it; do not blank and
+    // do not mark restored, so a later load carrying history can still hydrate.
+  }, [workspaceKey, coachSession.isLoading, coachSession.session, messages.length]);
 
   // Auto-persist conversation whenever messages change (debounced inside the hook).
   // We avoid persisting empty threads and skip while a stream is in flight to avoid

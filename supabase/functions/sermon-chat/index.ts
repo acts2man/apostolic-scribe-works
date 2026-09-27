@@ -270,6 +270,9 @@ serve(async (req) => {
     // the chat can only ever load the caller's own voice profile. ─────────────
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) {
+      // Log the reason (never the token) so a gateway/caller auth problem is
+      // diagnosable from function logs instead of a silent 401.
+      console.error("[sermon-chat] 401: missing or malformed Authorization header (no Bearer token)");
       return new Response(
         JSON.stringify({ success: false, error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -282,6 +285,8 @@ serve(async (req) => {
       authHeader.replace("Bearer ", ""),
     );
     if (authError || !authData.user) {
+      // Log the getUser failure reason (message only, never the token).
+      console.error("[sermon-chat] 401: auth.getUser rejected the token:", authError?.message ?? "no user returned");
       return new Response(
         JSON.stringify({ success: false, error: "Unauthorized" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -301,12 +306,16 @@ serve(async (req) => {
 
     // A client-supplied userId, if present, must match the authenticated user.
     if (bodyUserId && bodyUserId !== userId) {
+      // Log the mismatch (ids only — not sensitive; no token, no message content).
+      console.error(`[sermon-chat] 403: body userId (${bodyUserId}) does not match authenticated user (${userId})`);
       return new Response(
         JSON.stringify({ success: false, error: "Forbidden: userId does not match authenticated user" }),
         { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
     if (!Array.isArray(messages) || messages.length === 0) {
+      // Log the shape problem (never the message content itself).
+      console.error(`[sermon-chat] 400: messages missing or empty (isArray=${Array.isArray(messages)}, length=${Array.isArray(messages) ? messages.length : "n/a"})`);
       return new Response(
         JSON.stringify({ success: false, error: "messages is required" }),
         {

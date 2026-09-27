@@ -12,6 +12,19 @@ execution_timeout_ms = 300000
 verify_jwt = true
 execution_timeout_ms = 300000
 
+# sermon-chat authenticates internally: it requires a Bearer token, verifies it
+# via auth.getUser(), returns 401 on failure and 403 on a userId mismatch. A
+# gateway-level JWT check is redundant with that in-function verification and
+# rejects requests BEFORE the function's own auth logic (and its error responses)
+# can run — which is why failures produced no handler output or log line. This
+# matches job-dispatcher, job-worker, and generate-direct, which all set
+# verify_jwt = false and authenticate internally.
+# Timeout: a chat turn is a single Anthropic call (with tool use), far lighter
+# than the 300s generation functions; 60s comfortably covers a slow model turn.
+[functions.sermon-chat]
+verify_jwt = false
+execution_timeout_ms = 60000
+
 [functions.job-dispatcher]
 verify_jwt = false
 
