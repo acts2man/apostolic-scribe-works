@@ -278,8 +278,16 @@ serve(async (req) => {
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-    const authClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { authorization: authHeader } },
+    // Verify the user JWT with a service-role client, exactly as generate-direct,
+    // analyze-voice, and voice-evaluate do (all proven working against this
+    // backend). The previous construction — an anon-key client with a global
+    // `authorization` header AND the token passed to getUser() — was a hybrid used
+    // by no working function; it failed in production with "Unexpected token '<'"
+    // (an HTML body where JSON was expected). Match the known-good pattern: a
+    // service-role client with persistSession:false, and the token passed to
+    // getUser() with no global header.
+    const authClient = createClient(supabaseUrl, supabaseServiceKey, {
+      auth: { persistSession: false },
     });
     const { data: authData, error: authError } = await authClient.auth.getUser(
       authHeader.replace("Bearer ", ""),
