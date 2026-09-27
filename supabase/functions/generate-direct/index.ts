@@ -545,7 +545,11 @@ serve(async (req) => {
     console.log(`[generate-direct] complete in ${durationMs}ms — ${JSON.stringify(meta)}`);
 
     return new Response(
-      JSON.stringify({ success: true, manuscript, meta }),
+      // stop_reason is surfaced so the caller (job-worker) can record it in its own
+      // completeness log/gate — a truncated manuscript is already refused above, so on
+      // this path it is always a natural stop ("end_turn"), but sending it keeps the
+      // caller's stop_reason check meaningful instead of always null on the direct path.
+      JSON.stringify({ success: true, manuscript, meta, stop_reason: write.stop_reason ?? null }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e) {
