@@ -20,13 +20,16 @@ const corsHeaders = {
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-async function callClaude(
+// Returns the joined text AND stop_reason. stop_reason === "max_tokens" means the
+// response was cut off at the ceiling — callers must treat that as an incomplete
+// generation, never as success (H1).
+async function callClaudeFull(
   apiKey: string,
   system: string,
   user: string,
   maxTokens: number,
   options: { timeoutMs?: number; label?: string; model?: string } = {},
-): Promise<string> {
+): Promise<{ text: string; stop_reason: string | null }> {
   const { timeoutMs, label, model } = options;
   const controller = new AbortController();
   const timer = timeoutMs ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -53,16 +56,29 @@ async function callClaude(
     }
     const data = await resp.json();
     if (label && data.usage) {
-      console.log(`[${label}] output_tokens: ${data.usage.output_tokens} / ${maxTokens} max (input: ${data.usage.input_tokens})`);
+      console.log(`[${label}] output_tokens: ${data.usage.output_tokens} / ${maxTokens} max (input: ${data.usage.input_tokens}) stop_reason: ${data.stop_reason ?? "null"}`);
     }
-    return (data.content ?? [])
+    const text = (data.content ?? [])
       .map((b: { type: string; text?: string }) =>
         b.type === "text" ? (b.text ?? "") : ""
       )
       .join("");
+    return { text, stop_reason: data.stop_reason ?? null };
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+// Text-only convenience wrapper for the call sites that don't need stop_reason
+// (Pass 1 structural detection, Pass 3 doctrine scan).
+async function callClaude(
+  apiKey: string,
+  system: string,
+  user: string,
+  maxTokens: number,
+  options: { timeoutMs?: number; label?: string; model?: string } = {},
+): Promise<string> {
+  return (await callClaudeFull(apiKey, system, user, maxTokens, options)).text;
 }
 
 // Generate a 768-dim embedding using text-embedding-3-small (same model used
@@ -467,7 +483,17 @@ ${REFINE_GUARDRAIL_LINE}
 Return only the section text. No title, no explanation, no bullets.`;
       }
 
-      const sermon = await callClaude(anthropicKey, refineSystem, refinePrompt, 2000);
+      // 4000, not 2000: a long section refine can exceed 2000 output tokens. Detect a
+      // ceiling hit and refuse rather than returning a cut-off section as success.
+      const refineResult = await callClaudeFull(anthropicKey, refineSystem, refinePrompt, 4000, { label: "Refine" });
+      if (refineResult.stop_reason === "max_tokens") {
+        console.warn("Refine: section cut off at token ceiling (max_tokens).");
+        return new Response(
+          JSON.stringify({ success: false, error: "This section was cut off before it finished. Please try again." }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      const sermon = refineResult.text;
       return new Response(
         JSON.stringify({ success: true, sermon }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -499,17 +525,24 @@ Return only the section text. No title, no explanation, no bullets.`;
       studyContextBlock,
     );
     let draft = "";
+    let draftStopReason: string | null = null;
     try {
-      draft = await callClaude(
+      const pass2 = await callClaudeFull(
         anthropicKey,
         pass2System,
         scaffold.buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
-        4000,
-        { timeoutMs: 45_000, label: "Pass 2" },
+        // 8000, not 4000: a full draft can exceed 4000 output tokens and was silently
+        // truncated. The timeout rises with it — 8000 tokens needs well over the old
+        // 45s abort (which would now fire before completion). 150s stays under this
+        // function's 300s execution ceiling.
+        8000,
+        { timeoutMs: 150_000, label: "Pass 2" },
       );
+      draft = pass2.text;
+      draftStopReason = pass2.stop_reason;
     } catch (err) {
       if ((err as Error).name === "AbortError") {
-        console.warn("Pass 2 timed out after 20s.");
+        console.warn("Pass 2 aborted at the timeout ceiling.");
         return new Response(
           JSON.stringify({ success: false, error: "Generation is taking longer than expected. Please try again." }),
           { status: 504, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -517,7 +550,18 @@ Return only the section text. No title, no explanation, no bullets.`;
       }
       throw err;
     }
-    console.log(`Pass 2 complete. Draft length: ${draft.length} chars`);
+    console.log(`Pass 2 complete. Draft length: ${draft.length} chars (stop_reason: ${draftStopReason ?? "null"})`);
+    // Completeness gate (H1): a draft cut off at the token ceiling is incomplete.
+    // simple-generate does not impose the seven-header contract (its scaffolds carry
+    // their own structure), so stop_reason is the signal here. Refuse before running
+    // Pass 3 on a truncated draft and saving it as done.
+    if (draftStopReason === "max_tokens") {
+      console.warn("Pass 2: draft cut off at token ceiling (max_tokens) — refusing incomplete manuscript.");
+      return new Response(
+        JSON.stringify({ success: false, error: "The message was cut off before it finished. Please try generating again." }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     // PASS 3 — Doctrinal Integrity Check
     console.log("Pass 3: doctrinal integrity check...");

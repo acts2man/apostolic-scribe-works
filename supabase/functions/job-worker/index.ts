@@ -6,6 +6,7 @@ import {
   estimateTokens,
 } from "../_shared/doctrinal-voice.ts";
 import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3 } from "../_shared/preaching-styles.ts";
+import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -39,12 +40,15 @@ function timingSafeEqualStr(a: string, b: string): boolean {
 // buildVoiceBlockV2 (PR 3) — the single home, imported by both this function and
 // simple-generate. The legacy JSON-dump builder remains there as the fallback.
 
-async function callClaude(
+// Returns the joined text AND stop_reason. stop_reason === "max_tokens" means the
+// response was cut off at the ceiling — callers producing a manuscript must treat
+// that as incomplete, never as success (H1).
+async function callClaudeFull(
   system: string,
   user: string,
   model = MODEL_DEEP,
   maxTokens = 4000,
-): Promise<string> {
+): Promise<{ text: string; stop_reason: string | null }> {
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 
   const response = await fetch(ANTHROPIC_API_URL, {
@@ -70,11 +74,23 @@ async function callClaude(
   }
 
   const data = await response.json();
-  return data.content
+  const text = data.content
     ?.map((b: { type: string; text?: string }) =>
       b.type === "text" ? (b.text ?? "") : ""
     )
     .join("") ?? "";
+  return { text, stop_reason: data.stop_reason ?? null };
+}
+
+// Text-only convenience wrapper for the call sites that don't need stop_reason
+// (study tabs, prior analysis, Pass 1 detection, Pass 3 doctrine scan).
+async function callClaude(
+  system: string,
+  user: string,
+  model = MODEL_DEEP,
+  maxTokens = 4000,
+): Promise<string> {
+  return (await callClaudeFull(system, user, model, maxTokens)).text;
 }
 
 serve(async (req) => {
@@ -430,7 +446,7 @@ async function invokeGenerateDirect(
   userId: string,
   // deno-lint-ignore no-explicit-any
   brief: { scripture: any; topic: any; study_context: any; preaching_style: any },
-): Promise<{ success?: boolean; manuscript?: string; error?: string; meta?: unknown }> {
+): Promise<{ success?: boolean; manuscript?: string; error?: string; incomplete?: boolean; meta?: unknown }> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const resp = await fetch(`${supabaseUrl}/functions/v1/generate-direct`, {
@@ -497,6 +513,13 @@ async function processSermonJob(
     // identical for both paths, so the result lands in the same shape and the UI
     // needs no changes.
     let sermon: string | null = null;
+    // Set only on the scaffold path (Pass 2 below); the completeness gate before the
+    // upsert reads it to detect a draft cut off at the token ceiling.
+    let draftStopReason: string | null = null;
+    // Set when generate-direct refuses its own output as incomplete. Handled AFTER the
+    // try/catch so it is not swallowed by the fallback catch — an incomplete direct
+    // result must fail the job, not silently switch engines.
+    let directIncompleteError: string | null = null;
     if (profile?.use_direct_generation === true) {
       try {
         const direct = await invokeGenerateDirect(userId, {
@@ -514,6 +537,13 @@ async function processSermonJob(
           console.log(
             `[job-worker] job ${jobId}: direct generation succeeded (${sermon.length} chars)`,
           );
+        } else if (direct?.incomplete === true) {
+          // Produced a manuscript but refused it as truncated/missing a section.
+          directIncompleteError = direct.error ||
+            "The message was cut off before it finished. Please try generating again.";
+          console.warn(
+            `[job-worker] job ${jobId}: direct generation incomplete — will fail job: ${directIncompleteError}`,
+          );
         } else {
           console.warn(
             `[job-worker] job ${jobId}: direct generation returned no manuscript (${direct?.error ?? "unknown"}); falling back to Pass 1/2/3`,
@@ -525,6 +555,13 @@ async function processSermonJob(
           e instanceof Error ? e.message : String(e),
         );
       }
+    }
+
+    // An incomplete direct result is a hard failure the user must retry — throw here,
+    // outside the fallback try/catch, so it reaches the job's failure handler (and
+    // ai_jobs.error_message) instead of falling through to the Pass 1/2/3 pipeline.
+    if (directIncompleteError) {
+      throw new Error(directIncompleteError);
     }
 
     // Existing Pass 1/2/3 pipeline — runs only when the direct path did not
@@ -687,11 +724,19 @@ description.
       sermonExamples,
       studyContextBlock,
     );
-    const draft = await callClaude(
+    const pass2 = await callClaudeFull(
       pass2System,
       scaffold.buildPass2Prompt(scripture ?? "", topic ?? "", pass1),
       MODEL_DEEP,
-      8000,
+      // 16000, not 8000 — a long manuscript exceeded 8000 output tokens and was
+      // silently truncated. This callClaude has no per-call abort; the function's
+      // 300s execution ceiling governs, ample for a realistic manuscript.
+      16000,
+    );
+    const draft = pass2.text;
+    draftStopReason = pass2.stop_reason;
+    console.log(
+      `[job-worker] job ${jobId}: Pass 2 draft ${draft.length} chars (stop_reason: ${pass2.stop_reason ?? "null"})`,
     );
 
     // PASS 3 — doctrinal integrity check (shared filter, fast model)
@@ -702,6 +747,23 @@ description.
       5500,
     );
       sermon = parsePass3(pass3Raw, draft);
+    }
+
+    // ── COMPLETENESS GATE (H1) — never persist a truncated/incomplete manuscript ──
+    // Applies to whichever path produced `sermon`. The scaffold's Pass 2 can hit the
+    // token ceiling (draftStopReason) or omit a required section header; the direct
+    // path already validated itself and failed above if incomplete (so this is a
+    // harmless re-check for it). A manuscript missing any of the seven headers would
+    // not render as seven sections, so refuse it with a specific reason — surfaced to
+    // the user via ai_jobs.error_message when the throw fails the job.
+    const missingSections = missingSectionLabels(sermon ?? "");
+    const wasTruncated = draftStopReason === "max_tokens";
+    console.log(
+      `[job-worker] job ${jobId}: completeness — stop_reason=${draftStopReason ?? "null"} ` +
+        `missing_headers=${missingSections.length ? missingSections.join(", ") : "none"}`,
+    );
+    if (wasTruncated || missingSections.length > 0) {
+      throw new Error(incompleteManuscriptMessage(missingSections, wasTruncated));
     }
 
     await supabase

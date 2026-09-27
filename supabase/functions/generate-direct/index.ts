@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
+import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
 // Corpus loading, token-budget selection, prompt-block builders, and the
 // cache-aware Anthropic caller now live in _shared/corpus.ts so sermon-chat can
 // reuse the exact same corpus + cache structure. callAnthropicCached is aliased
@@ -437,9 +438,17 @@ serve(async (req) => {
     const write = await callAnthropic({
       apiKey: ANTHROPIC_API_KEY,
       model: MODEL_WRITE,
-      maxTokens: 8000,
+      // 16000, not 8000: a long preaching-style manuscript can exceed 8000 output
+      // tokens, and hitting the ceiling silently truncated real sermons. sonnet-4-6
+      // supports far more; 16000 is the non-streaming-safe headroom. The completeness
+      // gate below still catches the rare run that reaches even this ceiling.
+      maxTokens: 16000,
       system: systemBlocks,
       userText: briefText,
+      // 16000 output tokens can run past the 180s default abort (a recent 8000-token
+      // run took ~110s), so give the writing call a larger budget while staying under
+      // this function's 300s execution ceiling (verify below uses only ~45s more).
+      timeoutMs: 220_000,
       label: "Call A (write)",
       logPrefix: "generate-direct",
     });
@@ -451,6 +460,29 @@ serve(async (req) => {
       );
     }
     console.log(`[generate-direct] Call A produced ${manuscript.length} chars (~${estimateTokens(manuscript)} tokens)`);
+
+    // ── COMPLETENESS GATE (H1) — never persist a truncated/incomplete manuscript ──
+    // The writing call can hit the token ceiling (stop_reason "max_tokens") or omit one
+    // of the seven required section headers. Either way the manuscript is incomplete;
+    // refuse it here (before the doctrine pass) with a specific, user-facing reason
+    // rather than returning it as success. `incomplete: true` tells job-worker to fail
+    // the job with this message instead of silently falling back to the Pass 1/2/3
+    // pipeline — the user is told to try again, per the fail-clear design.
+    const missingSections = missingSectionLabels(manuscript);
+    const wasTruncated = write.stop_reason === "max_tokens";
+    console.log(
+      `[generate-direct] Call A completeness — stop_reason=${write.stop_reason ?? "null"} ` +
+        `output_tokens=${write.usage?.output_tokens ?? "?"} ` +
+        `missing_headers=${missingSections.length ? missingSections.join(", ") : "none"}`,
+    );
+    if (wasTruncated || missingSections.length > 0) {
+      const userMessage = incompleteManuscriptMessage(missingSections, wasTruncated);
+      console.warn(`[generate-direct] incomplete manuscript refused — ${userMessage}`);
+      return new Response(
+        JSON.stringify({ success: false, incomplete: true, error: userMessage }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
     // ── CALL B — verify-only doctrine ──
     let interventionsApplied = 0;
