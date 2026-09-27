@@ -53,8 +53,10 @@ interface MobileSermonBuilderProps {
   onRegenerateSermon: (corrections: string[]) => Promise<void>;
   onSendToSection: (sectionId: string, content: string) => void;
   onConvertToDraft: (map: Partial<Record<string, string>>) => void;
-  onRequestSectionRefine: (sectionId: string, instruction: string, editType?: "retone" | "add" | "weave", textToWeave?: string) => Promise<void>;
-  onRetoneWholeMessage?: (instruction: string) => Promise<void> | void;
+  onApplyEdit?: (sectionId: string, newContent: string) => void;
+  onSnapshotForUndo?: (editCount: number) => void;
+  onUndo?: () => number;
+  canUndo?: boolean;
   regenProgressLabel?: string | null;
   onInitialBuild: (prompt: string) => Promise<void>;
   isRegenerating: boolean;
@@ -72,7 +74,7 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
     showProgressOverlay, isSaving, lastSaved, saveError, sermons, onLoadSermon, onBack,
     onGenerate, onSave, onDelete, onOpenPreach, onSectionContentChange,
     onRegenerateSection, onRegenerateSermon, onSendToSection, onConvertToDraft,
-    onRequestSectionRefine, onRetoneWholeMessage, onInitialBuild, isRegenerating,
+    onApplyEdit, onSnapshotForUndo, onUndo, canUndo, onInitialBuild, isRegenerating,
     regenProgressLabel, pendingCoachPrompt, styleSlot,
   } = props;
 
@@ -528,8 +530,10 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
                 onInitialBuild={onInitialBuild}
                 isGenerating={isGenerating}
                 onConvertToDraft={onConvertToDraft}
-                onRequestSectionRefine={onRequestSectionRefine}
-                onRetoneWholeMessage={onRetoneWholeMessage}
+                onApplyEdit={onApplyEdit}
+                onSnapshotForUndo={onSnapshotForUndo}
+                onUndo={onUndo}
+                canUndo={canUndo}
                 regenProgressLabel={regenProgressLabel}
                 pendingAutoPrompt={pendingCoachPrompt}
               />

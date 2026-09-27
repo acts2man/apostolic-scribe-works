@@ -745,6 +745,40 @@ export default function SermonBuilder() {
     );
   }, []);
 
+  // ── Message Assistant undo (Change 6) ──
+  // In-memory bounded stack of pre-edit draftSections snapshots. The assistant now
+  // applies edits without a confirm gate, so undo restores the previous state. One
+  // snapshot per turn (with the turn's edit count) so a single undo reverts the
+  // whole turn and CoachPanel can trim exactly that many edit records. Not
+  // persisted — session-scoped, matching the ephemeral nature of "undo that".
+  const UNDO_HISTORY_LIMIT = 10;
+  const [sectionsHistory, setSectionsHistory] = useState<Array<{ sections: DraftSection[]; editCount: number }>>([]);
+  const draftSectionsRef = useRef(draftSections);
+  const sectionsHistoryRef = useRef(sectionsHistory);
+  useEffect(() => { draftSectionsRef.current = draftSections; }, [draftSections]);
+  useEffect(() => { sectionsHistoryRef.current = sectionsHistory; }, [sectionsHistory]);
+
+  const handleSnapshotForUndo = useCallback((editCount: number) => {
+    const snapshot = draftSectionsRef.current.map(s => ({ ...s }));
+    setSectionsHistory(prev => [...prev, { sections: snapshot, editCount }].slice(-UNDO_HISTORY_LIMIT));
+  }, []);
+
+  const handleApplyEdit = useCallback((sectionId: string, newContent: string) => {
+    // Precise edit from sermon-chat: newContent is the full revised section with
+    // everything outside the edited region byte-identical. Reuse the replace path.
+    handleSendToSection(sectionId, newContent);
+  }, [handleSendToSection]);
+
+  const handleUndoEdit = useCallback((): number => {
+    const hist = sectionsHistoryRef.current;
+    if (hist.length === 0) return 0;
+    const last = hist[hist.length - 1];
+    setDraftSections(last.sections);
+    setSectionsHistory(hist.slice(0, -1));
+    return last.editCount;
+  }, []);
+  const canUndoEdit = sectionsHistory.length > 0;
+
   const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
     if (!sermon) return;
     setIsRegenerating(true);
@@ -921,6 +955,7 @@ export default function SermonBuilder() {
     setWorkspaceMode("manuscript");
     setCurrentStatus("idea");
     setLastSaved(null);
+    setSectionsHistory([]); // drop the assistant undo stack for the new message
     workspace.clearSession();
   };
 
@@ -961,6 +996,7 @@ export default function SermonBuilder() {
     setWorkspaceMode("manuscript");
     setCurrentStatus(row.status || "idea");
     setLastSaved(new Date(row.updated_at));
+    setSectionsHistory([]); // undo stack is per-sermon
     setSearchParams({});
   };
 
@@ -1077,8 +1113,10 @@ export default function SermonBuilder() {
           onRegenerateSermon={handleRegenerateSermon}
           onSendToSection={handleSendToSection}
           onConvertToDraft={handleConvertToDraft}
-          onRequestSectionRefine={handleRequestSectionRefine}
-          onRetoneWholeMessage={sermon ? handleRetoneWholeMessage : undefined}
+          onApplyEdit={handleApplyEdit}
+          onSnapshotForUndo={handleSnapshotForUndo}
+          onUndo={handleUndoEdit}
+          canUndo={canUndoEdit}
           onInitialBuild={handleInitialBuild}
           isRegenerating={isRegenerating}
           regenProgressLabel={retoneProgressLabel}
@@ -1271,8 +1309,10 @@ export default function SermonBuilder() {
             onInitialBuild={handleInitialBuild}
             isGenerating={isGenerating}
             onConvertToDraft={handleConvertToDraft}
-            onRequestSectionRefine={handleRequestSectionRefine}
-            onRetoneWholeMessage={sermon ? handleRetoneWholeMessage : undefined}
+            onApplyEdit={handleApplyEdit}
+            onSnapshotForUndo={handleSnapshotForUndo}
+            onUndo={handleUndoEdit}
+            canUndo={canUndoEdit}
             pendingAutoPrompt={pendingCoachPrompt}
           />
         )}
