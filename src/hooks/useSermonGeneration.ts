@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { parseSermonIntoSections } from "@/lib/parseSermonSections";
@@ -89,6 +89,112 @@ function parseJSON<T>(text: string): T {
   return JSON.parse(clean);
 }
 
+// Recovery window (H3): only reconnect to jobs created within the last 30 minutes,
+// so a reload picks up a genuinely in-flight or just-finished job without
+// resurrecting ancient ones.
+const RECOVERY_WINDOW_MS = 30 * 60 * 1000;
+
+// Derive a clean title. The DB title may be a stored topic blob like
+// "Scripture: ... Topic/Burden: ..." — never use that. Prefer:
+//   1) first markdown # heading or ALL-CAPS first line of manuscript
+//   2) scripture reference
+//   3) a sane default
+function deriveSermonTitle(text: string, scripture?: string | null): string {
+  const firstLine = (text || "")
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l.length > 0) || "";
+  const headingMatch = firstLine.match(/^#{1,6}\s+(.+)$/);
+  if (headingMatch) return headingMatch[1].trim();
+  if (firstLine && firstLine.length <= 90 && firstLine === firstLine.toUpperCase() && /[A-Z]/.test(firstLine)) {
+    return firstLine;
+  }
+  if (scripture && scripture.trim()) return scripture.trim();
+  return "Generated Message";
+}
+
+// Build a GeneratedSermon from a finished manuscript string. This is the single
+// hydrate path — used by both a live completion and mount-time recovery — so a
+// recovered job renders exactly like one that finished in the current tab (same
+// shape, same section splitting, no separate code path).
+function buildGeneratedSermonFromManuscript(manuscriptText: string, scriptureText: string): GeneratedSermon {
+  const cleanTitle = deriveSermonTitle(manuscriptText, scriptureText);
+  const parsedMs = parseSermonIntoSections(manuscriptText);
+  const getMs = (id: string) => parsedMs.sections.find((s) => s.id === id)?.content || "";
+
+  const manuscriptSections = parsedMs.sections.length > 0
+    ? parsedMs.sections.map((s) => ({
+        id: s.id, label: s.label, icon: "💡",
+        content: s.content, contentHtml: "", visible: true,
+      }))
+    : [{ id: "revelation", label: "Revelation", icon: "💡",
+         content: manuscriptText, contentHtml: "", visible: true }];
+
+  const revelationText = getMs("revelation") || manuscriptText;
+  return {
+    scriptureText: scriptureText || "",
+    title: cleanTitle,
+    openingConnection: getMs("opening"),
+    context: getMs("context"),
+    tension: getMs("tension"),
+    revelation1: { heading: "Revelation", content: revelationText },
+    revelation2: { heading: "", content: "" },
+    revelation3: { heading: "", content: "" },
+    anchorStatement: "",
+    application: getMs("application"),
+    propheticBuild: getMs("propheticBuild"),
+    altarCall: getMs("altarCall"),
+    fullText: manuscriptText,
+    manuscript: {
+      title: cleanTitle,
+      anchorStatement: "",
+      sections: manuscriptSections,
+      updated_at: new Date().toISOString(),
+    },
+  } as GeneratedSermon;
+}
+
+// Poll sermon_results for a finished manuscript, or reject if the job fails or
+// times out. Extracted so mount-time recovery reuses the exact same loop the
+// live build uses. Polling is more reliable than realtime here — realtime UPDATE
+// events were occasionally missed, leaving the UI hanging until tab switch.
+async function pollSermonResult(
+  jobId: string,
+  opts: { timeoutMs?: number; pollMs?: number } = {},
+): Promise<{ full_manuscript: string | null; title: string | null; scripture: string | null; topic: string | null }> {
+  const timeoutMs = opts.timeoutMs ?? 5 * 60 * 1000;
+  const pollMs = opts.pollMs ?? 3000;
+  const startedAt = Date.now();
+  return await new Promise((resolve, reject) => {
+    const tick = async () => {
+      if (Date.now() - startedAt > timeoutMs) {
+        reject(new Error("Generation timed out"));
+        return;
+      }
+      const { data: row } = await supabase
+        .from("sermon_results")
+        .select("full_manuscript, title, scripture, topic")
+        .eq("job_id", jobId)
+        .maybeSingle();
+      if (row?.full_manuscript) {
+        resolve(row);
+        return;
+      }
+      const { data: job } = await supabase
+        .from("ai_jobs")
+        .select("status, error_message")
+        .eq("id", jobId)
+        .maybeSingle();
+      if (job?.status === "failed") {
+        reject(new Error(job.error_message || "Generation failed. Please try again."));
+        return;
+      }
+      setTimeout(tick, pollMs);
+    };
+    setTimeout(tick, pollMs);
+  });
+}
+
 export function useSermonGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState(false);
@@ -98,6 +204,10 @@ export function useSermonGeneration() {
   const [sermon, setSermon] = useState<GeneratedSermon | null>(null);
   const [topicIdeas, setTopicIdeas] = useState<TopicIdea[]>([]);
   const [burdenAnalysis, setBurdenAnalysis] = useState<BurdenPreviewResult | null>(null);
+  // The job id this session is actively polling (a live full build, or a resumed
+  // recovery). Recovery skips a job that matches this so it never double-hydrates
+  // a generation the current tab is already tracking.
+  const activeJobIdRef = useRef<string | null>(null);
 
   const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string; preachingStyle?: string }) => {
     const isRefine = params.mode === "refine";
@@ -167,114 +277,22 @@ export function useSermonGeneration() {
       }
       const dispatchData = await dispatchRes.json();
       const jobId: string = dispatchData.job_id;
+      activeJobIdRef.current = jobId;
 
       setGenerationPhase("Building your message...");
 
-      // Poll sermon_results every 3s for the finished manuscript. Polling is
-      // more reliable than realtime for this use case — realtime UPDATE events
-      // were occasionally missed, leaving the UI hanging until tab switch.
-      const startedAt = Date.now();
-      const TIMEOUT_MS = 5 * 60 * 1000;
-      const POLL_MS = 3000;
-
-      const result = await new Promise<{
-        full_manuscript: string | null;
-        title: string | null;
-        scripture: string | null;
-        topic: string | null;
-      }>((resolve, reject) => {
-        const tick = async () => {
-          if (Date.now() - startedAt > TIMEOUT_MS) {
-            reject(new Error("Generation timed out"));
-            return;
-          }
-          // Check for finished manuscript first.
-          const { data: row } = await supabase
-            .from("sermon_results")
-            .select("full_manuscript, title, scripture, topic")
-            .eq("job_id", jobId)
-            .maybeSingle();
-          if (row?.full_manuscript) {
-            resolve(row);
-            return;
-          }
-          // Also check whether the job failed so we can surface the error.
-          const { data: job } = await supabase
-            .from("ai_jobs")
-            .select("status, error_message")
-            .eq("id", jobId)
-            .maybeSingle();
-          if (job?.status === "failed") {
-            reject(new Error(job.error_message || "Generation failed. Please try again."));
-            return;
-          }
-          setTimeout(tick, POLL_MS);
-        };
-        // Initial delay before first poll so the row has a chance to land.
-        setTimeout(tick, POLL_MS);
-      });
-
-      const manuscriptText = result.full_manuscript || "";
-
-      // Derive a clean title. The DB title may be a stored topic blob like
-      // "Scripture: ... Topic/Burden: ..." — never use that. Prefer:
-      //   1) first markdown # heading or ALL-CAPS first line of manuscript
-      //   2) scripture reference
-      //   3) a sane default
-      const deriveTitle = (text: string, scripture?: string | null): string => {
-        const firstLine = (text || "")
-          .split("\n")
-          .map((l) => l.trim())
-          .find((l) => l.length > 0) || "";
-        const headingMatch = firstLine.match(/^#{1,6}\s+(.+)$/);
-        if (headingMatch) return headingMatch[1].trim();
-        if (firstLine && firstLine.length <= 90 && firstLine === firstLine.toUpperCase() && /[A-Z]/.test(firstLine)) {
-          return firstLine;
-        }
-        if (scripture && scripture.trim()) return scripture.trim();
-        return "Generated Message";
-      };
-      const cleanTitle = deriveTitle(manuscriptText, result.scripture || params.scripture);
-
-      const parsedMs = parseSermonIntoSections(manuscriptText);
-      const getMs = (id: string) => parsedMs.sections.find(s => s.id === id)?.content || "";
-
-      const manuscriptSections = parsedMs.sections.length > 0
-        ? parsedMs.sections.map(s => ({
-            id: s.id, label: s.label, icon: "💡",
-            content: s.content, contentHtml: "", visible: true,
-          }))
-        : [{ id: "revelation", label: "Revelation", icon: "💡",
-             content: manuscriptText, contentHtml: "", visible: true }];
-
-      const revelationText = getMs("revelation") || manuscriptText;
-      const parsed = {
-        scriptureText: result.scripture || params.scripture || "",
-        title: cleanTitle,
-        openingConnection: getMs("opening"),
-        context: getMs("context"),
-        tension: getMs("tension"),
-        revelation1: { heading: "Revelation", content: revelationText },
-        revelation2: { heading: "", content: "" },
-        revelation3: { heading: "", content: "" },
-        anchorStatement: "",
-        application: getMs("application"),
-        propheticBuild: getMs("propheticBuild"),
-        altarCall: getMs("altarCall"),
-        fullText: manuscriptText,
-        manuscript: {
-          title: cleanTitle,
-          anchorStatement: "",
-          sections: manuscriptSections,
-          updated_at: new Date().toISOString(),
-        },
-      } as GeneratedSermon;
+      const result = await pollSermonResult(jobId);
+      const parsed = buildGeneratedSermonFromManuscript(
+        result.full_manuscript || "",
+        result.scripture || params.scripture || "",
+      );
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
       toast.error(e.message || "Failed to generate sermon");
       throw e;
     } finally {
+      activeJobIdRef.current = null;
       if (isRefine) {
         setIsRegenerating(false);
       } else {
@@ -282,6 +300,74 @@ export function useSermonGeneration() {
         setGenerationPhase("");
         setGenerationStep(0);
       }
+    }
+  }, []);
+
+  // H3 — reconnect to a recent job on mount. Query the user's most recent sermon
+  // job in the recovery window; hydrate a completed one whose result was never
+  // picked up, resume polling an in-flight one, or surface a failed/stuck one —
+  // rather than leaving the builder blank while a finished manuscript sits
+  // orphaned in sermon_results. Only meaningful when the builder is empty (the
+  // caller gates on that) and never touches a job this tab is already polling.
+  const recoverRecentJob = useCallback(async (userId: string) => {
+    if (!userId) return;
+    const cutoff = new Date(Date.now() - RECOVERY_WINDOW_MS).toISOString();
+    const { data: jobs } = await supabase
+      .from("ai_jobs")
+      .select("id, status, error_message, created_at")
+      .eq("user_id", userId)
+      .eq("job_type", "sermon")
+      .gte("created_at", cutoff)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    const job = jobs?.[0];
+    if (!job) return;
+    // Never double-hydrate a job the current tab is already polling.
+    if (activeJobIdRef.current === job.id) return;
+
+    if (job.status === "completed") {
+      const { data: row } = await supabase
+        .from("sermon_results")
+        .select("full_manuscript, scripture")
+        .eq("job_id", job.id)
+        .maybeSingle();
+      if (row?.full_manuscript) {
+        setSermon(buildGeneratedSermonFromManuscript(row.full_manuscript, row.scripture || ""));
+      }
+      return;
+    }
+
+    if (job.status === "failed") {
+      toast.info(job.error_message || "Your last message didn't finish generating. Please try again.");
+      return;
+    }
+
+    // pending / processing. If it is already older than the reaper thresholds it
+    // is dead — surface it instead of spinning for the full poll timeout. (The
+    // dispatcher reaps it authoritatively on the next dispatch.)
+    const ageMs = Date.now() - new Date(job.created_at).getTime();
+    const stuck = (job.status === "processing" && ageMs > 6 * 60 * 1000) ||
+      (job.status === "pending" && ageMs > 3 * 60 * 1000);
+    if (stuck) {
+      toast.info("Your last message timed out before it finished. Please try again.");
+      return;
+    }
+
+    // Genuinely in-flight — resume the same poll/hydrate the live build uses.
+    activeJobIdRef.current = job.id;
+    setIsGenerating(true);
+    setGenerationStep(3);
+    setGenerationPhase("Reconnecting to your message...");
+    try {
+      const result = await pollSermonResult(job.id);
+      setSermon(buildGeneratedSermonFromManuscript(result.full_manuscript || "", result.scripture || ""));
+    } catch (e: any) {
+      toast.info(e?.message || "Your last message didn't finish generating. Please try again.");
+    } finally {
+      activeJobIdRef.current = null;
+      setIsGenerating(false);
+      setGenerationPhase("");
+      setGenerationStep(0);
     }
   }, []);
 
@@ -401,6 +487,7 @@ export function useSermonGeneration() {
     generateSermon,
     quickGenerate,
     simpleGenerate,
+    recoverRecentJob,
     analyzeBurden,
     enhanceSection,
     generateTopics,

@@ -60,6 +60,49 @@ serve(async (req) => {
       supabaseServiceKey
     );
 
+    // ── Reaper (H2) ──────────────────────────────────────────────────────────
+    // Before creating a new job, sweep this user's stranded jobs. A hard kill of
+    // the worker (edge wall-clock timeout / OOM / crash) leaves a row at
+    // 'processing' forever — the worker's try/catch/finally cannot run on a hard
+    // kill. There is no cron in this stack, so we reap on dispatch: the next
+    // generation clears the previous stuck row. Thresholds are based on the real
+    // numbers — a run takes ~110-130s and the worker's execution ceiling is 300s,
+    // so a job still 'processing' after 6 min is definitively dead; a job still
+    // 'pending' after 3 min was never picked up by a worker. Scoped to this user
+    // (service role bypasses RLS, so the user_id filter is the guard).
+    try {
+      const nowMs = Date.now();
+      const processingCutoff = new Date(nowMs - 6 * 60 * 1000).toISOString();
+      const pendingCutoff = new Date(nowMs - 3 * 60 * 1000).toISOString();
+      const { data: reapedProcessing } = await supabase
+        .from("ai_jobs")
+        .update({
+          status: "failed",
+          error_message: "This generation timed out — it did not finish within the expected time. Please try generating again.",
+        })
+        .eq("user_id", user.id)
+        .eq("status", "processing")
+        .lt("created_at", processingCutoff)
+        .select("id");
+      const { data: reapedPending } = await supabase
+        .from("ai_jobs")
+        .update({
+          status: "failed",
+          error_message: "This generation never started — the worker was not reachable. Please try generating again.",
+        })
+        .eq("user_id", user.id)
+        .eq("status", "pending")
+        .lt("created_at", pendingCutoff)
+        .select("id");
+      const reapedCount = (reapedProcessing?.length ?? 0) + (reapedPending?.length ?? 0);
+      if (reapedCount > 0) {
+        console.log(`[job-dispatcher] reaped ${reapedCount} stranded job(s) for user ${user.id}`);
+      }
+    } catch (e) {
+      // A reaper failure must never block a new generation.
+      console.error("[job-dispatcher] reaper sweep errored:", e instanceof Error ? e.message : String(e));
+    }
+
     // Create the job record instantly
     const { data: job, error: jobError } = await supabase
       .from("ai_jobs")
@@ -93,9 +136,12 @@ serve(async (req) => {
         );
     }
 
-    // Trigger the worker asynchronously
-    // We do NOT await this — it runs in background
-    triggerWorker(
+    // Trigger the worker in the background. Register the promise with
+    // EdgeRuntime.waitUntil (guarded — the same pattern analyze-voice uses) so the
+    // dispatcher instance is not torn down before the fetch is dispatched, which
+    // would strand the job at 'pending'. We still don't await it — the response
+    // returns immediately with the job id.
+    const workerTrigger = triggerWorker(
       supabaseUrl,
       supabaseServiceKey,
       job.id,
@@ -113,6 +159,11 @@ serve(async (req) => {
         })
         .eq("id", job.id);
     });
+    // deno-lint-ignore no-explicit-any
+    const runtime = (globalThis as any).EdgeRuntime;
+    if (runtime && typeof runtime.waitUntil === "function") {
+      runtime.waitUntil(workerTrigger);
+    }
 
     // Return job ID immediately — don't wait for worker
     return new Response(
