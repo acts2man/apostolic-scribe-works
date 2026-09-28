@@ -258,12 +258,16 @@ export default function SermonBuilder() {
   useEffect(() => {
     if (jobRecoveryRef.current) return;
     if (!user) return;
-    if (workspace.isLoading || !workspace.isRestored) return; // wait for restore to settle
+    // Gate on isSettled ("load finished"), NOT isRestored ("a row was found").
+    // After a mid-run tab close there is no sermon_builder_current row, so
+    // isRestored never flips true — gating on it blocked recovery forever in
+    // exactly the empty-builder case recovery exists for.
+    if (!workspace.isSettled) return; // wait for the workspace load to settle
     if (fromStudy || fromNotes) return; // auto-build flows own the builder
     if (isGenerating || sermon || activeSermonId) return; // builder not empty / already busy
     jobRecoveryRef.current = true;
     recoverRecentJob(user.id);
-  }, [user, workspace.isLoading, workspace.isRestored, fromStudy, fromNotes, isGenerating, sermon, activeSermonId, recoverRecentJob]);
+  }, [user, workspace.isSettled, fromStudy, fromNotes, isGenerating, sermon, activeSermonId, recoverRecentJob]);
 
   // Auto-save — include draftSections so reorder/suppress persists
   useEffect(() => {

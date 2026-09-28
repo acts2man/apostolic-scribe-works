@@ -203,14 +203,20 @@ export default function CoachPanel({
         // the same row id (now bound) on its debounced saves; if no unbound row
         // exists yet, this no-ops and the hook's create path writes the in-memory
         // thread under the bound key instead.
-        await supabase
+        const { error } = await supabase
           .from("workspace_sessions" as any)
           .update({ workspace_key: boundKey, last_active_at: new Date().toISOString() })
           .eq("user_id", uid)
           .eq("workspace_key", "voice_coach:unbound")
           .eq("status", "active");
-      } catch {
-        // Best-effort — the in-memory thread stays visible regardless.
+        // A real error is worth surfacing (it means the thread did not migrate and
+        // may orphan under the unbound key). Zero rows is NOT an error here — the
+        // comment above notes the hook's create path writes under the bound key when
+        // no unbound row exists — so we deliberately don't flag row count.
+        if (error) console.error("[CoachPanel] unbound→bound migration failed:", error.message);
+      } catch (e) {
+        // Best-effort — the in-memory thread stays visible regardless — but log it.
+        console.error("[CoachPanel] unbound→bound migration threw:", e instanceof Error ? e.message : String(e));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
