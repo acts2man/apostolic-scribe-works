@@ -103,6 +103,11 @@ serve(async (req) => {
   const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
   let parsedJobId: string | null = null;
+  // Track lifecycle so a terminal status is ALWAYS written once we start work.
+  // enteredProcessing gates the finally so auth rejections (which return from
+  // inside this try before any processing) are never marked failed.
+  let enteredProcessing = false;
+  let terminalStatusWritten = false;
 
   try {
     const payload = await req.json();
@@ -168,6 +173,7 @@ serve(async (req) => {
       .from("ai_jobs")
       .update({ status: "processing" })
       .eq("id", job_id);
+    enteredProcessing = true;
 
     if (job_type === "study") {
       await processStudyJob(supabase, job_id, user_id, input_payload);
@@ -180,6 +186,7 @@ serve(async (req) => {
       .from("ai_jobs")
       .update({ status: "completed" })
       .eq("id", job_id);
+    terminalStatusWritten = true;
 
     return new Response(
       JSON.stringify({ success: true }),
@@ -201,6 +208,7 @@ serve(async (req) => {
           error_message: message,
         })
         .eq("id", parsedJobId);
+      terminalStatusWritten = true;
     }
     return new Response(
       JSON.stringify({ error: message }),
@@ -212,6 +220,25 @@ serve(async (req) => {
         },
       },
     );
+  } finally {
+    // Failsafe: if we began processing but neither the completed nor the failed
+    // write landed (e.g. an unexpected return, or the catch's own update threw),
+    // force the row to 'failed' so it can never be stranded at 'processing'.
+    // A hard kill (edge wall-clock timeout / OOM) cannot run this finally — that
+    // case is covered by the dispatcher's on-dispatch reaper.
+    if (enteredProcessing && !terminalStatusWritten && parsedJobId) {
+      try {
+        await supabase
+          .from("ai_jobs")
+          .update({
+            status: "failed",
+            error_message: "The worker stopped before completing. Please try generating again.",
+          })
+          .eq("id", parsedJobId);
+      } catch (e) {
+        console.error("[job-worker] finally failsafe update errored:", e instanceof Error ? e.message : String(e));
+      }
+    }
   }
 });
 
@@ -299,6 +326,7 @@ Return JSON with these exact fields:
       });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    console.error(`[job-worker] study job ${jobId}: prior analysis failed — ${message}`);
     await updateSection(
       supabase,
       jobId,
@@ -308,11 +336,10 @@ Return JSON with these exact fields:
       null,
       message,
     );
-    priorAnalysis = {
-      governing_truth: "",
-      context_notes: "",
-      key_terms: [],
-    };
+    // Prior analysis is the foundation every tab is generated from. If it fails,
+    // the study job has failed — throw so the job is marked 'failed' with a clear
+    // reason, instead of generating tabs off an empty stub and reporting success.
+    throw new Error("Study generation failed — the passage analysis could not be produced. Please try again.");
   }
 
   // STEP 3 — Generate all tabs (parallel)
@@ -354,8 +381,8 @@ Return JSON with these exact fields:
     },
   ];
 
-  await Promise.allSettled(
-    tabJobs.map(async (tab) => {
+  const tabResults = await Promise.allSettled(
+    tabJobs.map(async (tab): Promise<{ section: string; ok: boolean }> => {
       await updateSection(supabase, jobId, userId, tab.section, "processing");
       try {
         const result = await callClaude(
@@ -419,8 +446,10 @@ This is for an Apostolic minister studying scripture.`,
           .from("study_results")
           .update({ [tab.section]: content })
           .eq("job_id", jobId);
+        return { section: tab.section, ok: true };
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
+        console.error(`[job-worker] study job ${jobId}: tab ${tab.section} failed — ${message}`);
         await updateSection(
           supabase,
           jobId,
@@ -430,9 +459,35 @@ This is for an Apostolic minister studying scripture.`,
           null,
           message,
         );
+        return { section: tab.section, ok: false };
       }
     }),
   );
+
+  // Decide the job's fate from the tab outcomes. The inner catch above returns a
+  // result for every tab, so allSettled entries are all "fulfilled"; a rejected
+  // entry (unexpected) counts as a failure.
+  const outcomes = tabResults.map((r) =>
+    r.status === "fulfilled" ? r.value : { section: "unknown", ok: false }
+  );
+  const failedTabs = outcomes.filter((o) => !o.ok).map((o) => o.section);
+  const succeededCount = outcomes.length - failedTabs.length;
+
+  if (succeededCount === 0) {
+    // Every tab failed — no usable output. Throw so the job is marked 'failed'.
+    throw new Error("Study generation failed — all sections failed to generate. Please try again.");
+  }
+  if (failedTabs.length > 0) {
+    // Partial success: deliver the sections that worked, but do NOT let the job
+    // read as fully complete. Status stays 'completed' (a distinct 'partial' value
+    // would break the study UI's `completed || failed` completion detection in
+    // useJobRunner/useStudyEngine); the incompleteness signal rides in
+    // error_message, and each failed tab already carries its own failed status +
+    // error_message for the per-section view.
+    const summary = `${succeededCount} of ${outcomes.length} sections completed — failed: ${failedTabs.join(", ")}.`;
+    console.warn(`[job-worker] study job ${jobId} partial — ${summary}`);
+    await supabase.from("ai_jobs").update({ error_message: summary }).eq("id", jobId);
+  }
 }
 
 // ─────────────────────────────────────────

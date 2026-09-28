@@ -78,7 +78,7 @@ export default function SermonBuilder() {
   const {
     isGenerating, generationPhase, generationStep,
     sermon, setSermon,
-    generateSermon, simpleGenerate,
+    generateSermon, simpleGenerate, recoverRecentJob,
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
@@ -246,6 +246,24 @@ export default function SermonBuilder() {
     if (p?.workspaceMode === "outline" || p?.workspaceMode === "manuscript") setWorkspaceMode(p.workspaceMode);
     if (typeof p?.currentStatus === "string") setCurrentStatus(p.currentStatus);
   }, [workspace.isLoading, workspace.isRestored, workspace.session, fromStudy, fromNotes]);
+
+  // H3 — recover a recent in-flight / just-completed sermon job on mount, so a
+  // reload doesn't strand a finished manuscript in sermon_results or lose an
+  // in-flight build. Runs once, ONLY after the workspace restore has settled and
+  // ONLY if it left the builder empty. It cannot fire while a generation started
+  // in THIS session is being polled — isGenerating is true then, so this guard
+  // fails — and recoverRecentJob additionally skips the job the current tab is
+  // actively polling, so there is no double hydrate.
+  const jobRecoveryRef = useRef(false);
+  useEffect(() => {
+    if (jobRecoveryRef.current) return;
+    if (!user) return;
+    if (workspace.isLoading || !workspace.isRestored) return; // wait for restore to settle
+    if (fromStudy || fromNotes) return; // auto-build flows own the builder
+    if (isGenerating || sermon || activeSermonId) return; // builder not empty / already busy
+    jobRecoveryRef.current = true;
+    recoverRecentJob(user.id);
+  }, [user, workspace.isLoading, workspace.isRestored, fromStudy, fromNotes, isGenerating, sermon, activeSermonId, recoverRecentJob]);
 
   // Auto-save — include draftSections so reorder/suppress persists
   useEffect(() => {
