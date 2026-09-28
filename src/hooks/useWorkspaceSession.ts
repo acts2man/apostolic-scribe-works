@@ -35,8 +35,16 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [isRestored, setIsRestored] = useState(false);
+  // Distinct from isRestored: isSettled means "the load finished" regardless of
+  // whether a row was found. isRestored is only true when a row WAS found and
+  // restored. Consumers that need to act once loading is done — even on an empty
+  // workspace with no row (e.g. mount-time job recovery) — must gate on isSettled,
+  // not isRestored, which would never flip true and block them forever.
+  const [isSettled, setIsSettled] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const pendingPayload = useRef<Record<string, any> | null>(null);
+  // Guards the create path against concurrent inserts (see saveSession).
+  const creatingRef = useRef(false);
 
   // Load active session on mount
   const loadedKeyRef = useRef<string | null>(null);
@@ -58,6 +66,7 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
       pendingPayload.current = null;
       setSession(null);
       setIsRestored(false);
+      setIsSettled(false);
       setIsLoading(true);
     }
     loadedKeyRef.current = workspaceKey;
@@ -84,7 +93,10 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
       } catch (e) {
         console.error("Failed to load workspace session:", e);
       } finally {
-        if (!cancelled) setIsLoading(false);
+        // isSettled flips true whether or not a row was found — this is the
+        // reliable "load finished" signal. (isRestored above only flips when a
+        // row was actually restored.)
+        if (!cancelled) { setIsLoading(false); setIsSettled(true); }
       }
     })();
 
@@ -96,11 +108,19 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
       if (pendingPayload.current && session?.id && user) {
-        // Fire-and-forget save
+        // Fire-and-forget save (we're unmounting) — but surface a failure or a
+        // zero-row no-op instead of swallowing it, so a lost last edit is visible.
         (supabase.from("workspace_sessions" as any) as any)
           .update({ ...pendingPayload.current, last_active_at: new Date().toISOString() })
           .eq("id", session.id)
-          .then(() => {});
+          .select("id")
+          .then((res: any) => {
+            if (res?.error) {
+              console.error("[useWorkspaceSession] unmount flush failed:", res.error.message);
+            } else if (!res?.data || res.data.length === 0) {
+              console.error(`[useWorkspaceSession] unmount flush matched 0 rows (id ${session.id}) — last edit not persisted.`);
+            }
+          });
       }
     };
   }, [session?.id, user]);
@@ -126,20 +146,39 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
       saveTimer.current = setTimeout(async () => {
         setIsSaving(true);
         try {
-          const { error } = await (supabase.from("workspace_sessions" as any) as any)
+          // .select("id") returns affected rows: a Supabase UPDATE that matches no
+          // rows resolves with error === null, so without this a stale/removed row
+          // would look like a successful save. Mirror the sermons save-path check.
+          const { data, error } = await (supabase.from("workspace_sessions" as any) as any)
             .update(payload)
-            .eq("id", session.id);
-          if (!error) {
+            .eq("id", session.id)
+            .select("id");
+          if (error) {
+            console.error("[useWorkspaceSession] session update failed:", error.message);
+          } else if (!data || data.length === 0) {
+            // The row is gone (deleted/archived elsewhere). Drop our stale handle so
+            // the next save recreates the session instead of silently no-op'ing.
+            console.error(`[useWorkspaceSession] session update matched 0 rows (id ${session.id}) — recreating on next save.`);
+            setSession(null);
+          } else {
             setLastSaved(new Date());
             setSession(prev => prev ? { ...prev, ...updates } as WorkspaceSessionData : prev);
+            pendingPayload.current = null;
           }
         } finally {
           setIsSaving(false);
-          pendingPayload.current = null;
         }
       }, debounceMs);
     } else {
-      // Create new session
+      // Create new session. Guard against concurrent inserts: two saveSession calls
+      // that both fire before `session` state updates would each take this branch and
+      // insert a SECOND row (duplicate voice_coach:* / sermon_builder_current rows —
+      // the exact failure the load path then has to paper over with newest-wins).
+      // A create already in flight? Skip — the latest payload is already held in
+      // pendingPayload, and the next debounced save persists it via the update path
+      // once session.id exists.
+      if (creatingRef.current) return;
+      creatingRef.current = true;
       setIsSaving(true);
       try {
         const newSession = {
@@ -161,13 +200,19 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
           .select()
           .single();
 
-        if (!error && data) {
+        if (error) {
+          // Do NOT clear pendingPayload — leaving it set lets a later save retry
+          // rather than losing the thread. session stays null, so the next save
+          // re-enters create (guarded again by creatingRef).
+          console.error("[useWorkspaceSession] session create failed:", error.message);
+        } else if (data) {
           setSession(data as WorkspaceSessionData);
           setLastSaved(new Date());
+          pendingPayload.current = null;
         }
       } finally {
         setIsSaving(false);
-        pendingPayload.current = null;
+        creatingRef.current = false;
       }
     }
   }, [user, session?.id, sessionType, workspaceKey, debounceMs]);
@@ -201,6 +246,7 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
     isSaving,
     lastSaved,
     isRestored,
+    isSettled,
     saveSession,
     clearSession,
     archiveSession,
