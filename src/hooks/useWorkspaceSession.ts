@@ -86,6 +86,17 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
 
         if (cancelled) return;
         if (error) { console.error("Session load error:", error); }
+        // [DIAG] temporary — cold-load tracing; remove once the empty-conversation
+        // bug is found. Logs the load outcome and the flags it is about to set.
+        console.log("[DIAG] useWorkspaceSession load DONE", {
+          key: workspaceKey,
+          found: !!data,
+          foundKey: (data as any)?.workspace_key ?? null,
+          historyLen: Array.isArray((data as any)?.conversation_history) ? (data as any).conversation_history.length : 0,
+          willSetIsRestored: !!data,
+          willSetIsSettled: true,
+          willSetIsLoading: false,
+        });
         if (data) {
           setSession(data as WorkspaceSessionData);
           setIsRestored(true);

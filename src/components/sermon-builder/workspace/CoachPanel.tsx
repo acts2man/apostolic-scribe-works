@@ -183,16 +183,23 @@ export default function CoachPanel({
   useEffect(() => {
     const prev = prevSermonIdRef.current;
     prevSermonIdRef.current = sermonId ?? null;
-    if (prev === undefined) return;      // first mount — establish baseline only
-    if (prev || !sermonId) return;       // only handle the null → real-id transition
+    // [DIAG] temporary — cold-load tracing; remove once the bug is found.
+    console.log("[DIAG] CoachPanel migration effect", {
+      prevSermonId: prev === undefined ? "(baseline)" : prev,
+      sermonId: sermonId ?? null,
+      messagesLen: messages.length,
+    });
+    if (prev === undefined) { console.log("[DIAG] CoachPanel migration: fired=false reason=first-mount-baseline"); return; }
+    if (prev || !sermonId) { console.log("[DIAG] CoachPanel migration: fired=false reason=not-null->id-transition"); return; }
     // Only migrate when there is a live in-memory thread to carry across. A cold
     // page load also transitions null → id (the id resolves asynchronously after
     // mount), but there's no unbound conversation to preserve there — firing the
     // rename would clobber the scratch row, and setting the guard below would block
     // the legitimate load of the bound thread, leaving the panel blank until a
     // remount. So bail unless the user has actually built up an unbound thread.
-    if (messages.length === 0) return;
+    if (messages.length === 0) { console.log("[DIAG] CoachPanel migration: fired=false reason=empty-messages (cold load)"); return; }
     const boundKey = `voice_coach:${sermonId}`;
+    console.log("[DIAG] CoachPanel migration: fired=true", { fromKey: "voice_coach:unbound", toKey: boundKey, messagesLen: messages.length });
     hasRestoredRef.current = boundKey;   // guard the restore effect against a wipe
     (async () => {
       try {
@@ -203,12 +210,15 @@ export default function CoachPanel({
         // the same row id (now bound) on its debounced saves; if no unbound row
         // exists yet, this no-ops and the hook's create path writes the in-memory
         // thread under the bound key instead.
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("workspace_sessions" as any)
           .update({ workspace_key: boundKey, last_active_at: new Date().toISOString() })
           .eq("user_id", uid)
           .eq("workspace_key", "voice_coach:unbound")
-          .eq("status", "active");
+          .eq("status", "active")
+          .select("id");
+        // [DIAG] temporary — how many unbound rows were renamed to the bound key.
+        console.log("[DIAG] CoachPanel migration result", { toKey: boundKey, rowsMigrated: Array.isArray(data) ? data.length : 0, error: error?.message ?? null });
         // A real error is worth surfacing (it means the thread did not migrate and
         // may orphan under the unbound key). Zero rows is NOT an error here — the
         // comment above notes the hook's create path writes under the bound key when
@@ -238,13 +248,24 @@ export default function CoachPanel({
   //      stays authoritative) and don't mark restored, so a later load that does
   //      carry history can still hydrate.
   useEffect(() => {
-    if (coachSession.isLoading) return;
+    // [DIAG] temporary — cold-load tracing; remove once the bug is found.
+    const diag = (branch: string) => console.log("[DIAG] CoachPanel restore", {
+      branch,
+      workspaceKey,
+      sermonId: sermonId ?? null,
+      isLoading: coachSession.isLoading,
+      sessionKey: coachSession.session?.workspace_key ?? null,
+      hasRestored: hasRestoredRef.current,
+      messagesLen: messages.length,
+    });
+    if (coachSession.isLoading) { diag("skip:isLoading"); return; }
     const sess = coachSession.session;
-    if (sess && sess.workspace_key !== workspaceKey) return; // stale session — wait
-    if (hasRestoredRef.current === workspaceKey) return;
+    if (sess && sess.workspace_key !== workspaceKey) { diag("skip:stale-session-wait"); return; }
+    if (hasRestoredRef.current === workspaceKey) { diag("skip:already-restored"); return; }
 
     const history = sess?.conversation_history;
     if (Array.isArray(history) && history.length > 0) {
+      diag("hydrate");
       // Hydrate prior thread (skip placeholder/in-flight assistant messages)
       const hydrated = history.filter((m: any) =>
         m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"
@@ -263,9 +284,14 @@ export default function CoachPanel({
       // scratch key has no row by design, so an empty result there is final.
       const loadCompletedForThisKey = !!sess && sess.workspace_key === workspaceKey;
       if (workspaceKey === "voice_coach:unbound" || loadCompletedForThisKey) {
+        diag("set-empty");
         hasRestoredRef.current = workspaceKey;
         setMessages([]);
+      } else {
+        diag("wait:bound-row-not-loaded");
       }
+    } else {
+      diag("keep:conversation-visible");
     }
     // Empty load but a conversation is already visible → keep it; do not blank and
     // do not mark restored, so a later load carrying history can still hydrate.

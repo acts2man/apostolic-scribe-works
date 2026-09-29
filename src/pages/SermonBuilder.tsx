@@ -70,6 +70,8 @@ export default function SermonBuilder() {
   const { profile: voiceProfileData, isLoading: isVoiceProfileLoading } = useVoiceProfile();
   const [selectedStarterTemplate, setSelectedStarterTemplate] = useState<StarterTemplate | null>(null);
   const [activeSermonId, setActiveSermonId] = useState<string | null>(null);
+  // [DIAG] temporary — cold-load tracing; remove once the bug is found.
+  const prevActiveSermonIdRef = useRef<string | null | undefined>(undefined);
   // Preach is an in-place overlay (not a route) so SermonBuilder + CoachPanel + the
   // TipTap editor never unmount. This is the root-cause fix for both the save race
   // (Bug A) and the Message Assistant conversation loss (Bug B).
@@ -239,7 +241,7 @@ export default function SermonBuilder() {
     if (p?.draftTitle) setDraftTitle(p.draftTitle);
     if (p?.draftSections) setDraftSections(p.draftSections);
     if (p?.anchorStatement) setAnchorStatement(p.anchorStatement);
-    if ("activeSermonId" in (p || {})) setActiveSermonId(p.activeSermonId ?? null);
+    if ("activeSermonId" in (p || {})) { console.log("[DIAG] setActiveSermonId source=restore", { to: p.activeSermonId ?? null }); setActiveSermonId(p.activeSermonId ?? null); }
     // Restore the per-sermon style so a raw page reload shows (and keeps saving) the
     // style the sermon was built with — not just My-Sermons loads (handleLoadSermon).
     if (p?.activeStyle) setActiveStyle(p.activeStyle);
@@ -268,6 +270,16 @@ export default function SermonBuilder() {
     jobRecoveryRef.current = true;
     recoverRecentJob(user.id);
   }, [user, workspace.isSettled, fromStudy, fromNotes, isGenerating, sermon, activeSermonId, recoverRecentJob]);
+
+  // [DIAG] temporary — log every activeSermonId transition (from → to). Pair with
+  // the per-call "source=" logs to see which setter fired. Remove once the bug is found.
+  useEffect(() => {
+    console.log("[DIAG] SermonBuilder activeSermonId change", {
+      from: prevActiveSermonIdRef.current === undefined ? "(init)" : prevActiveSermonIdRef.current,
+      to: activeSermonId,
+    });
+    prevActiveSermonIdRef.current = activeSermonId;
+  }, [activeSermonId]);
 
   // Auto-save — include draftSections so reorder/suppress persists
   useEffect(() => {
@@ -471,6 +483,7 @@ export default function SermonBuilder() {
                   content: { ...((sermon || {}) as any), preaching_style: style } as GeneratedSermon,
                   useVoice: true,
                 });
+                console.log("[DIAG] setActiveSermonId source=study-autosave", { to: (result as any)?.id || null });
                 setActiveSermonId((result as any)?.id || null);
                 toast.success("Message saved to My Sermons");
               } catch {}
@@ -947,6 +960,7 @@ export default function SermonBuilder() {
           content: persistedContent as GeneratedSermon,
           useVoice: true,
         });
+        console.log("[DIAG] setActiveSermonId source=handleSave", { to: (result as any)?.id || null });
         setActiveSermonId((result as any)?.id || null);
       }
       setSermon(persistedContent as GeneratedSermon);
@@ -966,6 +980,7 @@ export default function SermonBuilder() {
     setDraftTitle("");
     setDraftSections(initSectionsFromSermon(null));
     setAnchorStatement("");
+    console.log("[DIAG] setActiveSermonId source=handleBack(new)", { to: null });
     setActiveSermonId(null);
     // Reset per-sermon style so a new message fresh-prompts via the gate instead of
     // inheriting the previous sermon's pick. A profile default, if set, still resolves
@@ -1004,6 +1019,7 @@ export default function SermonBuilder() {
     const content = row.content as SermonContentWithManuscript;
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);
+    console.log("[DIAG] setActiveSermonId source=loadSermon", { to: row.id });
     setActiveSermonId(row.id);
     // Style now lives in content.preaching_style (JSONB); fall back to the column
     // for any sermon backfilled after the cache is fixed. See buildPersistedSermonContent.
@@ -1228,6 +1244,7 @@ export default function SermonBuilder() {
                       });
                       sermonIdForPreach = (result as any)?.id || null;
                       if (!sermonIdForPreach) throw new Error("No sermon id returned from insert");
+                      console.log("[DIAG] setActiveSermonId source=preach-preopen-save", { to: sermonIdForPreach });
                       setActiveSermonId(sermonIdForPreach);
                       setSermon(persistedContent as GeneratedSermon);
                     } catch (e) {
