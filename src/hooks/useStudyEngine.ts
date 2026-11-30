@@ -83,6 +83,9 @@ export function useStudyEngine() {
   const [coreData, setCoreData] = useState<any>(null);
   const [resultTitle, setResultTitle] = useState<string>("");
   const lastInputRef = useRef<{ input: string; studyMode: StudyMode; outputStyle: OutputStyle } | null>(null);
+  // Tracks the last failure message we surfaced as a toast, so we show it once
+  // per distinct error instead of on every effect run (see the sync effect).
+  const lastToastErrorRef = useRef<string | null>(null);
 
   // Sync job sections → tabStates / coreData / title
   useEffect(() => {
@@ -111,7 +114,17 @@ export function useStudyEngine() {
     }
 
     if (jobState.status === "failed" && jobState.error) {
-      toast.error(jobState.error);
+      // This effect re-runs on many renders: a failing job settles through
+      // several jobState updates (status flip, then a backfill merge), and the
+      // effect's dependencies change identity across renders. Firing toast.error
+      // unguarded here repaints the same error toast over and over — that rapid
+      // restacking is the "flickering error at the bottom" users reported.
+      // Surface each distinct failure exactly once, and pin a stable toast id so
+      // sonner replaces rather than stacks if anything slips through.
+      if (lastToastErrorRef.current !== jobState.error) {
+        lastToastErrorRef.current = jobState.error;
+        toast.error(jobState.error, { id: "study-job-error" });
+      }
     }
 
     // Safety net: if the job is completed but any tab section is missing
@@ -143,12 +156,15 @@ export function useStudyEngine() {
     setResultTitle("");
     setDeepenResult(null);
     setDeepeningSection(null);
+    lastToastErrorRef.current = null;
     resetJob();
   }, [resetJob]);
 
   const runStudy = useCallback(
     async (input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
       lastInputRef.current = { input, studyMode, outputStyle };
+      // Re-arm the failure toast for this fresh run.
+      lastToastErrorRef.current = null;
       setIsStudying(true);
 
       // Set all tabs to loading immediately for snappy UI

@@ -255,6 +255,10 @@ async function processStudyJob(
 ): Promise<void> {
   const { scripture, study_mode, output_style } = input;
 
+  // Frame the input per study mode. For theme/word/character the input is a
+  // topic, not a verse — this keeps the model producing structured output.
+  const { subject, noun } = describeStudySubject(scripture, study_mode);
+
   const DOCTRINAL_SYSTEM = `You are a biblical study assistant with strict Apostolic/Oneness Pentecostal doctrinal alignment.
 
 ${DOCTRINAL_ENGINE}
@@ -276,32 +280,41 @@ Additional rules for study output:
     const analysisText = await callClaude(
       `${DOCTRINAL_SYSTEM}
 
-You analyze scripture passages and return 
+You analyze scripture — passages, words, themes, or
+biblical characters — and return
 structured analysis in JSON format only.
 No preamble. No explanation. JSON only.`,
-      `Analyze this passage for study:
-Scripture: ${scripture}
+      `Analyze ${subject} for study.
 Study Mode: ${study_mode}
 
 Return JSON with these exact fields:
 {
-  "governing_truth": "the central truth this passage teaches",
+  "governing_truth": "the central truth this ${noun} teaches",
   "deepest_tension": "the core tension or problem addressed",
-  "what_god_reveals": "what God is showing through this text",
+  "what_god_reveals": "what God is showing through this ${noun}",
   "what_shallow_readings_miss": "what surface readers overlook",
   "formation_purpose": "what God wants to form in the reader",
   "context_notes": "historical and literary context",
   "key_terms": ["term1", "term2", "term3"],
   "sensitivity": "normal or high",
   "sensitivity_reason": "why if high, empty string if normal",
-  "title": "a strong study title for this passage"
+  "title": "a strong study title for this ${noun}"
 }`,
       MODEL_FAST,
       2000,
     );
 
     const clean = analysisText.replace(/```json|```/g, "").trim();
-    priorAnalysis = JSON.parse(clean);
+    try {
+      priorAnalysis = JSON.parse(clean);
+    } catch {
+      // The model occasionally wraps the JSON in a sentence of preamble (more
+      // likely for theme/word/character inputs). Don't fail the whole job over
+      // that — recover the first {...} block, same as the per-tab parser does.
+      const match = clean.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("prior analysis did not return a JSON object");
+      priorAnalysis = JSON.parse(match[0]);
+    }
 
     await updateSection(
       supabase,
@@ -348,7 +361,7 @@ Return JSON with these exact fields:
       section: "commentary",
       model: MODEL_DEEP,
       prompt: buildCommentaryPrompt(
-        scripture,
+        subject,
         study_mode,
         output_style,
         priorAnalysis,
@@ -358,25 +371,25 @@ Return JSON with these exact fields:
     {
       section: "greek_hebrew",
       model: MODEL_DEEP,
-      prompt: buildGreekHebrewPrompt(scripture, priorAnalysis),
+      prompt: buildGreekHebrewPrompt(subject, priorAnalysis),
       maxTokens: 2000,
     },
     {
       section: "cross_references",
       model: MODEL_FAST,
-      prompt: buildCrossReferencesPrompt(scripture, priorAnalysis),
+      prompt: buildCrossReferencesPrompt(subject, priorAnalysis),
       maxTokens: 1500,
     },
     {
       section: "doctrinal",
       model: MODEL_DEEP,
-      prompt: buildDoctrinalPrompt(scripture, priorAnalysis),
+      prompt: buildDoctrinalPrompt(subject, priorAnalysis),
       maxTokens: 2000,
     },
     {
       section: "topical_chains",
       model: MODEL_FAST,
-      prompt: buildTopicalChainsPrompt(scripture, priorAnalysis),
+      prompt: buildTopicalChainsPrompt(subject, priorAnalysis),
       maxTokens: 1500,
     },
   ];
@@ -894,6 +907,32 @@ async function updateSection(
     })
     .eq("job_id", jobId)
     .eq("section_name", sectionName);
+}
+
+// Frame the user's input according to the study mode so prompts read correctly
+// for every mode — not just verse/passage. In theme, word, and character modes
+// the input is a topic (e.g. "Righteousness"), NOT a scripture reference, so
+// injecting it raw as "Scripture: Righteousness" / "commentary on Righteousness"
+// makes the model answer with prose instead of the structured output the worker
+// expects (which then fails JSON parsing and sinks the whole job). Mirrors the
+// theme/character → "topic" branch in study-engine's normalizeStudyInput.
+function describeStudySubject(
+  rawInput: string,
+  studyMode: string,
+): { subject: string; noun: string } {
+  const input = (rawInput ?? "").trim();
+  switch (studyMode) {
+    case "word":
+      return { subject: `the biblical word/term "${input}"`, noun: "word" };
+    case "theme":
+      return { subject: `the biblical theme of "${input}"`, noun: "theme" };
+    case "character":
+      return { subject: `the biblical character ${input}`, noun: "character study" };
+    // verse / passage / context / chain: the input is a scripture reference,
+    // so use it as-is.
+    default:
+      return { subject: input, noun: "passage" };
+  }
 }
 
 function buildCommentaryPrompt(
