@@ -286,7 +286,7 @@ structured analysis in JSON format only.
 No preamble. No explanation. JSON only.`,
       `Analyze ${subject} for study.
 Study Mode: ${study_mode}
-
+${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}
 Return JSON with these exact fields:
 {
   "governing_truth": "the central truth this ${noun} teaches",
@@ -935,6 +935,31 @@ function describeStudySubject(
   }
 }
 
+// What each mode should actually concentrate on. Injected into the prior
+// analysis (which feeds every tab) and the commentary so a Theme study reads
+// differently from a Verse study rather than all modes producing the same
+// shape. Mirrors the mode descriptions shown in the UI (StudyEngine.tsx).
+function studyModeFocus(studyMode: string): string {
+  switch (studyMode) {
+    case "verse":
+      return "Focus on this single verse: its precise meaning, key words, immediate context, and doctrinal significance.";
+    case "word":
+      return "Focus on the word itself: its original Greek/Hebrew term, its semantic range, and how it is used across scripture.";
+    case "passage":
+      return "Walk through the passage verse by verse: its flow, structure, internal themes, and connections.";
+    case "context":
+      return "Focus on why this was written: the original audience, the book's purpose, and the argument being made.";
+    case "chain":
+      return "Focus on the list or progression: break it down step by step, showing how each item builds on the last.";
+    case "theme":
+      return "Trace this theme across the whole of scripture — how it is introduced, develops, and culminates from Genesis to Revelation.";
+    case "character":
+      return "Focus on this person's life: their calling, defining moments, failures, growth, and legacy — and what God formed in and through them.";
+    default:
+      return "";
+  }
+}
+
 function buildCommentaryPrompt(
   scripture: string,
   studyMode: string,
@@ -942,10 +967,11 @@ function buildCommentaryPrompt(
   // deno-lint-ignore no-explicit-any
   analysis: any,
 ): string {
+  const focus = studyModeFocus(studyMode);
   return `Write a deep, thorough commentary on ${scripture}.
 
 Study Mode: ${studyMode}
-Output Style: ${outputStyle ?? "deep"}
+${focus ? `Focus for this mode: ${focus}\n` : ""}Output Style: ${outputStyle ?? "deep"}
 
 Governing Truth: ${analysis.governing_truth ?? ""}
 Context: ${analysis.context_notes ?? ""}
