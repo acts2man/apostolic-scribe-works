@@ -255,6 +255,10 @@ async function processStudyJob(
 ): Promise<void> {
   const { scripture, study_mode, output_style } = input;
 
+  // Frame the input per study mode. For theme/word/character the input is a
+  // topic, not a verse — this keeps the model producing structured output.
+  const { subject, noun } = describeStudySubject(scripture, study_mode);
+
   const DOCTRINAL_SYSTEM = `You are a biblical study assistant with strict Apostolic/Oneness Pentecostal doctrinal alignment.
 
 ${DOCTRINAL_ENGINE}
@@ -276,32 +280,41 @@ Additional rules for study output:
     const analysisText = await callClaude(
       `${DOCTRINAL_SYSTEM}
 
-You analyze scripture passages and return 
+You analyze scripture — passages, words, themes, or
+biblical characters — and return
 structured analysis in JSON format only.
 No preamble. No explanation. JSON only.`,
-      `Analyze this passage for study:
-Scripture: ${scripture}
+      `Analyze ${subject} for study.
 Study Mode: ${study_mode}
-
+${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}
 Return JSON with these exact fields:
 {
-  "governing_truth": "the central truth this passage teaches",
+  "governing_truth": "the central truth this ${noun} teaches",
   "deepest_tension": "the core tension or problem addressed",
-  "what_god_reveals": "what God is showing through this text",
+  "what_god_reveals": "what God is showing through this ${noun}",
   "what_shallow_readings_miss": "what surface readers overlook",
   "formation_purpose": "what God wants to form in the reader",
   "context_notes": "historical and literary context",
   "key_terms": ["term1", "term2", "term3"],
   "sensitivity": "normal or high",
   "sensitivity_reason": "why if high, empty string if normal",
-  "title": "a strong study title for this passage"
+  "title": "a strong study title for this ${noun}"
 }`,
       MODEL_FAST,
       2000,
     );
 
     const clean = analysisText.replace(/```json|```/g, "").trim();
-    priorAnalysis = JSON.parse(clean);
+    try {
+      priorAnalysis = JSON.parse(clean);
+    } catch {
+      // The model occasionally wraps the JSON in a sentence of preamble (more
+      // likely for theme/word/character inputs). Don't fail the whole job over
+      // that — recover the first {...} block, same as the per-tab parser does.
+      const match = clean.match(/\{[\s\S]*\}/);
+      if (!match) throw new Error("prior analysis did not return a JSON object");
+      priorAnalysis = JSON.parse(match[0]);
+    }
 
     await updateSection(
       supabase,
@@ -348,7 +361,7 @@ Return JSON with these exact fields:
       section: "commentary",
       model: MODEL_DEEP,
       prompt: buildCommentaryPrompt(
-        scripture,
+        subject,
         study_mode,
         output_style,
         priorAnalysis,
@@ -358,25 +371,25 @@ Return JSON with these exact fields:
     {
       section: "greek_hebrew",
       model: MODEL_DEEP,
-      prompt: buildGreekHebrewPrompt(scripture, priorAnalysis),
+      prompt: buildGreekHebrewPrompt(subject, priorAnalysis),
       maxTokens: 2000,
     },
     {
       section: "cross_references",
       model: MODEL_FAST,
-      prompt: buildCrossReferencesPrompt(scripture, priorAnalysis),
+      prompt: buildCrossReferencesPrompt(subject, priorAnalysis),
       maxTokens: 1500,
     },
     {
       section: "doctrinal",
       model: MODEL_DEEP,
-      prompt: buildDoctrinalPrompt(scripture, priorAnalysis),
+      prompt: buildDoctrinalPrompt(subject, priorAnalysis),
       maxTokens: 2000,
     },
     {
       section: "topical_chains",
       model: MODEL_FAST,
-      prompt: buildTopicalChainsPrompt(scripture, priorAnalysis),
+      prompt: buildTopicalChainsPrompt(subject, priorAnalysis),
       maxTokens: 1500,
     },
   ];
@@ -896,6 +909,57 @@ async function updateSection(
     .eq("section_name", sectionName);
 }
 
+// Frame the user's input according to the study mode so prompts read correctly
+// for every mode — not just verse/passage. In theme, word, and character modes
+// the input is a topic (e.g. "Righteousness"), NOT a scripture reference, so
+// injecting it raw as "Scripture: Righteousness" / "commentary on Righteousness"
+// makes the model answer with prose instead of the structured output the worker
+// expects (which then fails JSON parsing and sinks the whole job). Mirrors the
+// theme/character → "topic" branch in study-engine's normalizeStudyInput.
+function describeStudySubject(
+  rawInput: string,
+  studyMode: string,
+): { subject: string; noun: string } {
+  const input = (rawInput ?? "").trim();
+  switch (studyMode) {
+    case "word":
+      return { subject: `the biblical word/term "${input}"`, noun: "word" };
+    case "theme":
+      return { subject: `the biblical theme of "${input}"`, noun: "theme" };
+    case "character":
+      return { subject: `the biblical character ${input}`, noun: "character study" };
+    // verse / passage / context / chain: the input is a scripture reference,
+    // so use it as-is.
+    default:
+      return { subject: input, noun: "passage" };
+  }
+}
+
+// What each mode should actually concentrate on. Injected into the prior
+// analysis (which feeds every tab) and the commentary so a Theme study reads
+// differently from a Verse study rather than all modes producing the same
+// shape. Mirrors the mode descriptions shown in the UI (StudyEngine.tsx).
+function studyModeFocus(studyMode: string): string {
+  switch (studyMode) {
+    case "verse":
+      return "Focus on this single verse: its precise meaning, key words, immediate context, and doctrinal significance.";
+    case "word":
+      return "Focus on the word itself: its original Greek/Hebrew term, its semantic range, and how it is used across scripture.";
+    case "passage":
+      return "Walk through the passage verse by verse: its flow, structure, internal themes, and connections.";
+    case "context":
+      return "Focus on why this was written: the original audience, the book's purpose, and the argument being made.";
+    case "chain":
+      return "Focus on the list or progression: break it down step by step, showing how each item builds on the last.";
+    case "theme":
+      return "Trace this theme across the whole of scripture — how it is introduced, develops, and culminates from Genesis to Revelation.";
+    case "character":
+      return "Focus on this person's life: their calling, defining moments, failures, growth, and legacy — and what God formed in and through them.";
+    default:
+      return "";
+  }
+}
+
 function buildCommentaryPrompt(
   scripture: string,
   studyMode: string,
@@ -903,10 +967,11 @@ function buildCommentaryPrompt(
   // deno-lint-ignore no-explicit-any
   analysis: any,
 ): string {
+  const focus = studyModeFocus(studyMode);
   return `Write a deep, thorough commentary on ${scripture}.
 
 Study Mode: ${studyMode}
-Output Style: ${outputStyle ?? "deep"}
+${focus ? `Focus for this mode: ${focus}\n` : ""}Output Style: ${outputStyle ?? "deep"}
 
 Governing Truth: ${analysis.governing_truth ?? ""}
 Context: ${analysis.context_notes ?? ""}

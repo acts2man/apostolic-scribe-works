@@ -12,6 +12,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
+import { getModeMismatch } from "@/lib/studyModeGuard";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
 import StudyResults from "@/components/study-engine/StudyResults";
 import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
@@ -203,6 +204,9 @@ export default function StudyEngine() {
 
   const { notes, addHighlight, updateNote, deleteNote } = useStudyNotes();
   const { selection, clearSelection } = useTextSelection(contentRef);
+
+  // Advisory: does the typed input fit the selected mode? Non-blocking.
+  const modeMismatch = useMemo(() => getModeMismatch(input, studyMode), [input, studyMode]);
 
   const handleStudy = async () => {
     if (!input.trim()) return;
@@ -508,6 +512,24 @@ export default function StudyEngine() {
                     isLoading={isStudying}
                     showMic={true}
                   />
+
+                  {/* Advisory mode-fit hint — suggests a better mode, never blocks */}
+                  {modeMismatch && (
+                    <div className="rounded-xl border border-accent/30 bg-accent/5 px-4 py-3 text-xs text-muted-foreground">
+                      <p className="mb-2">{modeMismatch.message}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {modeMismatch.suggestions.map((m) => (
+                          <button
+                            key={m}
+                            onClick={() => setStudyMode(m)}
+                            className="px-3 py-1.5 rounded-lg bg-accent/10 text-accent font-medium hover:bg-accent/20 transition-colors"
+                          >
+                            Switch to {MODE_LABELS[m]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <div className="space-y-2.5">
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium">Try these</p>
