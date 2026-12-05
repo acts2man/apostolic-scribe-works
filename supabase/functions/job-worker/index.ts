@@ -253,11 +253,20 @@ async function processStudyJob(
   // deno-lint-ignore no-explicit-any
   input: any,
 ): Promise<void> {
-  const { scripture, study_mode, output_style } = input;
+  const { scripture, study_mode, output_style, focus } = input;
 
   // Frame the input per study mode. For theme/word/character the input is a
   // topic, not a verse — this keeps the model producing structured output.
   const { subject, noun } = describeStudySubject(scripture, study_mode);
+
+  // Optional user steering: aim the study in a requested direction. It is kept
+  // separate from the subject (so the structured pipeline is unaffected) and is
+  // ALWAYS subordinate to the doctrinal guardrails — a focus can shape emphasis
+  // and angle, never doctrine.
+  const focusText = (typeof focus === "string" ? focus : "").trim();
+  const focusDirective = focusText
+    ? `\n\nUSER'S REQUESTED FOCUS — aim this study in the following direction, honoring it within sound Apostolic/Oneness doctrine (never let it override the doctrinal guardrails above):\n${focusText}`
+    : "";
 
   const DOCTRINAL_SYSTEM = `You are a biblical study assistant with strict Apostolic/Oneness Pentecostal doctrinal alignment.
 
@@ -286,7 +295,7 @@ structured analysis in JSON format only.
 No preamble. No explanation. JSON only.`,
       `Analyze ${subject} for study.
 Study Mode: ${study_mode}
-${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}
+${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}${focusDirective ? `${focusDirective}\n` : ""}
 Return JSON with these exact fields:
 {
   "governing_truth": "the central truth this ${noun} teaches",
@@ -352,7 +361,17 @@ Return JSON with these exact fields:
     // Prior analysis is the foundation every tab is generated from. If it fails,
     // the study job has failed — throw so the job is marked 'failed' with a clear
     // reason, instead of generating tabs off an empty stub and reporting success.
-    throw new Error("Study generation failed — the passage analysis could not be produced. Please try again.");
+    //
+    // A JSON-shape failure almost always means the input wasn't a verse/word/
+    // theme/person at all but an essay-style instruction the model answered in
+    // prose. Guide the user to the right input and tool instead of a dead end.
+    // Genuine failures (timeouts, API errors) keep the generic retry message.
+    const looksLikeBadInput = /JSON|did not return a JSON object/i.test(message);
+    throw new Error(
+      looksLikeBadInput
+        ? "We couldn't analyze that entry. Put just the verse (e.g. Hosea 1:5-7), word, theme, or biblical person in the main box, and your detailed direction in the Focus box."
+        : "Study generation failed — the passage analysis could not be produced. Please try again.",
+    );
   }
 
   // STEP 3 — Generate all tabs (parallel)
@@ -393,6 +412,13 @@ Return JSON with these exact fields:
       maxTokens: 1500,
     },
   ];
+
+  // Carry the user's focus into every tab so the whole study aims the same way.
+  if (focusDirective) {
+    for (const tab of tabJobs) {
+      tab.prompt = `${tab.prompt}${focusDirective}`;
+    }
+  }
 
   const tabResults = await Promise.allSettled(
     tabJobs.map(async (tab): Promise<{ section: string; ok: boolean }> => {

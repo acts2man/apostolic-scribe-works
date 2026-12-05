@@ -70,6 +70,25 @@ export function isReferenceOnly(input: string): boolean {
 export interface ModeMismatch {
   message: string;
   suggestions: StudyMode[];
+  // When true, the input is an essay-style instruction: the UI should offer to
+  // move it into the Focus field (the direction/steering box), leaving the main
+  // box for the short subject.
+  useFocusField?: boolean;
+}
+
+// Every Study Engine mode expects a SHORT entry: a verse reference, a word, a
+// theme, or a person's name. An essay-style instruction ("Using proper
+// hermeneutical application… explore the delay of…") is not that — it belongs
+// in the Message Builder. These thresholds sit well above any legitimate entry
+// (the longest real ones, like "grace in Ephesians 2:8", are ~22 chars / 4
+// words) so normal input never trips them.
+const MAX_REASONABLE_CHARS = 110;
+const MAX_REASONABLE_WORDS = 16;
+
+export function looksLikeInstruction(input: string): boolean {
+  const trimmed = (input ?? "").trim();
+  const words = trimmed.split(/\s+/).filter(Boolean).length;
+  return trimmed.length > MAX_REASONABLE_CHARS || words > MAX_REASONABLE_WORDS;
 }
 
 /**
@@ -79,6 +98,17 @@ export interface ModeMismatch {
 export function getModeMismatch(input: string, mode: StudyMode): ModeMismatch | null {
   const trimmed = (input ?? "").trim();
   if (trimmed.length < 2) return null;
+
+  // An essay-style instruction in any mode. The main box is for the subject;
+  // a detailed direction belongs in the Focus field. Offer to move it there.
+  if (looksLikeInstruction(trimmed)) {
+    return {
+      message:
+        "This box is just for what you're studying — a verse (e.g. Hosea 1:5-7), a word, a theme, or a biblical person. Put your detailed direction in the Focus box so the study aims the way you want.",
+      suggestions: [],
+      useFocusField: true,
+    };
+  }
 
   // Subject modes given a bare scripture reference. We flag only when the WHOLE
   // input is a reference, so Word Study still accepts "word in Reference"

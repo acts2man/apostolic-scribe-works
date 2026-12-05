@@ -82,7 +82,7 @@ export function useStudyEngine() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [coreData, setCoreData] = useState<any>(null);
   const [resultTitle, setResultTitle] = useState<string>("");
-  const lastInputRef = useRef<{ input: string; studyMode: StudyMode; outputStyle: OutputStyle } | null>(null);
+  const lastInputRef = useRef<{ input: string; studyMode: StudyMode; outputStyle: OutputStyle; focus: string } | null>(null);
   // Tracks the last failure message we surfaced as a toast, so we show it once
   // per distinct error instead of on every effect run (see the sync effect).
   const lastToastErrorRef = useRef<string | null>(null);
@@ -161,8 +161,9 @@ export function useStudyEngine() {
   }, [resetJob]);
 
   const runStudy = useCallback(
-    async (input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
-      lastInputRef.current = { input, studyMode, outputStyle };
+    async (input: string, studyMode: StudyMode, outputStyle: OutputStyle, focus: string = "") => {
+      const focusText = (focus ?? "").trim();
+      lastInputRef.current = { input, studyMode, outputStyle, focus: focusText };
       // Re-arm the failure toast for this fresh run.
       lastToastErrorRef.current = null;
       setIsStudying(true);
@@ -183,6 +184,9 @@ export function useStudyEngine() {
           scripture: input,
           study_mode: studyMode,
           output_style: outputStyle,
+          // Optional user steering — the direction to aim the study, kept
+          // separate from the subject so the structured pipeline is unaffected.
+          focus: focusText,
         });
 
         if (!jobId) {
@@ -210,8 +214,9 @@ export function useStudyEngine() {
   const retryTab = useCallback(
     async (tab: TabName, input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
       // Retry just resubmits the whole study job — simplest reliable path
-      // since each tab depends on the prior_analysis from the same job.
-      await runStudy(input, studyMode, outputStyle);
+      // since each tab depends on the prior_analysis from the same job. Reuse
+      // the focus from the original run so the retry keeps the same direction.
+      await runStudy(input, studyMode, outputStyle, lastInputRef.current?.focus ?? "");
     },
     [runStudy],
   );
