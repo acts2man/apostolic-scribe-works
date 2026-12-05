@@ -513,7 +513,7 @@ export default function StudyEngine() {
                     showMic={true}
                   />
 
-                  {/* Advisory mode-fit hint — suggests a better mode, never blocks */}
+                  {/* Advisory mode-fit hint — suggests a better mode/tool, never blocks */}
                   {modeMismatch && (
                     <div className="rounded-xl border border-accent/30 bg-accent/5 px-4 py-3 text-xs text-muted-foreground">
                       <p className="mb-2">{modeMismatch.message}</p>
@@ -527,6 +527,14 @@ export default function StudyEngine() {
                             Switch to {MODE_LABELS[m]}
                           </button>
                         ))}
+                        {modeMismatch.openMessageBuilder && (
+                          <button
+                            onClick={() => navigate("/sermons")}
+                            className="px-3 py-1.5 rounded-lg bg-accent/10 text-accent font-medium hover:bg-accent/20 transition-colors"
+                          >
+                            Open the Message Builder
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}

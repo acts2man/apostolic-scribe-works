@@ -352,7 +352,17 @@ Return JSON with these exact fields:
     // Prior analysis is the foundation every tab is generated from. If it fails,
     // the study job has failed — throw so the job is marked 'failed' with a clear
     // reason, instead of generating tabs off an empty stub and reporting success.
-    throw new Error("Study generation failed — the passage analysis could not be produced. Please try again.");
+    //
+    // A JSON-shape failure almost always means the input wasn't a verse/word/
+    // theme/person at all but an essay-style instruction the model answered in
+    // prose. Guide the user to the right input and tool instead of a dead end.
+    // Genuine failures (timeouts, API errors) keep the generic retry message.
+    const looksLikeBadInput = /JSON|did not return a JSON object/i.test(message);
+    throw new Error(
+      looksLikeBadInput
+        ? "We couldn't analyze that entry. Enter a scripture reference (e.g. Hosea 1:5-7), a single word, a theme, or a biblical person — for a longer, open-ended request, use the Message Builder."
+        : "Study generation failed — the passage analysis could not be produced. Please try again.",
+    );
   }
 
   // STEP 3 — Generate all tabs (parallel)
