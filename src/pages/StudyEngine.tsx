@@ -77,6 +77,9 @@ export default function StudyEngine() {
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
   const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
+  // Optional direction/steering for the study — kept separate from the subject.
+  const [focus, setFocus] = useState("");
+  const [showFocus, setShowFocus] = useState(false);
   const [showFeatured, setShowFeatured] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
@@ -211,7 +214,14 @@ export default function StudyEngine() {
   const handleStudy = async () => {
     if (!input.trim()) return;
     setShowFeatured(false);
-    await runStudy(input.trim(), studyMode, outputStyle);
+    await runStudy(input.trim(), studyMode, outputStyle, focus.trim());
+  };
+
+  // Relocate an essay-style entry from the main box into the Focus field.
+  const moveInputToFocus = () => {
+    setFocus((prev) => (prev.trim() ? `${prev.trim()}\n${input.trim()}` : input.trim()));
+    setInput("");
+    setShowFocus(true);
   };
 
   const handleSave = async () => {
@@ -241,6 +251,8 @@ export default function StudyEngine() {
 
   const handleNewStudy = () => {
     setInput("");
+    setFocus("");
+    setShowFocus(false);
     clearResults();
     setStudyMode("verse");
     setShowFeatured(false);
@@ -527,17 +539,54 @@ export default function StudyEngine() {
                             Switch to {MODE_LABELS[m]}
                           </button>
                         ))}
-                        {modeMismatch.openMessageBuilder && (
+                        {modeMismatch.useFocusField && (
                           <button
-                            onClick={() => navigate("/sermons")}
+                            onClick={moveInputToFocus}
                             className="px-3 py-1.5 rounded-lg bg-accent/10 text-accent font-medium hover:bg-accent/20 transition-colors"
                           >
-                            Open the Message Builder
+                            Move it to the Focus box
                           </button>
                         )}
                       </div>
                     </div>
                   )}
+
+                  {/* Optional Focus / direction — steer the study without changing the subject */}
+                  <div>
+                    {!showFocus && !focus ? (
+                      <button
+                        onClick={() => setShowFocus(true)}
+                        className="text-xs text-accent font-medium hover:underline"
+                      >
+                        + Add focus (optional)
+                      </button>
+                    ) : (
+                      <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label htmlFor="study-focus" className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-medium">
+                            Focus this study (optional)
+                          </label>
+                          <button
+                            onClick={() => { setShowFocus(false); setFocus(""); }}
+                            className="text-[10px] text-muted-foreground/60 hover:text-foreground"
+                          >
+                            Clear
+                          </button>
+                        </div>
+                        <textarea
+                          id="study-focus"
+                          value={focus}
+                          onChange={(e) => setFocus(e.target.value)}
+                          rows={3}
+                          placeholder="Aim the study in a direction… e.g. 'Trace the delay between the promise and the judgment, through to the Babylonian exile. Keep every reference accurate.'"
+                          className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/50 resize-y outline-none"
+                        />
+                        <p className="text-[10px] text-muted-foreground/50 mt-1">
+                          The engine still builds the full study — this just points it the way you want. It never overrides doctrine.
+                        </p>
+                      </div>
+                    )}
+                  </div>
 
                   <div className="space-y-2.5">
                     <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium">Try these</p>
