@@ -2801,7 +2801,7 @@ serve(async (req) => {
         headers: {
           Authorization: authHeader,
           "Content-Type": "application/json",
-          apikey: SUPABASE_ANON_KEY,
+          apikey: SUPABASE_ANON_KEY || "",
         },
         body: JSON.stringify(auditBody),
       }).catch(e => console.error("[ORCHESTRATOR] Background audit error:", e));
