@@ -259,8 +259,10 @@ async function processStudyJob(
   // topic, not a verse — this keeps the model producing structured output.
   const { subject, noun } = describeStudySubject(scripture, study_mode);
 
-  // Optional user steering: aim the study in a requested direction. It is kept
-  // separate from the subject (so the structured pipeline is unaffected) and is
+  // Optional user steering: aim the study in a requested direction. It is applied
+  // ONLY to the free-form study-section prompts below — never to the structured
+  // "prior analysis" step, which must return strict JSON: a strong directive
+  // there makes the model answer in prose instead and sinks the whole job. It is
   // ALWAYS subordinate to the doctrinal guardrails — a focus can shape emphasis
   // and angle, never doctrine.
   const focusText = (typeof focus === "string" ? focus : "").trim();
@@ -295,7 +297,7 @@ structured analysis in JSON format only.
 No preamble. No explanation. JSON only.`,
       `Analyze ${subject} for study.
 Study Mode: ${study_mode}
-${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}${focusDirective ? `${focusDirective}\n` : ""}
+${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}
 Return JSON with these exact fields:
 {
   "governing_truth": "the central truth this ${noun} teaches",
