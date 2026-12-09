@@ -16,55 +16,56 @@ export type Database = {
     Tables: {
       adaptive_profiles: {
         Row: {
-          confidence_scores: Json
-          correction_preference_profile: Json
+          confidence_scores: NonNullable<Json>
+          correction_preference_profile: NonNullable<Json>
           created_at: string
-          doctrinal_sensitivity_profile: Json
-          formation_profile: Json
+          doctrinal_sensitivity_profile: NonNullable<Json>
+          formation_profile: NonNullable<Json>
           id: string
-          input_preference_profile: Json
-          message_build_profile: Json
-          preaching_mind_profile: Json
+          input_preference_profile: NonNullable<Json>
+          message_build_profile: NonNullable<Json>
+          preaching_mind_profile: NonNullable<Json>
           profile_version: number
-          role_profile: Json
+          role_profile: NonNullable<Json>
           starter_template: string | null
-          study_profile: Json
+          study_profile: NonNullable<Json>
           total_interactions: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          confidence_scores?: Json
-          correction_preference_profile?: Json
+          confidence_scores?: NonNullable<Json>
+          correction_preference_profile?: NonNullable<Json>
           created_at?: string
-          doctrinal_sensitivity_profile?: Json
-          formation_profile?: Json
+          doctrinal_sensitivity_profile?: NonNullable<Json>
+          formation_profile?: NonNullable<Json>
           id?: string
-          input_preference_profile?: Json
-          message_build_profile?: Json
-          preaching_mind_profile?: Json
+          input_preference_profile?: NonNullable<Json>
+          message_build_profile?: NonNullable<Json>
+          preaching_mind_profile?: NonNullable<Json>
           profile_version?: number
-          role_profile?: Json
+          role_profile?: NonNullable<Json>
           starter_template?: string | null
-          study_profile?: Json
+          study_profile?: NonNullable<Json>
           total_interactions?: number
           updated_at?: string
           user_id: string
         }
         Update: {
-          confidence_scores?: Json
-          correction_preference_profile?: Json
+          confidence_scores?: NonNullable<Json>
+          correction_preference_profile?: NonNullable<Json>
           created_at?: string
-          doctrinal_sensitivity_profile?: Json
-          formation_profile?: Json
+          doctrinal_sensitivity_profile?: NonNullable<Json>
+          formation_profile?: NonNullable<Json>
           id?: string
-          input_preference_profile?: Json
-          message_build_profile?: Json
-          preaching_mind_profile?: Json
+          input_preference_profile?: NonNullable<Json>
+          message_build_profile?: NonNullable<Json>
+          preaching_mind_profile?: NonNullable<Json>
           profile_version?: number
-          role_profile?: Json
+          role_profile?: NonNullable<Json>
           starter_template?: string | null
-          study_profile?: Json
+          study_profile?: NonNullable<Json>
           total_interactions?: number
           updated_at?: string
           user_id?: string
@@ -83,6 +84,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: Json | null
           created_at?: string
@@ -120,17 +122,18 @@ export type Database = {
           created_at: string
           error_message: string | null
           id: string
-          input_payload: Json
+          input_payload: NonNullable<Json>
           job_type: string
           status: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
           id?: string
-          input_payload?: Json
+          input_payload?: NonNullable<Json>
           job_type: string
           status?: string
           updated_at?: string
@@ -140,11 +143,60 @@ export type Database = {
           created_at?: string
           error_message?: string | null
           id?: string
-          input_payload?: Json
+          input_payload?: NonNullable<Json>
           job_type?: string
           status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      ai_usage_events: {
+        Row: {
+          cache_read_tokens: number
+          cache_write_tokens: number
+          cost_usd: number
+          created_at: string
+          duration_ms: number | null
+          function_name: string
+          id: string
+          input_tokens: number
+          job_id: string | null
+          label: string | null
+          model: string
+          output_tokens: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          cost_usd?: number
+          created_at?: string
+          duration_ms?: number | null
+          function_name: string
+          id?: string
+          input_tokens?: number
+          job_id?: string | null
+          label?: string | null
+          model: string
+          output_tokens?: number
+          user_id?: string | null
+        }
+        Update: {
+          cache_read_tokens?: number
+          cache_write_tokens?: number
+          cost_usd?: number
+          created_at?: string
+          duration_ms?: number | null
+          function_name?: string
+          id?: string
+          input_tokens?: number
+          job_id?: string | null
+          label?: string | null
+          model?: string
+          output_tokens?: number
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -165,6 +217,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           applies_to_engines?: string[]
           category?: string
@@ -212,6 +265,7 @@ export type Database = {
           user_id: string
           user_reaction: string | null
         }
+        ComputedFields: never
         Insert: {
           context_summary?: string | null
           created_at?: string
@@ -257,6 +311,7 @@ export type Database = {
           why_negative_fails: string
           why_positive_is_better: string
         }
+        ComputedFields: never
         Insert: {
           applies_to_engines?: string[]
           category?: string
@@ -319,6 +374,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           applicable_engines?: string[]
@@ -373,6 +429,7 @@ export type Database = {
           source_verse: string
           target_verse: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           source_verse: string
@@ -394,6 +451,7 @@ export type Database = {
           suggested_action: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           checkin_date?: string
           created_at?: string
@@ -424,6 +482,7 @@ export type Database = {
           user_id: string
           weekly_focus: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_streak?: number
@@ -458,6 +517,7 @@ export type Database = {
           section_type: string
           start_offset: number
         }
+        ComputedFields: never
         Insert: {
           confidence?: string
           created_at?: string
@@ -488,23 +548,24 @@ export type Database = {
       }
       formation_snapshots: {
         Row: {
-          categories: Json
+          categories: NonNullable<Json>
           created_at: string
           id: string
           insights: string[]
-          signals: Json
+          signals: NonNullable<Json>
           suggested_next_step: string | null
           summary_text: string | null
           updated_at: string
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
-          categories?: Json
+          categories?: NonNullable<Json>
           created_at?: string
           id?: string
           insights?: string[]
-          signals?: Json
+          signals?: NonNullable<Json>
           suggested_next_step?: string | null
           summary_text?: string | null
           updated_at?: string
@@ -512,11 +573,11 @@ export type Database = {
           week_start: string
         }
         Update: {
-          categories?: Json
+          categories?: NonNullable<Json>
           created_at?: string
           id?: string
           insights?: string[]
-          signals?: Json
+          signals?: NonNullable<Json>
           suggested_next_step?: string | null
           summary_text?: string | null
           updated_at?: string
@@ -530,21 +591,22 @@ export type Database = {
           book: string
           chapter: number
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
         }
+        ComputedFields: never
         Insert: {
           book: string
           chapter: number
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           id?: string
         }
         Update: {
           book?: string
           chapter?: number
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
         }
         Relationships: []
@@ -556,15 +618,16 @@ export type Database = {
           created_at: string
           id: number
           verse: number
-          words: Json
+          words: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           book: string
           chapter: number
           created_at?: string
           id?: number
           verse: number
-          words: Json
+          words: NonNullable<Json>
         }
         Update: {
           book?: string
@@ -572,7 +635,7 @@ export type Database = {
           created_at?: string
           id?: number
           verse?: number
-          words?: Json
+          words?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -591,6 +654,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -628,6 +692,7 @@ export type Database = {
           strongs_number: string
           word: string | null
         }
+        ComputedFields: never
         Insert: {
           definition?: string | null
           extended_definition?: string | null
@@ -644,51 +709,52 @@ export type Database = {
       }
       live_sessions: {
         Row: {
-          accepted_patterns: Json
+          accepted_patterns: NonNullable<Json>
           active: boolean
           active_burden: string | null
           active_scripture_refs: string[]
           checkpoint: Json | null
-          correction_history: Json
+          correction_history: NonNullable<Json>
           created_at: string
           current_goal: string | null
-          current_message_direction: Json
-          current_study_direction: Json
-          drift_flags: Json
+          current_message_direction: NonNullable<Json>
+          current_study_direction: NonNullable<Json>
+          drift_flags: NonNullable<Json>
           established_doctrinal_center: string | null
           established_formation_goal: string | null
           established_governing_truth: string | null
           established_main_tension: string | null
           id: string
-          rejected_patterns: Json
+          rejected_patterns: NonNullable<Json>
           sermon_id: string | null
-          session_confidence: Json
+          session_confidence: NonNullable<Json>
           session_type: string
           study_entry_id: string | null
           turn_count: number
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          accepted_patterns?: Json
+          accepted_patterns?: NonNullable<Json>
           active?: boolean
           active_burden?: string | null
           active_scripture_refs?: string[]
           checkpoint?: Json | null
-          correction_history?: Json
+          correction_history?: NonNullable<Json>
           created_at?: string
           current_goal?: string | null
-          current_message_direction?: Json
-          current_study_direction?: Json
-          drift_flags?: Json
+          current_message_direction?: NonNullable<Json>
+          current_study_direction?: NonNullable<Json>
+          drift_flags?: NonNullable<Json>
           established_doctrinal_center?: string | null
           established_formation_goal?: string | null
           established_governing_truth?: string | null
           established_main_tension?: string | null
           id?: string
-          rejected_patterns?: Json
+          rejected_patterns?: NonNullable<Json>
           sermon_id?: string | null
-          session_confidence?: Json
+          session_confidence?: NonNullable<Json>
           session_type?: string
           study_entry_id?: string | null
           turn_count?: number
@@ -696,25 +762,25 @@ export type Database = {
           user_id: string
         }
         Update: {
-          accepted_patterns?: Json
+          accepted_patterns?: NonNullable<Json>
           active?: boolean
           active_burden?: string | null
           active_scripture_refs?: string[]
           checkpoint?: Json | null
-          correction_history?: Json
+          correction_history?: NonNullable<Json>
           created_at?: string
           current_goal?: string | null
-          current_message_direction?: Json
-          current_study_direction?: Json
-          drift_flags?: Json
+          current_message_direction?: NonNullable<Json>
+          current_study_direction?: NonNullable<Json>
+          drift_flags?: NonNullable<Json>
           established_doctrinal_center?: string | null
           established_formation_goal?: string | null
           established_governing_truth?: string | null
           established_main_tension?: string | null
           id?: string
-          rejected_patterns?: Json
+          rejected_patterns?: NonNullable<Json>
           sermon_id?: string | null
-          session_confidence?: Json
+          session_confidence?: NonNullable<Json>
           session_type?: string
           study_entry_id?: string | null
           turn_count?: number
@@ -733,6 +799,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body_html?: string
           display_order?: number
@@ -764,6 +831,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -798,25 +866,26 @@ export type Database = {
         Row: {
           auto_evaluated: boolean
           created_at: string
-          engine_versions: Json
+          engine_versions: NonNullable<Json>
           id: string
           output_id: string | null
           output_type: string
           overall_score: number
-          scores: Json
+          scores: NonNullable<Json>
           strengths: string[]
           user_id: string
           weaknesses: string[]
         }
+        ComputedFields: never
         Insert: {
           auto_evaluated?: boolean
           created_at?: string
-          engine_versions?: Json
+          engine_versions?: NonNullable<Json>
           id?: string
           output_id?: string | null
           output_type?: string
           overall_score?: number
-          scores?: Json
+          scores?: NonNullable<Json>
           strengths?: string[]
           user_id: string
           weaknesses?: string[]
@@ -824,12 +893,12 @@ export type Database = {
         Update: {
           auto_evaluated?: boolean
           created_at?: string
-          engine_versions?: Json
+          engine_versions?: NonNullable<Json>
           id?: string
           output_id?: string | null
           output_type?: string
           overall_score?: number
-          scores?: Json
+          scores?: NonNullable<Json>
           strengths?: string[]
           user_id?: string
           weaknesses?: string[]
@@ -848,6 +917,7 @@ export type Database = {
           source_entry_ids: string[] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           confidence?: string
           first_seen_at?: string
@@ -887,6 +957,7 @@ export type Database = {
           user_id: string
           victory_pin_hash: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -937,6 +1008,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           altar_call?: string | null
           application?: string | null
@@ -987,7 +1059,7 @@ export type Database = {
       }
       sermon_versions: {
         Row: {
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           id: string
           notes: string | null
@@ -995,8 +1067,9 @@ export type Database = {
           user_id: string
           version_label: string
         }
+        ComputedFields: never
         Insert: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           notes?: string | null
@@ -1005,7 +1078,7 @@ export type Database = {
           version_label?: string
         }
         Update: {
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           id?: string
           notes?: string | null
@@ -1026,7 +1099,7 @@ export type Database = {
       sermons: {
         Row: {
           audience: string | null
-          content: Json
+          content: NonNullable<Json>
           created_at: string
           goal: string | null
           id: string
@@ -1040,9 +1113,10 @@ export type Database = {
           use_voice: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           audience?: string | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           goal?: string | null
           id?: string
@@ -1058,7 +1132,7 @@ export type Database = {
         }
         Update: {
           audience?: string | null
-          content?: Json
+          content?: NonNullable<Json>
           created_at?: string
           goal?: string | null
           id?: string
@@ -1083,14 +1157,15 @@ export type Database = {
           id: string
           identity_themes: string[]
           pain_points: string[]
-          prayer_focuses: Json
-          recurring_patterns: Json
-          scripture_history: Json
+          prayer_focuses: NonNullable<Json>
+          recurring_patterns: NonNullable<Json>
+          scripture_history: NonNullable<Json>
           strengths: string[]
-          trigger_patterns: Json
+          trigger_patterns: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           battle_areas?: string[]
           created_at?: string
@@ -1099,11 +1174,11 @@ export type Database = {
           id?: string
           identity_themes?: string[]
           pain_points?: string[]
-          prayer_focuses?: Json
-          recurring_patterns?: Json
-          scripture_history?: Json
+          prayer_focuses?: NonNullable<Json>
+          recurring_patterns?: NonNullable<Json>
+          scripture_history?: NonNullable<Json>
           strengths?: string[]
-          trigger_patterns?: Json
+          trigger_patterns?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
@@ -1115,11 +1190,11 @@ export type Database = {
           id?: string
           identity_themes?: string[]
           pain_points?: string[]
-          prayer_focuses?: Json
-          recurring_patterns?: Json
-          scripture_history?: Json
+          prayer_focuses?: NonNullable<Json>
+          recurring_patterns?: NonNullable<Json>
+          scripture_history?: NonNullable<Json>
           strengths?: string[]
-          trigger_patterns?: Json
+          trigger_patterns?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -1131,7 +1206,7 @@ export type Database = {
           id: string
           input_text: string
           output_style: string
-          results: Json
+          results: NonNullable<Json>
           scripture_refs: string[]
           study_mode: string
           tags: string[]
@@ -1139,12 +1214,13 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           input_text: string
           output_style?: string
-          results?: Json
+          results?: NonNullable<Json>
           scripture_refs?: string[]
           study_mode?: string
           tags?: string[]
@@ -1157,7 +1233,7 @@ export type Database = {
           id?: string
           input_text?: string
           output_style?: string
-          results?: Json
+          results?: NonNullable<Json>
           scripture_refs?: string[]
           study_mode?: string
           tags?: string[]
@@ -1174,7 +1250,7 @@ export type Database = {
           highlight_color: string | null
           highlighted_text: string | null
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           note_type: string
           session_id: string | null
           source_study_id: string | null
@@ -1183,13 +1259,14 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
           highlight_color?: string | null
           highlighted_text?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           note_type?: string
           session_id?: string | null
           source_study_id?: string | null
@@ -1204,7 +1281,7 @@ export type Database = {
           highlight_color?: string | null
           highlighted_text?: string | null
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           note_type?: string
           session_id?: string | null
           source_study_id?: string | null
@@ -1227,6 +1304,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string | null
           created_at?: string
@@ -1270,6 +1348,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           commentary?: string | null
           created_at?: string
@@ -1321,21 +1400,22 @@ export type Database = {
           consumed: boolean
           created_at: string
           id: string
-          study_payload: Json
+          study_payload: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consumed?: boolean
           created_at?: string
           id?: string
-          study_payload?: Json
+          study_payload?: NonNullable<Json>
           user_id: string
         }
         Update: {
           consumed?: boolean
           created_at?: string
           id?: string
-          study_payload?: Json
+          study_payload?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -1354,6 +1434,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_period_end?: string | null
@@ -1384,7 +1465,7 @@ export type Database = {
       }
       system_audits: {
         Row: {
-          audit_categories: Json
+          audit_categories: NonNullable<Json>
           created_at: string
           critical_failures: string[]
           engines_executed: string[]
@@ -1393,12 +1474,13 @@ export type Database = {
           output_id: string | null
           output_type: string
           raw_output_snapshot: string | null
-          root_causes: Json
+          root_causes: NonNullable<Json>
           user_id: string
-          verdict: Json
+          verdict: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
-          audit_categories?: Json
+          audit_categories?: NonNullable<Json>
           created_at?: string
           critical_failures?: string[]
           engines_executed?: string[]
@@ -1407,12 +1489,12 @@ export type Database = {
           output_id?: string | null
           output_type?: string
           raw_output_snapshot?: string | null
-          root_causes?: Json
+          root_causes?: NonNullable<Json>
           user_id: string
-          verdict?: Json
+          verdict?: NonNullable<Json>
         }
         Update: {
-          audit_categories?: Json
+          audit_categories?: NonNullable<Json>
           created_at?: string
           critical_failures?: string[]
           engines_executed?: string[]
@@ -1421,9 +1503,9 @@ export type Database = {
           output_id?: string | null
           output_type?: string
           raw_output_snapshot?: string | null
-          root_causes?: Json
+          root_causes?: NonNullable<Json>
           user_id?: string
-          verdict?: Json
+          verdict?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -1433,6 +1515,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: string
@@ -1453,6 +1536,7 @@ export type Database = {
           text_kjv: string
           verse: number
         }
+        ComputedFields: never
         Insert: {
           book: string
           chapter: number
@@ -1473,16 +1557,17 @@ export type Database = {
         Row: {
           area_slug: string
           created_at: string
-          detail: Json
+          detail: NonNullable<Json>
           event_type: string
           id: string
           plan_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           area_slug: string
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           event_type: string
           id?: string
           plan_id: string
@@ -1491,7 +1576,7 @@ export type Database = {
         Update: {
           area_slug?: string
           created_at?: string
-          detail?: Json
+          detail?: NonNullable<Json>
           event_type?: string
           id?: string
           plan_id?: string
@@ -1514,19 +1599,20 @@ export type Database = {
           created_at: string
           id: string
           last_activity_at: string | null
-          progress: Json
+          progress: NonNullable<Json>
           started_at: string
           status: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           archetype: string
           area_slug: string
           created_at?: string
           id?: string
           last_activity_at?: string | null
-          progress?: Json
+          progress?: NonNullable<Json>
           started_at?: string
           status?: string
           updated_at?: string
@@ -1538,7 +1624,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_activity_at?: string | null
-          progress?: Json
+          progress?: NonNullable<Json>
           started_at?: string
           status?: string
           updated_at?: string
@@ -1563,16 +1649,17 @@ export type Database = {
           id: string
           is_keystone: boolean
           is_published: boolean
-          practice: Json
+          practice: NonNullable<Json>
           principle_html: string | null
-          progression: Json
-          scripture_anchor: Json
+          progression: NonNullable<Json>
+          scripture_anchor: NonNullable<Json>
           slug: string
           tagline: string | null
           title: string
           updated_at: string
           why_html: string | null
         }
+        ComputedFields: never
         Insert: {
           accountability_html?: string | null
           archetype: string
@@ -1581,10 +1668,10 @@ export type Database = {
           id?: string
           is_keystone?: boolean
           is_published?: boolean
-          practice?: Json
+          practice?: NonNullable<Json>
           principle_html?: string | null
-          progression?: Json
-          scripture_anchor?: Json
+          progression?: NonNullable<Json>
+          scripture_anchor?: NonNullable<Json>
           slug: string
           tagline?: string | null
           title: string
@@ -1599,10 +1686,10 @@ export type Database = {
           id?: string
           is_keystone?: boolean
           is_published?: boolean
-          practice?: Json
+          practice?: NonNullable<Json>
           principle_html?: string | null
-          progression?: Json
-          scripture_anchor?: Json
+          progression?: NonNullable<Json>
+          scripture_anchor?: NonNullable<Json>
           slug?: string
           tagline?: string | null
           title?: string
@@ -1625,12 +1712,13 @@ export type Database = {
           pathway_id: string | null
           resolved_at: string | null
           scripture_anchors: string[]
-          scriptures: Json
+          scriptures: NonNullable<Json>
           started_at: string
           status: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           battle_area?: string | null
           battle_name?: string | null
@@ -1644,7 +1732,7 @@ export type Database = {
           pathway_id?: string | null
           resolved_at?: string | null
           scripture_anchors?: string[]
-          scriptures?: Json
+          scriptures?: NonNullable<Json>
           started_at?: string
           status?: string
           updated_at?: string
@@ -1663,7 +1751,7 @@ export type Database = {
           pathway_id?: string | null
           resolved_at?: string | null
           scripture_anchors?: string[]
-          scriptures?: Json
+          scriptures?: NonNullable<Json>
           started_at?: string
           status?: string
           updated_at?: string
@@ -1687,6 +1775,7 @@ export type Database = {
           user_id: string
           victory_note: string | null
         }
+        ComputedFields: never
         Insert: {
           battle_category?: string | null
           created_at?: string
@@ -1728,10 +1817,11 @@ export type Database = {
           entry_type: string
           id: string
           profile_updated: boolean
-          scriptures_given: Json
+          scriptures_given: NonNullable<Json>
           sentiment: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ai_response?: string | null
           battle_area?: string | null
@@ -1740,7 +1830,7 @@ export type Database = {
           entry_type: string
           id?: string
           profile_updated?: boolean
-          scriptures_given?: Json
+          scriptures_given?: NonNullable<Json>
           sentiment?: string | null
           user_id: string
         }
@@ -1752,7 +1842,7 @@ export type Database = {
           entry_type?: string
           id?: string
           profile_updated?: boolean
-          scriptures_given?: Json
+          scriptures_given?: NonNullable<Json>
           sentiment?: string | null
           user_id?: string
         }
@@ -1768,6 +1858,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body_html?: string
           display_order?: number
@@ -1800,6 +1891,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -1836,6 +1928,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           content?: string
@@ -1871,6 +1964,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failed_attempts?: number
@@ -1905,6 +1999,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           battle_category?: string | null
           created_at?: string
@@ -1943,7 +2038,7 @@ export type Database = {
           growth_areas: string[]
           id: string
           identity_themes: string[]
-          life_themes: Json
+          life_themes: NonNullable<Json>
           pain_points: string[]
           prayer_focuses: string[]
           profile_depth: number
@@ -1951,12 +2046,13 @@ export type Database = {
           recurring_patterns: string[]
           scripture_history: string[]
           spiritual_journey: string | null
-          strengths: Json
+          strengths: NonNullable<Json>
           trigger_patterns: string[]
           updated_at: string
           user_id: string
-          weakness_areas: Json
+          weakness_areas: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           background_summary?: string | null
           baptized_in_jesus_name?: boolean | null
@@ -1970,7 +2066,7 @@ export type Database = {
           growth_areas?: string[]
           id?: string
           identity_themes?: string[]
-          life_themes?: Json
+          life_themes?: NonNullable<Json>
           pain_points?: string[]
           prayer_focuses?: string[]
           profile_depth?: number
@@ -1978,11 +2074,11 @@ export type Database = {
           recurring_patterns?: string[]
           scripture_history?: string[]
           spiritual_journey?: string | null
-          strengths?: Json
+          strengths?: NonNullable<Json>
           trigger_patterns?: string[]
           updated_at?: string
           user_id: string
-          weakness_areas?: Json
+          weakness_areas?: NonNullable<Json>
         }
         Update: {
           background_summary?: string | null
@@ -1997,7 +2093,7 @@ export type Database = {
           growth_areas?: string[]
           id?: string
           identity_themes?: string[]
-          life_themes?: Json
+          life_themes?: NonNullable<Json>
           pain_points?: string[]
           prayer_focuses?: string[]
           profile_depth?: number
@@ -2005,11 +2101,11 @@ export type Database = {
           recurring_patterns?: string[]
           scripture_history?: string[]
           spiritual_journey?: string | null
-          strengths?: Json
+          strengths?: NonNullable<Json>
           trigger_patterns?: string[]
           updated_at?: string
           user_id?: string
-          weakness_areas?: Json
+          weakness_areas?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2025,10 +2121,11 @@ export type Database = {
           next_steps: string[]
           prayer_focus: string
           saved: boolean
-          scripture_reveals: Json
+          scripture_reveals: NonNullable<Json>
           user_id: string
           victory_looks_like: string
         }
+        ComputedFields: never
         Insert: {
           battle_id?: string | null
           beneath_surface?: string
@@ -2040,7 +2137,7 @@ export type Database = {
           next_steps?: string[]
           prayer_focus?: string
           saved?: boolean
-          scripture_reveals?: Json
+          scripture_reveals?: NonNullable<Json>
           user_id: string
           victory_looks_like?: string
         }
@@ -2055,7 +2152,7 @@ export type Database = {
           next_steps?: string[]
           prayer_focus?: string
           saved?: boolean
-          scripture_reveals?: Json
+          scripture_reveals?: NonNullable<Json>
           user_id?: string
           victory_looks_like?: string
         }
@@ -2082,17 +2179,18 @@ export type Database = {
           created_at: string
           doctrine_notes: string | null
           id: string
-          scriptures: Json
+          scriptures: NonNullable<Json>
           teaching_area: string | null
           trigger_phrase: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           application?: string | null
           created_at?: string
           doctrine_notes?: string | null
           id?: string
-          scriptures?: Json
+          scriptures?: NonNullable<Json>
           teaching_area?: string | null
           trigger_phrase?: string | null
           user_id: string
@@ -2102,7 +2200,7 @@ export type Database = {
           created_at?: string
           doctrine_notes?: string | null
           id?: string
-          scriptures?: Json
+          scriptures?: NonNullable<Json>
           teaching_area?: string | null
           trigger_phrase?: string | null
           user_id?: string
@@ -2119,6 +2217,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           direction_text: string
@@ -2145,24 +2244,25 @@ export type Database = {
           created_at: string
           evaluation_type: string
           id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           non_native_phrases: string[] | null
-          overall_scores: Json
-          section_scores: Json
+          overall_scores: NonNullable<Json>
+          section_scores: NonNullable<Json>
           sermon_id: string | null
           traits_missing: string[] | null
           traits_used: string[] | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           confidence_warnings?: string[] | null
           created_at?: string
           evaluation_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           non_native_phrases?: string[] | null
-          overall_scores?: Json
-          section_scores?: Json
+          overall_scores?: NonNullable<Json>
+          section_scores?: NonNullable<Json>
           sermon_id?: string | null
           traits_missing?: string[] | null
           traits_used?: string[] | null
@@ -2173,10 +2273,10 @@ export type Database = {
           created_at?: string
           evaluation_type?: string
           id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           non_native_phrases?: string[] | null
-          overall_scores?: Json
-          section_scores?: Json
+          overall_scores?: NonNullable<Json>
+          section_scores?: NonNullable<Json>
           sermon_id?: string | null
           traits_missing?: string[] | null
           traits_used?: string[] | null
@@ -2210,6 +2310,7 @@ export type Database = {
           tone_score: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           altar_score?: number | null
           cadence_score?: number | null
@@ -2265,9 +2366,9 @@ export type Database = {
           development_mode: string
           development_priority_order: string[]
           doctrinal_articulation_gap: string
-          enhancement_history: Json
-          gap_confidence_scores: Json
-          gap_signals: Json
+          enhancement_history: NonNullable<Json>
+          gap_confidence_scores: NonNullable<Json>
+          gap_signals: NonNullable<Json>
           id: string
           pressure_build_gap: string
           revelation_gap: string
@@ -2276,6 +2377,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           application_gap?: string
           cadence_gap?: string
@@ -2286,9 +2388,9 @@ export type Database = {
           development_mode?: string
           development_priority_order?: string[]
           doctrinal_articulation_gap?: string
-          enhancement_history?: Json
-          gap_confidence_scores?: Json
-          gap_signals?: Json
+          enhancement_history?: NonNullable<Json>
+          gap_confidence_scores?: NonNullable<Json>
+          gap_signals?: NonNullable<Json>
           id?: string
           pressure_build_gap?: string
           revelation_gap?: string
@@ -2307,9 +2409,9 @@ export type Database = {
           development_mode?: string
           development_priority_order?: string[]
           doctrinal_articulation_gap?: string
-          enhancement_history?: Json
-          gap_confidence_scores?: Json
-          gap_signals?: Json
+          enhancement_history?: NonNullable<Json>
+          gap_confidence_scores?: NonNullable<Json>
+          gap_signals?: NonNullable<Json>
           id?: string
           pressure_build_gap?: string
           revelation_gap?: string
@@ -2333,6 +2435,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           context?: string | null
@@ -2361,83 +2464,84 @@ export type Database = {
       }
       voice_profiles: {
         Row: {
-          altar_call_profile: Json
-          analysis_log: Json
-          application_style: Json
-          cadence_profile: Json
-          category_confidence: Json
+          altar_call_profile: NonNullable<Json>
+          analysis_log: NonNullable<Json>
+          application_style: NonNullable<Json>
+          cadence_profile: NonNullable<Json>
+          category_confidence: NonNullable<Json>
           confidence_stage: string
-          context_coverage: Json
-          core_identity: Json
+          context_coverage: NonNullable<Json>
+          core_identity: NonNullable<Json>
           created_at: string
-          delivery_variation: Json
-          emotional_arc: Json
+          delivery_variation: NonNullable<Json>
+          emotional_arc: NonNullable<Json>
           id: string
           overall_confidence: number
-          phrasebook: Json
+          phrasebook: NonNullable<Json>
           phrasebook_v2_confidence: string | null
-          preaching_mind: Json
-          structural_profile: Json
-          theme_map: Json
-          tone_profile: Json
+          preaching_mind: NonNullable<Json>
+          structural_profile: NonNullable<Json>
+          theme_map: NonNullable<Json>
+          tone_profile: NonNullable<Json>
           total_uploads_analyzed: number
           total_words_analyzed: number
           updated_at: string
-          upload_guidance: Json
+          upload_guidance: NonNullable<Json>
           use_direct_generation: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          altar_call_profile?: Json
-          analysis_log?: Json
-          application_style?: Json
-          cadence_profile?: Json
-          category_confidence?: Json
+          altar_call_profile?: NonNullable<Json>
+          analysis_log?: NonNullable<Json>
+          application_style?: NonNullable<Json>
+          cadence_profile?: NonNullable<Json>
+          category_confidence?: NonNullable<Json>
           confidence_stage?: string
-          context_coverage?: Json
-          core_identity?: Json
+          context_coverage?: NonNullable<Json>
+          core_identity?: NonNullable<Json>
           created_at?: string
-          delivery_variation?: Json
-          emotional_arc?: Json
+          delivery_variation?: NonNullable<Json>
+          emotional_arc?: NonNullable<Json>
           id?: string
           overall_confidence?: number
-          phrasebook?: Json
+          phrasebook?: NonNullable<Json>
           phrasebook_v2_confidence?: string | null
-          preaching_mind?: Json
-          structural_profile?: Json
-          theme_map?: Json
-          tone_profile?: Json
+          preaching_mind?: NonNullable<Json>
+          structural_profile?: NonNullable<Json>
+          theme_map?: NonNullable<Json>
+          tone_profile?: NonNullable<Json>
           total_uploads_analyzed?: number
           total_words_analyzed?: number
           updated_at?: string
-          upload_guidance?: Json
+          upload_guidance?: NonNullable<Json>
           use_direct_generation?: boolean
           user_id: string
         }
         Update: {
-          altar_call_profile?: Json
-          analysis_log?: Json
-          application_style?: Json
-          cadence_profile?: Json
-          category_confidence?: Json
+          altar_call_profile?: NonNullable<Json>
+          analysis_log?: NonNullable<Json>
+          application_style?: NonNullable<Json>
+          cadence_profile?: NonNullable<Json>
+          category_confidence?: NonNullable<Json>
           confidence_stage?: string
-          context_coverage?: Json
-          core_identity?: Json
+          context_coverage?: NonNullable<Json>
+          core_identity?: NonNullable<Json>
           created_at?: string
-          delivery_variation?: Json
-          emotional_arc?: Json
+          delivery_variation?: NonNullable<Json>
+          emotional_arc?: NonNullable<Json>
           id?: string
           overall_confidence?: number
-          phrasebook?: Json
+          phrasebook?: NonNullable<Json>
           phrasebook_v2_confidence?: string | null
-          preaching_mind?: Json
-          structural_profile?: Json
-          theme_map?: Json
-          tone_profile?: Json
+          preaching_mind?: NonNullable<Json>
+          structural_profile?: NonNullable<Json>
+          theme_map?: NonNullable<Json>
+          tone_profile?: NonNullable<Json>
           total_uploads_analyzed?: number
           total_words_analyzed?: number
           updated_at?: string
-          upload_guidance?: Json
+          upload_guidance?: NonNullable<Json>
           use_direct_generation?: boolean
           user_id?: string
         }
@@ -2451,6 +2555,7 @@ export type Database = {
           user_id: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           focus_area?: string
@@ -2477,6 +2582,7 @@ export type Database = {
           transliteration: string | null
           verse_id: string
         }
+        ComputedFields: never
         Insert: {
           english_word?: string | null
           greek_word?: string | null
@@ -2499,52 +2605,53 @@ export type Database = {
       }
       workspace_sessions: {
         Row: {
-          active_payload: Json
+          active_payload: NonNullable<Json>
           archived_at: string | null
-          conversation_history: Json
+          conversation_history: NonNullable<Json>
           created_at: string
           current_focus: string | null
-          generated_artifacts: Json
+          generated_artifacts: NonNullable<Json>
           id: string
           last_active_at: string
           session_type: string
           status: string
           title: string
-          ui_state: Json
+          ui_state: NonNullable<Json>
           updated_at: string
           user_id: string
           workspace_key: string
         }
+        ComputedFields: never
         Insert: {
-          active_payload?: Json
+          active_payload?: NonNullable<Json>
           archived_at?: string | null
-          conversation_history?: Json
+          conversation_history?: NonNullable<Json>
           created_at?: string
           current_focus?: string | null
-          generated_artifacts?: Json
+          generated_artifacts?: NonNullable<Json>
           id?: string
           last_active_at?: string
           session_type?: string
           status?: string
           title?: string
-          ui_state?: Json
+          ui_state?: NonNullable<Json>
           updated_at?: string
           user_id: string
           workspace_key?: string
         }
         Update: {
-          active_payload?: Json
+          active_payload?: NonNullable<Json>
           archived_at?: string | null
-          conversation_history?: Json
+          conversation_history?: NonNullable<Json>
           created_at?: string
           current_focus?: string | null
-          generated_artifacts?: Json
+          generated_artifacts?: NonNullable<Json>
           id?: string
           last_active_at?: string
           session_type?: string
           status?: string
           title?: string
-          ui_state?: Json
+          ui_state?: NonNullable<Json>
           updated_at?: string
           user_id?: string
           workspace_key?: string
