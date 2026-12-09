@@ -10,7 +10,11 @@ import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/ma
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_DEEP = "claude-sonnet-4-6";
+const MODEL_DEEP = "claude-sonnet-5-5";
+// Thinking is ON by default on 5.x models and its tokens come out of max_tokens,
+// so pin an explicit effort to keep latency and token spend predictable — this
+// backend runs under a ~150s edge-function ceiling.
+const DEFAULT_EFFORT = "medium";
 const MODEL_FAST = "claude-haiku-4-5-20251001";
 
 const corsHeaders = {
@@ -51,20 +55,39 @@ async function callClaudeFull(
 ): Promise<{ text: string; stop_reason: string | null }> {
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 
-  const response = await fetch(ANTHROPIC_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": anthropicKey,
-      "anthropic-version": ANTHROPIC_VERSION,
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: "user", content: user }],
-    }),
-  });
+  const baseBody: Record<string, unknown> = {
+    model,
+    max_tokens: maxTokens,
+    system,
+    messages: [{ role: "user", content: user }],
+  };
+
+  const send = (withEffort: boolean) =>
+    fetch(ANTHROPIC_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": anthropicKey,
+        "anthropic-version": ANTHROPIC_VERSION,
+      },
+      body: JSON.stringify(
+        withEffort ? { ...baseBody, output_config: { effort: DEFAULT_EFFORT } } : baseBody,
+      ),
+    });
+
+  let response = await send(true);
+
+  // Defensive: if this API version rejects output_config/effort, retry once
+  // without it rather than failing the whole generation.
+  if (!response.ok && response.status === 400) {
+    const errText = await response.text().catch(() => "");
+    if (/output_config|effort/i.test(errText)) {
+      console.warn("[job-worker] output_config.effort rejected; retrying without it");
+      response = await send(false);
+    } else {
+      throw new Error(`Claude error 400: ${errText}`);
+    }
+  }
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
@@ -387,13 +410,14 @@ Return JSON with these exact fields:
         output_style,
         priorAnalysis,
       ),
-      maxTokens: 4000,
+      // Headroom: on 5.x, thinking tokens share this budget with the output.
+      maxTokens: 6000,
     },
     {
       section: "greek_hebrew",
       model: MODEL_DEEP,
       prompt: buildGreekHebrewPrompt(subject, priorAnalysis),
-      maxTokens: 2000,
+      maxTokens: 3500,
     },
     {
       section: "cross_references",
@@ -405,7 +429,7 @@ Return JSON with these exact fields:
       section: "doctrinal",
       model: MODEL_DEEP,
       prompt: buildDoctrinalPrompt(subject, priorAnalysis),
-      maxTokens: 2000,
+      maxTokens: 3500,
     },
     {
       section: "topical_chains",
