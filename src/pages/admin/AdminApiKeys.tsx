@@ -1,32 +1,32 @@
+import { useQuery } from "@tanstack/react-query";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { KeyRound, ExternalLink, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  KeyRound, ExternalLink, Lock, CheckCircle2, XCircle, MinusCircle, Loader2, RefreshCw,
+} from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 const PROJECT_REF = "bhcshmgugozscdkxaqep";
 const SECRETS_URL = `https://supabase.com/dashboard/project/${PROJECT_REF}/settings/functions`;
 
-const SECRETS = [
-  {
-    name: "ANTHROPIC_API_KEY",
-    powers: "All generation and reasoning — Message Builder, Study Engine, Victory, voice analysis",
-    provider: "Anthropic",
-  },
-  {
-    name: "OPENAI_API_KEY",
-    powers: "Embeddings for every search feature, Whisper transcription, and the onyx TTS voice",
-    provider: "OpenAI",
-  },
-  {
-    name: "STRIPE_SECRET_KEY",
-    powers: "Checkout, the customer portal and subscription tracking",
-    provider: "Stripe",
-  },
-  {
-    name: "SUPABASE_SERVICE_ROLE_KEY",
-    powers: "Backend-only database writes, including usage logging and the re-analysis trigger",
-    provider: "Supabase",
-  },
-];
+type Probe = {
+  name: string;
+  provider: string;
+  configured: boolean;
+  working: boolean | null;
+  detail: string;
+};
+
+const POWERS: Record<string, string> = {
+  ANTHROPIC_API_KEY:
+    "All generation and reasoning — Message Builder, Study Engine, Victory, voice analysis",
+  OPENAI_API_KEY:
+    "Embeddings for every search feature, Whisper transcription, and the onyx TTS voice",
+  STRIPE_SECRET_KEY: "Checkout, the customer portal and subscription tracking",
+  SUPABASE_SERVICE_ROLE_KEY:
+    "Backend-only database writes, including usage logging and the re-analysis trigger",
+};
 
 const MODELS = [
   { id: "claude-opus-5-5", use: "Message Builder manuscript", input: 4, output: 20 },
@@ -34,44 +34,125 @@ const MODELS = [
   { id: "claude-haiku-5-5", use: "Verification, evaluation, light extraction", input: 0.1, output: 0.5 },
 ];
 
+function StatusBadge({ p }: { p: Probe }) {
+  if (!p.configured)
+    return (
+      <Badge variant="outline" className="gap-1 text-muted-foreground">
+        <MinusCircle className="h-3 w-3" /> not configured
+      </Badge>
+    );
+  if (p.working === true)
+    return (
+      <Badge variant="outline" className="gap-1 border-accent/50 text-accent">
+        <CheckCircle2 className="h-3 w-3" /> working
+      </Badge>
+    );
+  if (p.working === false)
+    return (
+      <Badge variant="outline" className="gap-1 border-destructive/50 text-destructive">
+        <XCircle className="h-3 w-3" /> failing
+      </Badge>
+    );
+  return (
+    <Badge variant="outline" className="gap-1 text-muted-foreground">
+      <CheckCircle2 className="h-3 w-3" /> configured
+    </Badge>
+  );
+}
+
 export default function AdminApiKeys() {
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
+    queryKey: ["admin-health"],
+    queryFn: async (): Promise<{ checked_at: string; probes: Probe[] }> => {
+      const { data, error } = await supabase.functions.invoke("admin-health");
+      if (error) throw error;
+      if ((data as any)?.error) throw new Error((data as any).error);
+      return data as any;
+    },
+    staleTime: 30_000,
+  });
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-2xl text-accent">API Keys</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Which provider credentials the backend holds, and what each one powers.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-2xl text-accent">API Keys</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Live status of every provider credential the backend holds.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
+          {isFetching ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <RefreshCw className="h-3.5 w-3.5" />
+          )}
+          Re-check
+        </Button>
       </div>
 
       <Card className="p-4 border-accent/30 bg-accent/5">
         <div className="flex gap-3">
           <Lock className="h-4 w-4 text-accent shrink-0 mt-0.5" />
           <p className="text-sm">
-            Key values are never shown here and never reach the browser. They are stored as
-            Supabase edge function secrets, readable only by the functions themselves. This page
-            lists what exists and where to change it.
+            Key values never reach the browser. The checks below run inside an admin-only edge
+            function, which makes one minimal authenticated call per provider and returns only a
+            pass or fail — never the key, its length, or any part of it.
           </p>
         </div>
       </Card>
 
-      <Card className="divide-y divide-border">
-        {SECRETS.map((s) => (
-          <div key={s.name} className="p-4 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-accent shrink-0" />
-                <span className="font-mono text-sm">{s.name}</span>
-                <Badge variant="outline" className="text-muted-foreground">
-                  {s.provider}
-                </Badge>
+      {isLoading && (
+        <div className="flex items-center gap-2 text-sm text-muted-foreground py-12 justify-center">
+          <Loader2 className="h-4 w-4 animate-spin" /> Checking providers…
+        </div>
+      )}
+
+      {error && (
+        <Card className="p-5 border-destructive/40">
+          <p className="text-sm">
+            Could not run the check: {(error as Error).message}. If the{" "}
+            <span className="font-mono">admin-health</span> function has not been deployed yet,
+            deploy it and press Re-check.
+          </p>
+        </Card>
+      )}
+
+      {data && (
+        <>
+          <Card className="divide-y divide-border">
+            {data.probes.map((p) => (
+              <div key={p.name} className="p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <KeyRound className="h-4 w-4 text-accent shrink-0" />
+                    <span className="font-mono text-sm">{p.name}</span>
+                    <Badge variant="outline" className="text-muted-foreground">
+                      {p.provider}
+                    </Badge>
+                  </div>
+                  <StatusBadge p={p} />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 ml-6">
+                  {POWERS[p.name] ?? ""}
+                </p>
+                {p.detail && (
+                  <p
+                    className={`text-xs mt-1 ml-6 ${
+                      p.working === false ? "text-destructive" : "text-muted-foreground/70"
+                    }`}
+                  >
+                    {p.detail}
+                  </p>
+                )}
               </div>
-              <p className="text-xs text-muted-foreground mt-1.5 ml-6">{s.powers}</p>
-            </div>
-            <span className="font-mono text-xs text-muted-foreground shrink-0">••••••••</span>
-          </div>
-        ))}
-      </Card>
+            ))}
+          </Card>
+          <p className="text-xs text-muted-foreground">
+            Last checked {new Date(data.checked_at).toLocaleString()}.
+          </p>
+        </>
+      )}
 
       <a
         href={SECRETS_URL}

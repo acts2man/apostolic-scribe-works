@@ -52,7 +52,19 @@ export default function Auth() {
           .select("onboarding_completed")
           .eq("user_id", user?.id!)
           .maybeSingle();
-        navigate(profile && !profile.onboarding_completed ? "/onboarding" : "/dashboard");
+        if (profile && !profile.onboarding_completed) {
+          navigate("/onboarding");
+          return;
+        }
+        // Admins get a choice of destination; /welcome forwards everyone else
+        // straight to the app, so no extra round trip for normal users.
+        const { data: adminRole } = await supabase
+          .from("user_roles" as any)
+          .select("role")
+          .eq("user_id", user?.id!)
+          .eq("role", "admin")
+          .maybeSingle();
+        navigate(adminRole ? "/welcome" : "/dashboard");
       }
     } catch (err: any) {
       toast.error(err.message || "Authentication failed");
