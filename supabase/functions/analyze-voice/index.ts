@@ -147,33 +147,71 @@ function computeConfidenceStage(score: number): string {
   return "deeply_verified";
 }
 
+// Objective evidence for one category: how strongly its detected patterns are
+// backed. Scans every observed_* array for items carrying a status label and
+// weights verified > emerging > seen-once. Returns -1 when a category has no
+// status-bearing patterns (so the caller can fall back).
+function patternStrengthOf(categoryVal: any): number {
+  if (!categoryVal || typeof categoryVal !== "object") return -1;
+  let weighted = 0;
+  let count = 0;
+  for (const v of Object.values(categoryVal)) {
+    if (!Array.isArray(v)) continue;
+    for (const item of v) {
+      if (item && typeof item === "object" && typeof (item as any).status === "string") {
+        const s = (item as any).status;
+        weighted += s === "verified" ? 1.0 : s === "emerging" ? 0.6 : 0.25;
+        count++;
+      }
+    }
+  }
+  return count === 0 ? -1 : weighted / count;
+}
+
 function computeOverallConfidence(
   uploadCount: number,
   totalWords: number,
   categoryResults: Record<string, any>
 ): { score: number; stage: string; categoryConfidence: Record<string, string> } {
-  const uploadPenalty = uploadCount < 3 ? 0.4 : uploadCount < 5 ? 0.6 : uploadCount < 8 ? 0.8 : uploadCount < 12 ? 0.9 : 1.0;
-  const wordPenalty = totalWords < 5000 ? 0.3 : totalWords < 15000 ? 0.5 : totalWords < 30000 ? 0.7 : totalWords < 60000 ? 0.85 : 1.0;
-  const volumeMultiplier = Math.min(uploadPenalty, wordPenalty);
+  // 1) Data sufficiency — how much of the preacher's material we have to learn
+  //    from. Saturates at a realistic working corpus (~a dozen sermons / ~25k
+  //    words), NOT 60k words. A seasoned corpus should read as well-known.
+  const uploadFactor = Math.min(1, uploadCount / 12);
+  const wordFactor = Math.min(1, totalWords / 25000);
+  const dataSufficiency = 0.5 * uploadFactor + 0.5 * wordFactor;
 
+  // 2) Pattern strength — objective: how many detected patterns are repeated
+  //    (verified/emerging) vs seen once. We lean on this rather than the model's
+  //    self-reported confidence_score, which swings between model versions; that
+  //    number is only a fallback when a category has no status-bearing patterns.
   const categoryConfidence: Record<string, string> = {};
-  let totalCategoryScore = 0;
-  let categoryCount = 0;
-
+  let strengthSum = 0;
+  let strengthCount = 0;
   for (const [key, val] of Object.entries(categoryResults)) {
-    const rawScore = val?.confidence_score ?? 0;
-    const adjusted = Math.round(rawScore * volumeMultiplier);
-    categoryConfidence[key] = computeConfidenceStage(adjusted);
-    totalCategoryScore += adjusted;
-    categoryCount++;
+    let s = patternStrengthOf(val);
+    if (s < 0) s = Math.max(0, Math.min(1, (val?.confidence_score ?? 0) / 100));
+    strengthSum += s;
+    strengthCount++;
+    categoryConfidence[key] = computeConfidenceStage(Math.round(100 * (0.5 * dataSufficiency + 0.5 * s)));
   }
+  const patternStrength = strengthCount > 0 ? strengthSum / strengthCount : 0.4;
 
-  const overallScore = categoryCount > 0 ? Math.round(totalCategoryScore / categoryCount) : 0;
-  const cappedScore = uploadCount < 5 ? Math.min(overallScore, 49) : uploadCount < 8 ? Math.min(overallScore, 69) : overallScore;
+  // 3) Overall = mostly "how much do we have" + "how clear are the patterns".
+  //    Leans on objective signals so the number stays stable across model
+  //    changes instead of swinging with the model's self-assessment.
+  const raw = 100 * (0.65 * dataSufficiency + 0.35 * patternStrength);
 
+  // Honest ceilings for a thin corpus — a couple of sermons can't read "strong".
+  const cappedScore =
+    uploadCount < 3 ? Math.min(Math.round(raw), 35)
+      : uploadCount < 5 ? Math.min(Math.round(raw), 55)
+        : uploadCount < 8 ? Math.min(Math.round(raw), 75)
+          : Math.round(raw);
+
+  const score = Math.max(0, Math.min(100, cappedScore));
   return {
-    score: cappedScore,
-    stage: computeConfidenceStage(cappedScore),
+    score,
+    stage: computeConfidenceStage(score),
     categoryConfidence,
   };
 }
