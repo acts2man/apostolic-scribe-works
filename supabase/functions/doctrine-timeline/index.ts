@@ -94,8 +94,8 @@ Return ONLY valid JSON with this exact shape:
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "claude-sonnet-4-6",
-        max_tokens: 2500,
+        model: "claude-sonnet-5-5",
+        max_tokens: 4500,
         system: systemPrompt,
         messages: [{ role: "user", content: userPrompt }],
       }),

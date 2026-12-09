@@ -40,7 +40,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const MODEL_CONVERSE = MODEL_DEEP; // claude-sonnet-4-6
+const MODEL_CONVERSE = MODEL_DEEP; // claude-sonnet-5-5
 const MODEL_EDIT = MODEL_DEEP;     // precise edits deserve the strong model
 
 // ─── TOOLS ────────────────────────────────────────────────────────────────────
@@ -356,7 +356,7 @@ serve(async (req) => {
     const conv = await callAnthropicCached({
       apiKey: anthropicKey,
       model: MODEL_CONVERSE,
-      maxTokens: 1500,
+      maxTokens: 3000,
       system: convSystem,
       messages: messages.map((m) => ({ role: m.role, content: m.content })),
       tools: TOOLS,
@@ -407,7 +407,7 @@ serve(async (req) => {
       const result = await callAnthropicCached({
         apiKey: anthropicKey,
         model: MODEL_EDIT,
-        maxTokens: 4000,
+        maxTokens: 6000,
         system: editSystem,
         userText: editUserText(section, call.instruction, call.scope_hint),
         label: `edit:${call.section_id}`,
