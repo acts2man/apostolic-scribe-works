@@ -177,21 +177,34 @@ function repairTruncatedJSON(text: string): string {
   return value;
 }
 
+function stripControlChars(text: string): string {
+  // Raw ASCII control characters (unescaped newlines/tabs the model sometimes
+  // emits inside string values) are the most common parse failure the comma and
+  // truncation repairs don't catch. Remove them as a last-resort repair.
+  return text.replace(/[\u0000-\u001F]/g, "");
+}
+
 function safeParseJSON<T>(text: string, label: string): T {
   const candidate = extractJSON(text);
-  try {
-    return JSON.parse(candidate);
-  } catch {
+  const stripped = stripControlChars(candidate);
+  const attempts: Array<() => T> = [
+    () => JSON.parse(candidate),
+    () => JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1")),
+    () => JSON.parse(repairTruncatedJSON(candidate)),
+    () => JSON.parse(stripped),
+    () => JSON.parse(stripped.replace(/,\s*([\]}])/g, "$1")),
+    () => JSON.parse(repairTruncatedJSON(stripped)),
+  ];
+  for (const attempt of attempts) {
     try {
-      return JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1"));
+      return attempt();
     } catch {
-      try {
-        return JSON.parse(repairTruncatedJSON(candidate));
-      } catch {
-        throw new Error(`${label} returned invalid JSON`);
-      }
+      // try the next repair
     }
   }
+  // Log the raw candidate so the next failure is diagnosable instead of blind.
+  console.error(`[${label}] invalid JSON after all repairs. First 1000 chars:`, candidate.slice(0, 1000));
+  throw new Error(`${label} returned invalid JSON`);
 }
 
 function wait(ms: number) {
