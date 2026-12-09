@@ -24,6 +24,7 @@ import Illustrations from "./pages/Illustrations";
 import NotesWorkspace from "./pages/NotesWorkspace";
 import Admin from "./pages/Admin";
 import AdminGuard from "./components/AdminGuard";
+import ChooseDestination from "./pages/ChooseDestination";
 import AdminShell from "./components/admin/AdminShell";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
@@ -161,6 +162,7 @@ const App = () => {
                 <Route path="/admin/message-guide" element={<MessageBuilderGuideAdmin />} />
               </Route>
             </Route>
+            <Route path="/welcome" element={<ChooseDestination />} />
             <Route path="/manuscript" element={<ManuscriptWorkspace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
