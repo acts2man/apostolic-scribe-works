@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_DEEP = "claude-sonnet-4-5";
+const MODEL_DEEP = "claude-sonnet-4-6";
 const MODEL_LIGHT = "claude-haiku-4-5-20251001";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 

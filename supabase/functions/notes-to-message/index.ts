@@ -8,7 +8,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_INTERPRET = "claude-sonnet-4-5";
+const MODEL_INTERPRET = "claude-sonnet-4-6";
 const MODEL_STRUCTURE = "claude-haiku-4-5-20251001";
 const MODEL_LIGHT = "claude-haiku-4-5-20251001";
 
@@ -285,7 +285,7 @@ THINKING PATTERN: ${directionData?.detected_thinking_pattern || "Not detected"}
 
 How would THIS preacher naturally think through this? Return ONLY valid JSON.`;
 
-              const mindRaw = await callAI(ANTHROPIC_API_KEY, mindSystem, mindUser, "claude-sonnet-4-5");
+              const mindRaw = await callAI(ANTHROPIC_API_KEY, mindSystem, mindUser, "claude-sonnet-4-6");
               const directives = JSON.parse(extractJSON(mindRaw));
               cognitiveDirectivesBlock = `
 
