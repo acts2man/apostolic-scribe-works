@@ -49,8 +49,13 @@ import {
 // Large-context model for the writing call (whole corpus in context); fast model
 // for the verify-only scan (input is just the finished manuscript). Matches the
 // models the existing path already uses.
-const MODEL_WRITE = "claude-sonnet-4-6";
-const MODEL_VERIFY = "claude-haiku-4-5-20251001";
+const MODEL_WRITE = "claude-sonnet-5-5";
+const MODEL_VERIFY = "claude-haiku-5-5";
+// 5.x models think by default and those tokens share max_tokens. The manuscript
+// call keeps medium effort (quality matters most here); the doctrinal verify
+// scan is a light pass, so it runs shallow.
+const WRITE_EFFORT = "medium";
+const VERIFY_EFFORT = "low";
 
 // CHARS_PER_TOKEN, CORPUS_TOKEN_BUDGET, FRAGMENT_REGISTERS, estimateTokens now
 // come from _shared/corpus.ts (imported above).
@@ -442,7 +447,10 @@ serve(async (req) => {
       // tokens, and hitting the ceiling silently truncated real sermons. sonnet-4-6
       // supports far more; 16000 is the non-streaming-safe headroom. The completeness
       // gate below still catches the rare run that reaches even this ceiling.
-      maxTokens: 16000,
+      // Raised to 20000 for the 5.x move: thinking tokens share this budget, and
+      // the completeness gate below treats any truncation as a hard failure.
+      maxTokens: 20000,
+      effort: WRITE_EFFORT,
       system: systemBlocks,
       userText: briefText,
       // 16000 output tokens can run past the 180s default abort (a recent 8000-token
@@ -492,6 +500,7 @@ serve(async (req) => {
         apiKey: ANTHROPIC_API_KEY,
         model: MODEL_VERIFY,
         maxTokens: 4000,
+        effort: VERIFY_EFFORT,
         system: VERIFY_SYSTEM,
         userText: `Scan this sermon manuscript for doctrinal violations:\n\n${manuscript}`,
         label: "Call B (verify)",

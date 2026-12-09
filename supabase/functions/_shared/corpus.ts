@@ -63,10 +63,12 @@ export async function callAnthropicCached(opts: {
   label: string;
   logPrefix: string;
   timeoutMs?: number;
+  /** Optional 5.x reasoning effort ("low" | "medium" | "high"). Omit to send none. */
+  effort?: string;
 }): Promise<{ text: string; content: AnthropicContentBlock[]; stop_reason: string | null; usage: AnthropicUsage }> {
   const {
     apiKey, model, maxTokens, system, userText, messages, tools, toolChoice,
-    label, logPrefix, timeoutMs = 180_000,
+    label, logPrefix, timeoutMs = 180_000, effort,
   } = opts;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -81,16 +83,34 @@ export async function callAnthropicCached(opts: {
     if (tools) body.tools = tools;
     if (toolChoice) body.tool_choice = toolChoice;
 
-    const resp = await fetch(ANTHROPIC_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": apiKey,
-        "anthropic-version": ANTHROPIC_VERSION,
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const send = (withEffort: boolean) =>
+      fetch(ANTHROPIC_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": ANTHROPIC_VERSION,
+        },
+        body: JSON.stringify(
+          withEffort && effort ? { ...body, output_config: { effort } } : body,
+        ),
+        signal: controller.signal,
+      });
+
+    let resp = await send(true);
+
+    // Defensive: if this API version rejects output_config/effort, retry once
+    // without it rather than failing the generation.
+    if (!resp.ok && resp.status === 400 && effort) {
+      const errText = await resp.text().catch(() => "");
+      if (/output_config|effort/i.test(errText)) {
+        console.warn(`[${logPrefix}] output_config.effort rejected; retrying without it`);
+        resp = await send(false);
+      } else {
+        throw new Error(`Anthropic 400: ${errText.slice(0, 300)}`);
+      }
+    }
+
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
       throw new Error(
