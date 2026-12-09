@@ -15,6 +15,13 @@
       "when": 1796856124051,
       "tag": "0001_ai_usage_events",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796857497405,
+      "tag": "0002_admin_read_policies",
+      "breakpoints": true
     }
   ]
 }
