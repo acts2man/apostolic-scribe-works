@@ -1,0 +1,138 @@
+import { NavLink, Outlet, Link } from "react-router-dom";
+import {
+  LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
+  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X,
+} from "lucide-react";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+
+type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean };
+
+const SECTIONS: { heading: string; items: NavItem[] }[] = [
+  {
+    heading: "Overview",
+    items: [
+      { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
+      { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    heading: "Operations",
+    items: [
+      { to: "/admin/users", label: "Users", icon: Users },
+      { to: "/admin/costs", label: "API Costs", icon: DollarSign },
+      { to: "/admin/keys", label: "API Keys", icon: KeyRound },
+      { to: "/admin/audit", label: "System Audit", icon: ShieldCheck },
+    ],
+  },
+  {
+    heading: "Content",
+    items: [
+      { to: "/admin/content", label: "Resources & Authors", icon: BookOpen },
+      { to: "/admin/area-teachings", label: "Area Teachings", icon: FileText },
+      { to: "/admin/guide", label: "Victory Guide", icon: Mic },
+      { to: "/admin/message-guide", label: "Message Guide", icon: Mic },
+    ],
+  },
+];
+
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      {SECTIONS.map((section) => (
+        <div key={section.heading}>
+          <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+            {section.heading}
+          </p>
+          <div className="space-y-0.5">
+            {section.items.map(({ to, label, icon: Icon, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                    isActive
+                      ? "bg-accent/15 text-accent font-medium"
+                      : "text-foreground/70 hover:bg-muted hover:text-foreground"
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{label}</span>
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export default function AdminShell() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-screen bg-background">
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card">
+        <div className="px-5 py-5 border-b border-border">
+          <p className="font-serif text-lg text-accent leading-tight">Admin</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Apostolic Scribe Works</p>
+        </div>
+        <NavLinks />
+        <div className="border-t border-border p-3">
+          <Link
+            to="/dashboard"
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            Back to the app
+          </Link>
+        </div>
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
+          <aside className="relative w-64 flex flex-col border-r border-border bg-card">
+            <div className="flex items-center justify-between px-5 py-5 border-b border-border">
+              <div>
+                <p className="font-serif text-lg text-accent leading-tight">Admin</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Apostolic Scribe Works</p>
+              </div>
+              <button onClick={() => setMobileOpen(false)} aria-label="Close menu">
+                <X className="h-5 w-5 text-muted-foreground" />
+              </button>
+            </div>
+            <NavLinks onNavigate={() => setMobileOpen(false)} />
+            <div className="border-t border-border p-3">
+              <Link
+                to="/dashboard"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0" />
+                Back to the app
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="md:hidden flex items-center gap-3 border-b border-border bg-card px-4 py-3">
+          <button onClick={() => setMobileOpen(true)} aria-label="Open menu">
+            <Menu className="h-5 w-5 text-muted-foreground" />
+          </button>
+          <span className="font-serif text-accent">Admin</span>
+        </header>
+        <main className="flex-1 min-w-0 px-5 py-6 md:px-8 md:py-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

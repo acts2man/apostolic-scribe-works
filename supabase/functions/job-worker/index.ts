@@ -1,3 +1,4 @@
+import { recordUsage } from "../_shared/usage.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -56,6 +57,7 @@ async function callClaudeFull(
   model = MODEL_DEEP,
   maxTokens = 4000,
   effort: string = DEFAULT_EFFORT,
+  meta?: { userId?: string | null; jobId?: string | null; label?: string | null },
 ): Promise<{ text: string; stop_reason: string | null }> {
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 
@@ -101,6 +103,19 @@ async function callClaudeFull(
   }
 
   const data = await response.json();
+
+  // Record spend. Fire-and-forget: bookkeeping must never break a generation.
+  recordUsage({
+    supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
+    serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    functionName: "job-worker",
+    label: meta?.label ?? null,
+    model,
+    usage: data.usage,
+    userId: meta?.userId ?? null,
+    jobId: meta?.jobId ?? null,
+  });
+
   const text = data.content
     ?.map((b: { type: string; text?: string }) =>
       b.type === "text" ? (b.text ?? "") : ""
@@ -117,8 +132,9 @@ async function callClaude(
   model = MODEL_DEEP,
   maxTokens = 4000,
   effort: string = DEFAULT_EFFORT,
+  meta?: { userId?: string | null; jobId?: string | null; label?: string | null },
 ): Promise<string> {
-  return (await callClaudeFull(system, user, model, maxTokens, effort)).text;
+  return (await callClaudeFull(system, user, model, maxTokens, effort, meta)).text;
 }
 
 serve(async (req) => {
@@ -344,6 +360,7 @@ Return JSON with these exact fields:
       // This call must return strict JSON, so it gets room plus shallow thinking.
       4000,
       FAST_EFFORT,
+      { userId, jobId, label: "prior_analysis" },
     );
 
     const clean = analysisText.replace(/```json|```/g, "").trim();
@@ -468,6 +485,7 @@ This is for an Apostolic minister studying scripture.`,
           tab.model,
           tab.maxTokens,
           tab.model === MODEL_FAST ? FAST_EFFORT : DEFAULT_EFFORT,
+          { userId, jobId, label: tab.section },
         );
 
         // deno-lint-ignore no-explicit-any

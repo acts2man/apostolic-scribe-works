@@ -460,6 +460,7 @@ serve(async (req) => {
       // not cause more thinking (effort governs that) or cost more unless used.
       maxTokens: 24000,
       effort: WRITE_EFFORT,
+      userId,
       system: systemBlocks,
       userText: briefText,
       // 16000 output tokens can run past the 180s default abort (a recent 8000-token
@@ -510,6 +511,7 @@ serve(async (req) => {
         model: MODEL_VERIFY,
         maxTokens: 4000,
         effort: VERIFY_EFFORT,
+        userId,
         system: VERIFY_SYSTEM,
         userText: `Scan this sermon manuscript for doctrinal violations:\n\n${manuscript}`,
         label: "Call B (verify)",

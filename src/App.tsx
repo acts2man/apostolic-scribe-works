@@ -24,6 +24,12 @@ import Illustrations from "./pages/Illustrations";
 import NotesWorkspace from "./pages/NotesWorkspace";
 import Admin from "./pages/Admin";
 import AdminGuard from "./components/AdminGuard";
+import AdminShell from "./components/admin/AdminShell";
+import AdminOverview from "./pages/admin/AdminOverview";
+import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminCosts from "./pages/admin/AdminCosts";
+import AdminApiKeys from "./pages/admin/AdminApiKeys";
 import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
 import SettingsPage from "./pages/SettingsPage";
 import VictoryDashboard from "./pages/VictoryDashboard";
@@ -123,14 +129,6 @@ const App = () => {
               <Route path="/topics" element={<TopicsIdeas />} />
               <Route path="/illustrations" element={<Illustrations />} />
               <Route path="/notes" element={<NotesWorkspace />} />
-              {/* Admin — gated by has_role(auth.uid(),'admin'); non-admins redirected */}
-              <Route element={<AdminGuard />}>
-                <Route path="/admin" element={<Admin />} />
-                <Route path="/admin/audit" element={<SystemAuditDashboard />} />
-                <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
-                <Route path="/admin/guide" element={<VictoryGuideAdmin />} />
-                <Route path="/admin/message-guide" element={<MessageBuilderGuideAdmin />} />
-              </Route>
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>
@@ -145,6 +143,22 @@ const App = () => {
                   <Route path="/victory/resources" element={<MyResources />} />
                   <Route path="/victory/checkin" element={<VictoryCheckin />} />
                 </Route>
+              </Route>
+            </Route>
+            {/* Admin dashboard — own sidebar chrome, so it sits outside AppLayout.
+                Still gated by has_role(auth.uid(),'admin'); non-admins redirected. */}
+            <Route element={<AdminGuard />}>
+              <Route element={<AdminShell />}>
+                <Route path="/admin" element={<AdminOverview />} />
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/costs" element={<AdminCosts />} />
+                <Route path="/admin/keys" element={<AdminApiKeys />} />
+                <Route path="/admin/audit" element={<SystemAuditDashboard />} />
+                <Route path="/admin/content" element={<Admin />} />
+                <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
+                <Route path="/admin/guide" element={<VictoryGuideAdmin />} />
+                <Route path="/admin/message-guide" element={<MessageBuilderGuideAdmin />} />
               </Route>
             </Route>
             <Route path="/manuscript" element={<ManuscriptWorkspace />} />
