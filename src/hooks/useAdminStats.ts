@@ -91,6 +91,7 @@ export type AdminUserRow = {
   kb_count: number;
   voice_confidence: number | null;
   voice_uploads: number | null;
+  plan: string | null;
 };
 
 /**
@@ -110,13 +111,14 @@ export function useAdminUsers() {
       if (error) throw error;
 
       const rows = (profiles ?? []) as any[];
-      const [roles, sermons, kb, voices] = await Promise.all([
+      const [roles, sermons, kb, voices, subs] = await Promise.all([
         supabase.from("user_roles" as any).select("user_id, role").eq("role", "admin"),
         supabase.from("sermons" as any).select("user_id"),
         supabase.from("knowledge_base_entries" as any).select("user_id"),
         supabase
           .from("voice_profiles" as any)
           .select("user_id, overall_confidence, total_uploads_analyzed"),
+        supabase.from("subscriptions" as any).select("user_id, plan"),
       ]);
 
       const adminIds = new Set(((roles.data ?? []) as any[]).map((r) => r.user_id));
@@ -135,6 +137,9 @@ export function useAdminUsers() {
         });
       }
 
+      const planBy = new Map<string, string>();
+      for (const sb of ((subs.data ?? []) as any[])) planBy.set(sb.user_id, sb.plan);
+
       return rows.map((p) => ({
         user_id: p.user_id,
         display_name: p.display_name ?? null,
@@ -146,8 +151,116 @@ export function useAdminUsers() {
         kb_count: kbBy.get(p.user_id) ?? 0,
         voice_confidence: voiceBy.get(p.user_id)?.conf ?? null,
         voice_uploads: voiceBy.get(p.user_id)?.uploads ?? null,
+        plan: planBy.get(p.user_id) ?? null,
       }));
     },
     staleTime: 60_000,
+  });
+}
+
+export const PLAN_LABELS: Record<string, string> = {
+  free: "Free",
+  pro: "Pro",
+  minister_plus: "Minister+",
+};
+
+/** Monthly price in USD, mirroring src/pages/Pricing.tsx. */
+export const PLAN_PRICES: Record<string, number> = {
+  free: 0,
+  pro: 14.99,
+  minister_plus: 29.99,
+};
+
+export type Subscription = {
+  user_id: string;
+  plan: string;
+  sermon_generations_used: number;
+  sermon_generations_limit: number;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+};
+
+export type UserDetail = {
+  profile: {
+    user_id: string;
+    display_name: string | null;
+    role: string | null;
+    experience_level: string | null;
+    preaching_style: string | null;
+    intent: string | null;
+    onboarding_completed: boolean;
+    created_at: string | null;
+  } | null;
+  isAdmin: boolean;
+  subscription: Subscription | null;
+  counts: { sermons: number; kb: number; studies: number; jobs: number; jobsFailed: number };
+  voice: {
+    overall_confidence: number | null;
+    confidence_stage: string | null;
+    total_uploads_analyzed: number | null;
+    total_words_analyzed: number | null;
+    updated_at: string | null;
+  } | null;
+  usage: UsageEvent[];
+};
+
+/** Everything the admin detail view shows about one account. */
+export function useUserDetail(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["admin-user-detail", userId],
+    enabled: !!userId,
+    queryFn: async (): Promise<UserDetail> => {
+      const id = userId!;
+      const one = (t: string, cols: string) =>
+        supabase.from(t as any).select(cols).eq("user_id", id).maybeSingle();
+      const many = (t: string) =>
+        supabase.from(t as any).select("*", { count: "exact", head: true }).eq("user_id", id);
+
+      const [profile, sub, voice, roles, sermons, kb, studies, jobs, jobsFailed, usage] =
+        await Promise.all([
+          one(
+            "profiles",
+            "user_id, display_name, role, experience_level, preaching_style, intent, onboarding_completed, created_at",
+          ),
+          one(
+            "subscriptions",
+            "user_id, plan, sermon_generations_used, sermon_generations_limit, current_period_start, current_period_end, stripe_customer_id, stripe_subscription_id",
+          ),
+          one(
+            "voice_profiles",
+            "overall_confidence, confidence_stage, total_uploads_analyzed, total_words_analyzed, updated_at",
+          ),
+          supabase.from("user_roles" as any).select("role").eq("user_id", id).eq("role", "admin").maybeSingle(),
+          many("sermons"),
+          many("knowledge_base_entries"),
+          many("study_notes_v2"),
+          many("ai_jobs"),
+          supabase.from("ai_jobs" as any).select("*", { count: "exact", head: true }).eq("user_id", id).eq("status", "failed"),
+          supabase
+            .from("ai_usage_events" as any)
+            .select("*")
+            .eq("user_id", id)
+            .order("created_at", { ascending: false })
+            .limit(2000),
+        ]);
+
+      return {
+        profile: (profile.data as any) ?? null,
+        isAdmin: !!roles.data,
+        subscription: (sub.data as any) ?? null,
+        counts: {
+          sermons: sermons.count ?? 0,
+          kb: kb.count ?? 0,
+          studies: studies.count ?? 0,
+          jobs: jobs.count ?? 0,
+          jobsFailed: jobsFailed.count ?? 0,
+        },
+        voice: (voice.data as any) ?? null,
+        usage: ((usage.data ?? []) as unknown as UsageEvent[]),
+      };
+    },
+    staleTime: 30_000,
   });
 }

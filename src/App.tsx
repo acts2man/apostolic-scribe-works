@@ -29,6 +29,7 @@ import AdminShell from "./components/admin/AdminShell";
 import AdminOverview from "./pages/admin/AdminOverview";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminUsers from "./pages/admin/AdminUsers";
+import AdminUserDetail from "./pages/admin/AdminUserDetail";
 import AdminCosts from "./pages/admin/AdminCosts";
 import AdminApiKeys from "./pages/admin/AdminApiKeys";
 import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
@@ -153,6 +154,7 @@ const App = () => {
                 <Route path="/admin" element={<AdminOverview />} />
                 <Route path="/admin/analytics" element={<AdminAnalytics />} />
                 <Route path="/admin/users" element={<AdminUsers />} />
+                <Route path="/admin/users/:userId" element={<AdminUserDetail />} />
                 <Route path="/admin/costs" element={<AdminCosts />} />
                 <Route path="/admin/keys" element={<AdminApiKeys />} />
                 <Route path="/admin/audit" element={<SystemAuditDashboard />} />
