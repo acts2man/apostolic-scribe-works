@@ -73,7 +73,7 @@ Translate this into the JSON object described above. JSON only.`;
     method: "POST",
     headers: { "x-api-key": args.apiKey, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "claude-haiku-4-5-20251001",
+      model: "claude-haiku-5-5",
       max_tokens: 8192,
       system: sys,
       messages: [{ role: "user", content: user }],
@@ -870,7 +870,7 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         method: "POST",
         headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "claude-haiku-4-5-20251001",
+          model: "claude-haiku-5-5",
           max_tokens: 8192,
           system: systemPrompt,
           messages: [{ role: "user", content: analysisPrompt }],
@@ -902,7 +902,7 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
         method: "POST",
         headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
         body: JSON.stringify({
-          model: "claude-haiku-4-5-20251001",
+          model: "claude-haiku-5-5",
           max_tokens: 8192,
           system: systemPrompt,
           messages: chatMessages.filter((m: any) => m.role !== "system").map((m: any) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.content })),

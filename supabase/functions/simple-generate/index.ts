@@ -10,7 +10,7 @@ import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3, type Pass1Analys
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL = "claude-sonnet-4-6";
+const MODEL = "claude-sonnet-5-5";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -570,7 +570,7 @@ Return only the section text. No title, no explanation, no bullets.`;
       PASS3_SYSTEM,
       `Scan this sermon for doctrinal violations:\n\n${draft}`,
       5500,
-      { model: "claude-haiku-4-5-20251001", label: "Pass 3" },
+      { model: "claude-haiku-5-5", label: "Pass 3" },
     );
     const sermon = parsePass3(pass3Raw, draft);
     console.log("Pass 3 complete.");

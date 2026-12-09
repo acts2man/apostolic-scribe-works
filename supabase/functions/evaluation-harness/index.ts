@@ -18,8 +18,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_DEEP = "claude-sonnet-4-6";
-const MODEL_LIGHT = "claude-haiku-4-5-20251001";
+const MODEL_DEEP = "claude-sonnet-5-5";
+const MODEL_LIGHT = "claude-haiku-5-5";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
