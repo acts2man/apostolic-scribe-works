@@ -49,7 +49,13 @@ import {
 // Large-context model for the writing call (whole corpus in context); fast model
 // for the verify-only scan (input is just the finished manuscript). Matches the
 // models the existing path already uses.
-const MODEL_WRITE = "claude-sonnet-5-5";
+// ── OPUS EXPERIMENT (revert = swap this one line back to claude-sonnet-5-5) ──
+// Trialling Opus 5.5 on the manuscript writer only. Everything else in the app
+// stays on Sonnet 5.5. Opus is the most capable model but cannot disable
+// thinking, so the thing to watch is wall-clock against the ~150s ceiling:
+// the Sonnet 5.5 baseline ran the whole sermon job in ~66s.
+const MODEL_WRITE = "claude-opus-5-5";
+// const MODEL_WRITE = "claude-sonnet-5-5"; // baseline — restore to revert
 const MODEL_VERIFY = "claude-haiku-5-5";
 // 5.x models think by default and those tokens share max_tokens. The manuscript
 // call keeps medium effort (quality matters most here); the doctrinal verify
@@ -449,7 +455,10 @@ serve(async (req) => {
       // gate below still catches the rare run that reaches even this ceiling.
       // Raised to 20000 for the 5.x move: thinking tokens share this budget, and
       // the completeness gate below treats any truncation as a hard failure.
-      maxTokens: 20000,
+      // 24000 for the Opus trial: removes truncation as a confound so the test
+      // measures quality and latency, not a token ceiling. A higher ceiling does
+      // not cause more thinking (effort governs that) or cost more unless used.
+      maxTokens: 24000,
       effort: WRITE_EFFORT,
       system: systemBlocks,
       userText: briefText,
