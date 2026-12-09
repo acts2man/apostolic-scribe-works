@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Search, ShieldCheck } from "lucide-react";
-import { useAdminUsers } from "@/hooks/useAdminStats";
+import { useAdminUsers, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 
 export default function AdminUsers() {
   const { data, isLoading, error } = useAdminUsers();
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
 
   const rows = useMemo(() => {
@@ -55,13 +57,14 @@ export default function AdminUsers() {
         <>
           <p className="text-xs text-muted-foreground">
             Showing {rows.length} of {data?.length ?? 0}. Email addresses live in Supabase Auth,
-            which the browser cannot read — accounts are identified by name and id.
+            which the browser cannot read — accounts are identified by name and id. Click any row for full detail.
           </p>
           <Card className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
                   <th className="px-4 py-3 font-medium">User</th>
+                  <th className="px-4 py-3 font-medium">Plan</th>
                   <th className="px-4 py-3 font-medium">Joined</th>
                   <th className="px-4 py-3 font-medium text-right">Sermons</th>
                   <th className="px-4 py-3 font-medium text-right">KB entries</th>
@@ -70,7 +73,11 @@ export default function AdminUsers() {
               </thead>
               <tbody>
                 {rows.map((u) => (
-                  <tr key={u.user_id} className="border-b border-border/50 last:border-0">
+                  <tr
+                    key={u.user_id}
+                    onClick={() => navigate(`/admin/users/${u.user_id}`)}
+                    className="border-b border-border/50 last:border-0 cursor-pointer hover:bg-muted/50 transition-colors"
+                  >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <span className="font-medium">
@@ -90,6 +97,18 @@ export default function AdminUsers() {
                       <span className="font-mono text-[11px] text-muted-foreground">
                         {u.user_id}
                       </span>
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {u.plan ? (
+                        <>
+                          <span>{PLAN_LABELS[u.plan] ?? u.plan}</span>
+                          <span className="text-muted-foreground text-xs ml-2 tabular-nums">
+                            {PLAN_PRICES[u.plan] ? `$${PLAN_PRICES[u.plan].toFixed(2)}/mo` : "free"}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                       {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}
@@ -112,7 +131,7 @@ export default function AdminUsers() {
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                       No users match that search.
                     </td>
                   </tr>

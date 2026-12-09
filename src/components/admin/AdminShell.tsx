@@ -75,7 +75,7 @@ export default function AdminShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="dark flex min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card">
         <div className="px-5 py-5 border-b border-border">
