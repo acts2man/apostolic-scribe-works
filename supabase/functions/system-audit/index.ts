@@ -10,7 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL = "claude-sonnet-4-6";
+const MODEL = "claude-sonnet-5-5";
 const MODEL_DEEP = MODEL;
 
 const corsHeaders = {
@@ -42,7 +42,7 @@ interface AuditResult {
   verdict: AuditVerdict;
 }
 
-async function callAI(apiKey: string, system: string, user: string, model = MODEL, maxTokens = 4000): Promise<string> {
+async function callAI(apiKey: string, system: string, user: string, model = MODEL, maxTokens = 6000): Promise<string> {
   const response = await fetch(ANTHROPIC_API_URL, {
     method: "POST",
     headers: {

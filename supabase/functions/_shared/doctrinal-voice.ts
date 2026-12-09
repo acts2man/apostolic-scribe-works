@@ -795,8 +795,8 @@ ${(s.content ?? "").slice(0, 4000)}
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-export const MODEL_DEEP = "claude-sonnet-4-6";
-export const MODEL_FAST = "claude-haiku-4-5-20251001";
+export const MODEL_DEEP = "claude-sonnet-5-5";
+export const MODEL_FAST = "claude-haiku-5-5";
 
 export interface ClaudeCallOptions {
   timeoutMs?: number;

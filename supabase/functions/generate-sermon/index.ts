@@ -4,10 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_DEEP    = "claude-sonnet-4-6";
-const MODEL_MID     = "claude-sonnet-4-6";
-const MODEL_LIGHT   = "claude-haiku-4-5-20251001";
-const MODEL_FAST    = "claude-sonnet-4-6";
+const MODEL_DEEP    = "claude-sonnet-5-5";
+const MODEL_MID     = "claude-sonnet-5-5";
+const MODEL_LIGHT   = "claude-haiku-5-5";
+const MODEL_FAST    = "claude-sonnet-5-5";
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const RESPONSE_TIME_BUDGET_MS = 90_000;
@@ -242,7 +242,7 @@ function safeParseJSON<T>(text: string, label: string): T {
 }
 
 async function callAI(apiKey: string, system: string, user: string, model = MODEL_DEEP, maxRetries = 2, maxTokens?: number): Promise<string> {
-  const tokens = maxTokens ?? (model === MODEL_LIGHT ? 1000 : 8192);
+  const tokens = maxTokens ?? (model === MODEL_LIGHT ? 3000 : 8192);
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       const response = await fetch(ANTHROPIC_API_URL, {
