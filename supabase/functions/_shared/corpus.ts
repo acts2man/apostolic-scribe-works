@@ -1,3 +1,4 @@
+import { recordUsage } from "./usage.ts";
 // _shared/corpus.ts
 //
 // Shared corpus + phrasebook loading, token-budget selection, prompt-block
@@ -65,10 +66,13 @@ export async function callAnthropicCached(opts: {
   timeoutMs?: number;
   /** Optional 5.x reasoning effort ("low" | "medium" | "high"). Omit to send none. */
   effort?: string;
+  /** Attribution for usage/cost tracking. */
+  userId?: string | null;
+  jobId?: string | null;
 }): Promise<{ text: string; content: AnthropicContentBlock[]; stop_reason: string | null; usage: AnthropicUsage }> {
   const {
     apiKey, model, maxTokens, system, userText, messages, tools, toolChoice,
-    label, logPrefix, timeoutMs = 180_000, effort,
+    label, logPrefix, timeoutMs = 180_000, effort, userId, jobId,
   } = opts;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -128,6 +132,19 @@ export async function callAnthropicCached(opts: {
         `cache_write:${u.cache_creation_input_tokens ?? 0} cache_read:${u.cache_read_input_tokens ?? 0} ` +
         `— wall-clock ${elapsedMs}ms of ${timeoutMs}ms ceiling`,
     );
+    // Record spend. Fire-and-forget: never let bookkeeping break a generation.
+    recordUsage({
+      supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "",
+      serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      functionName: logPrefix,
+      label,
+      model,
+      usage: u,
+      userId: userId ?? null,
+      jobId: jobId ?? null,
+      durationMs: elapsedMs,
+    });
+
     return { text, content, stop_reason: data.stop_reason ?? null, usage: u };
   } finally {
     clearTimeout(timer);
