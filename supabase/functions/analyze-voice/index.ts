@@ -108,21 +108,34 @@ function repairTruncatedJSON(text: string): string {
   return value;
 }
 
+function stripControlChars(text: string): string {
+  // Raw ASCII control characters (unescaped newlines/tabs the model sometimes
+  // emits inside string values) are the most common parse failure the comma and
+  // truncation repairs don't catch. Remove them as a last-resort repair.
+  return text.replace(/[\u0000-\u001F]/g, "");
+}
+
 function safeParseJSON<T>(text: string, label: string): T {
   const candidate = extractJSON(text);
-  try {
-    return JSON.parse(candidate);
-  } catch {
+  const stripped = stripControlChars(candidate);
+  const attempts: Array<() => T> = [
+    () => JSON.parse(candidate),
+    () => JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1")),
+    () => JSON.parse(repairTruncatedJSON(candidate)),
+    () => JSON.parse(stripped),
+    () => JSON.parse(stripped.replace(/,\s*([\]}])/g, "$1")),
+    () => JSON.parse(repairTruncatedJSON(stripped)),
+  ];
+  for (const attempt of attempts) {
     try {
-      return JSON.parse(candidate.replace(/,\s*([\]}])/g, "$1"));
+      return attempt();
     } catch {
-      try {
-        return JSON.parse(repairTruncatedJSON(candidate));
-      } catch {
-        throw new Error(`${label} returned invalid JSON`);
-      }
+      // try the next repair
     }
   }
+  // Log the raw candidate so the next failure is diagnosable instead of blind.
+  console.error(`[${label}] invalid JSON after all repairs. First 1000 chars:`, candidate.slice(0, 1000));
+  throw new Error(`${label} returned invalid JSON`);
 }
 
 function computeConfidenceStage(score: number): string {
@@ -348,22 +361,39 @@ serve(async (req) => {
       return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate" } });
     }
 
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader.replace("Bearer ", "").trim();
     const adminSupabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false },
     });
-    const { data: userData, error: userError } = await adminSupabase.auth.getUser(token);
-    if (userError || !userData.user) {
-      return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate_user" } });
+
+    const body = await req.json().catch(() => ({} as Record<string, any>));
+    const { action, topic, previewMode } = body;
+
+    // Two ways in (mirrors extract-phrasebook-v2's handoff auth):
+    //  a) the service-role key + an explicit user_id — a backend/admin re-run that
+    //     needs no login. The service key is backend-only, never exposed to clients.
+    //  b) a user's own JWT — the normal in-app path; user_id comes from the token.
+    let userId: string;
+    if (token === SUPABASE_SERVICE_ROLE_KEY) {
+      const requested = typeof (body as any)?.user_id === "string" ? (body as any).user_id.trim() : "";
+      if (!requested) {
+        return respond(false, {
+          error: "user_id is required when calling with the service role key",
+          diagnostics: { stage: "authenticate_service" },
+        });
+      }
+      userId = requested;
+    } else {
+      const { data: userData, error: userError } = await adminSupabase.auth.getUser(token);
+      if (userError || !userData.user) {
+        return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate_user" } });
+      }
+      userId = userData.user.id;
     }
-    const userId = userData.user.id;
 
     const supabase = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, {
       global: { headers: { authorization: authHeader } },
     });
-
-    const body = await req.json();
-    const { action, topic, previewMode } = body;
 
     // ═══ ACTION: GET_PROFILE — Return stored voice profile from DB ═══
     if (action === "get_profile") {
@@ -426,6 +456,10 @@ serve(async (req) => {
     const { data: entries, error: dbError } = await supabase
       .from("knowledge_base_entries")
       .select("id, title, content, tags, scripture_refs, tone, date_preached, register, created_at")
+      // Explicit user scope. In the normal (user-JWT) path RLS already restricts
+      // to this user; under the service-role path RLS is bypassed, so this filter
+      // is what guarantees a backend run only ever reads THIS user's corpus.
+      .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
     if (dbError) throw dbError;
@@ -1024,7 +1058,9 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
     // ACTION: GET_PROFILE
     // ═══════════════════════════════════════════
     } else if (action === "get_profile") {
-      const { data: storedProfile } = await supabase.from("voice_profiles").select("*").maybeSingle();
+      // Explicit user scope — correct under both the user-JWT path (RLS) and the
+      // service-role path (RLS bypassed), so this never returns another user's profile.
+      const { data: storedProfile } = await supabase.from("voice_profiles").select("*").eq("user_id", userId).maybeSingle();
       if (!storedProfile) {
         return respond(true, { exists: false });
       }
