@@ -4,7 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_SERMON = "claude-sonnet-4-5";
+const MODEL_SERMON = "claude-sonnet-4-6";
 const MODEL_DEEP = MODEL_SERMON;
 
 const corsHeaders = {

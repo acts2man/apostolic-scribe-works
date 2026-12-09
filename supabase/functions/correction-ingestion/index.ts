@@ -9,7 +9,7 @@ const corsHeaders = {
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MODEL_DEEP = "claude-sonnet-4-5";
+const MODEL_DEEP = "claude-sonnet-4-6";
 
 // ═══════════════════════════════════════════════════════════════
 // AI CALL
