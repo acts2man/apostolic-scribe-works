@@ -15,7 +15,10 @@ const MODEL_DEEP = "claude-sonnet-5-5";
 // so pin an explicit effort to keep latency and token spend predictable — this
 // backend runs under a ~150s edge-function ceiling.
 const DEFAULT_EFFORT = "medium";
-const MODEL_FAST = "claude-haiku-4-5-20251001";
+// Light extraction/HTML tasks need no deep reasoning. "low" keeps thinking
+// shallow so it cannot eat the token budget, and is the cheapest/fastest.
+const FAST_EFFORT = "low";
+const MODEL_FAST = "claude-haiku-5-5";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,6 +55,7 @@ async function callClaudeFull(
   user: string,
   model = MODEL_DEEP,
   maxTokens = 4000,
+  effort: string = DEFAULT_EFFORT,
 ): Promise<{ text: string; stop_reason: string | null }> {
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 
@@ -71,7 +75,7 @@ async function callClaudeFull(
         "anthropic-version": ANTHROPIC_VERSION,
       },
       body: JSON.stringify(
-        withEffort ? { ...baseBody, output_config: { effort: DEFAULT_EFFORT } } : baseBody,
+        withEffort ? { ...baseBody, output_config: { effort } } : baseBody,
       ),
     });
 
@@ -112,8 +116,9 @@ async function callClaude(
   user: string,
   model = MODEL_DEEP,
   maxTokens = 4000,
+  effort: string = DEFAULT_EFFORT,
 ): Promise<string> {
-  return (await callClaudeFull(system, user, model, maxTokens)).text;
+  return (await callClaudeFull(system, user, model, maxTokens, effort)).text;
 }
 
 serve(async (req) => {
@@ -335,7 +340,10 @@ Return JSON with these exact fields:
   "title": "a strong study title for this ${noun}"
 }`,
       MODEL_FAST,
-      2000,
+      // Headroom: Haiku 5.5 thinks by default and those tokens share this budget.
+      // This call must return strict JSON, so it gets room plus shallow thinking.
+      4000,
+      FAST_EFFORT,
     );
 
     const clean = analysisText.replace(/```json|```/g, "").trim();
@@ -423,7 +431,7 @@ Return JSON with these exact fields:
       section: "cross_references",
       model: MODEL_FAST,
       prompt: buildCrossReferencesPrompt(subject, priorAnalysis),
-      maxTokens: 1500,
+      maxTokens: 2500,
     },
     {
       section: "doctrinal",
@@ -435,7 +443,7 @@ Return JSON with these exact fields:
       section: "topical_chains",
       model: MODEL_FAST,
       prompt: buildTopicalChainsPrompt(subject, priorAnalysis),
-      maxTokens: 1500,
+      maxTokens: 2500,
     },
   ];
 
@@ -459,6 +467,7 @@ This is for an Apostolic minister studying scripture.`,
           tab.prompt,
           tab.model,
           tab.maxTokens,
+          tab.model === MODEL_FAST ? FAST_EFFORT : DEFAULT_EFFORT,
         );
 
         // deno-lint-ignore no-explicit-any
@@ -869,6 +878,7 @@ description.
       `Scan this sermon for doctrinal violations:\n\n${draft}`,
       MODEL_FAST,
       5500,
+      FAST_EFFORT,
     );
       sermon = parsePass3(pass3Raw, draft);
     }
