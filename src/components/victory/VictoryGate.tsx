@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 // Whole-Victory-section PIN gate. Unlock state lives ONLY in memory here — it is
 // never persisted, so a refresh/reopen, navigating out of Victory (this layout
@@ -21,9 +22,7 @@ const RESET_PENDING_KEY = "victory_pin_reset_pending"; // transient OAuth round-
 type Mode = "loading" | "enter" | "setup" | "reauth_password";
 
 async function callPin(action: string, extra: Record<string, unknown> = {}) {
-  const { data, error } = await supabase.functions.invoke("victory-pin", {
-    body: { action, ...extra },
-  });
+  const { data, error } = await invokeEdgeFunction("victory-pin", { action, ...extra }, TIMEOUT.QUICK);
   if (error) throw new Error(error.message || "Network error");
   return data as Record<string, any>;
 }

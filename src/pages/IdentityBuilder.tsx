@@ -5,6 +5,9 @@ import { Fingerprint, ArrowLeft, Loader2, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { displayError } from "@/lib/edgeFunctionError";
+import { toast } from "sonner";
 
 const IDENTITY_CATEGORIES = ["Shame", "Identity Struggles", "Fear", "Comparison", "Pride", "Loneliness", "Confusion", "Discouragement"];
 
@@ -18,14 +21,19 @@ export default function IdentityBuilder() {
   const handleBuild = async () => {
     setLoading(true);
     try {
-      const { data, error } = await (await import("@/integrations/supabase/client")).supabase.functions.invoke("victory-assist", {
-        body: { action: "identity-builder", struggle: struggle || category || "identity and knowing who I am in Christ" },
-      });
+      const { data, error } = await invokeEdgeFunction<any>(
+        "victory-assist",
+        { action: "identity-builder", struggle: struggle || category || "identity and knowing who I am in Christ" },
+        TIMEOUT.ANALYSIS,
+      );
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setResult(data);
     } catch (e: any) {
+      // Previously console.error only — the spinner stopped and the page went
+      // back to empty with no explanation.
       console.error(e);
+      toast.error(displayError(e, "Could not build that for you. Please try again."));
     } finally {
       setLoading(false);
     }
