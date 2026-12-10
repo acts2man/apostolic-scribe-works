@@ -285,7 +285,7 @@ export function useVoiceFollow(
       return;
     }
     try {
-      const { data, error: fnError } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: blob.type }, TIMEOUT.ANALYSIS);
+      const { data, error: fnError } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: blob.type }, TIMEOUT.TRANSCRIPTION);
       if (fnError) throw fnError;
       setChunkCount((c) => c + 1);
       const text = (data?.transcript || "").trim();

@@ -30,6 +30,20 @@ export const TIMEOUT = {
   ANALYSIS: 90_000,
   /** A full pipeline run that may legitimately approach the edge ceiling. */
   GENERATION: 180_000,
+  /**
+   * Speech to text. Deliberately above the edge ceiling.
+   *
+   * The browser budget must outlive the server's, or we abort work the server
+   * would have finished and the recording is lost with it — the user has no
+   * copy, and re-recording a sermon is not a reasonable ask. At 180s the
+   * server always fails first, so the user gets either their transcript or a
+   * real error, never a premature cut by us.
+   *
+   * Whisper runs far faster than real time, so this covers a long recording
+   * comfortably. What it cannot cover is the server's own ~150s ceiling on a
+   * very long one: that needs chunked upload, not a bigger client timeout.
+   */
+  TRANSCRIPTION: 180_000,
 } as const;
 
 export async function invokeEdgeFunction<T = any>(

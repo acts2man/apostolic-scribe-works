@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Loader2, Save, Mic, Eye, EyeOff, FileDown } from "lucide-react";
@@ -21,7 +22,7 @@ interface EditorRow {
 }
 
 export default function MessageBuilderGuideAdmin() {
-  const { sections, isLoading, upsertSection } = useMessageBuilderGuide();
+  const { sections, isLoading, error, refetch, upsertSection } = useMessageBuilderGuide();
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
   // The canonical seven sections, merged with any saved DB rows.
@@ -61,7 +62,9 @@ export default function MessageBuilderGuideAdmin() {
         </p>
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <LoadFailed what="the guide sections" error={error} onRetry={() => refetch()} />
+      ) : isLoading ? (
         <div className="flex items-center justify-center min-h-[30vh]">
           <Loader2 className="h-6 w-6 animate-spin text-accent/60" />
         </div>

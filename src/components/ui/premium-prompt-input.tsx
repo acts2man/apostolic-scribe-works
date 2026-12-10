@@ -126,7 +126,7 @@ export default function PremiumPromptInput({
     setIsTranscribing(true);
     try {
       const base64 = await blobToBase64(blob);
-      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: "audio/webm" }, TIMEOUT.ANALYSIS);
+      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: "audio/webm" }, TIMEOUT.TRANSCRIPTION);
       if (error) throw error;
       const text = data?.transcript || data?.text;
       if (text) onChange(value ? value + " " + text : text);
@@ -144,7 +144,7 @@ export default function PremiumPromptInput({
     try {
       // Transcribe first
       const base64 = await blobToBase64(pendingBlob);
-      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: "audio/webm" }, TIMEOUT.ANALYSIS);
+      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: "audio/webm" }, TIMEOUT.TRANSCRIPTION);
       if (error) throw error;
       const transcript = data?.transcript || data?.text || "";
 
