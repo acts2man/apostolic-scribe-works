@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { StudyNote } from "./useStudyNotes";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface NoteInterpretation {
   core_burden: string;
@@ -50,9 +51,7 @@ export function useNotesToMessage() {
       const userNotes = notes.filter(n => n.note_type === "note");
       const highlights = notes.filter(n => n.note_type === "highlight");
 
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "interpret", source_feature: "notes-to-message", notes: userNotes, highlights, scripture },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "interpret", source_feature: "notes-to-message", notes: userNotes, highlights, scripture }, TIMEOUT.GENERATION);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setInterpretation(data.results);
@@ -71,9 +70,7 @@ export function useNotesToMessage() {
     setBuiltMessage(null);
     try {
       const adjustedDirection = adjustment ? { ...direction, adjustment } : direction;
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "structure", source_feature: "notes-to-message", direction: adjustedDirection, mode },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "structure", source_feature: "notes-to-message", direction: adjustedDirection, mode }, TIMEOUT.GENERATION);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setStructure(data.results);
@@ -90,9 +87,7 @@ export function useNotesToMessage() {
     setStep("building");
     setBuiltMessage(null);
     try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "build", source_feature: "notes-to-message", structure: { ...struct, buildType } },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "build", source_feature: "notes-to-message", structure: { ...struct, buildType } }, TIMEOUT.GENERATION);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setBuiltMessage(data.results);

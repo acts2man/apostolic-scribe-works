@@ -97,8 +97,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const handleRegenerateSection = useCallback(async (section: string, corrections: string[]) => {
     setIsRegenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("orchestrator", {
           action: "regenerate-section",
           source_feature: "voice-coach",
           sermon: localSermon,
@@ -111,8 +110,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
           audience: sermonMeta?.audience,
           tone: sermonMeta?.tone,
           goal: sermonMeta?.goal,
-        },
-      });
+        }, TIMEOUT.GENERATION);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
@@ -136,8 +134,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
   const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
     setIsRegenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("orchestrator", {
           action: "regenerate",
           source_feature: "voice-coach",
           sermon: localSermon,
@@ -149,8 +146,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
           audience: sermonMeta?.audience,
           tone: sermonMeta?.tone,
           goal: sermonMeta?.goal,
-        },
-      });
+        }, TIMEOUT.GENERATION);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 
@@ -428,6 +424,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 import { SECTION_LABEL_CONFIG, SECTION_ICONS } from "@/components/icons/SectionIcons";
 import type { LucideIcon } from "lucide-react";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 function SectionCard({ label, Icon, children, defaultOpen = true }: { label: string; Icon: LucideIcon; children: React.ReactNode; defaultOpen?: boolean }) {
   return (
