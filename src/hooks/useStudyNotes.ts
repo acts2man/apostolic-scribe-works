@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export type HighlightColor = "gold" | "blue" | "green" | "red";
 export type NoteType = "highlight" | "note";
@@ -75,7 +76,7 @@ export function useStudyNotes(sessionId?: string) {
       toast.success(noteContent ? "Note saved" : "Highlight saved");
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to save");
+      toast.error(displayError(e, "Failed to save"));
       return null;
     }
   }, [user, sessionId]);
@@ -117,7 +118,7 @@ export function useStudyNotes(sessionId?: string) {
       toast.success("Note saved");
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to save note");
+      toast.error(displayError(e, "Failed to save note"));
       return null;
     }
   }, [user, sessionId]);
@@ -129,7 +130,7 @@ export function useStudyNotes(sessionId?: string) {
       setNotes(prev => prev.map(n => n.id === id ? { ...n, content } : n));
       toast.success("Note updated");
     } catch (e: any) {
-      toast.error(e.message || "Failed to update");
+      toast.error(displayError(e, "Failed to update"));
     }
   }, []);
 
@@ -140,7 +141,7 @@ export function useStudyNotes(sessionId?: string) {
       setNotes(prev => prev.filter(n => n.id !== id));
       toast.success("Removed");
     } catch (e: any) {
-      toast.error(e.message || "Failed to delete");
+      toast.error(displayError(e, "Failed to delete"));
     }
   }, []);
 

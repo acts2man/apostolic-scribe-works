@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface StudioMessage {
   id: string;
@@ -203,7 +204,7 @@ export function useVoiceStudio() {
       });
     } catch (e: any) {
       console.error("Voice studio error:", e);
-      toast.error(e.message || "Failed to get response");
+      toast.error(displayError(e, "Failed to get response"));
       const errorMsg: StudioMessage = {
         id: nextId(),
         role: "assistant",

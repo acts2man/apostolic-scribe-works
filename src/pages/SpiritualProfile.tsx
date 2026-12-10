@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { BATTLE_CATEGORIES } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import HeroPromptScene from "@/components/ui/HeroPromptScene";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const STRENGTH_OPTIONS = [
   "Prayer", "Worship", "Bible Study", "Fasting", "Evangelism", "Teaching",
@@ -68,7 +69,7 @@ export default function SpiritualProfile() {
       }
     },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["spiritual-profile"] }); toast.success("Profile saved"); },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not save your profile.")),
   });
 
   const toggle = (list: string[], setList: (v: string[]) => void, item: string) => {

@@ -17,6 +17,10 @@ const INTERNAL = [
   /service[_ ]role/i,
   /PGRST/i,
   /relation .* does not exist/i,
+  /row[- ]level security/i,
+  /violates .* constraint/i,
+  /duplicate key value/i,
+  /permission denied/i,
   /JWT/i,
   /\bundefined\b|\bnull\b/i,
 ];
@@ -55,4 +59,19 @@ export async function messageFromFunctionError(
   if (usable(direct)) return direct;
 
   return fallback;
+}
+
+/**
+ * Synchronous counterpart for the many call sites that just need a safe string.
+ *
+ * It cannot read the response body (that requires await), so it does not
+ * recover the function's own message — but it guarantees the raw
+ * "Edge Function returned a non-2xx status code", API key names and other
+ * internals never reach a user. Where the server's message genuinely matters,
+ * use messageFromFunctionError instead.
+ */
+export function displayError(error: unknown, fallback: string): string {
+  if (!error) return fallback;
+  const direct = (error as any)?.message ?? (typeof error === "string" ? error : null);
+  return usable(direct) ? (direct as string) : fallback;
 }

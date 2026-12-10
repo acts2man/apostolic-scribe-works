@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface CategoryConfidence {
   structural: string;
@@ -128,7 +129,7 @@ export function useVoiceProfile() {
       // Without this, a failed load is indistinguishable from "no profile yet"
       // and the user is told to go record messages they have already recorded.
       console.error("Failed to load voice profile:", e);
-      setLoadError(e?.message || "Could not load your voice profile. Please try again.");
+      setLoadError(displayError(e, "Could not load your voice profile. Please try again."));
     } finally {
       setIsLoading(false);
     }
@@ -167,7 +168,7 @@ export function useVoiceProfile() {
       toast[completionToast.type](completionToast.message);
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to analyze your voice");
+      toast.error(displayError(e, "Failed to analyze your voice"));
       return null;
     } finally {
       setIsAnalyzing(false);
@@ -192,7 +193,7 @@ export function useVoiceProfile() {
       toast[completionToast.type](completionToast.message);
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to recalibrate voice");
+      toast.error(displayError(e, "Failed to recalibrate voice"));
       return null;
     } finally {
       setIsAnalyzing(false);
@@ -215,7 +216,7 @@ export function useVoiceProfile() {
       setPreviewProvenance(data.provenance || null);
       return data.preview;
     } catch (e: any) {
-      toast.error(e.message || "Failed to generate preview");
+      toast.error(displayError(e, "Failed to generate preview"));
       return null;
     } finally {
       setIsPreviewing(false);

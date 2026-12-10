@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { messageFromFunctionError } from "@/lib/edgeFunctionError";
+import { displayError, messageFromFunctionError } from "@/lib/edgeFunctionError";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
@@ -132,7 +132,7 @@ export default function MyAccount() {
       await uploadAvatar(file);
       toast.success("Photo updated.");
     } catch (err: any) {
-      toast.error(err.message ?? "Could not upload that photo.");
+      toast.error(displayError(err, "Could not upload that photo."));
     } finally {
       setUploading(false);
     }
@@ -146,7 +146,7 @@ export default function MyAccount() {
       toast.success("Name updated.");
       setDisplayName(null);
     } catch (e: any) {
-      toast.error(e.message ?? "Could not save your name.");
+      toast.error(displayError(e, "Could not save your name."));
     } finally {
       setSavingName(false);
     }

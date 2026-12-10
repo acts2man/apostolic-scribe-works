@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 // Reads the admin-editable Message Builder "Getting Started" guide sections
 // (RLS: authenticated read, admin write via has_role). Mirrors useVictoryGuide;
@@ -70,7 +71,7 @@ export function useMessageBuilderGuide() {
       qc.invalidateQueries({ queryKey: ["message-builder-guide"] });
       toast.success("Guide section saved");
     },
-    onError: (e: any) => toast.error(e?.message || "Failed to save guide section"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to save guide section")),
   });
 
   return { sections: query.data ?? [], isLoading: query.isLoading,

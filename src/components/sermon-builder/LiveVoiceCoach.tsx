@@ -24,6 +24,7 @@ interface Props {
 
 /* ─── Section definitions ─── */
 import { COACH_SECTION_CHIPS } from "@/components/icons/SectionIcons";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const SECTION_CHIPS = COACH_SECTION_CHIPS;
 
@@ -209,7 +210,7 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
         }
       }
     } catch (e: any) {
-      toast.error(e.message || "Failed to get response");
+      toast.error(displayError(e, "Failed to get response"));
       if (!assistantContent) {
         setMessages(prev => prev.slice(0, -1));
       }

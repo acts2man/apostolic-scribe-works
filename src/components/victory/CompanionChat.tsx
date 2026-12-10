@@ -19,6 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface ChatMessage {
   id: string;
@@ -467,7 +468,7 @@ export default function CompanionChat({ section }: { section?: string }) {
             : m,
         ),
       );
-      toast.error(e?.message || "Could not reach your companion");
+      toast.error(displayError(e, "Could not reach your companion"));
     } finally {
       setSending(false);
     }

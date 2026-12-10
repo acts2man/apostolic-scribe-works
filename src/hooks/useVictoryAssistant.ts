@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { triggerEmbedding } from "@/hooks/useEmbeddings";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export const BATTLE_CATEGORIES = [
   "Fear", "Anxiety", "Lust", "Temptation", "Anger", "Offense", "Bitterness",
@@ -88,7 +89,7 @@ export function useVictoryCheckins() {
       qc.invalidateQueries({ queryKey: ["victory-profile"] });
       toast.success("Check-in saved · Your companion is learning from this ✓");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not save your check-in.")),
   });
 
   return { checkins: query.data ?? [], isLoading: query.isLoading,
@@ -137,7 +138,7 @@ export function useVictoryBattles() {
       qc.invalidateQueries({ queryKey: ["victory-profile"] });
       toast.success("Battle tracked · Your companion is learning ✓");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not add that battle.")),
   });
 
   const updateBattle = useMutation({
@@ -169,7 +170,7 @@ export function useVictoryBattles() {
       qc.invalidateQueries({ queryKey: ["victory-profile"] });
       toast.success("Battle updated");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not update that battle.")),
   });
 
   return {
@@ -194,7 +195,7 @@ export function useVictoryAI() {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not get a response right now.")),
   });
 
   const generatePrayer = useMutation({
@@ -206,7 +207,7 @@ export function useVictoryAI() {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not build that prayer right now.")),
   });
 
   const searchScripture = useMutation({
@@ -218,7 +219,7 @@ export function useVictoryAI() {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not search scripture right now.")),
   });
 
   const detectPatterns = useMutation({
@@ -230,7 +231,7 @@ export function useVictoryAI() {
       if (data?.error) throw new Error(data.error);
       return data;
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not look for patterns right now.")),
   });
 
   return { getResponse, generatePrayer, searchScripture, detectPatterns };
@@ -271,7 +272,7 @@ export function useVictoryPrayers() {
       qc.invalidateQueries({ queryKey: ["victory-prayers"] });
       toast.success("Prayer saved");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not save that prayer.")),
   });
 
   return { prayers: query.data ?? [], isLoading: query.isLoading,
@@ -348,7 +349,7 @@ export function useVictoryJournal() {
       qc.invalidateQueries({ queryKey: ["victory-profile"] });
       toast.success("Journal saved · Your companion is learning ✓");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not save that entry.")),
   });
 
   const deleteEntry = useMutation({
@@ -360,7 +361,7 @@ export function useVictoryJournal() {
       qc.invalidateQueries({ queryKey: ["victory-journal"] });
       toast.success("Entry deleted");
     },
-    onError: (e: any) => toast.error(e.message),
+    onError: (e: any) => toast.error(displayError(e, "Could not delete that entry.")),
   });
 
   return { entries: query.data ?? [], isLoading: query.isLoading,

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { MinistryBrand } from "@/components/SiteNav";
 import studyImage from "@/assets/img-minister-studying.jpg";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
+import { displayError } from "@/lib/edgeFunctionError";
 
 type Mode = "signin" | "signup" | "forgot" | "sent";
 
@@ -67,7 +68,7 @@ export default function Auth() {
         navigate(adminRole ? "/welcome" : "/dashboard");
       }
     } catch (err: any) {
-      toast.error(err.message || "Authentication failed");
+      toast.error(displayError(err, "Authentication failed"));
     } finally {
       setLoading(false);
     }
@@ -88,7 +89,7 @@ export default function Auth() {
       if (error) throw error;
       setMode("sent");
     } catch (err: any) {
-      toast.error(err.message || "Could not send the reset email.");
+      toast.error(displayError(err, "Could not send the reset email."));
     } finally {
       setLoading(false);
     }

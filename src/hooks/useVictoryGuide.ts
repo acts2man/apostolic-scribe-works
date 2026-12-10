@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 // Reads the admin-editable Getting Started guide sections (RLS: authenticated read,
 // admin write). The table isn't in the generated types yet, so we query via `as any`.
@@ -68,7 +69,7 @@ export function useVictoryGuide() {
       qc.invalidateQueries({ queryKey: ["victory-guide"] });
       toast.success("Guide section saved");
     },
-    onError: (e: any) => toast.error(e?.message || "Failed to save guide section"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to save guide section")),
   });
 
   return { sections: query.data ?? [], isLoading: query.isLoading,

@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "./useSermonGeneration";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface SermonRow {
   id: string;
@@ -79,7 +80,7 @@ export function useSermons() {
       queryClient.invalidateQueries({ queryKey: ["sermons"] });
       toast.success("Sermon saved successfully");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to save sermon"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to save sermon")),
   });
 
   const updateSermonFn = async ({ id, ...updates }: { id: string; title?: string; content?: GeneratedSermon; status?: string }) => {
@@ -102,7 +103,7 @@ export function useSermons() {
       queryClient.invalidateQueries({ queryKey: ["sermons"] });
       toast.success("Sermon updated");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update sermon"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to update sermon")),
   });
 
   /** Silent update for autosave — no toast, just invalidates cache */
@@ -123,7 +124,7 @@ export function useSermons() {
       queryClient.invalidateQueries({ queryKey: ["sermons"] });
       toast.success("Sermon deleted");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to delete sermon"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to delete sermon")),
   });
 
   return { sermons: query.data ?? [], isLoading: query.isLoading,

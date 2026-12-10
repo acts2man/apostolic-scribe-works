@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface CorrectionStats {
   total: number;
@@ -44,7 +45,7 @@ export function useCorrectionMemory() {
       }
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to submit feedback");
+      toast.error(displayError(e, "Failed to submit feedback"));
       return null;
     } finally {
       setIsSubmitting(false);
@@ -82,7 +83,7 @@ export function useCorrectionMemory() {
       toast.success("Correction analyzed and stored");
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to submit correction");
+      toast.error(displayError(e, "Failed to submit correction"));
       return null;
     } finally {
       setIsSubmitting(false);
@@ -114,7 +115,7 @@ export function useCorrectionMemory() {
       toast.success("Revision analyzed — system learning from your changes");
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to compare revisions");
+      toast.error(displayError(e, "Failed to compare revisions"));
       return null;
     } finally {
       setIsSubmitting(false);
@@ -148,7 +149,7 @@ export function useCorrectionMemory() {
       toast.success("Pattern approved — system will remember this");
       return data;
     } catch (e: any) {
-      toast.error(e.message || "Failed to store approval");
+      toast.error(displayError(e, "Failed to store approval"));
       return null;
     } finally {
       setIsSubmitting(false);
