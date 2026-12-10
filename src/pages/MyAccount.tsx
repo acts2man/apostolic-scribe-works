@@ -141,7 +141,7 @@ export default function MyAccount() {
     if (displayName === null) return;
     setSavingName(true);
     try {
-      await updateProfile({ display_name: displayName });
+      await updateProfile.mutateAsync({ display_name: displayName });
       toast.success("Name updated.");
       setDisplayName(null);
     } catch (e: any) {
