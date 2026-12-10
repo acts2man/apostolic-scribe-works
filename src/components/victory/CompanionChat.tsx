@@ -20,6 +20,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface ChatMessage {
   id: string;
@@ -213,9 +214,7 @@ export default function CompanionChat({ section }: { section?: string }) {
     if (audioCacheRef.current[messageId]) return audioCacheRef.current[messageId];
     setTtsStatus((s) => ({ ...s, [messageId]: "loading" }));
     try {
-      const { data, error } = await supabase.functions.invoke("tts", {
-        body: { text },
-      });
+      const { data, error } = await invokeEdgeFunction("tts", { text }, TIMEOUT.INTERACTIVE);
       if (error) throw error;
       if (!data?.success || !data?.audio) {
         throw new Error(data?.error || "No audio returned");
@@ -410,16 +409,14 @@ export default function CompanionChat({ section }: { section?: string }) {
     ]);
 
     try {
-      const { data, error } = await supabase.functions.invoke("victory-teach", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("victory-teach", {
           mode: "chat",
           message: trimmed,
           history: historyForApi,
           // Which Victory section the user is in — forward-compatible; victory-teach
           // can fold this into its context block in a follow-up.
           ...(section ? { section } : {}),
-        },
-      });
+        }, TIMEOUT.INTERACTIVE);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 

@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 // ─── Understanding score helpers ───
 const UNDERSTANDING_AREAS = [
@@ -260,9 +261,7 @@ export default function VictoryKnowledgeBase() {
     setTestResponse(null);
     const q = testQuestion.trim();
     try {
-      const { data, error } = await supabase.functions.invoke("victory-assist", {
-        body: { action: "victory-response", input: q },
-      });
+      const { data, error } = await invokeEdgeFunction("victory-assist", { action: "victory-response", input: q }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setTestResponse(data);

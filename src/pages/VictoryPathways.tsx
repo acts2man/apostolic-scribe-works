@@ -7,6 +7,9 @@ import { useVictoryAI } from "@/hooks/useVictoryAssistant";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import VictoryHero from "@/components/victory/VictoryHero";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { displayError } from "@/lib/edgeFunctionError";
+import { toast } from "sonner";
 
 const PATHWAY_SUGGESTIONS = [
   "Overcoming Fear", "Battling Temptation", "Healing From Offense",
@@ -28,14 +31,19 @@ export default function VictoryPathways() {
     setLoading(true);
     setCompletedMilestones([]);
     try {
-      const { data, error } = await (await import("@/integrations/supabase/client")).supabase.functions.invoke("victory-assist", {
-        body: { action: "generate-pathway", category: cat },
-      });
+      const { data, error } = await invokeEdgeFunction<any>(
+        "victory-assist",
+        { action: "generate-pathway", category: cat },
+        TIMEOUT.ANALYSIS,
+      );
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setPathway(data);
     } catch (e: any) {
+      // Previously console.error only: the spinner stopped and the page simply
+      // stayed empty, with nothing to tell the user the pathway had failed.
       console.error(e);
+      toast.error(displayError(e, "Could not build that pathway. Please try again."));
     } finally {
       setLoading(false);
     }

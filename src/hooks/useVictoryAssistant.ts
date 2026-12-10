@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { triggerEmbedding } from "@/hooks/useEmbeddings";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export const BATTLE_CATEGORIES = [
   "Fear", "Anxiety", "Lust", "Temptation", "Anger", "Offense", "Bitterness",
@@ -188,9 +189,7 @@ export function useVictoryBattles() {
 export function useVictoryAI() {
   const getResponse = useMutation({
     mutationFn: async (params: { input: string; battleCategory?: string }) => {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "victory-assist", source_feature: "victory", ...params },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "victory-assist", source_feature: "victory", ...params }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       return data;
@@ -200,9 +199,7 @@ export function useVictoryAI() {
 
   const generatePrayer = useMutation({
     mutationFn: async (params: { prayerType: string; battleCategory?: string; context?: string }) => {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "generate-prayer", source_feature: "victory", ...params },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "generate-prayer", source_feature: "victory", ...params }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       return data;
@@ -212,9 +209,7 @@ export function useVictoryAI() {
 
   const searchScripture = useMutation({
     mutationFn: async (params: { query: string; battleCategory?: string }) => {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "scripture-search", source_feature: "victory", ...params },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "scripture-search", source_feature: "victory", ...params }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       return data;
@@ -224,9 +219,7 @@ export function useVictoryAI() {
 
   const detectPatterns = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("orchestrator", {
-        body: { action: "detect-patterns", source_feature: "victory" },
-      });
+      const { data, error } = await invokeEdgeFunction("orchestrator", { action: "detect-patterns", source_feature: "victory" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       return data;
