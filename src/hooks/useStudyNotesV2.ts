@@ -36,6 +36,9 @@ export function useStudyNotesV2() {
       const { data, error } = await supabase
         .from("study_notes_v2" as any)
         .select("*")
+        // Explicit owner filter — "Admins can view all study notes" exists on this
+        // table, so RLS alone would mix other users' notes into this user's list.
+        .eq("user_id", user!.id)
         .order("updated_at", { ascending: false })
         .limit(200);
       if (error) throw error;
