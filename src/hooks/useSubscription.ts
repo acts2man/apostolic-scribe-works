@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { displayError, messageFromFunctionError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface SubscriptionState {
   subscribed: boolean;
@@ -27,9 +28,8 @@ export function useSubscription() {
     }
 
     try {
-      const { data, error } = await supabase.functions.invoke("check-subscription", {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
+      // The explicit Authorization header goes: the wrapper sets the same one.
+      const { data, error } = await invokeEdgeFunction<any>("check-subscription", {}, TIMEOUT.QUICK);
 
       if (error) throw error;
 
@@ -70,10 +70,11 @@ export function useSubscription() {
       return;
     }
     try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-        body: { plan: selectedPlan },
-      });
+      const { data, error } = await invokeEdgeFunction<any>(
+        "create-checkout",
+        { plan: selectedPlan },
+        TIMEOUT.INTERACTIVE,
+      );
 
       if (error) throw error;
 
@@ -90,9 +91,7 @@ export function useSubscription() {
   const openPortal = async () => {
     if (!user || !session) return;
     try {
-      const { data, error } = await supabase.functions.invoke("customer-portal", {
-        headers: { Authorization: `Bearer ${session.access_token}` },
-      });
+      const { data, error } = await invokeEdgeFunction<any>("customer-portal", {}, TIMEOUT.INTERACTIVE);
 
       if (error) throw error;
 

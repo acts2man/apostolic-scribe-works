@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
 import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const money = (cents: number, ccy = "usd") =>
   new Intl.NumberFormat(undefined, { style: "currency", currency: ccy.toUpperCase() }).format(
@@ -99,7 +100,7 @@ export default function MyAccount() {
   async function openPortal() {
     setBusy("portal");
     try {
-      const { data, error } = await supabase.functions.invoke("customer-portal");
+      const { data, error } = await invokeEdgeFunction<any>("customer-portal", {}, TIMEOUT.INTERACTIVE);
       if (error) throw error;
       const url = (data as any)?.url;
       if (!url) throw new Error("No portal URL returned.");
@@ -113,7 +114,7 @@ export default function MyAccount() {
   async function buy(body: Record<string, string>, key: string) {
     setBusy(key);
     try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", { body });
+      const { data, error } = await invokeEdgeFunction<any>("create-checkout", body, TIMEOUT.INTERACTIVE);
       if (error) throw error;
       const url = (data as any)?.url;
       if (!url) throw new Error("No checkout URL returned.");
