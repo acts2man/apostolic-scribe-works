@@ -451,8 +451,12 @@ export function useSermonGeneration() {
     try {
       const { data, error } = await invokeEdgeFunction("generate-sermon", { action: "enhance", section, currentContent }, TIMEOUT.ANALYSIS);
       if (error) throw error;
+      // generate-sermon replies 200 with { ok:false, error } when it fails, so
+      // this has to be checked explicitly. Without it the fallback below hands
+      // the user their own text back and calls it an enhancement.
+      if ((data as any)?.ok === false) throw new Error((data as any).error || "Enhancement failed");
       if (typeof data === "string") return data.trim();
-      return data?.enhanced || currentContent;
+      return (data as any)?.enhanced || currentContent;
     } catch (e: any) {
       toast.error(displayError(e, "Failed to enhance section"));
       throw e;
@@ -464,6 +468,7 @@ export function useSermonGeneration() {
     try {
       const { data, error } = await invokeEdgeFunction("generate-sermon", { action: "generate-topics", prompt: keyword }, TIMEOUT.ANALYSIS);
       if (error) throw error;
+      if ((data as any)?.ok === false) throw new Error((data as any).error || "Topic generation failed");
       const parsed = Array.isArray(data) ? data : parseJSON<TopicIdea[]>(typeof data === "string" ? data : JSON.stringify(data));
       setTopicIdeas(parsed);
       return parsed;

@@ -3363,7 +3363,14 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
         const data = await loadProfileData(authHeader, SUPABASE_URL!, SUPABASE_ANON_KEY!);
         voiceBlock = data.voiceProfile ? "\nMatch this preacher's theological burdens." : "";
       }
+      // CLAUDE.md: every AI-facing function must enforce Oneness/Apostolic
+      // theology. This prompt never carried the doctrinal engine, so sermon
+      // topics were the one generated output with no guardrail on it — free to
+      // suggest a Trinitarian framing for a preacher to build a message on.
       const sys = `You are a sermon topic generator for Apostolic ministers. Never say AI.
+
+${DOCTRINAL_ENGINE}
+
 Titles: short, direct, weighty.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
       // Same bug as enhance: this prompt already asks for a JSON array, and the
