@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { searchBible } from "@/services/bibleApi";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface InterlinearWord {
   position: number;
@@ -142,7 +143,7 @@ export function useInterlinear(initialReference: string) {
       setData({ verse: fallbackVerse, words: fallbackWords, isFromDatabase: false });
     } catch (e) {
       console.error("loadVerse error", e);
-      setError(e instanceof Error ? e.message : "Failed to load verse");
+      setError(displayError(e, "Could not load this verse."));
       setData(null);
     } finally {
       setLoading(false);

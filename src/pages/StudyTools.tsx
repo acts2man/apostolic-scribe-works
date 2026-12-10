@@ -27,6 +27,7 @@ import {
   type RelatedVerseRow,
 } from "@/hooks/useInterlinear";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const DEFAULT_REFERENCE = "Romans 1:16";
 const DEFAULT_STRONGS = "G2098"; // gospel
@@ -311,9 +312,9 @@ export default function StudyTools() {
     if (doctrinalRes.status === "fulfilled") {
       const { data: resp, error: invokeErr } = doctrinalRes.value as { data: any; error: any };
       if (invokeErr) {
-        setDoctrinalError(invokeErr.message ?? "Failed to load doctrinal study");
+        setDoctrinalError(displayError(invokeErr, "Failed to load doctrinal study"));
       } else if (resp?.error) {
-        setDoctrinalError(resp.error);
+        setDoctrinalError(displayError({ message: resp.error }, "That part of the study could not be produced."));
       } else {
         setDoctrinal(resp as DoctrinalPayload);
       }
@@ -326,9 +327,9 @@ export default function StudyTools() {
     if (topicalRes.status === "fulfilled") {
       const { data: resp, error: invokeErr } = topicalRes.value as { data: any; error: any };
       if (invokeErr) {
-        setTopicalError(invokeErr.message ?? "Failed to load topical chains");
+        setTopicalError(displayError(invokeErr, "Failed to load topical chains"));
       } else if (resp?.error) {
-        setTopicalError(resp.error);
+        setTopicalError(displayError({ message: resp.error }, "That part of the study could not be produced."));
       } else {
         setTopical(resp as TopicalChainsPayload);
       }
@@ -341,9 +342,9 @@ export default function StudyTools() {
     if (wordChainRes.status === "fulfilled") {
       const { data: resp, error: invokeErr } = wordChainRes.value as { data: any; error: any };
       if (invokeErr) {
-        setWordChainError(invokeErr.message ?? "Failed to load word chain");
+        setWordChainError(displayError(invokeErr, "Failed to load word chain"));
       } else if (resp?.error) {
-        setWordChainError(resp.error);
+        setWordChainError(displayError({ message: resp.error }, "That part of the study could not be produced."));
       } else {
         setWordChain(resp as WordChainPayload);
       }
@@ -356,9 +357,9 @@ export default function StudyTools() {
     if (doctrineRes.status === "fulfilled") {
       const { data: resp, error: invokeErr } = doctrineRes.value as { data: any; error: any };
       if (invokeErr) {
-        setDoctrineError(invokeErr.message ?? "Failed to load doctrine timeline");
+        setDoctrineError(displayError(invokeErr, "Failed to load doctrine timeline"));
       } else if (resp?.error) {
-        setDoctrineError(resp.error);
+        setDoctrineError(displayError({ message: resp.error }, "That part of the study could not be produced."));
       } else {
         setDoctrine(resp as DoctrineTimelinePayload);
       }
@@ -371,9 +372,9 @@ export default function StudyTools() {
     if (translationsRes.status === "fulfilled") {
       const { data: resp, error: invokeErr } = translationsRes.value as { data: any; error: any };
       if (invokeErr) {
-        setTranslationsError(invokeErr.message ?? "Failed to load translations");
+        setTranslationsError(displayError(invokeErr, "Failed to load translations"));
       } else if (resp?.error) {
-        setTranslationsError(resp.error);
+        setTranslationsError(displayError({ message: resp.error }, "That part of the study could not be produced."));
       } else {
         setTranslations(resp as TranslationComparePayload);
       }
@@ -386,9 +387,9 @@ export default function StudyTools() {
     if (perspectivesRes.status === "fulfilled") {
       const { data: resp, error: invokeErr } = perspectivesRes.value as { data: any; error: any };
       if (invokeErr) {
-        setPerspectivesError(invokeErr.message ?? "Failed to load perspectives");
+        setPerspectivesError(displayError(invokeErr, "Failed to load perspectives"));
       } else if (resp?.error) {
-        setPerspectivesError(resp.error);
+        setPerspectivesError(displayError({ message: resp.error }, "That part of the study could not be produced."));
       } else {
         setPerspectives(resp as PerspectivesPayload);
       }

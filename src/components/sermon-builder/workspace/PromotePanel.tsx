@@ -3,6 +3,7 @@ import { Bookmark, Check, Loader2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export type PromoteSuggestion = {
   detected: boolean;
@@ -67,7 +68,7 @@ export default function PromotePanel({
     } catch (e: any) {
       console.error("Promote failed:", e);
       toast.error("Couldn't save that going forward", {
-        description: e?.message || "Try again in a moment.",
+        description: displayError(e, "Please try again.") || "Try again in a moment.",
       });
       setState("idle");
     }

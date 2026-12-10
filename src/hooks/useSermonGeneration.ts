@@ -363,7 +363,7 @@ export function useSermonGeneration() {
       const result = await pollSermonResult(job.id);
       setSermon(buildGeneratedSermonFromManuscript(result.full_manuscript || "", result.scripture || ""));
     } catch (e: any) {
-      toast.info(e?.message || "Your last message didn't finish generating. Please try again.");
+      toast.info(displayError(e, "Your last message didn't finish generating. Please try again."));
     } finally {
       activeJobIdRef.current = null;
       setIsGenerating(false);
