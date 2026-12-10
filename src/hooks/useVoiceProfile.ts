@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface CategoryConfidence {
   structural: string;
@@ -69,7 +70,10 @@ function unwrapVoiceResponse<T extends { ok?: boolean; error?: string; diagnosti
   data: T | null,
   error: any,
 ): T {
-  if (error) throw error;
+  // The wrapper's error is a plain { message } object, not an Error. Rethrowing
+  // it as-is would make any `instanceof Error` check downstream read false and
+  // fall through to a generic message, so it is normalised here.
+  if (error) throw error instanceof Error ? error : new Error((error as any)?.message ?? "Voice service request failed");
   if (!data) throw new Error("Voice service returned an empty response");
   if (data.ok === false) {
     console.error("Voice service diagnostics:", data.diagnostics || null);
@@ -116,9 +120,7 @@ export function useVoiceProfile() {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const response = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "get_profile" },
-      });
+      const response = await invokeEdgeFunction("analyze-voice", { action: "get_profile" }, TIMEOUT.GENERATION);
       const data = unwrapVoiceResponse(response.data as any, response.error);
       if (data?.exists) {
         setProfile(data as VoiceProfile);
@@ -155,9 +157,7 @@ export function useVoiceProfile() {
     setIsAnalyzing(true);
     try {
       toast.info("Running deep voice analysis — this may take a minute...");
-      const response = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "analyze" },
-      });
+      const response = await invokeEdgeFunction("analyze-voice", { action: "analyze" }, TIMEOUT.GENERATION);
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 
@@ -180,9 +180,7 @@ export function useVoiceProfile() {
     setIsAnalyzing(true);
     try {
       toast.info("Recalibrating voice from your Knowledge Base — this may take a minute...");
-      const response = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "recalibrate" },
-      });
+      const response = await invokeEdgeFunction("analyze-voice", { action: "recalibrate" }, TIMEOUT.GENERATION);
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 
@@ -206,9 +204,7 @@ export function useVoiceProfile() {
     setPreviewText("");
     setPreviewProvenance(null);
     try {
-      const response = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "preview", topic },
-      });
+      const response = await invokeEdgeFunction("analyze-voice", { action: "preview", topic }, TIMEOUT.GENERATION);
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 

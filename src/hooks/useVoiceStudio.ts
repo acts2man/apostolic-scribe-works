@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface StudioMessage {
   id: string;
@@ -108,9 +109,7 @@ export function useVoiceStudio() {
   const loadSummary = useCallback(async () => {
     setIsSummaryLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("voice-studio", {
-        body: { action: "get_summary" },
-      });
+      const { data, error } = await invokeEdgeFunction("voice-studio", { action: "get_summary" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.ok) setSummary(data as StudioSummary);
     } catch (e) {
@@ -139,14 +138,12 @@ export function useVoiceStudio() {
         content: m.content,
       }));
 
-      const { data, error } = await supabase.functions.invoke("voice-studio", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("voice-studio", {
           action: "chat",
           messages: [{ role: "user", content: content.trim() }],
           conversationHistory: history,
           sessionState,
-        },
-      });
+        }, TIMEOUT.ANALYSIS);
 
       if (error) throw error;
       if (!data?.ok) throw new Error(data?.error || "Failed to get response");

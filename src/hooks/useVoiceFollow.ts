@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 /**
  * useVoiceFollow — the voice-follow engine for Pulpit Mode.
@@ -284,9 +285,7 @@ export function useVoiceFollow(
       return;
     }
     try {
-      const { data, error: fnError } = await supabase.functions.invoke("transcribe-audio", {
-        body: { audioBase64: base64, mimeType: blob.type },
-      });
+      const { data, error: fnError } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: blob.type }, TIMEOUT.ANALYSIS);
       if (fnError) throw fnError;
       setChunkCount((c) => c + 1);
       const text = (data?.transcript || "").trim();
