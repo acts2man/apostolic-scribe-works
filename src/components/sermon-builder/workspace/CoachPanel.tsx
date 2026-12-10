@@ -72,6 +72,7 @@ interface Props {
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const SECTION_TARGETS = SECTION_TARGET_CONFIG;
 
@@ -469,15 +470,18 @@ export default function CoachPanel({
         .map(s => ({ id: s.id, label: s.label, content: s.content })),
     };
 
-    const { data, error } = await supabase.functions.invoke("sermon-chat", {
-      body: {
+    // The explicit Authorization header is dropped: the wrapper sets the same
+    // bearer itself. session is still needed for userId above.
+    const { data, error } = await invokeEdgeFunction<any>(
+      "sermon-chat",
+      {
         userId: session.user.id,
         messages: convoMessages,
         sermonContext,
         editRecords, // the assistant's memory of what it has already changed
       },
-      headers: { Authorization: `Bearer ${session.access_token}` },
-    });
+      TIMEOUT.INTERACTIVE,
+    );
     if (error) throw error;
     if (!data?.success) throw new Error(data?.error || "Chat failed");
     return {

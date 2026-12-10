@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export type PromoteSuggestion = {
   detected: boolean;
@@ -45,8 +46,7 @@ export default function PromotePanel({
   const handlePromote = async () => {
     setState("saving");
     try {
-      const { data, error } = await supabase.functions.invoke("voice-coach", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("voice-coach", {
           action: "promote_correction",
           user_message: userMessage,
           assistant_message: assistantMessage,
@@ -56,8 +56,7 @@ export default function PromotePanel({
           suggested_label: suggestion.label,
           suggested_summary: suggestion.summary,
           suggested_section: suggestion.section || null,
-        },
-      });
+        }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       setSavedTo(data?.saved_to || "long-term memory");
       setConfirmation(data?.confirmation || "Saved going forward.");

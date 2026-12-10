@@ -25,6 +25,7 @@ interface Props {
 /* ─── Section definitions ─── */
 import { COACH_SECTION_CHIPS } from "@/components/icons/SectionIcons";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const SECTION_CHIPS = COACH_SECTION_CHIPS;
 
@@ -186,15 +187,13 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
 
       // Ingest correction + detect profile-level
       if (msgText.length > 20) {
-        supabase.functions.invoke("voice-coach", {
-          body: {
+        invokeEdgeFunction("voice-coach", {
             action: "ingest_correction",
             sermon_id: sermonId,
             correction_text: msgText,
             correction_type: "conversational",
             target_section: sectionFocus,
-          },
-        }).catch((err) => {
+          }, TIMEOUT.INTERACTIVE).catch((err) => {
           // Deliberately not surfaced: this is background learning, and failing
           // it must not interrupt the coaching conversation. But swallowing it
           // silently hid a whole class of failure, so it is at least logged.
@@ -244,15 +243,13 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
 
   const handleSaveAsPreference = useCallback(async () => {
     try {
-      await supabase.functions.invoke("voice-coach", {
-        body: {
+      await invokeEdgeFunction("voice-coach", {
           action: "ingest_correction",
           sermon_id: sermonId,
           correction_text: corrections.join(" | "),
           correction_type: "profile_preference",
           target_section: sectionFocus,
-        },
-      });
+        }, TIMEOUT.INTERACTIVE);
       toast.success("Saved as an ongoing voice preference");
       setShowProfileChoice(false);
     } catch {

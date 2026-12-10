@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { parseSermonIntoSections } from "@/lib/parseSermonSections";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface RevelationMovement {
   heading: string;
@@ -224,8 +225,13 @@ export function useSermonGeneration() {
       // it operates on already-generated content, not a full build.
       if (params.mode === "refine") {
         const { data: { session } } = await supabase.auth.getSession();
-        const { data, error } = await supabase.functions.invoke("simple-generate", {
-          body: {
+        // The explicit Authorization header is dropped on purpose: the wrapper
+        // sets the same one, and falls back to the anon key when there is no
+        // session rather than sending "Bearer undefined". getSession stays
+        // because userId below still needs it.
+        const { data, error } = await invokeEdgeFunction<any>(
+          "simple-generate",
+          {
             scripture: params.scripture,
             topic: params.topic,
             userId: session?.user?.id || params.userId,
@@ -236,10 +242,8 @@ export function useSermonGeneration() {
             textToWeave: params.textToWeave,
             preachingStyle: params.preachingStyle,
           },
-          headers: {
-            Authorization: `Bearer ${session?.access_token}`,
-          },
-        });
+          TIMEOUT.GENERATION,
+        );
         if (error) throw error;
         if (!data?.success) throw new Error(data?.error || "Generation failed");
         return (data.sermon || "") as unknown as GeneratedSermon;
@@ -414,8 +418,7 @@ export function useSermonGeneration() {
   }): Promise<BurdenPreviewResult | null> => {
     setIsAnalyzingBurden(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-sermon", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("generate-sermon", {
           action: "analyze-burden",
           prompt: params.mainInput,
           topic: params.title || params.mainInput,
@@ -425,8 +428,7 @@ export function useSermonGeneration() {
           inputTag: params.inputTag || "",
           previewOpening: params.previewOpening || false,
           starterTemplate: params.starterTemplate || undefined,
-        },
-      });
+        }, TIMEOUT.ANALYSIS);
 
       if (error) throw error;
       if (data?.ok === false) throw new Error(data.error || "Analysis failed");
@@ -447,9 +449,7 @@ export function useSermonGeneration() {
 
   const enhanceSection = useCallback(async (section: string, currentContent: string): Promise<string> => {
     try {
-      const { data, error } = await supabase.functions.invoke("generate-sermon", {
-        body: { action: "enhance", section, currentContent },
-      });
+      const { data, error } = await invokeEdgeFunction("generate-sermon", { action: "enhance", section, currentContent }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (typeof data === "string") return data.trim();
       return data?.enhanced || currentContent;
@@ -462,9 +462,7 @@ export function useSermonGeneration() {
   const generateTopics = useCallback(async (keyword: string) => {
     setIsGenerating(true);
     try {
-      const { data, error } = await supabase.functions.invoke("generate-sermon", {
-        body: { action: "generate-topics", prompt: keyword },
-      });
+      const { data, error } = await invokeEdgeFunction("generate-sermon", { action: "generate-topics", prompt: keyword }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       const parsed = Array.isArray(data) ? data : parseJSON<TopicIdea[]>(typeof data === "string" ? data : JSON.stringify(data));
       setTopicIdeas(parsed);

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface Props {
   currentSermon: GeneratedSermon;
@@ -31,13 +32,11 @@ export default function ComparisonView({ currentSermon, versions }: Props) {
     if (!versions.length) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("voice-evaluate", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("voice-evaluate", {
           action: "compare",
           version_a: currentSermon,
           version_b: versions[selectedVersion].content,
-        },
-      });
+        }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       setResult(data);
       setExpanded(true);

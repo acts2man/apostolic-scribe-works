@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useAuth } from "@/contexts/AuthContext";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -75,9 +76,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
 
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("voice-evaluate", {
-        body: { action: "scorecard", sermon_content: sermon, sermon_id: sermonId },
-      });
+      const { data, error } = await invokeEdgeFunction("voice-evaluate", { action: "scorecard", sermon_content: sermon, sermon_id: sermonId }, TIMEOUT.ANALYSIS);
       if (error) {
         console.error("Voice scorecard error:", error);
         throw new Error(typeof error === "object" && error.message ? error.message : "Evaluation failed — the request may have timed out. Please try again.");

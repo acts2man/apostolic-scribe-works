@@ -7,6 +7,7 @@ import MicButton from "@/components/ui/MicButton";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import HowToSeedPanel from "@/components/sermon-builder/HowToSeedPanel";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export type InputTag = "topic" | "scripture" | "burden" | "story" | "previous";
 
@@ -105,9 +106,7 @@ export default function NaturalModeView({
             reader.readAsDataURL(blob);
           });
 
-          const { data, error } = await supabase.functions.invoke("transcribe-audio", {
-            body: { audioBase64: base64, mimeType },
-          });
+          const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType }, TIMEOUT.ANALYSIS);
 
           if (error) throw error;
           if (data?.transcript) {
