@@ -27,7 +27,7 @@ export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { sermons, isLoading: sermonsLoading, error: sermonsError, refetch: refetchSermons } = useSermons();
-  const { entries, error: entriesError } = useKnowledgeBase();
+  const { entries, error: entriesError, refetch: refetchEntries } = useKnowledgeBase();
   const { profile: userProfile, isLoading: profileLoading } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
   const { stats, isLoading: retentionLoading, dailyCheckin, setWeeklyFocus } = useRetention();
@@ -77,7 +77,12 @@ export default function Dashboard() {
       <LoadFailed
         what="some of your dashboard"
         error={loadFailure}
-        onRetry={() => refetchSermons()}
+        onRetry={() => {
+          // The banner covers either source, so retry both. Retrying only
+          // sermons left a dead button whenever the knowledge base was the
+          // one that failed.
+          void Promise.all([refetchSermons(), refetchEntries()]);
+        }}
         variant="inline"
       />
     )}
