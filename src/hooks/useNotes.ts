@@ -78,5 +78,6 @@ export function useNotes() {
   });
 
   return { notes: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, addNote, updateNote, deleteNote };
+    error: query.error,
+    refetch: query.refetch, addNote, updateNote, deleteNote };
 }

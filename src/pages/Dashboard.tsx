@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
+import LoadFailed from "@/components/LoadFailed";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
@@ -25,8 +26,8 @@ import { cn } from "@/lib/utils";
 export default function Dashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { sermons, isLoading: sermonsLoading } = useSermons();
-  const { entries } = useKnowledgeBase();
+  const { sermons, isLoading: sermonsLoading, error: sermonsError, refetch: refetchSermons } = useSermons();
+  const { entries, error: entriesError } = useKnowledgeBase();
   const { profile: userProfile, isLoading: profileLoading } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
   const { stats, isLoading: retentionLoading, dailyCheckin, setWeeklyFocus } = useRetention();
@@ -66,7 +67,20 @@ export default function Dashboard() {
   const greeting = new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening";
   const firstName=(userProfile?.display_name||user?.user_metadata?.display_name||"").split(" ")[0];
   if (!showDashboard) return <div className="space-y-6"><div className="h-20 w-2/3 rounded-xl bg-muted/50 animate-pulse"/><div className="grid md:grid-cols-3 gap-4">{[1,2,3].map(i=><div key={i} className="h-24 rounded-xl bg-muted/50 animate-pulse"/>)}</div><div className="h-64 rounded-2xl bg-muted/50 animate-pulse"/></div>;
+  // The dashboard aggregates seven sources. One failing read should not blank
+  // the whole page, so this is a banner above the content rather than a
+  // replacement for it — the panels that did load still render below.
+  const loadFailure = sermonsError ?? entriesError ?? null;
+
   return <div className="space-y-7">
+    {loadFailure && (
+      <LoadFailed
+        what="some of your dashboard"
+        error={loadFailure}
+        onRetry={() => refetchSermons()}
+        variant="inline"
+      />
+    )}
     <div className="mos-page-heading"><div><p className="mos-eyebrow">Your ministry workspace</p><h1>{firstName?`${greeting}, ${firstName}.`:"Make space for the work."}</h1><p>Where would you like to begin today?</p></div><Link to="/sermons" className="mos-btn mos-btn-gold"><Plus size={16}/>New message</Link></div>
     {user && stats && <ReEngagementPrompt stats={stats}/>}
     <div className="mos-dashboard-launchers">

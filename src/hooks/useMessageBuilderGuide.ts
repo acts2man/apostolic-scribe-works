@@ -74,5 +74,6 @@ export function useMessageBuilderGuide() {
   });
 
   return { sections: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, upsertSection };
+    error: query.error,
+    refetch: query.refetch, upsertSection };
 }

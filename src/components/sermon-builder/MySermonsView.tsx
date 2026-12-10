@@ -1,6 +1,7 @@
 import { ScrollText, Trash2, Edit, Clock, BookOpen, PenTool, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSermons, type SermonRow } from "@/hooks/useSermons";
+import LoadFailed from "@/components/LoadFailed";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import SermonStatusBadge from "./SermonStatusBadge";
@@ -21,7 +22,7 @@ function SkeletonRow() {
 export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { sermons, isLoading, deleteSermon } = useSermons();
+  const { sermons, isLoading, error, refetch, deleteSermon } = useSermons();
 
   if (!user) {
     return (
@@ -45,6 +46,14 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
       <div className="space-y-3 animate-fade-in">
         {[1, 2, 3].map(i => <SkeletonRow key={i} />)}
       </div>
+    );
+  }
+
+  // Checked before the empty state on purpose: a failed load previously fell
+  // through to "No sermons yet", which reads as lost work.
+  if (error) {
+    return (
+      <LoadFailed what="your sermons" error={error} onRetry={() => refetch()} />
     );
   }
 

@@ -76,5 +76,6 @@ export function useAreaTeachings() {
   });
 
   return { areas: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, updateArea };
+    error: query.error,
+    refetch: query.refetch, updateArea };
 }

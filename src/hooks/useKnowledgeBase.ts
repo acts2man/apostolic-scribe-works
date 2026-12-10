@@ -117,6 +117,7 @@ export function useKnowledgeBase() {
     entries: query.data ?? [],
     isLoading: authLoading || query.isLoading,
     error: query.error,
+    refetch: query.refetch,
     addEntry,
     updateEntry,
     deleteEntry,
