@@ -250,3 +250,26 @@ Public triggers: 32.
 ## Export archive this snapshot pairs with
 
 - `database_export_10_12_26/apostolic-scribe-works_261210.backup`, 29,950,333 bytes, pg_dump custom format (zstd), created 2026-12-10 23:10:57 UTC, dumped from 17.6 by pg_dump 18.7, 1,449 TOC entries.
+
+## Corrections to this snapshot (verified 2026-12-10, post schema-restore)
+
+Two numbers originally recorded here were counts of **archive TOC entries**, not of
+database objects, and were wrong:
+
+| Field | Was | Actual (both source and target) |
+|---|---|---|
+| Indexes in `public` | 56 | **134** — the 56 counted archive entries and omitted constraint-backed indexes |
+| Foreign keys in `public` | 53 | **23** — the 53 counted FKs across the whole archive, including auth (24) and storage (6) |
+
+Both match exactly between source and target; only the baseline figures were wrong.
+Verified independently against the target with direct SQL, not taken from a report.
+
+### Grant drift found and corrected
+
+`victory_pin_credentials`: the source grants only `postgres` and `service_role`. The
+target additionally granted `anon` and `authenticated` from Supabase's default
+privileges. RLS is on with zero policies there (deliberate — the table is written only
+by the victory-pin edge function with the service role), so access was already denied
+in practice, but the grant was wider than the source on the table guarding the Victory
+PIN. Revoked in migration `match_source_grants_victory_pin_credentials`; the target now
+reads `{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}`, matching the source.
