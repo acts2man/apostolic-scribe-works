@@ -190,9 +190,10 @@ The system must capture HOW Troy thinks, not just how he sounds:
 ## Known Bugs & Technical Debt
 
 ### Critical
-- `verses` table: 3 rows — anything querying it directly returns near-empty
-- `cross_references` table: 4 rows — cross-ref feature is non-functional
-- `lexicon` table: 12 rows — word popups show no definitions
+- ~~`verses` / `cross_references` / `lexicon` empty~~ — RESOLVED. All three are
+  backfilled (31,105 / 589,029 / 14,197). See the reference-data table above. These
+  three lines sat here as "Critical" long after the backfill; do not reinstate them
+  without a live count.
 - External Bible API dependency (`bible-api.com`) — no auth, rate-limited, single point of failure, no retries
 
 ### Architectural Debt
@@ -296,6 +297,30 @@ trusting a pattern.
 - System prompts are often 2,000-5,000+ characters — respect the existing prompt architecture
 - Always preserve doctrinal guardrails in any function that generates text
 
+### Database access reality (why verification is indirect)
+
+The Supabase project is **Lovable Cloud** — Supabase provisioned and owned through
+Lovable, not a standalone Supabase project the owner controls. Claude sessions
+therefore have **no direct database access**: the Supabase MCP tools return
+"permission denied", and the project host is outside the session's network
+allowlist, so even a REST call with the publishable key fails.
+
+Consequences, learned the hard way on 2026-12-10:
+
+- Live facts (row counts, how many `voice_profiles` exist, what `pg_policies`
+  actually contains) can only be obtained by asking Lovable to run them. Lovable
+  has `psql` in its sandbox; this session does not.
+- So a grep over the source is NOT a substitute for querying the database, and
+  "the build passes" is not a behavioural check. Several defects shipped this way.
+- Lovable cannot sign in as a user either: its DB login cannot switch to the
+  `authenticated` role, so "a signed-in user sees only their own rows" has to be
+  confirmed by the owner in the running app.
+- **Policies created through the Lovable dashboard are not all in
+  `supabase/migrations/`.** Never re-declare policies from the migration files as
+  though they were the whole truth — read `pg_policies` and ALTER in place. A
+  DROP/CREATE rebuild from the files would silently drop whatever is not written
+  there.
+
 ### Verifying a change (read this before claiming something is checked)
 
 `npx tsc --noEmit` on this project **checks nothing**. `tsconfig.json` is a
@@ -333,11 +358,13 @@ either way — that one reached production.
 - `knowledge_base_entries` contains Troy's 27 sermons — these are the voice training corpus
 
 ### Priority order for fixes:
-1. Backfill `verses`, `cross_references`, `lexicon` tables
-2. Lock down security (avatars bucket, anon function access)
-3. Resolve `study_notes` vs `study_notes_v2` split
-4. Clean up dead code (orphaned components, duplicate routes)
-5. Consider splitting monolithic edge functions for testability
+1. ~~Backfill `verses`, `cross_references`, `lexicon`~~ — DONE, see above.
+2. Record a real cost figure: `ai_usage_events` has never captured a row, so every
+   number on the admin dashboard is an estimate. One generation closes this.
+3. Lock down the `avatars` bucket (public listing).
+4. Resolve the `study_notes` vs `study_notes_v2` split.
+5. Clean up dead code (orphaned components, duplicate routes).
+6. Consider splitting the monolithic edge functions for testability.
 
 ---
 
