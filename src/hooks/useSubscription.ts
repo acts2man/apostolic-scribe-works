@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { messageFromFunctionError } from "@/lib/edgeFunctionError";
 
 export interface SubscriptionState {
   subscribed: boolean;
@@ -99,7 +100,9 @@ export function useSubscription() {
         window.open(data.url, "_blank");
       }
     } catch (err: any) {
-      toast.error("Failed to open billing portal");
+      // The function says things worth repeating — "No billing account found.
+      // Please subscribe first." — which the generic message threw away.
+      toast.error(await messageFromFunctionError(err, "Failed to open billing portal"));
     }
   };
 

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { messageFromFunctionError } from "@/lib/edgeFunctionError";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
@@ -104,7 +105,7 @@ export default function MyAccount() {
       if (!url) throw new Error("No portal URL returned.");
       window.location.href = url;
     } catch (e: any) {
-      toast.error(e.message ?? "Could not open the billing portal.");
+      toast.error(await messageFromFunctionError(e, "Could not open the billing portal."));
       setBusy(null);
     }
   }
@@ -118,7 +119,7 @@ export default function MyAccount() {
       if (!url) throw new Error("No checkout URL returned.");
       window.location.href = url;
     } catch (e: any) {
-      toast.error(e.message ?? "Could not start checkout.");
+      toast.error(await messageFromFunctionError(e, "Could not start checkout."));
       setBusy(null);
     }
   }
