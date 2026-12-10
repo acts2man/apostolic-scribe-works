@@ -40,14 +40,66 @@ export async function fetchChapter(
   const bookFormatted = formatBookForApi(book);
   const url = `https://bible-api.com/${bookFormatted}+${chapter}?translation=${translation}`;
 
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${book} ${chapter} (${translation})`);
-  }
+  const response = await fetchBibleApi(url, `${book} ${chapter}`);
 
   const data: BibleChapterResponse = await response.json();
   cache.set(cacheKey, data);
   return data;
+}
+
+// bible-api.com and bolls.life are free, unauthenticated, rate-limited services
+// and are single points of failure for the reader. A bare fetch() has no timeout, so a hung
+// request leaves the UI spinning indefinitely. Every call goes through this:
+// one bounded attempt, one retry, and a message a reader can actually act on.
+const BIBLE_API_TIMEOUT_MS = 12_000;
+
+async function fetchBibleApi(url: string, describe: string): Promise<Response> {
+  let lastError: Error | null = null;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), BIBLE_API_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      clearTimeout(timer);
+
+      if (response.ok) return response;
+
+      // 429 and 5xx are worth one retry; a 404 is not.
+      if (response.status === 429 || response.status >= 500) {
+        lastError = new Error(
+          response.status === 429
+            ? `The Bible service is busy right now. Please try ${describe} again in a moment.`
+            : `The Bible service is temporarily unavailable. Please try ${describe} again shortly.`,
+        );
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 800));
+          continue;
+        }
+        throw lastError;
+      }
+
+      throw new Error(`Could not load ${describe}.`);
+    } catch (e: any) {
+      clearTimeout(timer);
+      if (e?.name === "AbortError") {
+        lastError = new Error(
+          `The Bible service did not respond while loading ${describe}. Please try again.`,
+        );
+        if (attempt === 0) continue;
+        throw lastError;
+      }
+      if (lastError && e === lastError) throw e;
+      if (attempt === 0 && e instanceof TypeError) {
+        // Network-level failure; one retry.
+        lastError = new Error(`Could not reach the Bible service to load ${describe}.`);
+        continue;
+      }
+      throw e instanceof Error ? e : new Error(`Could not load ${describe}.`);
+    }
+  }
+
+  throw lastError ?? new Error(`Could not load ${describe}.`);
 }
 
 export async function searchBible(
@@ -55,10 +107,7 @@ export async function searchBible(
   translation: TranslationId = "kjv"
 ): Promise<BibleChapterResponse> {
   const url = `https://bible-api.com/${encodeURIComponent(query)}?translation=${translation}`;
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Search failed for "${query}"`);
-  }
+  const response = await fetchBibleApi(url, `results for "${query}"`);
   return response.json();
 }
 
@@ -84,8 +133,8 @@ export async function searchBibleKeyword(
 ): Promise<BibleSearchResult[]> {
   const tid = translation.toUpperCase();
   const url = `https://bolls.life/search/${tid}/${encodeURIComponent(keyword)}/`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Keyword search failed");
+  // bolls.life is a second unauthenticated third-party service; same treatment.
+  const response = await fetchBibleApi(url, `search results for "${keyword}"`);
   const data: { book: number; chapter: number; verse: number; text: string }[] = await response.json();
   return data.slice(0, 30).map(r => ({
     book_name: getBookNumToName()[r.book] || `Book ${r.book}`,

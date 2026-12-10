@@ -6,6 +6,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
+import AppErrorBoundary from "@/components/AppErrorBoundary";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
@@ -97,6 +98,7 @@ const App = () => {
 
   return (
   <QueryClientProvider client={queryClient}>
+    <AppErrorBoundary>
     <AuthProvider>
       <TooltipProvider>
         <Toaster />
@@ -174,6 +176,7 @@ const App = () => {
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>
+    </AppErrorBoundary>
   </QueryClientProvider>
   );
 };
