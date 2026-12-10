@@ -28,6 +28,10 @@ export function useKnowledgeBase() {
       const { data, error } = await supabase
         .from("knowledge_base_entries")
         .select("*")
+        // Explicit owner filter — see the note in useSermons. An admin SELECT policy
+        // exists on this table, so RLS alone would mix other users' entries into
+        // this user's own corpus (and into the Voice Profile training view).
+        .eq("user_id", user!.id)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as unknown as KBEntry[];

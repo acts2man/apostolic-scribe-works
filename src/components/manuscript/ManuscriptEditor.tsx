@@ -306,6 +306,7 @@ export default function ManuscriptEditor({
           .from("sermons")
           .select("content")
           .eq("id", sermonId)
+          .eq("user_id", user.id)
           .maybeSingle();
         const existing = (row?.content as Record<string, any>) || {};
         const merged = {

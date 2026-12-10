@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import ManuscriptEditor from "@/components/manuscript/ManuscriptEditor";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 
@@ -18,6 +19,7 @@ import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCa
  */
 export default function ManuscriptWorkspace() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [resolved, setResolved] = useState<{
     sermonId: string | null;
     title: string;
@@ -38,11 +40,12 @@ export default function ManuscriptWorkspace() {
         let nextSections: DraftSection[] = data.sections || [];
 
         // Refresh from the DB so we always open the latest persisted version.
-        if (sId) {
+        if (sId && user) {
           const { data: row, error } = await supabase
             .from("sermons")
             .select("title, content")
             .eq("id", sId)
+            .eq("user_id", user.id)
             .maybeSingle();
           if (!error && row) {
             const content = (row.content as Record<string, any>) || {};
@@ -63,7 +66,7 @@ export default function ManuscriptWorkspace() {
         navigate("/notes");
       }
     })();
-  }, [navigate]);
+  }, [navigate, user]);
 
   if (!resolved) return null;
 

@@ -37,6 +37,10 @@ export function useSermons() {
       const { data, error } = await supabase
         .from("sermons")
         .select("*")
+        // Explicit owner filter. RLS alone is no longer sufficient here: the admin
+        // dashboard added an "Admins can view all sermons" SELECT policy, so for an
+        // admin RLS returns every user's rows and this personal list would show them.
+        .eq("user_id", user!.id)
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return data as unknown as SermonRow[];
