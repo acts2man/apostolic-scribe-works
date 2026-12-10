@@ -73,5 +73,6 @@ export function useMessageBuilderGuide() {
     onError: (e: any) => toast.error(e?.message || "Failed to save guide section"),
   });
 
-  return { sections: query.data ?? [], isLoading: query.isLoading, upsertSection };
+  return { sections: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, upsertSection };
 }

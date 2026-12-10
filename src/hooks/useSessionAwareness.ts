@@ -38,7 +38,7 @@ export function useSessionAwareness(sessionType?: SessionType) {
   const queryClient = useQueryClient();
 
   // Fetch active session for the given type
-  const { data: activeSession, isLoading } = useQuery({
+  const { data: activeSession, isLoading, error } = useQuery({
     queryKey: ["live-session", user?.id, sessionType],
     queryFn: async () => {
       if (!user?.id || !sessionType) return null;
@@ -151,6 +151,7 @@ export function useSessionAwareness(sessionType?: SessionType) {
   });
 
   return {
+    error,
     activeSession,
     isLoading,
     startSession,

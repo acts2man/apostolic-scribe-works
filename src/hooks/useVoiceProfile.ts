@@ -108,10 +108,12 @@ export function useVoiceProfile() {
   const [previewText, setPreviewText] = useState("");
   const [previewProvenance, setPreviewProvenance] = useState<any>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadProfile = useCallback(async () => {
     if (!user) return;
     setIsLoading(true);
+    setLoadError(null);
     try {
       const response = await supabase.functions.invoke("analyze-voice", {
         body: { action: "get_profile" },
@@ -123,7 +125,10 @@ export function useVoiceProfile() {
         setProfile(null);
       }
     } catch (e: any) {
+      // Without this, a failed load is indistinguishable from "no profile yet"
+      // and the user is told to go record messages they have already recorded.
       console.error("Failed to load voice profile:", e);
+      setLoadError(e?.message || "Could not load your voice profile. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -224,6 +229,7 @@ export function useVoiceProfile() {
   return {
     profile,
     isLoading,
+    loadError,
     isAnalyzing,
     analyzeVoice,
     recalibrateFromKB,

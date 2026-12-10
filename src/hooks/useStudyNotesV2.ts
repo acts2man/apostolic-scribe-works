@@ -114,6 +114,7 @@ export function useStudyNotesV2() {
   return {
     notes: query.data ?? [],
     isLoading: query.isLoading,
+    error: query.error,
     createNote,
     updateNote,
     deleteNote,

@@ -23,7 +23,7 @@ export function useRetention() {
   const { user } = useAuth();
   const qc = useQueryClient();
 
-  const { data: stats, isLoading } = useQuery({
+  const { data: stats, isLoading, error } = useQuery({
     queryKey: ["retention-stats", user?.id],
     enabled: !!user,
     queryFn: async (): Promise<UserStats> => {
@@ -140,7 +140,7 @@ export function useRetention() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["retention-stats"] }),
   });
 
-  return { stats: stats ?? null, isLoading, dailyCheckin: dailyCheckinMutation, setWeeklyFocus: setWeeklyFocusMutation };
+  return { error, stats: stats ?? null, isLoading, dailyCheckin: dailyCheckinMutation, setWeeklyFocus: setWeeklyFocusMutation };
 }
 
 function getWeekStart() {

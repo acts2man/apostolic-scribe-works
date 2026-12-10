@@ -75,5 +75,6 @@ export function useAreaTeachings() {
     onError: (e: any) => toast.error(e?.message || "Failed to save area teaching"),
   });
 
-  return { areas: query.data ?? [], isLoading: query.isLoading, updateArea };
+  return { areas: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, updateArea };
 }

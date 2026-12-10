@@ -91,7 +91,8 @@ export function useVictoryCheckins() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  return { checkins: query.data ?? [], isLoading: query.isLoading, addCheckin };
+  return { checkins: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, addCheckin };
 }
 
 export function useVictoryBattles() {
@@ -175,6 +176,7 @@ export function useVictoryBattles() {
     activeBattles: (query.data ?? []).filter((b: any) => b.status === "active"),
     resolvedBattles: (query.data ?? []).filter((b: any) => b.status === "resolved"),
     isLoading: query.isLoading,
+    error: query.error,
     addBattle,
     updateBattle,
   };
@@ -270,7 +272,8 @@ export function useVictoryPrayers() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  return { prayers: query.data ?? [], isLoading: query.isLoading, savePrayer };
+  return { prayers: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, savePrayer };
 }
 
 // Convert a journal entry's stored HTML into plain text for the profile-builder
@@ -357,5 +360,6 @@ export function useVictoryJournal() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  return { entries: query.data ?? [], isLoading: query.isLoading, addEntry, deleteEntry };
+  return { entries: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, addEntry, deleteEntry };
 }

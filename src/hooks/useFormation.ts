@@ -45,7 +45,7 @@ export function useFormation() {
   const weekStart = getWeekStart();
 
   // Fetch or compute this week's snapshot
-  const { data: snapshot, isLoading } = useQuery({
+  const { data: snapshot, isLoading, error } = useQuery({
     queryKey: ["formation-snapshot", user?.id, weekStart],
     enabled: !!user,
     staleTime: 5 * 60 * 1000,
@@ -103,6 +103,7 @@ export function useFormation() {
   });
 
   return {
+    error,
     snapshot: snapshot ?? null,
     previousCategories: previousSnapshot ?? null,
     isLoading,
