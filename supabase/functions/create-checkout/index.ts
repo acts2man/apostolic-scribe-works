@@ -36,8 +36,25 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated or email not available");
     logStep("User authenticated", { email: user.email });
 
-    const { plan } = await req.json();
-    if (!plan || !PRICES[plan]) throw new Error("Invalid plan");
+    const { plan, topup } = await req.json();
+
+    // One-time credit packs. Each pack's Stripe PRICE id comes from a secret,
+    // so packs can be added in Stripe without changing this function. A pack
+    // with no secret set is simply not purchasable.
+    const TOPUP_PRICES: Record<string, string | undefined> = {
+      small: Deno.env.get("STRIPE_TOPUP_PRICE_SMALL"),
+      medium: Deno.env.get("STRIPE_TOPUP_PRICE_MEDIUM"),
+      large: Deno.env.get("STRIPE_TOPUP_PRICE_LARGE"),
+    };
+
+    const isTopup = typeof topup === "string" && topup.length > 0;
+    if (isTopup && !TOPUP_PRICES[topup]) {
+      throw new Error("That credit pack is not available yet.");
+    }
+    if (!isTopup && (!plan || !PRICES[plan])) throw new Error("Invalid plan");
+
+    const priceId = isTopup ? (TOPUP_PRICES[topup] as string) : PRICES[plan];
+    const mode: "payment" | "subscription" = isTopup ? "payment" : "subscription";
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
 
@@ -50,10 +67,10 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
-      line_items: [{ price: PRICES[plan], quantity: 1 }],
-      mode: "subscription",
-      success_url: `${req.headers.get("origin")}/pricing?checkout=success`,
-      cancel_url: `${req.headers.get("origin")}/pricing?checkout=cancelled`,
+      line_items: [{ price: priceId, quantity: 1 }],
+      mode,
+      success_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=success" : "/pricing?checkout=success"}`,
+      cancel_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=cancelled" : "/pricing?checkout=cancelled"}`,
     });
 
     logStep("Checkout session created", { sessionId: session.id });

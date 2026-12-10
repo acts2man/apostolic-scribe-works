@@ -21,7 +21,7 @@ const routeNames: Record<string, [string, string]> = {
   "/library":["Your collection","Resource Library"], "/topics":["Your collection","Topics & Ideas"], "/illustrations":["Your collection","Illustrations"],
   "/victory":["Walk in victory","Home"], "/victory/walk":["Walk in victory","My Walk"], "/victory/battles":["Walk in victory","My Battles"],
   "/victory/foundation":["Walk in victory","My Foundation"], "/victory/resources":["Walk in victory","My Resources"], "/victory/checkin":["Walk in victory","Check in"],
-  "/victory/getting-started":["Walk in victory","Getting started"], "/settings":["Workspace","Settings"],
+  "/victory/getting-started":["Walk in victory","Getting started"], "/settings":["Workspace","Settings"], "/account":["Workspace","My Account"],
 };
 function LiveClock() {
   const [now,setNow] = useState(new Date());
@@ -48,7 +48,7 @@ function LayoutShell() {
           {canGoBack && <button onClick={goBack} title={`Back to ${previousLabel}`} aria-label={`Back to ${previousLabel}`} className="hidden md:grid place-items-center w-8 h-8 rounded-md text-[#8c94a2] hover:text-white hover:bg-white/5"><ArrowLeft size={16} /></button>}
           <div className="mos-breadcrumb"><span>{section}</span><ChevronRight size={13} className="text-white/20" /><strong>{title}</strong></div>
         </div>
-        <div className="mos-topbar-right"><LiveClock /><Link to="/settings" className="mos-plan">{planLabel} plan</Link><Link to="/settings" className="mos-avatar" aria-label="Your profile">{profile?.avatar_url?<img src={profile.avatar_url} alt={displayName}/>:displayName.charAt(0).toUpperCase()}</Link></div>
+        <div className="mos-topbar-right"><LiveClock /><Link to="/account" className="mos-plan">{planLabel} plan</Link><Link to="/account" className="mos-avatar" aria-label="Your profile">{profile?.avatar_url?<img src={profile.avatar_url} alt={displayName}/>:displayName.charAt(0).toUpperCase()}</Link></div>
       </header>
       <main id="main-content" data-workspace={location.pathname.split("/")[1]} className={`mos-app-main ${location.pathname.startsWith("/victory")?"mos-victory-surface":""} ${isViewportLocked?"is-locked flex-1 min-h-0 overflow-hidden":"flex-1 overflow-auto md:min-h-0"}`} style={isMobile?{paddingBottom:"calc(90px + env(safe-area-inset-bottom))"}:undefined}><Outlet /></main>
     </div><MobileBottomNav />

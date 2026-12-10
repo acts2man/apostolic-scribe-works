@@ -1,4 +1,4 @@
-import { LayoutGrid, PenLine, Library, Lightbulb, BookMarked, FileText, Settings, Brain, Image, LayoutDashboard, Mic, ScrollText, LogOut, LogIn, TrendingUp, BookOpen, Compass, Home, Anchor, Footprints, GitFork, ChevronDown, Plus } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, BookMarked, FileText, Settings, Brain, Image, LayoutDashboard, Mic, ScrollText, LogOut, LogIn, TrendingUp, BookOpen, Compass, Home, Anchor, Footprints, GitFork, ChevronDown, Plus, UserCircle } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MinistryBrand } from "./SiteNav";
@@ -35,7 +35,7 @@ export function AppSidebar() {
           <CollapsibleContent><SidebarGroupContent>{menu(group.items)}</SidebarGroupContent></CollapsibleContent>
         </Collapsible>}
       </SidebarGroup>;})}
-      <SidebarGroup><SidebarGroupContent>{menu([{title:"Settings",url:"/settings",icon:Settings}])}</SidebarGroupContent></SidebarGroup>
+      <SidebarGroup><SidebarGroupContent>{menu([{title:"My Account",url:"/account",icon:UserCircle},{title:"Settings",url:"/settings",icon:Settings}])}</SidebarGroupContent></SidebarGroup>
     </SidebarContent>
     {!collapsed&&<div className="mos-sidebar-footer">{user&&<div className="mos-sidebar-person"><div>{displayName.charAt(0).toUpperCase()}</div><div className="min-w-0"><strong>{displayName}</strong><p>{user.email}</p></div></div>}<div className="flex gap-2"><Button variant="ghost" size="sm" className="flex-1 text-[#8b94a1] hover:text-white hover:bg-white/5 gap-2 text-xs" onClick={()=>navigate("/")}><Home size={14}/>Home</Button>{user?<Button variant="ghost" size="sm" className="flex-1 text-[#8b94a1] hover:text-white hover:bg-white/5 gap-2 text-xs" onClick={async()=>{await signOut();navigate("/");}}><LogOut size={14}/>Sign out</Button>:<Button variant="ghost" size="sm" className="flex-1 text-[#cbb58b] hover:text-white hover:bg-white/5 gap-2 text-xs" onClick={()=>navigate("/auth")}><LogIn size={14}/>Sign in</Button>}</div></div>}
   </Sidebar>;
