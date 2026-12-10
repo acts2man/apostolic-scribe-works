@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import { useAuth } from "@/contexts/AuthContext";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -88,7 +89,7 @@ export default function VoiceScorecard({ sermon, sermonId }: Props) {
       setExpanded(true);
       toast.success("Evaluation complete");
     } catch (e: any) {
-      const msg = e.message || "Evaluation failed";
+      const msg = displayError(e, "Evaluation failed — please try again.");
       if (msg.includes("Failed to send")) {
         toast.error("Connection issue — please check your network and try again");
       } else {

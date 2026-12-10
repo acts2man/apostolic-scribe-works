@@ -7,6 +7,7 @@ import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface StudyChatContext {
   verse_reference?: string;
@@ -106,7 +107,7 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
       if (!reply) throw new Error("Empty reply");
       setMessages(prev => [...prev, { role: "assistant", content: reply }]);
     } catch (e: any) {
-      const msg = e?.message || "Chat failed";
+      const msg = displayError(e, "That question could not be answered right now. Please try again.");
       toast.error(msg);
       setMessages(prev => prev.slice(0, -1));
       setInput(trimmed);
