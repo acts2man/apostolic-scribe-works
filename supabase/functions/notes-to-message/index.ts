@@ -219,10 +219,21 @@ serve(async (req) => {
       // for an admin RLS returns every user's row and .maybeSingle() errors on more
       // than one, silently yielding no voice profile.
       const userId = (await supabase.auth.getUser()).data?.user?.id;
-      const [vpResult, corrResult] = await Promise.all([
-        supabase.from("voice_profiles").select("preaching_mind, core_identity, overall_confidence, total_uploads_analyzed").eq("user_id", userId).maybeSingle(),
-        supabase.from("correction_memory").select("correction_type, correction_text, context").eq("active", true).order("applied_count", { ascending: false }).limit(15),
-      ]);
+      // startsWith("Bearer ") above verifies nothing — an anon key passes it. Without a
+      // verified user, .eq("user_id", undefined) is sent as user_id=eq.undefined and
+      // Postgres rejects it (22P02 invalid input syntax for type uuid); the code reads
+      // only .data, so it would fall through with no voice profile and say nothing.
+      // These blocks are optional enrichment, so skip the queries and log it loudly
+      // rather than failing the whole request.
+      if (!userId) {
+        console.error("[NOTES-TO-MESSAGE] No verified user on the request — skipping the Preaching Mind blocks. Output will NOT carry this user's voice.");
+      }
+      const [vpResult, corrResult] = userId
+        ? await Promise.all([
+            supabase.from("voice_profiles").select("preaching_mind, core_identity, overall_confidence, total_uploads_analyzed").eq("user_id", userId).maybeSingle(),
+            supabase.from("correction_memory").select("correction_type, correction_text, context").eq("active", true).order("applied_count", { ascending: false }).limit(15),
+          ])
+        : [{ data: null }, { data: null }];
 
       const vp = vpResult.data;
       const pm = vp?.preaching_mind || {};
