@@ -34,6 +34,7 @@ import AdminCosts from "./pages/admin/AdminCosts";
 import AdminApiKeys from "./pages/admin/AdminApiKeys";
 import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
 import SettingsPage from "./pages/SettingsPage";
+import MyAccount from "./pages/MyAccount";
 import VictoryDashboard from "./pages/VictoryDashboard";
 import VictoryCheckin from "./pages/VictoryCheckin";
 import VictoryBattles from "./pages/VictoryBattles";
@@ -131,6 +132,7 @@ const App = () => {
               <Route path="/topics" element={<TopicsIdeas />} />
               <Route path="/illustrations" element={<Illustrations />} />
               <Route path="/notes" element={<NotesWorkspace />} />
+              <Route path="/account" element={<MyAccount />} />
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>
