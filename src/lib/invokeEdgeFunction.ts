@@ -13,6 +13,25 @@ export interface InvokeResult<T> {
   error: { message: string } | null;
 }
 
+/**
+ * Timeout budgets by how long the user is reasonably asked to wait.
+ *
+ * The edge runtime cuts a function off at roughly 150s, so nothing benefits
+ * from waiting longer than that — past the ceiling the request is already dead
+ * and the spinner is just lying. GENERATION sits above it deliberately, to
+ * cover a job that returns right at the limit.
+ */
+export const TIMEOUT = {
+  /** A lookup the user expects to feel instant. */
+  QUICK: 30_000,
+  /** A reply the user is actively waiting on: chat, coaching. */
+  INTERACTIVE: 60_000,
+  /** A single AI pass: a study panel, an evaluation. */
+  ANALYSIS: 90_000,
+  /** A full pipeline run that may legitimately approach the edge ceiling. */
+  GENERATION: 180_000,
+} as const;
+
 export async function invokeEdgeFunction<T = any>(
   functionName: string,
   body: Record<string, unknown>,

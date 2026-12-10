@@ -32,6 +32,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface StudyResultsProps {
   results: any;
@@ -70,9 +71,12 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
     setQuestionText("");
     setIsAsking(true);
     try {
-      const { data, error } = await supabase.functions.invoke("study-engine", {
-        body: { action: "question", question: q, sectionTitle: title, sectionContext: content },
-      });
+      // A follow-up question the user is sitting and waiting on.
+      const { data, error } = await invokeEdgeFunction<any>(
+        "study-engine",
+        { action: "question", question: q, sectionTitle: title, sectionContext: content },
+        TIMEOUT.INTERACTIVE,
+      );
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setQaHistory(prev => [...prev, { q, a: data.answer || "No response received." }]);
