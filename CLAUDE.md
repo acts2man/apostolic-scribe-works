@@ -227,6 +227,28 @@ The system must capture HOW Troy thinks, not just how he sounds:
 - System prompts are often 2,000-5,000+ characters — respect the existing prompt architecture
 - Always preserve doctrinal guardrails in any function that generates text
 
+### Verifying a change (read this before claiming something is checked)
+
+`npx tsc --noEmit` on this project **checks nothing**. `tsconfig.json` is a
+solution file: `"files": []` plus references to `tsconfig.app.json` and
+`tsconfig.node.json`. Running it bare type-checks zero files and always exits 0.
+
+Demonstrated: a file containing `const broken: number = "not a number"` passes
+`npx tsc --noEmit` and fails `-p tsconfig.app.json`.
+
+Use one of these instead:
+
+```
+npx tsc --noEmit -p tsconfig.app.json   # the app
+npx tsc --noEmit -b                      # app + vite config
+npm run build                            # catches syntax tsc can miss
+```
+
+Run the build as well as a typecheck. They catch different things: an
+unbalanced brace inside an import block passed a typecheck and failed the
+build, and `strict` is off, so calling a non-callable value is not flagged
+either way — that one reached production.
+
 ### When editing frontend:
 - Pages are in `src/pages/`
 - Components in `src/components/` (organized by feature: `bible/`, `sermon/`, `study/`, `victory/`, etc.)
