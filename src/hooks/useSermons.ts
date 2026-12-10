@@ -127,5 +127,6 @@ export function useSermons() {
   });
 
   return { sermons: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
+    error: query.error,
+    refetch: query.refetch, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
 }

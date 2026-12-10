@@ -7,6 +7,7 @@ import { ChevronDown, ChevronUp, BookOpen, Flame } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useVictoryTeachings } from "@/hooks/useVictoryProfile";
+import LoadFailed from "@/components/LoadFailed";
 import { BackButton } from "@/components/shared/BackButton";
 
 export default function MyResources() {
@@ -35,11 +36,14 @@ export default function MyResources() {
 }
 
 function TeachingsTab() {
-  const { teachings, isLoading } = useVictoryTeachings();
+  const { teachings, isLoading, error, refetch } = useVictoryTeachings();
   const [openId, setOpenId] = useState<string | null>(null);
 
   if (isLoading) {
     return <p className="text-sm text-muted-foreground">Loading your teachings…</p>;
+  }
+  if (error) {
+    return <LoadFailed what="your teachings" error={error} onRetry={() => refetch()} />;
   }
   if (!teachings.length) {
     return (

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Mic2 } from "lucide-react";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
+import LoadFailed from "@/components/LoadFailed";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useAuth } from "@/contexts/AuthContext";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
@@ -79,8 +80,8 @@ export default function VoiceProfilePage() {
   const { loading: authLoading } = useAuth();
   const { entries, isLoading: entriesLoading } = useKnowledgeBase();
   const {
-    profile, isLoading, isAnalyzing, analyzeVoice,
-    previewText, previewProvenance, isPreviewing, previewVoice,
+    profile, isLoading, loadError, isAnalyzing, analyzeVoice,
+    previewText, previewProvenance, isPreviewing, previewVoice, loadProfile,
   } = useVoiceProfile();
   const [previewTopic, setPreviewTopic] = useState("");
 
@@ -92,6 +93,22 @@ export default function VoiceProfilePage() {
 
   if (authLoading || isLoading || entriesLoading) {
     return <VoiceProfileSkeleton />;
+  }
+
+  // Checked before the page renders its "build your profile" prompt: a failed
+  // load used to look exactly like having no profile, which told people to
+  // record messages they had already recorded.
+  if (loadError) {
+    return (
+      <div className="mos-voice-workspace max-w-[1200px] mx-auto space-y-8">
+        <BackButton className="mb-2" />
+        <LoadFailed
+          what="your voice profile"
+          error={loadError}
+          onRetry={() => loadProfile()}
+        />
+      </div>
+    );
   }
 
   return (

@@ -92,7 +92,8 @@ export function useVictoryCheckins() {
   });
 
   return { checkins: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, addCheckin };
+    error: query.error,
+    refetch: query.refetch, addCheckin };
 }
 
 export function useVictoryBattles() {
@@ -177,6 +178,7 @@ export function useVictoryBattles() {
     resolvedBattles: (query.data ?? []).filter((b: any) => b.status === "resolved"),
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
     addBattle,
     updateBattle,
   };
@@ -273,7 +275,8 @@ export function useVictoryPrayers() {
   });
 
   return { prayers: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, savePrayer };
+    error: query.error,
+    refetch: query.refetch, savePrayer };
 }
 
 // Convert a journal entry's stored HTML into plain text for the profile-builder
@@ -361,5 +364,6 @@ export function useVictoryJournal() {
   });
 
   return { entries: query.data ?? [], isLoading: query.isLoading,
-    error: query.error, addEntry, deleteEntry };
+    error: query.error,
+    refetch: query.refetch, addEntry, deleteEntry };
 }

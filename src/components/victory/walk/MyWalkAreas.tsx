@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import AuthoredHtml from "@/components/victory/AuthoredHtml";
 import { useVictoryWalk, type WalkArea } from "@/hooks/useVictoryWalk";
+import LoadFailed from "@/components/LoadFailed";
 import { weeksSinceReflection, type ReflectionProgress } from "@/lib/victoryWalkEngine";
 import { RulingReflectionPanel, ReflectionJournal } from "@/components/victory/walk/RulingReflection";
 import { WordStudyPanel, WordStudyJournal } from "@/components/victory/walk/WordStudy";
@@ -29,6 +30,10 @@ export default function MyWalkAreas() {
         <Loader2 className="h-6 w-6 animate-spin text-accent/60" />
       </div>
     );
+  }
+
+  if (walk.error) {
+    return <LoadFailed what="your walk" error={walk.error} />;
   }
 
   const open = openSlug ? walk.areas.find((a) => a.teaching.slug === openSlug) : null;
