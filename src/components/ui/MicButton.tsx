@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import AudioWaveform from "@/components/ui/AudioWaveform";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface MicButtonProps {
   /** Called once with the final transcribed text after the user confirms (✓). */
@@ -150,9 +151,7 @@ export default function MicButton({
       }
       const base64 = btoa(binary);
 
-      const { data, error } = await supabase.functions.invoke("transcribe-audio", {
-        body: { audioBase64: base64, mimeType: blob.type },
-      });
+      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: blob.type }, TIMEOUT.ANALYSIS);
 
       if (error) throw error;
 

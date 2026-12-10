@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import type { UsageEvent } from "@/hooks/useAdminStats";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export type MyAccount = {
   subscription: {
@@ -96,7 +97,8 @@ export function useBillingInfo() {
   return useQuery({
     queryKey: ["my-billing"],
     queryFn: async (): Promise<BillingInfo> => {
-      const { data, error } = await supabase.functions.invoke("account-billing");
+      // Calls Stripe for invoice history, so not instant.
+      const { data, error } = await invokeEdgeFunction<any>("account-billing", {}, TIMEOUT.INTERACTIVE);
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
       return data as BillingInfo;

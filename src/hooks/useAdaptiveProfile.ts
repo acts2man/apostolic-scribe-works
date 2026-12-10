@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface AdaptiveProfileSummary {
   role: string;
@@ -38,9 +39,7 @@ export function useAdaptiveProfile() {
   const { data: profile, isLoading, error } = useQuery({
     queryKey: ["adaptive-profile", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "get_profile" },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "get_profile" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data?.profile as AdaptiveProfile | null;
     },
@@ -51,9 +50,7 @@ export function useAdaptiveProfile() {
   const { data: summary, isLoading: summaryLoading } = useQuery({
     queryKey: ["adaptive-profile-summary", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "get_summary" },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "get_summary" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data?.summary as AdaptiveProfileSummary | null;
     },
@@ -63,9 +60,7 @@ export function useAdaptiveProfile() {
 
   const sendSignal = useMutation({
     mutationFn: async (params: { signal_type: string; signal_data?: any }) => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "update_signal", ...params },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "update_signal", ...params }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data;
     },
@@ -77,9 +72,7 @@ export function useAdaptiveProfile() {
 
   const setTemplate = useMutation({
     mutationFn: async (template_id: string) => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "set_template", template_id },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "set_template", template_id }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data;
     },
@@ -92,9 +85,7 @@ export function useAdaptiveProfile() {
 
   const learnFromCorrections = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "learn_from_corrections" },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "learn_from_corrections" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data;
     },
@@ -107,9 +98,7 @@ export function useAdaptiveProfile() {
 
   const learnFromHistory = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "learn_from_history" },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "learn_from_history" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data;
     },
@@ -123,9 +112,7 @@ export function useAdaptiveProfile() {
   const { data: voiceLeaning, isLoading: leaningLoading } = useQuery({
     queryKey: ["voice-leaning", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("adaptive-profile", {
-        body: { action: "get_voice_leaning" },
-      });
+      const { data, error } = await invokeEdgeFunction("adaptive-profile", { action: "get_voice_leaning" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       return data?.voice_leaning || null;
     },

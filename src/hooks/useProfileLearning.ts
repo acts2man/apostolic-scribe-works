@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 type EntryType =
   | "check_in"
@@ -33,9 +34,10 @@ export function useProfileLearning() {
     const text = input.trim();
     if (!text) return;
     try {
-      const { data, error } = await supabase.functions.invoke(
+      const { data, error } = await invokeEdgeFunction<any>(
         "victory-profile-builder",
-        { body: { input: text, entry_type: entryType } },
+        { input: text, entry_type: entryType },
+        TIMEOUT.INTERACTIVE,
       );
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

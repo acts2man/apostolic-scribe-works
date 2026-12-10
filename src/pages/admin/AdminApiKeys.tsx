@@ -6,6 +6,7 @@ import {
   KeyRound, ExternalLink, Lock, CheckCircle2, XCircle, MinusCircle, Loader2, RefreshCw,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const PROJECT_REF = "bhcshmgugozscdkxaqep";
 const SECRETS_URL = `https://supabase.com/dashboard/project/${PROJECT_REF}/settings/functions`;
@@ -64,7 +65,8 @@ export default function AdminApiKeys() {
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["admin-health"],
     queryFn: async (): Promise<{ checked_at: string; probes: Probe[] }> => {
-      const { data, error } = await supabase.functions.invoke("admin-health");
+      // Probes each provider with a real authenticated call, so it is not instant.
+      const { data, error } = await invokeEdgeFunction<any>("admin-health", {}, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
       return data as any;
