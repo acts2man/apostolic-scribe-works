@@ -12,11 +12,13 @@ import { useAuth } from "@/contexts/AuthContext";
 export default function ChooseDestination() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isAdmin, isLoading } = useIsAdmin();
+  const { isAdmin, isLoading, error } = useIsAdmin();
 
   useEffect(() => {
-    if (!isLoading && !isAdmin) navigate("/dashboard", { replace: true });
-  }, [isLoading, isAdmin, navigate]);
+    // On an error we cannot tell whether they are an admin, so send them to
+    // the app rather than stranding them here. Admin stays in the sidebar.
+    if (!isLoading && (error || !isAdmin)) navigate("/dashboard", { replace: true });
+  }, [isLoading, isAdmin, error, navigate]);
 
   if (isLoading || !isAdmin) {
     return (

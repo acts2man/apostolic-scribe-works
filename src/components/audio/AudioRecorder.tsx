@@ -136,7 +136,7 @@ export default function AudioRecorder({
       const audioBase64 = await blobToBase64(blob);
       console.log("[VoiceCapture] Audio converted to base64, length:", audioBase64.length);
 
-      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64, mimeType }, TIMEOUT.ANALYSIS);
+      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64, mimeType }, TIMEOUT.TRANSCRIPTION);
 
       if (error) {
         console.error("[VoiceCapture] Transcription error:", error);

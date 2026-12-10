@@ -151,7 +151,7 @@ export default function MicButton({
       }
       const base64 = btoa(binary);
 
-      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: blob.type }, TIMEOUT.ANALYSIS);
+      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType: blob.type }, TIMEOUT.TRANSCRIPTION);
 
       if (error) throw error;
 

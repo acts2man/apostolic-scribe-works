@@ -106,7 +106,7 @@ export default function NaturalModeView({
             reader.readAsDataURL(blob);
           });
 
-          const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType }, TIMEOUT.ANALYSIS);
+          const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64: base64, mimeType }, TIMEOUT.TRANSCRIPTION);
 
           if (error) throw error;
           if (data?.transcript) {

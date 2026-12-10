@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -22,7 +23,7 @@ function newKey() {
 }
 
 export default function AreaTeachingsAdmin() {
-  const { areas, isLoading, updateArea } = useAreaTeachings();
+  const { areas, isLoading, error, refetch, updateArea } = useAreaTeachings();
   const [editingId, setEditingId] = useState<string | null>(null);
 
   const editing = useMemo(() => areas.find((a) => a.id === editingId) || null, [areas, editingId]);
@@ -43,7 +44,9 @@ export default function AreaTeachingsAdmin() {
         </p>
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <LoadFailed what="the area teachings" error={error} onRetry={() => refetch()} />
+      ) : isLoading ? (
         <div className="flex items-center justify-center min-h-[30vh]">
           <Loader2 className="h-6 w-6 animate-spin text-accent/60" />
         </div>

@@ -61,6 +61,9 @@ const plans = [
 export default function Pricing() {
   const { user } = useAuth();
   const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading } = useSubscription();
+  // Note: a failed subscription read falls back to the free plan, so pricing
+  // still renders correctly and every plan stays purchasable. Nothing is
+  // hidden from the user by the failure, so no error surface is needed here.
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
