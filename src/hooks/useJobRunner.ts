@@ -25,6 +25,12 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+// Watchdog timings. The poll is a safety net behind realtime, not the primary
+// path, so it is deliberately slow; the stall limit sits well above the ~150s
+// edge-function ceiling so a legitimately slow job is never cut short.
+const JOB_POLL_MS = 15_000;
+const JOB_STALL_MS = 6 * 60 * 1000;
+
 export type SectionStatus =
   | "pending"
   | "processing"
@@ -61,10 +67,18 @@ export function useJobRunner() {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const subscriptionRef = useRef<any>(null);
+  const watchdogRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Backfill all sections directly from the database. Used both as a safety
   // net (in case a realtime event is missed) and on job completion to
   // guarantee state matches the DB.
+  const stopWatchdog = () => {
+    if (watchdogRef.current) {
+      clearInterval(watchdogRef.current);
+      watchdogRef.current = null;
+    }
+  };
+
   const backfillSections = async (jobId: string) => {
     const { data, error } = await supabase
       .from("ai_job_sections")
@@ -100,6 +114,7 @@ export function useJobRunner() {
   const subscribeToJob = (jobId: string) => {
     if (subscriptionRef.current) {
       supabase.removeChannel(subscriptionRef.current);
+        stopWatchdog();
     }
 
     const handleSectionRow = (payload: { new: JobSection }) => {
@@ -158,6 +173,7 @@ export function useJobRunner() {
             setTimeout(() => {
               if (subscriptionRef.current) {
                 supabase.removeChannel(subscriptionRef.current);
+        stopWatchdog();
                 subscriptionRef.current = null;
               }
             }, 2000);
@@ -170,6 +186,54 @@ export function useJobRunner() {
 
     // Initial backfill in case rows already exist before we subscribed.
     backfillSections(jobId);
+
+    // ---------------------------------------------------------------------
+    // Trigger 4: watchdog poll.
+    //
+    // The three triggers above all depend on the realtime UPDATE arriving. If
+    // that event is missed (dropped socket, tab asleep) or the worker dies
+    // mid-job without writing a terminal status, nothing else ever fires and
+    // the UI spins forever. This polls the job row as a safety net and gives
+    // up with a readable message rather than hanging.
+    // ---------------------------------------------------------------------
+    if (watchdogRef.current) clearInterval(watchdogRef.current);
+    const startedAt = Date.now();
+    watchdogRef.current = setInterval(async () => {
+      try {
+        const { data: job } = await supabase
+          .from("ai_jobs")
+          .select("status, error_message, updated_at")
+          .eq("id", jobId)
+          .maybeSingle();
+
+        if (job) {
+          const status = (job as any).status as string;
+          if (status === "completed" || status === "failed") {
+            setJobState((prev) =>
+              prev.status === status
+                ? prev
+                : { ...prev, status: status as JobState["status"], error: (job as any).error_message ?? null },
+            );
+            await backfillSections(jobId);
+            stopWatchdog();
+            return;
+          }
+        }
+
+        if (Date.now() - startedAt > JOB_STALL_MS) {
+          setJobState((prev) => ({
+            ...prev,
+            status: "failed",
+            error:
+              "This is taking longer than expected and has stopped responding. Nothing was lost — please try again.",
+          }));
+          await backfillSections(jobId);
+          stopWatchdog();
+        }
+      } catch {
+        // A failed poll is not itself fatal; the next tick retries.
+      }
+    }, JOB_POLL_MS);
   };
 
   const submitJob = async (
@@ -254,6 +318,7 @@ export function useJobRunner() {
   const resetJob = () => {
     if (subscriptionRef.current) {
       supabase.removeChannel(subscriptionRef.current);
+        stopWatchdog();
       subscriptionRef.current = null;
     }
     setJobState({
@@ -266,6 +331,9 @@ export function useJobRunner() {
 
   useEffect(() => {
     return () => {
+      // Always stop the watchdog, even if the channel was already torn down,
+      // otherwise the interval outlives the component.
+      stopWatchdog();
       if (subscriptionRef.current) {
         supabase.removeChannel(subscriptionRef.current);
         subscriptionRef.current = null;
