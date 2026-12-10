@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BackButton } from "@/components/shared/BackButton";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
@@ -219,9 +220,7 @@ export default function KnowledgeBase() {
     }
     setIsAnalyzingTone(true);
     try {
-      const { data, error } = await supabase.functions.invoke("analyze-voice", {
-        body: { action: "analyze_tone", content: content.trim() },
-      });
+      const { data, error } = await invokeEdgeFunction("analyze-voice", { action: "analyze_tone", content: content.trim() }, TIMEOUT.GENERATION);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setTone(data.tone);
