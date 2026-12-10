@@ -33,7 +33,7 @@ export default function MyWalkAreas() {
   }
 
   if (walk.error) {
-    return <LoadFailed what="your walk" error={walk.error} />;
+    return <LoadFailed what="your walk" error={walk.error} onRetry={() => walk.refetch()} />;
   }
 
   const open = openSlug ? walk.areas.find((a) => a.teaching.slug === openSlug) : null;

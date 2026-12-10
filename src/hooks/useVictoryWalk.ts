@@ -308,6 +308,9 @@ export function useVictoryWalk() {
     // Two independent queries back this hook; surface whichever failed so the
     // caller can tell a load failure apart from a genuinely empty walk.
     error: walk.error ?? activity.error,
+    // Both queries are refetched together: either can be the one that failed,
+    // and a partial retry would leave the page half-stale.
+    refetch: () => Promise.all([walk.refetch(), activity.refetch()]),
     logPractice,
     confirmStepUp,
     recordCommitment,
