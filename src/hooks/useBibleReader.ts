@@ -66,6 +66,9 @@ export function useBibleReader(
 
   return {
     book, chapter, translation, verses, isLoading, error,
+    // Lets the reader retry just this chapter. Without it the only retry
+    // available was a full window reload, which discards unsaved work.
+    reloadChapter: loadChapter,
     setBook: goToBook, setChapter, setTranslation,
     navigateChapter,
     compareTranslation, setCompareTranslation,

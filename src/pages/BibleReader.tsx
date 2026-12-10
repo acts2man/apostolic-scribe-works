@@ -83,7 +83,7 @@ export default function BibleReader() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const {
-    book, chapter, translation, verses, isLoading, error,
+    book, chapter, translation, verses, isLoading, error, reloadChapter,
     setBook, setChapter, setTranslation, navigateChapter,
   } = useBibleReader();
 
@@ -667,8 +667,13 @@ export default function BibleReader() {
           ) : error ? (
             <div className="text-center py-16 space-y-3">
               <BookOpen className={cn("h-10 w-10 mx-auto opacity-30")} />
-              <p className={cn("text-sm", themeMuted)}>Could not load this chapter.</p>
-              <Button variant="outline" size="sm" onClick={() => window.location.reload()}>Retry</Button>
+              {/* Show what actually went wrong. The Bible API layer returns
+                  readable text ("The Bible service is busy right now…"), and
+                  discarding it for a generic line told the reader nothing. */}
+              <p className={cn("text-sm", themeMuted)}>
+                {error || "Could not load this chapter."}
+              </p>
+              <Button variant="outline" size="sm" onClick={() => reloadChapter()}>Retry</Button>
             </div>
           ) : (
             <div className="prose-scripture">
