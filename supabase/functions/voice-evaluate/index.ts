@@ -118,7 +118,7 @@ serve(async (req) => {
       if (!sermon_content) throw new Error("sermon_content required");
 
       // Load voice profile
-      const { data: vp } = await supabase.from("voice_profiles").select("*").maybeSingle();
+      const { data: vp } = await supabase.from("voice_profiles").select("*").eq("user_id", user.id).maybeSingle();
       const cc = (vp?.category_confidence || {}) as Record<string, string>;
 
       const system = `You are a preaching voice evaluation expert. Score this sermon against the preacher's voice profile.
@@ -311,6 +311,7 @@ Return ONLY valid JSON:
 
       const { data: kbEntries } = await supabase.from("knowledge_base_entries")
         .select("title, content, tone, scripture_refs")
+        .eq("user_id", user.id)
         .order("created_at", { ascending: false }).limit(5);
 
       if (!kbEntries?.length) {
@@ -361,7 +362,7 @@ Return ONLY valid JSON:
       const { version_a, version_b } = body;
       if (!version_a || !version_b) throw new Error("Both version_a and version_b required");
 
-      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, structural_profile, application_style, cadence_profile, phrasebook").maybeSingle();
+      const { data: vp } = await supabase.from("voice_profiles").select("tone_profile, structural_profile, application_style, cadence_profile, phrasebook").eq("user_id", user.id).maybeSingle();
 
       const system = `You compare two sermon versions to determine which better matches a preacher's voice.
 

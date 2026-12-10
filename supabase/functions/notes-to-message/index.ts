@@ -215,8 +215,12 @@ serve(async (req) => {
     let cognitiveDirectivesBlock = "";
     if (authHeader.startsWith("Bearer ") && SUPABASE_URL && SUPABASE_ANON_KEY) {
       const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
+      // Explicit owner scope — voice_profiles carries an admin-wide SELECT policy, so
+      // for an admin RLS returns every user's row and .maybeSingle() errors on more
+      // than one, silently yielding no voice profile.
+      const userId = (await supabase.auth.getUser()).data?.user?.id;
       const [vpResult, corrResult] = await Promise.all([
-        supabase.from("voice_profiles").select("preaching_mind, core_identity, overall_confidence, total_uploads_analyzed").maybeSingle(),
+        supabase.from("voice_profiles").select("preaching_mind, core_identity, overall_confidence, total_uploads_analyzed").eq("user_id", userId).maybeSingle(),
         supabase.from("correction_memory").select("correction_type, correction_text, context").eq("active", true).order("applied_count", { ascending: false }).limit(15),
       ]);
 
