@@ -2521,9 +2521,15 @@ interface LoadedData {
 async function loadProfileData(authHeader: string, SUPABASE_URL: string, SUPABASE_ANON_KEY: string): Promise<LoadedData> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { headers: { authorization: authHeader } } });
 
+  // Explicit owner scope for the two tables that carry admin-wide SELECT policies.
+  // RLS alone is not sufficient: for an admin it returns EVERY user's rows, which
+  // both mixes another user's corpus into generation and makes .maybeSingle() error
+  // on multiple rows — silently yielding no voice profile at all.
+  const userId = (await supabase.auth.getUser()).data?.user?.id;
+
   const [kbResult, vpResult, prefsResult, correctionsResult, benchmarksResult] = await Promise.all([
-    supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").order("created_at", { ascending: false }).limit(50),
-    supabase.from("voice_profiles").select("*").maybeSingle(),
+    supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
+    supabase.from("voice_profiles").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("voice_preferences").select("*").order("strength", { ascending: false }).limit(100),
     supabase.from("correction_memory").select("id, correction_type, correction_text, context, applied_count, artifact_type, preferred_pattern, applicable_engines, confidence_level").eq("active", true).order("applied_count", { ascending: false }).limit(30),
     supabase.from("benchmark_library").select("id, category, title, content, scripture_refs").limit(20),

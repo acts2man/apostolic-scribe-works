@@ -939,7 +939,7 @@ function buildCadenceBlock(voiceProfile: any): string {
 
   if (flow === "sermon" || flow === "notes_to_message" || flow === "refinement") {
     promises.push(
-      supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").order("created_at", { ascending: false }).limit(5),
+      supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").eq("user_id", userId).order("created_at", { ascending: false }).limit(5),
       supabase.from("voice_preferences").select("*").eq("is_preferred", true).limit(10),
     );
   } else if (flow === "victory") {
@@ -950,7 +950,7 @@ function buildCadenceBlock(voiceProfile: any): string {
     );
   } else {
     promises.push(
-      supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").order("created_at", { ascending: false }).limit(3),
+      supabase.from("knowledge_base_entries").select("id, title, content, scripture_refs, tags, tone").eq("user_id", userId).order("created_at", { ascending: false }).limit(3),
       Promise.resolve({ data: [] }),
     );
   }
