@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface Props {
   sermonId?: string | null;
@@ -77,8 +78,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
     setIsSubmitting(true);
     try {
       for (const ft of (selectedTypes.length > 0 ? selectedTypes : ["general"])) {
-        const { data, error } = await supabase.functions.invoke("voice-feedback", {
-          body: {
+        const { data, error } = await invokeEdgeFunction("voice-feedback", {
             action: "submit",
             sermon_id: sermonId || null,
             feedback_type: ft,
@@ -86,8 +86,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
             selected_text: selectedText || null,
             notes: notes || null,
             ...scores,
-          },
-        });
+          }, TIMEOUT.ANALYSIS);
         if (error) throw new Error(error.message || "Failed to submit feedback");
       }
       toast.success("Feedback recorded — the system will learn from this");
@@ -106,15 +105,13 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
     if (!phraseText.trim()) return;
     setIsSubmitting(true);
     try {
-      await supabase.functions.invoke("voice-feedback", {
-        body: {
+      await invokeEdgeFunction("voice-feedback", {
           action: "submit",
           sermon_id: sermonId || null,
           feedback_type: phraseIsGood ? "phrase_sounds_like_me" : "phrase_not_like_me",
           selected_text: phraseText,
           target_section: targetSection,
-        },
-      });
+        }, TIMEOUT.ANALYSIS);
       toast.success(phraseIsGood ? "Phrase marked as authentic" : "Phrase marked to avoid");
       setPhraseText("");
       setShowPhraseInput(false);
@@ -128,9 +125,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
   const processLearning = useCallback(async () => {
     setIsProcessing(true);
     try {
-      const { data, error } = await supabase.functions.invoke("voice-feedback", {
-        body: { action: "process" },
-      });
+      const { data, error } = await invokeEdgeFunction("voice-feedback", { action: "process" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       setLearningResult(data);
       if (data.processed === 0) {

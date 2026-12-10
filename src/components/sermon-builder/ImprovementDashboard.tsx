@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { TrendingUp, TrendingDown, Minus, Loader2, RefreshCw, BarChart3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface Datapoint {
   date: string;
@@ -47,9 +48,7 @@ export default function ImprovementDashboard() {
   const loadTrends = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: result, error } = await supabase.functions.invoke("voice-evaluate", {
-        body: { action: "trends" },
-      });
+      const { data: result, error } = await invokeEdgeFunction("voice-evaluate", { action: "trends" }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       setData(result);
     } catch {

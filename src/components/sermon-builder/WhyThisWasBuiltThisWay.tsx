@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface Props {
   sermon: GeneratedSermon;
@@ -20,9 +21,7 @@ export default function WhyThisWasBuiltThisWay({ sermon, sermonId, className }: 
     if (analysis || loading) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("voice-coach", {
-        body: { action: "analyze", sermon, sermon_id: sermonId },
-      });
+      const { data, error } = await invokeEdgeFunction("voice-coach", { action: "analyze", sermon, sermon_id: sermonId }, TIMEOUT.ANALYSIS);
       if (error) throw new Error(error.message);
       setAnalysis(data?.analysis || "Analysis unavailable.");
     } catch (e: any) {
