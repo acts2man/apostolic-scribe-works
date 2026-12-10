@@ -65,6 +65,7 @@ export default function NotesWorkspace() {
         .from("sermons")
         .select("id, title, content")
         .eq("id", sermonId)
+        .eq("user_id", user!.id)
         .maybeSingle();
       if (error || !row) {
         toast.error("Could not open sermon");
