@@ -1,5 +1,6 @@
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { displayError } from "@/lib/edgeFunctionError";
 
 type Props = {
   /** What failed to load, in the user's words: "your sermons", "your walk". */
@@ -10,15 +11,6 @@ type Props = {
   variant?: "inline" | "block";
 };
 
-function messageFor(error: unknown): string | null {
-  if (!error) return null;
-  const raw = error instanceof Error ? error.message : String(error);
-  if (!raw) return null;
-  // Postgres/PostgREST internals mean nothing to a preacher. Keep the detail
-  // available in the console, but do not put a relation name on screen.
-  if (/relation|column|syntax error|JWT|PGRST|violates/i.test(raw)) return null;
-  return raw.length > 160 ? `${raw.slice(0, 157)}…` : raw;
-}
 
 /**
  * Shown when a read fails. Its whole job is to stop a failed load from looking
@@ -26,7 +18,10 @@ function messageFor(error: unknown): string | null {
  * broke reads as lost work, which is far more alarming than an error.
  */
 export default function LoadFailed({ what, error, onRetry, variant = "block" }: Props) {
-  const detail = messageFor(error);
+  // Was a second, weaker filter written before displayError existed: it missed
+  // "permission denied for table sermons", which is exactly what a database read
+  // throws when grants are wrong — and these boxes are fed by database reads.
+  const detail = displayError(error, "");
 
   return (
     <div
