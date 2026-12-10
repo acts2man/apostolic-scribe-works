@@ -129,7 +129,16 @@ export function useStudyEngine() {
       // sonner replaces rather than stacks if anything slips through.
       if (lastToastErrorRef.current !== jobState.error) {
         lastToastErrorRef.current = jobState.error;
-        toast.error(jobState.error, { id: "study-job-error" });
+        // Comes straight from ai_jobs.error_message. Every stored row is
+        // user-facing today, and job-worker now filters new ones — but this is
+        // the last display path that trusted that, so it checks too.
+        toast.error(
+          displayError(
+            { message: jobState.error },
+            "This study could not be completed. Please try again.",
+          ),
+          { id: "study-job-error" },
+        );
       }
     }
 
