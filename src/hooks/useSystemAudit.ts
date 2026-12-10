@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export interface AuditCategory {
   category: string;
@@ -54,9 +55,7 @@ export function useSystemAudit() {
 
   const triggerManualAudit = useCallback(async (output: any, outputType: string, outputId?: string) => {
     try {
-      const { data, error } = await supabase.functions.invoke("system-audit", {
-        body: { output, output_type: outputType, output_id: outputId || null, pipeline_metadata: null },
-      });
+      const { data, error } = await invokeEdgeFunction("system-audit", { output, output_type: outputType, output_id: outputId || null, pipeline_metadata: null }, TIMEOUT.ANALYSIS);
       if (error) throw error;
       if (data?.ok === false) throw new Error(data.error);
       toast.success("Audit complete");

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface CorrectionStats {
   total: number;
@@ -27,16 +28,14 @@ export function useCorrectionMemory() {
   ) => {
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("correction-ingestion", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("correction-ingestion", {
           action: "quick_feedback",
           feedback_tag: feedbackTag,
           target_section: options?.targetSection,
           source_feature: options?.sourceFeature || "sermon_builder",
           sermon_id: options?.sermonId,
           scripture_refs: options?.scriptureRefs || [],
-        },
-      });
+        }, TIMEOUT.INTERACTIVE);
       if (error) throw new Error(error.message);
       if (data?.is_approval) {
         toast.success("Pattern approved — system will preserve this");
@@ -66,8 +65,7 @@ export function useCorrectionMemory() {
   ) => {
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("correction-ingestion", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("correction-ingestion", {
           action: "submit",
           feedback_text: feedbackText,
           original_output: options?.originalOutput,
@@ -77,8 +75,7 @@ export function useCorrectionMemory() {
           source_feature: options?.sourceFeature || "sermon_builder",
           sermon_id: options?.sermonId,
           scripture_refs: options?.scriptureRefs || [],
-        },
-      });
+        }, TIMEOUT.INTERACTIVE);
       if (error) throw new Error(error.message);
       toast.success("Correction analyzed and stored");
       return data;
@@ -101,16 +98,14 @@ export function useCorrectionMemory() {
   ) => {
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("correction-ingestion", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("correction-ingestion", {
           action: "compare_revision",
           original_output: originalOutput,
           revised_output: revisedOutput,
           source_feature: options?.sourceFeature || "sermon_builder",
           sermon_id: options?.sermonId,
           scripture_refs: options?.scriptureRefs || [],
-        },
-      });
+        }, TIMEOUT.INTERACTIVE);
       if (error) throw new Error(error.message);
       toast.success("Revision analyzed — system learning from your changes");
       return data;
@@ -134,8 +129,7 @@ export function useCorrectionMemory() {
   ) => {
     setIsSubmitting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("correction-ingestion", {
-        body: {
+      const { data, error } = await invokeEdgeFunction("correction-ingestion", {
           action: "approve",
           approved_text: approvedText,
           artifact_type: options?.artifactType,
@@ -143,8 +137,7 @@ export function useCorrectionMemory() {
           sermon_id: options?.sermonId,
           scripture_refs: options?.scriptureRefs || [],
           notes: options?.notes,
-        },
-      });
+        }, TIMEOUT.INTERACTIVE);
       if (error) throw new Error(error.message);
       toast.success("Pattern approved — system will remember this");
       return data;
@@ -158,9 +151,7 @@ export function useCorrectionMemory() {
 
   const getStats = useCallback(async (): Promise<CorrectionStats | null> => {
     try {
-      const { data, error } = await supabase.functions.invoke("correction-ingestion", {
-        body: { action: "get_stats" },
-      });
+      const { data, error } = await invokeEdgeFunction("correction-ingestion", { action: "get_stats" }, TIMEOUT.INTERACTIVE);
       if (error) throw new Error(error.message);
       return data as CorrectionStats;
     } catch {

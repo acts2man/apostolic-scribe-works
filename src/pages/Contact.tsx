@@ -7,6 +7,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import SiteNav from "@/components/SiteNav";
 import SiteFooter from "@/components/SiteFooter";
 import imgChurch from "@/assets/img-church-interior.jpg";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 export default function Contact() {
   const [name, setName] = useState("");
@@ -21,9 +22,7 @@ export default function Contact() {
     setSending(true);
     setError(null);
     try {
-      const { error: fnError } = await supabase.functions.invoke("send-contact-email", {
-        body: { name, email, message },
-      });
+      const { error: fnError } = await invokeEdgeFunction("send-contact-email", { name, email, message }, TIMEOUT.INTERACTIVE);
       if (fnError) {
         const details = fnError instanceof FunctionsHttpError ? await fnError.context.text() : fnError.message;
         console.error("send-contact-email failed:", details);

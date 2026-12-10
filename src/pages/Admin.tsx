@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const stats = [
   { label: "Total Resources", value: "142", icon: BookOpen },
@@ -56,7 +57,8 @@ export default function Admin() {
     setRunningImport(t.key);
     setImportMsgs((m) => ({ ...m, [t.key]: "Running…" }));
     try {
-      const { data, error } = await supabase.functions.invoke(t.fn, t.body ? { body: t.body } : {});
+      // Bulk reference-data imports: the slowest thing an admin can start.
+      const { data, error } = await invokeEdgeFunction<any>(t.fn, t.body ?? {}, TIMEOUT.GENERATION);
       if (error) throw error;
       setImportMsgs((m) => ({ ...m, [t.key]: `Done: ${JSON.stringify(data).slice(0, 120)}` }));
       loadCounts();
@@ -72,7 +74,7 @@ export default function Admin() {
     setImporting(true);
     setImportStatus("Importing Strong's data — this can take a few minutes…");
     try {
-      const { data, error } = await supabase.functions.invoke("import-strongs-data");
+      const { data, error } = await invokeEdgeFunction<any>("import-strongs-data", {}, TIMEOUT.GENERATION);
       if (error) throw error;
       const total = data?.totalVersesUpserted ?? 0;
       const books = data?.booksProcessed ?? 0;

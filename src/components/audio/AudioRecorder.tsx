@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 interface AudioRecorderProps {
   onTranscriptReady?: (transcript: string) => void;
@@ -135,9 +136,7 @@ export default function AudioRecorder({
       const audioBase64 = await blobToBase64(blob);
       console.log("[VoiceCapture] Audio converted to base64, length:", audioBase64.length);
 
-      const { data, error } = await supabase.functions.invoke("transcribe-audio", {
-        body: { audioBase64, mimeType },
-      });
+      const { data, error } = await invokeEdgeFunction("transcribe-audio", { audioBase64, mimeType }, TIMEOUT.ANALYSIS);
 
       if (error) {
         console.error("[VoiceCapture] Transcription error:", error);

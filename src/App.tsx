@@ -63,6 +63,7 @@ import VoiceProfilePage from "./pages/VoiceProfilePage";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
 import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const queryClient = new QueryClient();
 
@@ -80,8 +81,10 @@ const App = () => {
         }
         if ((count ?? 0) > 0) return;
         console.log("[strongs-bootstrap] table empty, triggering import…");
-        const { data, error: invokeErr } = await supabase.functions.invoke(
+        const { data, error: invokeErr } = await invokeEdgeFunction<any>(
           "import-strongs-data",
+          {},
+          TIMEOUT.GENERATION,
         );
         if (invokeErr) {
           console.warn("[strongs-bootstrap] import failed:", invokeErr.message);
