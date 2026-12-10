@@ -28,6 +28,7 @@ import {
 } from "@/hooks/useInterlinear";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { displayError } from "@/lib/edgeFunctionError";
+import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const DEFAULT_REFERENCE = "Romans 1:16";
 const DEFAULT_STRONGS = "G2098"; // gospel
@@ -250,57 +251,57 @@ export default function StudyTools() {
       extended_definition: lex?.extended_definition ?? undefined,
     } : undefined;
 
-    const doctrinalCall = supabase.functions.invoke("doctrinal-insight", {
-      body: {
+    const doctrinalCall = invokeEdgeFunction("doctrinal-insight", {
         verse_reference: verse.ref,
         verse_text: verse.text,
         selected_word: wordPayload,
         related_verses: related.slice(0, 6).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
         cross_references: xrefs.slice(0, 12).map(x => x.target_verse),
       },
-    });
+      TIMEOUT.ANALYSIS,
+    );
 
-    const topicalCall = supabase.functions.invoke("topical-chains", {
-      body: {
+    const topicalCall = invokeEdgeFunction("topical-chains", {
         verse_reference: verse.ref,
         verse_text: verse.text,
         selected_word: wordPayload,
       },
-    });
+      TIMEOUT.ANALYSIS,
+    );
 
-    const wordChainCall = supabase.functions.invoke("word-chain", {
-      body: {
+    const wordChainCall = invokeEdgeFunction("word-chain", {
         verse_reference: verse.ref,
         verse_text: verse.text,
         selected_word: wordPayload,
         related_verses: related.slice(0, 12).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
         total_occurrences: related.length || undefined,
       },
-    });
+      TIMEOUT.ANALYSIS,
+    );
 
-    const doctrineCall = supabase.functions.invoke("doctrine-timeline", {
-      body: {
+    const doctrineCall = invokeEdgeFunction("doctrine-timeline", {
         verse_reference: verse.ref,
         verse_text: verse.text,
         selected_word: wordPayload,
       },
-    });
+      TIMEOUT.ANALYSIS,
+    );
 
-    const translationsCall = supabase.functions.invoke("translation-compare", {
-      body: {
+    const translationsCall = invokeEdgeFunction("translation-compare", {
         verse_reference: verse.ref,
         verse_text: verse.text,
         selected_word: wordPayload,
       },
-    });
+      TIMEOUT.ANALYSIS,
+    );
 
-    const perspectivesCall = supabase.functions.invoke("interpretive-perspectives", {
-      body: {
+    const perspectivesCall = invokeEdgeFunction("interpretive-perspectives", {
         verse_reference: verse.ref,
         verse_text: verse.text,
         selected_word: wordPayload,
       },
-    });
+      TIMEOUT.ANALYSIS,
+    );
 
     const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes, perspectivesRes] = await Promise.allSettled([
       doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall, perspectivesCall,
