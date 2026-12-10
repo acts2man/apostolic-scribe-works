@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export type StudyNoteSource = "bible_reader" | "study_engine" | "study_tools" | "manual";
 
@@ -64,7 +65,7 @@ export function useStudyNotesV2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["study_notes_v2"] });
     },
-    onError: (e: any) => toast.error(e.message || "Failed to save note"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to save note")),
   });
 
   const updateNote = useMutation({
@@ -78,7 +79,7 @@ export function useStudyNotesV2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["study_notes_v2"] });
     },
-    onError: (e: any) => toast.error(e.message || "Failed to update note"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to update note")),
   });
 
   const deleteNote = useMutation({
@@ -90,7 +91,7 @@ export function useStudyNotesV2() {
       queryClient.invalidateQueries({ queryKey: ["study_notes_v2"] });
       toast.success("Note removed");
     },
-    onError: (e: any) => toast.error(e.message || "Failed to delete note"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to delete note")),
   });
 
   const appendToNote = useMutation({
@@ -108,7 +109,7 @@ export function useStudyNotesV2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["study_notes_v2"] });
     },
-    onError: (e: any) => toast.error(e.message || "Failed to append"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to append")),
   });
 
   return {

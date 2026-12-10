@@ -16,6 +16,7 @@ import { useVictoryKnowledgeBase, VictoryKBEntry, CATEGORIES } from "@/hooks/use
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 // ─── Understanding score helpers ───
 const UNDERSTANDING_AREAS = [
@@ -200,7 +201,7 @@ export default function VictoryKnowledgeBase() {
       toast.success("File content loaded — review and save below.");
       setActiveTab("upload");
     } catch (err: any) {
-      toast.error(err.message || "Could not read file. Try pasting content instead.");
+      toast.error(displayError(err, "Could not read file. Try pasting content instead."));
     }
   };
 
@@ -268,7 +269,7 @@ export default function VictoryKnowledgeBase() {
       setTestHistory(prev => [{ question: q, response: data }, ...prev]);
       setTestQuestion("");
     } catch (err: any) {
-      toast.error(err.message || "Failed to get response");
+      toast.error(displayError(err, "Failed to get response"));
     } finally {
       setIsTestLoading(false);
     }

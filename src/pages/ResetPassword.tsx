@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import WarriorVisual from "@/components/victory/WarriorVisual";
+import { displayError } from "@/lib/edgeFunctionError";
 
 function readHashError(): string | null {
   const hash = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "";
@@ -61,7 +62,7 @@ export default function ResetPassword() {
       toast.success("Password updated. Please sign in with your new password.");
       navigate("/auth", { replace: true });
     } catch (err: any) {
-      toast.error(err?.message || "Could not update your password.");
+      toast.error(displayError(err, "Could not update your password."));
     } finally {
       setLoading(false);
     }

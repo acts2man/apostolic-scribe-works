@@ -13,6 +13,7 @@ import OnboardingIntent from "@/components/onboarding/OnboardingIntent";
 import OnboardingVoice from "@/components/onboarding/OnboardingVoice";
 import OnboardingExplainer from "@/components/onboarding/OnboardingExplainer";
 import { MinistryBrand } from "@/components/SiteNav";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const TOTAL_STEPS = 6;
 
@@ -50,7 +51,7 @@ export default function Onboarding() {
       toast.success("Welcome! Your experience has been personalized.");
       navigate(intentToRoute[intent] || "/dashboard");
     } catch (err: any) {
-      toast.error(err.message || "Could not save preferences");
+      toast.error(displayError(err, "Could not save preferences"));
     } finally {
       setSaving(false);
     }

@@ -1,3 +1,4 @@
+import { displayError } from "@/lib/edgeFunctionError";
 import { useState, useEffect, useCallback } from "react";
 import {
   fetchChapter,
@@ -31,7 +32,7 @@ export function useBibleReader(
       const data = await fetchChapter(book, chapter, translation);
       setVerses(data.verses);
     } catch (err: any) {
-      setError(err.message);
+      setError(displayError(err, "Could not load this chapter."));
       setVerses([]);
     } finally {
       setIsLoading(false);

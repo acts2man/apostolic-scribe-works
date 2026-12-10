@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserDetail, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const PLANS = ["free", "pro", "minister_plus"] as const;
 
@@ -67,7 +68,7 @@ export default function AdminUserDetail() {
       qc.invalidateQueries({ queryKey: ["admin-user-detail", userId] });
       qc.invalidateQueries({ queryKey: ["admin-users"] });
     } catch (e: any) {
-      toast.error(e.message ?? "Could not change the plan.");
+      toast.error(displayError(e, "Could not change the plan."));
     } finally {
       setSaving(false);
     }

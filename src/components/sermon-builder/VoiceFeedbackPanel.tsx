@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface Props {
   sermonId?: string | null;
@@ -95,7 +96,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
       setSelectedText("");
       setScores({});
     } catch (e: any) {
-      toast.error(e.message || "Failed to submit feedback");
+      toast.error(displayError(e, "Failed to submit feedback"));
     } finally {
       setIsSubmitting(false);
     }
@@ -138,7 +139,7 @@ export default function VoiceFeedbackPanel({ sermonId, onRevisionSuggestion }: P
         toast.success(`Processed ${data.processed} feedback items — voice model updated`);
       }
     } catch (e: any) {
-      toast.error(e.message || "Failed to process feedback");
+      toast.error(displayError(e, "Failed to process feedback"));
     } finally {
       setIsProcessing(false);
     }

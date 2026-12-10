@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { StudyNote } from "./useStudyNotes";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface NoteInterpretation {
   core_burden: string;
@@ -58,7 +59,7 @@ export function useNotesToMessage() {
       setStep("interpreted");
       return data.results;
     } catch (e: any) {
-      toast.error(e.message || "Failed to interpret notes");
+      toast.error(displayError(e, "Failed to interpret notes"));
       setStep("idle");
       return null;
     }
@@ -79,7 +80,7 @@ export function useNotesToMessage() {
       setStep("structured");
       return data.results;
     } catch (e: any) {
-      toast.error(e.message || "Failed to generate structure");
+      toast.error(displayError(e, "Failed to generate structure"));
       setStep("interpreted");
       return null;
     }
@@ -98,7 +99,7 @@ export function useNotesToMessage() {
       setStep("built");
       return data.results;
     } catch (e: any) {
-      toast.error(e.message || "Failed to build message");
+      toast.error(displayError(e, "Failed to build message"));
       setStep("structured");
       return null;
     }

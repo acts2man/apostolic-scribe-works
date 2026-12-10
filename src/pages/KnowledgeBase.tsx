@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BackButton } from "@/components/shared/BackButton";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
@@ -151,7 +152,7 @@ export default function KnowledgeBase() {
       toast.success("File content loaded — review and save below.");
       setActiveTab("upload-new");
     } catch (err: any) {
-      toast.error(err.message || "Could not read file. Try pasting content instead.");
+      toast.error(displayError(err, "Could not read file. Try pasting content instead."));
     }
   };
 
@@ -226,7 +227,7 @@ export default function KnowledgeBase() {
       setTone(data.tone);
       toast.success(`Detected tone: ${data.tone} — ${data.reason}`);
     } catch (e: any) {
-      toast.error(e.message || "Could not analyze tone");
+      toast.error(displayError(e, "Could not analyze tone"));
     } finally {
       setIsAnalyzingTone(false);
     }

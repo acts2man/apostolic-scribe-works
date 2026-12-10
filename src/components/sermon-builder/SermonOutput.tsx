@@ -127,7 +127,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       setManuscriptHTML(sermonToHTML(updated));
       toast.success(`${section} section rebuilt with your coaching`);
     } catch (e: any) {
-      toast.error(e.message || "Failed to rebuild section");
+      toast.error(displayError(e, "Failed to rebuild section"));
     } finally {
       setIsRegenerating(false);
     }
@@ -162,7 +162,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
       setManuscriptHTML(sermonToHTML(updated));
       toast.success("Message rebuilt with your coaching adjustments");
     } catch (e: any) {
-      toast.error(e.message || "Failed to rebuild message");
+      toast.error(displayError(e, "Failed to rebuild message"));
     } finally {
       setIsRegenerating(false);
     }
@@ -427,6 +427,7 @@ export default function SermonOutput({ sermon, onBack, onEnhance, useVoice, serm
 /* ═══════ SECTION LABELS for UI ═══════ */
 import { SECTION_LABEL_CONFIG, SECTION_ICONS } from "@/components/icons/SectionIcons";
 import type { LucideIcon } from "lucide-react";
+import { displayError } from "@/lib/edgeFunctionError";
 
 function SectionCard({ label, Icon, children, defaultOpen = true }: { label: string; Icon: LucideIcon; children: React.ReactNode; defaultOpen?: boolean }) {
   return (

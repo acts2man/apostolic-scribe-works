@@ -31,6 +31,7 @@ import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface StudyResultsProps {
   results: any;
@@ -76,7 +77,7 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
       if (data?.error) throw new Error(data.error);
       setQaHistory(prev => [...prev, { q, a: data.answer || "No response received." }]);
     } catch (e: any) {
-      toast.error(e.message || "Failed to get answer");
+      toast.error(displayError(e, "Failed to get answer"));
     } finally {
       setIsAsking(false);
     }
@@ -1055,7 +1056,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
       if (error) throw error;
       toast.success("Saved to Knowledge Base");
     } catch (e: any) {
-      toast.error(e.message || "Failed to save");
+      toast.error(displayError(e, "Failed to save"));
     }
   };
 

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface NoteRow {
   id: string;
@@ -51,7 +52,7 @@ export function useNotes() {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
       toast.success("Note saved");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to save note"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to save note")),
   });
 
   const updateNote = useMutation({
@@ -62,7 +63,7 @@ export function useNotes() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update note"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to update note")),
   });
 
   const deleteNote = useMutation({
@@ -74,7 +75,7 @@ export function useNotes() {
       queryClient.invalidateQueries({ queryKey: ["notes"] });
       toast.success("Note deleted");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to delete note"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to delete note")),
   });
 
   return { notes: query.data ?? [], isLoading: query.isLoading,

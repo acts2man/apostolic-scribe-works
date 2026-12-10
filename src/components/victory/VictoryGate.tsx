@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { displayError } from "@/lib/edgeFunctionError";
 
 // Whole-Victory-section PIN gate. Unlock state lives ONLY in memory here — it is
 // never persisted, so a refresh/reopen, navigating out of Victory (this layout
@@ -247,7 +248,7 @@ export default function VictoryGate() {
       });
       if (e) {
         sessionStorage.removeItem(RESET_PENDING_KEY);
-        toast.error(e.message || "Could not start re-authentication.");
+        toast.error(displayError(e, "Could not start re-authentication."));
       }
     } catch {
       sessionStorage.removeItem(RESET_PENDING_KEY);

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface AreaProgressionStep {
   key: string;
@@ -72,7 +73,7 @@ export function useAreaTeachings() {
       qc.invalidateQueries({ queryKey: ["area-teachings"] });
       toast.success("Area teaching saved");
     },
-    onError: (e: any) => toast.error(e?.message || "Failed to save area teaching"),
+    onError: (e: any) => toast.error(displayError(e, "Failed to save area teaching")),
   });
 
   return { areas: query.data ?? [], isLoading: query.isLoading,

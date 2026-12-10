@@ -1,3 +1,4 @@
+import { displayError } from "@/lib/edgeFunctionError";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -220,7 +221,7 @@ export function useVictoryWalk() {
       toast[outcome === "already" ? "info" : "success"](outcomeMessage(outcome as Outcome));
       invalidate();
     },
-    onError: (e: any) => toast.error(e?.message || "Couldn't log that just now"),
+    onError: (e: any) => toast.error(displayError(e, "Couldn't log that just now")),
   });
 
   const confirmStepUp = useMutation({
@@ -237,7 +238,7 @@ export function useVictoryWalk() {
       toast.success(outcomeMessage("leveled_up"));
       invalidate();
     },
-    onError: (e: any) => toast.error(e?.message || "Couldn't step up just now"),
+    onError: (e: any) => toast.error(displayError(e, "Couldn't step up just now")),
   });
 
   const recordCommitment = useMutation({
@@ -248,7 +249,7 @@ export function useVictoryWalk() {
       await persist(slug, next as unknown as AnyProgress, "commitment", { commitment_text: text });
     },
     onSuccess: () => { toast.success(outcomeMessage("recorded")); invalidate(); },
-    onError: (e: any) => toast.error(e?.message || "Couldn't record that just now"),
+    onError: (e: any) => toast.error(displayError(e, "Couldn't record that just now")),
   });
 
   const addMilestone = useMutation({
@@ -259,7 +260,7 @@ export function useVictoryWalk() {
       await persist(slug, next as unknown as AnyProgress, "milestone", { text });
     },
     onSuccess: () => { toast.success(outcomeMessage("recorded")); invalidate(); },
-    onError: (e: any) => toast.error(e?.message || "Couldn't add that milestone just now"),
+    onError: (e: any) => toast.error(displayError(e, "Couldn't add that milestone just now")),
   });
 
   // Record/refresh THIS WEEK'S study detail WITHOUT moving the streak. Updates the
@@ -298,7 +299,7 @@ export function useVictoryWalk() {
       toast.success("This week's study saved");
       invalidate();
     },
-    onError: (e: any) => toast.error(e?.message || "Couldn't save that just now"),
+    onError: (e: any) => toast.error(displayError(e, "Couldn't save that just now")),
   });
 
   return {

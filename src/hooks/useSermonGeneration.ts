@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { parseSermonIntoSections } from "@/lib/parseSermonSections";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface RevelationMovement {
   heading: string;
@@ -289,7 +290,7 @@ export function useSermonGeneration() {
       setSermon(parsed);
       return parsed;
     } catch (e: any) {
-      toast.error(e.message || "Failed to generate sermon");
+      toast.error(displayError(e, "Failed to generate sermon"));
       throw e;
     } finally {
       activeJobIdRef.current = null;
@@ -434,7 +435,7 @@ export function useSermonGeneration() {
       setBurdenAnalysis(result);
       return result;
     } catch (e: any) {
-      toast.error(e.message || "Failed to analyze burden");
+      toast.error(displayError(e, "Failed to analyze burden"));
       throw e;
     } finally {
       setIsAnalyzingBurden(false);
@@ -450,7 +451,7 @@ export function useSermonGeneration() {
       if (typeof data === "string") return data.trim();
       return data?.enhanced || currentContent;
     } catch (e: any) {
-      toast.error(e.message || "Failed to enhance section");
+      toast.error(displayError(e, "Failed to enhance section"));
       throw e;
     }
   }, []);
@@ -466,7 +467,7 @@ export function useSermonGeneration() {
       setTopicIdeas(parsed);
       return parsed;
     } catch (e: any) {
-      toast.error(e.message || "Failed to generate topics");
+      toast.error(displayError(e, "Failed to generate topics"));
       throw e;
     } finally {
       setIsGenerating(false);

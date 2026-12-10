@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface AuditCategory {
   category: string;
@@ -45,7 +46,7 @@ export function useSystemAudit() {
       if (error) throw error;
       setAudits((data as any[]) || []);
     } catch (e: any) {
-      toast.error(e.message || "Failed to load audits");
+      toast.error(displayError(e, "Failed to load audits"));
     } finally {
       setLoading(false);
     }
@@ -61,7 +62,7 @@ export function useSystemAudit() {
       toast.success("Audit complete");
       return data.audit;
     } catch (e: any) {
-      toast.error(e.message || "Audit failed");
+      toast.error(displayError(e, "Audit failed"));
       return null;
     }
   }, []);

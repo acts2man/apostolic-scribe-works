@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { messageFromFunctionError } from "@/lib/edgeFunctionError";
+import { displayError, messageFromFunctionError } from "@/lib/edgeFunctionError";
 
 export interface SubscriptionState {
   subscribed: boolean;
@@ -83,7 +83,7 @@ export function useSubscription() {
         throw new Error(data?.error || "Could not create checkout");
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to start checkout");
+      toast.error(displayError(err, "Failed to start checkout"));
     }
   };
 

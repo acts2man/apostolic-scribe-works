@@ -71,6 +71,7 @@ interface Props {
 }
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const SECTION_TARGETS = SECTION_TARGET_CONFIG;
 
@@ -574,7 +575,7 @@ export default function CoachPanel({
 
       if (edits.length && onAutoCollapse) setTimeout(() => onAutoCollapse(), 1800);
     } catch (e: any) {
-      toast.error(e.message || "Failed to get response");
+      toast.error(displayError(e, "Failed to get response"));
       // Roll back the optimistic user message so the thread isn't left dangling.
       setMessages(prev => (prev.length && prev[prev.length - 1].role === "user" ? prev.slice(0, -1) : prev));
     } finally {

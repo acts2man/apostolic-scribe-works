@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface Props {
   currentSermon: GeneratedSermon;
@@ -42,7 +43,7 @@ export default function ComparisonView({ currentSermon, versions }: Props) {
       setExpanded(true);
       toast.success("Comparison complete");
     } catch (e: any) {
-      toast.error(e.message || "Comparison failed");
+      toast.error(displayError(e, "Comparison failed"));
     } finally {
       setLoading(false);
     }

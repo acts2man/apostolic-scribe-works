@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { triggerEmbedding } from "@/hooks/useEmbeddings";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export interface KBEntry {
   id: string;
@@ -66,7 +67,7 @@ export function useKnowledgeBase() {
       queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
       toast.success("Entry saved to Knowledge Base");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to save entry"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to save entry")),
   });
 
   const updateEntry = useMutation({
@@ -98,7 +99,7 @@ export function useKnowledgeBase() {
       queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
       toast.success("Entry updated");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to update entry"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to update entry")),
   });
 
   const deleteEntry = useMutation({
@@ -110,7 +111,7 @@ export function useKnowledgeBase() {
       queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
       toast.success("Entry removed");
     },
-    onError: (err: any) => toast.error(err.message || "Failed to delete entry"),
+    onError: (err: any) => toast.error(displayError(err, "Failed to delete entry")),
   });
 
   return {

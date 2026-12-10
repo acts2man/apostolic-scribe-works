@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { sampleDoctrinalInsights, type DoctrinalInsight } from "@/data/apostolicDoctrine";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 interface Props {
   initialQuery?: string;
@@ -95,7 +96,7 @@ export default function DoctrineInsightPanel({ initialQuery = "", compact = fals
       setInsight(parsed);
       setOpenSections({ interpretation: true, themes: false, scriptures: false, angles: false });
     } catch (e: any) {
-      toast.error(e.message || "Could not retrieve doctrinal insight");
+      toast.error(displayError(e, "Could not retrieve doctrinal insight"));
     } finally {
       setLoading(false);
     }

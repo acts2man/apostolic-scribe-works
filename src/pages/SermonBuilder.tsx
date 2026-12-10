@@ -40,6 +40,7 @@ import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermon
 import StylePicker from "@/components/sermon-builder/StylePicker";
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 import { useMobileNav } from "@/contexts/MobileNavContext";
+import { displayError } from "@/lib/edgeFunctionError";
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
 // When step N begins (ms after generation starts)
@@ -830,7 +831,7 @@ export default function SermonBuilder() {
       handleSendToSection(target.id, refined);
       toast.success(`${section} rebuilt with your coaching`);
     } catch (e: any) {
-      toast.error(e.message || "Failed to rebuild section");
+      toast.error(displayError(e, "Failed to rebuild section"));
     } finally {
       setIsRegenerating(false);
     }
@@ -870,7 +871,7 @@ export default function SermonBuilder() {
       handleSendToSection(sectionId, cleanRefined);
       toast.success(`${section.label} updated`, { description: "Section replaced in draft" });
     } catch (e: any) {
-      toast.error(e.message || "Failed to refine section");
+      toast.error(displayError(e, "Failed to refine section"));
     } finally {
       setIsRegenerating(false);
     }
@@ -904,7 +905,7 @@ export default function SermonBuilder() {
       }
       toast.success("Message re-toned", { description: `All ${populated.length} sections updated` });
     } catch (e: any) {
-      toast.error(e.message || "Failed to re-tone message");
+      toast.error(displayError(e, "Failed to re-tone message"));
     } finally {
       setIsRegenerating(false);
       setRetoneProgressLabel(null);
@@ -921,7 +922,7 @@ export default function SermonBuilder() {
       });
       toast.success("Message rebuilt with your coaching");
     } catch (e: any) {
-      toast.error(e.message || "Failed to rebuild");
+      toast.error(displayError(e, "Failed to rebuild"));
     }
   }, [sermon, simpleGenerate, initialScripture, user, draftTitle]);
 
