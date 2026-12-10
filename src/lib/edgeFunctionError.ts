@@ -34,6 +34,9 @@ const INTERNAL = [
   // Internal pipeline jargon. "prior analysis did not return a JSON object"
   // is accurate and completely meaningless to the person reading it.
   /\bjson\b|prior analysis|prompt|token limit|max_tokens/i,
+  // String(someObject) when the thrown value is not an Error — a PostgrestError
+  // stringifies to this, which is worse than useless on screen.
+  /^\[object \w+\]$/,
 ];
 
 function usable(msg: unknown): msg is string {

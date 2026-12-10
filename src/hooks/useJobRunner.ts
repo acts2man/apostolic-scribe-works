@@ -24,6 +24,7 @@
  */
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { displayError } from "@/lib/edgeFunctionError";
 
 // Watchdog timings. The poll is a safety net behind realtime, not the primary
 // path, so it is deliberately slow; the stall limit sits well above the ~150s
@@ -276,8 +277,13 @@ export function useJobRunner() {
 
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
+        // Both halves used to be technical: the dispatcher's raw err.error, and
+        // a fabricated "Dispatcher error 500" when it sent nothing at all.
         throw new Error(
-          err.error ?? `Dispatcher error ${response.status}`,
+          displayError(
+            err.error ? { message: err.error } : null,
+            "The generator could not be reached. Please try again.",
+          ),
         );
       }
 

@@ -210,8 +210,10 @@ export function useStudyEngine() {
 
         return null;
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        toast.error(message || "Study failed");
+        // String(e) on a PostgrestError yields "[object Object]"; displayError
+        // also blocks the fabricated "Dispatcher error 500" from useJobRunner.
+        const message = displayError(e, "This study could not be started. Please try again.");
+        toast.error(message);
         setTabStates({
           commentary: { status: "error", data: null, error: message },
           greek_hebrew: { status: "error", data: null, error: message },
@@ -254,8 +256,8 @@ export function useStudyEngine() {
         setDeepenResult(data.results);
         return data.results;
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        toast.error(message || "Failed to go deeper");
+        const message = displayError(e, "Could not go deeper on that right now. Please try again.");
+        toast.error(message);
         return null;
       } finally {
         setIsDeepening(false);
@@ -302,8 +304,10 @@ export function useStudyEngine() {
         toast.success("Study saved");
         return data;
       } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        toast.error(message || "Failed to save study");
+        // A failed insert throws a PostgrestError; without this the user would
+        // see a row-level security violation, or "[object Object]".
+        const message = displayError(e, "Could not save this study. Please try again.");
+        toast.error(message);
         return null;
       }
     },
