@@ -1,0 +1,58 @@
+/**
+ * Pulls the human-readable message out of a failed edge-function call.
+ *
+ * supabase-js wraps a non-2xx response in a FunctionsHttpError whose own
+ * `message` is the useless "Edge Function returned a non-2xx status code".
+ * The message the function actually sent is in the response body, reachable
+ * only through `error.context`. Without unwrapping it, a user who clicks
+ * "Manage billing" with no subscription is told the action failed instead of
+ * being told they have no billing account yet.
+ */
+
+/** Messages that are true but meant for us, not for the person using the app. */
+const INTERNAL = [
+  /API[_ ]?KEY/i,
+  /is not set/i,
+  /^Authentication error:/i,
+  /service[_ ]role/i,
+  /PGRST/i,
+  /relation .* does not exist/i,
+  /JWT/i,
+  /\bundefined\b|\bnull\b/i,
+];
+
+function usable(msg: unknown): msg is string {
+  if (typeof msg !== "string") return false;
+  const m = msg.trim();
+  if (m.length < 4 || m.length > 300) return false;
+  if (/non-2xx status code/i.test(m)) return false;
+  return !INTERNAL.some((re) => re.test(m));
+}
+
+/**
+ * @param error    the error from supabase.functions.invoke, or a thrown one
+ * @param fallback shown when the server gave nothing worth showing
+ */
+export async function messageFromFunctionError(
+  error: unknown,
+  fallback: string,
+): Promise<string> {
+  if (!error) return fallback;
+
+  // The body carries the function's own { error: "..." }.
+  const context = (error as any)?.context;
+  if (context && typeof context.json === "function") {
+    try {
+      const body = await context.json();
+      const candidate = body?.error ?? body?.message;
+      if (usable(candidate)) return candidate;
+    } catch {
+      // Body already consumed or not JSON — fall through to the plain message.
+    }
+  }
+
+  const direct = (error as any)?.message;
+  if (usable(direct)) return direct;
+
+  return fallback;
+}

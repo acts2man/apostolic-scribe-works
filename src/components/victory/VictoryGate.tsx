@@ -275,6 +275,10 @@ export default function VictoryGate() {
         setConfirmPin(["", "", "", ""]);
         setSetupStep("enter");
         setMode("setup");
+      } else if (data?.error === "reauth_required") {
+        // "Try again" is wrong here: the password step itself has to be redone,
+        // so repeating the reset will fail the same way every time.
+        setError("Your sign-in needs confirming again. Please re-enter your password above.");
       } else {
         setError("Could not reset PIN. Please try again.");
       }
