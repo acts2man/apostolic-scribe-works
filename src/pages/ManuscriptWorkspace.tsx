@@ -19,7 +19,7 @@ import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCa
  */
 export default function ManuscriptWorkspace() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [resolved, setResolved] = useState<{
     sermonId: string | null;
     title: string;
@@ -28,6 +28,12 @@ export default function ManuscriptWorkspace() {
   } | null>(null);
 
   useEffect(() => {
+    // Wait for the session to resolve before doing anything. The DB refresh below
+    // is owner-scoped, so running it with user === null would skip it and seed the
+    // editor from the (possibly stale) sessionStorage snapshot instead. The editor
+    // reads initialSections into state once, so a later re-run cannot correct it —
+    // and the next save would write that stale copy over the newer manuscript.
+    if (authLoading) return;
     (async () => {
       try {
         const raw = sessionStorage.getItem("manuscript_workspace_data");
@@ -66,7 +72,7 @@ export default function ManuscriptWorkspace() {
         navigate("/notes");
       }
     })();
-  }, [navigate, user]);
+  }, [navigate, user?.id, authLoading]);
 
   if (!resolved) return null;
 
