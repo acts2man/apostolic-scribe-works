@@ -1,8 +1,22 @@
-# CLAUDE.md — KingdomOS (Apostolic Scribe Works)
+# CLAUDE.md — Ministry OS
 
 ## Project Identity
 
-KingdomOS is a ministry operating system for Apostolic/Oneness Pentecostal preachers and Bible students. The platform name is **Apostolic Scribe Works**. It is deployed on **Lovable** with **Supabase** as the backend (Postgres, Auth, Storage, Edge Functions).
+**Ministry OS** is a ministry operating system for Apostolic/Oneness Pentecostal
+preachers and Bible students. It is deployed on **Lovable** with **Supabase** as the
+backend (Postgres, Auth, Storage, Edge Functions).
+
+**Naming (current as of 2026-12-10).** The product is **Ministry OS**. It was
+previously called *KingdomOS* and *Apostolic Scribe Works*; both are retired and
+should not appear in anything user-facing. Two places still carry the old name for
+mechanical reasons, and that is fine — do not "fix" them without being asked:
+
+- the git repository and working directory are still `apostolic-scribe-works`
+- older migrations, commits and docs reference the previous names as history
+
+The owner's own Supabase project for this app is named `MinistryOS`
+(ref `bxsoxypoztuahqffutge`), and the deploy targets are `getministryos` /
+`ministry-os`.
 
 The owner (Troy Johnson) is not a developer. All technical work — prompts, architecture, debugging — is driven through Claude. Troy communicates directly, expects honest root-cause diagnosis before solutions are proposed, and will push back firmly if something doesn't work or if a response feels like guessing.
 

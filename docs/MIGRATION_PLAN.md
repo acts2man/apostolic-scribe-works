@@ -1,8 +1,16 @@
 # Migration Plan — Lovable Cloud → Troy's own Supabase project
 
-Status: **READY TO START, BLOCKED ON TWO DECISIONS (§9).** Nothing has been created
-or moved. Revision 2, rewritten 2026-12-10 against a measured inventory of the live
-database rather than against this repo.
+Status: **IN PROGRESS.** Target project created and prepared; waiting on the owner's
+Lovable export. Revision 2, written 2026-12-10 against a measured inventory of the
+live database rather than against this repo.
+
+**Target project:** `MinistryOS`, ref `bxsoxypoztuahqffutge`, us-east-2, Postgres
+17.12, pgvector 0.8.2 installed in the `extensions` schema to match the source (whose
+embedding columns are typed `extensions.vector(768)` — installing it elsewhere would
+break the schema restore). Confirmed empty: 0 public tables, 0 auth users.
+
+**Auth decision made:** preserve password hashes via Lovable's built-in export. So
+the export is the critical artifact, and the two UUIDs in §3 must survive exactly.
 
 ---
 
@@ -153,7 +161,8 @@ Rehearse on a throwaway project first. The rehearsal is where we learn whether t
 1. **Snapshot the source.** Per-table row counts, per-user counts for the four
    user-owned tables, policy count per table, the two user ids. This is the
    acceptance criteria — capture it before touching anything.
-2. **Create the target project**, `pgvector` enabled first.
+2. ~~**Create the target project**, `pgvector` enabled first.~~ **DONE** — see the
+   header. pgvector installed in `extensions` to match the source.
 3. **Rehearsal** on a scratch project: restore the `.backup`, see what breaks, fix the
    procedure, destroy the scratch project.
 4. **Restore auth first.** Confirm both ids match §3 exactly. **Stop if they don't.**
@@ -212,13 +221,25 @@ Counts alone are what let this week's bugs through.
 
 ---
 
-## 9. Blocked on two decisions
+## 9. Current state and the one thing outstanding
 
-1. **Approve creating the target Supabase project.** Claude's attempt was correctly
-   blocked because it adds to the Pro-plan bill. Proposed: `apostolic-scribe-works`
-   in `us-east-2`, matching where most existing projects live.
-2. **Auth: preserve hashes or accept resets?** Preferred is the built-in export
-   (nobody resets a password). The fallback — Admin API with explicit ids, both users
-   reset — is safer to execute and acceptable at two users. §3 has the trade-off.
+**Decided and done:**
 
-Everything else is planned and needs no further input.
+1. Target project created as `MinistryOS` / `bxsoxypoztuahqffutge` (owner approved the
+   Pro-plan cost), pgvector installed to match the source.
+2. Auth: **preserve password hashes** via Lovable's built-in export. Nobody resets a
+   password; the Admin-API fallback in §3 is no longer needed unless the export fails
+   to restore during rehearsal.
+
+**Outstanding — owner only:** run the export in Lovable
+(More → Database → Manage → Settings → Export data; archive lands in More → Storage,
+once per 24 hours). Lovable's DB login cannot read `auth.users`, so no automated route
+can substitute for this.
+
+Once it exists, Lovable restores it directly into `bxsoxypoztuahqffutge` over Postgres
+— nothing passes through the owner, Claude, or git — and Claude verifies §8 against
+the live target.
+
+**Do not** use More → Database → Manage → Settings → **Remove**. It permanently
+destroys the database, backups, accounts, storage and functions. Lovable Cloud stays
+running as the rollback until MinistryOS passes §8.
