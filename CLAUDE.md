@@ -65,14 +65,19 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 | `benchmark_library` | 35 | Gold-standard examples for evaluation |
 | `knowledge_base_entries` | 27 | Troy's sermon corpus for voice training |
 | `ai_jobs` / `ai_job_sections` | 25+ | Async job system for background generation |
+| `ai_usage_events` | 0 | Cost tracking table + `_shared/usage.ts` are wired, but NO row has ever been recorded. Every cost figure on the admin dashboard is an estimate until one generation runs. |
 | `sermons` / `sermon_results` | 15+ | Generated sermons and parsed sections |
 
-### Critical Data Gaps
-| Table | Rows | Impact |
+### Reference Data — BACKFILLED (verified 2026-12-10, live query)
+| Table | Rows | Status |
 |-------|------|--------|
-| `verses` | 3 | Bible Reader survives only because it fetches from external API |
-| `lexicon` | 12 | Word-click popups show "no definition" for nearly every Strong's number |
-| `cross_references` | 4 | Cross-ref feature is non-functional — Claude has to hallucinate |
+| `verses` | 31,105 | Populated. Earlier docs claimed 3 rows — that is stale. |
+| `lexicon` | 14,197 | Populated. Earlier docs claimed 12 rows — stale. |
+| `cross_references` | 589,029 | Populated. Earlier docs claimed 4 rows — stale. |
+| `kjv_strongs` | 31,102 | Populated, all 66 books. |
+
+Do not repeat the "critical data gaps" claim without re-querying. It was true once
+and was carried forward in this file long after the backfill.
 
 ### Key DB Functions (SECURITY DEFINER)
 - `match_knowledge_base` — pgvector cosine similarity for sermon KB
@@ -198,11 +203,75 @@ The system must capture HOW Troy thinks, not just how he sounds:
 - `generate-interlinear` edge function is actively called from `useChapterInterlinear.ts` for chapter-level interlinear display in the Bible Reader. Do not delete.
 - 3 orphaned components on disk: `SmartInsightsPanel`, `SmartSearchPanel`, `bible/StudyPanel`
 
-### Security (Supabase linter — 11 warnings)
-- `avatars` bucket: public listing enabled — should lock down
-- 5 SECURITY DEFINER functions callable by `anon` — should `REVOKE EXECUTE FROM anon`
+### Security
+- FIXED (2026-12-10): `match_*` functions returned every user's rows when
+  `p_user_id` was omitted. Now scoped with `user_id = COALESCE(auth.uid(), p_user_id)`.
+  Do NOT "fix" these by revoking EXECUTE from `anon`/`authenticated` — they are also
+  granted to PUBLIC, and `generate-sermon` / `context-interpreter` call them as
+  `authenticated`, so revoking silently degrades sermon generation and the Victory
+  companion (both treat a failed search as "no matches").
+- FIXED (2026-12-10): "Users can update their own subscription" let any user set
+  their own plan to `minister_plus`. Policy dropped.
+- OPEN: `avatars` bucket has public listing enabled — should lock down.
+- OPEN: 41 "multiple permissive policies" advisor warnings. Deliberately not merged —
+  separate named user and admin policies are easier to audit than one compound
+  expression. Cosmetic to the advisor only.
+- OPEN: 6 storage policies still use bare `auth.uid()` (per-row evaluation). Not
+  counted by the advisor; the 191 public policies were wrapped as
+  `(SELECT auth.uid())` on 2026-12-10.
 
 ---
+
+## RLS Invariant — read this before touching any policy
+
+**Most client and edge-function queries on user-owned tables do not filter by
+`user_id`. They rely on RLS to do it.** Adding an admin-wide `SELECT` policy
+therefore does not just widen the admin dashboard — it widens *every* unfiltered
+query made by that admin's session, anywhere in the app.
+
+This broke six places on 2026-12-10 after `20261210000000_admin_read_policies.sql`
+added `Admins can view all <table>` to profiles, sermons, knowledge_base_entries,
+voice_profiles, ai_jobs, study_notes_v2 and user_roles:
+
+- My Sermons / Dashboard / Knowledge Base / Voice Profile view / Notes rendered
+  **another user's rows** as the admin's own.
+- Worse: `voice_profiles` is read with `.maybeSingle()` in four edge functions.
+  With two profiles visible, PostgREST **errors** and returns no data. The code
+  reads only `.data`, so generation, enhancement, topic ideas and voice evaluation
+  ran with **no voice profile at all** — silently, looking like "this user has no
+  profile yet".
+
+**Rules:**
+
+1. Before adding or widening any policy, list every reader of that table in BOTH
+   `src/` and `supabase/functions/`, and give each one an explicit
+   `.eq("user_id", …)`. RLS is a backstop, not the scoping mechanism.
+2. Edge functions that build their client from the ANON key plus the caller's
+   `Authorization` header execute **as the caller**, so the caller's admin
+   policies apply there too. Service-role clients bypass RLS entirely and have
+   always needed an explicit filter.
+3. `.maybeSingle()` on a user-owned table is a latent bug unless the query is
+   owner-filtered: it errors on >1 row rather than returning the first.
+4. `.eq("user_id", undefined)` is sent as `user_id=eq.undefined` and Postgres
+   rejects it (`22P02 invalid input syntax for type uuid`). Code that reads only
+   `.data` swallows that. Guard with `if (!userId)` before querying.
+
+### Auditing this with grep — four ways it has already failed
+
+A regex sweep is not proof. Each of these passed and was wrong:
+
+1. `from("table")` misses `from("study_notes_v2" as any)` — the cast hid a real leak.
+2. Sweeping only `src/` misses `supabase/functions/`, where the worst case lived.
+3. Cutting a call chain at the first `;` lets an interleaved comment push the real
+   `.eq()` past the boundary — this reported correctly-filtered code as broken.
+4. Not stopping at array-element boundaries lets a query inside a `Promise.all([…])`
+   borrow its **neighbour's** `.eq("user_id", …)` and read as filtered. This is how
+   `orchestrator`'s unfiltered `voice_profiles` read was missed twice.
+
+Strip comments, stop the chain at `;` / `),\n` / `])`, exclude write chains
+(`.insert`/`.upsert`/`.update`/`.delete`, whose `user_id` sits in the payload), and
+hand-check every hit. Prefer querying `pg_policies` and reading the call sites over
+trusting a pattern.
 
 ## Architecture Decisions & Lessons
 

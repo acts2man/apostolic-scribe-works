@@ -924,7 +924,10 @@ function buildCadenceBlock(voiceProfile: any): string {
 
 
   const promises: Promise<any>[] = [
-    supabase.from("voice_profiles").select("*").maybeSingle(),
+    // Owner-scoped: voice_profiles carries an admin-wide SELECT policy, so without
+    // this filter .maybeSingle() errors on multiple visible rows and silently
+    // yields no voice profile. userId is guaranteed by the !userId guard above.
+    supabase.from("voice_profiles").select("*").eq("user_id", userId).maybeSingle(),
     supabase.from("correction_memory").select("*").eq("active", true).order("applied_count", { ascending: false }).limit(20),
     loadRelevantBenchmarks(supabase, scriptureRefs, isSensitive, flow),
     supabase.from("adaptive_profiles").select("*").eq("user_id", userId).maybeSingle(),

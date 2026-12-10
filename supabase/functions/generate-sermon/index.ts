@@ -2526,6 +2526,13 @@ async function loadProfileData(authHeader: string, SUPABASE_URL: string, SUPABAS
   // both mixes another user's corpus into generation and makes .maybeSingle() error
   // on multiple rows — silently yielding no voice profile at all.
   const userId = (await supabase.auth.getUser()).data?.user?.id;
+  // Fail loudly. Every field this function returns is user-specific, and callers
+  // only guard on `if (supabase)` — which means "a Bearer header was sent", not
+  // "a verified user". Without this, .eq("user_id", undefined) sends
+  // user_id=eq.undefined, Postgres rejects it (22P02 invalid uuid), the code reads
+  // only .data, and generation proceeds with no voice profile and no corpus —
+  // silently. That silent degradation is the bug being fixed here.
+  if (!userId) throw new Error("loadProfileData: no authenticated user on the request");
 
   const [kbResult, vpResult, prefsResult, correctionsResult, benchmarksResult] = await Promise.all([
     supabase.from("knowledge_base_entries").select("id, title, content, tags, scripture_refs, tone, date_preached").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
