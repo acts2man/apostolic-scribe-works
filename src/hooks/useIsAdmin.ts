@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 export function useIsAdmin() {
   const { user } = useAuth();
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["is-admin", user?.id],
     queryFn: async () => {
       if (!user) return false;
@@ -16,11 +16,15 @@ export function useIsAdmin() {
         .eq("user_id", user.id)
         .eq("role", "admin")
         .maybeSingle();
-      if (error) return false;
+      // Rethrow rather than reporting "not an admin". Swallowing it meant the
+      // query never surfaced an error, so a failed role check was
+      // indistinguishable from a genuine denial — and AdminGuard's error
+      // branch could never fire for the case it exists to handle.
+      if (error) throw error;
       return !!data;
     },
     enabled: !!user,
   });
 
-  return { error, isAdmin: !!data, isLoading };
+  return { error, refetch, isAdmin: !!data, isLoading };
 }
