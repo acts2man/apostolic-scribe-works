@@ -7,6 +7,18 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+
+/** Keep provider internals out of what the app displays. Full text goes to the logs. */
+function userFacingFailure(raw: string): string {
+  const t = String(raw).toLowerCase();
+  if (/429|529|overloaded|rate.?limit/.test(t)) return "The system is busy right now. Please try again in a moment.";
+  if (/500|502|503|504|api_error|internal server/.test(t)) return "The system had a problem completing this. Please try again.";
+  if (/timeout|timed out|aborted/.test(t)) return "This took too long to finish. Please try again.";
+  if (/json|parse|unterminated|unexpected token/.test(t)) return "The response came back incomplete. Please try again.";
+  if (/401|403|unauthorized|forbidden|api key|not set/.test(t)) return "The system could not be reached. Please contact support if this continues.";
+  return "This could not be completed. Please try again.";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -155,7 +167,7 @@ serve(async (req) => {
         .from("ai_jobs")
         .update({
           status: "failed",
-          error_message: err.message,
+          error_message: userFacingFailure(err.message),
         })
         .eq("id", job.id);
     });

@@ -137,6 +137,38 @@ async function callClaude(
   return (await callClaudeFull(system, user, model, maxTokens, effort, meta)).text;
 }
 
+
+/**
+ * Turns an internal failure into something a preacher can act on.
+ *
+ * What lands in ai_jobs.error_message is shown directly in the app, so raw
+ * provider text must never go in it. Real stored examples that reached users:
+ *   Claude error 529: {"type":"overloaded_error","message":"Overloaded"}
+ *   Unterminated string in JSON at position 7834 (line 17 column 10)
+ *
+ * The first leaks raw JSON and names the model, which this project forbids
+ * surfacing anywhere in the product. The full text still goes to the logs.
+ */
+function userFacingFailure(raw: string): string {
+  const t = String(raw).toLowerCase();
+  if (/429|529|overloaded|rate.?limit/.test(t)) {
+    return "The system is busy right now. Please try again in a moment.";
+  }
+  if (/500|502|503|504|api_error|internal server/.test(t)) {
+    return "The system had a problem completing this. Please try again.";
+  }
+  if (/timeout|timed out|aborted/.test(t)) {
+    return "This took too long to finish. Please try again.";
+  }
+  if (/json|parse|unterminated|unexpected token/.test(t)) {
+    return "The response came back incomplete. Please try again.";
+  }
+  if (/401|403|unauthorized|forbidden|api key|not set/.test(t)) {
+    return "The system could not be reached. Please contact support if this continues.";
+  }
+  return "This could not be completed. Please try again.";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -249,7 +281,8 @@ serve(async (req) => {
         .from("ai_jobs")
         .update({
           status: "failed",
-          error_message: message,
+          // Raw text stays in the logs above; this value is shown in the app.
+          error_message: userFacingFailure(message),
         })
         .eq("id", parsedJobId);
       terminalStatusWritten = true;
@@ -983,7 +1016,10 @@ async function updateSection(
     .update({
       status,
       content,
-      error_message: errorMessage,
+      // Per-tab text is rendered straight into the study UI. Twenty-one tabs
+      // have already shown users raw provider JSON naming the model, so this
+      // goes through the same filter as the job-level message.
+      error_message: errorMessage ? userFacingFailure(errorMessage) : errorMessage,
     })
     .eq("job_id", jobId)
     .eq("section_name", sectionName);
