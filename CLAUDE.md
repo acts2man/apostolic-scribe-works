@@ -15,7 +15,10 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 - **AI — Primary**: Anthropic Claude API (direct fetch, no SDK)
   - `claude-sonnet-4-6` (generation, reasoning, voice realization)
   - `claude-haiku-4-5-20251001` (lightweight tasks: evaluation, verification, stress tests)
-- **AI — Secondary**: OpenAI (embeddings via `text-embedding-ada-002`, Whisper transcription, TTS with "onyx" voice)
+- **AI — Secondary**: OpenAI (embeddings via `text-embedding-3-small` at **768 dimensions**, Whisper transcription, TTS with "onyx" voice)
+  - NOT `ada-002`/1536. This file said ada-002 for a long time; the functions pass
+    `dimensions: 768` and all three embedding columns are `vector(768)`. Using the
+    wrong model or dimension makes every similarity search silently useless.
 - **Billing**: Stripe (checkout, customer portal, subscription tracking)
 - **Codebase**: ~39,700 lines across 46 pages, 32 hooks, 36 edge functions
 
@@ -28,7 +31,7 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 - **Study Engine** (`/study-engine`): 7 modes (Verse, Word, Passage, Context, Chain, Theme, Character) × 5 output styles (Simple, Deep, Teaching, Preaching, Devotional). 9-step pipeline in `study-engine` edge function (2,178 lines). Companion functions: `study-chat`, `topical-chains`, `word-chain`, `interpretive-perspectives`, `translation-compare`, `doctrinal-insight`, `doctrine-timeline`.
 
 ### 2. PREACH — Sermon/Message Builder
-- **Message Builder** (`/message-builder`): 3 input modes (Natural, Structured, Voice Coach). Currently simplified to `simple-generate` edge function (single Claude call) replacing a 14-layer pipeline that timed out. Troy's 26 Knowledge Base sermons used for voice/style training. Output sections: scripture, context, tension, revelation, application, prophetic build, altar call, apostolic insight.
+- **Message Builder** (`/message-builder`): 3 input modes (Natural, Structured, Voice Coach). Currently simplified to `simple-generate` edge function (single Claude call) replacing a 14-layer pipeline that timed out. Troy's own Knowledge Base entries (25 of the table's 171 rows) are the voice/style training corpus. Output sections: scripture, context, tension, revelation, application, prophetic build, altar call, apostolic insight.
 - **Manuscript Workspace** (`/manuscript`): Full-screen TipTap rich editor for finished sermons.
 - **Voice Profile** (`/voice-profile`): VoiceStudio for recording/upload + coaching. Pipeline: `transcribe-audio` (Whisper) → `analyze-voice` (Claude) → `voice_profiles` + `preaching_mind` JSONB. Supporting functions: `voice-coach`, `voice-feedback`, `voice-evaluate`, `voice-gap-engine`.
 
@@ -63,10 +66,10 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 | `kjv_strongs` | 31,102 | Full KJV with Strong's tags, all 66 books |
 | `correction_memory` | 83 | Active learning corpus for generation improvement |
 | `benchmark_library` | 35 | Gold-standard examples for evaluation |
-| `knowledge_base_entries` | 27 | Troy's sermon corpus for voice training |
+| `knowledge_base_entries` | **171** | Voice-training corpus — but only **25 are Troy's**; 146 belong to the second user. Embeddings present on 147 of 171. The "Troy's 27 sermons" figure repeated elsewhere in this file was wrong. |
 | `ai_jobs` / `ai_job_sections` | 25+ | Async job system for background generation |
 | `ai_usage_events` | 0 | Cost tracking table + `_shared/usage.ts` are wired, but NO row has ever been recorded. Every cost figure on the admin dashboard is an estimate until one generation runs. |
-| `sermons` / `sermon_results` | 15+ | Generated sermons and parsed sections |
+| `sermons` / `sermon_results` | **96** / 129 | Generated sermons and parsed sections. 35 of the 96 sermons are Troy's, 61 the second user's. |
 
 ### Reference Data — BACKFILLED (verified 2026-12-10, live query)
 | Table | Rows | Status |
@@ -84,6 +87,27 @@ and was carried forward in this file long after the backfill.
 - `match_victory_checkins` — pgvector similarity for Victory check-ins
 - `match_victory_knowledge_base` — pgvector similarity for Victory KB
 - `handle_new_user` / `handle_new_user_subscription` — auth triggers
+
+### Realtime (easy to lose in a migration)
+
+Realtime is enabled on `ai_jobs`, `ai_job_sections`, `study_results` and
+`sermon_results`. If these publications are not re-enabled after any backend move,
+generation still works but **progress stops appearing in the UI** — jobs look stuck.
+
+### Infrastructure facts (verified 2026-12-10)
+
+- Whole database: **239 MB**. Extensions: `vector` 0.8.0, `pgcrypto`, `uuid-ossp`,
+  `pg_stat_statements`, `supabase_vault`, `plpgsql`. No `pg_cron`, no `pg_net`.
+- 207 RLS policies total: 200 on public across 58 tables, 7 on storage.
+- Storage buckets: `avatars` (public, 2 files) and `sermon-audio` (private, 2 files).
+- 2 auth users, email identities only. 2 triggers on `auth.users`
+  (`on_auth_user_created`, `on_auth_user_created_subscription`) plus 31 `updated_at`
+  triggers.
+- All 7 public functions grant EXECUTE to PUBLIC, anon, authenticated and
+  service_role. Six are SECURITY DEFINER (`update_updated_at_column` is not).
+- **No edge function uses `LOVABLE_API_KEY`** and none call a Lovable AI gateway —
+  Anthropic and OpenAI are called directly. The app has no runtime dependency on
+  Lovable's AI, so leaving Lovable Cloud does not break generation.
 
 ### RLS Pattern
 All app tables: `auth.uid() = user_id`. Reference tables (`verses`, `lexicon`, `cross_references`, `kjv_strongs`, `interlinear_cache`): public-readable.
@@ -355,7 +379,9 @@ either way — that one reached production.
 - All tables have RLS — always include `user_id` filters
 - Embeddings use pgvector — `match_*` functions do cosine similarity search
 - `correction_memory` feeds back into every future generation — respect this learning loop
-- `knowledge_base_entries` contains Troy's 27 sermons — these are the voice training corpus
+- `knowledge_base_entries` holds 171 rows, of which only 25 are Troy's — the rest belong
+  to the second user. This is why an unfiltered read of this table was so damaging: the
+  generation context was mostly somebody else's preaching. ALWAYS filter by `user_id`.
 
 ### Priority order for fixes:
 1. ~~Backfill `verses`, `cross_references`, `lexicon`~~ — DONE, see above.

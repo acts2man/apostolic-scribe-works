@@ -1,184 +1,224 @@
 # Migration Plan — Lovable Cloud → Troy's own Supabase project
 
-Status: **DRAFT FOR DECISION. Nothing has been started.**
-Written 2026-12-10. Author: Claude (session `01T4cDku`).
+Status: **READY TO START, BLOCKED ON TWO DECISIONS (§9).** Nothing has been created
+or moved. Revision 2, rewritten 2026-12-10 against a measured inventory of the live
+database rather than against this repo.
 
 ---
 
-## 1. Why we're considering this
+## 1. What changed since revision 1
 
-Today's incident made the cost of the current setup concrete. The Supabase project
-behind this app is **Lovable Cloud** — provisioned and owned through Lovable — so a
-Claude session has no direct database access. Every live fact (row counts, what
-`pg_policies` actually contains, how many `voice_profiles` rows exist) has to be
-obtained by asking Lovable to run it and relaying the answer back.
+Revision 1 was written from the repo and from CLAUDE.md. Both were wrong in ways
+that mattered, so the numbers below come from querying the live database:
 
-That indirection is what let a real defect survive three of my audits: I substituted
-a regex over the source for a query against the database, because the query wasn't
-available to me. Owning the Supabase project directly would remove that.
+| Claim in rev 1 / CLAUDE.md | Measured reality |
+|---|---|
+| `knowledge_base_entries` = 27, "Troy's corpus" | **171 rows — only 25 are Troy's.** 146 belong to the second user |
+| `sermons` = 15+ | **96** — 35 Troy's, 61 the second user's |
+| Embeddings = `text-embedding-ada-002`, 1536-dim | **`text-embedding-3-small` at 768 dimensions.** All three embedding columns are `vector(768)` |
+| "Reference tables are regenerable" | **Unverified.** Provenance of the four Bible tables is unknown, and `words` has only 17 rows, which looks partial |
+| Whole DB assumed large | **239 MB total** — small enough to copy wholesale |
 
-**Honest cost/benefit.** The benefit is real but narrower than it sounds: it removes
-a verification bottleneck and gives you portability off Lovable. It does *not* by
-itself make the app better, faster or cheaper, and the migration carries real risk
-to live data. There is also a cheaper partial option (§8) worth considering first.
+A side note with real consequences: **146 of the 171 knowledge base entries belong to
+the second user.** That is what the unfiltered read was feeding into generation. The
+voice-training context wasn't lightly contaminated; it was mostly somebody else's
+preaching.
 
 ---
 
-## 2. The risk that matters most
+## 2. The good news, and it reshapes the whole job
 
-**Not all of your RLS policies exist in `supabase/migrations/`.**
+**Lovable's sandbox can reach an arbitrary external Postgres.** TCP to the Supabase
+poolers on 5432 and 6543 is open, and HTTPS to `api.supabase.com` answers. Verified,
+not assumed.
 
-This was established today: some policies were created through the Lovable dashboard
-and were never written into a migration file. The live database has **200 policies
-across 58 tables**; the migration files do not account for all of them.
+So the data can go **source → target directly**, with no dump files changing hands,
+no 239 MB download, and no private sermon content or password hashes passing through
+git or this chat. That removes the privacy problem in revision 1 entirely.
 
-So: **any migration that rebuilds the schema by replaying `supabase/migrations/`
-would silently drop whatever is not written there.** On these tables, a missing
-policy means every user's sermons, study notes and Victory records readable by
+**And the app has no runtime dependency on Lovable.** No edge function uses
+`LOVABLE_API_KEY`, and none call a Lovable AI gateway — Anthropic and OpenAI are
+called directly. So nothing in generation breaks by leaving Lovable Cloud. That key
+is an unused leftover.
+
+**Division of labour that actually fits the constraints:**
+
+| Who | Does what | Why |
+|---|---|---|
+| **Lovable** | Extracts and loads | Its sandbox is the only thing with read access to Lovable Cloud, and it can reach the target directly |
+| **Claude** | Writes the scripts, verifies the result | Has direct SQL access to Troy's own Supabase account — can query `pg_policies`, row counts and per-user counts against the live target |
+| **Troy** | Approves the project, runs the built-in export, sets the 11 secrets | The export and the secrets are his to hold; Claude should not see them |
+
+---
+
+## 3. The one thing only the built-in export can do
+
+Lovable's sandbox connects as `sandbox_exec`, which can read past RLS on every app
+table **but cannot read `auth.users`** ("permission denied"). So it cannot copy your
+accounts.
+
+The only route that carries accounts **with password hashes intact** is Lovable's own
+export: **More → Database → Manage → Settings → Export data**. It produces a
+PostgreSQL `.backup` archive, lands in **More → Storage**, and can be run once every
+24 hours. It contains schema, data and users with hashes. It does **not** contain
+storage files, function code, secrets or auth settings.
+
+**Why this matters more than anything else in this document:** every user-owned table
+keys off `auth.users.id`. If the accounts are recreated with new ids, every sermon,
+knowledge base entry, study note, voice profile and Victory record is orphaned — the
+rows survive but belong to nobody, and no filter will ever return them. Not
+recoverable by hand.
+
+The two ids that must survive exactly:
+
+```
+69558ec4-5821-4f48-8f80-a28cc57f7a58   Troy (admin)
+ff0b42bc-f131-4b0e-95a8-76489aa63836   second user
+```
+
+Either the export carries them (preferred — nobody resets a password), or they're
+recreated via the Admin API with explicit ids and both users reset their passwords.
+With two users the reset is a minor inconvenience, and it is the safer fallback.
+
+Both users will be signed out regardless: the new project has a different JWT secret,
+so existing sessions die.
+
+---
+
+## 4. Measured inventory
+
+**Database: 239 MB.** 58 tables with policies, 207 policies (200 public + 7 storage).
+
+**Bulk (reference data):** `cross_references` 589,029 · `verses` 31,105 ·
+`kjv_strongs` 31,102 · `lexicon` 14,197 · `ai_job_sections` 1,629
+
+**Everything else is small.** Irreplaceable, and wider than revision 1 claimed:
+
+| Table | Rows | Why it matters |
+|---|---|---|
+| `knowledge_base_entries` | 171 | Voice corpus. 147 have embeddings |
+| `sermons` / `sermon_results` | 96 / 129 | The actual work product |
+| `correction_memory` | 83 | The learning loop — every future generation reads it |
+| `study_notes_v2` / `study_entries` / `study_results` | 45 / 65 / 96 | Study work |
+| `phrasebook_v2` | 103 | Written voice content |
+| `workspace_sessions` | 203 | In-progress session state |
+| `benchmark_library` | 35 | Gold-standard examples |
+| `formation_snapshots` | 33 | Voice formation history |
+| `victory_*` | 1–15 each | Private spiritual journal content |
+| `victory_pin_credentials` | 1 | Lose it → Troy resets his Victory PIN |
+| `user_roles` | 1 | **Troy's admin access.** Lose it and the dashboard locks him out |
+| `subscriptions` | 2 | Stripe customer ids |
+| `voice_profiles` / `voice_preferences` | 2 / 2 | The voice DNA |
+
+**Extensions:** `vector` 0.8.0, `pgcrypto`, `uuid-ossp`, `pg_stat_statements`,
+`supabase_vault`, `plpgsql`. No `pg_cron`, no `pg_net`.
+
+**Functions:** 7 in public, 6 SECURITY DEFINER. All grant EXECUTE to PUBLIC, anon,
+authenticated and service_role. **Keep the PUBLIC grant** — `generate-sermon` and
+`context-interpreter` call `match_*` as `authenticated`, and the `COALESCE(auth.uid(),
+p_user_id)` filter is what makes it safe. Revoking is the trap documented in CLAUDE.md.
+
+**Triggers:** 2 on `auth.users` (`on_auth_user_created`,
+`on_auth_user_created_subscription`) + 31 `updated_at` triggers.
+
+**Storage:** `avatars` (public, 2 files, 135 KB) · `sermon-audio` (private, 2 files,
+168 KB) + 7 storage policies. Trivial to move; easy to forget.
+
+**Realtime:** enabled on `ai_jobs`, `ai_job_sections`, `study_results`,
+`sermon_results`. **Re-enable these or generation progress stops appearing** — jobs
+will look stuck while actually working.
+
+**Secrets:** 11 to re-add by hand (`LOVABLE_API_KEY` is the 12th and is not needed).
+
+---
+
+## 5. Schema: dump it, never replay the migrations
+
+Some policies were created in the Lovable dashboard and were never written into
+`supabase/migrations/`. A rebuild from those files would silently drop whatever isn't
+there — and on these tables a missing policy means every user's sermons readable by
 anyone with an account.
 
-**Therefore the schema must be dumped from the live database** (`pg_dump --schema-only`,
-which emits every policy as it actually exists), not reconstructed from the repo.
-The repo migrations become history, not the source of truth.
-
-This single point is the difference between a safe migration and a data breach.
+**The schema comes from `pg_dump --schema-only` against the live database.** The repo
+migrations are history, not the source of truth. Verification is a policy count per
+table, matched against the pre-migration snapshot, table by table.
 
 ---
 
-## 3. What has to move
+## 6. Order of operations
 
-| # | Component | Notes / risk |
-|---|---|---|
-| 1 | **Schema** — 37+ tables, types, constraints, indexes | From `pg_dump --schema-only` on the live DB, not from the repo. |
-| 2 | **RLS policies** — 200 across 58 tables | Included in the schema dump. Count must match exactly afterwards, per table. See §2. |
-| 3 | **DB functions** — `has_role`, `match_knowledge_base`, `match_victory_checkins`, `match_victory_knowledge_base`, `handle_new_user`, `handle_new_user_subscription`, `update_updated_at_column` | All SECURITY DEFINER. Grants matter: `match_*` are granted to PUBLIC, and two edge functions call them as `authenticated`. Grants must be reproduced, not guessed. |
-| 4 | **Triggers** — incl. the two `handle_new_user*` auth triggers | These hang off `auth.users`. They have to be recreated after auth data lands, or new signups break. |
-| 5 | **Extensions** — `pgvector` especially | Must exist *before* restoring any embedding column. Confirm the same vector dimension (embeddings are `text-embedding-ada-002`, 1536). |
-| 6 | **Table data** — large: `cross_references` 589,029 · `verses` 31,105 · `kjv_strongs` 31,102 · `lexicon` 14,197, plus all user data | Reference tables are big but regenerable; user data is not. Order matters for FKs. |
-| 7 | **Auth users** | **The hard part — see §4.** |
-| 8 | **Storage buckets** — `avatars` plus any audio/upload buckets | Objects *and* their storage RLS policies (6 of which still use bare `auth.uid()`). |
-| 9 | **Edge functions** — 46 of them | Redeploy from the repo. These are in git, so this part is low-risk. |
-| 10 | **Function secrets** — `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, Stripe keys | Must be set on the new project before any function is called. I never see these values; you set them. |
-| 11 | **Frontend env** — `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` | Change in Lovable, and in `src/integrations/supabase/client.ts` if hardcoded anywhere (to be checked). |
-| 12 | **Scheduled jobs / cron / realtime config**, if any | To be inventoried — I have not confirmed whether any exist. |
+Rehearse on a throwaway project first. The rehearsal is where we learn whether the
+`.backup` restores cleanly, and it costs nothing but time.
 
----
+1. **Snapshot the source.** Per-table row counts, per-user counts for the four
+   user-owned tables, policy count per table, the two user ids. This is the
+   acceptance criteria — capture it before touching anything.
+2. **Create the target project**, `pgvector` enabled first.
+3. **Rehearsal** on a scratch project: restore the `.backup`, see what breaks, fix the
+   procedure, destroy the scratch project.
+4. **Restore auth first.** Confirm both ids match §3 exactly. **Stop if they don't.**
+5. **Restore schema.** Confirm the policy count per table matches step 1. **Stop if
+   it doesn't.**
+6. **Load data** in FK order — `ai_jobs` before `sermon_results` and `study_results`;
+   everything after auth.
+7. **Recreate the two auth triggers**; test a signup end to end.
+8. **Re-enable realtime** on the four tables.
+9. **Copy the 4 storage objects** and their 7 policies.
+10. **Troy sets the 11 secrets**, then deploy all 46 edge functions.
+11. **Repoint the frontend** (see §7 — this is the unknown).
+12. **Verify** (§8) before calling anything done.
+13. **Leave Lovable Cloud running and untouched** for a cooling-off period. It is the
+    rollback.
 
-## 4. Auth users — the part that can silently ruin everything
-
-Every user-owned table keys off `user_id`, which references `auth.users.id`.
-
-**The UUIDs must be preserved exactly.** If users are recreated and get new ids,
-every sermon, knowledge base entry, voice profile, study note and Victory record is
-orphaned — the rows still exist but belong to nobody, and no filter will ever return
-them. This is not recoverable by hand at any realistic scale.
-
-Two approaches, in order of preference:
-
-1. **Copy the `auth` schema as part of the dump.** Preserves ids *and* password
-   hashes, so nobody has to reset a password. Supabase's auth schema is internal and
-   can differ between projects, so this must be rehearsed on a throwaway project
-   first (§5), never attempted directly on the real target.
-2. **Recreate users via the Admin API with explicit ids.** The admin create-user
-   endpoint accepts a specified `id`, which preserves the FK relationships, but
-   **password hashes do not transfer** — every user would need a password reset.
-   With two users that is a minor inconvenience; it would not be, later.
-
-**Decide this before anything else**, because it determines whether the migration is
-a dump/restore or a scripted rebuild.
+**Never use More → Database → Manage → Settings → Remove.** That permanently deletes
+the database, its backups, the user accounts, storage and deployed functions, and it
+cannot be undone. Nothing in this plan requires it.
 
 ---
 
-## 5. Order of operations
+## 7. The remaining unknown
 
-**Rehearse the whole thing on a throwaway Supabase project first.** Not optional.
-The rehearsal is where we find out whether the auth-schema copy works, and it costs
-nothing but time.
+**Can this Lovable project be pointed at an external Supabase while Cloud is still
+enabled?** Lovable's docs describe migrating off Cloud as a developer-led process —
+copy everything, prove it, then repoint — but the mechanics of that final repoint
+could not be confirmed. Lovable's own answer was "unknown."
 
-1. **Inventory & freeze.** Dump schema + data + policy list from live. Record, as
-   numbers to be matched later: policy count per table, row count per table, per-user
-   row counts for `sermons` / `knowledge_base_entries` / `study_notes_v2` /
-   `voice_profiles`, and the full user list with ids.
-2. **Rehearsal** on a scratch project: restore, verify, throw away. Fix whatever broke.
-3. **Create the real target project.** Enable `pgvector` first.
-4. **Restore schema**, then confirm the policy count per table matches step 1 exactly.
-   *Stop here if it doesn't.*
-5. **Restore auth**, then confirm every user id is identical to step 1.
-6. **Restore data**, reference tables first, then user data.
-7. **Recreate triggers and grants**; test a signup end to end.
-8. **Set function secrets**, then deploy all 46 edge functions.
-9. **Point the frontend** at the new project (Lovable env + any hardcoded client).
-10. **Verify** (§6) before announcing anything as done.
-11. **Keep the Lovable Cloud project intact and untouched** for a cooling-off period
-    — it is the rollback.
-
-**Expect the app to be read-only or down during steps 4–9.** With two users that is
-schedulable; pick a window when you are not preaching from it.
+Nothing gets destroyed by *copying*, so steps 1–10 are safe to do regardless. Worth
+resolving before step 11, by asking in the Lovable project chat and reading its
+"Move your backend to another provider" page.
 
 ---
 
-## 6. Verification — behavioural, not counts
+## 8. Verification — behavioural, not counts
 
-Counts alone are what let today's bugs through. Required:
+Counts alone are what let this week's bugs through.
 
-- [ ] Policy count per table matches the pre-migration snapshot, table by table.
-- [ ] Every user id identical to the snapshot; `select count(*) from auth.users` matches.
-- [ ] Row counts match per table **and per user** for the four user-owned tables above.
-- [ ] **Sign in as the owner**: My Sermons, Notes, Knowledge Base, Voice Profile show
-      only the owner's rows. `/admin/users` still lists both users.
-- [ ] **Sign in as the second user**: sees only their own, and no admin surface at all.
-- [ ] **Run one real Generate** and confirm the voice profile loads
-      (`[VOICE REALIZATION] hasVoice=true`), not just that it returns text.
-- [ ] One Victory check-in → embedding written → similarity search returns matches
-      (proves pgvector + the `match_*` functions + their grants survived).
-- [ ] Stripe: the customer portal opens and billing history loads.
-- [ ] An avatar upload works, and the `avatars` bucket is not world-listable.
-- [ ] `ai_usage_events` records a row (it never has — the migration is a good moment
-      to close this and finally get a real cost figure).
-
----
-
-## 7. Open questions — to verify, not assume
-
-I don't know these and will not guess at them:
-
-1. **Can Lovable point this project at an external Supabase?** Lovable has historically
-   supported both its own Cloud and a user-supplied Supabase, but I have not confirmed
-   it for this project in its current state. **This is the gating question** — if the
-   answer is no, the migration means leaving Lovable's hosting too, which is a much
-   larger decision. Ask Lovable directly before anything else.
-2. **What credentials does Lovable Cloud expose to you?** A dump needs a direct
-   Postgres connection string or the service-role key. If Lovable Cloud doesn't surface
-   either, the dump has to be run from inside Lovable's own sandbox.
-3. **Billing.** Your own Supabase project at this data size will likely need a paid
-   plan. Worth pricing before committing.
-4. **Does anything else point at the current project** — webhooks, Stripe endpoints,
-   external integrations? Those URLs change.
+- [ ] Both user ids identical to §3; `auth.users` count = 2
+- [ ] Policy count per table matches the step-1 snapshot, table by table
+- [ ] Row counts match per table **and per user** for `sermons`,
+      `knowledge_base_entries`, `study_notes_v2`, `voice_profiles`
+- [ ] `user_roles` has Troy's admin row — `/admin` still reachable
+- [ ] **Signed in as Troy:** My Sermons, Notes, Knowledge Base, Voice Profile show
+      only his rows; `/admin/users` lists both users
+- [ ] **Signed in as the second user:** only their own rows, no admin surface
+- [ ] One real **Generate**: `[VOICE REALIZATION] hasVoice=true`, and the job's
+      progress appears live (proves realtime came back)
+- [ ] One Victory check-in → embedding written at **768 dims** → similarity search
+      returns matches (proves pgvector + `match_*` + the PUBLIC grants survived)
+- [ ] Victory PIN still unlocks
+- [ ] Stripe customer portal opens; billing history loads
+- [ ] Avatar upload works; `avatars` bucket still not world-listable
+- [ ] `ai_usage_events` records a row — it never has, and this is the moment to close it
 
 ---
 
-## 8. The cheaper option, for comparison
+## 9. Blocked on two decisions
 
-If the goal is mainly *my* verification ability rather than ownership, there's a much
-smaller change: give this session read access to the existing database — a service-role
-key stored as a network secret, plus the project host added to the environment's
-allowlist. That would have let me catch today's voice-profile bug in one query.
+1. **Approve creating the target Supabase project.** Claude's attempt was correctly
+   blocked because it adds to the Pro-plan bill. Proposed: `apostolic-scribe-works`
+   in `us-east-2`, matching where most existing projects live.
+2. **Auth: preserve hashes or accept resets?** Preferred is the built-in export
+   (nobody resets a password). The fallback — Admin API with explicit ids, both users
+   reset — is safer to execute and acceptable at two users. §3 has the trade-off.
 
-Trade-off, stated plainly: a service-role key bypasses RLS entirely, so it would let
-this session read every row in your database, including the other user's content. The
-migration is the better answer if you want both access *and* ownership; this one is
-the answer if you want the bottleneck gone this week. It is also reversible in a way a
-migration is not.
-
-**My recommendation:** confirm the voice fix is working first, then answer §7.1 with
-Lovable, then decide. Don't start a migration while a live quality issue is unconfirmed.
-
----
-
-## 9. What I'd need from you
-
-- The decision in §4 (preserve password hashes vs. accept resets).
-- The answer to §7.1 from Lovable.
-- A maintenance window for steps 4–9.
-- Function secrets set on the new project by you. I don't need to see them, and
-  shouldn't.
+Everything else is planned and needs no further input.
