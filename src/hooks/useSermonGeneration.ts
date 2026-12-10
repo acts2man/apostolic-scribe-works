@@ -339,7 +339,10 @@ export function useSermonGeneration() {
     }
 
     if (job.status === "failed") {
-      toast.info(job.error_message || "Your last message didn't finish generating. Please try again.");
+      toast.info(displayError(
+        job.error_message ? { message: job.error_message } : null,
+        "Your last message didn't finish generating. Please try again.",
+      ));
       return;
     }
 

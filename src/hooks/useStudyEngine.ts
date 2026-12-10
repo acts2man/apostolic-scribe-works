@@ -4,6 +4,7 @@ import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { useAuth } from "@/contexts/AuthContext";
 import { useJobRunner, JobSection } from "@/hooks/useJobRunner";
 import { toast } from "sonner";
+import { displayError } from "@/lib/edgeFunctionError";
 
 export type StudyMode = "verse" | "word" | "passage" | "context" | "chain" | "theme" | "character";
 export type OutputStyle = "simple" | "deep" | "teaching" | "preaching" | "devotional";
@@ -55,7 +56,12 @@ function sectionToTabState(section: JobSection | undefined): TabState {
       return {
         status: "error",
         data: null,
-        error: section.error_message ?? "Failed to generate",
+        // Server-written text; rows stored before the worker filtered it can
+        // still contain provider internals.
+        error: displayError(
+          section.error_message ? { message: section.error_message } : null,
+          "This part of the study could not be produced. Please try again.",
+        ),
       };
     default:
       return { ...INITIAL_TAB_STATE };

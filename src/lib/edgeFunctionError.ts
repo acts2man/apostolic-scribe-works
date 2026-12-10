@@ -23,6 +23,17 @@ const INTERNAL = [
   /permission denied/i,
   /JWT/i,
   /\bundefined\b|\bnull\b/i,
+  // Provider internals already stored in ai_jobs / ai_job_sections before the
+  // server-side filter existed: 21 study tabs rendered text like
+  // `Claude error 529: {"type":"overloaded_error",...}`. Naming the model also
+  // breaks the product rule against surfacing AI framing.
+  /\bclaude\b|\banthropic\b|\bopenai\b|\bgpt-/i,
+  /\berror \d{3}\b/i,
+  /\{"type"\s*:/,
+  /unterminated|unexpected token|position \d+/i,
+  // Internal pipeline jargon. "prior analysis did not return a JSON object"
+  // is accurate and completely meaningless to the person reading it.
+  /\bjson\b|prior analysis|prompt|token limit|max_tokens/i,
 ];
 
 function usable(msg: unknown): msg is string {
