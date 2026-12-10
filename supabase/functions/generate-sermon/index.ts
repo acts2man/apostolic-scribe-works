@@ -3328,10 +3328,18 @@ ${DOCTRINAL_ENGINE}
 ${voiceBlock ? `\n${voiceBlock}` : ""}
 ${correctionBlock}
 Return ONLY the enhanced text. No JSON, no markdown.`;
-      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
+      // Returns JSON, not a stream. This streamed an SSE body that no caller
+      // ever read: useSermonGeneration.enhanceSection expects data.enhanced,
+      // so the parse failed, data was null, and `data?.enhanced ||
+      // currentContent` handed the user their own text back with no error.
+      // (apostolic-insight below stays streaming — DoctrineInsightPanel does
+      // read that one, with a real SSE reader.)
+      const enhanced = await callAI(ANTHROPIC_API_KEY, sys,
         `${enhanceMap[body.section] || "Enhance this content."}\n\nOriginal:\n${body.currentContent}`, MODEL_MID);
-      if (!response.ok) throw new Error("Enhancement failed");
-      return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+      if (!enhanced || !enhanced.trim()) throw new Error("Enhancement failed");
+      return new Response(JSON.stringify({ enhanced: enhanced.trim() }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
 
     } else if (action === "apostolic-insight") {
       let kbContext = "";
@@ -3358,10 +3366,16 @@ Return valid JSON: {"topic":"...","apostolicInterpretation":"...","doctrinalThem
       const sys = `You are a sermon topic generator for Apostolic ministers. Never say AI.
 Titles: short, direct, weighty.${voiceBlock}
 Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
-      const response = await callAIStream(ANTHROPIC_API_KEY, sys,
+      // Same bug as enhance: this prompt already asks for a JSON array, and the
+      // caller parses one, but it was streamed as SSE so the list came back
+      // empty every time with no error shown.
+      const topicsRaw = await callAI(ANTHROPIC_API_KEY, sys,
         `Generate 7 sermon ideas for: "${body.prompt}"\nReturn ONLY valid JSON array.`, MODEL_MID);
-      if (!response.ok) throw new Error("Topic generation failed");
-      return new Response(response.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+      const topics = safeParseJSON<unknown[]>(extractJSON(topicsRaw), "generate-topics");
+      if (!Array.isArray(topics)) throw new Error("Topic generation failed");
+      return new Response(JSON.stringify(topics), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
 
     } else if (action === "preview") {
       const previewMode = normalized.metadata.previewMode || "opening";
