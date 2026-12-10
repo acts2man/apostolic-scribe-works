@@ -126,5 +126,6 @@ export function useSermons() {
     onError: (err: any) => toast.error(err.message || "Failed to delete sermon"),
   });
 
-  return { sermons: query.data ?? [], isLoading: query.isLoading, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
+  return { sermons: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
 }

@@ -35,7 +35,7 @@ export function useAdaptiveProfile() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: profile, isLoading } = useQuery({
+  const { data: profile, isLoading, error } = useQuery({
     queryKey: ["adaptive-profile", user?.id],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("adaptive-profile", {
@@ -134,6 +134,7 @@ export function useAdaptiveProfile() {
   });
 
   return {
+    error,
     profile,
     summary,
     voiceLeaning,

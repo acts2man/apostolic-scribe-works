@@ -77,5 +77,6 @@ export function useNotes() {
     onError: (err: any) => toast.error(err.message || "Failed to delete note"),
   });
 
-  return { notes: query.data ?? [], isLoading: query.isLoading, addNote, updateNote, deleteNote };
+  return { notes: query.data ?? [], isLoading: query.isLoading,
+    error: query.error, addNote, updateNote, deleteNote };
 }

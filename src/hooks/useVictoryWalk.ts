@@ -305,6 +305,9 @@ export function useVictoryWalk() {
     areas,
     activity: activity.data ?? [],
     isLoading: walk.isLoading,
+    // Two independent queries back this hook; surface whichever failed so the
+    // caller can tell a load failure apart from a genuinely empty walk.
+    error: walk.error ?? activity.error,
     logPractice,
     confirmStepUp,
     recordCommitment,

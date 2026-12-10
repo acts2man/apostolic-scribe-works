@@ -136,6 +136,7 @@ export function useVictoryKnowledgeBase() {
   return {
     entries: query.data ?? [],
     isLoading: authLoading || query.isLoading,
+    error: query.error,
     addEntry,
     updateEntry,
     deleteEntry,

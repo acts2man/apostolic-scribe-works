@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 export function useIsAdmin() {
   const { user } = useAuth();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["is-admin", user?.id],
     queryFn: async () => {
       if (!user) return false;
@@ -22,5 +22,5 @@ export function useIsAdmin() {
     enabled: !!user,
   });
 
-  return { isAdmin: !!data, isLoading };
+  return { error, isAdmin: !!data, isLoading };
 }

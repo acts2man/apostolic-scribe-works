@@ -25,7 +25,7 @@ export function useJourneyMap() {
   const { user } = useAuth();
   const formation = useFormation();
 
-  const { data: timeline, isLoading: timelineLoading } = useQuery({
+  const { data: timeline, isLoading: timelineLoading, error } = useQuery({
     queryKey: ["journey-timeline", user?.id],
     enabled: !!user,
     staleTime: 5 * 60 * 1000,
@@ -110,6 +110,7 @@ export function useJourneyMap() {
   });
 
   return {
+    error,
     formation,
     timeline: timeline ?? [],
     timelineLoading,

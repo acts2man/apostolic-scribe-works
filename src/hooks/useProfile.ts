@@ -23,7 +23,7 @@ export function useProfile() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: profile, isLoading, refetch } = useQuery({
+  const { data: profile, isLoading, refetch, error } = useQuery({
     queryKey: ["profile", user?.id],
     queryFn: async () => {
       if (!user) return null;
@@ -94,5 +94,5 @@ export function useProfile() {
     toast.success("Profile image updated");
   };
 
-  return { profile, isLoading, refetch, updateProfile, uploadAvatar };
+  return { error, profile, isLoading, refetch, updateProfile, uploadAvatar };
 }

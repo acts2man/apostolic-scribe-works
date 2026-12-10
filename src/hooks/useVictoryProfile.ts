@@ -42,6 +42,7 @@ export function useVictoryProfile() {
     profile: query.data ?? null,
     depth: query.data?.profile_depth ?? 0,
     isLoading: query.isLoading,
+    error: query.error,
   };
 }
 
@@ -65,5 +66,6 @@ export function useVictoryTeachings() {
   return {
     teachings: query.data ?? [],
     isLoading: query.isLoading,
+    error: query.error,
   };
 }

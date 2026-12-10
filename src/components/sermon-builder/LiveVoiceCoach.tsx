@@ -193,7 +193,12 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
             correction_type: "conversational",
             target_section: sectionFocus,
           },
-        }).catch(() => {});
+        }).catch((err) => {
+          // Deliberately not surfaced: this is background learning, and failing
+          // it must not interrupt the coaching conversation. But swallowing it
+          // silently hid a whole class of failure, so it is at least logged.
+          console.warn("voice-coach ingest_correction failed (non-blocking):", err);
+        });
 
         // Show the action bar after meaningful feedback
         setCoachAdjustmentsCaptured(true);
