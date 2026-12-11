@@ -273,3 +273,52 @@ by the victory-pin edge function with the service role), so access was already d
 in practice, but the grant was wider than the source on the table guarding the Victory
 PIN. Revoked in migration `match_source_grants_victory_pin_credentials`; the target now
 reads `{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}`, matching the source.
+
+---
+
+## Data load into MinistryOS — VERIFIED COMPLETE (2026-12-11)
+
+Target `bxsoxypoztuahqffutge`. All figures below verified by me with direct SQL
+against the target, not taken from a report.
+
+| Check | Result |
+|---|---|
+| Rows loaded | **668,489** across 59 tables |
+| Row count per table vs source | **all 59 match**, re-counted against the live source at load time |
+| Per-user counts | **match** — sermons 35/61, knowledge_base_entries 25/146, study_notes_v2 4/41, voice_profiles 1/1, subscriptions 1/1, user_roles 1/–, correction_memory 83/– |
+| auth.users | 2, both original UUIDs, 60-char bcrypt hashes, original created_at |
+| auth.identities | 2, both email, each bound to a real user |
+| auth.users triggers | 2, created AFTER the auth rows — `profiles` and `subscriptions` still 2 each, not 4 |
+| Realtime | exactly `ai_jobs`, `ai_job_sections`, `study_results`, `sermon_results` |
+| Foreign keys | 23, **0 unvalidated** |
+| Orphans | 0 across all 49 `user_id` columns (35 of which have no declared FK) |
+| Sequences | only `kjv_strongs_id_seq`; last_value 269,879 > max id 207,675 |
+| Embeddings | 147/147 at `vector_dims` 768; victory_checkins 1/1 |
+
+Content integrity, not just counts:
+
+- owner's `preaching_mind` JSONB: 7 keys populated
+- 35/35 of the owner's sermons have substantive `content`
+- 25/25 of the owner's knowledge base entries have substantive `content`
+- 83 `correction_memory` rows still `active = true`
+- `kjv_strongs` spans all 66 books
+- Victory PIN credential present
+
+### What `--disable-triggers` taught us (twice)
+
+It cannot suspend Postgres's internal RI triggers without superuser, which
+`postgres` on Supabase is not. Both load failures came from this: FK checks stayed
+on and four tables loaded before their parents. A rejected COPY loads nothing, so
+there were no partial tables — and every row that did load was validated against
+its parent as it landed, which is stricter than the procedure intended. The fix
+both times was a narrow reload in dependency order with FK checks ON, never a wipe.
+
+### Still outstanding
+
+- The 4 storage files (avatars 2 / 134,961 bytes, sermon-audio 2 / 167,710 bytes).
+  Needs `TARGET_SERVICE_ROLE_KEY` in Lovable Secrets — they cannot move over a
+  Postgres connection.
+- The 11 edge-function secrets, deploying the 46 functions, auth settings, and
+  repointing the frontend (§7 of MIGRATION_PLAN.md — the repoint mechanics are
+  still the one unknown).
+- Lovable Cloud remains the rollback. Do not disable it.
