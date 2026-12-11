@@ -176,6 +176,8 @@ export interface KbRow {
   content: string | null;
   register: string | null;
   created_at: string | null;
+  /** Verbatim voice-dense passages, produced once by distill-voice. Null = not distilled. */
+  voice_extract?: string | null;
 }
 
 function isManuscriptRegister(register: string | null): boolean {
@@ -292,11 +294,32 @@ export function buildDirectionsBlock(directions: string[]): string {
   return `USER VOICE DIRECTION\nThe preacher has given these explicit voice constraints. Treat them as direct instructions that override inferred patterns:\n\n${body}`;
 }
 
-export function buildCorpusBlock(included: KbRow[]): string {
+/**
+ * Which text of each sermon goes into the prompt.
+ *
+ *  "full"    — the whole manuscript. Current production behaviour, and the control
+ *              in the A/B. ~105,000 tokens for this owner, $0.85 per cold run.
+ *  "extract" — the verbatim voice-dense passages produced by distill-voice. His
+ *              own words, fewer of them. Falls back to the full manuscript for any
+ *              entry not yet distilled, so a partial corpus can never silently
+ *              shrink the voice signal to nothing.
+ */
+export type CorpusMode = "full" | "extract";
+
+/** The text this entry contributes under the given mode. */
+export function corpusTextFor(e: KbRow, mode: CorpusMode = "full"): string {
+  if (mode === "extract") {
+    const x = (e.voice_extract ?? "").trim();
+    if (x.length > 0) return x;
+  }
+  return (e.content ?? "").trim();
+}
+
+export function buildCorpusBlock(included: KbRow[], mode: CorpusMode = "full"): string {
   const intro =
     `Below are complete sermons this preacher has written and delivered. Study them for how this preacher thinks, builds an argument, moves between exposition and declaration, paces sentences, handles scripture, and closes. Everything about how the new sermon should sound is in these documents. Write as this preacher writes.`;
   const body = included
-    .map((e, i) => `━━━ SERMON ${i + 1}: ${e.title} ━━━\n${(e.content ?? "").trim()}`)
+    .map((e, i) => `━━━ SERMON ${i + 1}: ${e.title} ━━━\n${corpusTextFor(e, mode)}`)
     .join("\n\n");
   return `THE PREACHER'S SERMONS\n${intro}\n\n${body}`;
 }
@@ -317,7 +340,7 @@ export async function loadCorpusBundle(
   const [entriesRes, phrasesRes, directionsRes] = await Promise.all([
     admin
       .from("knowledge_base_entries")
-      .select("id, title, content, register, created_at")
+      .select("id, title, content, register, created_at, voice_extract")
       .eq("user_id", userId)
       .not("content", "is", null)
       .order("created_at", { ascending: false }),
