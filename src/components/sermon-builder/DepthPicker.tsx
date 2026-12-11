@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 // Deliberately described in terms of the MESSAGE, not tokens or dollars — the
 // preacher is choosing how much of himself the engine reads, not buying tokens.
 export const CONTEXT_TIERS = [
-  { value: "quick", label: "Quick", short: "A few of your messages — fastest" },
+  { value: "quick", label: "Quick", short: "Least context — fastest" },
   { value: "standard", label: "Standard", short: "Balanced — the usual choice" },
-  { value: "full", label: "Full Depth", short: "All ten — for conference-length work" },
+  { value: "full", label: "Full Depth", short: "Most context — conference-length work" },
 ] as const;
 
 export type ContextTierValue = (typeof CONTEXT_TIERS)[number]["value"];

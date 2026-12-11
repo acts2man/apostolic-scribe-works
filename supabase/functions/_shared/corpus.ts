@@ -37,9 +37,16 @@ export const CHARS_PER_TOKEN = 2.9;
 // only fits when the sermon comes out short is not a ceiling.
 //
 //   tier      context    worst-case output    cold $
-//   Quick      12,000        6,000            0.219
-//   Standard   24,000        9,000            0.375
-//   Full       32,000       12,000            0.499
+//   Quick      12,000        6,000            0.235
+//   Standard   24,000        9,000            0.391
+//   Full       30,000       12,000            0.499
+//
+// Those figures are computed at the FULL budget plus the 2,403-token static
+// prefix, which is the only way the ceiling means anything. An earlier draft of
+// this table priced each tier at the tokens that happened to fit the owner's
+// corpus rather than at the budget, and so set Full to 32,000 — which bills
+// $0.515 when a corpus actually fills it. The ceiling has to hold when the
+// budget is spent, not when it happens not to be.
 //
 // For reference, the uncapped corpus before this change was 105,768 tokens:
 // $1.04 per cold run.
@@ -55,7 +62,7 @@ export type ContextTier = "quick" | "standard" | "full";
 export const TIER_TOKEN_BUDGET: Record<ContextTier, number> = {
   quick: 12_000,
   standard: 24_000,
-  full: 32_000,
+  full: 30_000,
 };
 
 export const DEFAULT_TIER: ContextTier = "standard";
@@ -276,20 +283,30 @@ export function selectCorpus(
 
   const ranked = usable.slice().sort((a, b) => {
     // 1. The preacher's own curation wins. voice_rank is set when he marks an
-    //    entry as voice training; lower rank = more representative of his voice.
-    //    Before this existed the budget kept whatever happened to be LONGEST,
-    //    which is not the same as best — the second user has 146 entries and his
-    //    voice training was simply his ten longest, chosen by nobody.
+    //    entry as voice training; lower rank = the order he wants them used, and
+    //    the budget fills greedily in that order.
     const ar = a.voice_rank ?? Number.MAX_SAFE_INTEGER;
     const br = b.voice_rank ?? Number.MAX_SAFE_INTEGER;
     if (ar !== br) return ar - br;
+    // 2. Manuscripts over fragments.
     const am = isManuscriptRegister(a.register) ? 1 : 0;
     const bm = isManuscriptRegister(b.register) ? 1 : 0;
     if (am !== bm) return bm - am;
+    // 3. For UNCURATED entries, recency — NOT length.
+    //
+    //    Longest-first was the old behaviour and it is actively bad here. The cap
+    //    is applied before the budget, so ranking by length hands the ten longest
+    //    documents to a budget that then only fits three or four of them: the
+    //    preacher gets the fewest, longest messages his library contains. Measured
+    //    on the owner's own corpus, longest-first filled the full tier with 4
+    //    entries where recency fits 8. Recency also tracks his CURRENT voice,
+    //    which is what the engine should be imitating.
+    const ad = a.created_at ?? "";
+    const bd = b.created_at ?? "";
+    if (ad !== bd) return bd.localeCompare(ad);
     const al = a.content?.length ?? 0;
     const bl = b.content?.length ?? 0;
-    if (al !== bl) return bl - al;
-    return (b.created_at ?? "").localeCompare(a.created_at ?? "");
+    return bl - al;
   });
 
   // Ten messages at most. When the preacher has curated (any voice_rank set),
@@ -307,9 +324,35 @@ export function selectCorpus(
     }
   }
 
+  // Fill order inside the eligible ten: rank 1 first, then the rest SMALLEST
+  // FIRST — not in rank order.
+  //
+  // Rank order looks like the obvious choice and wastes most of the budget. The
+  // scorer ranks by voice density, and this preacher's densest messages are also
+  // his longest, so rank-order fill put three 8,000-token manuscripts in and then
+  // had no room: the quick tier came out as ONE message and the full tier as four
+  // out of ten. Smallest-first fits far more WHOLE messages into the same budget,
+  // and every one of the ten is already a curated best — so more of them is
+  // strictly better voice training than fewer.
+  //
+  // Rank 1 is pinned regardless, so the preacher's top message is never traded
+  // away for two smaller ones. Nothing is ever truncated: an entry is included
+  // whole or not at all.
+  const fillOrder = eligible.length
+    ? [
+        eligible[0],
+        ...eligible.slice(1).sort((a, b) => {
+          const al = a.content?.length ?? 0;
+          const bl = b.content?.length ?? 0;
+          if (al !== bl) return al - bl;
+          return (a.voice_rank ?? 0) - (b.voice_rank ?? 0);
+        }),
+      ]
+    : [];
+
   const included: KbRow[] = [];
   let includedTokens = 0;
-  for (const r of eligible) {
+  for (const r of fillOrder) {
     const t = estimateTokens(r.content ?? "");
     if (includedTokens + t <= effectiveBudget) {
       included.push(r);
@@ -318,6 +361,9 @@ export function selectCorpus(
       excluded.push({ title: r.title, reason: "budget" });
     }
   }
+  // Present them back in the preacher's own order, not in fill order — the prompt
+  // should read best-first even though the budget was packed smallest-first.
+  included.sort((a, b) => (a.voice_rank ?? Number.MAX_SAFE_INTEGER) - (b.voice_rank ?? Number.MAX_SAFE_INTEGER));
 
   const selectionApplied = included.length < usable.length;
   return { included, excluded, totalCharsAll, totalTokensAll, includedTokens, selectionApplied };

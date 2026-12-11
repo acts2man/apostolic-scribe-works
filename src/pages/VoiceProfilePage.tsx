@@ -8,6 +8,7 @@ import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import VoiceStudio from "@/components/voice/VoiceStudio";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import VoiceTrainingPanel from "@/components/voice/VoiceTrainingPanel";
 import { BackButton } from "@/components/shared/BackButton";
 
 function VoiceProfileSkeleton() {
@@ -134,6 +135,9 @@ export default function VoiceProfilePage() {
           <TabsTrigger value="studio" className="gap-1.5 data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
             <Mic2 className="h-3.5 w-3.5" /> Voice Studio
           </TabsTrigger>
+          <TabsTrigger value="training" className="gap-1.5 data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
+            Voice Training
+          </TabsTrigger>
           <TabsTrigger value="report" className="gap-1.5 data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
             Report
           </TabsTrigger>
@@ -141,6 +145,10 @@ export default function VoiceProfilePage() {
 
         <TabsContent value="studio" className="mt-6">
           <VoiceStudio />
+        </TabsContent>
+
+        <TabsContent value="training" className="mt-6">
+          <VoiceTrainingPanel />
         </TabsContent>
 
         <TabsContent value="report" className="mt-6">
