@@ -20,7 +20,7 @@ const groups:{label:string;number:string;items:NavItem[]}[]=[
 ];
 export function AppSidebar() {
   const {state}=useSidebar();const isMobile=useIsMobile();const collapsed=!isMobile&&state==="collapsed";
-  const location=useLocation();const navigate=useNavigate();const {user,signOut}=useAuth();const {profile}=useProfile();const {isAdmin}=useIsAdmin();
+  const location=useLocation();const navigate=useNavigate();const {user,signOut}=useAuth();const {profile}=useProfile();const {isAdmin,isLoading:adminLoading}=useIsAdmin();
   const displayName=profile?.display_name||user?.user_metadata?.display_name||"Minister";
   const isActive=(url:string)=>{const[path,search]=url.split("?");return location.pathname===path&&(search?location.search===`?${search}`:!location.search);};
   const menu=(items:NavItem[])=><SidebarMenu>{items.map(item=><SidebarMenuItem key={item.url}><SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}><NavLink to={item.url} end activeClassName="text-sidebar-primary" onClick={item.forceNavigate?(e)=>{e.preventDefault();navigate(item.url);}:undefined}><item.icon/>{!collapsed&&<span>{item.title}</span>}</NavLink></SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu>;
@@ -28,7 +28,7 @@ export function AppSidebar() {
     <div className={collapsed?"px-4 py-7 border-b border-white/5":"mos-sidebar-brand"}>{collapsed?<Link to="/" aria-label="MinistryOS home"><img src={flameLogo} alt="" className="w-8 h-9 object-contain"/></Link>:<MinistryBrand/>}</div>
     {!collapsed&&<div className="mos-sidebar-home"><Link to="/sermons"><Plus/><span>New message</span></Link></div>}
     <SidebarContent className="pt-3 px-1">
-      <SidebarGroup><SidebarGroupContent>{menu(isAdmin?[{title:"Admin",url:"/admin",icon:LayoutDashboard},...home]:home)}</SidebarGroupContent></SidebarGroup>
+      <SidebarGroup><SidebarGroupContent>{menu(adminLoading?home:isAdmin?[{title:"Admin",url:"/admin",icon:LayoutDashboard},...home]:home)}</SidebarGroupContent></SidebarGroup>
       {groups.map(group=>{const active=group.items.some(i=>isActive(i.url));return <SidebarGroup key={group.label}>
         {collapsed?menu(group.items):<Collapsible key={`${group.label}-${active}`} defaultOpen={active||group.label==="Study"||location.pathname==="/dashboard"&&group.label==="Preach"} className="mos-nav-group">
           <CollapsibleTrigger className="mos-nav-group-trigger"><span className="mos-nav-group-num">{group.number}</span><span>{group.label}</span><ChevronDown size={13}/></CollapsibleTrigger>

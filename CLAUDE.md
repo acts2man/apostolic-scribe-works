@@ -335,24 +335,40 @@ trusting a pattern.
 - System prompts are often 2,000-5,000+ characters — respect the existing prompt architecture
 - Always preserve doctrinal guardrails in any function that generates text
 
-### Database access reality (why verification is indirect)
+### Database access reality — CHANGED 2026-12-11 (migration complete)
 
-The Supabase project is **Lovable Cloud** — Supabase provisioned and owned through
-Lovable, not a standalone Supabase project the owner controls. Claude sessions
-therefore have **no direct database access**: the Supabase MCP tools return
-"permission denied", and the project host is outside the session's network
-allowlist, so even a REST call with the publishable key fails.
+**Production now runs on the owner's own Supabase project: `MinistryOS`, ref
+`bxsoxypoztuahqffutge`, us-east-2.** Claude sessions have DIRECT access to it
+through the Supabase MCP tools (query, migrate, deploy functions, read
+`pg_policies`). Verify against the live database rather than inferring from source.
+
+**Hosting:** the production site is `https://getministryos.com`, built by **Netlify**
+from this repo. **Netlify's environment variables override the committed `.env`** —
+that is what made the repoint possible. Lovable's platform bot
+(`gpt-engineer-app[bot]`) rewrites `.env` back to the Lovable Cloud ref within ~90
+seconds of any change, because Lovable Cloud is still connected. That rewrite never
+reaches production. Do not fight it; set production values in Netlify.
+
+**Lovable's preview (`id-preview--….lovable.app`) still points at Lovable Cloud.** It
+is NOT a valid way to judge production behaviour, and work done there writes to the
+old database.
+
+**Lovable Cloud (`bhcshmgugozscdkxaqep`) remains as the rollback.** Do NOT use
+More → Database → Manage → Settings → Remove: it permanently destroys that database,
+its backups, the accounts, storage and the exports.
+
+**Historical note — why verification used to be indirect.** Before the migration the
+database was Lovable Cloud, which the owner did not control, so every live fact had
+to be obtained by asking Lovable to run it. That indirection is what let a real
+defect survive three audits on 2026-12-10: a regex over the source was substituted
+for a query against the database. The lesson outlives the constraint —
 
 Consequences, learned the hard way on 2026-12-10:
 
-- Live facts (row counts, how many `voice_profiles` exist, what `pg_policies`
-  actually contains) can only be obtained by asking Lovable to run them. Lovable
-  has `psql` in its sandbox; this session does not.
-- So a grep over the source is NOT a substitute for querying the database, and
-  "the build passes" is not a behavioural check. Several defects shipped this way.
-- Lovable cannot sign in as a user either: its DB login cannot switch to the
-  `authenticated` role, so "a signed-in user sees only their own rows" has to be
-  confirmed by the owner in the running app.
+- a grep over the source is NOT a substitute for querying the database, and "the
+  build passes" is not a behavioural check.
+- Nobody — not Claude, not Lovable — can sign in as a user. "A signed-in user sees
+  only their own rows" must be confirmed by the owner in the running app.
 - **Policies created through the Lovable dashboard are not all in
   `supabase/migrations/`.** Never re-declare policies from the migration files as
   though they were the whole truth — read `pg_policies` and ALTER in place. A

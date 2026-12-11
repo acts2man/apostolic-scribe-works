@@ -31,8 +31,11 @@ serve(async (req) => {
   try {
     logStep("Function started");
 
+    // NOTE: the STRIPE_SECRET_KEY check used to live here, before anything else,
+    // so a project without Stripe configured failed this function outright — even
+    // for the owner and for comped accounts that never touch Stripe. It now sits
+    // immediately before the only block that needs it.
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) throw new Error("No authorization header provided");
@@ -44,14 +47,25 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated or email not available");
     logStep("User authenticated", { userId: user.id, email: user.email });
 
-    // Master account always gets the highest tier
-    if (user.email === "revtjohnson83@gmail.com") {
-      logStep("Master account detected, granting minister_plus");
+    // The owner is entitled without billing. This is a ROLE in the database, not
+    // a hardcoded email: an email comparison cannot be granted, revoked or
+    // transferred, and breaks silently if the owner changes their address.
+    const { data: ownerRow, error: ownerErr } = await supabaseClient
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", user.id)
+      .eq("role", "owner")
+      .maybeSingle();
+    // Fail loudly rather than silently downgrading the owner to free.
+    if (ownerErr) throw new Error(`Role lookup failed: ${ownerErr.message}`);
+
+    if (ownerRow) {
+      logStep("Owner role detected, granting minister_plus");
       return new Response(JSON.stringify({
         subscribed: true,
         plan: "minister_plus",
         subscription_end: null,
-        is_master: true,
+        is_owner: true,
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 200,
@@ -72,6 +86,17 @@ serve(async (req) => {
         plan: dbSub.plan,
         subscription_end: dbSub.current_period_end,
       }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
+    // Only now is Stripe actually needed. Without it, a user with no DB plan is
+    // simply on the free tier — which is correct, and far better than a 500 that
+    // the UI renders as "Free plan" anyway after a failed round trip.
+    if (!stripeKey) {
+      logStep("No STRIPE_SECRET_KEY configured; treating as free tier");
+      return new Response(JSON.stringify({ subscribed: false, plan: "free" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 200,
       });

@@ -1,6 +1,39 @@
 # Repoint procedure — switching Ministry OS to MinistryOS (and back)
 
-Written 2026-12-11. **Not yet executed.**
+Written 2026-12-11. **EXECUTED AND VERIFIED 2026-12-11 07:12 UTC.**
+
+## Outcome
+
+Production at `https://getministryos.com` now runs on `MinistryOS`
+(`bxsoxypoztuahqffutge`). Confirmed:
+
+- Deployed bundle carries the new ref 6 times, the old ref **0** times, with the
+  legacy JWT key.
+- Owner signed in successfully — verified database-side: one live session created
+  `2026-12-11 07:12:59 UTC` against MinistryOS, using the password that migrated.
+- My Sermons shows **35** (his own, not all 96).
+- `/admin/users` lists **both** users — his admin role survived.
+
+### What actually unblocked it
+
+The repoint could NOT be done through `.env`. Lovable's platform bot
+(`gpt-engineer-app[bot]`) reverted it 90 seconds after merge, commit `c199156`,
+because Lovable Cloud is still connected and the platform owns that file.
+
+The site is hosted on **Netlify**, built from this repo, and **Netlify's environment
+variables override the committed `.env`**. Tested before relying on it: with the old
+values in `.env` and the new ones supplied as build env vars, the bundle contained
+the new ref 6 times and the old ref 0 times. So the three values live in Netlify, and
+Lovable's rewrite never reaches production.
+
+### One failure on the way
+
+First deploy failed at sign-in with `Failed to read the 'headers' property from
+'RequestInit': String contains non ISO-8859-1 code point` — a stray non-Latin-1
+character picked up pasting the anon key into Netlify. The key goes into an HTTP
+header on every request. Fixed by re-copying the key with the dashboard's copy
+button rather than selecting text by hand. Nothing to do with the database.
+
 
 This is the only step in the migration that touches the live app. Everything before
 it was copying; the app has been serving from Lovable Cloud the entire time.
