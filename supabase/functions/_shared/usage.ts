@@ -12,17 +12,25 @@ export interface ModelPrice {
   input: number;
   output: number;
   cacheRead: number;
-  cacheWrite: number;
+  /** $/MTok to write the 5-minute cache (1.25x input). */
+  cacheWrite5m: number;
+  /** $/MTok to write the 1-hour cache (2x input). */
+  cacheWrite1h: number;
 }
 
 export const MODEL_PRICING: Record<string, ModelPrice> = {
   // Current generation
-  "claude-opus-5-5":   { input: 4.00, output: 20.00, cacheRead: 0.20,  cacheWrite: 5.000 },
-  "claude-sonnet-5-5": { input: 2.00, output: 10.00, cacheRead: 0.10,  cacheWrite: 2.500 },
-  "claude-haiku-5-5":  { input: 0.10, output:  0.50, cacheRead: 0.01,  cacheWrite: 0.125 },
+  // cacheWrite5m = 1.25x input (5-minute TTL). cacheWrite1h = 2x input (1-hour TTL).
+  // Both TTLs exist and they are priced DIFFERENTLY. generate-direct and
+  // sermon-chat both request ttl: "1h", so charging the 1.25x rate understated
+  // every cold generation by 0.75x of the cached prefix — on a 107k-token prefix
+  // that is $0.32 a run, about 45% of the true cold cost.
+  "claude-opus-5-5":   { input: 4.00, output: 20.00, cacheRead: 0.20,  cacheWrite5m: 5.000,  cacheWrite1h: 8.000 },
+  "claude-sonnet-5-5": { input: 2.00, output: 10.00, cacheRead: 0.10,  cacheWrite5m: 2.500,  cacheWrite1h: 4.000 },
+  "claude-haiku-5-5":  { input: 0.10, output:  0.50, cacheRead: 0.01,  cacheWrite5m: 0.125,  cacheWrite1h: 0.200 },
   // Previous generation — kept so older rows and any straggler call still price.
-  "claude-sonnet-4-6": { input: 3.00, output: 15.00, cacheRead: 0.30,  cacheWrite: 3.750 },
-  "claude-haiku-4-5":  { input: 1.00, output:  5.00, cacheRead: 0.10,  cacheWrite: 1.250 },
+  "claude-sonnet-4-6": { input: 3.00, output: 15.00, cacheRead: 0.30,  cacheWrite5m: 3.750,  cacheWrite1h: 6.000 },
+  "claude-haiku-4-5":  { input: 1.00, output:  5.00, cacheRead: 0.10,  cacheWrite5m: 1.250,  cacheWrite1h: 2.000 },
 };
 
 export interface TokenUsage {
@@ -30,6 +38,14 @@ export interface TokenUsage {
   output_tokens?: number;
   cache_read_input_tokens?: number;
   cache_creation_input_tokens?: number;
+  /**
+   * Anthropic's per-TTL breakdown of the cache write. When present this is
+   * authoritative and removes the guesswork about which TTL was billed.
+   */
+  cache_creation?: {
+    ephemeral_5m_input_tokens?: number;
+    ephemeral_1h_input_tokens?: number;
+  };
 }
 
 function priceFor(model: string): ModelPrice | null {
@@ -44,11 +60,25 @@ export function computeCostUsd(model: string, usage: TokenUsage): number {
   const p = priceFor(model);
   if (!p) return 0;
   const M = 1_000_000;
+  // Price each cache write at the rate for the TTL it was actually written with.
+  const bd = usage.cache_creation;
+  const write5m = bd?.ephemeral_5m_input_tokens ?? 0;
+  const write1h = bd?.ephemeral_1h_input_tokens ?? 0;
+  const breakdownTotal = write5m + write1h;
+  const writeTotal = usage.cache_creation_input_tokens ?? 0;
+
+  // Without the breakdown we cannot tell which TTL was billed. Both callers that
+  // cache (generate-direct, sermon-chat) request 1h, and understating cost is the
+  // more damaging error for a pricing decision, so unattributed writes are charged
+  // at the 1h rate rather than the cheaper one.
+  const unattributed = Math.max(0, writeTotal - breakdownTotal);
+
   const cost =
     ((usage.input_tokens ?? 0) / M) * p.input +
     ((usage.output_tokens ?? 0) / M) * p.output +
     ((usage.cache_read_input_tokens ?? 0) / M) * p.cacheRead +
-    ((usage.cache_creation_input_tokens ?? 0) / M) * p.cacheWrite;
+    (write5m / M) * p.cacheWrite5m +
+    ((write1h + unattributed) / M) * p.cacheWrite1h;
   return Math.round(cost * 1_000_000) / 1_000_000; // 6dp, matches numeric(12,6)
 }
 
