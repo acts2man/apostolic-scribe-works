@@ -1,7 +1,10 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const ADMIN_EMAIL = "revtjohnson83@gmail.com";
+// Where contact-form submissions are delivered. This one is a config value, not
+// an entitlement check, so it stays an address — but it is now overridable via
+// the CONTACT_EMAIL secret rather than being compiled in.
+const ADMIN_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "revtjohnson83@gmail.com";
 const FROM_ADDRESS = "MinistryOS <admin@getministryos.com>";
 const BRAND = {
   navy: "#1a2332",

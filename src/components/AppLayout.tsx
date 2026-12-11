@@ -34,11 +34,14 @@ function MobileRouteSync() {
   return null;
 }
 function LayoutShell() {
-  const {plan}=useSubscription(); const {user}=useAuth(); const {profile}=useProfile();
+  const {plan,isLoading:planLoading}=useSubscription(); const {user}=useAuth(); const {profile}=useProfile();
   const isMobile=useIsMobile(); const {canGoBack,previousLabel,goBack}=useNavigationHistory(); const location=useLocation();
   const isViewportLocked=!isMobile && ["/bible","/bible-reader","/study","/study-engine"].some(p=>matchPath({path:p,end:false},location.pathname));
   const displayName=profile?.display_name || user?.user_metadata?.display_name || "Minister";
-  const planLabel=plan==="minister_plus"?"Minister+":plan==="pro"?"Pro":"Free";
+  // Render nothing rather than a guess while the plan is unknown. This used to
+  // default to "Free", so every page load flashed "Free plan" before correcting
+  // itself — telling a paying user they were not one, for a second, every time.
+  const planLabel=planLoading||plan==null?null:plan==="minister_plus"?"Minister+":plan==="pro"?"Pro":"Free";
   const [section,title]=routeNames[location.pathname] || [location.pathname.startsWith("/admin")?"Administration":"Workspace",location.pathname.startsWith("/admin")?"Management":"MinistryOS"];
   return <div className="ministry-app h-dvh md:overflow-hidden flex w-full">
     <MobileRouteSync /><AppSidebar />
@@ -48,7 +51,7 @@ function LayoutShell() {
           {canGoBack && <button onClick={goBack} title={`Back to ${previousLabel}`} aria-label={`Back to ${previousLabel}`} className="hidden md:grid place-items-center w-8 h-8 rounded-md text-[#8c94a2] hover:text-white hover:bg-white/5"><ArrowLeft size={16} /></button>}
           <div className="mos-breadcrumb"><span>{section}</span><ChevronRight size={13} className="text-white/20" /><strong>{title}</strong></div>
         </div>
-        <div className="mos-topbar-right"><LiveClock /><Link to="/account" className="mos-plan">{planLabel} plan</Link><Link to="/account" className="mos-avatar" aria-label="Your profile">{profile?.avatar_url?<img src={profile.avatar_url} alt={displayName}/>:displayName.charAt(0).toUpperCase()}</Link></div>
+        <div className="mos-topbar-right"><LiveClock />{planLabel&&<Link to="/account" className="mos-plan">{planLabel} plan</Link>}<Link to="/account" className="mos-avatar" aria-label="Your profile">{profile?.avatar_url?<img src={profile.avatar_url} alt={displayName}/>:displayName.charAt(0).toUpperCase()}</Link></div>
       </header>
       <main id="main-content" data-workspace={location.pathname.split("/")[1]} className={`mos-app-main ${location.pathname.startsWith("/victory")?"mos-victory-surface":""} ${isViewportLocked?"is-locked flex-1 min-h-0 overflow-hidden":"flex-1 overflow-auto md:min-h-0"}`} style={isMobile?{paddingBottom:"calc(90px + env(safe-area-inset-bottom))"}:undefined}><Outlet /></main>
     </div><MobileBottomNav />

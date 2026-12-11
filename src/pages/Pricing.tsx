@@ -60,7 +60,7 @@ const plans = [
 
 export default function Pricing() {
   const { user } = useAuth();
-  const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading } = useSubscription();
+  const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading, isOwner } = useSubscription();
   // Note: a failed subscription read falls back to the free plan, so pricing
   // still renders correctly and every plan stays purchasable. Nothing is
   // hidden from the user by the failure, so no error surface is needed here.
@@ -124,7 +124,7 @@ export default function Pricing() {
             const planRank = { free: 0, pro: 1, minister_plus: 2 };
             const isUpgrade = !isCurrent && planRank[p.id] > planRank[currentPlan];
             const isDowngrade = !isCurrent && p.id !== "free" && planRank[p.id] < planRank[currentPlan];
-            const isMaster = user?.email === "revtjohnson83@gmail.com";
+            const isMaster = isOwner;   // owner role in user_roles, not a hardcoded email
 
             return (
               <div
