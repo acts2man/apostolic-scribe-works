@@ -8,7 +8,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
-const PROJECT_REF = "bhcshmgugozscdkxaqep";
+const PROJECT_REF = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "bxsoxypoztuahqffutge";
 const SECRETS_URL = `https://supabase.com/dashboard/project/${PROJECT_REF}/settings/functions`;
 
 type Probe = {
