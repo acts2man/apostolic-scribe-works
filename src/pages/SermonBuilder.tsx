@@ -38,6 +38,7 @@ import type { StarterTemplate } from "@/data/starterTemplates";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
 import StylePicker from "@/components/sermon-builder/StylePicker";
+import DepthPicker, { type ContextTierValue } from "@/components/sermon-builder/DepthPicker";
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { displayError } from "@/lib/edgeFunctionError";
@@ -102,6 +103,28 @@ export default function SermonBuilder() {
   // writes; leaving it out is why a saved style never showed back in the picker on
   // reload (it fell through to the profile default) and looked unsaved.
   const effectiveStyle = perSermonStyle ?? activeStyle ?? profile?.preaching_style ?? null;
+
+  // ── MESSAGE DEPTH ── how much of the preacher's own corpus the engine reads.
+  // Same resolution shape as the style: a per-message pick wins, then the saved
+  // profile default, then "standard". Unlike the style this is NOT gated — a build
+  // never waits on it, because there is always a safe default and the server
+  // resolves an absent value to the same one.
+  const [perMessageTier, setPerMessageTier] = useState<ContextTierValue | null>(null);
+  const effectiveTier: ContextTierValue =
+    perMessageTier ?? ((profile?.context_tier as ContextTierValue | undefined) ?? "standard");
+  // Read through a ref inside the build callbacks so a depth change does not have
+  // to appear in every dependency array (and cannot go stale there either).
+  const tierRef = useRef<ContextTierValue>(effectiveTier);
+  tierRef.current = effectiveTier;
+
+  const handleSetDefaultTier = useCallback(async () => {
+    try {
+      await updateProfile.mutateAsync({ context_tier: tierRef.current });
+      toast.success("Saved as your default depth");
+    } catch {
+      toast.error("Could not save default depth");
+    }
+  }, [updateProfile]);
 
   // Gate every build: run now if a style is resolved, else surface the picker
   // and defer the build until the preacher consciously chooses one.
@@ -378,6 +401,7 @@ export default function SermonBuilder() {
         voiceProfile: voiceProfileData,
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
         preachingStyle: style,
+        contextTier: tierRef.current,
       }).catch(() => {});
     });
 
@@ -398,6 +422,7 @@ export default function SermonBuilder() {
         voiceProfile: voiceProfileData,
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
         preachingStyle: style,
+        contextTier: tierRef.current,
       }).catch(() => {});
     });
 
@@ -462,6 +487,7 @@ export default function SermonBuilder() {
               topic: burdenText,
               userId: user.id,
               preachingStyle: style,
+              contextTier: tierRef.current,
               studyContext: {
                 governing_truth: payload.governing_truth,
                 deepest_tension: payload.deepest_tension,
@@ -766,6 +792,7 @@ export default function SermonBuilder() {
         voiceProfile: voiceProfileData,
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
         preachingStyle: style,
+        contextTier: tierRef.current,
       }).catch(() => {});
     });
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon, requireStyle]);
@@ -1093,6 +1120,7 @@ export default function SermonBuilder() {
           voiceProfile: voiceProfileData,
           starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
           preachingStyle: style,
+          contextTier: tierRef.current,
         }).catch(() => {});
       });
     };
@@ -1161,6 +1189,9 @@ export default function SermonBuilder() {
           regenProgressLabel={retoneProgressLabel}
           pendingCoachPrompt={pendingCoachPrompt}
           styleSlot={
+            // Two controls in one slot — the mobile layout gives styleSlot a single
+            // child, so they are wrapped rather than passed as siblings.
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
             <StylePicker
               value={effectiveStyle}
               onChange={handlePickStyle}
@@ -1168,6 +1199,13 @@ export default function SermonBuilder() {
               onSetDefault={handleSetDefaultStyle}
               isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
             />
+            <DepthPicker
+              value={effectiveTier}
+              onChange={setPerMessageTier}
+              onSetDefault={handleSetDefaultTier}
+              isDefault={effectiveTier === (profile?.context_tier ?? "standard")}
+            />
+            </div>
           }
         />
         {mobilePreachOpen && sermon && (
@@ -1203,6 +1241,12 @@ export default function SermonBuilder() {
             needed={styleNeeded}
             onSetDefault={handleSetDefaultStyle}
             isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
+          />
+          <DepthPicker
+            value={effectiveTier}
+            onChange={setPerMessageTier}
+            onSetDefault={handleSetDefaultTier}
+            isDefault={effectiveTier === (profile?.context_tier ?? "standard")}
           />
         </div>
         <div className="flex items-center gap-2 min-w-0 shrink-0">

@@ -26,17 +26,69 @@ const ANTHROPIC_VERSION = "2023-06-01"; // prompt caching is GA on this version 
 export const CHARS_PER_TOKEN = 2.9;
 // Target ceiling for sermon-corpus text. Above this, whole entries are dropped
 // (never truncated mid-document) to fit.
-// Raised from 100,000 when the estimator was corrected. This is a deliberate
-// choice, not a silent one: at the honest ratio the owner's 25 sermons measure
-// ~105,800 tokens, so leaving the budget at 100,000 would have started dropping
-// his shortest sermons the moment the estimator was fixed — a quality change
-// disguised as a bug fix.
+// ─── CONTEXT TIERS — the cost ceiling, expressed in tokens ───────────────────
 //
-// COST OF THIS NUMBER: the cached prefix is written at 2x input ($8.00/MTok on
-// Opus 5.5) on every cold generation. 120,000 tokens is therefore a ceiling of
-// about $0.96 per cold run for the corpus alone, and each further sermon added to
-// the knowledge base costs roughly $0.03 on every cold generation, forever.
-export const CORPUS_TOKEN_BUDGET = 120_000;
+// The owner's rule: a COLD generation must never exceed $0.50.
+//
+// Cold cost = (context written to cache) + (output) + (brief) + (Haiku verify).
+// On Opus 5.5 with the 1h TTL: context writes at $8.00/MTok, output at $20/MTok.
+// Measured output runs 8,286-9,700 tokens; a long conference-style message can
+// reach ~12,000, and THAT is the case the ceiling has to survive — a tier that
+// only fits when the sermon comes out short is not a ceiling.
+//
+//   tier      context    worst-case output    cold $
+//   Quick      12,000        6,000            0.219
+//   Standard   24,000        9,000            0.375
+//   Full       32,000       12,000            0.499
+//
+// For reference, the uncapped corpus before this change was 105,768 tokens:
+// $1.04 per cold run.
+//
+// Warm runs (cache read at $0.20/MTok) are ~$0.13-0.25 and barely move with the
+// tier, because once the context is cached the cost is almost all output. The
+// tier is therefore a COLD-cost control, which is where the money actually goes.
+//
+// Each tier is its own cached prefix, so switching tiers costs one cold write.
+// That is the right trade: a user who stays on one tier caches normally.
+export type ContextTier = "quick" | "standard" | "full";
+
+export const TIER_TOKEN_BUDGET: Record<ContextTier, number> = {
+  quick: 12_000,
+  standard: 24_000,
+  full: 32_000,
+};
+
+export const DEFAULT_TIER: ContextTier = "standard";
+
+/** The tier a request asked for, or the default when it named none or named one we don't have. */
+export function resolveTier(tier?: string | null): ContextTier {
+  const t = (tier ?? "").trim().toLowerCase();
+  return (t in TIER_TOKEN_BUDGET ? t : DEFAULT_TIER) as ContextTier;
+}
+
+export function budgetForTier(tier?: string | null): number {
+  return TIER_TOKEN_BUDGET[resolveTier(tier)];
+}
+
+/**
+ * Hard ceiling, independent of tier. Nothing may exceed this even if a tier value
+ * is mis-set or a caller passes its own budget: at $8.00/MTok a runaway context is
+ * the one failure mode that costs real money per request, silently.
+ */
+export const CORPUS_TOKEN_BUDGET = TIER_TOKEN_BUDGET.full;
+
+/**
+ * Hard cap on how many sermons may teach the voice, independent of the token
+ * budget. The owner's rule: ten solid messages, and the tier decides how many of
+ * those ten actually fit.
+ *
+ * This matters most for a user with a large library. The second user has 146
+ * entries; before the cap, selection kept whatever fit the budget ranked by
+ * LENGTH, so his voice training was his longest documents, chosen by nobody and
+ * changing silently every time he uploaded. Ten curated messages are a better
+ * voice signal than thirty arbitrary ones, and they are a stable cached prefix.
+ */
+export const MAX_CORPUS_ENTRIES = 10;
 
 // Registers that indicate a fragment rather than a full manuscript.
 const FRAGMENT_REGISTERS = new Set(["fragment", "snippet", "note", "voice_direction"]);
@@ -178,6 +230,8 @@ export interface KbRow {
   created_at: string | null;
   /** Verbatim voice-dense passages, produced once by distill-voice. Null = not distilled. */
   voice_extract?: string | null;
+  /** 1-based curation order set by the preacher. Null = not chosen for voice training. */
+  voice_rank?: number | null;
 }
 
 function isManuscriptRegister(register: string | null): boolean {
@@ -194,7 +248,14 @@ export interface CorpusSelection {
   selectionApplied: boolean;
 }
 
-export function selectCorpus(rows: KbRow[]): CorpusSelection {
+export function selectCorpus(
+  rows: KbRow[],
+  /** Token ceiling for this run. Defaults to the hard cap; pass budgetForTier(tier). */
+  budget: number = CORPUS_TOKEN_BUDGET,
+): CorpusSelection {
+  // Never exceed the hard ceiling, whatever a caller passes. At $8.00/MTok a
+  // runaway context is the one failure mode that quietly costs money per request.
+  const effectiveBudget = Math.min(budget, CORPUS_TOKEN_BUDGET);
   const excluded: Array<{ title: string; reason: string }> = [];
 
   const usable: KbRow[] = [];
@@ -214,6 +275,14 @@ export function selectCorpus(rows: KbRow[]): CorpusSelection {
   const totalTokensAll = estimateTokens(usable.map((r) => r.content ?? "").join(""));
 
   const ranked = usable.slice().sort((a, b) => {
+    // 1. The preacher's own curation wins. voice_rank is set when he marks an
+    //    entry as voice training; lower rank = more representative of his voice.
+    //    Before this existed the budget kept whatever happened to be LONGEST,
+    //    which is not the same as best — the second user has 146 entries and his
+    //    voice training was simply his ten longest, chosen by nobody.
+    const ar = a.voice_rank ?? Number.MAX_SAFE_INTEGER;
+    const br = b.voice_rank ?? Number.MAX_SAFE_INTEGER;
+    if (ar !== br) return ar - br;
     const am = isManuscriptRegister(a.register) ? 1 : 0;
     const bm = isManuscriptRegister(b.register) ? 1 : 0;
     if (am !== bm) return bm - am;
@@ -223,11 +292,26 @@ export function selectCorpus(rows: KbRow[]): CorpusSelection {
     return (b.created_at ?? "").localeCompare(a.created_at ?? "");
   });
 
+  // Ten messages at most. When the preacher has curated (any voice_rank set),
+  // ONLY his curated entries are eligible — an uncurated entry must never slip
+  // into voice training just because a tier had room left over. With no curation
+  // at all, fall back to the top ten of the ranking above so the cap still holds.
+  const curated = ranked.filter((r) => r.voice_rank != null);
+  const eligible = (curated.length > 0 ? curated : ranked).slice(0, MAX_CORPUS_ENTRIES);
+  for (const r of ranked) {
+    if (!eligible.includes(r)) {
+      excluded.push({
+        title: r.title,
+        reason: curated.length > 0 ? "not_selected_for_voice_training" : "entry_cap",
+      });
+    }
+  }
+
   const included: KbRow[] = [];
   let includedTokens = 0;
-  for (const r of ranked) {
+  for (const r of eligible) {
     const t = estimateTokens(r.content ?? "");
-    if (includedTokens + t <= CORPUS_TOKEN_BUDGET) {
+    if (includedTokens + t <= effectiveBudget) {
       included.push(r);
       includedTokens += t;
     } else {
@@ -340,7 +424,7 @@ export async function loadCorpusBundle(
   const [entriesRes, phrasesRes, directionsRes] = await Promise.all([
     admin
       .from("knowledge_base_entries")
-      .select("id, title, content, register, created_at, voice_extract")
+      .select("id, title, content, register, created_at, voice_extract, voice_rank")
       .eq("user_id", userId)
       .not("content", "is", null)
       .order("created_at", { ascending: false }),

@@ -10,6 +10,9 @@ import {
   callAnthropicCached as callAnthropic,
   estimateTokens,
   CORPUS_TOKEN_BUDGET,
+  MAX_CORPUS_ENTRIES,
+  budgetForTier,
+  resolveTier,
   selectCorpus,
   buildCorpusBlock,
   buildPhrasebookBlock,
@@ -367,6 +370,40 @@ serve(async (req) => {
       free_text: (body.free_text as string) ?? null,
     };
 
+    // ── CONTEXT TIER ── how much of the preacher's corpus to send, and therefore
+    // what a COLD run costs. quick ~$0.22, standard ~$0.38, full ~$0.50. An
+    // unrecognised or absent value resolves to the default rather than failing or
+    // silently sending everything: budgetForTier is the only thing that decides
+    // the number, and it is clamped to the hard ceiling inside selectCorpus.
+    //
+    // The request wins (that is the per-message override from the builder), but
+    // when it says nothing this function reads the preacher's SAVED default itself
+    // rather than assuming its caller forwarded it. Depending on the caller to
+    // know the user's preference is how a setting ends up silently ignored on one
+    // of several code paths.
+    let tierSource = "request";
+    let rawTier = typeof body.context_tier === "string" && body.context_tier.trim()
+      ? body.context_tier.trim()
+      : "";
+    if (!rawTier) {
+      const { data: tierProfile, error: tierErr } = await admin
+        .from("profiles")
+        .select("context_tier")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (tierErr) {
+        console.warn(`[generate-direct] could not read profiles.context_tier (${tierErr.message}) — using the default tier`);
+        tierSource = "default";
+      } else if (typeof tierProfile?.context_tier === "string" && tierProfile.context_tier.trim()) {
+        rawTier = tierProfile.context_tier.trim();
+        tierSource = "profile";
+      } else {
+        tierSource = "default";
+      }
+    }
+    const tierLabel = resolveTier(rawTier || null);
+    const tierBudget = budgetForTier(tierLabel);
+
     // ── LOAD corpus + phrasebook + directions concurrently (shared loader) ──
     const { rows, phraseRows, directions } = await loadCorpusBundle(admin, userId);
     if (rows.length === 0) {
@@ -378,10 +415,11 @@ serve(async (req) => {
     }
 
     // ── CORPUS SELECTION + BUDGET (logged BEFORE the Claude call — Amendment C) ──
-    const sel = selectCorpus(rows);
+    const sel = selectCorpus(rows, tierBudget);
     console.log(
-      `[generate-direct] user ${userId}: corpus candidates=${rows.length}, usable_chars=${sel.totalCharsAll}, ` +
-        `usable_tokens=~${sel.totalTokensAll}, budget=${CORPUS_TOKEN_BUDGET}, included=${sel.included.length} (~${sel.includedTokens} tokens), ` +
+      `[generate-direct] user ${userId}: tier=${tierLabel} (from ${tierSource}, budget=${tierBudget}, cap=${MAX_CORPUS_ENTRIES} entries, ` +
+        `hard ceiling=${CORPUS_TOKEN_BUDGET}), corpus candidates=${rows.length}, usable_chars=${sel.totalCharsAll}, ` +
+        `usable_tokens=~${sel.totalTokensAll}, included=${sel.included.length} (~${sel.includedTokens} tokens), ` +
         `excluded=${sel.excluded.length}, selection_applied=${sel.selectionApplied}`,
     );
     console.log(
@@ -395,7 +433,7 @@ serve(async (req) => {
     if (sel.selectionApplied) {
       const dropped = sel.excluded.filter((e) => e.reason === "budget").length;
       console.warn(
-        `[generate-direct] ⚠ corpus exceeds the ${CORPUS_TOKEN_BUDGET}-token budget — budget selection applied, DROPPED ${dropped} whole entr${dropped === 1 ? "y" : "ies"} to fit`,
+        `[generate-direct] ⚠ corpus trimmed to the ${tierLabel} tier (${tierBudget} tokens, ${MAX_CORPUS_ENTRIES} entries max) — DROPPED ${dropped} whole entr${dropped === 1 ? "y" : "ies"} on budget to fit`,
       );
     }
     if (sel.included.length === 0) {
@@ -553,7 +591,9 @@ serve(async (req) => {
         excluded_entries: sel.excluded.length,
         included_tokens: sel.includedTokens,
         usable_tokens: sel.totalTokensAll,
-        budget: CORPUS_TOKEN_BUDGET,
+        context_tier: tierLabel,
+        context_tier_source: tierSource,
+        budget: tierBudget,
         selection_applied: sel.selectionApplied,
       },
       phrasebook_phrases: phraseRows.length,

@@ -11,13 +11,15 @@ export interface Profile {
   role: string;
   intent: string;
   preaching_style: string | null;
+  /** Default context depth for generation: "quick" | "standard" | "full". */
+  context_tier: string | null;
   experience_level: string | null;
   onboarding_completed: boolean;
   created_at: string;
   updated_at: string;
 }
 
-type ProfileUpdates = Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style">>;
+type ProfileUpdates = Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style" | "context_tier">>;
 
 export function useProfile() {
   const { user } = useAuth();

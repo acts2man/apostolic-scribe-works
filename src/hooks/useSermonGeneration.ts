@@ -211,7 +211,7 @@ export function useSermonGeneration() {
   // a generation the current tab is already tracking.
   const activeJobIdRef = useRef<string | null>(null);
 
-  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string; preachingStyle?: string }) => {
+  const simpleGenerate = useCallback(async (params: { scripture?: string; topic?: string; userId: string; mode?: "refine"; currentSection?: string; studyContext?: Record<string, any> | null; editType?: "retone" | "add" | "weave"; textToWeave?: string; preachingStyle?: string; contextTier?: "quick" | "standard" | "full" }) => {
     const isRefine = params.mode === "refine";
     if (isRefine) {
       setIsRegenerating(true);
@@ -273,6 +273,9 @@ export function useSermonGeneration() {
             topic: params.topic,
             study_context: params.studyContext ?? null,
             preaching_style: params.preachingStyle ?? null,
+            // How much of this preacher's own messages to put in front of the
+            // engine. Omitted = the standard tier, decided server-side.
+            context_tier: params.contextTier ?? null,
           },
         }),
       });
@@ -393,12 +396,14 @@ export function useSermonGeneration() {
     outputType?: string;
     starterTemplate?: any;
     preachingStyle?: string;
+    contextTier?: "quick" | "standard" | "full";
   }) => {
     return simpleGenerate({
       scripture: params.scripture,
       topic: [params.topic, params.context].filter(Boolean).join("\n\n"),
       userId: "",
       preachingStyle: params.preachingStyle,
+      contextTier: params.contextTier,
     });
   }, [simpleGenerate]);
 

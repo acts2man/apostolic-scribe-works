@@ -31,7 +31,9 @@ import {
   buildPhrasebookBlock,
   buildDirectionsBlock,
   estimateTokens,
-  CORPUS_TOKEN_BUDGET,
+  budgetForTier,
+  resolveTier,
+  MAX_CORPUS_ENTRIES,
 } from "../_shared/corpus.ts";
 
 const corsHeaders = {
@@ -294,11 +296,13 @@ serve(async (req) => {
       messages,
       sermonContext,
       editRecords,
+      context_tier,
     }: {
       userId?: string;
       messages: Array<{ role: "user" | "assistant"; content: unknown }>;
       sermonContext: SermonContext | null;
       editRecords?: EditRecord[];
+      context_tier?: string;
     } = await req.json();
 
     if (bodyUserId && bodyUserId !== userId) {
@@ -329,13 +333,17 @@ serve(async (req) => {
     ]);
 
     const voiceSummary = buildVoiceSummary(profile as VoiceProfile | null);
-    const sel = selectCorpus(bundle.rows);
+    // Same tier as the generation, so chat edits read against the same corpus and
+    // reuse the same cached prefix instead of paying a second cold write.
+    const tierLabel = resolveTier(context_tier ?? null);
+    const tierBudget = budgetForTier(tierLabel);
+    const sel = selectCorpus(bundle.rows, tierBudget);
     const corpusBlock = sel.included.length ? buildCorpusBlock(sel.included) : "(No sermon corpus available for this preacher yet.)";
     const phrasebookBlock = buildPhrasebookBlock(bundle.phraseRows);
     const directionsBlock = buildDirectionsBlock(bundle.directions);
     console.log(
       `[sermon-chat] user ${userId}: corpus candidates=${bundle.rows.length}, included=${sel.included.length} (~${sel.includedTokens} tokens), ` +
-        `budget=${CORPUS_TOKEN_BUDGET}, excluded=${sel.excluded.length}, selection_applied=${sel.selectionApplied}, ` +
+        `tier=${tierLabel} (budget=${tierBudget}, cap=${MAX_CORPUS_ENTRIES} entries), excluded=${sel.excluded.length}, selection_applied=${sel.selectionApplied}, ` +
         `phrasebook=${bundle.phraseRows.length}, directions=${bundle.directions.length}`,
     );
 

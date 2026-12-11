@@ -653,6 +653,10 @@ export type Database = {
           tone: string | null
           updated_at: string
           user_id: string
+          voice_extract: string | null
+          voice_extract_at: string | null
+          voice_extract_tokens: number | null
+          voice_rank: number | null
         }
         ComputedFields: never
         Insert: {
@@ -668,6 +672,10 @@ export type Database = {
           tone?: string | null
           updated_at?: string
           user_id: string
+          voice_extract?: string | null
+          voice_extract_at?: string | null
+          voice_extract_tokens?: number | null
+          voice_rank?: number | null
         }
         Update: {
           content?: string | null
@@ -682,6 +690,10 @@ export type Database = {
           tone?: string | null
           updated_at?: string
           user_id?: string
+          voice_extract?: string | null
+          voice_extract_at?: string | null
+          voice_extract_tokens?: number | null
+          voice_rank?: number | null
         }
         Relationships: []
       }
@@ -945,6 +957,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          context_tier: string
           created_at: string
           display_name: string | null
           experience_level: string | null
@@ -960,6 +973,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
+          context_tier?: string
           created_at?: string
           display_name?: string | null
           experience_level?: string | null
@@ -974,6 +988,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          context_tier?: string
           created_at?: string
           display_name?: string | null
           experience_level?: string | null
