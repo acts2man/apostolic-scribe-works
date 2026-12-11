@@ -16,10 +16,27 @@ const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01"; // prompt caching is GA on this version — no beta header needed
 
 // ~4 chars per token — rough, but stable, and only used for budgeting + logging.
-export const CHARS_PER_TOKEN = 4;
+// Measured against real traffic, not assumed. On 2026-12-11 a generation sent
+// 306,726 chars of this owner's sermons and Anthropic billed ~104,500 tokens for
+// them: 2.94 chars per token. The old value of 4 under-counted by ~36%, which
+// meant CORPUS_TOKEN_BUDGET never fired — the prefix was already ~4,500 tokens
+// OVER its own limit and would have kept growing unchecked as sermons were added.
+// 2.9 is deliberately on the conservative side of the measurement so the guard
+// errs toward trimming rather than toward silent overrun.
+export const CHARS_PER_TOKEN = 2.9;
 // Target ceiling for sermon-corpus text. Above this, whole entries are dropped
 // (never truncated mid-document) to fit.
-export const CORPUS_TOKEN_BUDGET = 100_000;
+// Raised from 100,000 when the estimator was corrected. This is a deliberate
+// choice, not a silent one: at the honest ratio the owner's 25 sermons measure
+// ~105,800 tokens, so leaving the budget at 100,000 would have started dropping
+// his shortest sermons the moment the estimator was fixed — a quality change
+// disguised as a bug fix.
+//
+// COST OF THIS NUMBER: the cached prefix is written at 2x input ($8.00/MTok on
+// Opus 5.5) on every cold generation. 120,000 tokens is therefore a ceiling of
+// about $0.96 per cold run for the corpus alone, and each further sermon added to
+// the knowledge base costs roughly $0.03 on every cold generation, forever.
+export const CORPUS_TOKEN_BUDGET = 120_000;
 
 // Registers that indicate a fragment rather than a full manuscript.
 const FRAGMENT_REGISTERS = new Set(["fragment", "snippet", "note", "voice_direction"]);

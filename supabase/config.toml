@@ -71,3 +71,11 @@ execution_timeout_ms = 300000
 [functions.extract-phrasebook-v2]
 verify_jwt = false
 execution_timeout_ms = 300000
+
+# Internal only: spends Anthropic credits per call. Gateway JWT verification is
+# off because the function authenticates the caller itself (full service-role key
+# comparison) — the same pattern as job-dispatcher, job-worker and generate-direct.
+# One Haiku call per sermon, run once per corpus, so the timeout is generous.
+[functions.distill-voice]
+verify_jwt = false
+execution_timeout_ms = 300000
