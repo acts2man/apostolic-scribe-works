@@ -3,8 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Loader2, Sparkles, Plus, X } from "lucide-react";
+import { Loader2, Sparkles, Plus, X, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { useProfile } from "@/hooks/useProfile";
+import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 
 // Ten messages teach the voice. This panel is where the preacher sees WHICH ten
 // and changes them.
@@ -35,6 +37,8 @@ function scoreLabel(score: number): { label: string; tone: string } {
 }
 
 export default function VoiceTrainingPanel() {
+  const { profile } = useProfile();
+  const { deleteEntry } = useKnowledgeBase();
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
@@ -90,6 +94,25 @@ export default function VoiceTrainingPanel() {
       setBusyId(null);
     }
   }, [load]);
+
+  // Permanently delete a message from the library. Only offered for entries that
+  // are NOT selected for voice training, so one click can never destroy part of
+  // the curated ten, and always behind a confirm — this is the preacher's own
+  // preaching, and there is no undo.
+  const destroy = useCallback(async (id: string, title: string) => {
+    if (!window.confirm(
+      `Delete "${title}" from your Knowledge Base?\n\nThis permanently removes the message. It cannot be undone.`
+    )) return;
+    setBusyId(id);
+    try {
+      await deleteEntry.mutateAsync(id);
+      await load();
+    } catch {
+      // deleteEntry surfaces its own error toast.
+    } finally {
+      setBusyId(null);
+    }
+  }, [deleteEntry, load]);
 
   const remove = useCallback(async (id: string) => {
     setBusyId(id);
@@ -151,11 +174,20 @@ export default function VoiceTrainingPanel() {
             congregation, how you declare rather than suggest.
           </p>
         </div>
-        <Button onClick={() => void chooseForMe()} disabled={choosing} className="gap-2 shrink-0">
+        <div className="flex flex-col items-end gap-1 shrink-0">
+        <Button onClick={() => void chooseForMe()} disabled={choosing} className="gap-2">
           {choosing
             ? <><Loader2 className="h-4 w-4 animate-spin" /> Choosing…</>
             : <><Sparkles className="h-4 w-4" /> Choose for me</>}
         </Button>
+        {/* Where this account stands against its upload limit. Absent for a
+            grandfathered account (kb_entry_limit null = unlimited). */}
+        {profile?.kb_entry_limit != null && (
+          <span className="text-[11px] text-muted-foreground/70">
+            {rows.length} of {profile.kb_entry_limit} messages uploaded
+          </span>
+        )}
+        </div>
       </div>
 
       <section>
@@ -203,8 +235,9 @@ export default function VoiceTrainingPanel() {
         <section>
           <h3 className="text-sm font-semibold text-foreground mb-1">Not used for voice training</h3>
           <p className="text-xs text-muted-foreground mb-3">
-            These stay in your Knowledge Base. They are not sent when you build a
-            message, so there is nothing to clean up.
+            These stay in your Knowledge Base and are never sent when you build a
+            message, so there is no need to delete them. Delete one only if you
+            actually want it gone — it cannot be undone.
           </p>
           <ul className="space-y-1.5">
             {rest.map((r) => {
@@ -226,6 +259,15 @@ export default function VoiceTrainingPanel() {
                       : "Use this message for voice training"}
                   >
                     {busyId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                  </Button>
+                  <Button
+                    size="sm" variant="ghost"
+                    className="shrink-0 h-7 px-2 text-muted-foreground/60 hover:text-destructive"
+                    disabled={busyId === r.id}
+                    onClick={() => void destroy(r.id, r.title)}
+                    title="Delete this message from your Knowledge Base permanently"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </li>
               );

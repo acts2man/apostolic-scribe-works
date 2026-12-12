@@ -963,6 +963,7 @@ export type Database = {
           experience_level: string | null
           id: string
           intent: string
+          kb_entry_limit: number | null
           onboarding_completed: boolean
           preaching_style: string | null
           role: string
@@ -979,6 +980,7 @@ export type Database = {
           experience_level?: string | null
           id?: string
           intent?: string
+          kb_entry_limit?: number | null
           onboarding_completed?: boolean
           preaching_style?: string | null
           role?: string
@@ -994,6 +996,7 @@ export type Database = {
           experience_level?: string | null
           id?: string
           intent?: string
+          kb_entry_limit?: number | null
           onboarding_completed?: boolean
           preaching_style?: string | null
           role?: string

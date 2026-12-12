@@ -71,7 +71,19 @@ export function useKnowledgeBase() {
       queryClient.invalidateQueries({ queryKey: ["knowledge-base"] });
       toast.success("Entry saved to Knowledge Base");
     },
-    onError: (err: any) => toast.error(displayError(err, "Failed to save entry")),
+    // The knowledge base limit is enforced by a database trigger (see
+    // 20261212_kb_entry_limit...), which raises check_violation with a message
+    // already written for the preacher. Show THAT rather than burying it under a
+    // generic "Failed to save entry" — otherwise a full library looks like a bug.
+    onError: (err: any) => {
+      const isLimit = err?.code === "23514" ||
+        /knowledge base is full/i.test(err?.message ?? "");
+      toast.error(
+        isLimit
+          ? (err.message ?? "Your knowledge base is full. Remove a message before adding another.")
+          : displayError(err, "Failed to save entry"),
+      );
+    },
   });
 
   const updateEntry = useMutation({

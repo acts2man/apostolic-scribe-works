@@ -13,6 +13,8 @@ export interface Profile {
   preaching_style: string | null;
   /** Default context depth for generation: "quick" | "standard" | "full". */
   context_tier: string | null;
+  /** Max knowledge base entries this account may hold. NULL = unlimited (grandfathered). */
+  kb_entry_limit: number | null;
   experience_level: string | null;
   onboarding_completed: boolean;
   created_at: string;
