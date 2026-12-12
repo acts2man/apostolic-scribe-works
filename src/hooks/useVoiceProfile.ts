@@ -53,14 +53,23 @@ export interface VoiceProfile {
   used_fallback_sections?: string[];
 }
 
-const CONFIDENCE_LABELS: Record<string, { label: string; color: string }> = {
-  insufficient_evidence: { label: "Insufficient Evidence", color: "text-muted-foreground" },
-  early_pattern: { label: "Early Pattern Detection", color: "text-yellow-500" },
-  emerging: { label: "Emerging Confidence", color: "text-amber-500" },
-  moderate: { label: "Moderate Confidence", color: "text-blue-500" },
-  strong: { label: "Strong Confidence", color: "text-green-500" },
-  deeply_verified: { label: "Deeply Verified", color: "text-emerald-400" },
+// Confidence is a depth, not a status. It used to be rendered in raw Tailwind
+// palette colours — yellow, amber, blue, green, emerald — which read as a
+// traffic light on a warm off-white page: "Strong Confidence" came out bright
+// green, as though something had passed a test. Nothing here is pass/fail.
+//
+// So the label now stays in the page's own ink and the LEVEL carries the signal,
+// as a count of filled gold pips out of five. One accent, five depths.
+const CONFIDENCE_LABELS: Record<string, { label: string; color: string; level: number }> = {
+  insufficient_evidence: { label: "Insufficient Evidence", color: "text-muted-foreground", level: 0 },
+  early_pattern:         { label: "Early Pattern",         color: "text-foreground/70",   level: 1 },
+  emerging:              { label: "Emerging Confidence",   color: "text-foreground/80",   level: 2 },
+  moderate:              { label: "Moderate Confidence",   color: "text-foreground",      level: 3 },
+  strong:                { label: "Strong Confidence",     color: "text-foreground",      level: 4 },
+  deeply_verified:       { label: "Deeply Verified",       color: "text-foreground",      level: 5 },
 };
+
+export const CONFIDENCE_MAX_LEVEL = 5;
 
 export function getConfidenceLabel(stage: string) {
   return CONFIDENCE_LABELS[stage] || CONFIDENCE_LABELS.insufficient_evidence;

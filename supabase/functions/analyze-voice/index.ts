@@ -490,10 +490,10 @@ serve(async (req) => {
       return respond(true, parsed);
     }
 
-    // Fetch all KB entries
-    const { data: entries, error: dbError } = await supabase
+    // Fetch KB entries
+    const { data: allEntries, error: dbError } = await supabase
       .from("knowledge_base_entries")
-      .select("id, title, content, tags, scripture_refs, tone, date_preached, register, created_at")
+      .select("id, title, content, tags, scripture_refs, tone, date_preached, register, created_at, voice_rank")
       // Explicit user scope. In the normal (user-JWT) path RLS already restricts
       // to this user; under the service-role path RLS is bypassed, so this filter
       // is what guarantees a backend run only ever reads THIS user's corpus.
@@ -501,12 +501,34 @@ serve(async (req) => {
       .order("created_at", { ascending: false });
 
     if (dbError) throw dbError;
-    if (!entries || entries.length === 0) {
+    if (!allEntries || allEntries.length === 0) {
       return respond(false, {
         error: "No entries found. Upload content to your Knowledge Base first.",
         diagnostics: { action, stage: "load_entries" },
       });
     }
+
+    // Analyse the SAME ten messages the builder actually writes from.
+    //
+    // This used to read the whole library. On the owner's account that meant a
+    // confidence figure computed over 25 entries while generation only ever sees
+    // the 10 he curated — so the report described a corpus that does not write
+    // his messages. The number barely moves either way; the claim it makes does.
+    //
+    // Eligibility mirrors selectCorpus() in _shared/corpus.ts exactly: once ANY
+    // entry is curated, only curated entries are eligible, in the preacher's own
+    // rank order. With no curation at all, fall back to the ten most recent so
+    // the cap still holds.
+    const MAX_TRAINING_ENTRIES = 10;
+    const curatedEntries = allEntries
+      .filter((e: any) => e.voice_rank != null)
+      .sort((a: any, b: any) => a.voice_rank - b.voice_rank);
+    const entries = (curatedEntries.length > 0 ? curatedEntries : allEntries)
+      .slice(0, MAX_TRAINING_ENTRIES);
+    const selectionBasis = curatedEntries.length > 0 ? "curated_voice_training" : "most_recent";
+    console.log(
+      `Voice analysis corpus: ${entries.length} of ${allEntries.length} entries (${selectionBasis})`,
+    );
 
     // Build compact content digest to stay well under OpenAI TPM limits
     const MAX_ENTRY_CHARS = 2800;

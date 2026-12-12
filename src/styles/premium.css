@@ -532,3 +532,124 @@ main > * { animation:mos-enter .45s ease both; }
   .mos-app-main[data-workspace=sermons],.mos-app-main[data-workspace=message-builder] { padding:16px 12px 90px; }
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important; }.mos-product-window { transform:none; } }
+
+/* ── Voice Intelligence Report ─────────────────────────────────────────────
+   The report used to be a flat field of identical translucent cards with
+   traffic-light status text. It is the page that tells a preacher the system
+   understands him, so it earns the product's real design language: a deep
+   charcoal hero against the warm page, gold hairlines, serif numerals, and
+   one accent carrying depth instead of five palette colours carrying status. */
+
+.mos-vir { --vir-gold:#c7a86b; --vir-line:rgba(199,168,107,.22); }
+
+/* Hero — the one dark surface on the page. */
+.mos-vir-hero {
+  position:relative; overflow:hidden; border-radius:18px; padding:38px 40px;
+  background:linear-gradient(142deg,#232a34 0%,#161b22 52%,#11151b 100%);
+  border:1px solid #d5bb8926;
+  box-shadow:0 30px 70px -40px #10131b7a, inset 0 1px 0 #ffffff0d;
+}
+.mos-vir-hero:after {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at 88% 8%, #d5bb891f, transparent 55%);
+}
+.mos-vir-hero > * { position:relative; }
+.mos-vir-hero .mos-eyebrow { color:#c7a86b; display:flex; align-items:center; gap:12px; }
+.mos-vir-hero .mos-eyebrow:before { content:''; width:26px; height:1px; background:currentColor; }
+.mos-vir-hero h2 {
+  font-size:clamp(27px,2.6vw,36px); font-weight:500; color:#f4f1e9;
+  letter-spacing:-.045em; margin:14px 0 0;
+}
+.mos-vir-hero h2 em { font-family:var(--mos-serif); font-weight:400; color:#d5bb89; font-size:1.1em; }
+.mos-vir-hero-lede { color:#9aa1ab; font-size:.9375rem; line-height:1.75; max-width:46ch; margin-top:12px; }
+
+.mos-vir-hero-grid { display:grid; grid-template-columns:1fr auto; gap:44px; align-items:end; margin-top:32px; }
+.mos-vir-score { display:flex; align-items:baseline; gap:3px; }
+.mos-vir-score b {
+  font-family:var(--mos-serif); font-weight:500; font-size:76px; line-height:.86;
+  color:#f0ece2; letter-spacing:-.04em;
+}
+.mos-vir-score i { font-style:normal; font-size:21px; color:#8b929c; }
+.mos-vir-stage { color:#d5bb89; margin-top:10px; font-size:.875rem; font-weight:600; letter-spacing:.02em; }
+.mos-vir-stage-note { color:#878e98; font-size:.8125rem; margin-top:6px; max-width:44ch; line-height:1.6; }
+
+/* Confidence meter — one gold line, no colour coding. */
+.mos-vir-meter { height:3px; border-radius:3px; background:#ffffff14; overflow:hidden; margin-top:22px; }
+.mos-vir-meter span { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,#9c7f49,#d5bb89 70%,#eddcb8); }
+
+/* What the report actually read. */
+.mos-vir-basis {
+  display:flex; flex-wrap:wrap; gap:0; margin-top:28px; padding-top:24px;
+  border-top:1px solid #ffffff12;
+}
+.mos-vir-basis-item { padding-right:30px; margin-right:30px; border-right:1px solid #ffffff12; }
+.mos-vir-basis-item:last-child { border-right:0; margin-right:0; padding-right:0; }
+.mos-vir-basis-item strong {
+  display:block; font-family:var(--mos-serif); font-size:28px; font-weight:500;
+  color:#ece8dd; letter-spacing:-.03em; line-height:1.1;
+}
+.mos-vir-basis-item span { display:block; color:#878e98; font-size:.75rem; letter-spacing:.1em; text-transform:uppercase; margin-top:7px; }
+.mos-vir-stale { color:#d5bb89; font-size:.8125rem; margin-top:20px; display:flex; align-items:flex-start; gap:9px; line-height:1.6; }
+.mos-vir-stale svg { width:15px; height:15px; flex-shrink:0; margin-top:2px; }
+
+/* Section headers — hairline rule instead of a floating label. */
+.mos-vir-head { display:flex; align-items:center; gap:16px; margin-bottom:18px; }
+.mos-vir-head-text .mos-eyebrow { color:#9b8051; }
+.mos-vir-head-text p { color:#868b92; font-size:.875rem; margin-top:5px; max-width:62ch; line-height:1.65; }
+.mos-vir-head-rule { flex:1; height:1px; background:linear-gradient(90deg,var(--vir-line),transparent); align-self:flex-start; margin-top:9px; }
+
+/* Cards. */
+.mos-vir-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.mos-vir-card {
+  background:#fff; border:1px solid #e3e1d8; border-radius:15px; padding:24px;
+  box-shadow:0 1px 2px #10131b05, 0 14px 34px -26px #10131b1f;
+  transition:transform .25s, box-shadow .25s, border-color .25s;
+}
+.mos-vir-card:hover { transform:translateY(-3px); border-color:#cdb791; box-shadow:0 20px 40px -26px #10131b2e; }
+.mos-vir-card-top { display:flex; align-items:center; gap:13px; margin-bottom:15px; }
+.mos-vir-card-top .mos-icon { width:38px; height:38px; border-radius:11px; background:#faf7f0; border-color:#eae1cd; color:#a4874c; }
+.mos-vir-card-top .mos-icon svg { width:17px; height:17px; }
+.mos-vir-card-top h4 { font:600 .9375rem var(--mos-display); letter-spacing:-.02em; color:#2a2f37; margin:0; }
+.mos-vir-card p { color:#5f666f; font-size:.875rem; line-height:1.72; }
+.mos-vir-traits { display:flex; flex-wrap:wrap; gap:7px; margin-top:15px; }
+.mos-vir-trait {
+  font-size:.75rem; color:#866b3b; background:#faf7f0; border:1px solid #efe6d4;
+  padding:4px 10px; border-radius:999px; text-transform:capitalize; letter-spacing:.01em;
+}
+.mos-vir-card-foot { display:flex; align-items:center; gap:10px; margin-top:16px; padding-top:14px; border-top:1px solid #f0efe9; }
+.mos-vir-card-foot small { color:#9aa0a7; font-size:.75rem; line-height:1.5; }
+
+/* Confidence pips — depth, not status. */
+.mos-vir-pips { display:inline-flex; gap:3px; flex-shrink:0; }
+.mos-vir-pips i { width:5px; height:5px; border-radius:50%; background:#e2ded2; }
+.mos-vir-pips i.on { background:#c7a86b; }
+
+/* Tone meters. */
+.mos-vir-tone { display:grid; grid-template-columns:repeat(5,1fr); gap:26px; }
+.mos-vir-tone-item span { display:block; font-size:.8125rem; color:#787f87; margin-bottom:9px; }
+.mos-vir-tone-bar { height:4px; border-radius:4px; background:#edebe3; overflow:hidden; }
+.mos-vir-tone-bar i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#c0a169,#dcc28f); }
+.mos-vir-tone-item b { font-family:var(--mos-serif); font-size:23px; font-weight:500; color:#2c3139; letter-spacing:-.02em; }
+.mos-vir-tone-item b em { font-style:normal; font-size:12px; color:#a0a5ab; font-family:var(--mos-display); }
+
+/* Two-column lists (strengths / refinement). */
+.mos-vir-list { margin:0; padding:0; list-style:none; }
+.mos-vir-list li { display:flex; gap:12px; padding:13px 0; border-bottom:1px solid #f1f0ea; font-size:.875rem; line-height:1.7; color:#52585f; }
+.mos-vir-list li:last-child { border-bottom:0; padding-bottom:0; }
+.mos-vir-list li:first-child { padding-top:0; }
+.mos-vir-list svg { width:15px; height:15px; flex-shrink:0; margin-top:4px; color:#b3975f; }
+
+@media(max-width:1100px) { .mos-vir-grid { grid-template-columns:repeat(2,1fr); } }
+@media(max-width:860px) {
+  .mos-vir-hero { padding:28px 24px; }
+  .mos-vir-hero-grid { grid-template-columns:1fr; gap:26px; align-items:start; }
+  .mos-vir-score b { font-size:60px; }
+  .mos-vir-grid { grid-template-columns:1fr; }
+  .mos-vir-tone { grid-template-columns:repeat(2,1fr); gap:20px; }
+  /* Stacked, the inline dividers dangle off the end of each row, so the basis
+     row becomes a compact three-column grid instead. */
+  .mos-vir-basis { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  .mos-vir-basis-item { padding-right:0; margin-right:0; border-right:0; }
+  .mos-vir-basis-item strong { font-size:24px; }
+  .mos-vir-basis-item span { font-size:.6875rem; letter-spacing:.07em; margin-top:5px; }
+}

@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useVoiceProfile } from "@/hooks/useVoiceProfile";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
+import { useVoiceTraining } from "@/hooks/useVoiceTraining";
 import { useAuth } from "@/contexts/AuthContext";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
 import LoadFailed from "@/components/LoadFailed";
@@ -9,28 +9,22 @@ import { Skeleton } from "@/components/ui/skeleton";
 // The voice report, lifted out of the old Voice Profile page so it can live in
 // the Knowledge Base beside the messages it describes.
 //
-// Self-contained on purpose: it owns the state the report needs (useVoiceProfile
-// plus the preview topic) so the host page does not have to thread a dozen props
-// through. The old page did that threading, which is why the report could not be
-// moved without a refactor.
+// Self-contained on purpose: it owns the state the report needs so the host page
+// does not have to thread a dozen props through. The old page did that threading,
+// which is why the report could not be moved without a refactor.
 //
-// VoiceStudio is deliberately NOT carried over. It was a third tab for
-// conversational voice work that duplicated what the Message Builder's coach
-// already does.
+// Two things were deliberately NOT carried over:
+//  - VoiceStudio — a third tab of conversational voice work that duplicated the
+//    Message Builder's coach.
+//  - "Preview My Voice" — it generated a sample paragraph on a separate code
+//    path from the one that writes real messages, so a good preview did not mean
+//    a good message and a bad one did not mean a bad message. Removed rather
+//    than left to imply a guarantee it could not make.
 export default function VoiceReport() {
   const { loading: authLoading } = useAuth();
   const { entries, isLoading: entriesLoading } = useKnowledgeBase();
-  const {
-    profile, isLoading, loadError, isAnalyzing, analyzeVoice,
-    previewText, previewProvenance, isPreviewing, previewVoice, loadProfile,
-  } = useVoiceProfile();
-  const [previewTopic, setPreviewTopic] = useState("");
-
-  const handleAnalyze = async () => { await analyzeVoice(); };
-  const handlePreview = async () => {
-    if (!previewTopic.trim()) return;
-    await previewVoice(previewTopic.trim());
-  };
+  const { selectedCount } = useVoiceTraining();
+  const { profile, isLoading, loadError, isAnalyzing, analyzeVoice, loadProfile } = useVoiceProfile();
 
   if (authLoading || isLoading || entriesLoading) {
     return (
@@ -53,7 +47,7 @@ export default function VoiceReport() {
     );
   }
 
-  // Checked before the "build your profile" prompt renders: a failed load used to
+  // Checked before the "build your report" prompt renders: a failed load used to
   // look exactly like having no profile, which told people to redo analysis they
   // had already done.
   if (loadError) {
@@ -70,14 +64,9 @@ export default function VoiceReport() {
     <VoiceProfileTab
       profile={profile}
       entries={entries}
+      selectedCount={selectedCount}
       isAnalyzing={isAnalyzing}
-      isPreviewing={isPreviewing}
-      previewText={previewText}
-      previewProvenance={previewProvenance}
-      previewTopic={previewTopic}
-      setPreviewTopic={setPreviewTopic}
-      onAnalyze={handleAnalyze}
-      onPreview={handlePreview}
+      onAnalyze={() => { void analyzeVoice(); }}
       onUpload={() => {
         // Upload lives in this same page now, so this is a tab switch rather
         // than a navigation away.
