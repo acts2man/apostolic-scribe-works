@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ScrollText, Trash2, PenTool, Plus, Search, Calendar, BookOpen, LogIn } from "lucide-react";
+import { ScrollText, Trash2, PenTool, Plus, Search, Calendar, BookOpen, LogIn, Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -31,19 +31,23 @@ function SkeletonRow() {
 export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { sermons, isLoading, error, refetch, deleteSermon } = useSermons();
+  const { sermons, isLoading, error, refetch, deleteSermon, updateSermon } = useSermons();
   const [query, setQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<SermonRow | null>(null);
+  const [tab, setTab] = useState<"building" | "finished">("building");
+
+  const completed = sermons.filter(s => s.status === "complete").length;
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return sermons;
-    return sermons.filter(s =>
+    const inTab = sermons.filter(s =>
+      tab === "finished" ? s.status === "complete" : s.status !== "complete",
+    );
+    if (!q) return inTab;
+    return inTab.filter(s =>
       [s.title, s.topic, s.scripture].filter(Boolean).some(v => String(v).toLowerCase().includes(q)),
     );
-  }, [sermons, query]);
-
-  const completed = sermons.filter(s => s.status === "complete").length;
+  }, [sermons, query, tab]);
 
   if (!user) {
     return (
@@ -96,6 +100,17 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
       </div>
 
       <div className="mos-ui-toolbar">
+        {/* Nothing ever set a message to "complete", so every message you had
+            ever written stayed in one undifferentiated list — and Notes showed
+            them all as drafts. Finishing one now moves it out of the way. */}
+        <div className="mos-ui-segment">
+          <button type="button" data-on={tab === "building"} onClick={() => setTab("building")}>
+            Still building ({sermons.length - completed})
+          </button>
+          <button type="button" data-on={tab === "finished"} onClick={() => setTab("finished")}>
+            Finished ({completed})
+          </button>
+        </div>
         <div className="mos-ui-search">
           <Search />
           <input
@@ -109,9 +124,19 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
 
       {filtered.length === 0 ? (
         <div className="mos-ui-empty">
-          <div className="mos-engine-emblem"><Search /></div>
-          <h3>Nothing matches “{query}”</h3>
-          <p>Try a different title, topic, or scripture reference.</p>
+          <div className="mos-engine-emblem">{query ? <Search /> : <Check />}</div>
+          <h3>
+            {query
+              ? `Nothing matches “${query}”`
+              : tab === "finished" ? "Nothing finished yet" : "Nothing in progress"}
+          </h3>
+          <p>
+            {query
+              ? "Try a different title, topic, or scripture reference."
+              : tab === "finished"
+                ? "Mark a message finished once you have preached it, and it will rest here."
+                : "Every message you have is finished. Start a new one when the next burden comes."}
+          </p>
         </div>
       ) : (
         <div className="mos-ui-rows">
@@ -135,6 +160,20 @@ export default function MySermonsView({ onLoadSermon }: MySermonsViewProps) {
               <div className="mos-ui-row-actions">
                 <SermonStatusBadge status={sermon.status} />
                 <Button variant="outline" size="sm" onClick={() => onLoadSermon(sermon)}>Open</Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1.5"
+                  disabled={updateSermon.isPending}
+                  onClick={() => updateSermon.mutate({
+                    id: sermon.id,
+                    status: sermon.status === "complete" ? "draft" : "complete",
+                  })}
+                >
+                  {sermon.status === "complete"
+                    ? <><RotateCcw className="h-3.5 w-3.5" /> Reopen</>
+                    : <><Check className="h-3.5 w-3.5" /> Finish</>}
+                </Button>
                 <Button
                   variant="ghost"
                   size="icon"

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import VoiceReport from "@/components/voice/VoiceReport";
+import StandingRules from "@/components/voice/StandingRules";
 import { useVoiceTraining, voiceStrength, MAX_SELECTED } from "@/hooks/useVoiceTraining";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -469,6 +470,8 @@ export default function KnowledgeBase() {
               </div>
             </>
           )}
+
+          <StandingRules />
         </TabsContent>
 
         {/* ====== UPLOAD TAB ====== */}

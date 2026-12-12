@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  FileText, Plus, Loader2, Sparkles, ChevronRight, StickyNote, Trash2,
+  FileText, Plus, Loader2, ChevronRight, StickyNote, Trash2,
   BookOpen, Zap, BookMarked, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,13 +8,10 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useSermons } from "@/hooks/useSermons";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link, useNavigate } from "react-router-dom";
 import RichNoteEditor from "@/components/notes/RichNoteEditor";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { BackButton } from "@/components/shared/BackButton";
 
 // Where a note came from. These used to be blue / amber / emerald pills on a
@@ -39,16 +36,13 @@ function firstLineFrom(content: string | null, fallback = "Untitled Note"): stri
 export default function NotesWorkspace() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { sermons, isLoading: sermonsLoading, deleteSermon } = useSermons();
   const { notes: studyNotes, isLoading: notesLoading, deleteNote } = useStudyNotesV2();
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [activeNote, setActiveNote] = useState<StudyNoteV2 | null>(null);
   // Nothing on this page could be deleted without hunting for a hover-only
   // icon, and the one that existed deleted on the first click.
-  const [pendingDelete, setPendingDelete] = useState<
-    { kind: "note" | "sermon"; id: string; title: string } | null
-  >(null);
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
 
   if (!user) {
     return (
@@ -64,41 +58,9 @@ export default function NotesWorkspace() {
     );
   }
 
-  const sermonDrafts = sermons.filter((s) => s.status !== "complete").slice(0, 9);
   const recentStudyNotes = studyNotes.slice(0, 18);
 
-  const everythingEmpty =
-    !sermonsLoading && !notesLoading &&
-    sermonDrafts.length === 0 && recentStudyNotes.length === 0;
-
-  const handleOpenSermonInPreach = async (sermonId: string) => {
-    try {
-      const { data: row, error } = await supabase
-        .from("sermons")
-        .select("id, title, content")
-        .eq("id", sermonId)
-        .eq("user_id", user!.id)
-        .maybeSingle();
-      if (error || !row) {
-        toast.error("Could not open sermon");
-        return;
-      }
-      const content = (row.content as Record<string, any>) || {};
-      const manuscript = content.manuscript || {};
-      const sections = Array.isArray(manuscript.sections) ? manuscript.sections : [];
-      const data = {
-        title: manuscript.title || row.title || content.title || "Untitled Message",
-        anchorStatement: manuscript.anchorStatement ?? content.anchorStatement ?? "",
-        sections,
-        mode: "preach",
-        sermonId: row.id,
-      };
-      sessionStorage.setItem("manuscript_workspace_data", JSON.stringify(data));
-      navigate("/manuscript");
-    } catch {
-      toast.error("Could not open sermon");
-    }
-  };
+  const everythingEmpty = !notesLoading && recentStudyNotes.length === 0;
 
   const handleNewNote = () => {
     setActiveNote(null);
@@ -117,17 +79,13 @@ export default function NotesWorkspace() {
         <p className="mos-eyebrow">Your collection</p>
         <h2>Everything worth <em>coming back to</em></h2>
         <p className="mos-ui-hero-lede">
-          Notes, outlines and drafts, gathered from the Bible Reader, the Study Engine, Study Tools,
-          and the Message Builder.
+          What you've written down and highlighted, from the Bible Reader, the Study Engine and
+          Study Tools. Messages live in My Sermons — this page is only notes.
         </p>
         <div className="mos-ui-stats">
           <div className="mos-ui-stats-item">
-            <strong>{sermonsLoading ? "—" : sermonDrafts.length}</strong>
-            <span>Drafts in progress</span>
-          </div>
-          <div className="mos-ui-stats-item">
             <strong>{notesLoading ? "—" : studyNotes.length}</strong>
-            <span>Study notes</span>
+            <span>Notes</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-3 mt-7">
@@ -139,70 +97,15 @@ export default function NotesWorkspace() {
         <div className="mos-ui-empty">
           <div className="mos-engine-emblem"><FileText /></div>
           <h3>Your workspace is quiet</h3>
-          <p>Start a message, highlight something in the Bible Reader or Study Engine, or write a fresh note here.</p>
+          <p>Highlight something in the Bible Reader or the Study Engine, or write a fresh note here.</p>
           <div className="mos-ui-empty-actions">
-            <Button variant="outline" onClick={() => navigate("/sermons")}>Start a message</Button>
             <Button variant="outline" onClick={() => navigate("/bible")}>Open Bible Reader</Button>
+            <Button variant="outline" onClick={() => navigate("/study-engine")}>Open Study Engine</Button>
             <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" /> New note</Button>
           </div>
         </div>
       ) : (
         <>
-          {/* SERMON DRAFTS */}
-          <Section
-            icon={<Sparkles className="h-4 w-4 text-accent" />}
-            title="Sermon Drafts"
-            subtitle="Messages you're still building"
-            count={sermonDrafts.length}
-            loading={sermonsLoading}
-            emptyHint="No drafts in progress."
-          >
-            {sermonDrafts.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {sermonDrafts.map((sermon) => (
-                  <div key={sermon.id} className="mos-ui-card mos-note-card group relative !p-0">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenSermonInPreach(sermon.id)}
-                    className="w-full text-left p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <h4 className="font-display font-semibold text-sm text-foreground line-clamp-2 group-hover:text-accent transition-colors">
-                        {sermon.title}
-                      </h4>
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20 shrink-0">
-                        {sermon.prep_stage || "draft"}
-                      </span>
-                    </div>
-                    {sermon.scripture && (
-                      <p className="text-[11px] text-accent/70 mb-2">{sermon.scripture}</p>
-                    )}
-                    {sermon.topic && (
-                      <p className="text-xs text-muted-foreground line-clamp-2 mb-3">{sermon.topic}</p>
-                    )}
-                    <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                      <span>
-                        {new Date(sermon.updated_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                      </span>
-                      <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 text-accent">
-                        Open in Preach <ChevronRight className="h-3 w-3" />
-                      </span>
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPendingDelete({ kind: "sermon", id: sermon.id, title: sermon.title })}
-                    className="mos-note-del"
-                    aria-label={`Delete ${sermon.title}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Section>
-
           {/* STUDY NOTES (unified) */}
           <Section
             icon={<StickyNote className="h-4 w-4 text-accent" />}
@@ -264,7 +167,7 @@ export default function NotesWorkspace() {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          setPendingDelete({ kind: "note", id: note.id, title: note.title?.trim() || firstLineFrom(note.content) });
+                          setPendingDelete({ id: note.id, title: note.title?.trim() || firstLineFrom(note.content) });
                         }}
                         className="mos-note-del"
                         aria-label="Delete note"
@@ -291,9 +194,7 @@ export default function NotesWorkspace() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete “{pendingDelete?.title}”?</AlertDialogTitle>
             <AlertDialogDescription>
-              {pendingDelete?.kind === "sermon"
-                ? "This removes the message and its sections for good. It cannot be undone."
-                : "This removes the note for good. It cannot be undone."}
+              This removes the note for good. It cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -301,8 +202,7 @@ export default function NotesWorkspace() {
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
-                if (pendingDelete?.kind === "sermon") deleteSermon.mutate(pendingDelete.id);
-                else if (pendingDelete) deleteNote.mutate(pendingDelete.id);
+                if (pendingDelete) deleteNote.mutate(pendingDelete.id);
                 setPendingDelete(null);
               }}
             >

@@ -25,13 +25,6 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 
-const OUTPUT_STYLES: { id: OutputStyle; label: string }[] = [
-  { id: "simple", label: "Simple" },
-  { id: "deep", label: "Deep" },
-  { id: "teaching", label: "Teaching" },
-  { id: "preaching", label: "Preaching" },
-  { id: "devotional", label: "Devotional" },
-];
 
 const MODE_LABELS: Record<StudyMode, string> = {
   verse: "Verse Study",
@@ -76,7 +69,20 @@ export default function StudyEngine() {
   const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
-  const [outputStyle, setOutputStyle] = useState<OutputStyle>("simple");
+// The Output picker is gone.
+//
+// Five buttons — Simple, Deep, Teaching, Preaching, Devotional — implied five
+// different studies. In the path that actually runs (job-dispatcher ->
+// job-worker), the style reaches exactly one of the five sections, as a bare
+// line reading "Output Style: teaching" with nothing defining what that should
+// change. The other four sections never saw it at all. So the buttons mostly
+// changed a label on the screen.
+//
+// Rather than leave a control that promises five outcomes and delivers one
+// shade of one, the engine now always runs its fullest form. "deep" is what
+// the deeper model path keys on, so this is the richest of the five, not a
+// compromise between them.
+const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   // Optional direction/steering for the study — kept separate from the subject.
   const [focus, setFocus] = useState("");
   const [showFocus, setShowFocus] = useState(false);
@@ -164,7 +170,6 @@ export default function StudyEngine() {
     // saved session, so opening the Study Engine dropped you into whichever mode
     // you happened to leave in — usually Word — and it read as a wrong default.
     // Verse Study is the first mode and the one to start from.
-    if (p?.outputStyle) setOutputStyle(p.outputStyle);
   }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
   // Auto-save when study results change
@@ -173,7 +178,7 @@ export default function StudyEngine() {
     workspace.saveSession({
       title: resultTitle || input || "Study Session",
       active_payload: {
-        input, studyMode, outputStyle,
+        input, studyMode, outputStyle: FIXED_OUTPUT_STYLE,
         hasResults: true,
         resultData: {
           title: resultTitle,
@@ -217,7 +222,7 @@ export default function StudyEngine() {
   const handleStudy = async () => {
     if (!input.trim()) return;
     setShowFeatured(false);
-    await runStudy(input.trim(), studyMode, outputStyle, focus.trim());
+    await runStudy(input.trim(), studyMode, FIXED_OUTPUT_STYLE, focus.trim());
   };
 
   // Relocate an essay-style entry from the main box into the Focus field.
@@ -228,7 +233,7 @@ export default function StudyEngine() {
   };
 
   const handleSave = async () => {
-    if (hasResults) await saveStudy(input.trim(), studyMode, outputStyle);
+    if (hasResults) await saveStudy(input.trim(), studyMode, FIXED_OUTPUT_STYLE);
   };
 
   const handleLoadStudy = async (study: { id: string; title: string; study_mode: string; input_text: string }) => {
@@ -242,7 +247,6 @@ export default function StudyEngine() {
       if (data?.results) {
         setInput(data.input_text || study.input_text);
         setStudyMode((data.study_mode || study.study_mode) as StudyMode);
-        if (data.output_style) setOutputStyle(data.output_style as OutputStyle);
         setShowFeatured(false);
         clearResults();
         setTimeout(() => loadResults(data.results), 50);
@@ -308,7 +312,7 @@ export default function StudyEngine() {
     const studyPayload = {
       title: results.title || input,
       study_mode: studyMode,
-      output_style: outputStyle,
+      output_style: FIXED_OUTPUT_STYLE,
       scripture_refs: scriptureRefs,
       governing_truth: commentary.governing_truth || r.governing_truth || "",
       deepest_tension: commentary.deepest_tension || r.deepest_tension || "",
@@ -515,25 +519,6 @@ export default function StudyEngine() {
                     </Badge>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-medium">Output</span>
-                    <div className="flex gap-1.5 flex-wrap">
-                      {OUTPUT_STYLES.map((style) => (
-                        <button
-                          key={style.id}
-                          onClick={() => setOutputStyle(style.id)}
-                          className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 ${
-                            outputStyle === style.id
-                              ? "bg-accent text-accent-foreground shadow-sm"
-                              : "bg-muted/60 text-muted-foreground hover:text-foreground hover:bg-muted"
-                          }`}
-                        >
-                          {style.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
                   <PremiumPromptInput
                     value={input}
                     onChange={setInput}
@@ -666,9 +651,6 @@ export default function StudyEngine() {
                         <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
                           {MODE_LABELS[studyMode]}
                         </Badge>
-                        <Badge variant="outline" className="text-[10px] text-muted-foreground/70">
-                          {OUTPUT_STYLES.find(s => s.id === outputStyle)?.label}
-                        </Badge>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 overflow-x-auto flex-nowrap pb-2 mb-4">
@@ -705,10 +687,10 @@ export default function StudyEngine() {
                     isDeepening={isDeepening}
                     deepeningSection={deepeningSection}
                     deepenResult={deepenResult}
-                    outputStyle={outputStyle}
+                    outputStyle={FIXED_OUTPUT_STYLE}
                     onBuildMessage={handleBuildFromStudy}
                     tabStates={tabStates}
-                    onRetryTab={(tab) => retryTab(tab as any, input, studyMode, outputStyle)}
+                    onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}
                     onRefreshSections={refreshSections}
                   />
                 </div>

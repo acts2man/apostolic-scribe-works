@@ -471,6 +471,29 @@ export interface CorrectionRow {
  */
 export const RULES_TOKEN_BUDGET = 3_000;
 
+/**
+ * Is this text actually a rule, or is it a scrap of conversation?
+ *
+ * Measured against the live table on 2026-12-13: every row that would have
+ * reached generation was junk. The one correction not typed "conversational"
+ * read "Alright, I gave you your system and updates and now you have full
+ * control... do you remember what I told you?" — a question, mid-chat. Both
+ * voice_preferences rows were content notes captured off a single vine-and-
+ * fruit message, which as a STANDING rule would push John 15 imagery into
+ * every unrelated sermon forever.
+ *
+ * So nothing is admitted on type alone. A standing rule has to look like an
+ * instruction: short, not a question, not first-person chat at the assistant.
+ */
+function looksLikeRule(text: string): boolean {
+  const t = text.trim();
+  if (t.length < 8 || t.length > 320) return false;
+  if (t.includes("?")) return false;
+  // "I told you", "do you remember", "you're doing", "let me" — chat, not a rule.
+  if (/\b(i (told|gave|said|asked)|do you remember|you'?re doing|let me|thanks|thank you)\b/i.test(t)) return false;
+  return true;
+}
+
 export function buildRulesBlock(
   prefs: PreferenceRow[],
   corrections: CorrectionRow[],
@@ -479,7 +502,7 @@ export function buildRulesBlock(
 
   for (const p of prefs) {
     const text = (p.content ?? "").trim();
-    if (!text) continue;
+    if (!text || !looksLikeRule(text)) continue;
     const section = (p.context ?? "").startsWith("section:")
       ? `[${(p.context ?? "").slice("section:".length)}] `
       : "";
@@ -488,7 +511,7 @@ export function buildRulesBlock(
 
   for (const c of corrections) {
     const text = (c.correction_text ?? "").trim();
-    if (!text) continue;
+    if (!text || !looksLikeRule(text)) continue;
     const prefer = (c.preferred_pattern ?? "").trim();
     lines.push(`- ${text}${prefer ? ` | PREFER INSTEAD: ${prefer}` : ""}`);
   }
@@ -597,6 +620,9 @@ export async function loadCorpusBundle(
       .from("voice_preferences")
       .select("content, context, preference_type, is_preferred, strength")
       .eq("user_id", userId)
+      // Same opt-in rule as corrections. The auto-captured "section_rule" rows
+      // describe one message, not how to write every message.
+      .eq("preference_type", "standing_rule")
       .order("strength", { ascending: false }),
     // "conversational" is the old indiscriminate auto-capture — transcript, not
     // rules. See buildRulesBlock. Only deliberately saved corrections qualify.
@@ -605,7 +631,10 @@ export async function loadCorpusBundle(
       .select("correction_text, preferred_pattern, correction_type, context")
       .eq("user_id", userId)
       .eq("active", true)
-      .neq("correction_type", "conversational")
+      // Opt-in only. "not conversational" was too loose — it let a mid-chat
+      // question through as a standing rule. A rule has to have been saved as
+      // one deliberately.
+      .eq("correction_type", "standing_rule")
       .order("confidence_level", { ascending: false }),
   ]);
 
