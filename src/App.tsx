@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -59,7 +59,6 @@ import NotFound from "./pages/NotFound";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import ScrollToTop from "./components/ScrollToTop";
 import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
-import VoiceProfilePage from "./pages/VoiceProfilePage";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
 import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
@@ -132,7 +131,10 @@ const App = () => {
               <Route path="/study" element={<StudyTools />} />
               <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
-              <Route path="/voice-profile" element={<VoiceProfilePage />} />
+              {/* Voice Profile was folded into the Knowledge Base on 2026-12-12.
+                  My Library IS the voice training, and the confidence report is a
+                  tab beside it. Kept as a redirect so old links and bookmarks work. */}
+              <Route path="/voice-profile" element={<Navigate to="/knowledge?tab=report" replace />} />
               <Route path="/library" element={<ApostolicLibrary />} />
               <Route path="/topics" element={<TopicsIdeas />} />
               <Route path="/illustrations" element={<Illustrations />} />

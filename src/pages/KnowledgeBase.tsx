@@ -1,15 +1,16 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Brain, Upload, FileText, Search, Calendar,
-  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles,
+  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles, Loader2, BarChart3, Check,
 } from "lucide-react";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import VoiceTrainingPanel from "@/components/voice/VoiceTrainingPanel";
+import VoiceReport from "@/components/voice/VoiceReport";
+import { useVoiceTraining, voiceStrength, MAX_SELECTED } from "@/hooks/useVoiceTraining";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useKnowledgeBase, KBEntry } from "@/hooks/useKnowledgeBase";
@@ -25,6 +26,15 @@ export default function KnowledgeBase() {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "library";
   const [activeTab, setActiveTab] = useState(initialTab);
+  const training = useVoiceTraining();
+
+  // VoiceReport's "upload" call-to-action switches tabs here rather than
+  // navigating, now that upload lives on this page.
+  useEffect(() => {
+    const go = () => setActiveTab("upload-new");
+    window.addEventListener("kb:go-upload", go);
+    return () => window.removeEventListener("kb:go-upload", go);
+  }, []);
 
   // Upload form state
   const [title, setTitle] = useState("");
@@ -251,14 +261,11 @@ export default function KnowledgeBase() {
           <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
             <FileText className="h-4 w-4" /> My Library
           </TabsTrigger>
-          {/* Curation sits WITH the messages. It was in Voice Profile -> Voice
-              Training, which meant the Knowledge Base listed 25 entries with no
-              sign that only 10 of them reach the engine. */}
-          <TabsTrigger value="voice-training" className="gap-1.5 data-[state=active]:bg-background">
-            <Sparkles className="h-4 w-4" /> Voice Training
-          </TabsTrigger>
           <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
             <Upload className="h-4 w-4" /> Upload
+          </TabsTrigger>
+          <TabsTrigger value="report" className="gap-1.5 data-[state=active]:bg-background">
+            <BarChart3 className="h-4 w-4" /> Report
           </TabsTrigger>
         </TabsList>
 
@@ -273,6 +280,46 @@ export default function KnowledgeBase() {
 
         {/* ====== LIBRARY TAB ====== */}
         <TabsContent value="library" className="mt-6 space-y-5">
+          {/* What the builder actually reads. Deliberately not the voice
+              profile's confidence percentage: generate-direct never reads
+              voice_profiles, so showing that here would claim the system learns
+              from something it does not look at. */}
+          <div className="rounded-xl border border-border/40 bg-card/40 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-foreground mb-1.5">
+                What the builder reads when it writes
+              </p>
+              {training.counts ? (
+                <div className="flex flex-wrap gap-x-5 gap-y-1">
+                  <span className="text-xs text-muted-foreground">
+                    <span className="text-accent font-semibold tabular-nums">{training.counts.messages}</span>
+                    {" "}of {MAX_SELECTED} messages teaching your voice
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    <span className="text-accent font-semibold tabular-nums">{training.counts.phrases}</span>
+                    {" "}phrases pulled from them
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    <span className="text-accent font-semibold tabular-nums">{training.counts.rules}</span>
+                    {" "}standing rules you saved
+                  </span>
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground">Reading your library…</span>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => void training.chooseForMe()}
+              disabled={training.choosing}
+              className="gap-2 shrink-0"
+            >
+              {training.choosing
+                ? <><Loader2 className="h-4 w-4 animate-spin" /> Choosing…</>
+                : <><Sparkles className="h-4 w-4" /> Choose my 10 for me</>}
+            </Button>
+          </div>
+
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -328,6 +375,28 @@ export default function KnowledgeBase() {
                       <h3 className="font-display text-base font-semibold text-foreground truncate mb-1">
                         {entry.title}
                       </h3>
+                      {/* Whether THIS message teaches the voice, on the message
+                          itself. Previously this lived on a separate tab, so the
+                          library gave no hint which entries reach the engine. */}
+                      {(() => {
+                        const t = training.byId.get(entry.id);
+                        if (!t) return null;
+                        const s = voiceStrength(t.score);
+                        return (
+                          <div className="flex flex-wrap items-center gap-2 mb-2">
+                            {t.voice_rank != null ? (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+                                <Check className="h-3 w-3" /> Teaching your voice · #{t.voice_rank}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-muted-foreground/60 bg-muted/40 px-2 py-0.5 rounded-full">
+                                Not used for voice training
+                              </span>
+                            )}
+                            <span className={`text-[11px] ${s.tone}`}>{s.label}</span>
+                          </div>
+                        );
+                      })()}
                       {entry.content && (
                         <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
                           {entry.content.slice(0, 200)}
@@ -356,7 +425,31 @@ export default function KnowledgeBase() {
                         ))}
                       </div>
                     </div>
-                    <div className="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-start gap-1 shrink-0">
+                      {(() => {
+                        const t = training.byId.get(entry.id);
+                        if (!t) return null;
+                        const selected = t.voice_rank != null;
+                        const full = training.selectedCount >= MAX_SELECTED;
+                        return (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`h-8 px-2 text-xs ${selected ? "text-accent" : "text-muted-foreground"}`}
+                            disabled={training.busyId === entry.id || (!selected && full)}
+                            onClick={() => void (selected ? training.remove(entry.id) : training.add(entry.id))}
+                            title={selected
+                              ? "Stop using this message to teach your voice"
+                              : full
+                                ? `All ${MAX_SELECTED} slots are full — remove one first`
+                                : "Use this message to teach your voice"}
+                          >
+                            {training.busyId === entry.id
+                              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              : selected ? "Remove" : "Use"}
+                          </Button>
+                        );
+                      })()}
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewingEntry(entry)}>
                         <Eye className="h-3.5 w-3.5" />
                       </Button>
@@ -374,12 +467,11 @@ export default function KnowledgeBase() {
           )}
         </TabsContent>
 
-        {/* ====== VOICE TRAINING TAB ====== */}
-        <TabsContent value="voice-training" className="mt-6">
-          <VoiceTrainingPanel />
+        {/* ====== UPLOAD TAB ====== */}
+        <TabsContent value="report" className="mt-6">
+          <VoiceReport />
         </TabsContent>
 
-        {/* ====== UPLOAD TAB ====== */}
         <TabsContent value="upload-new" className="mt-6 space-y-6">
           {/* File drop zone */}
           <div

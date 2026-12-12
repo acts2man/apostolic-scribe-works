@@ -13,7 +13,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import MySermonsView from "@/components/sermon-builder/MySermonsView";
-import ImprovementDashboard from "@/components/sermon-builder/ImprovementDashboard";
 import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import StarterTemplateSelector from "@/components/sermon-builder/StarterTemplateSelector";
 import SermonEditor from "@/components/sermon-builder/editor/SermonEditor";
@@ -1078,15 +1077,6 @@ export default function SermonBuilder() {
   };
 
   // ── Subviews ──
-
-  if (view === "improvement") {
-    return (
-      <div className="max-w-[1100px] mx-auto space-y-8 animate-fade-in">
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">Improvement</h1>
-        <ImprovementDashboard />
-      </div>
-    );
-  }
 
   if (view === "drafts") {
     return (
