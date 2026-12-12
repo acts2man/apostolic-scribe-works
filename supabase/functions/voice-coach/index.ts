@@ -191,9 +191,21 @@ serve(async (req) => {
 
     if (lastUserMsg.trim().length > 0 && (action === "chat" || action === "analyze")) {
       try {
+        // FIXED 2026-12-12: this called OpenAI's embeddings endpoint with the
+        // ANTHROPIC key, in an "x-api-key" header, alongside an
+        // "anthropic-version" header. OpenAI wants "Authorization: Bearer".
+        // The call therefore failed on every single request, kbHits came back
+        // empty every time, and the keyword fallback below silently covered for
+        // it — so semantic knowledge base retrieval in the voice coach had never
+        // worked at all. OPENAI_API_KEY was read at the top of the handler and
+        // never used, which is exactly what deno lint was reporting.
+        if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
         const embedResp = await fetch("https://api.openai.com/v1/embeddings", {
           method: "POST",
-          headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "Content-Type": "application/json" },
+          headers: {
+            Authorization: `Bearer ${OPENAI_API_KEY}`,
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             model: "text-embedding-3-small",
             input: lastUserMsg.slice(0, 8000),
@@ -523,7 +535,7 @@ Pipeline Meta: ${sermon._pipeline ? JSON.stringify(sermon._pipeline) : "N/A"}
       ? `\n## Current Focus\nThe user is asking about the "${section_focus}" section specifically. Focus your analysis there.\n`
       : "";
 
-    const systemPrompt = `You are the Voice Refinement Coach inside Kingdom OS — a spiritual sermon-preparation intelligence system.
+    const systemPrompt = `You are the Voice Refinement Coach inside Ministry OS — a spiritual sermon-preparation intelligence system.
 
 You are NOT a generic chatbot. You are the PRIMARY creative partner for sermon development.
 
