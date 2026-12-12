@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import { Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText, Compass } from "lucide-react";
+import { Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText, Compass, Plus } from "lucide-react";
 import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
 import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
 
@@ -1227,24 +1227,33 @@ export default function SermonBuilder() {
           row at all desktop widths: no wrap, and the only elastic element — the
           style picker — truncates rather than widening the row. */}
       <div className="mos-workspace-toolbar flex flex-nowrap items-center justify-between gap-2 px-1 pb-5 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-end gap-3 min-w-0">
+          {/* The page title lived here as well as in the breadcrumb above it, so
+              "Message Builder" was on screen twice. The breadcrumb keeps it. */}
           {sermon && (
-            <Button variant="ghost" size="sm" onClick={handleBack} className="text-xs text-muted-foreground shrink-0">
-              ← New
+            <Button onClick={handleBack} className="gap-1.5 shrink-0">
+              <Plus className="h-4 w-4" /> New message
             </Button>
           )}
-          <h1 className="hidden lg:inline text-sm font-semibold text-foreground shrink-0">Message Builder</h1>
-          <StylePicker
-            value={effectiveStyle}
-            onChange={handlePickStyle}
-            needed={styleNeeded}
-            onSetDefault={handleSetDefaultStyle}
-            isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
-          />
-          <DepthPicker
-            value={effectiveTier}
-            onChange={handlePickTier}
-          />
+          {/* Both pickers used to be bare dropdowns with no label, so the only
+              way to learn what "Revelatory" or "Quick" governed was to open them. */}
+          <div className="flex flex-col gap-1 min-w-0">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Message type</label>
+            <StylePicker
+              value={effectiveStyle}
+              onChange={handlePickStyle}
+              needed={styleNeeded}
+              onSetDefault={handleSetDefaultStyle}
+              isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
+            />
+          </div>
+          <div className="flex flex-col gap-1 shrink-0">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Voice reference</label>
+            <DepthPicker
+              value={effectiveTier}
+              onChange={handlePickTier}
+            />
+          </div>
         </div>
         <div className="flex items-center gap-2 min-w-0 shrink-0">
           {/* Getting Started is a discoverability aid, not a working control, so it

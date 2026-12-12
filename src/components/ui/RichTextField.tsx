@@ -22,6 +22,14 @@ interface RichTextFieldProps {
   className?: string;
   editorClassName?: string;
   showMic?: boolean;
+  /** Drop the bordered-box chrome so the field can be laid out as a page. */
+  bare?: boolean;
+  toolbarClassName?: string;
+  contentClassName?: string;
+  /** Wraps the editor body — used to render it as a document sheet. */
+  sheetClassName?: string;
+  /** Rendered inside the sheet, above the editor (e.g. a document title). */
+  children?: React.ReactNode;
 }
 
 export default function RichTextField({
@@ -31,6 +39,11 @@ export default function RichTextField({
   className,
   editorClassName,
   showMic = true,
+  bare = false,
+  toolbarClassName,
+  contentClassName,
+  sheetClassName,
+  children,
 }: RichTextFieldProps) {
   // Tracks the HTML the editor currently reflects, so external `value` changes
   // (switching records) re-seed the editor while user keystrokes don't loop.
@@ -69,8 +82,13 @@ export default function RichTextField({
   if (!editor) return null;
 
   return (
-    <div className={cn("rounded-lg border border-border bg-background", className)}>
-      <div className="px-2 py-1.5 flex items-center gap-1 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible scrollbar-hide border-b border-border">
+    <div className={cn(!bare && "rounded-lg border border-border bg-background", className)}>
+      <div
+        className={cn(
+          "px-2 py-1.5 flex items-center gap-1 flex-nowrap md:flex-wrap overflow-x-auto md:overflow-visible scrollbar-hide border-b border-border",
+          toolbarClassName,
+        )}
+      >
         <Btn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} label="Bold"><Bold className="h-3.5 w-3.5" /></Btn>
         <Btn active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} label="Italic"><Italic className="h-3.5 w-3.5" /></Btn>
         <Btn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} label="Underline"><UnderlineIcon className="h-3.5 w-3.5" /></Btn>
@@ -98,8 +116,11 @@ export default function RichTextField({
           </div>
         )}
       </div>
-      <div className="px-3 py-2">
-        <EditorContent editor={editor} />
+      <div className={cn(!bare && "px-3 py-2", contentClassName)}>
+        <div className={sheetClassName}>
+          {children}
+          <EditorContent editor={editor} />
+        </div>
       </div>
     </div>
   );

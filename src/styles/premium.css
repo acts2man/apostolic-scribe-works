@@ -848,7 +848,10 @@ main > * { animation:mos-enter .45s ease both; }
   max-width:820px; margin-inline:auto; background:#fff; border:1px solid #e1dfd6;
   border-radius:6px; padding:58px 64px 72px; box-shadow:0 10px 60px -25px #27281925;
 }
-.mos-note-title { font:600 2rem/1.25 var(--mos-display); letter-spacing:-.04em; color:#1f242b; }
+.mos-note-title {
+  font:600 2rem/1.25 var(--mos-display); letter-spacing:-.04em; color:#1f242b;
+  background:transparent !important; box-shadow:none !important; margin-bottom:10px;
+}
 .mos-note-sheet .ProseMirror { font-size:1.0625rem; line-height:1.85; color:#2b3039; }
 .mos-note-sheet .ProseMirror p { margin-block:.7em; }
 @media(max-width:860px) {
@@ -914,3 +917,16 @@ main > * { animation:mos-enter .45s ease both; }
   .mos-map-canvas { padding:0 12px; }
   .mos-map-foot { padding:10px 18px 14px; }
 }
+
+/* Note page — the Preach editor's shape, for a note. */
+.mos-note-bar-chip {
+  display:inline-flex; align-items:center; gap:6px; flex-shrink:0;
+  padding:4px 10px; border-radius:7px; font-size:.6875rem; font-weight:600;
+  letter-spacing:.02em; color:#d5bb89; background:#d5bb8914; border:1px solid #d5bb8926;
+}
+.mos-note-tools {
+  padding:7px 20px !important; border-bottom:1px solid #e2e0d7 !important;
+  background:#fbfaf6; flex-shrink:0;
+}
+.mos-note-body { min-height:50vh; }
+.mos-note-sheet .ProseMirror { outline:none; }
