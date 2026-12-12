@@ -21,6 +21,7 @@ Repo is correct; these are still running older code.
 
 | function | pending change | size |
 |---|---|---|
+| **generate-direct** | **reads `voice_preferences` + non-conversational `correction_memory` and pushes them into the cached prefix (see Decision 1). Until this ships, every correction the preacher has given is still inert.** | 44 KB |
 | voice-studio | "Kingdom OS" -> "Ministry OS" | 29 KB |
 | correction-ingestion | same | 24 KB |
 | adaptive-profile | same | 36 KB |
@@ -31,14 +32,15 @@ Repo is correct; these are still running older code.
 | generate-sermon | same (8 occurrences) | 179 KB |
 | job-worker | `context_tier` passthrough + 1h cache pricing | 236 KB with shared files |
 
-Already deployed: voice-coach v2, voice-gap-engine v2, generate-direct v3.
+Already deployed: voice-coach v2, voice-gap-engine v2, generate-direct v3
+(v3 predates the standing-rules change in the row above).
 
 job-worker is NOT needed for the depth picker — that works through
 `profiles.context_tier`, which generate-direct reads itself. Its pending change
 only adds a redundant second path plus correct cache-write pricing on the old
 pipeline.
 
-## Decisions needed
+## Decisions (both now resolved — kept for the record and the open sub-item)
 
 ### 1. The voice profile does not affect message building
 
@@ -59,21 +61,32 @@ and every correction the preacher has given is inert on the active path. The
 voice coach says "I'll keep this rule active across future messages", which is
 not true of the path that actually writes them.
 
-Options: feed corrections/preferences into generate-direct's cached prefix, or
-stop promising it in the coach. Feeding them in is cheap (they are short) and
-is what the preacher already believes happens.
+**Resolved 2026-12-12: feed them in.** `_shared/corpus.ts` now loads
+`voice_preferences` and `correction_memory` (excluding `conversational` rows)
+and `buildRulesBlock` turns them into a rules block that `generate-direct`
+pushes into the cached prefix. Committed, NOT deployed — see the table above.
 
-### 2. Consolidate Voice Profile into the Knowledge Base
+Still open, and the preacher's call: 82 of the 83 `correction_memory` rows are
+raw chat transcript (29,146 chars of questions, a brief for a different sermon,
+and a compliment), not rules. Wiring them in as they stand would feed the
+generator noise. A one-time distillation pass would turn them into real rules;
+until then the rules block is mostly `voice_preferences` (2 rows).
 
-Owner's proposal: the Knowledge Base becomes Library (voice training) / Upload /
-Report, and Voice Profile stops being a separate destination. Record tab already
-removed.
+### 2. Consolidate Voice Profile into the Knowledge Base — DONE 2026-12-12
 
-Worth doing, and not only cosmetic: curation currently lives in Voice Profile ->
-Voice Training while the messages live in the Knowledge Base, so the Knowledge
-Base shows 25 entries with no sign that only 10 matter. The report should also
-report on what is actually used (see item 1) rather than a confidence score the
-writing path ignores.
+Shipped in `3eda2cf`. Knowledge Base tabs are My Library | Upload | Report.
+My Library *is* the voice training: each entry shows whether it is teaching the
+voice and at what rank, with a Use/Remove toggle, and "Choose my 10 for me"
+sits in the library header. Report carries the confidence reading and voice
+preview.
+
+Removed: the Voice Profile page (`/voice-profile` redirects to
+`/knowledge?tab=report`), Voice Studio and `useVoiceStudio`, the Record tab,
+the Improvement dashboard and its sidebar entry, and `VoiceTrainingPanel`.
+
+Caveat carried over from item 1: the Report still reports a confidence score
+the writing path does not read. Honest once generate-direct is deployed with
+the rules block; still a vanity metric until then.
 
 ## Smaller open items
 
@@ -83,8 +96,12 @@ writing path ignores.
 - `study_notes` vs `study_notes_v2` split is unresolved.
 - 19 historical failed jobs in `ai_jobs`.
 - `distill-voice` is deployed but has never been run.
+- Delete the `zz-deploy-semantics-probe` edge function from the Supabase dashboard.
+  It is an inert stub returning 410; no MCP tool can delete a function.
 - Orphaned components on disk: `SmartInsightsPanel`, `SmartSearchPanel`, `bible/StudyPanel`,
-  plus `AudioRecorder` and `GuidedStartView`, which are mounted nowhere.
+  plus `audio/AudioRecorder` and `sermon-builder/GuidedStartView`, which are mounted nowhere.
+  (Re-checked after the Voice Profile removal: `src/components/voice/` is clean —
+  only `VoiceProfileTab`, `VoiceReport` and `report/` remain, all reachable.)
 - Enable PITR on the MinistryOS project.
 - Revoke `SB_ACCESS_TOKEN`, `TARGET_DATABASE_URL`, `TARGET_SERVICE_ROLE_KEY` from Lovable.
 - Legacy Supabase API keys retire early 2027; 31 functions would then need `verify_jwt = false`.
