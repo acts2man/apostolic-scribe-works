@@ -5,7 +5,6 @@ import {
   BookOpen, Plus, Edit3, Trash2, Eye,
 } from "lucide-react";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
-import HeroPromptScene from "@/components/ui/HeroPromptScene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,7 +24,6 @@ export default function KnowledgeBase() {
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "library";
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [recordIdea, setRecordIdea] = useState("");
 
   // Upload form state
   const [title, setTitle] = useState("");
@@ -255,38 +253,16 @@ export default function KnowledgeBase() {
           <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
             <Upload className="h-4 w-4" /> Upload
           </TabsTrigger>
-          <TabsTrigger value="record" className="gap-1.5 data-[state=active]:bg-background">
-            <Mic className="h-4 w-4" /> Record
-          </TabsTrigger>
         </TabsList>
 
-        {/* ====== RECORD TAB ====== */}
-        <TabsContent value="record" className="mt-6 -mx-4 md:-mx-6">
-          <HeroPromptScene
-            headline={
-              <>
-                Record a <em className="text-accent not-italic font-bold italic">message</em> idea
-              </>
-            }
-            subtitle="Speak or type your sermon idea. The system will transcribe and save it to your library."
-            className="min-h-[400px] rounded-2xl"
-          >
-            <PremiumPromptInput
-                saveTarget="knowledge"
-              value={recordIdea}
-              onChange={setRecordIdea}
-              onSubmit={() => {
-                if (recordIdea.trim()) {
-                  setTitle("Message Idea — " + new Date().toLocaleDateString());
-                  setContent(recordIdea);
-                  setRecordIdea("");
-                  setActiveTab("upload-new");
-                }
-              }}
-              placeholder="Speak or type your message idea..."
-            />
-          </HeroPromptScene>
-        </TabsContent>
+        {/* The Record tab is gone deliberately. It transcribed a spoken idea
+            straight into knowledge_base_entries, and the knowledge base is the
+            Message Builder's voice-training corpus: upload-only, capped per
+            account, and only for messages the preacher wrote and preached. It
+            also held the single saveTarget="knowledge" opt-in, so removing it
+            closes the last route a recording had into the corpus. Dictation
+            itself is untouched — the "Voice" speak-to-type button still works
+            wherever the prompt input appears. */}
 
         {/* ====== LIBRARY TAB ====== */}
         <TabsContent value="library" className="mt-6 space-y-5">
