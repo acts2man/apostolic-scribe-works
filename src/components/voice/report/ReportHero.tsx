@@ -47,40 +47,40 @@ export default function ReportHero({ profile, selectedCount }: Props) {
   const stale = analyzed > 0 && selectedCount > 0 && analyzed !== selectedCount;
 
   return (
-    <section className="mos-vir-hero">
+    <section className="mos-ui-hero">
       <p className="mos-eyebrow">Voice Intelligence</p>
       <h2>How you <em>think</em>, build, and deliver truth</h2>
-      <p className="mos-vir-hero-lede">{lede}</p>
+      <p className="mos-ui-hero-lede">{lede}</p>
 
-      <div className="mos-vir-hero-grid">
+      <div className="mos-ui-hero-grid">
         <div>
-          <div className="mos-vir-score">
+          <div className="mos-ui-score">
             <b>{confidence}</b><i>%</i>
           </div>
-          <p className="mos-vir-stage">{maturity.label} · {stageLabel.label}</p>
-          <p className="mos-vir-stage-note">{maturity.description}</p>
+          <p className="mos-ui-stage">{maturity.label} · {stageLabel.label}</p>
+          <p className="mos-ui-stage-note">{maturity.description}</p>
         </div>
 
-        <div className="mos-vir-basis">
-          <div className="mos-vir-basis-item">
+        <div className="mos-ui-stats">
+          <div className="mos-ui-stats-item">
             <strong>{analyzed}</strong>
             <span>Messages read</span>
           </div>
-          <div className="mos-vir-basis-item">
+          <div className="mos-ui-stats-item">
             <strong>{words ? `${(words / 1000).toFixed(1)}k` : "0"}</strong>
             <span>Words read</span>
           </div>
-          <div className="mos-vir-basis-item">
+          <div className="mos-ui-stats-item">
             <strong>{dimensions}</strong>
             <span>Dimensions read</span>
           </div>
         </div>
       </div>
 
-      <div className="mos-vir-meter"><span style={{ width: `${Math.min(100, Math.max(0, confidence))}%` }} /></div>
+      <div className="mos-ui-meter"><span style={{ width: `${Math.min(100, Math.max(0, confidence))}%` }} /></div>
 
       {stale && (
-        <p className="mos-vir-stale">
+        <p className="mos-ui-stale">
           <AlertCircle />
           <span>
             This reading came from {analyzed} message{analyzed === 1 ? "" : "s"}, but {selectedCount} are

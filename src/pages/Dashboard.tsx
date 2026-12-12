@@ -86,18 +86,32 @@ export default function Dashboard() {
         variant="inline"
       />
     )}
-    <div className="mos-page-heading"><div><p className="mos-eyebrow">Your ministry workspace</p><h1>{firstName?`${greeting}, ${firstName}.`:"Make space for the work."}</h1><p>Where would you like to begin today?</p></div><Link to="/sermons" className="mos-btn mos-btn-gold"><Plus size={16}/>New message</Link></div>
+    <section className="mos-ui mos-ui-hero">
+      <p className="mos-eyebrow">Your ministry workspace</p>
+      <h2>{firstName ? <>{greeting}, <em>{firstName}</em>.</> : <>Make space for <em>the work</em>.</>}</h2>
+      <p className="mos-ui-hero-lede">Where would you like to begin today?</p>
+      <div className="mos-ui-stats">
+        {statCards.map(card => (
+          <div className="mos-ui-stats-item" key={card.label}>
+            <strong>{card.value}</strong>
+            <span>{card.label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-3 mt-7">
+        <Link to="/sermons" className="mos-btn mos-btn-gold"><Plus size={16}/>New message</Link>
+      </div>
+    </section>
     {user && stats && <ReEngagementPrompt stats={stats}/>}
     <div className="mos-dashboard-launchers">
       {[{to:"/bible",icon:BookOpen,title:"Open the Word",sub:"Read, explore, and go deeper"},{to:"/sermons",icon:PenLine,title:"Develop your message",sub:"Bring the burden. Find the thread."},{to:"/victory",icon:HandHeart,title:"Continue your walk",sub:"Reflect, grow, and walk in victory"}].map(x=><Link key={x.to} to={x.to} className="mos-launcher"><span className="mos-icon"><x.icon/></span><div><strong>{x.title}</strong><p>{x.sub}</p></div><ArrowRight/></Link>)}
     </div>
-    <div className="mos-dashboard-stats">{statCards.map(card=><div className="mos-stat" key={card.label}><div className="mos-stat-label">{card.icon}{card.label}</div><p className="mos-stat-value">{card.value}</p><p className="mos-stat-sub">{card.sub}</p></div>)}</div>
-    <div className="mos-dashboard-panels">
+        <div className="mos-dashboard-panels">
       <section className="mos-panel"><div className="mos-panel-header"><h2>Your recent messages</h2><Link to="/sermons?view=drafts">View all</Link></div>
         {sermons.length===0?<div className="mos-empty"><PenLine/><h3>Every message begins somewhere.</h3><p>Bring a scripture, a thought, or the burden on your heart.</p><Link to="/sermons" className="mos-btn mos-btn-light">Begin your first message <ArrowRight/></Link></div>:<div>{sermons.slice(0,6).map(s=><Link key={s.id} to="/sermons?view=drafts" className="mos-sermon-row"><span className="mos-sermon-row-icon"><ScrollText size={18}/></span><div className="min-w-0 flex-1"><strong>{s.title}</strong><p>{s.scripture||"Message draft"}<span> · {new Date(s.updated_at).toLocaleDateString()}</span></p></div><SermonStatusBadge status={s.status}/><ChevronRight size={15}/></Link>)}</div>}
       </section>
       <section className="mos-panel"><div className="mos-panel-header"><h2>Within reach</h2><span className="mos-eyebrow text-muted-foreground">Your tools</span></div>
-        {[{to:"/study-engine",icon:Zap,title:"Study Engine",sub:"Follow a question into a deeper study"},{to:"/voice-profile",icon:Mic,title:"Voice Profile",sub:"Refine how the system understands you"},{to:"/knowledge",icon:Brain,title:"Knowledge Base",sub:"Your sermons, notes, and source material"},{to:"/notes",icon:FileText,title:"Notes & Workspace",sub:"Keep the thoughts worth coming back to"},{to:"/victory/checkin",icon:HandHeart,title:"Victory check-in",sub:"A moment to pause and reflect"}].map(x=><Link className="mos-tool-row" to={x.to} key={x.to}><x.icon/><div><strong>{x.title}</strong><p>{x.sub}</p></div><ChevronRight/></Link>)}
+        {[{to:"/study-engine",icon:Zap,title:"Study Engine",sub:"Follow a question into a deeper study"},{to:"/knowledge?tab=report",icon:Mic,title:"Voice report",sub:"How the system reads the way you preach"},{to:"/knowledge",icon:Brain,title:"Knowledge Base",sub:"Your sermons, notes, and source material"},{to:"/notes",icon:FileText,title:"Notes & Workspace",sub:"Keep the thoughts worth coming back to"},{to:"/victory/checkin",icon:HandHeart,title:"Victory check-in",sub:"A moment to pause and reflect"}].map(x=><Link className="mos-tool-row" to={x.to} key={x.to}><x.icon/><div><strong>{x.title}</strong><p>{x.sub}</p></div><ChevronRight/></Link>)}
       </section>
     </div>
     {user&&stats&&<><div className="mos-section-label"><span>Your rhythm</span><div/></div><div className="grid grid-cols-1 md:grid-cols-3 gap-4"><DailyCheckin onCheckin={mood=>dailyCheckin.mutate(mood)} isLoading={dailyCheckin.isPending} completed={!!stats.todayCheckin} completedMood={stats.todayCheckin?.mood}/><WeeklyReset currentFocus={stats.weeklyFocus} onSetFocus={f=>setWeeklyFocus.mutate(f)} isLoading={setWeeklyFocus.isPending}/><ContextualSuggestions stats={stats}/></div></>}

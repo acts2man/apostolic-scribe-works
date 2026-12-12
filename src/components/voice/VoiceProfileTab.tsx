@@ -103,21 +103,21 @@ export default function VoiceProfileTab({
   /* ── Not analyzed yet ── */
   if (!profile) {
     return (
-      <div className="mos-vir space-y-6">
-        <section className="mos-vir-hero">
+      <div className="mos-ui space-y-6">
+        <section className="mos-ui-hero">
           <p className="mos-eyebrow">Voice Intelligence</p>
           <h2>Read how you <em>think</em>, build, and deliver truth</h2>
-          <p className="mos-vir-hero-lede">
+          <p className="mos-ui-hero-lede">
             The report studies the messages you've chosen for voice training and maps your entry patterns,
             revelation development, governing frameworks, cadence, and altar call — the reasoning underneath
             the words, not just the words.
           </p>
-          <div className="mos-vir-basis">
-            <div className="mos-vir-basis-item">
+          <div className="mos-ui-stats">
+            <div className="mos-ui-stats-item">
               <strong>{selectedCount}</strong>
               <span>Teaching your voice</span>
             </div>
-            <div className="mos-vir-basis-item">
+            <div className="mos-ui-stats-item">
               <strong>{entries.length}</strong>
               <span>In your library</span>
             </div>
@@ -141,7 +141,7 @@ export default function VoiceProfileTab({
   }
 
   return (
-    <div className="mos-vir space-y-11">
+    <div className="mos-ui space-y-11">
 
       {/* ═══ HERO ═══ */}
       <ReportHero profile={profile} selectedCount={selectedCount} />
@@ -158,7 +158,7 @@ export default function VoiceProfileTab({
             eyebrow="Preaching Mind"
             description="How you reason your way to truth — the layer underneath how you sound."
           />
-          <div className="mos-vir-grid">
+          <div className="mos-ui-grid">
             <AnalysisCard
               icon={Compass}
               title="Concept Entry"
@@ -205,7 +205,7 @@ export default function VoiceProfileTab({
           eyebrow="Message Pattern"
           description="How a message begins, unfolds, handles the text, and lands."
         />
-        <div className="mos-vir-grid">
+        <div className="mos-ui-grid">
           <AnalysisCard
             icon={BookOpen}
             title="Entry Pattern"
@@ -274,8 +274,8 @@ export default function VoiceProfileTab({
       {typeof tp.warmth === "number" && (
         <section>
           <SectionHead eyebrow="Tone" description="The register your preaching holds, read across your messages." />
-          <div className="mos-vir-card">
-            <div className="mos-vir-tone">
+          <div className="mos-ui-card">
+            <div className="mos-ui-tone">
               {[
                 { key: "warmth", label: "Warmth" },
                 { key: "urgency", label: "Urgency" },
@@ -285,10 +285,10 @@ export default function VoiceProfileTab({
               ].map(({ key, label }) => {
                 const v = Number(tp[key] ?? 0);
                 return (
-                  <div key={key} className="mos-vir-tone-item">
+                  <div key={key} className="mos-ui-tone-item">
                     <span>{label}</span>
                     <b>{v}<em>/10</em></b>
-                    <div className="mos-vir-tone-bar" style={{ marginTop: 9 }}>
+                    <div className="mos-ui-tone-bar" style={{ marginTop: 9 }}>
                       <i style={{ width: `${Math.min(100, Math.max(0, v * 10))}%` }} />
                     </div>
                   </div>
@@ -306,7 +306,7 @@ export default function VoiceProfileTab({
             eyebrow="Cadence + Delivery"
             description="How your voice moves — rhythm, pacing, pressure, repetition, and delivery shifts."
           />
-          <div className="mos-vir-grid">
+          <div className="mos-ui-grid">
             <AnalysisCard
               icon={Activity}
               title="Sentence Rhythm"
@@ -404,7 +404,7 @@ export default function VoiceProfileTab({
       <section>
         <SectionHead eyebrow="Deeper Insights" />
         <Accordion type="multiple" className="space-y-2.5">
-          <AccordionItem value="transitions" className="mos-vir-card !p-0 border-0">
+          <AccordionItem value="transitions" className="mos-ui-card !p-0 border-0">
             <AccordionTrigger className="px-6 py-5 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2.5">
                 <ArrowRight className="h-4 w-4 text-accent" />
@@ -414,9 +414,9 @@ export default function VoiceProfileTab({
             <AccordionContent className="px-6 pb-6 space-y-2">
               <p className="text-sm text-muted-foreground">How you move between ideas — from explanation to confrontation, tension to revelation.</p>
               {sp.transition_style?.observed_patterns?.length > 0 ? (
-                <div className="mos-vir-traits">
+                <div className="mos-ui-chips">
                   {sp.transition_style.observed_patterns.slice(0, 5).map((p: any, i: number) => (
-                    <span key={i} className="mos-vir-trait">
+                    <span key={i} className="mos-ui-chip">
                       {typeof p === "string" ? p : p.pattern || p.method || ""}
                     </span>
                   ))}
@@ -427,7 +427,7 @@ export default function VoiceProfileTab({
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="altar" className="mos-vir-card !p-0 border-0">
+          <AccordionItem value="altar" className="mos-ui-card !p-0 border-0">
             <AccordionTrigger className="px-6 py-5 text-sm font-semibold hover:no-underline">
               <div className="flex items-center gap-2.5">
                 <Heart className="h-4 w-4 text-accent" />
@@ -439,17 +439,17 @@ export default function VoiceProfileTab({
               {ac.dominant_style && (
                 <p className="text-sm text-foreground capitalize">{String(ac.dominant_style).replace(/_/g, " ")}</p>
               )}
-              <div className="mos-vir-traits">
-                {ac.draw_method && <span className="mos-vir-trait">{ac.draw_method}</span>}
-                {ac.deceleration_before_call && <span className="mos-vir-trait">Decelerates before call</span>}
-                {ac.burden_revisited && <span className="mos-vir-trait">Revisits burden</span>}
-                {ac.categories_addressed && <span className="mos-vir-trait">Addresses groups</span>}
+              <div className="mos-ui-chips">
+                {ac.draw_method && <span className="mos-ui-chip">{ac.draw_method}</span>}
+                {ac.deceleration_before_call && <span className="mos-ui-chip">Decelerates before call</span>}
+                {ac.burden_revisited && <span className="mos-ui-chip">Revisits burden</span>}
+                {ac.categories_addressed && <span className="mos-ui-chip">Addresses groups</span>}
               </div>
             </AccordionContent>
           </AccordionItem>
 
           {pb.verified_phrases?.length > 0 && (
-            <AccordionItem value="signature" className="mos-vir-card !p-0 border-0">
+            <AccordionItem value="signature" className="mos-ui-card !p-0 border-0">
               <AccordionTrigger className="px-6 py-5 text-sm font-semibold hover:no-underline">
                 <div className="flex items-center gap-2.5">
                   <Quote className="h-4 w-4 text-accent" />
@@ -468,7 +468,7 @@ export default function VoiceProfileTab({
           )}
 
           {profile.upload_guidance?.length > 0 && (
-            <AccordionItem value="guidance" className="mos-vir-card !p-0 border-0">
+            <AccordionItem value="guidance" className="mos-ui-card !p-0 border-0">
               <AccordionTrigger className="px-6 py-5 text-sm font-semibold hover:no-underline">
                 <div className="flex items-center gap-2.5">
                   <Upload className="h-4 w-4 text-accent" />

@@ -11,14 +11,17 @@ import { Link, useNavigate } from "react-router-dom";
 import RichNoteEditor from "@/components/notes/RichNoteEditor";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { BackButton } from "@/components/shared/BackButton";
 
-const SOURCE_META: Record<StudyNoteSource, { label: string; icon: React.ComponentType<{ className?: string }>; tagClass: string }> = {
-  bible_reader: { label: "Bible Reader", icon: BookOpen, tagClass: "bg-blue-500/10 text-blue-700 border-blue-500/30" },
-  study_engine: { label: "Study Engine", icon: Zap, tagClass: "bg-amber-500/10 text-amber-700 border-amber-500/30" },
-  study_tools: { label: "Study Tools", icon: BookMarked, tagClass: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30" },
-  manual: { label: "Manual", icon: PenLine, tagClass: "bg-accent/10 text-accent border-accent/30" },
+// Where a note came from. These used to be blue / amber / emerald pills on a
+// warm off-white page, which read as status colour coding when they are only
+// provenance. The icon and the label carry the difference now; the colour is
+// the one accent used everywhere else.
+const SOURCE_META: Record<StudyNoteSource, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
+  bible_reader: { label: "Bible Reader", icon: BookOpen },
+  study_engine: { label: "Study Engine", icon: Zap },
+  study_tools: { label: "Study Tools", icon: BookMarked },
+  manual: { label: "Written here", icon: PenLine },
 };
 
 function firstLineFrom(content: string | null, fallback = "Untitled Note"): string {
@@ -99,41 +102,39 @@ export default function NotesWorkspace() {
   };
 
   return (
-    <div className="mos-collection mos-notes max-w-[1200px] mx-auto space-y-8">
+    <div className="mos-ui mos-collection mos-notes max-w-[1200px] mx-auto space-y-8">
       <BackButton className="mb-2" />
-      {/* Header */}
-      <div className="mos-page-heading">
-        <div>
+      <section className="mos-ui-hero">
         <p className="mos-eyebrow">Your collection</p>
-        <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
-          <FileText className="h-7 w-7 text-accent" /> Notes & Workspace
-        </h1>
-        <p className="text-muted-foreground mt-1.5 text-sm max-w-xl">
-          Your ministry notes, outlines, and drafts — gathered from across the system.
+        <h2>Everything worth <em>coming back to</em></h2>
+        <p className="mos-ui-hero-lede">
+          Notes, outlines and drafts, gathered from the Bible Reader, the Study Engine, Study Tools,
+          and the Message Builder.
         </p>
+        <div className="mos-ui-stats">
+          <div className="mos-ui-stats-item">
+            <strong>{sermonsLoading ? "—" : sermonDrafts.length}</strong>
+            <span>Drafts in progress</span>
+          </div>
+          <div className="mos-ui-stats-item">
+            <strong>{notesLoading ? "—" : studyNotes.length}</strong>
+            <span>Study notes</span>
+          </div>
         </div>
-        <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" />New note</Button>
-      </div>
+        <div className="flex flex-wrap gap-3 mt-7">
+          <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" />New note</Button>
+        </div>
+      </section>
 
       {everythingEmpty ? (
-        <div className="bg-white rounded-2xl border border-accent/15 p-12 text-center shadow-sm">
-          <FileText className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-          <h3 className="font-display text-lg font-semibold text-charcoal-black mb-1">
-            Your workspace is quiet
-          </h3>
-          <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-            Start a sermon, take a note in the Bible Reader or Study Engine, or write a fresh note here.
-          </p>
-          <div className="flex items-center justify-center gap-2 mt-6 flex-wrap">
-            <Button variant="outline" onClick={() => navigate("/sermons")}>
-              Start a Sermon
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/bible")}>
-              Open Bible Reader
-            </Button>
-            <Button onClick={handleNewNote} className="bg-accent text-accent-foreground hover:bg-accent/90">
-              <Plus className="h-4 w-4 mr-1" /> New Note
-            </Button>
+        <div className="mos-ui-empty">
+          <div className="mos-engine-emblem"><FileText /></div>
+          <h3>Your workspace is quiet</h3>
+          <p>Start a message, highlight something in the Bible Reader or Study Engine, or write a fresh note here.</p>
+          <div className="mos-ui-empty-actions">
+            <Button variant="outline" onClick={() => navigate("/sermons")}>Start a message</Button>
+            <Button variant="outline" onClick={() => navigate("/bible")}>Open Bible Reader</Button>
+            <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" /> New note</Button>
           </div>
         </div>
       ) : (
@@ -153,7 +154,7 @@ export default function NotesWorkspace() {
                   <button
                     key={sermon.id}
                     onClick={() => handleOpenSermonInPreach(sermon.id)}
-                    className="text-left bg-white rounded-xl border border-accent/15 p-4 hover:border-accent/40 hover:shadow-md transition-all group"
+                    className="mos-ui-card mos-note-card text-left group"
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h4 className="font-display font-semibold text-sm text-foreground line-clamp-2 group-hover:text-accent transition-colors">
@@ -209,24 +210,18 @@ export default function NotesWorkspace() {
                   return (
                     <div
                       key={note.id}
-                      className="group relative text-left bg-white rounded-xl border border-accent/15 hover:border-accent/40 hover:shadow-md transition-all"
+                      className="mos-ui-card mos-note-card group relative text-left !p-0"
                     >
                       <button
                         onClick={() => handleOpenNote(note)}
-                        className="w-full text-left p-4"
+                        className="w-full text-left p-5"
                       >
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <h4 className="font-display font-semibold text-sm text-foreground line-clamp-2 group-hover:text-accent transition-colors">
                             {note.title?.trim() || firstLineFrom(note.content)}
                           </h4>
-                          <span
-                            className={cn(
-                              "text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border shrink-0 inline-flex items-center gap-1",
-                              meta.tagClass,
-                            )}
-                          >
-                            <Icon className="h-2.5 w-2.5" />
-                            {meta.label}
+                          <span className="mos-ui-rank shrink-0">
+                            <Icon /> {meta.label}
                           </span>
                         </div>
                         {note.source_reference && (
@@ -284,20 +279,16 @@ interface SectionProps {
 
 function Section({ icon, title, subtitle, count, loading, emptyHint, action, children }: SectionProps) {
   return (
-    <section className="space-y-3">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-lg md:text-xl font-bold text-foreground flex items-center gap-2">
-            {icon}
-            {title}
-            {!loading && count > 0 && (
-              <span className="text-[11px] font-sans font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                {count}
-              </span>
-            )}
-          </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>
+    <section>
+      <div className="mos-ui-head">
+        <div className="mos-ui-head-text">
+          <p className="mos-eyebrow flex items-center gap-2">
+            {icon}{title}
+            {!loading && count > 0 && <span className="mos-ui-chip">{count}</span>}
+          </p>
+          <p>{subtitle}</p>
         </div>
+        <span className="mos-ui-head-rule" />
         {action}
       </div>
       {loading ? (
@@ -305,7 +296,7 @@ function Section({ icon, title, subtitle, count, loading, emptyHint, action, chi
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…
         </div>
       ) : count === 0 ? (
-        <div className="bg-muted/30 rounded-xl border border-dashed border-accent/20 px-4 py-5 text-xs text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-accent/25 bg-[#faf9f4] px-5 py-6 text-sm text-muted-foreground">
           {emptyHint}
         </div>
       ) : (

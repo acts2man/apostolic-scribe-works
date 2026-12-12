@@ -34,8 +34,8 @@ export default function RecentChanges({ profile }: Props) {
   return (
     <section>
       <SectionHead eyebrow="Last Reading" />
-      <div className="mos-vir-card">
-        <ul className="mos-vir-list">
+      <div className="mos-ui-card">
+        <ul className="mos-ui-list">
           {changes.map((c, i) => (
             <li key={i}><ArrowRight />{c}</li>
           ))}

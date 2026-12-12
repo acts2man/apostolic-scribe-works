@@ -16,8 +16,8 @@ export default function SystemUsageSection() {
         eyebrow="What This Shapes"
         description="Where this reading is used when a message gets written."
       />
-      <div className="mos-vir-card">
-        <ul className="mos-vir-list">
+      <div className="mos-ui-card">
+        <ul className="mos-ui-list">
           {USAGE_ITEMS.map(({ icon: Icon, text }, i) => (
             <li key={i}><Icon />{text}</li>
           ))}

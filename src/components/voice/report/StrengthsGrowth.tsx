@@ -40,12 +40,12 @@ export default function StrengthsGrowth({ profile }: Props) {
     <section>
       <SectionHead eyebrow="What Stands Out" />
       <div className={growth.length > 0 ? "grid grid-cols-1 md:grid-cols-2 gap-4" : ""}>
-        <div className="mos-vir-card">
-          <div className="mos-vir-card-top">
+        <div className="mos-ui-card">
+          <div className="mos-ui-card-top">
             <span className="mos-icon"><Check /></span>
             <h4>Signature Strengths</h4>
           </div>
-          <ul className="mos-vir-list">
+          <ul className="mos-ui-list">
             {strengths.map((s, i) => (
               <li key={i}><Check />{s}</li>
             ))}
@@ -53,12 +53,12 @@ export default function StrengthsGrowth({ profile }: Props) {
         </div>
 
         {growth.length > 0 && (
-          <div className="mos-vir-card">
-            <div className="mos-vir-card-top">
+          <div className="mos-ui-card">
+            <div className="mos-ui-card-top">
               <span className="mos-icon"><Circle /></span>
               <h4>Still Forming</h4>
             </div>
-            <ul className="mos-vir-list">
+            <ul className="mos-ui-list">
               {growth.map((g, i) => (
                 <li key={i}><Circle />{g}</li>
               ))}

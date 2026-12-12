@@ -11,7 +11,7 @@ import { CONFIDENCE_MAX_LEVEL, getConfidenceLabel } from "@/hooks/useVoiceProfil
 export default function ConfidencePips({ stage }: { stage?: string | null }) {
   const { level } = getConfidenceLabel(stage ?? "insufficient_evidence");
   return (
-    <span className="mos-vir-pips" aria-hidden="true">
+    <span className="mos-ui-pips" aria-hidden="true">
       {Array.from({ length: CONFIDENCE_MAX_LEVEL }).map((_, i) => (
         <i key={i} className={i < level ? "on" : undefined} />
       ))}

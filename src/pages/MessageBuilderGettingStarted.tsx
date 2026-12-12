@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { ImageOff, Maximize2 } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { BackButton } from "@/components/shared/BackButton";
 import { useMessageBuilderGuide } from "@/hooks/useMessageBuilderGuide";
 import { MESSAGE_GUIDE_SECTIONS } from "@/lib/messageBuilderGuideContent";
@@ -34,8 +35,8 @@ function GuideProse({ html }: { html: string }) {
   return (
     <div
       className={[
-        "max-w-none text-sm leading-relaxed text-muted-foreground",
-        "[&_p]:text-muted-foreground [&_p]:my-3",
+        "mos-guide-prose max-w-none",
+        "[&_p]:my-3",
         "[&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground [&_h4]:text-foreground",
         "[&_h1]:font-display [&_h2]:font-display [&_h3]:font-display",
         "[&_strong]:text-foreground [&_strong]:font-semibold",
@@ -52,39 +53,60 @@ function GuideProse({ html }: { html: string }) {
   );
 }
 
-// Image panel — hover (desktop) or tap (mobile) grows the image to 2× in place.
-function VisualPanel({ images }: { images: GuideVisual }) {
-  const [activeSrc, setActiveSrc] = useState<string | null>(null);
+// Figures.
+//
+// These screenshots are referenced through Lovable asset manifests whose url is
+// a platform path (/__l5e/assets-v1/...). Netlify has no such route, and the
+// SPA catch-all rewrites it to index.html with a 200, so the browser receives
+// HTML where it expected a PNG and renders a broken image. Nothing in the repo
+// can fix that — the bytes live on Lovable's storage, not here — so the panel
+// fails to a readable placeholder instead of a broken frame, and the images
+// come back as soon as the files are committed under src/assets/mb-guide/.
+function Figure({ img, onOpen }: { img: { src: string; alt: string }; onOpen: () => void }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <figure className="mos-ui-figure">
+        <div className="mos-ui-figure-missing">
+          <ImageOff />
+          <span>This screenshot isn't available yet.</span>
+        </div>
+        <figcaption>{img.alt}</figcaption>
+      </figure>
+    );
+  }
 
   return (
-    <div className="space-y-5">
-      {images.map((img) => {
-        const isActive = activeSrc === img.src;
-        return (
-          <div
-            key={img.src}
-            className="relative z-0 hover:z-20"
-            style={{ zIndex: isActive ? 20 : undefined }}
-          >
-            <button
-              type="button"
-              onClick={() => setActiveSrc(isActive ? null : img.src)}
-              className={[
-                "group relative block w-full overflow-hidden rounded-2xl border border-accent/20 bg-card",
-                "origin-center transition-transform duration-300 ease-out will-change-transform",
-                "hover:scale-[1.5] focus:scale-[1.5] focus:outline-none focus:ring-2 focus:ring-accent/60",
-                isActive ? "scale-[1.5]" : "",
-              ].join(" ")}
-              style={{
-                boxShadow: "0 18px 44px -26px hsl(var(--gold) / 0.22), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
-              }}
-              aria-label={img.alt}
-            >
-              <img src={img.src} alt={img.alt} className="w-full h-auto block" loading="lazy" />
-            </button>
-          </div>
-        );
-      })}
+    <figure className="mos-ui-figure">
+      <button type="button" onClick={onOpen} className="group relative block w-full" aria-label={`Enlarge: ${img.alt}`}>
+        <img src={img.src} alt={img.alt} loading="lazy" onError={() => setFailed(true)} />
+        <span className="absolute inset-0 grid place-items-center bg-[#10131b]/0 group-hover:bg-[#10131b]/35 transition-colors">
+          <span className="opacity-0 group-hover:opacity-100 transition-opacity rounded-full bg-white/95 p-2.5 shadow-lg">
+            <Maximize2 className="h-4 w-4 text-[#2b3039]" />
+          </span>
+        </span>
+      </button>
+      <figcaption>{img.alt}</figcaption>
+    </figure>
+  );
+}
+
+function VisualPanel({ images }: { images: GuideVisual }) {
+  // A click used to scale the image to 1.5x in place, which overflowed its
+  // column and covered the prose beside it. It opens full-size instead.
+  const [zoomed, setZoomed] = useState<{ src: string; alt: string } | null>(null);
+
+  return (
+    <div className="space-y-4">
+      {images.map((img) => (
+        <Figure key={img.src} img={img} onOpen={() => setZoomed(img)} />
+      ))}
+      <Dialog open={!!zoomed} onOpenChange={(o) => !o && setZoomed(null)}>
+        <DialogContent className="max-w-5xl p-2">
+          {zoomed && <img src={zoomed.src} alt={zoomed.alt} className="w-full h-auto rounded-lg" />}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -95,31 +117,33 @@ export default function MessageBuilderGettingStarted() {
 
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 py-6 space-y-8 animate-fade-in">
+    <div className="mos-ui max-w-[1280px] mx-auto space-y-10">
       <BackButton className="mb-2" />
 
-      {/* Header */}
-      <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
-            <Sparkles className="h-6 w-6" />
+      <section className="mos-ui-hero">
+        <p className="mos-eyebrow">Message Builder</p>
+        <h2>From the <em>burden</em> on your heart to the pulpit</h2>
+        <p className="mos-ui-hero-lede">
+          How the builder works, start to finish — what each step is for, and what it gives you back.
+          Nothing here expires; come back whenever you want it.
+        </p>
+        <div className="mos-ui-stats">
+          <div className="mos-ui-stats-item">
+            <strong>{MESSAGE_GUIDE_SECTIONS.length}</strong>
+            <span>Steps</span>
           </div>
-          <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-accent/70 font-medium">
-              Message Builder
-            </p>
-            <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground leading-tight">
-              Getting Started
-            </h1>
+          <div className="mos-ui-stats-item">
+            <strong>7</strong>
+            <span>Message sections</span>
+          </div>
+          <div className="mos-ui-stats-item">
+            <strong>10</strong>
+            <span>Messages teaching you</span>
           </div>
         </div>
-        <p className="text-muted-foreground text-sm md:text-base max-w-2xl">
-          How the Message Builder works — from your first burden to the pulpit. Come back anytime.
-        </p>
-      </div>
+      </section>
 
-      {/* Sections */}
-      <div className="space-y-8">
+      <div className="space-y-12">
         {MESSAGE_GUIDE_SECTIONS.map((sec, i) => {
           const row = byKey.get(sec.key);
           const html = row?.is_published && hasHtml(row?.body_html) ? (row!.body_html as string) : sec.defaultHtml;
@@ -128,53 +152,29 @@ export default function MessageBuilderGettingStarted() {
           const visuals = SECTION_VISUALS[sec.key];
           const hasVisual = !!visuals?.length;
 
-          const card = (
-            <section
-              className="relative overflow-hidden rounded-[1.5rem] border border-accent/20 bg-card p-6 md:p-7 h-full"
-              style={{
-                boxShadow:
-                  "0 18px 44px -26px hsl(var(--gold) / 0.18), inset 0 1px 0 hsl(var(--foreground) / 0.03)",
-              }}
-            >
-              <div
-                className="pointer-events-none absolute inset-0"
-                style={{ background: "linear-gradient(180deg, hsl(var(--gold) / 0.05) 0%, transparent 55%)" }}
-              />
-              <div className="relative">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/15 text-accent shrink-0">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[11px] tabular-nums font-semibold text-accent/50">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <h2 className="font-display text-xl md:text-2xl text-foreground leading-tight">{title}</h2>
-                  </div>
-                </div>
-                <GuideProse html={html} />
+          const body = (
+            <div className="mos-guide-step">
+              <div className="mos-guide-step-head">
+                <span className="mos-guide-step-no">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mos-icon"><Icon /></span>
+                <h2>{title}</h2>
               </div>
-            </section>
+              <GuideProse html={html} />
+            </div>
           );
 
           if (!hasVisual) {
-            return <div key={sec.key}>{card}</div>;
+            return <section key={sec.key} className="mos-ui-card mos-guide-card">{body}</section>;
           }
 
           return (
-            <div
-              key={sec.key}
-              className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start"
-            >
-              <div className="min-w-0">{card}</div>
-              <div className="min-w-0">
-                <VisualPanel images={visuals} />
-              </div>
-            </div>
+            <section key={sec.key} className="mos-guide-split">
+              <div className="mos-ui-card mos-guide-card">{body}</div>
+              <VisualPanel images={visuals} />
+            </section>
           );
         })}
       </div>
-
     </div>
   );
 }

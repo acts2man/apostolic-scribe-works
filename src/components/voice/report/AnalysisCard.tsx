@@ -15,8 +15,8 @@ export default function AnalysisCard({
   icon: Icon, title, narrative, traits, stage, confidenceNote,
 }: Props) {
   return (
-    <div className="mos-vir-card">
-      <div className="mos-vir-card-top">
+    <div className="mos-ui-card">
+      <div className="mos-ui-card-top">
         <span className="mos-icon"><Icon /></span>
         <h4>{title}</h4>
       </div>
@@ -24,15 +24,15 @@ export default function AnalysisCard({
       <p>{narrative}</p>
 
       {traits && traits.length > 0 && (
-        <div className="mos-vir-traits">
+        <div className="mos-ui-chips">
           {traits.map((t, i) => (
-            <span key={i} className="mos-vir-trait">{String(t).replace(/_/g, " ")}</span>
+            <span key={i} className="mos-ui-chip">{String(t).replace(/_/g, " ")}</span>
           ))}
         </div>
       )}
 
       {(stage || confidenceNote) && (
-        <div className="mos-vir-card-foot">
+        <div className="mos-ui-card-foot">
           {stage && <ConfidencePips stage={stage} />}
           {confidenceNote && <small>{confidenceNote}</small>}
         </div>

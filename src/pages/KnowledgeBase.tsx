@@ -47,6 +47,7 @@ export default function KnowledgeBase() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAnalyzingTone, setIsAnalyzingTone] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Search / filter
   const [searchQuery, setSearchQuery] = useState("");
@@ -124,9 +125,9 @@ export default function KnowledgeBase() {
     return textBlocks.join(" ").replace(/\s{2,}/g, " ").trim();
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  // Split out of the change handler so the drop zone can reuse it: the zone
+  // accepts a dragged file as well as a click-to-browse one.
+  const readUploadedFile = async (file: File) => {
     if (file.size > 5 * 1024 * 1024) {
       toast.error("File too large. Maximum 5MB.");
       return;
@@ -164,6 +165,13 @@ export default function KnowledgeBase() {
     } catch (err: any) {
       toast.error(displayError(err, "Could not read file. Try pasting content instead."));
     }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await readUploadedFile(file);
+    // Clear it so picking the SAME file twice still fires a change event.
+    e.target.value = "";
   };
 
   const handleSubmit = async () => {
@@ -242,7 +250,7 @@ export default function KnowledgeBase() {
   };
 
   return (
-    <div className="mos-collection mos-knowledge max-w-[1200px] mx-auto space-y-8">
+    <div className="mos-ui mos-collection mos-knowledge max-w-[1200px] mx-auto space-y-8">
       <BackButton className="mb-2" />
       <div className="mos-page-heading">
         <div>
@@ -284,28 +292,17 @@ export default function KnowledgeBase() {
               profile's confidence percentage: generate-direct never reads
               voice_profiles, so showing that here would claim the system learns
               from something it does not look at. */}
-          <div className="rounded-xl border border-border/40 bg-card/40 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="mos-ui-bar">
             <div>
-              <p className="text-xs font-semibold text-foreground mb-1.5">
-                What the builder reads when it writes
-              </p>
+              <p className="mos-eyebrow">What the builder reads when it writes</p>
               {training.counts ? (
-                <div className="flex flex-wrap gap-x-5 gap-y-1">
-                  <span className="text-xs text-muted-foreground">
-                    <span className="text-accent font-semibold tabular-nums">{training.counts.messages}</span>
-                    {" "}of {MAX_SELECTED} messages teaching your voice
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    <span className="text-accent font-semibold tabular-nums">{training.counts.phrases}</span>
-                    {" "}phrases pulled from them
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    <span className="text-accent font-semibold tabular-nums">{training.counts.rules}</span>
-                    {" "}standing rules you saved
-                  </span>
+                <div className="mos-ui-bar-facts">
+                  <span><b>{training.counts.messages}</b>of {MAX_SELECTED} messages teaching your voice</span>
+                  <span><b>{training.counts.phrases}</b>phrases pulled from them</span>
+                  <span><b>{training.counts.rules}</b>standing rules you saved</span>
                 </div>
               ) : (
-                <span className="text-xs text-muted-foreground">Reading your library…</span>
+                <div className="mos-ui-bar-facts"><span>Reading your library…</span></div>
               )}
             </div>
             <Button
@@ -320,122 +317,123 @@ export default function KnowledgeBase() {
             </Button>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by title, content, tags, or scripture..."
+          <div className="mos-ui-toolbar">
+            <div className="mos-ui-search">
+              <Search />
+              <input
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="pl-9 h-11"
+                placeholder="Search by title, content, tags, or scripture…"
+                aria-label="Search your library"
               />
             </div>
-            <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 h-11">
-              <Plus className="h-4 w-4" /> Add Entry
+            <Button onClick={() => setActiveTab("upload-new")} className="gap-2 h-12">
+              <Plus className="h-4 w-4" /> Add a message
             </Button>
           </div>
 
-          <p className="text-sm text-muted-foreground">
-            {filtered.length} entr{filtered.length !== 1 ? "ies" : "y"} in your library
-          </p>
-
           {isLoading ? (
-            <div className="space-y-3">
+            <div className="mos-ui-rows">
               {[1,2,3].map(i => (
-                <div key={i} className="glass-card p-5 animate-pulse">
-                  <div className="h-4 w-1/3 bg-muted rounded mb-3" />
-                  <div className="h-3 w-2/3 bg-muted rounded mb-2" />
-                  <div className="h-3 w-1/2 bg-muted rounded" />
+                <div key={i} className="mos-ui-row">
+                  <div className="mos-ui-row-mark skeleton-shimmer" />
+                  <div className="mos-ui-row-body space-y-2.5">
+                    <div className="h-4 w-1/2 rounded skeleton-shimmer" />
+                    <div className="h-3 w-3/4 rounded skeleton-shimmer" />
+                    <div className="h-3 w-1/3 rounded skeleton-shimmer" />
+                  </div>
                 </div>
               ))}
             </div>
           ) : filtered.length === 0 ? (
-            <div className="glass-card p-10 text-center">
-              <FileText className="h-12 w-12 text-muted-foreground/40 mx-auto mb-4" />
-              <h3 className="font-display text-lg font-semibold text-foreground mb-2">
-                {entries.length === 0 ? "Nothing here yet" : "No results found"}
-              </h3>
-              <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
+            <div className="mos-ui-empty">
+              <div className="mos-engine-emblem">
+                {entries.length === 0 ? <Upload /> : <Search />}
+              </div>
+              <h3>{entries.length === 0 ? "Your library is empty" : `Nothing matches “${searchQuery}”`}</h3>
+              <p>
                 {entries.length === 0
-                  ? "Upload a sermon, outline, style guide, or anything that captures how you preach."
-                  : "Try adjusting your search terms."}
+                  ? "Upload a message you have preached. Ten of them teach the builder how you think, build, and deliver truth."
+                  : "Try a different title, tag, or scripture reference."}
               </p>
               {entries.length === 0 && (
-                <Button onClick={() => setActiveTab("upload-new")} className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-                  <Upload className="h-4 w-4" /> Add Your First Entry
-                </Button>
+                <div className="mos-ui-empty-actions">
+                  <Button onClick={() => setActiveTab("upload-new")} className="gap-2">
+                    <Upload className="h-4 w-4" /> Upload your first message
+                  </Button>
+                </div>
               )}
             </div>
           ) : (
-            <div className="space-y-3">
-              {filtered.map(entry => (
-                <div key={entry.id} className="glass-card p-5 hover:shadow-sm transition-shadow group">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-display text-base font-semibold text-foreground truncate mb-1">
-                        {entry.title}
-                      </h3>
-                      {/* Whether THIS message teaches the voice, on the message
-                          itself. Previously this lived on a separate tab, so the
-                          library gave no hint which entries reach the engine. */}
-                      {(() => {
-                        const t = training.byId.get(entry.id);
-                        if (!t) return null;
-                        const s = voiceStrength(t.score);
-                        return (
-                          <div className="flex flex-wrap items-center gap-2 mb-2">
-                            {t.voice_rank != null ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent bg-accent/10 px-2 py-0.5 rounded-full">
-                                <Check className="h-3 w-3" /> Teaching your voice · #{t.voice_rank}
+            <>
+              <p className="text-sm text-muted-foreground">
+                {filtered.length} of {entries.length} {entries.length === 1 ? "message" : "messages"}
+              </p>
+              <div className="mos-ui-rows">
+                {filtered.map(entry => {
+                  const t = training.byId.get(entry.id);
+                  const selected = t?.voice_rank != null;
+                  const full = training.selectedCount >= MAX_SELECTED;
+                  return (
+                    <div key={entry.id} className="mos-ui-row">
+                      <span className="mos-ui-row-mark"><FileText /></span>
+
+                      <button
+                        type="button"
+                        className="mos-ui-row-body text-left"
+                        onClick={() => setViewingEntry(entry)}
+                      >
+                        <h4>{entry.title}</h4>
+
+                        {/* Whether THIS message teaches the voice, on the message
+                            itself. Before the consolidation this lived on a
+                            separate tab, so the library gave no hint which
+                            entries actually reach the engine. */}
+                        {t && (
+                          <div className="mos-ui-chips" style={{ marginTop: 10 }}>
+                            {selected ? (
+                              <span className="mos-ui-rank">
+                                <Check /> Teaching your voice · #{t.voice_rank}
                               </span>
                             ) : (
-                              <span className="text-[11px] text-muted-foreground/60 bg-muted/40 px-2 py-0.5 rounded-full">
-                                Not used for voice training
-                              </span>
+                              <span className="mos-ui-rank is-off">Not used for voice training</span>
                             )}
-                            <span className={`text-[11px] ${s.tone}`}>{s.label}</span>
+                            <span className="mos-ui-chip">{voiceStrength(t.score).label}</span>
                           </div>
-                        );
-                      })()}
-                      {entry.content && (
-                        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-                          {entry.content.slice(0, 200)}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mb-2">
-                        {entry.date_preached && (
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(entry.date_preached).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                          </span>
                         )}
-                        {entry.tone && <span>Tone: {entry.tone}</span>}
-                        {entry.content && <span>{entry.content.split(/\s+/).length.toLocaleString()} words</span>}
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {entry.scripture_refs?.map(sc => (
-                          <span key={sc} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full dark:bg-primary/20">
-                            {sc}
-                          </span>
-                        ))}
-                        {entry.tags?.map(t => (
-                          <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">
-                            {t}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-1 shrink-0">
-                      {(() => {
-                        const t = training.byId.get(entry.id);
-                        if (!t) return null;
-                        const selected = t.voice_rank != null;
-                        const full = training.selectedCount >= MAX_SELECTED;
-                        return (
+
+                        {entry.content && (
+                          <p className="mos-ui-row-excerpt">{entry.content.slice(0, 220)}</p>
+                        )}
+
+                        <div className="mos-ui-meta">
+                          {entry.date_preached && (
+                            <span>
+                              <Calendar />
+                              {new Date(entry.date_preached).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                            </span>
+                          )}
+                          {entry.content && <span>{entry.content.split(/\s+/).length.toLocaleString()} words</span>}
+                          {entry.tone && <span>{entry.tone}</span>}
+                          {entry.scripture_refs?.slice(0, 2).map(sc => (
+                            <span key={sc}><BookOpen />{sc}</span>
+                          ))}
+                        </div>
+
+                        {entry.tags && entry.tags.length > 0 && (
+                          <div className="mos-ui-chips">
+                            {entry.tags.slice(0, 5).map(tag => (
+                              <span key={tag} className="mos-ui-chip">{tag}</span>
+                            ))}
+                          </div>
+                        )}
+                      </button>
+
+                      <div className="mos-ui-row-actions">
+                        {t && (
                           <Button
-                            variant="ghost"
+                            variant={selected ? "secondary" : "outline"}
                             size="sm"
-                            className={`h-8 px-2 text-xs ${selected ? "text-accent" : "text-muted-foreground"}`}
                             disabled={training.busyId === entry.id || (!selected && full)}
                             onClick={() => void (selected ? training.remove(entry.id) : training.add(entry.id))}
                             title={selected
@@ -448,22 +446,28 @@ export default function KnowledgeBase() {
                               ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               : selected ? "Remove" : "Use"}
                           </Button>
-                        );
-                      })()}
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setViewingEntry(entry)}>
-                        <Eye className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(entry)}>
-                        <Edit3 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => handleDelete(entry.id)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewingEntry(entry)} aria-label="Read">
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEdit(entry)} aria-label="Edit">
+                          <Edit3 className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-9 w-9 text-muted-foreground hover:text-destructive"
+                          onClick={() => handleDelete(entry.id)}
+                          aria-label="Delete"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </TabsContent>
 
@@ -475,8 +479,19 @@ export default function KnowledgeBase() {
         <TabsContent value="upload-new" className="mt-6 space-y-6">
           {/* File drop zone */}
           <div
-            className="glass-card p-8 border-2 border-dashed border-accent/30 text-center rounded-2xl cursor-pointer hover:border-accent/50 transition-colors"
+            className={cn("mos-ui-drop", isDragging && "is-over")}
+            role="button"
+            tabIndex={0}
             onClick={() => fileInputRef.current?.click()}
+            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInputRef.current?.click(); } }}
+            onDragOver={e => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={e => {
+              e.preventDefault();
+              setIsDragging(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) void readUploadedFile(file);
+            }}
           >
             <input
               ref={fileInputRef}
@@ -485,66 +500,48 @@ export default function KnowledgeBase() {
               className="hidden"
               onChange={handleFileUpload}
             />
-            <Upload className="h-10 w-10 text-accent mx-auto mb-3" />
-            <h2 className="font-display text-lg font-bold text-foreground mb-1">
-              Upload a File
-            </h2>
-            <p className="text-sm text-muted-foreground mb-3">
-              Upload a sermon, outline, style notes, or any document that reflects your preaching.
-            </p>
-            <p className="text-xs text-muted-foreground">Or paste your content directly below.</p>
+            <div className="mos-engine-emblem"><Upload /></div>
+            <h3>Drop a message here</h3>
+            <p>A sermon, outline, or style notes — anything that reflects how you preach.</p>
+            <small>TXT, MD, DOC, DOCX or PDF · or paste the text below</small>
           </div>
 
           {/* Form */}
-          <div className="glass-card p-6 space-y-4">
-            {/* Toggle: Sermon vs General Content */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant={uploadType === "sermon" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setUploadType("sermon")}
-                className={cn(
-                  "gap-1.5",
-                  uploadType === "sermon" && "bg-accent text-accent-foreground hover:bg-accent/90"
-                )}
-              >
-                <BookOpen className="h-3.5 w-3.5" /> Sermon / Message
-              </Button>
-              <Button
-                variant={uploadType === "content" ? "default" : "outline"}
-                size="sm"
-                onClick={() => setUploadType("content")}
-                className={cn(
-                  "gap-1.5",
-                  uploadType === "content" && "bg-accent text-accent-foreground hover:bg-accent/90"
-                )}
-              >
-                <Brain className="h-3.5 w-3.5" /> General Content
-              </Button>
+          <div className="mos-ui-form space-y-5">
+            <div className="mos-ui-segment">
+              <button type="button" data-on={uploadType === "sermon"} onClick={() => setUploadType("sermon")}>
+                <BookOpen /> Sermon / Message
+              </button>
+              <button type="button" data-on={uploadType === "content"} onClick={() => setUploadType("content")}>
+                <Brain /> General Content
+              </button>
             </div>
 
-            <h3 className="font-display text-lg font-semibold text-foreground">
-              {uploadType === "sermon" ? "Sermon Details" : "Content Details"}
-            </h3>
+            <div className="mos-ui-head">
+              <div className="mos-ui-head-text">
+                <p className="mos-eyebrow">{uploadType === "sermon" ? "Message details" : "Content details"}</p>
+              </div>
+              <span className="mos-ui-head-rule" />
+            </div>
 
             {uploadType === "sermon" ? (
               /* Sermon fields */
               <>
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
+                <div className="mos-ui-form-grid">
+                  <div className="mos-ui-field">
+                    <label>Title *</label>
                     <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire" className="h-11" />
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Date Preached</label>
+                  <div className="mos-ui-field">
+                    <label>Date Preached</label>
                     <Input type="date" value={datePreached} onChange={e => setDatePreached(e.target.value)} className="h-11" />
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Scripture References</label>
+                  <div className="mos-ui-field">
+                    <label>Scripture References</label>
                     <Input value={scriptureRefs} onChange={e => setScriptureRefs(e.target.value)} placeholder="e.g., Daniel 3:16-18, Acts 2:38" className="h-11" />
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Tone</label>
+                  <div className="mos-ui-field">
+                    <label>Tone</label>
                     <div className="flex gap-2">
                       <Select value={tone} onValueChange={setTone}>
                         <SelectTrigger className="h-11 flex-1"><SelectValue placeholder="Select tone" /></SelectTrigger>
@@ -571,9 +568,9 @@ export default function KnowledgeBase() {
                   </div>
                 </div>
 
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Message Context</label>
+                <div className="mos-ui-form-grid">
+                  <div className="mos-ui-field">
+                    <label>Message Context</label>
                     <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
                       <SelectTrigger className="h-11"><SelectValue placeholder="Sunday morning, revival, youth, etc." /></SelectTrigger>
                       <SelectContent>
@@ -587,8 +584,8 @@ export default function KnowledgeBase() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Format</label>
+                  <div className="mos-ui-field">
+                    <label>Format</label>
                     <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
                       <SelectTrigger className="h-11"><SelectValue placeholder="Manuscript, transcript, outline, etc." /></SelectTrigger>
                       <SelectContent>
@@ -601,27 +598,27 @@ export default function KnowledgeBase() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-1.5 block">Topic Tags</label>
+                <div className="mos-ui-field">
+                  <label>Topic Tags</label>
                   <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
                 </div>
               </>
             ) : (
               /* General content — just title and optional tags */
               <>
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-1.5 block">Title *</label>
+                <div className="mos-ui-field">
+                  <label>Title *</label>
                   <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., My Preaching Style, Sermon Structure Guide, Transition Phrases" className="h-11" />
                 </div>
-                <div>
-                  <label className="text-sm font-medium text-foreground mb-1.5 block">Tags (optional)</label>
+                <div className="mos-ui-field">
+                  <label>Tags (optional)</label>
                   <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Style, Structure, Flow (comma-separated)" className="h-11" />
                 </div>
               </>
             )}
 
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Content *</label>
+            <div className="mos-ui-field">
+              <label>Content *</label>
               <Textarea
                 value={content}
                 onChange={e => setContent(e.target.value)}
@@ -632,7 +629,7 @@ export default function KnowledgeBase() {
                 className="min-h-[200px] resize-y"
               />
               {content && (
-                <p className="text-xs text-muted-foreground mt-1">
+                <p className="mos-ui-field-hint">
                   {content.split(/\s+/).filter(Boolean).length.toLocaleString()} words
                 </p>
               )}
