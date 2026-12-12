@@ -1607,7 +1607,7 @@ async function runOutputEvaluator(payload: EnginePayload, output: any, apiKey: s
     return;
   }
 
-  const system = `You are the Output Evaluator for Kingdom OS. Score this output on 7 dimensions.
+  const system = `You are the Output Evaluator for Ministry OS. Score this output on 7 dimensions.
 Return ONLY valid JSON:
 {
   "text_fidelity": 0-100,
@@ -1761,7 +1761,7 @@ async function runSelfChallenge(
     return result;
   }
 
-  const system = `You are the Self-Challenge Layer for Kingdom OS. Your job is to challenge the system's own reasoning BEFORE final output.
+  const system = `You are the Self-Challenge Layer for Ministry OS. Your job is to challenge the system's own reasoning BEFORE final output.
 
 You must ask these internal questions about the output AND check against known contrastive patterns:
 1. Is this too shallow? Did it settle for a surface reading?
@@ -1860,7 +1860,7 @@ async function runStressTests(
     return [];
   }
 
-  const system = `You are the Stress Test Layer for Kingdom OS. Run 5 targeted quality tests on this output simultaneously.
+  const system = `You are the Stress Test Layer for Ministry OS. Run 5 targeted quality tests on this output simultaneously.
 
 PIPELINE CONTEXT:
 - Flow: ${payload.flow}
@@ -2489,7 +2489,7 @@ async function flowSmartInsight(
   // Phase 3: Generate structured Smart Insight
   const sessionBlock = context.sessionBlock;
 
-  const system = `You are the Smart Insight Engine for Kingdom OS. Generate deep, structured, revelatory insight for the given passage or topic.
+  const system = `You are the Smart Insight Engine for Ministry OS. Generate deep, structured, revelatory insight for the given passage or topic.
 
 ${DOCTRINAL_ENGINE}
 ${correctionBlock}

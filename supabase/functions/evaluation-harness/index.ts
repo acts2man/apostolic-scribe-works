@@ -219,7 +219,7 @@ async function evaluateOutput(
   weaknesses: string[];
   engine_failures: string[];
 }> {
-  const prompt = `You are the Output Evaluator for Kingdom OS — an Apostolic (Oneness Pentecostal) Bible ministry platform.
+  const prompt = `You are the Output Evaluator for Ministry OS — an Apostolic (Oneness Pentecostal) Bible ministry platform.
 
 You must evaluate this AI-generated output against the test case expectations and benchmark standards.
 

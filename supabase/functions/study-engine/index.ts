@@ -1288,7 +1288,7 @@ async function evaluateStudyOutput(apiKey: string, tabs: any, input: string): Pr
       ? `\nBENCHMARK SCRUTINY: Input references ${benchmarkHits.join(", ")} — BENCHMARK TEST CASES. Apply MAXIMUM scrutiny.\n`
       : "";
 
-    const evalSystem = `You are SERVICE 14 — the Output Evaluator for Kingdom OS study results. Score with CRITICAL HONESTY. Do NOT inflate.
+    const evalSystem = `You are SERVICE 14 — the Output Evaluator for Ministry OS study results. Score with CRITICAL HONESTY. Do NOT inflate.
 
 SCORING CATEGORIES (1-100 each):
 - text_fidelity: Is the text accurately represented and used in context with revelatory intent?
