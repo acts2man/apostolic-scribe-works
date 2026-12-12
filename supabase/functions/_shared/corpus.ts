@@ -26,43 +26,57 @@ const ANTHROPIC_VERSION = "2023-06-01"; // prompt caching is GA on this version 
 export const CHARS_PER_TOKEN = 2.9;
 // Target ceiling for sermon-corpus text. Above this, whole entries are dropped
 // (never truncated mid-document) to fit.
-// ─── CONTEXT TIERS — the cost ceiling, expressed in tokens ───────────────────
+// ─── CONTEXT TIERS — how much of the preacher's own preaching goes in ────────
 //
-// The owner's rule: a COLD generation must never exceed $0.50.
+// The tier controls INPUT only: how many of the preacher's own messages are put
+// in front of the engine as voice reference. It does NOT control how long the
+// generated sermon is — that is max_tokens plus LENGTH_TARGET in generate-direct,
+// and it is identical on every tier. A cheaper tier means less voice material to
+// study, never a shorter message.
 //
-// Cold cost = (context written to cache) + (output) + (brief) + (Haiku verify).
-// On Opus 5.5 with the 1h TTL: context writes at $8.00/MTok, output at $20/MTok.
-// Measured output runs 8,286-9,700 tokens; a long conference-style message can
-// reach ~12,000, and THAT is the case the ceiling has to survive — a tier that
-// only fits when the sermon comes out short is not a ceiling.
+// Sized from the owner's real curated ten (measured 2026-12-12): 200,433 chars,
+// 69,120 tokens, averaging 6,912 tokens each. The budget fills rank 1 first then
+// smallest-first, so the cumulative fill is:
 //
-//   tier      context    worst-case output    cold $
-//   Quick      12,000        6,000            0.235
-//   Standard   24,000        9,000            0.391
-//   Full       30,000       12,000            0.499
+//   1 msg  8,505     4 msgs 22,897     7 msgs 43,093    10 msgs 69,120
+//   2 msgs 12,269    5 msgs 28,829     8 msgs 51,444
+//   3 msgs 17,311    6 msgs 34,930     9 msgs 60,268
 //
-// Those figures are computed at the FULL budget plus the 2,403-token static
-// prefix, which is the only way the ceiling means anything. An earlier draft of
-// this table priced each tier at the tokens that happened to fit the owner's
-// corpus rather than at the budget, and so set Full to 32,000 — which bills
-// $0.515 when a corpus actually fills it. The ceiling has to hold when the
-// budget is spent, not when it happens not to be.
+// The tiers are set to land ON those boundaries rather than at round numbers,
+// because a budget that stops 300 tokens short of a message wastes the whole
+// message:
 //
-// For reference, the uncapped corpus before this change was 105,768 tokens:
-// $1.04 per cold run.
+//   tier       budget   his messages   cold $   warm $
+//   Quick      18,000         3         0.37     0.20
+//   Standard   35,000         6         0.51     0.21
+//   Full       90,000        10         0.78     0.22
 //
-// Warm runs (cache read at $0.20/MTok) are ~$0.13-0.25 and barely move with the
-// tier, because once the context is cached the cost is almost all output. The
-// tier is therefore a COLD-cost control, which is where the money actually goes.
+// Cold = (context + 3,774 fixed prefix) at $8.00/MTok for the 1h cache write,
+// plus ~10,000 output tokens at $20/MTok. The 3,774 is measured, not assumed:
+// 2,403 tokens of instructions plus ~1,370 for this owner's 28 phrasebook
+// phrases. An earlier version of this table omitted the phrasebook and
+// understated every tier.
 //
+// THE $0.50 CEILING IS GONE, DELIBERATELY. The owner's original rule was a $0.50
+// cold maximum, which capped Full at 30,000 tokens — five of his ten messages.
+// He judged that one message (Quick, as first shipped) was not enough reference
+// to carry his rhythm, cadence and way of thinking, and chose all ten over the
+// price ceiling. Full is now sized so all ten always fit.
+//
+// What bounds cost now is MAX_CORPUS_ENTRIES, not the token budget: ten messages
+// of this owner's size is $0.78, and ten unusually long ones would approach
+// $0.95. If a cold ceiling is ever wanted again, lower Full — do not lower
+// max_tokens, which would truncate a long message rather than make it cheaper.
+//
+// Warm runs barely move with the tier (cache read is $0.20/MTok, so even 72,000
+// tokens of context is 1.5 cents) — the tier is purely a COLD-cost control.
 // Each tier is its own cached prefix, so switching tiers costs one cold write.
-// That is the right trade: a user who stays on one tier caches normally.
 export type ContextTier = "quick" | "standard" | "full";
 
 export const TIER_TOKEN_BUDGET: Record<ContextTier, number> = {
-  quick: 12_000,
-  standard: 24_000,
-  full: 30_000,
+  quick: 18_000,
+  standard: 35_000,
+  full: 90_000,
 };
 
 export const DEFAULT_TIER: ContextTier = "standard";
@@ -81,19 +95,19 @@ export function budgetForTier(tier?: string | null): number {
  * Hard ceiling, independent of tier. Nothing may exceed this even if a tier value
  * is mis-set or a caller passes its own budget: at $8.00/MTok a runaway context is
  * the one failure mode that costs real money per request, silently.
+ *
+ * Equal to the Full tier by design — Full must fit all ten messages, so the
+ * ceiling's job is only to stop a caller going beyond Full, not to trim Full.
  */
 export const CORPUS_TOKEN_BUDGET = TIER_TOKEN_BUDGET.full;
 
 /**
- * Hard cap on how many sermons may teach the voice, independent of the token
- * budget. The owner's rule: ten solid messages, and the tier decides how many of
- * those ten actually fit.
+ * Hard cap on how many sermons may teach the voice. With the token ceiling raised
+ * to fit all ten, THIS is now the real bound on what a cold generation can cost.
  *
- * This matters most for a user with a large library. The second user has 146
- * entries; before the cap, selection kept whatever fit the budget ranked by
- * LENGTH, so his voice training was his longest documents, chosen by nobody and
- * changing silently every time he uploaded. Ten curated messages are a better
- * voice signal than thirty arbitrary ones, and they are a stable cached prefix.
+ * It also protects a user with a large library: the second user has 146 entries,
+ * and before the cap his voice training was whichever of them happened to be
+ * longest — chosen by nobody, and changing every time he uploaded.
  */
 export const MAX_CORPUS_ENTRIES = 10;
 

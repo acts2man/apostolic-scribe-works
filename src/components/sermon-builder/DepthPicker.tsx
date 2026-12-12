@@ -11,10 +11,15 @@ import { cn } from "@/lib/utils";
 //
 // Deliberately described in terms of the MESSAGE, not tokens or dollars — the
 // preacher is choosing how much of himself the engine reads, not buying tokens.
+//
+// The tier changes INPUT only. It does not make the generated message shorter:
+// generate-direct carries an explicit LENGTH_TARGET in its cached prefix that is
+// identical on every tier. Say nothing here that implies a cheaper tier produces
+// a shorter sermon — it produces one written from less reference material.
 export const CONTEXT_TIERS = [
-  { value: "quick", label: "Quick", short: "Least context — fastest" },
-  { value: "standard", label: "Standard", short: "Balanced — the usual choice" },
-  { value: "full", label: "Full Depth", short: "Most context — conference-length work" },
+  { value: "quick", label: "Quick", short: "A few of your messages — fastest" },
+  { value: "standard", label: "Standard", short: "Several of your messages — balanced" },
+  { value: "full", label: "Full Depth", short: "All ten — richest voice reference" },
 ] as const;
 
 export type ContextTierValue = (typeof CONTEXT_TIERS)[number]["value"];

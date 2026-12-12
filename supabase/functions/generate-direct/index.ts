@@ -168,6 +168,29 @@ IMPORTANT DISTINCTION — general observations about the congregation or about b
 
 It is also fine and expected to reference material the preacher actually wrote in the corpus sermons above. The bar is on generating NEW biographical claims not present in the source material.`;
 
+// Output length, stated explicitly so it does not drift with the tier.
+//
+// WHY: length was never supposed to depend on how much corpus went in, but it
+// did in practice. The model calibrates how long to write partly from the
+// examples in front of it, so the Quick tier (one 24,663-char reference) produced
+// a 19,021-char manuscript where full-corpus runs produced ~27,000. That is the
+// model inferring a target from context size, not an instruction anyone gave it.
+//
+// This block is in the cached prefix and identical on every tier, so a cheaper
+// tier now means less voice material to study — never a shorter message.
+//
+// Expressed in words rather than characters or tokens because that is the unit
+// the model handles most reliably, and in delivery minutes so it is checkable
+// against a real service.
+const LENGTH_TARGET =
+  `LENGTH — FULL-LENGTH MANUSCRIPT
+Write a complete, full-length preaching manuscript: approximately 4,300-4,800 words, which is roughly 35-45 minutes of delivery.
+
+- Develop every section fully. Stay inside a thought and expand it before moving on, the way the reference sermons do.
+- Do NOT compress, summarise, abbreviate, or fall back to outline form to save space.
+- This target does NOT change with how many reference sermons appear above. A shorter reference section means there is less material to study — it NEVER means the new message should be shorter.
+- The seven sections are not meant to be equal in length: Revelation and Prophetic Build usually carry the most weight, as they do in the reference sermons.`;
+
 // ─── THE BRIEF (variable — placed last, uncached) ─────────────────────────────
 
 const STYLE_SENTENCES: Record<string, string> = {
@@ -370,11 +393,12 @@ serve(async (req) => {
       free_text: (body.free_text as string) ?? null,
     };
 
-    // ── CONTEXT TIER ── how much of the preacher's corpus to send, and therefore
-    // what a COLD run costs. quick ~$0.22, standard ~$0.38, full ~$0.50. An
-    // unrecognised or absent value resolves to the default rather than failing or
-    // silently sending everything: budgetForTier is the only thing that decides
-    // the number, and it is clamped to the hard ceiling inside selectCorpus.
+    // ── CONTEXT TIER ── how many of the preacher's own messages go in as voice
+    // reference, and therefore what a COLD run costs. quick ~$0.37 (3 messages),
+    // standard ~$0.51 (6), full ~$0.78 (all 10). An unrecognised or absent value
+    // resolves to the default rather than failing or silently sending everything:
+    // budgetForTier is the only thing that decides the number, and it is clamped
+    // to the hard ceiling inside selectCorpus.
     //
     // The request wins (that is the per-message override from the builder), but
     // when it says nothing this function reads the preacher's SAVED default itself
@@ -451,8 +475,8 @@ serve(async (req) => {
 
     // system = array of content blocks; the cache_control breakpoint sits on the
     // LAST stable block (doctrine), so the whole prefix (corpus → phrasebook →
-    // directions → anti-plagiarism → output-format → no-invented-testimony →
-    // doctrine) is the cacheable prefix and only the brief (in the user message)
+    // directions → anti-plagiarism → length → output-format → no-invented-testimony
+    // → doctrine) is the cacheable prefix and only the brief (in the user message)
     // varies between generations.
     //
     // TTL is 1h (not the default 5m): a generation runs ~110s and the user then
@@ -467,6 +491,7 @@ serve(async (req) => {
     if (phrasebookBlock) systemBlocks.push({ type: "text", text: phrasebookBlock });
     if (directionsBlock) systemBlocks.push({ type: "text", text: directionsBlock });
     systemBlocks.push({ type: "text", text: ANTI_PLAGIARISM_GUARD });
+    systemBlocks.push({ type: "text", text: LENGTH_TARGET });
     systemBlocks.push({ type: "text", text: OUTPUT_FORMAT });
     systemBlocks.push({ type: "text", text: NO_INVENTED_TESTIMONY });
     systemBlocks.push({
