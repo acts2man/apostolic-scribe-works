@@ -21,14 +21,13 @@
  */
 import { useState, useCallback, useRef } from "react";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, Database, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
@@ -55,10 +54,9 @@ interface SectionProps {
   isDeepening: boolean;
   isDeepeningThis: boolean;
   deepenResult: DeepenResult | null;
-  onSaveToKB: (title: string, content: string) => void;
 }
 
-function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult, onSaveToKB }: SectionProps) {
+function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, deepenResult }: SectionProps) {
   const [expanded, setExpanded] = useState(true);
   const [showQuestion, setShowQuestion] = useState(false);
   const [questionText, setQuestionText] = useState("");
@@ -330,17 +328,6 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
                   <BookOpen className="h-3.5 w-3.5 text-accent" />
                   <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    const text = [deepenResult.deeper_analysis, deepenResult.theological_implications, deepenResult.practical_depth].filter(Boolean).join("\n\n");
-                    onSaveToKB(`${title.replace(/_/g, " ")} — Deeper Analysis`, text);
-                  }}
-                  className="text-xs gap-1.5 h-7 px-2.5 text-muted-foreground hover:text-accent"
-                >
-                  <Database className="h-3 w-3" /> Save to Knowledge Base
-                </Button>
               </div>
               {deepenResult.deeper_analysis && <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>}
               {deepenResult.additional_references?.length ? (
@@ -888,7 +875,7 @@ function TopicalChainCards({ chains }: { chains: any[] }) {
 // TAB CONTENT RENDERER
 // ═══════════════════════════════════════════
 
-function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onSaveToKB, onRetry }: {
+function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onRetry }: {
   tabId?: string;
   tabData: any;
   tabStatus?: "idle" | "loading" | "loaded" | "error";
@@ -896,7 +883,6 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
   isDeepening: boolean;
   deepeningSection: string | null;
   deepenResult: DeepenResult | null;
-  onSaveToKB: (title: string, content: string) => void;
   onRetry?: () => void;
 }) {
   // Loading skeleton
@@ -1012,7 +998,6 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
           isDeepening={isDeepening}
           isDeepeningThis={deepeningSection === key}
           deepenResult={deepeningSection === key ? deepenResult : null}
-          onSaveToKB={onSaveToKB}
         />
       ))}
     </div>
@@ -1047,22 +1032,11 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     onDeepen(sectionTitle, sectionContent, outputStyle);
   };
 
-  const handleSaveToKB = async (title: string, content: string) => {
-    if (!user) { toast.error("Sign in to save to Knowledge Base"); return; }
-    try {
-      const { error } = await supabase.from("knowledge_base_entries").insert({
-        user_id: user.id,
-        title,
-        content,
-        tags: [studyMode],
-        scripture_refs: [],
-      });
-      if (error) throw error;
-      toast.success("Saved to Knowledge Base");
-    } catch (e: any) {
-      toast.error(displayError(e, "Failed to save"));
-    }
-  };
+  // Save-to-Knowledge-Base removed deliberately. The knowledge base is the
+  // Message Builder's voice-training corpus and is upload-only: study output is
+  // not a message the preacher wrote and preached, so it must never become part
+  // of what teaches the engine his voice. Studies are kept in study_notes_v2.
+  // See the kb_entry_limit migration for the matching database-side limit.
 
   // Detect if results have the new 5-tab format
   const hasTabs = results?.tabs && typeof results.tabs === "object";
@@ -1135,7 +1109,6 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                 isDeepening={isDeepening}
                 deepeningSection={deepeningSection}
                 deepenResult={deepenResult}
-                onSaveToKB={handleSaveToKB}
                 onRetry={onRetryTab ? () => onRetryTab(currentTab.id) : undefined}
               />
             );
@@ -1192,7 +1165,6 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           isDeepening={isDeepening}
           isDeepeningThis={deepeningSection === key}
           deepenResult={deepeningSection === key ? deepenResult : null}
-          onSaveToKB={handleSaveToKB}
         />
       ))}
 

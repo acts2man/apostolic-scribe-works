@@ -16,8 +16,18 @@ interface PremiumPromptInputProps {
   isLoading?: boolean;
   disabled?: boolean;
   showMic?: boolean;
-  /** Where "Record & Save" stores transcriptions: "knowledge" (default) or "victory" */
-  saveTarget?: "knowledge" | "victory";
+  /**
+   * Where "Record & Save" stores a transcription.
+   *
+   * DEFAULT IS "none", deliberately. This input is mounted on the Study Engine,
+   * the Victory pages, Voice Profile and the Knowledge Base, and the old default
+   * of "knowledge" meant a recording made on ANY of them landed in
+   * knowledge_base_entries — the Message Builder's voice-training corpus. The
+   * knowledge base is now upload-only: a page must opt in explicitly, and only
+   * the Knowledge Base page does. "none" hides the Record & Save control
+   * entirely rather than offering a button that saves nowhere.
+   */
+  saveTarget?: "knowledge" | "victory" | "none";
   quickActions?: { icon: React.ReactNode; label: string; onClick: () => void }[];
   className?: string;
 }
@@ -30,7 +40,7 @@ export default function PremiumPromptInput({
   isLoading = false,
   disabled = false,
   showMic = true,
-  saveTarget = "knowledge",
+  saveTarget = "none",
   quickActions,
   className,
 }: PremiumPromptInputProps) {
@@ -141,6 +151,12 @@ export default function PremiumPromptInput({
 
   const handleSaveToKnowledgeBase = async (title: string, tags: string[]) => {
     if (!pendingBlob || !user) return;
+    // Nothing may reach a knowledge base from a page that did not ask for it.
+    if (saveTarget === "none") {
+      setPendingBlob(null);
+      setShowSaveDialog(false);
+      return;
+    }
     try {
       // Transcribe first
       const base64 = await blobToBase64(pendingBlob);
@@ -256,15 +272,19 @@ export default function PremiumPromptInput({
                     <span className="text-[11px] hidden sm:inline">Voice</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => startRecording("save")}
-                    title="Record & save to Knowledge Base"
-                    className="h-8 flex items-center gap-1.5 px-2 rounded-lg text-warm-white/30 hover:text-accent/70 hover:bg-accent/[0.06] transition-all duration-200"
-                  >
-                    <CircleDot className="w-4 h-4" />
-                    <span className="text-[11px] hidden sm:inline">Record & Save</span>
-                  </button>
+                  {saveTarget !== "none" && (
+                    <button
+                      type="button"
+                      onClick={() => startRecording("save")}
+                      title={saveTarget === "victory"
+                        ? "Record & save to My Life Context"
+                        : "Record & save to Knowledge Base"}
+                      className="h-8 flex items-center gap-1.5 px-2 rounded-lg text-warm-white/30 hover:text-accent/70 hover:bg-accent/[0.06] transition-all duration-200"
+                    >
+                      <CircleDot className="w-4 h-4" />
+                      <span className="text-[11px] hidden sm:inline">Record & Save</span>
+                    </button>
+                  )}
                 </>
               )}
 

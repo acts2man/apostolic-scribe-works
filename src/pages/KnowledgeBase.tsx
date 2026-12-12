@@ -272,6 +272,7 @@ export default function KnowledgeBase() {
             className="min-h-[400px] rounded-2xl"
           >
             <PremiumPromptInput
+                saveTarget="knowledge"
               value={recordIdea}
               onChange={setRecordIdea}
               onSubmit={() => {

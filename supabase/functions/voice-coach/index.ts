@@ -1028,27 +1028,26 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
 
       // Section-specific guidance always lives in voice_preferences with a section tag,
       // so the right rule is loaded for the right section at generation time.
-      const finalKind: PromoteKind = routed.section ? "voice_preference" : routed.kind;
-      const tags = Array.from(new Set([
-        ...routed.tags,
-        ...(routed.section ? [routed.section] : []),
-        "voice-coach",
-      ]));
+      // The knowledge base is upload-only: it is the Message Builder's
+      // voice-training corpus, capped per account, and only messages the preacher
+      // wrote and preached belong in it. Coaching guidance is a RULE, not a
+      // message, so anything the classifier routes to "knowledge_base" is stored
+      // as long-term correction memory instead — which is what the old knowledge
+      // base branch promised the user anyway ("I'll carry this into future
+      // messages"), and is actually applied on every generation.
+      let finalKind: PromoteKind = routed.section ? "voice_preference" : routed.kind;
+      if (finalKind === "knowledge_base") {
+        console.log("[voice-coach] promote: knowledge_base is upload-only; storing as correction_memory instead");
+        finalKind = "correction_memory";
+      }
+      // `tags` was assembled here only for the knowledge_base insert, which is
+      // gone; voice_preferences and correction_memory both carry the section in
+      // their own context columns instead.
 
-      let savedTo = "knowledge base";
+      let savedTo = "";
       let confirmation = "";
 
-      if (finalKind === "knowledge_base") {
-        const { error } = await supabase.from("knowledge_base_entries").insert({
-          user_id: userId,
-          title: routed.title,
-          content: routed.guidance,
-          tags,
-        });
-        if (error) throw error;
-        savedTo = "your knowledge base";
-        confirmation = `Saved to ${savedTo}. I'll carry this into future messages.`;
-      } else if (finalKind === "voice_preference") {
+      if (finalKind === "voice_preference") {
         const ctx = routed.section ? `section:${routed.section}` : (routed.preference_type || "general");
         const { error } = await supabase.from("voice_preferences").insert({
           user_id: userId,
