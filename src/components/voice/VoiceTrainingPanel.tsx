@@ -36,6 +36,74 @@ function scoreLabel(score: number): { label: string; tone: string } {
   return { label: "Mostly notes", tone: "text-muted-foreground/60" };
 }
 
+/**
+ * What the Message Builder actually reads when it writes.
+ *
+ * Deliberately NOT the voice profile's confidence percentage. Measured on
+ * 2026-12-12: generate-direct reads knowledge_base_entries, phrasebook_v2,
+ * voice_directions, voice_preferences and deliberately-saved corrections — and
+ * never reads voice_profiles at all. Showing an 81% "confidence" next to the
+ * messages would say the system is learning from something it does not read.
+ * These four numbers are the real inputs.
+ */
+function BuildInputs() {
+  const [n, setN] = useState<{ messages: number; phrases: number; rules: number } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const { data: auth } = await supabase.auth.getUser();
+      const uid = auth?.user?.id;
+      if (!uid) return;
+      // Written out rather than looped: the client's table names are a typed
+      // union, so a generic helper taking `string` does not type-check.
+      const head = { count: "exact" as const, head: true };
+      const [messages, phrases, prefs, corrections] = await Promise.all([
+        supabase.from("knowledge_base_entries").select("*", head)
+          .eq("user_id", uid).not("voice_rank", "is", null),
+        supabase.from("phrasebook_v2").select("*", head).eq("user_id", uid),
+        supabase.from("voice_preferences").select("*", head).eq("user_id", uid),
+        supabase.from("correction_memory").select("*", head)
+          .eq("user_id", uid).eq("active", true).neq("correction_type", "conversational"),
+      ]);
+
+      if (alive) {
+        setN({
+          messages: messages.count ?? 0,
+          phrases: phrases.count ?? 0,
+          rules: (prefs.count ?? 0) + (corrections.count ?? 0),
+        });
+      }
+    })();
+    return () => { alive = false; };
+  }, []);
+
+  if (!n) return null;
+  const items = [
+    { v: n.messages, label: n.messages === 1 ? "message teaching your voice" : "messages teaching your voice" },
+    { v: n.phrases, label: n.phrases === 1 ? "phrase of your own" : "phrases of your own" },
+    { v: n.rules, label: n.rules === 1 ? "standing rule" : "standing rules" },
+  ];
+  return (
+    <div className="rounded-lg border border-border/40 bg-card/40 px-4 py-3">
+      <p className="text-xs font-semibold text-foreground mb-2">
+        What the builder reads when it writes
+      </p>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
+        {items.map((i) => (
+          <span key={i.label} className="text-xs text-muted-foreground">
+            <span className="text-accent font-semibold tabular-nums">{i.v}</span> {i.label}
+          </span>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted-foreground/60 mt-2">
+        Your messages carry the voice. Phrases are pulled from them. Rules are
+        instructions you saved deliberately, and they override both.
+      </p>
+    </div>
+  );
+}
+
 export default function VoiceTrainingPanel() {
   const { profile } = useProfile();
   const { deleteEntry } = useKnowledgeBase();
@@ -189,6 +257,8 @@ export default function VoiceTrainingPanel() {
         )}
         </div>
       </div>
+
+      <BuildInputs />
 
       <section>
         <div className="flex items-center gap-2 mb-3">

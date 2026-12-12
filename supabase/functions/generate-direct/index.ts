@@ -13,10 +13,12 @@ import {
   MAX_CORPUS_ENTRIES,
   budgetForTier,
   resolveTier,
+  RULES_TOKEN_BUDGET,
   selectCorpus,
   buildCorpusBlock,
   buildPhrasebookBlock,
   buildDirectionsBlock,
+  buildRulesBlock,
   loadCorpusBundle,
 } from "../_shared/corpus.ts";
 
@@ -429,7 +431,7 @@ serve(async (req) => {
     const tierBudget = budgetForTier(tierLabel);
 
     // ── LOAD corpus + phrasebook + directions concurrently (shared loader) ──
-    const { rows, phraseRows, directions } = await loadCorpusBundle(admin, userId);
+    const { rows, phraseRows, directions, prefs, corrections } = await loadCorpusBundle(admin, userId);
     if (rows.length === 0) {
       console.warn(`[generate-direct] user ${userId}: no knowledge base entries — cannot build corpus`);
       return new Response(
@@ -471,11 +473,19 @@ serve(async (req) => {
     const corpusBlock = buildCorpusBlock(sel.included);
     const phrasebookBlock = buildPhrasebookBlock(phraseRows);
     const directionsBlock = buildDirectionsBlock(directions);
+    // Standing rules the preacher saved deliberately. Before 2026-12-12 this path
+    // read none of them, so the voice coach's "I'll carry this forward" was not
+    // true of the engine that writes the messages.
+    const rules = buildRulesBlock(prefs, corrections);
+    console.log(
+      `[generate-direct] standing rules: ${prefs.length} preference(s) + ${corrections.length} deliberate correction(s) ` +
+        `→ ${rules.included} line(s) in prompt${rules.dropped ? `, ${rules.dropped} dropped over the ${RULES_TOKEN_BUDGET}-token cap` : ""}`,
+    );
     const briefText = buildBriefText(brief);
 
     // system = array of content blocks; the cache_control breakpoint sits on the
     // LAST stable block (doctrine), so the whole prefix (corpus → phrasebook →
-    // directions → anti-plagiarism → length → output-format → no-invented-testimony
+    // directions → rules → anti-plagiarism → length → output-format → no-invented-testimony
     // → doctrine) is the cacheable prefix and only the brief (in the user message)
     // varies between generations.
     //
@@ -490,6 +500,7 @@ serve(async (req) => {
     ];
     if (phrasebookBlock) systemBlocks.push({ type: "text", text: phrasebookBlock });
     if (directionsBlock) systemBlocks.push({ type: "text", text: directionsBlock });
+    if (rules.block) systemBlocks.push({ type: "text", text: rules.block });
     systemBlocks.push({ type: "text", text: ANTI_PLAGIARISM_GUARD });
     systemBlocks.push({ type: "text", text: LENGTH_TARGET });
     systemBlocks.push({ type: "text", text: OUTPUT_FORMAT });
@@ -623,6 +634,7 @@ serve(async (req) => {
       },
       phrasebook_phrases: phraseRows.length,
       voice_directions: directions.length,
+      standing_rules: { preferences: prefs.length, corrections: corrections.length, in_prompt: rules.included, dropped: rules.dropped },
       usage_write: write.usage,
       interventions_applied: interventionsApplied,
       interventions_failed: interventionsFailed,

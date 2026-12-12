@@ -1,14 +1,15 @@
 import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Brain, Upload, FileText, Mic, Search, Calendar,
-  BookOpen, Plus, Edit3, Trash2, Eye,
+  Brain, Upload, FileText, Search, Calendar,
+  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles,
 } from "lucide-react";
 import PremiumPromptInput from "@/components/ui/premium-prompt-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import VoiceTrainingPanel from "@/components/voice/VoiceTrainingPanel";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useKnowledgeBase, KBEntry } from "@/hooks/useKnowledgeBase";
@@ -250,6 +251,12 @@ export default function KnowledgeBase() {
           <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
             <FileText className="h-4 w-4" /> My Library
           </TabsTrigger>
+          {/* Curation sits WITH the messages. It was in Voice Profile -> Voice
+              Training, which meant the Knowledge Base listed 25 entries with no
+              sign that only 10 of them reach the engine. */}
+          <TabsTrigger value="voice-training" className="gap-1.5 data-[state=active]:bg-background">
+            <Sparkles className="h-4 w-4" /> Voice Training
+          </TabsTrigger>
           <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
             <Upload className="h-4 w-4" /> Upload
           </TabsTrigger>
@@ -365,6 +372,11 @@ export default function KnowledgeBase() {
               ))}
             </div>
           )}
+        </TabsContent>
+
+        {/* ====== VOICE TRAINING TAB ====== */}
+        <TabsContent value="voice-training" className="mt-6">
+          <VoiceTrainingPanel />
         </TabsContent>
 
         {/* ====== UPLOAD TAB ====== */}

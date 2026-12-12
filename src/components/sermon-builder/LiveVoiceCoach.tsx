@@ -185,21 +185,24 @@ export default function LiveVoiceCoach({ sermon, sermonId, className, onRegenera
         }
       }
 
-      // Ingest correction + detect profile-level
+      // AUTO-INGEST REMOVED 2026-12-12.
+      //
+      // This fired ingest_correction on EVERY chat message over 20 characters,
+      // filing each one into correction_memory as a "conversational" correction.
+      // It produced 82 rows for this owner that are not corrections at all —
+      // questions ("are you pulling from my knowledge base?"), a sermon brief for
+      // a different message, and compliments ("great change and great output").
+      // Measured: 29,146 chars averaging 353 each.
+      //
+      // That is not a learning loop, it is a transcript. Feeding it into
+      // generation would inject other sermons' briefs and unanswered questions
+      // into the prompt as if they were standing rules about his voice.
+      //
+      // Long-term rules now come only from the deliberate path: the coach detects
+      // a reusable preference, the preacher confirms it in PromotePanel, and
+      // promote_correction classifies it into a clean restatement before storing.
+      // That path already produced the only two usable rules on file.
       if (msgText.length > 20) {
-        invokeEdgeFunction("voice-coach", {
-            action: "ingest_correction",
-            sermon_id: sermonId,
-            correction_text: msgText,
-            correction_type: "conversational",
-            target_section: sectionFocus,
-          }, TIMEOUT.INTERACTIVE).catch((err) => {
-          // Deliberately not surfaced: this is background learning, and failing
-          // it must not interrupt the coaching conversation. But swallowing it
-          // silently hid a whole class of failure, so it is at least logged.
-          console.warn("voice-coach ingest_correction failed (non-blocking):", err);
-        });
-
         // Show the action bar after meaningful feedback
         setCoachAdjustmentsCaptured(true);
 

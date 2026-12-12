@@ -432,6 +432,96 @@ export function buildPhrasebookBlock(rows: PhraseRow[]): string {
   return `SIGNATURE LANGUAGE LIBRARY\nThese are recurring phrases this preacher uses across their sermons, grouped by function. Use them naturally and often in their appropriate function contexts — this is their voice.\n\n${parts.join("\n\n")}`;
 }
 
+/**
+ * Standing rules the preacher has given, as opposed to sermons he has written.
+ *
+ * WHY THIS EXISTS: until 2026-12-12 generate-direct read none of this. The voice
+ * coach told the preacher "I'll keep this rule active across future messages"
+ * and the path that actually writes his messages never looked. 83 corrections
+ * and 2 preferences sat inert.
+ *
+ * WHY correction_memory IS FILTERED: LiveVoiceCoach used to fire
+ * ingest_correction on every chat message over 20 characters, filed as
+ * correction_type "conversational". For this owner that produced 82 rows of
+ * transcript — questions, a brief for a different sermon, compliments — not
+ * rules. Injecting those would put another message's scripture and unanswered
+ * questions into the prompt as standing instructions about his voice. So
+ * "conversational" rows are excluded here, and the auto-capture that created
+ * them is gone from the client. Only deliberately saved rules qualify.
+ */
+export interface PreferenceRow {
+  content: string | null;
+  context: string | null;
+  preference_type: string | null;
+  is_preferred: boolean | null;
+  strength: number | null;
+}
+
+export interface CorrectionRow {
+  correction_text: string | null;
+  preferred_pattern: string | null;
+  correction_type: string | null;
+  context: string | null;
+}
+
+/**
+ * Ceiling for the rules block. Small on purpose: these are instructions, and a
+ * long list of them starts competing with the sermons for the model's attention.
+ * Anything over the cap is dropped whole and logged, never truncated mid-rule.
+ */
+export const RULES_TOKEN_BUDGET = 3_000;
+
+export function buildRulesBlock(
+  prefs: PreferenceRow[],
+  corrections: CorrectionRow[],
+): { block: string; included: number; dropped: number } {
+  const lines: string[] = [];
+
+  for (const p of prefs) {
+    const text = (p.content ?? "").trim();
+    if (!text) continue;
+    const section = (p.context ?? "").startsWith("section:")
+      ? `[${(p.context ?? "").slice("section:".length)}] `
+      : "";
+    lines.push(`- ${p.is_preferred === false ? "AVOID" : "PREFER"}: ${section}${text}`);
+  }
+
+  for (const c of corrections) {
+    const text = (c.correction_text ?? "").trim();
+    if (!text) continue;
+    const prefer = (c.preferred_pattern ?? "").trim();
+    lines.push(`- ${text}${prefer ? ` | PREFER INSTEAD: ${prefer}` : ""}`);
+  }
+
+  if (!lines.length) return { block: "", included: 0, dropped: 0 };
+
+  const kept: string[] = [];
+  let used = 0;
+  let dropped = 0;
+  for (const line of lines) {
+    const t = estimateTokens(line);
+    if (used + t <= RULES_TOKEN_BUDGET) {
+      kept.push(line);
+      used += t;
+    } else {
+      dropped++;
+    }
+  }
+  if (!kept.length) return { block: "", included: 0, dropped };
+
+  return {
+    block: `THIS PREACHER'S STANDING RULES
+These are instructions this preacher has given about how to write for him, saved
+deliberately over time. They are NOT examples of his preaching — they are rules
+about it, and they override anything inferred from the sermons above. Where a
+rule names a section, apply it in that section.
+
+${kept.join("\n")}`,
+    included: kept.length,
+    dropped,
+  };
+}
+
 export function buildDirectionsBlock(directions: string[]): string {
   if (!directions.length) return "";
   const body = directions.map((d) => `- ${d}`).join("\n");
@@ -480,8 +570,14 @@ export async function loadCorpusBundle(
     from: (t: string) => any;
   },
   userId: string,
-): Promise<{ rows: KbRow[]; phraseRows: PhraseRow[]; directions: string[] }> {
-  const [entriesRes, phrasesRes, directionsRes] = await Promise.all([
+): Promise<{
+  rows: KbRow[];
+  phraseRows: PhraseRow[];
+  directions: string[];
+  prefs: PreferenceRow[];
+  corrections: CorrectionRow[];
+}> {
+  const [entriesRes, phrasesRes, directionsRes, prefsRes, correctionsRes] = await Promise.all([
     admin
       .from("knowledge_base_entries")
       .select("id, title, content, register, created_at, voice_extract, voice_rank")
@@ -497,6 +593,20 @@ export async function loadCorpusBundle(
       .select("direction_text")
       .eq("user_id", userId)
       .eq("is_active", true),
+    admin
+      .from("voice_preferences")
+      .select("content, context, preference_type, is_preferred, strength")
+      .eq("user_id", userId)
+      .order("strength", { ascending: false }),
+    // "conversational" is the old indiscriminate auto-capture — transcript, not
+    // rules. See buildRulesBlock. Only deliberately saved corrections qualify.
+    admin
+      .from("correction_memory")
+      .select("correction_text, preferred_pattern, correction_type, context")
+      .eq("user_id", userId)
+      .eq("active", true)
+      .neq("correction_type", "conversational")
+      .order("confidence_level", { ascending: false }),
   ]);
 
   const rows = (entriesRes.data ?? []) as KbRow[];
@@ -505,5 +615,8 @@ export async function loadCorpusBundle(
     .map((d) => (d.direction_text ?? "").trim())
     .filter(Boolean);
 
-  return { rows, phraseRows, directions };
+  const prefs = (prefsRes.data ?? []) as PreferenceRow[];
+  const corrections = (correctionsRes.data ?? []) as CorrectionRow[];
+
+  return { rows, phraseRows, directions, prefs, corrections };
 }
