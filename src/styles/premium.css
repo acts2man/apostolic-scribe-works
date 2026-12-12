@@ -862,3 +862,55 @@ main > * { animation:mos-enter .45s ease both; }
   transition:color .2s, border-color .2s, background .2s;
 }
 .mos-note-del:hover { color:#b4453f; border-color:#e8cfcd; background:#fdf6f5; }
+
+/* ── Bible map panel ───────────────────────────────────────────────────── */
+.mos-map-sheet { height:92vh; max-height:92vh; display:flex; flex-direction:column; background:#f7f6f1; }
+.mos-map-sheet > button[class*="absolute right-4 top-4"] { display:none; }
+.mos-map-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:22px 28px 16px; }
+.mos-map-head .mos-eyebrow { color:#9b8051; }
+.mos-map-head h2 { font:500 1.4rem var(--mos-display); letter-spacing:-.04em; color:#232830; margin-top:8px; }
+.mos-map-blurb { color:#7d838a; font-size:.9375rem; line-height:1.65; margin-top:7px; max-width:70ch; }
+.mos-map-close { flex-shrink:0; padding:8px; border-radius:9px; color:#8b9098; border:1px solid #e3e1d8; background:#fff; }
+.mos-map-close:hover { color:#2b3039; border-color:#cdb791; }
+
+.mos-map-scenes { display:flex; gap:8px; padding:0 28px 14px; overflow-x:auto; scrollbar-width:thin; }
+.mos-map-scene {
+  flex-shrink:0; display:inline-flex; align-items:center; gap:9px; white-space:nowrap;
+  padding:8px 15px; border-radius:999px; font-size:.8125rem; font-weight:500;
+  color:#7b8087; background:#fff; border:1px solid #e3e1d8; transition:all .18s;
+}
+.mos-map-scene:hover { color:#2b3039; border-color:#cdb791; }
+.mos-map-scene[data-on=true] { color:#5e4a22; background:#f7f1e3; border-color:#e0cfa8; }
+.mos-map-here { font-size:.6875rem; font-weight:600; color:#9b8051; background:#fff; border:1px solid #e8dcc0; padding:2px 7px; border-radius:999px; }
+
+.mos-map-canvas { flex:1; min-height:0; padding:0 20px; }
+/* The SVG keeps the viewBox's own aspect instead of stretching. Letting it
+   fill a much wider box letterboxed the map, and because the spare space was
+   the same blue as the sea it read as open water with a dead-straight
+   coastline down the middle of Syria. */
+.mos-map-canvas { display:flex; justify-content:center; }
+.mos-map-canvas svg { aspect-ratio:920/640; width:auto; height:100%; max-width:100%; display:block; border-radius:14px; border:1px solid #e3e1d8; background:#dceaf2; }
+.mos-map-sea { fill:#dbe9f2; }
+.mos-map-land { fill:#f2ece0; stroke:#cbbfa6; stroke-width:1; stroke-linejoin:round; }
+.mos-map-water { fill:#cfe1ed; stroke:#a9c3d4; stroke-width:.8; }
+.mos-map-water-label { fill:#6d879a; font:italic 11px var(--mos-serif); text-anchor:middle; letter-spacing:.02em; }
+.mos-map-river { fill:none; stroke:#a9c3d4; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+
+.mos-map-pin { cursor:default; }
+.mos-map-pin circle { fill:#fff; stroke:#a4874c; stroke-width:2; transition:stroke .15s, fill .15s; }
+.mos-map-pin[data-major] circle { fill:#a4874c; stroke:#7d6436; }
+.mos-map-pin text { fill:#3a4048; font:500 12px var(--mos-display); letter-spacing:-.01em; paint-order:stroke; stroke:#f2ece0; stroke-width:3.5px; stroke-linejoin:round; }
+.mos-map-pin[data-major] text { font-weight:600; font-size:13px; fill:#262b33; }
+.mos-map-pin:hover circle { fill:#a4874c; stroke:#7d6436; }
+.mos-map-note { fill:#7a7f86 !important; font:400 11px/1.4 var(--mos-display) !important; stroke-width:3px !important; }
+
+.mos-map-foot { padding:12px 28px 18px; color:#9aa0a7; font-size:.75rem; line-height:1.55; max-width:95ch; }
+
+@media(max-width:860px) {
+  .mos-map-head { padding:18px 18px 12px; }
+  .mos-map-head h2 { font-size:1.15rem; }
+  .mos-map-blurb { font-size:.875rem; }
+  .mos-map-scenes { padding:0 18px 12px; }
+  .mos-map-canvas { padding:0 12px; }
+  .mos-map-foot { padding:10px 18px 14px; }
+}

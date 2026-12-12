@@ -1,11 +1,14 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   ChevronDown, ChevronLeft, ChevronRight,
   Pencil, Clock, Settings as SettingsIcon,
-  Loader2, BookOpen, MessageSquare, PenLine, Languages,
+  Loader2, BookOpen, MessageSquare, PenLine, Languages, Map as MapIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+// Lazily loaded: the map panel carries the clipped Natural Earth sheets, which
+// are a few hundred KB of JSON that nobody who never opens a map should pay for.
+const BibleMapPanel = lazy(() => import("@/components/bible/BibleMapPanel"));
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -99,6 +102,7 @@ export default function BibleReader() {
   const [pendingScrollVerse, setPendingScrollVerse] = useState<number | null>(null);
 
   // Interlinear toggle (persisted in localStorage)
+  const [mapOpen, setMapOpen] = useState(false);
   const [interlinearOn, setInterlinearOn] = useState<boolean>(() => {
     try { return localStorage.getItem("bible_interlinear_enabled") === "true"; }
     catch { return false; }
@@ -399,6 +403,15 @@ export default function BibleReader() {
               <span className="tracking-wider">{languageLabel.slice(0, 3).toUpperCase()}</span>
             </button>
             <button
+              onClick={() => setMapOpen(true)}
+              className="h-9 px-2.5 rounded-full bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors text-xs font-semibold"
+              aria-label="Where this happens"
+              title="Where this happens"
+            >
+              <MapIcon className="h-3.5 w-3.5" />
+              <span className="tracking-wider">MAP</span>
+            </button>
+            <button
               onClick={() => setTranslationSheetOpen(true)}
               className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
             >
@@ -539,6 +552,20 @@ export default function BibleReader() {
                 <Languages className="h-4 w-4" />
               )}
               <span>{interlinearOn ? `${languageLabel} ON` : languageLabel}</span>
+            </button>
+          </div>
+
+          {/* Where the chapter happens — beside the original-language toggle,
+              because both answer "what am I actually looking at here". */}
+          <div className="flex flex-col gap-0.5">
+            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Place</label>
+            <button
+              onClick={() => setMapOpen(true)}
+              className="h-9 px-3 rounded-md flex items-center gap-1.5 text-xs font-medium bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              title="Where this happens"
+            >
+              <MapIcon className="h-4 w-4" />
+              <span>Map</span>
             </button>
           </div>
 
@@ -848,6 +875,17 @@ export default function BibleReader() {
         }}
         onOpenSettings={() => { setNavOpen(false); setSettingsOpen(true); }}
       />
+
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <BibleMapPanel
+            open={mapOpen}
+            onClose={() => setMapOpen(false)}
+            book={book}
+            chapter={chapter}
+          />
+        </Suspense>
+      )}
 
       <TranslationSheet
         open={translationSheetOpen}
