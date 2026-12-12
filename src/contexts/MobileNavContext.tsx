@@ -111,7 +111,7 @@ export function MobileNavProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const path = window.location.pathname;
-    if (path === "/" || path === "/dashboard" || path === "/journey") {
+    if (path === "/" || path === "/dashboard") {
       setState((s) =>
         s.currentLevel === 1 ? s : { ...s, currentLevel: 1, parentSection: null, currentSection: null, transitionDir: "back" }
       );

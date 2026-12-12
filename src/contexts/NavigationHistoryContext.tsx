@@ -29,7 +29,6 @@ const ROUTE_LABELS: Record<string, string> = {
   "/settings": "Settings",
   "/admin": "Admin",
   "/admin/audit": "System Audit",
-  "/journey": "Spiritual Journey",
   "/victory": "Victory Home",
   "/victory/walk": "My Walk",
   "/victory/battles": "My Battles",

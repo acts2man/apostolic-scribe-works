@@ -1,10 +1,20 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
+// Status of a message, in the product's own palette.
+//
+// Two things were wrong here. The colours were raw Tailwind blue / amber /
+// green, which read as a traffic light against the warm off-white page. And
+// "draft" — the status 70 of the owner's 99 messages actually carry — was not
+// in this list at all, so every one of them fell through to statuses[0] and was
+// labelled "Idea" in blue. The dashboard looked like a wall of ideas when most
+// of it was real work in progress.
 const statuses = [
-  { value: "idea", label: "Idea", color: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400" },
-  { value: "in_progress", label: "In Progress", color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400" },
-  { value: "ready", label: "Ready to Preach", color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400" },
-  { value: "archived", label: "Archived", color: "bg-muted text-muted-foreground" },
+  { value: "draft", label: "Draft", color: "mos-ui-rank is-off" },
+  { value: "idea", label: "Idea", color: "mos-ui-rank is-off" },
+  { value: "in_progress", label: "In progress", color: "mos-ui-rank" },
+  { value: "ready", label: "Ready to preach", color: "mos-ui-rank" },
+  { value: "complete", label: "Finished", color: "mos-ui-rank" },
+  { value: "archived", label: "Archived", color: "mos-ui-rank is-off" },
 ];
 
 interface SermonStatusBadgeProps {
@@ -14,13 +24,12 @@ interface SermonStatusBadgeProps {
 }
 
 export default function SermonStatusBadge({ status, onStatusChange, editable = false }: SermonStatusBadgeProps) {
-  const current = statuses.find(s => s.value === status) || statuses[0];
+  const current = statuses.find(s => s.value === status)
+    ?? { value: status, label: "Draft", color: "mos-ui-rank is-off" };
 
   if (!editable) {
     return (
-      <span className={`text-xs font-medium px-3 py-1 rounded-full ${current.color}`}>
-        {current.label}
-      </span>
+      <span className={current.color}>{current.label}</span>
     );
   }
 
@@ -32,7 +41,7 @@ export default function SermonStatusBadge({ status, onStatusChange, editable = f
       <SelectContent>
         {statuses.map(s => (
           <SelectItem key={s.value} value={s.value}>
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${s.color}`}>{s.label}</span>
+            <span className={s.color}>{s.label}</span>
           </SelectItem>
         ))}
       </SelectContent>

@@ -11,7 +11,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Button } from "@/components/ui/button";
 type NavItem={title:string;url:string;icon:typeof BookOpen;forceNavigate?:boolean};
-const home:NavItem[]=[{title:"Overview",url:"/dashboard",icon:LayoutGrid},{title:"Journey map",url:"/journey",icon:Compass}];
+const home:NavItem[]=[{title:"Overview",url:"/dashboard",icon:LayoutGrid}];
 const groups:{label:string;number:string;items:NavItem[]}[]=[
   {label:"Study",number:"01",items:[{title:"Bible Reader",url:"/bible",icon:BookOpen},{title:"Study Engine",url:"/study-engine",icon:BookMarked},{title:"Study Tools",url:"/study",icon:Compass},{title:"Notes & Workspace",url:"/notes",icon:FileText}]},
   {label:"Preach",number:"02",items:[{title:"Getting started",url:"/sermons/getting-started",icon:Compass},{title:"Message Builder",url:"/sermons",icon:PenLine,forceNavigate:true},{title:"My sermons",url:"/sermons?view=drafts",icon:ScrollText,forceNavigate:true},{title:"Knowledge Base",url:"/knowledge",icon:Brain}]},

@@ -58,7 +58,6 @@ import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 import HowItWorksPage from "./pages/HowItWorksPage";
 import ScrollToTop from "./components/ScrollToTop";
-import SpiritualJourneyMap from "./pages/SpiritualJourneyMap";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
 import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
@@ -123,7 +122,6 @@ const App = () => {
             <Route path="/onboarding" element={<Onboarding />} />
             <Route element={<AppLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/journey" element={<SpiritualJourneyMap />} />
               <Route path="/bible" element={<BibleReader />} />
               <Route path="/sermons" element={<SermonBuilder />} />
               <Route path="/message-builder" element={<SermonBuilder />} />

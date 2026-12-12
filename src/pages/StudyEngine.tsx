@@ -1,7 +1,7 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import {
   BookOpen, Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
-  ChevronRight, ChevronDown, PanelLeft, X,
+  ChevronRight, ChevronDown, PanelLeft, X, Crosshair, Plus,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -160,7 +160,10 @@ export default function StudyEngine() {
     restoredRef.current = true;
     const p = workspace.session.active_payload as Record<string, any>;
     if (p?.input) setInput(p.input);
-    if (p?.studyMode) setStudyMode(p.studyMode);
+    // The study MODE is deliberately not restored. It used to come back from the
+    // saved session, so opening the Study Engine dropped you into whichever mode
+    // you happened to leave in — usually Word — and it read as a wrong default.
+    // Verse Study is the first mode and the one to start from.
     if (p?.outputStyle) setOutputStyle(p.outputStyle);
   }, [workspace.isLoading, workspace.isRestored, workspace.session]);
 
@@ -482,14 +485,29 @@ export default function StudyEngine() {
               {/* Study input */}
               {!results && !isStudying && !showFeatured && (
                 <div className="space-y-6">
-                  <div className="mos-engine-welcome text-center mb-8">
-                    <div className="mos-engine-emblem"><BookOpen /></div>
+                  <div className="mos-engine-welcome text-center mb-6">
                     <p className="mos-eyebrow">The Study Engine</p>
                     <h1>There's more <em>in the Word.</em></h1>
                     <p>
                       {MODE_DESCRIPTIONS[studyMode]}
                     </p>
                   </div>
+
+                  {/* Featured sits directly under the lede, where it is the
+                      first thing offered, rather than below the suggestion
+                      chips where it was the last thing on the page. */}
+                  <button
+                    type="button"
+                    className="mos-ui-featured"
+                    onClick={() => setShowFeatured(true)}
+                  >
+                    <span className="mos-icon"><BookOpen /></span>
+                    <span className="mos-ui-featured-body">
+                      <strong>2 Peter 1:1–10 — Building a Life That Cannot Fall</strong>
+                      <small>Explore a flagship deep study</small>
+                    </span>
+                    <span className="mos-ui-rank">Featured</span>
+                  </button>
 
                   <div className="flex items-center gap-2">
                     <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
@@ -554,11 +572,20 @@ export default function StudyEngine() {
                   {/* Optional Focus / direction — steer the study without changing the subject */}
                   <div>
                     {!showFocus && !focus ? (
+                      // A 12px text link under a large input was easy to miss
+                      // entirely, and focus is the field that most changes what
+                      // the study comes back with. It is a real control now.
                       <button
+                        type="button"
                         onClick={() => setShowFocus(true)}
-                        className="text-xs text-accent font-medium hover:underline"
+                        className="mos-ui-focus-cta"
                       >
-                        + Add focus (optional)
+                        <span className="mos-icon"><Crosshair /></span>
+                        <span>
+                          <strong>Aim this study</strong>
+                          <small>Optional — tell the engine what to go after, and it builds toward it</small>
+                        </span>
+                        <Plus />
                       </button>
                     ) : (
                       <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
@@ -602,21 +629,6 @@ export default function StudyEngine() {
                       ))}
                     </div>
                   </div>
-                  {/* Featured Study */}
-                  <Card className="border-accent/20 bg-card hover:border-accent/30 transition-all cursor-pointer group" role="button" tabIndex={0} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setShowFeatured(true); } }} onClick={() => setShowFeatured(true)}>
-                    <CardContent className="p-5 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-accent/10 flex items-center justify-center shrink-0">
-                          <BookOpen className="h-5 w-5 text-accent" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">2 Peter 1:1–10 — Building a Life That Cannot Fall</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">Explore a flagship deep study</p>
-                        </div>
-                      </div>
-                      <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] shrink-0 hover:bg-accent/10">Featured</Badge>
-                    </CardContent>
-                  </Card>
 
                 </div>
               )}

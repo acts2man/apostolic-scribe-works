@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, Save, X } from "lucide-react";
+import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -130,16 +130,25 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
     onClose();
   };
 
+  // A full-screen document surface rather than a centred modal. A note is a
+  // thing you sit and write in, and a 60vh scroll box inside a 3xl dialog made
+  // it feel like a comment field. Same autosave, same data — this is the shell.
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="max-w-3xl p-0 overflow-hidden">
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-b border-border bg-primary text-primary-foreground">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[11px] uppercase tracking-[0.18em] font-medium text-accent">
-              {activeId ? "Editing Note" : "New Note"}
+      <DialogContent
+        className="mos-note-page max-w-none w-screen h-screen sm:rounded-none border-0 p-0 gap-0 translate-x-0 translate-y-0 left-0 top-0 flex flex-col"
+      >
+        <div className="mos-note-bar">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Button variant="ghost" size="sm" onClick={handleClose} className="gap-1.5 -ml-2 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </Button>
+            <span className="mos-note-bar-sep" />
+            <span className="text-[11px] uppercase tracking-[0.18em] font-medium text-accent shrink-0">
+              {activeId ? "Note" : "New note"}
             </span>
             {sourceReference && (
-              <span className="text-[11px] text-primary-foreground/70 truncate">
+              <span className="text-[11px] text-primary-foreground/60 truncate">
                 · {SOURCE_LABEL[sourceType]} · {sourceReference}
               </span>
             )}
@@ -149,45 +158,28 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
               {savingState === "saving" && "Saving…"}
               {savingState === "saved" && "Saved"}
             </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleClose}
-              className="h-7 w-7 text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10"
-            >
-              <X className="h-4 w-4" />
+            <Button onClick={handleClose} size="sm" className="gap-1.5">
+              {savingState === "saving" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+              Done
             </Button>
           </div>
         </div>
 
-        <div className="px-6 pt-5 pb-2">
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Note title…"
-            className="text-xl font-display font-bold border-0 px-0 focus-visible:ring-0 h-auto py-1 placeholder:text-muted-foreground/40"
-          />
-        </div>
-
-        <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
-          <RichTextField
-            value={html}
-            onChange={setHtml}
-            placeholder="Pour out your thoughts…"
-            editorClassName="min-h-[300px]"
-          />
-        </div>
-
-        <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border bg-muted/30">
-          <span className="text-[11px] text-muted-foreground">
-            {sourceReference
-              ? <>Linked to <span className="text-accent">{sourceReference}</span></>
-              : "Auto-saving as you type"}
-          </span>
-          <Button onClick={handleClose} className="bg-accent text-accent-foreground hover:bg-accent/90 h-8 text-xs gap-1.5">
-            {savingState === "saving" ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
-            Done
-          </Button>
+        <div className="mos-note-scroll">
+          <div className="mos-note-sheet">
+            <Input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Note title…"
+              className="mos-note-title border-0 px-0 focus-visible:ring-0 h-auto py-1 placeholder:text-muted-foreground/35"
+            />
+            <RichTextField
+              value={html}
+              onChange={setHtml}
+              placeholder="Pour out your thoughts…"
+              editorClassName="min-h-[55vh]"
+            />
+          </div>
         </div>
       </DialogContent>
     </Dialog>

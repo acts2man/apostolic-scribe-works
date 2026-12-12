@@ -131,8 +131,7 @@ export default function MobileBottomNav() {
       onClick: () => navigate("/dashboard"),
       active:
         location.pathname === "/" ||
-        location.pathname === "/dashboard" ||
-        location.pathname === "/journey",
+        location.pathname === "/dashboard",
     },
     {
       id: "bible",

@@ -13,7 +13,7 @@ import { format } from "date-fns";
 import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
 
 const routeNames: Record<string, [string, string]> = {
-  "/dashboard":["Workspace","Overview"], "/journey":["Your walk","Journey map"],
+  "/dashboard":["Workspace","Overview"],
   "/bible":["Study","Bible Reader"], "/study":["Study","Study Tools"], "/study-engine":["Study","Study Engine"],
   "/sermons":["Preach","Message Builder"], "/message-builder":["Preach","Message Builder"],
   "/sermons/getting-started":["Preach","Getting started"], "/voice-profile":["Preach","Voice Profile"],

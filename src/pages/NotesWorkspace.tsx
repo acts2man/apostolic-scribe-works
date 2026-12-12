@@ -4,6 +4,10 @@ import {
   BookOpen, Zap, BookMarked, PenLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useSermons } from "@/hooks/useSermons";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
 import { useAuth } from "@/contexts/AuthContext";
@@ -35,11 +39,16 @@ function firstLineFrom(content: string | null, fallback = "Untitled Note"): stri
 export default function NotesWorkspace() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { sermons, isLoading: sermonsLoading } = useSermons();
+  const { sermons, isLoading: sermonsLoading, deleteSermon } = useSermons();
   const { notes: studyNotes, isLoading: notesLoading, deleteNote } = useStudyNotesV2();
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [activeNote, setActiveNote] = useState<StudyNoteV2 | null>(null);
+  // Nothing on this page could be deleted without hunting for a hover-only
+  // icon, and the one that existed deleted on the first click.
+  const [pendingDelete, setPendingDelete] = useState<
+    { kind: "note" | "sermon"; id: string; title: string } | null
+  >(null);
 
   if (!user) {
     return (
@@ -151,10 +160,11 @@ export default function NotesWorkspace() {
             {sermonDrafts.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {sermonDrafts.map((sermon) => (
+                  <div key={sermon.id} className="mos-ui-card mos-note-card group relative !p-0">
                   <button
-                    key={sermon.id}
+                    type="button"
                     onClick={() => handleOpenSermonInPreach(sermon.id)}
-                    className="mos-ui-card mos-note-card text-left group"
+                    className="w-full text-left p-5"
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <h4 className="font-display font-semibold text-sm text-foreground line-clamp-2 group-hover:text-accent transition-colors">
@@ -179,6 +189,15 @@ export default function NotesWorkspace() {
                       </span>
                     </div>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingDelete({ kind: "sermon", id: sermon.id, title: sermon.title })}
+                    className="mos-note-del"
+                    aria-label={`Delete ${sermon.title}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -242,9 +261,13 @@ export default function NotesWorkspace() {
                         </div>
                       </button>
                       <button
-                        onClick={(e) => { e.stopPropagation(); deleteNote.mutate(note.id); }}
-                        className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded-md text-muted-foreground/40 hover:text-destructive hover:bg-destructive/5"
-                        title="Delete note"
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPendingDelete({ kind: "note", id: note.id, title: note.title?.trim() || firstLineFrom(note.content) });
+                        }}
+                        className="mos-note-del"
+                        aria-label="Delete note"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -262,6 +285,32 @@ export default function NotesWorkspace() {
         onClose={() => { setEditorOpen(false); setActiveNote(null); }}
         note={activeNote}
       />
+
+      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete “{pendingDelete?.title}”?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.kind === "sermon"
+                ? "This removes the message and its sections for good. It cannot be undone."
+                : "This removes the note for good. It cannot be undone."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (pendingDelete?.kind === "sermon") deleteSermon.mutate(pendingDelete.id);
+                else if (pendingDelete) deleteNote.mutate(pendingDelete.id);
+                setPendingDelete(null);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
