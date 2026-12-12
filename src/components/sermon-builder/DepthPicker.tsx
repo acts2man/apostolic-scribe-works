@@ -25,19 +25,14 @@ export const CONTEXT_TIERS = [
 export type ContextTierValue = (typeof CONTEXT_TIERS)[number]["value"];
 
 interface DepthPickerProps {
-  /** Current effective tier (per-message override or profile default). */
+  /** The depth currently in effect (the saved profile default). */
   value: string | null | undefined;
+  /** Called with the new depth. The caller persists it — every pick is the default. */
   onChange: (value: ContextTierValue) => void;
-  /** Optional — render a "Set as my default" affordance (writes to profiles). */
-  onSetDefault?: () => void;
-  /** Whether the current value already matches the saved default (hides Set-as-default). */
-  isDefault?: boolean;
   className?: string;
 }
 
-export default function DepthPicker({
-  value, onChange, onSetDefault, isDefault = false, className,
-}: DepthPickerProps) {
+export default function DepthPicker({ value, onChange, className }: DepthPickerProps) {
   const selected = CONTEXT_TIERS.find((t) => t.value === value);
   const fullLabel = selected ? `${selected.label} — ${selected.short}` : "Message depth";
   return (
@@ -65,17 +60,6 @@ export default function DepthPicker({
             ))}
           </SelectContent>
         </Select>
-
-        {onSetDefault && value && !isDefault && (
-          <button
-            type="button"
-            onClick={onSetDefault}
-            className="shrink-0 text-[11px] text-muted-foreground/70 underline-offset-2 hover:text-accent hover:underline transition-colors"
-            title="Save this as your default depth"
-          >
-            Set as default
-          </button>
-        )}
       </div>
     </div>
   );

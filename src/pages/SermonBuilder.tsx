@@ -117,13 +117,24 @@ export default function SermonBuilder() {
   const tierRef = useRef<ContextTierValue>(effectiveTier);
   tierRef.current = effectiveTier;
 
-  const handleSetDefaultTier = useCallback(async () => {
-    try {
-      await updateProfile.mutateAsync({ context_tier: tierRef.current });
-      toast.success("Saved as your default depth");
-    } catch {
-      toast.error("Could not save default depth");
-    }
+  // Picking a depth PERSISTS it, rather than only travelling with this one build.
+  //
+  // Not a convenience — it is what makes the control work at all. The per-message
+  // value rides in the job payload through job-dispatcher and job-worker, and
+  // job-worker does not forward it yet. generate-direct reads profiles.context_tier
+  // itself, so writing the choice here is the path that actually reaches the
+  // engine. Once job-worker is deployed the payload carries it too and the two
+  // agree; until then this is the one that counts.
+  //
+  // The write is deliberately NOT awaited before the build can start: the UI
+  // updates immediately, and a failed save is surfaced rather than swallowed so
+  // the preacher is never told a depth is set when the server does not know it.
+  const handlePickTier = useCallback((tier: ContextTierValue) => {
+    setPerMessageTier(tier);
+    tierRef.current = tier;
+    updateProfile.mutateAsync({ context_tier: tier }).catch(() => {
+      toast.error("Could not save that depth — the server will use your previous setting.");
+    });
   }, [updateProfile]);
 
   // Gate every build: run now if a style is resolved, else surface the picker
@@ -1201,9 +1212,7 @@ export default function SermonBuilder() {
             />
             <DepthPicker
               value={effectiveTier}
-              onChange={setPerMessageTier}
-              onSetDefault={handleSetDefaultTier}
-              isDefault={effectiveTier === (profile?.context_tier ?? "standard")}
+              onChange={handlePickTier}
             />
             </div>
           }
@@ -1244,9 +1253,7 @@ export default function SermonBuilder() {
           />
           <DepthPicker
             value={effectiveTier}
-            onChange={setPerMessageTier}
-            onSetDefault={handleSetDefaultTier}
-            isDefault={effectiveTier === (profile?.context_tier ?? "standard")}
+            onChange={handlePickTier}
           />
         </div>
         <div className="flex items-center gap-2 min-w-0 shrink-0">
