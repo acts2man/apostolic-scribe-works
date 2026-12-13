@@ -232,6 +232,20 @@ live one:
 
 Still not built: the preview's Appearance screen (choosing accent, panels, background and typefaces).
 
+**Getting started pictures.** Both guides show the approved preview's own snapshots, bundled from
+`src/assets/guide/` (`<name>-wide.jpg` / `<name>-phone.jpg`, chosen below 640px) and mapped to steps in
+`src/lib/guideFigures.ts`. The earlier pictures were Lovable asset manifests (`/__l5e/assets-v1/…`),
+which only Lovable's hosting serves — on Netlify they never loaded. Never reference a `/__l5e/` URL.
+
+**The Bible on a phone** has no brand bar: `AppLayout` leaves out `.mos-mtop` on `/bible` and sets
+`--mx-top: 0` there, so the Reader's own bar is the top of the screen.
+
+**Red letters.** The words of Jesus are red in the Reader (plain and word-by-word views), KJV only,
+with a "Words of Jesus" setting (on by default). The table `src/data/redLetter.json` is built by
+`scripts/build-red-letter.py` from open-bibles' `eng-kjv.osis.xml` — the same file bible-api.com
+serves the KJV from. `src/lib/redLetter.ts` colours a verse only when its words match the table
+exactly (count + checksum); anything else stays in ordinary ink.
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.

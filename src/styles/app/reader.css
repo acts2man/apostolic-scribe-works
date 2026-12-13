@@ -20,6 +20,11 @@
   position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--mos-reader-top)); overflow: hidden; background: var(--mx-bg);
 }
 @media (max-width: 767px) { .mos-reader { --mos-reader-top: 56px; --mos-reader-dock: calc(65px + env(safe-area-inset-bottom, 0px)); } }
+/* the frame leaves out its brand bar in the Reader on a phone (AppLayout, .mos-notop) */
+@media (max-width: 767px) {
+  .mos-notop .mos-reader { --mos-reader-top: 0px; }
+  .mos-notop .mos-reader-bar { padding-top: max(10px, env(safe-area-inset-top, 0px)); }
+}
 .mos-reader-rise { animation: mx-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
 .mos-reader-wrap.mos-reader-rise { animation-delay: .05s; }
 
@@ -48,6 +53,11 @@
 .mos-reader .mx-chap .mx-nav button:disabled, .mos-reader .mx-more-v button:disabled { opacity: .3; cursor: default; }
 .mos-reader .mx-verse { cursor: pointer; scroll-margin-block: 90px; }
 .mos-reader .mx-vt { -webkit-user-select: text; user-select: text; }
+/* red letters — the words of Jesus (src/lib/redLetter.ts); a red that holds its contrast on each page */
+.mx-page .mx-red { color: #b3261e; }
+.mx-page[data-read="sepia"] .mx-red { color: #a3231a; }
+.mx-page[data-read="dark"] .mx-red { color: #f08a7e; }
+.mos-reader-hint { font-size: 12.5px; line-height: 1.5; color: var(--mx-ink-3); margin: 10px 2px 0; }
 /* the flash a verse gets when you jump to it (index.css sets it for the old inline verses) */
 .mos-reader .mx-verse.verse-target { background-color: color-mix(in srgb, var(--mx-gold) 22%, transparent) !important; border-radius: 10px; padding: var(--mx-rg, 7px) 8px var(--mx-rg, 7px) 0; }
 .mos-reader .mx-more-v span { font-variant-numeric: tabular-nums; }

@@ -1,6 +1,7 @@
 import { GuidePage } from "@/components/resources/GuidePage";
 import { useVictoryGuide } from "@/hooks/useVictoryGuide";
 import { GUIDE_SECTIONS } from "@/lib/victoryGuideContent";
+import { VICTORY_GUIDE_FIGURES } from "@/lib/guideFigures";
 
 // True when HTML has any visible text (ignores empty <p></p> / &nbsp;).
 function hasHtml(s?: string | null): boolean {
@@ -18,6 +19,7 @@ export default function VictoryGettingStarted() {
       key: sec.key,
       title: row?.is_published && row?.title?.trim() ? row.title : sec.title,
       html: row?.is_published && hasHtml(row?.body_html) ? (row!.body_html as string) : sec.defaultHtml,
+      figures: VICTORY_GUIDE_FIGURES[sec.key],
     };
   });
 

@@ -1,32 +1,43 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ImageOff, Maximize2 } from "lucide-react";
 import { BackPill } from "@/components/resources/BackPill";
 import { Sheet } from "@/components/resources/Sheet";
 import "@/styles/app/guide.css";
 
-export type GuideFigure = { src: string; alt: string };
+export type GuideFigure = { src: string; phone?: string; alt: string };
+
+// The preview shows the phone snapshot below 640px and the wide one above it.
+function useNarrow() {
+  const q = "(max-width: 639px)";
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    on();
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+}
+
+const srcOf = (img: GuideFigure, narrow: boolean) => (narrow && img.phone ? img.phone : img.src);
 export type GuideStep = { key: string; title: string; html: string; figures?: GuideFigure[] };
 
-// Figures.
-//
-// The Message Builder's screenshots are referenced through Lovable asset
-// manifests whose url is a platform path (/__l5e/assets-v1/...). Netlify has no
-// such route, and the SPA catch-all rewrites it to index.html with a 200, so the
-// browser receives HTML where it expected a PNG and renders a broken image.
-// Nothing in the repo can fix that — the bytes live on Lovable's storage, not
-// here — so a figure fails to a readable placeholder instead of a broken frame,
-// and the images come back as soon as the files are committed under
-// src/assets/mb-guide/.
-function Figure({ img, onOpen }: { img: GuideFigure; onOpen: () => void }) {
+// Figures. The snapshots are bundled from src/assets/guide/ (see
+// src/lib/guideFigures.ts). If one ever fails to load, it falls back to a
+// readable placeholder instead of a broken frame.
+function Figure({ img, narrow, onOpen }: { img: GuideFigure; narrow: boolean; onOpen: () => void }) {
   const [failed, setFailed] = useState(false);
+  const src = srcOf(img, narrow);
+  useEffect(() => setFailed(false), [src]);
   return (
-    <figure className="mx-gfig">
+    <figure className={`mx-gfig${narrow && img.phone ? " mx-ph" : ""}`}>
       {failed ? (
         <div className="mx-missing"><ImageOff /><span>This screenshot isn’t available yet.</span></div>
       ) : (
         <button type="button" onClick={onOpen} aria-label={`Enlarge: ${img.alt}`}>
-          <img src={img.src} alt={img.alt} loading="lazy" onError={() => setFailed(true)} />
+          <img src={src} alt={img.alt} loading="lazy" onError={() => setFailed(true)} />
           <span className="mx-zoom"><Maximize2 /></span>
         </button>
       )}
@@ -53,6 +64,7 @@ export function GuidePage({ eyebrow, title, lede, stats, steps, endLine, endLabe
   // A picture opens in a sheet at full size. (It once scaled up in place, which
   // overflowed its column and covered the prose beside it.)
   const [zoomed, setZoomed] = useState<GuideFigure | null>(null);
+  const narrow = useNarrow();
 
   return (
     <div className="mx mx-main">
@@ -77,7 +89,7 @@ export function GuidePage({ eyebrow, title, lede, stats, steps, endLine, endLabe
                 </div>
                 {figures.length > 0 && (
                   <div className="mx-gfigs">
-                    {figures.map((img) => <Figure key={img.src} img={img} onOpen={() => setZoomed(img)} />)}
+                    {figures.map((img) => <Figure key={img.src} img={img} narrow={narrow} onOpen={() => setZoomed(img)} />)}
                   </div>
                 )}
               </section>
@@ -91,7 +103,7 @@ export function GuidePage({ eyebrow, title, lede, stats, steps, endLine, endLabe
       </div>
 
       <Sheet open={!!zoomed} onClose={() => setZoomed(null)} wide label={zoomed?.alt ?? "Screenshot"} eyebrow="Getting started" title={<span className="mos-pages-zoomtitle">{zoomed?.alt}</span>}>
-        {zoomed && <img src={zoomed.src} alt={zoomed.alt} />}
+        {zoomed && <img src={srcOf(zoomed, narrow)} alt={zoomed.alt} />}
       </Sheet>
     </div>
   );

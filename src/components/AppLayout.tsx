@@ -28,14 +28,18 @@ function LayoutShell() {
   const isMobile = useIsMobile(); const location = useLocation();
   const isViewportLocked = !isMobile && ["/bible", "/bible-reader", "/study", "/study-engine"].some((p) => matchPath({ path: p, end: false }, location.pathname));
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
+  // In the Bible on a phone the Reader takes the whole screen: its own bar (back,
+  // place, translation, settings) sits at the top and the brand bar is not drawn.
+  // --mx-top is the height sticky things clear; with no bar it is 0.
+  const noTop = isMobile && ["/bible", "/bible-reader"].some((p) => matchPath({ path: p, end: false }, location.pathname));
   return (
-    <div className="ministry-app h-dvh md:overflow-hidden flex w-full">
+    <div className={`ministry-app h-dvh md:overflow-hidden flex w-full${noTop ? " mos-notop" : ""}`} style={noTop ? ({ "--mx-top": "0px" } as CSSProperties) : undefined}>
       <MobileRouteSync /><AppSidebar />
       <div className="flex-1 flex flex-col min-w-0 md:h-dvh md:overflow-hidden">
-        <header className="mos-mtop md:hidden">
+        {!noTop && <header className="mos-mtop md:hidden">
           <Link to="/dashboard" className="mos-mtop-brand" aria-label="Ministry OS overview"><span className="mos-rail-glyph"><Flame /></span><b>Ministry OS</b></Link>
           <Link to="/account" className="mos-mtop-avatar" aria-label="Your account">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : initialsOf(displayName)}</Link>
-        </header>
+        </header>}
         <main id="main-content" data-workspace={location.pathname.split("/")[1]}
           className={`mos-app-main ${location.pathname.startsWith("/victory") ? "mos-victory-surface" : ""} ${isViewportLocked ? "is-locked flex-1 min-h-0 overflow-hidden" : "flex-1 overflow-auto md:min-h-0"}`}
           style={isMobile ? { paddingBottom: "calc(90px + env(safe-area-inset-bottom))" } : undefined}>

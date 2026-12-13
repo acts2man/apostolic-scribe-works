@@ -32,6 +32,7 @@ import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useChapterInterlinear, type ChapterInterlinearWord } from "@/hooks/useChapterInterlinear";
 import { InterlinearWordPopup } from "@/components/bible/InterlinearWordPopup";
 import { toast } from "sonner";
+import { loadRedLetter, chapterEntries, redSegments, redTokenFlags } from "@/lib/redLetter";
 import "@/styles/app/reader.css";
 
 // Common English words we skip showing Strong's numbers for — keeps the
@@ -260,6 +261,18 @@ export default function BibleReader() {
 
   // Reset highlights per chapter (verse-index keyed)
   useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
+
+  // Red letters: the words of Jesus, for the King James text only (the table is
+  // built from the KJV; another translation's words would not line up).
+  const [redTable, setRedTable] = useState<Awaited<ReturnType<typeof loadRedLetter>> | null>(null);
+  const redOn = settings.redLetters && translation === "kjv";
+  useEffect(() => {
+    if (!redOn || redTable) return;
+    let live = true;
+    loadRedLetter().then((t) => { if (live) setRedTable(t); }).catch(() => { /* stays in ordinary ink */ });
+    return () => { live = false; };
+  }, [redOn, redTable]);
+  const redChapter = redOn ? chapterEntries(redTable, book, chapter) : null;
 
   // ── Mobile bottom-nav intent listener ──────────────────────────
   const mobileNav = useMobileNav();
@@ -512,6 +525,9 @@ export default function BibleReader() {
                 const isHighlighted = highlights[verse.verse];
                 const ilVerse = interlinear.versesById[verse.verse];
                 const showInterlinear = interlinearOn && !interlinear.loading && ilVerse && ilVerse.words.length > 0;
+                const redEntry = redChapter?.[String(verse.verse)];
+                const plainRed = !showInterlinear ? redSegments(verse.text.trim(), redEntry) : null;
+                const ilRed = showInterlinear ? redTokenFlags(ilVerse!.words.map((w) => (w.english_word ?? "").trim()), redEntry) : null;
 
                 return (
                   <div
@@ -538,11 +554,12 @@ export default function BibleReader() {
                           ilVerse!.words.map((w, i) => {
                             const englishRaw = (w.english_word ?? "").trim();
                             if (!englishRaw) return null;
+                            const red = ilRed?.[i] ?? false;
                             const lower = englishRaw.toLowerCase().replace(/[^a-z']/g, "");
                             const showStrongs = !!w.strongs_number && !INTERLINEAR_SKIP_WORDS.has(lower);
 
                             if (!showStrongs) {
-                              return <span key={i}>{englishRaw} </span>;
+                              return <span key={i} className={red ? "mx-red" : undefined}>{englishRaw} </span>;
                             }
                             const [before, word, after] = splitToken(englishRaw);
                             const openWord = (target: HTMLElement) => setActiveWord({
@@ -551,7 +568,7 @@ export default function BibleReader() {
                               rect: target.getBoundingClientRect(),
                             });
                             return (
-                              <span key={i}>
+                              <span key={i} className={red ? "mx-red" : undefined}>
                                 {before}
                                 <span
                                   className="mx-w"
@@ -572,6 +589,8 @@ export default function BibleReader() {
                               </span>
                             );
                           })
+                        ) : plainRed ? (
+                          plainRed.map((seg, i) => (seg.red ? <span key={i} className="mx-red">{seg.text}</span> : seg.text))
                         ) : (
                           verse.text.trim()
                         )}

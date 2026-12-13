@@ -9,6 +9,7 @@ export interface ReadingSettings {
   font: ReadingFont;
   theme: ReadingTheme;
   spacing: LineSpacing;
+  redLetters: boolean;    // the words of Jesus in red (KJV)
 }
 
 export const DEFAULT_SETTINGS: ReadingSettings = {
@@ -16,6 +17,7 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   font: "serif",
   theme: "light",
   spacing: "comfortable",
+  redLetters: true,
 };
 
 const STORAGE_KEY = "bible_reader_settings_v1";
@@ -100,6 +102,13 @@ export function ReadingSettingsSheet({ open, onOpenChange, value, onChange }: Pr
         <button type="button" className="mx-chip" aria-pressed={value.spacing === "comfortable"} onClick={() => update({ spacing: "comfortable" })}>Comfortable</button>
         <button type="button" className="mx-chip" aria-pressed={value.spacing === "compact"} onClick={() => update({ spacing: "compact" })}>Compact</button>
       </div>
+
+      <span className="mx-f-label">Words of Jesus</span>
+      <div className="mx-chips">
+        <button type="button" className="mx-chip" aria-pressed={value.redLetters} onClick={() => update({ redLetters: true })}>In red</button>
+        <button type="button" className="mx-chip" aria-pressed={!value.redLetters} onClick={() => update({ redLetters: false })}>Plain</button>
+      </div>
+      <p className="mos-reader-hint">Red letters show with the King James text.</p>
     </ReaderSheet>
   );
 }
