@@ -1,35 +1,37 @@
 /**
- * Verse Reference panel — extracted from pages/StudyTools.tsx, which had grown
- * to 1,894 lines with every panel inline. The markup is unchanged; it moved so
- * the reference desk can be mounted somewhere other than its own page.
- * See docs/STUDY-FOLD-IN-PLAN.md (P2).
+ * What every Verse Reference panel shares: how it waits, how it fails, and the
+ * small label over a part of a panel. The desk carries the design's `mx` class
+ * on its own root, so these read the same on the Verse Reference page and in the
+ * sheet the Bible Reader opens.
  */
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Loader2 } from "lucide-react";
 
+/** A panel's body. The design sets panels open on the page, not in boxes. */
 export function PanelCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-card)]">
-      {children}
-    </div>
-  );
+  return <div className="mos-ref-block">{children}</div>;
 }
 
 export function PanelLoading({ label }: { label: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 py-12">
-      <Loader2 className="h-6 w-6 text-accent animate-spin" />
-      <p className="text-sm text-muted-foreground">{label}</p>
+    <div className="mos-e-wait">
+      <Loader2 className="animate-spin" />
+      <span>{label}</span>
     </div>
   );
 }
 
-export function SectionHeading({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+export function PanelError({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-accent font-semibold mb-3">
-      {icon}
-      {children}
+    <div className="mos-e-bad" role="alert">
+      <AlertTriangle />
+      <div>{children}</div>
     </div>
   );
+}
+
+/** The label over one part of a panel. `icon` is accepted and no longer drawn. */
+export function SectionHeading({ children }: { icon?: React.ReactNode; children: React.ReactNode }) {
+  return <p className="mx-label mos-e-sub">{children}</p>;
 }
 
 /** "ROMANS_1_16" -> "ROMANS 1:16". */

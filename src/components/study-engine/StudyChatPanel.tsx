@@ -1,13 +1,12 @@
 import { useState, useRef, useEffect } from "react";
-import { Send, Loader2, MessageSquareText, X, Sparkles, RotateCcw, Mic } from "lucide-react";
+import { ArrowRight, Flame, Loader2, Mic, RotateCcw, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { displayError } from "@/lib/edgeFunctionError";
+import "@/styles/app/engine.css";
 
 export interface StudyChatContext {
   verse_reference?: string;
@@ -202,10 +201,11 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
     setTimeout(() => setIsClearing(false), 600);
   };
 
+  // What the assistant is working from, in a line under its name.
   const contextChip = (() => {
-    if (context?.study_title) return `Studying: ${context.study_title}`;
-    if (context?.verse_reference) return `On: ${context.verse_reference}`;
-    if (context?.book && context?.chapter) return `Reading: ${context.book} ${context.chapter}`;
+    if (context?.study_title) return `Working from your study: ${context.study_title}`;
+    if (context?.verse_reference) return `Reading ${context.verse_reference} with you`;
+    if (context?.book && context?.chapter) return `Reading ${context.book} ${context.chapter} with you`;
     return null;
   })();
 
@@ -232,135 +232,111 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
 
   const isMobileVariant = variant === "mobile";
 
+  // The panel carries its own look (`mx` on its root), so it reads the same docked
+  // beside a study, docked beside the Reader, or filling a sheet on a phone. Only
+  // the layout words below differ between the two variants, and they are unchanged.
   return (
     <div
       className={
         isMobileVariant
-          ? "mos-chat-panel flex w-full h-full bg-card flex-col"
-          : "mos-chat-panel hidden lg:flex w-[340px] xl:w-[390px] shrink-0 border-l border-border bg-card flex-col h-full"
+          ? "mx mos-schat flex w-full h-full flex-col"
+          : "mx mos-schat mos-schat-docked hidden lg:flex w-[340px] xl:w-[390px] shrink-0 flex-col h-full"
       }
+      aria-label="Study assistant"
     >
-      {/* Header — dark bg matching Message Assistant */}
-      <div className="flex items-center justify-between px-5 py-4 bg-primary text-primary-foreground shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0">
-            <MessageSquareText className="h-5 w-5 text-accent" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold tracking-tight">Study Chat</h3>
-            <p className="text-[11px] text-primary-foreground/60 truncate">
-              {contextChip ?? "Ready to study"}
-            </p>
-          </div>
+      <div className="mos-schat-head mx-study-head">
+        <span className="mx-mark"><Flame /></span>
+        <div>
+          <strong>Study assistant</strong>
+          <small>{contextChip ?? "Ready to study"}</small>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearChat}
-            title="Clear conversation"
-            disabled={isClearing}
-            className="h-8 gap-1.5 px-2.5 text-[11px] text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10"
-          >
-            <RotateCcw className={`h-3.5 w-3.5 ${isClearing ? "animate-spin" : ""}`} />
-            Clear
-          </Button>
-          {onClose && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-primary-foreground/70 hover:text-primary-foreground hover:bg-primary-foreground/10"
-              onClick={onClose}
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
+        <button type="button" className="mx-tbtn" onClick={clearChat} title="Clear conversation" disabled={isClearing}>
+          <RotateCcw className={isClearing ? "animate-spin" : undefined} />
+          Clear
+        </button>
+        {onClose && (
+          <button type="button" className="mx-x" onClick={onClose} aria-label="Close the study assistant">
+            <X />
+          </button>
+        )}
       </div>
 
-
-      {/* Quick action pills (verse-context shortcuts in Bible Reader, etc.) */}
+      {/* Quick action chips (verse-context shortcuts in Bible Reader, etc.) */}
       {quickActions && quickActions.length > 0 && (
-        <div className="px-4 py-2.5 border-b border-border/60 shrink-0 bg-muted/20">
-          <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap">
-            {quickActions.map(qa => (
-              <button
-                key={qa.label}
-                onClick={() => handleQuickAction(qa.prompt)}
-                disabled={isSending}
-                className="flex-shrink-0 text-[11px] font-medium px-3 py-1.5 rounded-full bg-background hover:bg-accent hover:text-accent-foreground border border-border/60 text-foreground/80 transition-colors disabled:opacity-50"
-              >
-                {qa.label}
-              </button>
-            ))}
-          </div>
+        <div className="mos-schat-quick">
+          {quickActions.map(qa => (
+            <button
+              key={qa.label}
+              type="button"
+              className="mx-chip mx-sm"
+              onClick={() => handleQuickAction(qa.prompt)}
+              disabled={isSending}
+            >
+              {qa.label}
+            </button>
+          ))}
         </div>
       )}
 
       {/* Messages */}
       <ScrollArea className="flex-1" ref={scrollRef as any}>
-        <div className="px-5 py-5 space-y-5">
-          {messages.length === 0 && !isSending && (
-            <div className="space-y-5">
-              <div className="text-center space-y-2 pt-4">
-                <div className="h-12 w-12 rounded-2xl bg-accent/10 mx-auto flex items-center justify-center">
-                  <Sparkles className="h-5 w-5 text-accent" />
-                </div>
-                <p className="text-sm font-medium text-foreground">Study with me</p>
-                <p className="text-xs text-muted-foreground leading-relaxed max-w-[260px] mx-auto">
-                  Ask anything about scripture. I'll walk through it with you — context, original language, and what to preach.
-                </p>
+        <div className="mos-schat-body">
+          {messages.length === 0 && !isSending && (() => {
+            const lead = (
+              <div className="mx-empty-s">
+                {context?.study_title
+                  ? "This whole study is in front of the assistant. Ask it to go further, or to turn it toward a message."
+                  : "Ask anything about scripture. I'll walk through it with you — context, original language, and what to preach."}
               </div>
-              <div className="space-y-1.5">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium px-1">
-                  Try asking
-                </p>
+            );
+            const prompts = (
+              <div className="mos-schat-prompts">
                 {quickPrompts.map(p => (
                   <button
                     key={p}
+                    type="button"
+                    className="mx-chip mx-sm"
                     onClick={() => { setInput(p); inputRef.current?.focus(); }}
-                    className="w-full text-left text-xs text-foreground/80 hover:text-foreground bg-muted/40 hover:bg-muted/70 px-3 py-2.5 rounded-xl transition-colors"
                   >
                     {p}
                   </button>
                 ))}
               </div>
+            );
+            // Where the page already gives its own shortcuts above, these come second, under a label.
+            return quickActions && quickActions.length > 0
+              ? <>{lead}<p className="mx-label mos-schat-try">Try asking</p>{prompts}</>
+              : <>{prompts}{lead}</>;
+          })()}
+
+          {messages.length > 0 && (
+            <div className="mx-thread">
+              {messages.map((m, i) => (
+                m.role === "user" ? (
+                  <div key={i} className="mx-bub mx-me">{m.content}</div>
+                ) : (
+                  <div key={i} className="mos-schat-reply">
+                    <div className="mx-bub">
+                      <ReactMarkdown>{m.content}</ReactMarkdown>
+                    </div>
+                    <MessageActions
+                      content={m.content}
+                      source="study_engine"
+                      sourceReference={
+                        context?.verse_reference ||
+                        (context?.book && context?.chapter ? `${context.book} ${context.chapter}` : undefined) ||
+                        context?.study_title
+                      }
+                    />
+                  </div>
+                )
+              ))}
             </div>
           )}
 
-          {messages.map((m, i) => (
-            <div key={i} className={m.role === "user" ? "flex justify-end" : ""}>
-              {m.role === "user" ? (
-                <div className="max-w-[85%] bg-accent/10 text-foreground text-sm rounded-2xl rounded-tr-md px-4 py-2.5 leading-relaxed whitespace-pre-wrap">
-                  {m.content}
-                </div>
-              ) : (
-                <div className="max-w-full">
-                  <div className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/90 leading-relaxed
-                    prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-0.5
-                    prose-headings:font-semibold prose-headings:text-foreground prose-headings:mt-3 prose-headings:mb-1.5
-                    prose-strong:text-foreground prose-strong:font-semibold
-                    prose-code:text-accent prose-code:bg-muted/60 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:before:content-[''] prose-code:after:content-['']
-                    prose-blockquote:border-l-accent prose-blockquote:text-foreground/75">
-                    <ReactMarkdown>{m.content}</ReactMarkdown>
-                  </div>
-                  <MessageActions
-                    content={m.content}
-                    source="study_engine"
-                    sourceReference={
-                      context?.verse_reference ||
-                      (context?.book && context?.chapter ? `${context.book} ${context.chapter}` : undefined) ||
-                      context?.study_title
-                    }
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-
           {isSending && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <div className="mos-schat-wait">
+              <Loader2 className="animate-spin" />
               <span>Thinking through scripture…</span>
             </div>
           )}
@@ -368,46 +344,43 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
       </ScrollArea>
 
       {/* Input */}
-      <div className="border-t border-border/60 p-3 shrink-0 bg-card">
-        <div className="relative">
+      <div className="mos-schat-foot">
+        <div className="mx-ask">
           <textarea
             ref={inputRef}
+            className="mx-field"
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={isListening ? "Listening… speak now" : "Ask about this passage…"}
+            placeholder={isListening ? "Listening… speak now" : context?.study_title ? "Ask about this study…" : "Ask about this passage…"}
             rows={2}
             disabled={isSending}
-            className="w-full resize-none rounded-xl border border-border/60 bg-background text-sm px-3.5 py-2.5 pr-[88px] focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent/50 placeholder:text-muted-foreground/40 disabled:opacity-60"
+            aria-label="Ask the study assistant"
           />
-
-          {/* Mic + Send cluster */}
-          <div className="absolute right-2 bottom-2 flex items-center gap-1.5">
+          <div className="mos-schat-send">
             <button
               type="button"
+              className="mos-schat-mic"
               onClick={toggleVoiceInput}
               disabled={isSending}
               aria-label={isListening ? "Stop voice input" : "Start voice input"}
+              aria-pressed={isListening}
               title={isListening ? "Stop listening" : "Speak your question"}
-              className={cn(
-                "h-8 w-8 rounded-lg flex items-center justify-center transition-colors disabled:opacity-30",
-                isListening
-                  ? "bg-destructive text-destructive-foreground animate-pulse"
-                  : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-              )}
             >
-              <Mic className="h-3.5 w-3.5" />
+              <Mic />
             </button>
             <button
+              type="button"
+              className="mx-btn"
               onClick={handleSend}
               disabled={isSending || !input.trim()}
-              className="h-8 w-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center disabled:opacity-30 disabled:cursor-not-allowed hover:bg-accent/90 transition-colors"
+              aria-label="Send"
             >
-              {isSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+              {isSending ? <Loader2 className="animate-spin" /> : <ArrowRight />}
             </button>
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground/50 mt-1.5 px-1">
+        <p className="mos-schat-hint">
           {isListening ? "Tap mic to stop · transcribing your voice" : "Enter to send · Shift+Enter for newline · Tap mic to speak"}
         </p>
       </div>

@@ -1,14 +1,9 @@
 /**
- * Verse Reference panel — extracted from pages/StudyTools.tsx, which had grown
- * to 1,894 lines with every panel inline. The markup is unchanged; it moved so
- * the reference desk can be mounted somewhere other than its own page.
- * See docs/STUDY-FOLD-IN-PLAN.md (P2).
+ * Verse Reference — Doctrinal: the insight, what it means, the points to preach
+ * and the commentary, written for the verse (and the word, when one is open).
  */
-import { AlertTriangle, BookOpen, Compass, Sparkles } from "lucide-react";
 import type { DoctrinalPayload } from "./types";
-import { PanelCard, PanelLoading, SectionHeading } from "./shared";
-
-
+import { PanelError, PanelLoading } from "./shared";
 
 export function DoctrinalPanel({
   loading, error, data,
@@ -17,45 +12,37 @@ export function DoctrinalPanel({
   error: string | null;
   data: DoctrinalPayload | null;
 }) {
-  if (loading && !data) {
-    return <PanelCard><PanelLoading label="Building doctrinal study…" /></PanelCard>;
-  }
-  if (error) {
-    return (
-      <PanelCard>
-        <div className="flex items-start gap-3 text-sm text-destructive">
-          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-          <div>{error}</div>
-        </div>
-      </PanelCard>
-    );
-  }
-  if (!data) {
-    return <PanelCard><PanelLoading label="Preparing study…" /></PanelCard>;
-  }
+  if (loading && !data) return <PanelLoading label="Building doctrinal study…" />;
+  if (error) return <PanelError>{error}</PanelError>;
+  if (!data) return <PanelLoading label="Preparing study…" />;
+  const points = data.preaching_points ?? [];
   return (
-    <div className="space-y-4">
-      <PanelCard>
-        <SectionHeading icon={<Sparkles className="h-3.5 w-3.5" />}>Doctrinal Insight</SectionHeading>
-        <p className="whitespace-pre-wrap leading-relaxed text-foreground">{data.doctrinal_insight}</p>
-      </PanelCard>
-      <PanelCard>
-        <SectionHeading icon={<BookOpen className="h-3.5 w-3.5" />}>Theological Meaning</SectionHeading>
-        <p className="whitespace-pre-wrap leading-relaxed text-foreground">{data.theological_meaning}</p>
-      </PanelCard>
-      <PanelCard>
-        <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>Preaching Points</SectionHeading>
-        <ol className="space-y-3 list-decimal list-outside pl-5 marker:text-accent marker:font-semibold">
-          {data.preaching_points.map((p, i) => (
-            <li key={i} className="text-foreground leading-relaxed pl-1">{p}</li>
-          ))}
-        </ol>
-      </PanelCard>
+    <div className="mos-ref-esecs">
+      {data.doctrinal_insight && (
+        <div className="mx-esec">
+          <h3>Doctrinal insight</h3>
+          <p className="mos-e-prose">{data.doctrinal_insight}</p>
+        </div>
+      )}
+      {data.theological_meaning && (
+        <div className="mx-esec">
+          <h3>Theological meaning</h3>
+          <p className="mos-e-prose">{data.theological_meaning}</p>
+        </div>
+      )}
+      {points.length > 0 && (
+        <div className="mx-esec">
+          <h3>Preaching points</h3>
+          <ol className="mos-e-list">
+            {points.map((p, i) => <li key={i}>{p}</li>)}
+          </ol>
+        </div>
+      )}
       {data.commentary && (
-        <PanelCard>
-          <SectionHeading icon={<BookOpen className="h-3.5 w-3.5" />}>Commentary</SectionHeading>
-          <p className="whitespace-pre-wrap leading-relaxed text-foreground">{data.commentary}</p>
-        </PanelCard>
+        <div className="mx-esec">
+          <h3>Commentary</h3>
+          <p className="mos-e-prose">{data.commentary}</p>
+        </div>
       )}
     </div>
   );

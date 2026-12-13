@@ -18,15 +18,17 @@
  *   4. Section data is properly synced via backfillSections() in useJobRunner
  *
  * If layout changes are needed, preserve all of the above patterns.
+ *
+ * 2026-12-13 — restyled to the approved app design. The five patterns above are
+ * untouched: the tab row is still one row of buttons, only the active tab
+ * renders, the page still scrolls (no nested scroll, no fixed heights) and
+ * injected HTML still goes through sanitizeHtml. What changed is the class names
+ * (the design's `mx-…`), and the study's heading and actions now sit above the
+ * tab row here, because two of the actions belong to the open tab.
  */
 import { useState, useCallback, useRef } from "react";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame, StickyNote } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-
-import { Skeleton } from "@/components/ui/skeleton";
+import { ChevronDown, ChevronUp, Loader2, MessageCircleQuestion, ArrowRight, RefreshCw, Flame, StickyNote, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useStudyNotesV2 } from "@/hooks/useStudyNotesV2";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
@@ -49,6 +51,22 @@ interface StudyResultsProps {
   tabStates?: Record<string, TabState>;
   onRetryTab?: (tab: string) => void;
   onRefreshSections?: () => void | Promise<void>;
+  /** The study's heading and the actions that sit under it. */
+  head?: StudyHead;
+  /** The one-sentence truth the study was written around (from the prior analysis), shown over the commentary. */
+  governingTruth?: string;
+  /** Rendered between the heading and the tab row. */
+  children?: React.ReactNode;
+}
+
+export interface StudyHead {
+  /** The kind of study, e.g. "Verse study". */
+  eyebrow: string;
+  title: string;
+  onSave: () => void;
+  onNewStudy: () => void;
+  /** Open the study assistant (shown where it is not already docked beside the study). */
+  onAsk?: () => void;
 }
 
 interface SectionProps {
@@ -112,20 +130,12 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
       "";
     const role = item.progression_role || item.role || "";
     return (
-      <div key={i} className="flex gap-3 rounded-xl border border-border/40 bg-muted/30 p-3">
-        <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
-          {i + 1}
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-foreground">{ref}</span>
-            {role && (
-              <Badge variant="outline" className="h-5 border-primary/30 bg-primary/5 px-2 text-[10px] font-medium uppercase tracking-wider text-primary">
-                {role}
-              </Badge>
-            )}
-          </div>
-          {note && <p className="text-sm leading-relaxed text-foreground/80">{note}</p>}
+      <div key={i} className="mos-engine-step">
+        <i>{i + 1}</i>
+        <div>
+          <strong>{ref}</strong>
+          {role && <span className="mx-tl-tag">{role}</span>}
+          {note && <p className="mos-e-prose">{note}</p>}
         </div>
       </div>
     );
@@ -140,39 +150,37 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
   const renderValue = (v: any, depth = 0): React.ReactNode => {
     if (v === null || v === undefined || v === "") return null;
     if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
-      return <span className="text-sm text-foreground/85 whitespace-pre-wrap">{String(v)}</span>;
+      return <span className="mos-e-prose">{String(v)}</span>;
     }
     if (Array.isArray(v)) {
-      if (v.length === 0) return <span className="text-sm text-muted-foreground italic">None</span>;
+      if (v.length === 0) return <span className="mos-e-prose">None</span>;
       // Array of chain items → render as scripture chain
       if (v.every(isChainItem)) {
-        return <div className="space-y-2 mt-1 w-full">{v.map((it, i) => renderChainItem(it, i))}</div>;
+        return <div>{v.map((it, i) => renderChainItem(it, i))}</div>;
       }
       // Array of primitives
       if (v.every((it) => typeof it !== "object" || it === null)) {
         return (
-          <div className="space-y-1 w-full">
+          <ul className="mos-e-list">
             {v.map((it, i) => (
-              <p key={i} className="text-sm text-foreground/85 leading-relaxed">• {formatPrimitive(it)}</p>
+              <li key={i}>{formatPrimitive(it)}</li>
             ))}
-          </div>
+          </ul>
         );
       }
       // Array of generic objects
       return (
-        <div className="space-y-2 w-full">
+        <div>
           {v.map((it, i) => (
-            <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
+            <div key={i} className="mos-e-well mos-engine-kv">
               {typeof it === "object" && it !== null
                 ? Object.entries(it).map(([k, val]) => (
-                    <div key={k} className="flex flex-col gap-0.5">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-                        {k.replace(/_/g, " ")}
-                      </span>
+                    <div key={k}>
+                      <span className="mx-label">{k.replace(/_/g, " ")}</span>
                       <div>{renderValue(val, depth + 1)}</div>
                     </div>
                   ))
-                : <span className="text-sm text-foreground/85">{formatPrimitive(it)}</span>}
+                : <span className="mos-e-prose">{formatPrimitive(it)}</span>}
             </div>
           ))}
         </div>
@@ -180,12 +188,10 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
     }
     if (typeof v === "object") {
       return (
-        <div className="space-y-1 w-full">
+        <div className="mos-engine-kv">
           {Object.entries(v).map(([k, val]) => (
-            <div key={k} className="flex flex-col gap-0.5">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-                {k.replace(/_/g, " ")}
-              </span>
+            <div key={k}>
+              <span className="mx-label">{k.replace(/_/g, " ")}</span>
               <div>{renderValue(val, depth + 1)}</div>
             </div>
           ))}
@@ -196,24 +202,22 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
   };
 
   const renderContent = (data: any): React.ReactNode => {
-    if (typeof data === "string") return <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{data}</p>;
+    if (typeof data === "string") return <p className="mos-e-prose">{data}</p>;
     if (Array.isArray(data)) {
       // Top-level array of chain items
       if (data.length > 0 && data.every(isChainItem)) {
-        return <div className="space-y-2">{data.map((it, i) => renderChainItem(it, i))}</div>;
+        return <div>{data.map((it, i) => renderChainItem(it, i))}</div>;
       }
       return (
-        <div className="space-y-2">
+        <div>
           {data.map((item, i) => {
-            if (typeof item === "string") return <p key={i} className="text-sm text-foreground/85 leading-relaxed">• {item}</p>;
+            if (typeof item === "string") return <p key={i} className="mos-e-prose">• {item}</p>;
             if (typeof item === "object" && item !== null) {
               return (
-                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-2">
+                <div key={i} className="mos-e-well mos-engine-kv">
                   {Object.entries(item).map(([k, v]) => (
-                    <div key={k} className="flex flex-col gap-1">
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-                        {k.replace(/_/g, " ")}
-                      </span>
+                    <div key={k}>
+                      <span className="mx-label">{k.replace(/_/g, " ")}</span>
                       <div>{renderValue(v)}</div>
                     </div>
                   ))}
@@ -227,12 +231,10 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
     }
     if (typeof data === "object" && data !== null) {
       return (
-        <div className="space-y-2">
+        <div className="mos-engine-kv">
           {Object.entries(data).map(([k, v]) => (
-            <div key={k} className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
-                {k.replace(/_/g, " ")}
-              </span>
+            <div key={k}>
+              <span className="mx-label">{k.replace(/_/g, " ")}</span>
               <div>{renderValue(v)}</div>
             </div>
           ))}
@@ -243,68 +245,55 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
   };
 
   return (
-    <Card className="border-border/50 bg-card overflow-hidden">
-      <div
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/30 transition-colors"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <h3 className="text-sm font-semibold text-foreground capitalize">
-          {SECTION_DISPLAY_LABELS[title] || title.replace(/_/g, " ")}
-        </h3>
-        {expanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-      </div>
+    <div className="mx-esec mos-engine-sec">
+      <button type="button" className="mos-engine-sechead" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        <h3>{SECTION_DISPLAY_LABELS[title] || title.replace(/_/g, " ")}</h3>
+        {expanded ? <ChevronUp /> : <ChevronDown />}
+      </button>
 
       {expanded && (
-        <CardContent className="px-4 pb-4 pt-0 space-y-3">
+        <>
           {renderContent(content)}
 
-          <div className="pt-2 flex gap-2 flex-wrap">
-            <Button
-              variant="ghost"
-              size="sm"
+          <div className="mx-foot">
+            <button
+              type="button"
+              className="mx-link"
               onClick={(e) => { e.stopPropagation(); onDeepen(title, content); }}
               disabled={isDeepening}
-              className="text-xs text-accent hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
             >
               {isDeepeningThis && isDeepening ? (
-                <><Loader2 className="h-3 w-3 animate-spin" /> Going deeper…</>
+                <><Loader2 className="animate-spin" /> Going deeper…</>
               ) : (
-                <><ArrowDown className="h-3 w-3" /> Take Me Deeper</>
+                <>Take me deeper <ArrowRight /></>
               )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
+            </button>
+            <button
+              type="button"
+              className="mx-quiet"
               onClick={(e) => { e.stopPropagation(); setShowQuestion(!showQuestion); }}
-              className="text-xs text-muted-foreground hover:text-accent gap-1.5 rounded-xl h-7 px-2.5"
             >
-              <MessageCircleQuestion className="h-3 w-3" />
-              {showQuestion ? "Close" : "Ask a Question"}
-            </Button>
+              {showQuestion ? <X /> : <MessageCircleQuestion />}
+              {showQuestion ? "Close" : "Ask a question"}
+            </button>
           </div>
 
           {showQuestion && (
-            <div className="mt-2 p-4 rounded-xl bg-muted/30 border border-border/50 space-y-3">
+            <div className="mos-engine-qa">
               {qaHistory.map((qa, i) => (
-                <div key={i} className="space-y-2">
-                  <div className="flex gap-2 items-start">
-                    <span className="text-[10px] uppercase tracking-wider text-accent font-semibold mt-0.5 shrink-0">Q:</span>
-                    <p className="text-sm text-foreground/90 font-medium">{qa.q}</p>
-                  </div>
-                  <div className="flex gap-2 items-start">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold mt-0.5 shrink-0">A:</span>
-                    <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap">{qa.a}</p>
-                  </div>
-                  {i < qaHistory.length - 1 && <div className="border-b border-border/30" />}
+                <div key={i}>
+                  <p><b>Q</b>{qa.q}</p>
+                  <p className="mos-e-prose" style={{ marginTop: 6 }}><b>A</b>{qa.a}</p>
                 </div>
               ))}
-              <div className="flex gap-2 items-end">
+              <div className="mx-ask">
                 <textarea
+                  className="mx-field"
                   value={questionText}
                   onChange={(e) => setQuestionText(e.target.value)}
                   placeholder="Ask about this section…"
                   rows={2}
-                  className="flex-1 text-sm bg-background border border-border/50 rounded-xl px-3 py-2 resize-none focus:outline-none focus:ring-1 focus:ring-accent/50 placeholder:text-muted-foreground/40"
+                  aria-label="Ask about this section"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -313,54 +302,50 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
                     }
                   }}
                 />
-                <Button
-                  size="sm"
+                <button
+                  type="button"
+                  className="mx-btn"
                   disabled={!questionText.trim() || isAsking}
                   onClick={handleAskQuestion}
-                  className="rounded-xl h-9 w-9 p-0 bg-accent hover:bg-accent/90 text-accent-foreground shrink-0"
+                  aria-label="Ask"
                 >
-                  {isAsking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-                </Button>
+                  {isAsking ? <Loader2 className="animate-spin" /> : <ArrowRight />}
+                </button>
               </div>
             </div>
           )}
 
           {isDeepeningThis && deepenResult && (
-            <div className="mt-3 p-4 rounded-xl bg-accent/5 border border-accent/20 space-y-3">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <BookOpen className="h-3.5 w-3.5 text-accent" />
-                  <span className="text-xs font-semibold text-accent">Deeper Analysis</span>
-                </div>
-              </div>
-              {deepenResult.deeper_analysis && <p className="text-sm text-foreground/85 leading-relaxed whitespace-pre-wrap">{deepenResult.deeper_analysis}</p>}
+            <div className="mx-deeper mos-engine-kv">
+              <span className="mx-label">Deeper Analysis</span>
+              {deepenResult.deeper_analysis && <p className="mos-e-prose">{deepenResult.deeper_analysis}</p>}
               {deepenResult.additional_references?.length ? (
-                <div className="space-y-1.5">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Additional References</span>
+                <div>
+                  <span className="mx-label">Additional References</span>
                   {deepenResult.additional_references.map((ref, i) => (
-                    <p key={i} className="text-sm text-foreground/80">• <strong>{ref.reference}</strong> — {ref.connection}</p>
+                    <p key={i} className="mos-e-prose">• <strong>{ref.reference}</strong> — {ref.connection}</p>
                   ))}
                 </div>
               ) : null}
               {deepenResult.original_language_notes?.length ? (
-                <div className="space-y-1.5">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Original Language</span>
+                <div>
+                  <span className="mx-label">Original Language</span>
                   {deepenResult.original_language_notes.map((note, i) => (
-                    <p key={i} className="text-sm text-foreground/80">• <em>{note.term}</em> — {note.insight}</p>
+                    <p key={i} className="mos-e-prose">• <em>{note.term}</em> — {note.insight}</p>
                   ))}
                 </div>
               ) : null}
               {deepenResult.theological_implications && (
-                <div className="space-y-1"><span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Theological Implications</span><p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.theological_implications}</p></div>
+                <div><span className="mx-label">Theological Implications</span><p className="mos-e-prose">{deepenResult.theological_implications}</p></div>
               )}
               {deepenResult.practical_depth && (
-                <div className="space-y-1"><span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Practical Depth</span><p className="text-sm text-foreground/85 leading-relaxed">{deepenResult.practical_depth}</p></div>
+                <div><span className="mx-label">Practical Depth</span><p className="mos-e-prose">{deepenResult.practical_depth}</p></div>
               )}
             </div>
           )}
-        </CardContent>
+        </>
       )}
-    </Card>
+    </div>
   );
 }
 
@@ -570,23 +555,7 @@ function markdownToHtml(plain: string): string {
 function MarkdownProse({ text }: { text: string }) {
   return (
     <div
-      className="max-w-none px-5 py-4 space-y-4
-        [&>h1]:font-display [&>h1]:text-xl [&>h1]:font-semibold [&>h1]:text-accent [&>h1]:mt-6 [&>h1]:mb-2 [&>h1]:tracking-tight
-        [&>h2]:font-display [&>h2]:text-lg [&>h2]:font-semibold [&>h2]:text-accent [&>h2]:mt-6 [&>h2]:mb-2 [&>h2]:tracking-tight
-        [&>h3]:font-display [&>h3]:text-base [&>h3]:font-semibold [&>h3]:text-accent [&>h3]:mt-5 [&>h3]:mb-1.5
-        [&>h4]:font-display [&>h4]:text-sm [&>h4]:font-semibold [&>h4]:text-accent [&>h4]:mt-4 [&>h4]:mb-1
-        [&>h5]:text-sm [&>h5]:font-semibold [&>h5]:text-accent [&>h5]:mt-4 [&>h5]:mb-1
-        [&>h6]:text-xs [&>h6]:uppercase [&>h6]:tracking-wider [&>h6]:font-semibold [&>h6]:text-accent/80 [&>h6]:mt-4 [&>h6]:mb-1
-        [&>p]:text-[15px] [&>p]:leading-[1.75] [&>p]:text-foreground/85 [&>p]:my-3
-        [&_strong]:text-foreground [&_strong]:font-semibold
-        [&_em]:text-foreground/90 [&_em]:italic
-        [&>hr]:border-0 [&>hr]:border-t [&>hr]:border-accent/20 [&>hr]:my-6
-        [&>ul]:my-3 [&>ul]:pl-5 [&>ul]:space-y-1.5 [&>ul]:list-disc [&>ul]:marker:text-accent/60
-        [&>ol]:my-3 [&>ol]:pl-5 [&>ol]:space-y-1.5 [&>ol]:list-decimal [&>ol]:marker:text-accent/60
-        [&_li]:text-[15px] [&_li]:leading-relaxed [&_li]:text-foreground/85
-        [&>blockquote]:border-l-2 [&>blockquote]:border-accent/60 [&>blockquote]:pl-4 [&>blockquote]:py-1
-        [&>blockquote]:my-4 [&>blockquote]:italic [&>blockquote]:text-foreground/80
-        [&>blockquote]:bg-accent/5 [&>blockquote]:rounded-r-md [&>blockquote]:text-[15px] [&>blockquote]:leading-relaxed"
+      className="mos-study-prose"
       dangerouslySetInnerHTML={{ __html: markdownToHtml(text) }}
     />
   );
@@ -611,36 +580,12 @@ function sanitizeHtml(html: string): string {
 
 // Renders Claude-generated HTML for structured study tabs
 // (greek_hebrew, cross_references, topical_chains).
-// Styles align with the app's gold/accent prose system.
+// Styled in src/styles/app/engine.css (.mos-study-html): word cards, reference rows and chains.
 function HtmlProse({ html }: { html: string }) {
   return (
     <div
       style={{ fontFamily: 'inherit', fontSize: 'inherit' }}
-      className="study-tab-content max-w-none px-5 py-4 space-y-4
-        [&_h2]:font-display [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-accent [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:tracking-tight
-        [&_h3]:font-display [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-accent [&_h3]:mt-5 [&_h3]:mb-1.5
-        [&_h4]:font-display [&_h4]:text-sm [&_h4]:font-semibold [&_h4]:text-accent [&_h4]:mt-4 [&_h4]:mb-1
-        [&_p]:text-[15px] [&_p]:leading-[1.75] [&_p]:text-foreground/85 [&_p]:my-2
-        [&_strong]:text-foreground [&_strong]:font-semibold
-        [&_em]:text-foreground/90 [&_em]:italic
-        [&_.word-card]:rounded-lg [&_.word-card]:border [&_.word-card]:border-accent/20 [&_.word-card]:bg-card [&_.word-card]:p-4 [&_.word-card]:mb-3
-        [&_.word-card_.original]:font-display [&_.word-card_.original]:text-xl [&_.word-card_.original]:text-accent [&_.word-card_.original]:mb-1
-        [&_.word-card_.transliteration]:text-xs [&_.word-card_.transliteration]:uppercase [&_.word-card_.transliteration]:tracking-wider [&_.word-card_.transliteration]:text-foreground/60 [&_.word-card_.transliteration]:my-0
-        [&_.word-card_.english]:text-sm [&_.word-card_.english]:font-semibold [&_.word-card_.english]:text-foreground [&_.word-card_.english]:mt-2
-        [&_.word-card_.definition]:text-[14px] [&_.word-card_.definition]:text-foreground/85 [&_.word-card_.definition]:mt-1
-        [&_.word-card_.significance]:text-[14px] [&_.word-card_.significance]:text-foreground/75 [&_.word-card_.significance]:italic [&_.word-card_.significance]:mt-2 [&_.word-card_.significance]:border-l-2 [&_.word-card_.significance]:border-accent/40 [&_.word-card_.significance]:pl-3
-        [&_.ref-card]:rounded-lg [&_.ref-card]:border [&_.ref-card]:border-accent/20 [&_.ref-card]:bg-card [&_.ref-card]:p-4 [&_.ref-card]:mb-3
-        [&_.ref-card_.verse]:font-display [&_.ref-card_.verse]:text-base [&_.ref-card_.verse]:text-accent [&_.ref-card_.verse]:mb-1
-        [&_.ref-card_.text]:text-[15px] [&_.ref-card_.text]:text-foreground/90 [&_.ref-card_.text]:italic [&_.ref-card_.text]:my-2
-        [&_.ref-card_.connection]:text-[14px] [&_.ref-card_.connection]:text-foreground/75 [&_.ref-card_.connection]:mt-2
-        [&_.ref-card_.theme]:inline-block [&_.ref-card_.theme]:text-xs [&_.ref-card_.theme]:uppercase [&_.ref-card_.theme]:tracking-wider [&_.ref-card_.theme]:text-accent [&_.ref-card_.theme]:bg-accent/10 [&_.ref-card_.theme]:rounded-full [&_.ref-card_.theme]:px-2.5 [&_.ref-card_.theme]:py-0.5 [&_.ref-card_.theme]:mt-2
-        [&_.chain]:rounded-lg [&_.chain]:border [&_.chain]:border-accent/20 [&_.chain]:bg-card [&_.chain]:p-5 [&_.chain]:mb-4
-        [&_.chain_.theme]:font-display [&_.chain_.theme]:text-lg [&_.chain_.theme]:text-accent [&_.chain_.theme]:mb-3 [&_.chain_.theme]:mt-0
-        [&_.chain-verse]:border-l-2 [&_.chain-verse]:border-accent/30 [&_.chain-verse]:pl-3 [&_.chain-verse]:py-1 [&_.chain-verse]:my-2
-        [&_.chain-verse_h4]:text-sm [&_.chain-verse_h4]:font-semibold [&_.chain-verse_h4]:text-accent [&_.chain-verse_h4]:mt-0 [&_.chain-verse_h4]:mb-1
-        [&_.chain-verse_.text]:text-[14px] [&_.chain-verse_.text]:text-foreground/85 [&_.chain-verse_.text]:italic [&_.chain-verse_.text]:my-1
-        [&_.chain-verse_.connection]:text-[13px] [&_.chain-verse_.connection]:text-foreground/70 [&_.chain-verse_.connection]:my-1
-        [&_.preaching-angle]:mt-3 [&_.preaching-angle]:p-3 [&_.preaching-angle]:rounded-md [&_.preaching-angle]:bg-accent/10 [&_.preaching-angle]:text-[14px] [&_.preaching-angle]:text-foreground/85 [&_.preaching-angle]:border [&_.preaching-angle]:border-accent/20"
+      className="mos-study-html"
       dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
     />
   );
@@ -649,19 +594,14 @@ function HtmlProse({ html }: { html: string }) {
 // Friendly fallback when content can't be parsed/formatted
 function UnformattedFallback({ onRetry }: { onRetry?: () => void }) {
   return (
-    <Card className="border-border/50 bg-card m-2">
-      <CardContent className="p-6 flex flex-col items-center gap-3 text-center">
-        <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center">
-          <RefreshCw className="h-5 w-5 text-muted-foreground" />
-        </div>
-        <p className="text-sm font-medium text-foreground">This section couldn't be formatted.</p>
-        {onRetry && (
-          <Button size="sm" variant="outline" onClick={onRetry} className="rounded-xl gap-1.5 text-xs mt-1">
-            <RefreshCw className="h-3 w-3" /> Tap retry to regenerate
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+    <div className="mos-engine-retry">
+      <strong>This section couldn't be formatted.</strong>
+      {onRetry && (
+        <button type="button" className="mx-btn mx-ghost" onClick={onRetry}>
+          <RefreshCw /> Tap retry to regenerate
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -761,51 +701,20 @@ function tryParseArrayFromText(text: string, key?: string): any[] | null {
 
 function GreekHebrewCards({ words }: { words: any[] }) {
   if (!words || words.length === 0) {
-    return <p className="text-sm text-muted-foreground p-4">No word studies available.</p>;
+    return <p className="mos-e-none">No word studies available.</p>;
   }
   return (
-    <div className="space-y-3 p-1">
+    <div className="mx-gk">
       {words.map((w, i) => (
-        <Card key={i} className="border-border/50 bg-card overflow-hidden">
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-start justify-between gap-3 flex-wrap">
-              <div className="space-y-1">
-                <h4 className="text-sm font-semibold text-foreground capitalize">
-                  {w.english || "Word"}
-                </h4>
-                {w.original && (
-                  <p className="text-xl font-display text-accent leading-tight">{w.original}</p>
-                )}
-                {w.transliteration && (
-                  <p className="text-xs text-muted-foreground italic">{w.transliteration}</p>
-                )}
-              </div>
-              {w.strongs && (
-                <Badge variant="outline" className="border-accent/30 bg-accent/5 text-accent text-[10px] font-mono">
-                  {w.strongs}
-                </Badge>
-              )}
-            </div>
-            {w.definition && (
-              <div>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Definition</span>
-                <p className="text-sm text-foreground/85 leading-relaxed mt-0.5">{w.definition}</p>
-              </div>
-            )}
-            {w.usage && (
-              <div>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Usage in Context</span>
-                <p className="text-sm text-foreground/80 leading-relaxed mt-0.5">{w.usage}</p>
-              </div>
-            )}
-            {w.significance && (
-              <div className="rounded-xl bg-accent/5 border border-accent/20 p-3">
-                <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Significance</span>
-                <p className="text-sm text-foreground/90 leading-relaxed mt-0.5">{w.significance}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <div key={i} className="mx-gkc">
+          <p className="mx-label">“{w.english || "Word"}”</p>
+          {w.original && <p className="mx-g">{w.original}</p>}
+          {w.transliteration && <span className="mx-tr">{w.transliteration}</span>}
+          {w.definition && <p>{w.definition}</p>}
+          {w.usage && <p><b className="mx-label">Usage in context</b><br />{w.usage}</p>}
+          {w.significance && <p><b className="mx-label">Significance</b><br />{w.significance}</p>}
+          {w.strongs && <span className="mx-tagp">Strong’s {w.strongs}</span>}
+        </div>
       ))}
     </div>
   );
@@ -813,34 +722,17 @@ function GreekHebrewCards({ words }: { words: any[] }) {
 
 function CrossReferenceCards({ references }: { references: any[] }) {
   if (!references || references.length === 0) {
-    return <p className="text-sm text-muted-foreground p-4">No cross references available.</p>;
+    return <p className="mos-e-none">No cross references available.</p>;
   }
   return (
-    <div className="space-y-3 p-1">
+    <div style={{ marginTop: 22 }}>
       {references.map((r, i) => (
-        <Card key={i} className="border-border/50 bg-card overflow-hidden">
-          <CardContent className="p-4 space-y-2">
-            <div className="flex items-start justify-between gap-2 flex-wrap">
-              <h4 className="text-sm font-semibold text-accent">{r.verse || r.reference || "Reference"}</h4>
-              {r.theme && (
-                <Badge variant="outline" className="border-primary/30 bg-primary/5 text-primary text-[10px] uppercase tracking-wider">
-                  {r.theme}
-                </Badge>
-              )}
-            </div>
-            {(r.text || r.verse_text) && (
-              <p className="text-sm text-foreground/85 italic leading-relaxed border-l-2 border-accent/30 pl-3">
-                "{r.text || r.verse_text}"
-              </p>
-            )}
-            {r.connection && (
-              <div>
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Connection</span>
-                <p className="text-sm text-foreground/80 leading-relaxed mt-0.5">{r.connection}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <div key={i} className="mx-xr">
+          <strong>{r.verse || r.reference || "Reference"}</strong>
+          {(r.text || r.verse_text) && <span className="mx-q">{r.text || r.verse_text}</span>}
+          {r.connection && <small>{r.connection}</small>}
+          {r.theme && <span className="mx-tagp">{r.theme}</span>}
+        </div>
       ))}
     </div>
   );
@@ -848,47 +740,37 @@ function CrossReferenceCards({ references }: { references: any[] }) {
 
 function TopicalChainCards({ chains }: { chains: any[] }) {
   if (!chains || chains.length === 0) {
-    return <p className="text-sm text-muted-foreground p-4">No topical chains available.</p>;
+    return <p className="mos-e-none">No topical chains available.</p>;
   }
   return (
-    <div className="space-y-4 p-1">
+    <div>
       {chains.map((chain, i) => (
-        <Card key={i} className="border-border/50 bg-card overflow-hidden">
-          <CardContent className="p-4 space-y-3">
-            <h3 className="text-base font-display font-semibold text-foreground">
-              {chain.theme || `Chain ${i + 1}`}
-            </h3>
-            {Array.isArray(chain.scriptures) && chain.scriptures.length > 0 && (
-              <div className="space-y-2">
-                {chain.scriptures.map((s: any, j: number) => (
-                  <div key={j} className="flex gap-3 rounded-xl border border-border/40 bg-muted/30 p-3">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[11px] font-semibold text-primary">
-                      {j + 1}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <span className="text-sm font-semibold text-accent">{s.verse || s.reference}</span>
-                      {(s.text || s.verse_text) && (
-                        <p className="text-sm text-foreground/80 italic leading-relaxed">"{s.text || s.verse_text}"</p>
-                      )}
-                      {s.connection && (
-                        <p className="text-xs text-muted-foreground leading-relaxed">{s.connection}</p>
-                      )}
-                    </div>
+        <div key={i} className="mos-engine-chainset">
+          <div className="mx-gov">
+            <p className="mx-label">Topical chain</p>
+            <p className="mx-t">{chain.theme || `Chain ${i + 1}`}</p>
+          </div>
+          {Array.isArray(chain.scriptures) && chain.scriptures.length > 0 && (
+            <div className="mx-chain">
+              {chain.scriptures.map((s: any, j: number) => (
+                <div key={j} className="mx-cn">
+                  <i />
+                  <div>
+                    <strong>{s.verse || s.reference}</strong>
+                    {(s.text || s.verse_text) && <p className="mx-q">{s.text || s.verse_text}</p>}
+                    {s.connection && <small>{s.connection}</small>}
                   </div>
-                ))}
-              </div>
-            )}
-            {chain.preaching_angle && (
-              <div className="rounded-xl bg-accent/5 border border-accent/20 p-3 mt-2">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Flame className="h-3 w-3 text-accent" />
-                  <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Preaching Angle</span>
                 </div>
-                <p className="text-sm text-foreground/90 leading-relaxed">{chain.preaching_angle}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+              ))}
+            </div>
+          )}
+          {chain.preaching_angle && (
+            <div className="mos-e-well is-gold">
+              <span className="mx-label">Preaching Angle</span>
+              {chain.preaching_angle}
+            </div>
+          )}
+        </div>
       ))}
     </div>
   );
@@ -898,7 +780,7 @@ function TopicalChainCards({ chains }: { chains: any[] }) {
 // TAB CONTENT RENDERER
 // ═══════════════════════════════════════════
 
-function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onRetry }: {
+function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepeningSection, deepenResult, onRetry, governingTruth }: {
   tabId?: string;
   tabData: any;
   tabStatus?: "idle" | "loading" | "loaded" | "error";
@@ -907,17 +789,13 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
   deepeningSection: string | null;
   deepenResult: DeepenResult | null;
   onRetry?: () => void;
+  governingTruth?: string;
 }) {
   // Loading skeleton
   if (tabStatus === "loading") {
     return (
-      <div className="space-y-4 p-4">
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-5 w-36" />
-        <Skeleton className="h-20 w-full" />
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-16 w-full" />
+      <div className="mos-engine-skel" aria-label="Loading this section">
+        <i /><i /><i /><i />
       </div>
     );
   }
@@ -925,29 +803,36 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
   // Error state with retry
   if (tabStatus === "error" || tabData?.error) {
     return (
-      <Card className="border-destructive/30 bg-destructive/5 m-2">
-        <CardContent className="p-6 flex flex-col items-center gap-3 text-center">
-          <div className="h-10 w-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-            <RefreshCw className="h-5 w-5 text-destructive" />
-          </div>
-          <p className="text-sm font-medium text-foreground">This section couldn't be generated</p>
-          <p className="text-xs text-muted-foreground max-w-sm">{tabData?.error || "An error occurred during generation. This can happen with complex passages."}</p>
-          {onRetry && (
-            <Button size="sm" variant="outline" onClick={onRetry} className="rounded-xl gap-1.5 text-xs mt-1">
-              <RefreshCw className="h-3 w-3" /> Try Again
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+      <div className="mos-engine-retry is-bad" role="alert">
+        <strong>This section couldn't be generated</strong>
+        <p>{tabData?.error || "An error occurred during generation. This can happen with complex passages."}</p>
+        {onRetry && (
+          <button type="button" className="mx-btn mx-ghost" onClick={onRetry}>
+            <RefreshCw /> Try Again
+          </button>
+        )}
+      </div>
     );
   }
 
-  if (!tabData) return <p className="text-sm text-muted-foreground p-4">No data available for this tab.</p>;
+  if (!tabData) return <p className="mos-e-none">No data available for this tab.</p>;
 
   // ─── Markdown prose tabs (commentary + doctrinal) ───
   if (tabId === "commentary" || tabId === "doctrinal") {
     const text = extractText(tabData);
-    if (text) return <MarkdownProse text={text} />;
+    if (text) {
+      return (
+        <>
+          {tabId === "commentary" && governingTruth && (
+            <div className="mx-gov">
+              <p className="mx-label">Governing truth</p>
+              <p className="mx-t">{governingTruth}</p>
+            </div>
+          )}
+          <MarkdownProse text={text} />
+        </>
+      );
+    }
     // No usable text → never show raw JSON; show friendly fallback
     if (typeof tabData === "object") return <UnformattedFallback onRetry={onRetry} />;
   }
@@ -1011,7 +896,7 @@ function TabContent({ tabId, tabData, tabStatus, onDeepen, isDeepening, deepenin
   if (keys.length === 0) return <UnformattedFallback onRetry={onRetry} />;
 
   return (
-    <div className="space-y-3">
+    <div>
       {keys.map((key) => (
         <StudySection
           key={key}
@@ -1041,7 +926,7 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, studyInput, tabStates, onRetryTab, onRefreshSections }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, studyInput, tabStates, onRetryTab, onRefreshSections, head, governingTruth, children }: StudyResultsProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("commentary");
@@ -1126,20 +1011,65 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   // Detect if results have the new 5-tab format
   const hasTabs = results?.tabs && typeof results.tabs === "object";
 
+  /**
+   * Open Verse Reference on the verse this study is about.
+   *
+   * Stash the study first so coming back lands on it rather than on an empty
+   * engine. The engine deliberately does not auto-load past results, so without
+   * this the way back is a dead end.
+   */
+  const openReference = () => {
+    if (!lookupRef) return;
+    try {
+      sessionStorage.setItem("study_engine_return", JSON.stringify({
+        input: studyInput ?? "",
+        studyMode,
+        results,
+      }));
+    } catch { /* storage full or blocked — the link still works */ }
+    navigate(`/study?ref=${encodeURIComponent(lookupRef)}&back=study-engine`);
+  };
+
+  /** The study's heading. `noteAction` is the "Add to notes" button, which belongs to the open tab. */
+  const heading = (noteAction?: React.ReactNode) => head && (
+    <>
+      <p className="mx-eyebrow">{head.eyebrow}</p>
+      <h1 className={head.title.length > 26 ? "mx-etitle is-long" : "mx-etitle"}>{head.title}</h1>
+      <div className="mx-eacts">
+        {onBuildMessage && (
+          <button type="button" className="mx-btn" onClick={onBuildMessage}>
+            Build message <ArrowRight />
+          </button>
+        )}
+        {noteAction}
+        <button type="button" className="mx-btn mx-ghost" onClick={head.onSave}>Save</button>
+        {hasTabs && lookupRef && (
+          <button type="button" className="mx-btn mx-ghost" onClick={openReference}>Verse Reference</button>
+        )}
+        <button type="button" className="mx-btn mx-ghost" onClick={head.onNewStudy}>New study</button>
+        {head.onAsk && (
+          <button type="button" className="mx-btn mx-ghost mos-engine-askbtn" onClick={head.onAsk}>
+            <Flame /> Ask about this study
+          </button>
+        )}
+      </div>
+    </>
+  );
+
   // ═══ NEW 5-TAB LAYOUT ═══
   if (hasTabs) {
     const tabs = results.tabs;
 
     const TAB_CONFIG = [
-      { id: "commentary", label: "Commentary", icon: BookOpenCheck, data: tabs.commentary },
-      { id: "greek_hebrew", label: "Greek / Hebrew", icon: Languages, data: tabs.greek_hebrew },
-      { id: "cross_references", label: "Cross References", icon: Link2, data: tabs.cross_references },
-      { id: "doctrinal", label: "Doctrinal", icon: Shield, data: tabs.doctrinal },
-      { id: "topical_chains", label: "Topical Chains", icon: GitBranch, data: tabs.topical_chains },
+      { id: "commentary", label: "Commentary", data: tabs.commentary },
+      { id: "greek_hebrew", label: "Greek / Hebrew", data: tabs.greek_hebrew },
+      { id: "cross_references", label: "Cross References", data: tabs.cross_references },
+      { id: "doctrinal", label: "Doctrinal", data: tabs.doctrinal },
+      { id: "topical_chains", label: "Topical Chains", data: tabs.topical_chains },
     ];
 
     return (
-      <div className="mos-study-results w-full" ref={selectionContainerRef}>
+      <div className="mos-engine-results" ref={selectionContainerRef}>
         {selection && (
           <SelectionNotePopup
             selectedText={selection.text}
@@ -1150,12 +1080,33 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           />
         )}
 
+        {/* One note per study, added to.
+            Each section used to have nowhere to go but the clipboard. This puts
+            the open section into a single note for this study — click it again
+            on another tab and it appends rather than starting a second note. */}
+        {heading(
+          <button
+            type="button"
+            className="mx-btn mx-ghost"
+            onClick={() => addSectionToNote(TAB_CONFIG.find(t => t.id === activeTab))}
+            disabled={addingNote}
+            title="Add the open section to this study's note"
+          >
+            {addingNote
+              ? <><Loader2 className="animate-spin" /> Adding…</>
+              : <><StickyNote /> Add to notes</>}
+          </button>,
+        )}
+
+        {children}
+
         {/* Tab navigation buttons */}
-        <div className="mos-study-tabs flex gap-2 mb-6 overflow-x-auto">
+        <div className="mx-etabs" role="group" aria-label="Study sections">
           {TAB_CONFIG.map(tab => (
             <button
               key={tab.id}
               type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => {
                 setActiveTab(tab.id);
                 // Safety net: if this tab is "loaded" but has no data,
@@ -1165,16 +1116,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                   onRefreshSections();
                 }
               }}
-              className={
-                "flex items-center gap-2 px-4 py-3 " +
-                "text-sm font-medium whitespace-nowrap " +
-                "border-b-2 transition-colors " +
-                (activeTab === tab.id
-                  ? "border-accent text-accent"
-                  : "border-transparent text-muted-foreground hover:text-foreground")
-              }
             >
-              <tab.icon className="h-4 w-4" />
               {tab.label}
             </button>
           ))}
@@ -1185,60 +1127,25 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             "Jesus Christ Is the Fullness of God Incarnate" and the desk
             answered, correctly, that it could not parse a reference.
             Looking a verse up lives in the Bible Reader, where a verse is. */}
-        {/* One note per study, added to.
-            Each section used to have nowhere to go but the clipboard. This puts
-            the open section into a single note for this study — click it again
-            on another tab and it appends rather than starting a second note. */}
-        <div className="flex justify-end mb-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => addSectionToNote(TAB_CONFIG.find(t => t.id === activeTab))}
-            disabled={addingNote}
-            className="gap-1.5 text-xs"
-          >
-            {addingNote
-              ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Adding…</>
-              : <><StickyNote className="h-3.5 w-3.5" /> Add to notes</>}
-          </Button>
-        </div>
 
         {/* Say what these sections are.
             "Cross References" here is written by the model; the same tab name in
             Verse Reference is a lookup in the cross_references table. Both are
             useful and they are not the same thing, so the page should not let
             one pass for the other. */}
-        <p className="text-[11px] text-muted-foreground/60 leading-relaxed mb-3">
+        <p className="mx-vnote mos-engine-written">
           Written for this study.
           {lookupRef && (
             <>
               {" "}For {lookupRef} looked up in your reference tables instead — Strong's,
               lexicon, cross references —{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  // Stash the study so coming back lands on it rather than on
-                  // an empty engine. The engine deliberately does not auto-load
-                  // past results, so without this the way back is a dead end.
-                  try {
-                    sessionStorage.setItem("study_engine_return", JSON.stringify({
-                      input: studyInput ?? "",
-                      studyMode,
-                      results,
-                    }));
-                  } catch { /* storage full or blocked — the link still works */ }
-                  navigate(`/study?ref=${encodeURIComponent(lookupRef)}&back=study-engine`);
-                }}
-                className="text-accent/80 hover:underline"
-              >
-                open Verse Reference
-              </button>.
+              <button type="button" onClick={openReference}>open Verse Reference</button>.
             </>
           )}
         </p>
 
         {/* Active tab content — only one renders ever */}
-        <div className="w-full">
+        <div>
           {(() => {
             const currentTab = TAB_CONFIG.find(t => t.id === activeTab);
             if (!currentTab) return null;
@@ -1252,6 +1159,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
                 deepeningSection={deepeningSection}
                 deepenResult={deepenResult}
                 onRetry={onRetryTab ? () => onRetryTab(currentTab.id) : undefined}
+                governingTruth={governingTruth}
               />
             );
           })()}
@@ -1270,8 +1178,19 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   const messageDirections = results.suggested_message_directions;
   const displayKeys = sortedKeys.filter(k => k !== "suggested_message_directions");
 
+  const buildCard = (sub: string) => onBuildMessage && (
+    <button type="button" className="mx-tool mos-engine-build" onClick={onBuildMessage}>
+      <span className="mx-ic"><Flame /></span>
+      <div>
+        <strong>Build a Message from This Study</strong>
+        <small>{sub}</small>
+      </div>
+      <ArrowRight />
+    </button>
+  );
+
   return (
-    <div className="mos-study-results space-y-3" ref={selectionContainerRef}>
+    <div className="mos-engine-results" ref={selectionContainerRef}>
       {selection && (
         <SelectionNotePopup
           selectedText={selection.text}
@@ -1281,22 +1200,12 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           onClose={clearSelection}
         />
       )}
-      {onBuildMessage && (
-        <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
-                <Flame className="h-5 w-5 text-accent" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Carry this revelation straight into the Message Builder</p>
-              </div>
-            </div>
-            <Badge className="bg-accent/15 text-accent border-accent/25 text-[10px] shrink-0 hover:bg-accent/15">Study → Message</Badge>
-          </CardContent>
-        </Card>
-      )}
+
+      {heading()}
+
+      {children}
+
+      {buildCard("Carry this revelation straight into the Message Builder")}
 
       {displayKeys.map((key) => (
         <StudySection
@@ -1311,38 +1220,19 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
       ))}
 
       {messageDirections?.length > 0 && (
-        <Card className="border-border/50 bg-card">
-          <CardContent className="p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-foreground">Message Directions</h3>
-            <div className="space-y-2">
-              {messageDirections.map((dir: any, i: number) => (
-                <div key={i} className="bg-muted/40 rounded-xl p-3 space-y-1">
-                  <p className="text-sm font-medium text-foreground">{dir.direction}</p>
-                  {dir.angle && <p className="text-xs text-muted-foreground">{dir.angle}</p>}
-                  {dir.key_scripture && <Badge variant="outline" className="text-[10px]">{dir.key_scripture}</Badge>}
-                </div>
-              ))}
+        <div className="mx-esec">
+          <h3>Message Directions</h3>
+          {messageDirections.map((dir: any, i: number) => (
+            <div key={i} className="mos-e-well">
+              <strong>{dir.direction}</strong>
+              {dir.angle && <p className="mos-e-prose" style={{ marginTop: 4, fontSize: 14 }}>{dir.angle}</p>}
+              {dir.key_scripture && <span className="mx-tagp" style={{ display: "inline-block", marginTop: 8 }}>{dir.key_scripture}</span>}
             </div>
-          </CardContent>
-        </Card>
+          ))}
+        </div>
       )}
 
-      {onBuildMessage && (
-        <Card className="border-accent/40 bg-gradient-to-r from-accent/10 to-accent/5 hover:border-accent/60 transition-all cursor-pointer group" onClick={onBuildMessage}>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center shrink-0 group-hover:bg-accent/30 transition-colors">
-                <Flame className="h-5 w-5 text-accent" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">Build a Message from This Study</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Take everything you've uncovered into the Message Builder</p>
-              </div>
-            </div>
-            <ArrowRight className="h-4 w-4 text-accent group-hover:translate-x-0.5 transition-transform" />
-          </CardContent>
-        </Card>
-      )}
+      {buildCard("Take everything you've uncovered into the Message Builder")}
     </div>
   );
 }

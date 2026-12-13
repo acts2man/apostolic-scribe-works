@@ -76,6 +76,12 @@ export function useStudyEngine() {
   const [deepeningSection, setDeepeningSection] = useState<string | null>(null);
 
   const { jobState, submitJob, resetJob, refreshSections } = useJobRunner();
+  // useJobRunner rebuilds refreshSections on every render. Depending on it made the
+  // sync effect below run on every render, and since that effect always sets state,
+  // the page re-rendered without end while a study ran ("Maximum update depth").
+  // Read it through a ref so the effect runs when jobState changes and only then.
+  const refreshSectionsRef = useRef(refreshSections);
+  refreshSectionsRef.current = refreshSections;
 
   const [tabStates, setTabStates] = useState<Record<TabName, TabState>>({
     commentary: { ...INITIAL_TAB_STATE },
@@ -150,10 +156,10 @@ export function useStudyEngine() {
         return !s || (s.status === "completed" && !s.content) || s.status === "pending" || s.status === "processing";
       });
       if (missing) {
-        refreshSections();
+        void refreshSectionsRef.current();
       }
     }
-  }, [jobState, refreshSections]);
+  }, [jobState]);
 
   const updateTab = useCallback((tab: TabName, update: Partial<TabState>) => {
     setTabStates((prev) => ({ ...prev, [tab]: { ...prev[tab], ...update } }));

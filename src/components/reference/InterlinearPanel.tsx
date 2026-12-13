@@ -1,81 +1,91 @@
 /**
- * Verse Reference panel — lifted out of pages/StudyTools.tsx (P2b). The markup
- * is the page's, unchanged; it takes props now instead of reading page state,
- * so the panel can be mounted wherever a verse is on screen.
- * See docs/STUDY-FOLD-IN-PLAN.md.
+ * Verse Reference — Greek / Hebrew. Every word of the verse in the order the
+ * King James gives it; the word that is open has its lexicon entry underneath.
  */
-import { Cloud, Languages } from "lucide-react";
-import { cn } from "@/lib/utils";
-import type { InterlinearWord } from "@/hooks/useInterlinear";
-import { PanelCard, SectionHeading } from "./shared";
+import { ArrowRight, Loader2 } from "lucide-react";
+import type { InterlinearWord, LexiconEntry } from "@/hooks/useInterlinear";
 
 interface Props {
   words: InterlinearWord[];
   isFromDatabase: boolean;
   selectedWord: InterlinearWord | null;
   onWordClick: (word: InterlinearWord) => void;
+  /** The lexicon entry for the selected word, once it has loaded. */
+  lexicon?: LexiconEntry | null;
+  /** Go to the Word Chain panel, which follows the selected word. */
+  onTraceWord?: () => void;
+  /** Open the word study (definition and the verses that share the root). */
+  onOpenWordStudy?: () => void;
 }
 
-export function InterlinearPanel({ words, isFromDatabase, selectedWord, onWordClick }: Props) {
+export function InterlinearPanel({ words, isFromDatabase, selectedWord, onWordClick, lexicon, onTraceWord, onOpenWordStudy }: Props) {
+  const strongs = selectedWord?.strongs_number ?? null;
+  const original = selectedWord?.greek_word || lexicon?.word || null;
   return (
-    <div className="space-y-4">
-                {!isFromDatabase && (
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/20 px-4 py-3">
-                    <Cloud className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      Interlinear and word study data is not yet available for this passage.
-                      Doctrinal, commentary, and topical insights are still active below.
-                    </p>
-                  </div>
-                )}
-                <PanelCard>
-                  <SectionHeading icon={<Languages className="h-3.5 w-3.5" />}>
-                    Tap a word to open its study
-                  </SectionHeading>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                    {words.map((w) => {
-                      const isSelected = selectedWord?.position === w.position;
-                      const hasStrongs = !!w.strongs_number;
-                      return (
-                        <button
-                          key={w.position}
-                          onClick={() => onWordClick(w)}
-                          disabled={!hasStrongs && !isFromDatabase}
-                          className={cn(
-                            "group relative text-left rounded-xl border p-3 transition-all",
-                            "bg-card hover:shadow-[var(--shadow-soft)]",
-                            isSelected
-                              ? "border-accent bg-accent/10 shadow-[var(--shadow-soft)]"
-                              : hasStrongs
-                                ? "border-border hover:border-accent/50 hover:bg-accent/[0.04]"
-                                : "border-border/50 opacity-60 cursor-default",
-                          )}
-                        >
-                          <div className="flex items-baseline justify-between gap-2 mb-1">
-                            <span className="font-serif text-base text-foreground leading-tight">
-                              {w.english_word}
-                            </span>
-                            {hasStrongs && (
-                              <span className="text-[9px] font-mono text-accent/70 shrink-0">
-                                {w.strongs_number}
-                              </span>
-                            )}
-                          </div>
-                          {w.greek_word && (
-                            <div className="font-serif text-sm text-accent leading-tight">
-                              {w.greek_word}
-                            </div>
-                          )}
-                          {w.transliteration && (
-                            <div className="text-[11px] italic text-muted-foreground mt-0.5">
-                              {w.transliteration}
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PanelCard>
+    <div>
+      {!isFromDatabase && (
+        <p className="mos-e-none">
+          Interlinear and word study data is not yet available for this passage.
+          Doctrinal, commentary, and topical insights are still active in the other tabs.
+        </p>
+      )}
+      <p className="mx-vnote">Every word, in the order the King James gives it. Tap one to open it.</p>
+      <div className="mx-il">
+        {words.map((w) => {
+          const hasStrongs = !!w.strongs_number;
+          return (
+            <button
+              key={w.position}
+              type="button"
+              className={hasStrongs ? "mx-ilw" : "mx-ilw mx-plain"}
+              onClick={() => onWordClick(w)}
+              disabled={!hasStrongs && !isFromDatabase}
+              aria-pressed={selectedWord?.position === w.position}
+            >
+              <span className="mx-en">{w.english_word}</span>
+              {w.greek_word && <span className="mx-gr">{w.greek_word}</span>}
+              {w.transliteration && <span className="mos-ref-tr">{w.transliteration}</span>}
+              {hasStrongs && <span className="mx-no">{w.strongs_number}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {selectedWord && (
+        <div className="mx-wcard">
+          <p className="mx-label">The word behind it</p>
+          {original && <p className="mx-lex-word">{original}</p>}
+          {selectedWord.transliteration && <p className="mx-lex-tr">{selectedWord.transliteration}</p>}
+          <p className="mos-ref-en">“{selectedWord.english_word}”</p>
+          {lexicon?.definition && <p className="mx-lex-def">{lexicon.definition}</p>}
+          {!lexicon && strongs && (
+            <div className="mos-e-wait"><Loader2 className="animate-spin" /><span>Loading lexicon entry…</span></div>
+          )}
+          {!strongs && !selectedWord.greek_word && (
+            <p className="mx-lex-def">No original-language data loaded for this word yet.</p>
+          )}
+          {strongs && (
+            <div className="mx-lex-meta">
+              <span className="mx-tagp">Strong’s {strongs}</span>
+              {/^[GH]/i.test(strongs) && <span className="mx-tagp mx-q">{/^G/i.test(strongs) ? "Greek" : "Hebrew"}</span>}
+            </div>
+          )}
+          {(onTraceWord || onOpenWordStudy) && (
+            <div className="mx-row">
+              {onTraceWord && (
+                <button type="button" className="mx-btn mx-ghost" onClick={onTraceWord}>
+                  Trace this word through scripture <ArrowRight />
+                </button>
+              )}
+              {onOpenWordStudy && (
+                <button type="button" className="mx-btn mx-ghost" onClick={onOpenWordStudy}>
+                  Open the word study
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

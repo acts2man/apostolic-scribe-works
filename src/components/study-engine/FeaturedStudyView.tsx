@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { BookOpen, ChevronDown, ChevronUp, ArrowDown, Layers, MessageSquare, Link2, Languages, Eye, Target, ShieldAlert } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BookOpen, ChevronDown, ChevronUp, ArrowDown, ArrowRight, Layers, MessageSquare, Link2, Languages, Eye, Target, ShieldAlert } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -95,12 +94,12 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
   const s = FEATURED_STUDY;
 
   return (
-    <div className="space-y-5">
+    <div className="mos-engine-featured space-y-5">
       {/* Header */}
-      <div className="mb-2">
-        <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] mb-3 hover:bg-accent/10">Featured Study</Badge>
-        <h2 className="font-['Playfair_Display'] text-xl sm:text-2xl font-bold text-foreground leading-snug">{s.title}</h2>
-        <p className="text-sm text-muted-foreground mt-1.5">{s.subtitle}</p>
+      <div className="mos-engine-fhead">
+        <p className="mx-eyebrow">Featured study</p>
+        <h1 className="mx-etitle">{s.title}</h1>
+        <p className="mx-lede">{s.subtitle}</p>
       </div>
 
       {/* Passage Text */}
@@ -321,14 +320,10 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
 
       {/* Take Me Deeper */}
       {!deeperOpen && (
-        <div className="flex justify-center pt-2">
-          <Button
-            variant="outline"
-            onClick={() => setDeeperOpen(true)}
-            className="rounded-xl gap-2 border-accent/30 text-accent hover:bg-accent/5 hover:text-accent"
-          >
-            <ArrowDown className="h-4 w-4" /> Take Me Deeper
-          </Button>
+        <div className="mos-engine-fend">
+          <button type="button" className="mx-btn mx-ghost" onClick={() => setDeeperOpen(true)}>
+            <ArrowDown /> Take Me Deeper
+          </button>
         </div>
       )}
 
@@ -358,10 +353,10 @@ export default function FeaturedStudyView({ onBuildMessage }: FeaturedStudyViewP
 
       {/* Build Message CTA */}
       {onBuildMessage && (
-        <div className="flex justify-center pt-4 pb-2">
-          <Button onClick={onBuildMessage} className="rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground gap-2 px-6 py-5 text-sm font-semibold">
-            <MessageSquare className="h-4 w-4" /> Build Message From This
-          </Button>
+        <div className="mos-engine-fend">
+          <button type="button" className="mx-btn" onClick={onBuildMessage}>
+            Build Message From This <ArrowRight />
+          </button>
         </div>
       )}
     </div>

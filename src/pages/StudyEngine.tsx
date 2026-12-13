@@ -1,16 +1,12 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import {
-  BookOpen, Save, Loader2, ArrowRight, Menu, StickyNote, MessageSquare,
-  ChevronRight, ChevronDown, PanelLeft, X, Crosshair, Plus,
+  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Flame, Menu, PanelLeft, Plus, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useSidebar } from "@/components/ui/sidebar";
-
-import PremiumPromptInput from "@/components/ui/premium-prompt-input";
+import MicButton from "@/components/ui/MicButton";
+import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
 import { getModeMismatch } from "@/lib/studyModeGuard";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
@@ -24,16 +20,25 @@ import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
+import { useSavedStudies } from "@/components/study-engine/useSavedStudies";
+import "@/styles/app/engine.css";
 
+
+const MODES: StudyMode[] = ["verse", "word", "passage", "context", "chain", "theme", "character"];
+
+/** The one word on each mode's button. */
+const MODE_SHORT: Record<StudyMode, string> = {
+  verse: "Verse", word: "Word", passage: "Passage", context: "Context", chain: "Chain", theme: "Theme", character: "Character",
+};
 
 const MODE_LABELS: Record<StudyMode, string> = {
-  verse: "Verse Study",
-  word: "Word Study",
-  passage: "Passage Study",
-  context: "Context Study",
-  chain: "Chain / List Study",
-  theme: "Theme Study",
-  character: "Character Study",
+  verse: "Verse study",
+  word: "Word study",
+  passage: "Passage study",
+  context: "Context study",
+  chain: "Chain study",
+  theme: "Theme study",
+  character: "Character study",
 };
 
 const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
@@ -46,15 +51,31 @@ const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
   character: "Study a biblical person's life, calling, failures, growth, and legacy.",
 };
 
-const PLACEHOLDERS: Record<StudyMode, string> = {
-  verse: "Enter a verse reference… e.g. John 3:16, Romans 5:1",
-  word: 'Enter a word and optional verse… e.g. "grace" or "faith in Hebrews 11:1"',
-  passage: "Enter a passage range… e.g. Romans 8:28-39",
-  context: "Enter a scripture reference… e.g. Philippians 2:5-11",
-  chain: "Enter a list passage… e.g. 2 Peter 1:5-7",
-  theme: "Enter a biblical theme… e.g. Faith, Mercy",
-  character: "Enter a biblical person… e.g. David, Peter",
+/** What each mode takes, shown in the empty box. */
+const EXAMPLES: Record<StudyMode, string> = {
+  verse: "John 3:16",
+  word: "grace in Ephesians 2:8",
+  passage: "Romans 8:28-39",
+  context: "Philippians 2:5-11",
+  chain: "2 Peter 1:5-7",
+  theme: "Faith",
+  character: "Peter",
 };
+
+/** The five parts of a study, in the order they are shown while it is being written. */
+const STAGES: [keyof ReturnType<typeof useStudyEngine>["tabStates"], string][] = [
+  ["commentary", "Commentary"], ["greek_hebrew", "Greek / Hebrew"], ["cross_references", "Cross References"],
+  ["doctrinal", "Doctrinal"], ["topical_chains", "Topical Chains"],
+];
+
+/** When something was saved, in the words a person would use. */
+function when(iso: string) {
+  const d = new Date(iso), now = new Date();
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+}
 
 // Starting examples, one per mode. Deliberately ordinary: they are there to
 // show what each mode takes, not to point the study anywhere in particular.
@@ -97,6 +118,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
 
   const contentRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const workspace = useWorkspaceSession({
     sessionType: "study_session",
@@ -105,12 +127,27 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   });
 
   const {
-    isStudying, isDeepening, tabStates, hasResults, resultTitle, deepenResult, deepeningSection,
+    isStudying, isDeepening, tabStates, hasResults, resultTitle, coreData, deepenResult, deepeningSection,
     runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
 
+  // The library: listed in the sidebar, and on the page under "Your recent studies".
+  const { studies, refetch: refetchStudies, remove: removeStudy } = useSavedStudies();
+
   // Study Chat starts CLOSED on every visit. Auto-opens once results render.
   const [isChatOpen, setIsChatOpen] = useState<boolean>(false);
+  // Below the width where the assistant is docked beside the study, it opens in a sheet.
+  const [chatSheetOpen, setChatSheetOpen] = useState(false);
+
+  // The phone dock's "Chat" button asks for the assistant.
+  const mobileNav = useMobileNav();
+  useEffect(() => {
+    if (mobileNav.intent !== "open-study-chat") return;
+    if (typeof window !== "undefined" && window.innerWidth >= 1024) setIsChatOpen(true);
+    else setChatSheetOpen(true);
+    mobileNav.clearIntent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileNav.intent]);
 
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
   const autoCollapsedRef = useRef(false);
@@ -254,8 +291,26 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   };
 
   const handleSave = async () => {
-    if (hasResults) await saveStudy(input.trim(), studyMode, FIXED_OUTPUT_STYLE);
+    if (!hasResults) return;
+    const saved = await saveStudy(input.trim(), studyMode, FIXED_OUTPUT_STYLE);
+    // so the study just saved is in the library without a reload
+    if (saved) refetchStudies();
   };
+
+  // Each step of a study starts at the top of the page: the box, the wait, the finished study.
+  const phase = showFeatured && !hasResults && !isStudying ? "featured" : isStudying ? "running" : hasResults ? "done" : "idle";
+  useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+    document.getElementById("main-content")?.scrollTo({ top: 0 });
+  }, [phase]);
+
+  // The box grows with what is typed, as the old prompt box did.
+  useEffect(() => {
+    const ta = inputRef.current;
+    if (!ta) return;
+    ta.style.height = "auto";
+    ta.style.height = `${Math.min(ta.scrollHeight + 2, 240)}px`;
+  }, [input, studyMode, hasResults, isStudying, showFeatured]);
 
   const handleLoadStudy = async (study: { id: string; title: string; study_mode: string; input_text: string }) => {
     try {
@@ -369,215 +424,203 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
       onModeChange={(m) => { setStudyMode(m); clearResults(); }}
       onNewStudy={handleNewStudy}
       onLoadStudy={handleLoadStudy}
+      studies={studies}
+      onDeleteStudy={removeStudy}
     />
   );
 
+  // What the assistant is told about the study in front of it.
+  const chatContext: StudyChatContext | undefined = results
+    ? {
+        study_title: results.title,
+        study_mode: studyMode,
+        ...(input ? { verse_reference: input } : {}),
+        study_results_summary: (() => {
+          const c = results.tabs?.commentary || {};
+          const parts = [
+            c.governing_truth && `Governing truth: ${c.governing_truth}`,
+            c.deepest_tension && `Deepest tension: ${c.deepest_tension}`,
+            c.what_god_reveals && `What God reveals: ${c.what_god_reveals}`,
+            c.formation_purpose && `Formation purpose: ${c.formation_purpose}`,
+            c.big_picture_summary && `Summary: ${c.big_picture_summary}`,
+          ].filter(Boolean);
+          return parts.length > 0 ? parts.join("\n\n") : undefined;
+        })(),
+      }
+    : undefined;
+
+  const governingTruth = coreData?.prior_analysis?.governing_truth;
+  const recent = studies.slice(0, 6);
+
   return (
-    <div className="study-workspace flex h-[calc(100dvh-9rem)] md:h-full bg-background overflow-hidden relative">
-      {/* Floating expand button for MAIN APP sidebar (when collapsed) */}
+    <div className="mx mos-engine">
+      {/* Bring the app's own rail back (when it is folded away) */}
       {!appSidebarOpen && (
         <button
           type="button"
           onClick={() => setAppSidebarOpen(true)}
-          className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-r-lg p-2 shadow-md hover:bg-accent flex items-center justify-center transition-colors"
+          className="mos-engine-rail"
           aria-label="Expand main sidebar"
           title="Expand main sidebar"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight />
         </button>
       )}
 
       {/* One-time tooltip on first auto-collapse */}
       {showCollapseTooltip && (
-        <div className="fixed left-12 top-1/2 -translate-y-1/2 z-50 bg-popover text-popover-foreground text-xs px-3 py-2 rounded-md shadow-lg border border-border max-w-[220px] animate-in fade-in slide-in-from-left-2">
+        <div className="mos-engine-railtip">
           Sidebars hidden for reading space. Click the arrows on the left to expand.
         </div>
       )}
 
       {/* LEFT SIDEBAR — Study Modes + Library */}
       {showLeftSidebar && (
-        <div className="hidden lg:flex w-56 shrink-0 border-r border-border">
+        <div className="mos-engine-side">
           {sidebarContent}
         </div>
       )}
 
       {/* MAIN CONTENT */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        {/* Floating expand button for STUDY MODE sidebar (when collapsed) */}
-        {!showLeftSidebar && (
-          <button
-            type="button"
-            onClick={() => setShowLeftSidebar(true)}
-            className="hidden lg:flex absolute left-0 top-16 z-40 bg-background border border-border rounded-r-lg px-2 py-1.5 shadow-md hover:bg-accent items-center gap-1 text-xs transition-colors"
-            aria-label="Expand study modes sidebar"
-            title="Expand study modes"
-          >
-            <ChevronRight className="h-3 w-3" />
-            <span>Modes</span>
-          </button>
-        )}
-
-        {/* Top toolbar */}
-        <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border bg-card/50 backdrop-blur-sm shrink-0">
-          {/* Mobile sidebar trigger — labeled "Study Modes" with first-visit tooltip */}
-          <div className="lg:hidden relative">
+      <div className="mos-engine-col">
+        {/* CENTER PANE */}
+        <div ref={contentRef} className="mos-engine-pane" id="center-pane">
+          <div className="mos-engine-bar">
+            {/* Phones: the sidebar opens in a sheet — "Study Modes", with a first-visit tooltip */}
             <Sheet open={mobileSheetOpen} onOpenChange={setMobileSheetOpen}>
               <SheetTrigger asChild>
-                <button className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border hover:bg-muted transition-colors">
-                  <Menu className="h-4 w-4" />
-                  <span className="text-sm font-medium">Study Modes</span>
-                  <ChevronDown className="h-3 w-3 text-muted-foreground" />
+                <button type="button" className="mx-tbtn mos-engine-modesbtn">
+                  <Menu /> Study Modes <ChevronDown />
                 </button>
               </SheetTrigger>
-              <SheetContent
-                side="left"
-                className="p-0 w-72 flex flex-col bg-sidebar text-sidebar-foreground border-sidebar-border [&>button.absolute]:hidden"
-              >
-                <div className="flex items-center justify-between px-4 py-3 border-b border-sidebar-border shrink-0 bg-sidebar">
-                  <span className="text-xs font-semibold uppercase tracking-widest text-sidebar-foreground/70">
-                    Study Modes
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileSheetOpen(false)}
-                    className="rounded-md p-1.5 text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-                    aria-label="Close study modes"
-                  >
-                    <X className="h-5 w-5" />
+              <SheetContent side="left" className="mx mos-eside-sheet">
+                <div className="mos-eside-sheethead">
+                  <SheetTitle asChild><span className="mx-label">Study Modes</span></SheetTitle>
+                  <button type="button" className="mx-x" onClick={() => setMobileSheetOpen(false)} aria-label="Close study modes">
+                    <X />
                   </button>
                 </div>
-                <div className="flex-1 min-h-0 overflow-hidden bg-sidebar">
+                <div className="mos-eside-sheetbody">
                   {sidebarContent}
                 </div>
               </SheetContent>
             </Sheet>
-
             {showStudyModesTooltip && (
-              <div className="absolute left-0 top-full mt-2 z-50 animate-in fade-in slide-in-from-top-1">
-                <div className="relative bg-accent text-accent-foreground text-xs font-medium px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
-                  <div className="absolute -top-1 left-4 h-2 w-2 rotate-45 bg-accent" />
-                  Tap to choose study mode
-                </div>
-              </div>
+              <div className="mos-engine-tip">Tap to choose study mode</div>
             )}
+
+            {/* Wider screens: fold the study sidebar away, or bring it back */}
+            <button
+              type="button"
+              className="mx-icon-btn mos-engine-fold"
+              onClick={() => setShowLeftSidebar(!showLeftSidebar)}
+              aria-pressed={showLeftSidebar}
+              aria-label={showLeftSidebar ? "Hide study modes sidebar" : "Expand study modes sidebar"}
+              title={showLeftSidebar ? "Hide study modes" : "Expand study modes"}
+            >
+              <PanelLeft />
+            </button>
           </div>
 
+          {/* Highlight Popup */}
+          {selection && (
+            <HighlightPopup
+              selectedText={selection.text}
+              position={selection.position}
+              onHighlight={handleHighlight}
+              onAddNote={handleStartNote}
+              onClose={clearSelection}
+            />
+          )}
 
-          {/* Left sidebar toggle (desktop) */}
-          <Button variant="ghost" size="sm" onClick={() => setShowLeftSidebar(!showLeftSidebar)} className="hidden lg:flex h-8 w-8 p-0 rounded-lg">
-            <PanelLeft className="h-4 w-4" />
-          </Button>
+          {noteInput.show && (
+            <div className="mx-epage">
+              <NoteInput
+                highlightedText={noteInput.text}
+                highlightColor={noteInput.color}
+                onSave={handleSaveNote}
+                onCancel={() => setNoteInput({ show: false, text: "", color: "gold" })}
+              />
+            </div>
+          )}
 
-          <div className="flex-1" />
-        </div>
+          {/* Study input */}
+          {!results && !isStudying && !showFeatured && (
+            <div className="mx-ecol mx-enter">
+              <div>
+                <p className="mx-eyebrow">Study Engine</p>
+                <h1 className="mx-greet">What are you <em>studying</em>?</h1>
+                <p className="mx-lede">Seven ways into the text. Choose one, name the passage, and aim it if you want to.</p>
 
-        {/* Main area */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* CENTER PANE */}
-          <div
-            ref={contentRef}
-            className="flex-1 overflow-y-auto"
-            id="center-pane"
-          >
-            <div className="max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-10">
-              {/* Highlight Popup */}
-              {selection && (
-                <HighlightPopup
-                  selectedText={selection.text}
-                  position={selection.position}
-                  onHighlight={handleHighlight}
-                  onAddNote={handleStartNote}
-                  onClose={clearSelection}
-                />
-              )}
+                {/* Featured sits directly under the lede, where it is the
+                    first thing offered, rather than below the suggestion
+                    chips where it was the last thing on the page. */}
+                <button type="button" className="mx-tool" style={{ marginTop: 18 }} onClick={() => setShowFeatured(true)}>
+                  <span className="mx-ic"><BookOpen /></span>
+                  <div>
+                    <strong>Featured study</strong>
+                    <small>2 Peter 1:1–10 · Building a Life That Cannot Fall</small>
+                  </div>
+                  <ChevronRight />
+                </button>
+              </div>
 
-              {noteInput.show && (
-                <div className="mb-4">
-                  <NoteInput
-                    highlightedText={noteInput.text}
-                    highlightColor={noteInput.color}
-                    onSave={handleSaveNote}
-                    onCancel={() => setNoteInput({ show: false, text: "", color: "gold" })}
-                  />
+              <div>
+                <div className="mx-modes" role="group" aria-label="Study mode">
+                  {MODES.map((m) => (
+                    <button key={m} type="button" className="mx-mode" aria-pressed={studyMode === m} onClick={() => setStudyMode(m)}>
+                      {MODE_SHORT[m]}
+                    </button>
+                  ))}
                 </div>
-              )}
 
-              {/* Study input */}
-              {!results && !isStudying && !showFeatured && (
-                <div className="space-y-6">
-                  <div className="mos-engine-welcome text-center mb-6">
-                    <p className="mos-eyebrow">The Study Engine</p>
-                    <h1>There's more <em>in the Word.</em></h1>
-                    <p>
-                      {MODE_DESCRIPTIONS[studyMode]}
-                    </p>
-                    {/* The two study surfaces answer different questions, and
-                        their names never said which. */}
-                    <p className="text-xs text-muted-foreground/70 mt-3">
-                      Want one verse looked up instead — Greek and Hebrew roots, cross references,
-                      how the translations differ?{" "}
-                      <button
-                        type="button"
-                        onClick={() => navigate("/study")}
-                        className="text-accent hover:underline font-medium"
-                      >
-                        Open Verse Reference
-                      </button>.
-                    </p>
-                  </div>
-
-                  {/* Featured sits directly under the lede, where it is the
-                      first thing offered, rather than below the suggestion
-                      chips where it was the last thing on the page. */}
-                  <button
-                    type="button"
-                    className="mos-ui-featured"
-                    onClick={() => setShowFeatured(true)}
-                  >
-                    <span className="mos-icon"><BookOpen /></span>
-                    <span className="mos-ui-featured-body">
-                      <strong>2 Peter 1:1–10 — Building a Life That Cannot Fall</strong>
-                      <small>Explore a flagship deep study</small>
-                    </span>
-                    <span className="mos-ui-rank">Featured</span>
-                  </button>
-
-                  {/* Centred over the input it describes, rather than adrift
-                      on the left. */}
-                  <div className="flex justify-center">
-                    <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
-                      {MODE_LABELS[studyMode]}
-                    </Badge>
-                  </div>
-
-                  <PremiumPromptInput
+                <form
+                  className="mx-askp"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!input.trim()) { inputRef.current?.focus(); return; }
+                    handleStudy();
+                  }}
+                >
+                  <p className="mx-label">{MODE_LABELS[studyMode]}</p>
+                  <p className="mx-desc">{MODE_DESCRIPTIONS[studyMode]}</p>
+                  <textarea
+                    ref={inputRef}
+                    className="mx-big"
+                    rows={1}
                     value={input}
-                    onChange={setInput}
-                    onSubmit={handleStudy}
-                    placeholder={PLACEHOLDERS[studyMode]}
-                    isLoading={isStudying}
-                    showMic={true}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey && input.trim() && !isStudying) {
+                        e.preventDefault();
+                        handleStudy();
+                      }
+                    }}
+                    placeholder={`e.g. ${EXAMPLES[studyMode]}`}
+                    autoComplete="off"
+                    aria-label={`${MODE_LABELS[studyMode]}: what to study`}
                   />
+                  <div className="mos-engine-voice">
+                    <MicButton
+                      className="mos-engine-mic"
+                      size="sm"
+                      onTranscript={(t) => setInput((prev) => (prev ? prev + " " + t : t))}
+                    />
+                    <span>Or say it</span>
+                  </div>
 
                   {/* Advisory mode-fit hint — suggests a better mode/tool, never blocks */}
                   {modeMismatch && (
-                    <div className="rounded-xl border border-accent/30 bg-accent/5 px-4 py-3 text-xs text-muted-foreground">
-                      <p className="mb-2">{modeMismatch.message}</p>
-                      <div className="flex flex-wrap gap-1.5">
+                    <div className="mos-engine-fit">
+                      {modeMismatch.message}
+                      <div>
                         {modeMismatch.suggestions.map((m) => (
-                          <button
-                            key={m}
-                            onClick={() => setStudyMode(m)}
-                            className="px-3 py-1.5 rounded-lg bg-accent/10 text-accent font-medium hover:bg-accent/20 transition-colors"
-                          >
+                          <button key={m} type="button" onClick={() => setStudyMode(m)}>
                             Switch to {MODE_LABELS[m]}
                           </button>
                         ))}
                         {modeMismatch.useFocusField && (
-                          <button
-                            onClick={moveInputToFocus}
-                            className="px-3 py-1.5 rounded-lg bg-accent/10 text-accent font-medium hover:bg-accent/20 transition-colors"
-                          >
+                          <button type="button" onClick={moveInputToFocus}>
                             Move it to the Focus box
                           </button>
                         )}
@@ -586,197 +629,190 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                   )}
 
                   {/* Optional Focus / direction — steer the study without changing the subject */}
-                  <div>
-                    {!showFocus && !focus ? (
-                      // A 12px text link under a large input was easy to miss
-                      // entirely, and focus is the field that most changes what
-                      // the study comes back with. It is a real control now.
-                      <button
-                        type="button"
-                        onClick={() => setShowFocus(true)}
-                        className="mos-ui-focus-cta"
-                      >
-                        <span className="mos-icon"><Crosshair /></span>
-                        <span>
-                          <strong>Aim this study</strong>
-                          <small>Optional — tell the engine what to go after, and it builds toward it</small>
-                        </span>
-                        <Plus />
-                      </button>
-                    ) : (
-                      <div className="rounded-xl border border-border/50 bg-card px-4 py-3">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label htmlFor="study-focus" className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-medium">
-                            Focus this study (optional)
-                          </label>
-                          <button
-                            onClick={() => { setShowFocus(false); setFocus(""); }}
-                            className="text-[10px] text-muted-foreground/60 hover:text-foreground"
-                          >
-                            Clear
-                          </button>
-                        </div>
-                        <textarea
-                          id="study-focus"
-                          value={focus}
-                          onChange={(e) => setFocus(e.target.value)}
-                          rows={3}
-                          placeholder="Aim the study in a direction… e.g. 'Trace the delay between the promise and the judgment, through to the Babylonian exile. Keep every reference accurate.'"
-                          className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/50 resize-y outline-none"
-                        />
-                        <p className="text-[10px] text-muted-foreground/50 mt-1">
-                          The engine still builds the full study — this just points it the way you want. It never overrides doctrine.
-                        </p>
+                  {!showFocus && !focus ? (
+                    // A 12px text link under a large input was easy to miss
+                    // entirely, and focus is the field that most changes what
+                    // the study comes back with. It is a real control now.
+                    <button type="button" className="mx-focus-cta" onClick={() => setShowFocus(true)}>
+                      <Plus /> Add a focus — aim the study in a direction
+                    </button>
+                  ) : (
+                    <div className="mx-focus-box">
+                      <div className="mos-engine-focushead">
+                        <label htmlFor="study-focus">Focus · aim the study</label>
+                        <button type="button" onClick={() => { setShowFocus(false); setFocus(""); }}>Clear</button>
                       </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/50 font-medium">Try these</p>
-                    <div className="flex flex-wrap gap-2">
-                      {SUGGESTIONS.map((s) => (
-                        <button
-                          key={s.text}
-                          onClick={() => { setInput(s.text); setStudyMode(s.mode); }}
-                          className="px-3.5 py-2 rounded-xl border border-border/50 bg-card text-xs text-muted-foreground hover:text-foreground hover:border-accent/30 hover:bg-accent/5 transition-all duration-150"
-                        >
-                          {s.text}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                </div>
-              )}
-
-              {/* Featured */}
-              {showFeatured && !results && !isStudying && (
-                <div className="space-y-6">
-                  <Button variant="ghost" size="sm" onClick={() => setShowFeatured(false)} className="rounded-xl text-xs gap-1.5 text-muted-foreground hover:text-foreground">
-                    <ArrowRight className="h-3 w-3 rotate-180" /> Back
-                  </Button>
-                  <FeaturedStudyView onBuildMessage={() => navigate("/sermons")} />
-                </div>
-              )}
-
-              {/* Loading */}
-              {isStudying && (
-                <div className="flex flex-col items-center justify-center py-24 gap-4">
-                  <div className="h-14 w-14 rounded-2xl bg-accent/10 flex items-center justify-center animate-pulse">
-                    <BookOpen className="h-7 w-7 text-accent" />
-                  </div>
-                  <p className="text-sm text-muted-foreground font-medium">Studying scripture…</p>
-                  <p className="text-xs text-muted-foreground/40">This may take a moment for deeper analysis</p>
-                </div>
-              )}
-
-              {/* Results */}
-              {results && !isStudying && (
-                <div className="space-y-4">
-                  <div className="space-y-3">
-                    <div>
-                      <h2 className="text-xl font-bold leading-tight mb-2">
-                        {displayTitle}
-                      </h2>
-                      <div className="flex items-center gap-2">
-                        <Badge className="bg-accent/10 text-accent border-accent/20 text-[10px] hover:bg-accent/10">
-                          {MODE_LABELS[studyMode]}
-                        </Badge>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 overflow-x-auto flex-nowrap pb-2 mb-4">
-                      <Button size="sm" onClick={handleBuildFromStudy} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8 bg-accent hover:bg-accent/90 text-accent-foreground">
-                        <ArrowRight className="h-3 w-3" /> Build Message
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handleSave} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
-                        <Save className="h-3 w-3" /> Save
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handleNewStudy} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
-                        <ArrowRight className="h-3 w-3" /> New
-                      </Button>
-                    </div>
-                  </div>
-
-                  {showNotesToMessage && notes.length > 0 && (
-                    <div>
-                      <NotesToMessageFlow
-                        notes={notes}
-                        scripture={input}
-                        onClose={() => setShowNotesToMessage(false)}
-                        onSendToBuilder={(msg) => navigate("/sermons", { state: { fromNotes: msg } })}
+                      <textarea
+                        id="study-focus"
+                        className="mos-engine-focus"
+                        value={focus}
+                        onChange={(e) => setFocus(e.target.value)}
+                        rows={3}
+                        placeholder="e.g. Trace the delay between the promise and the judgment. Keep every reference accurate."
                       />
+                      <p>The engine still builds the full study — this just points it the way you want. It never overrides doctrine.</p>
                     </div>
                   )}
 
-                  <StudyResults
-                    results={results}
-                    studyMode={studyMode}
-                    onDeepen={deepenSection}
-                    isDeepening={isDeepening}
-                    deepeningSection={deepeningSection}
-                    deepenResult={deepenResult}
-                    outputStyle={FIXED_OUTPUT_STYLE}
-                    studyInput={input}
-                    onBuildMessage={handleBuildFromStudy}
-                    tabStates={tabStates}
-                    onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}
-                    onRefreshSections={refreshSections}
-                  />
+                  <button type="submit" className="mx-btn mx-lamp mx-wide">
+                    Begin the study <ArrowRight />
+                  </button>
+                </form>
+
+                {/* The two study surfaces answer different questions, and
+                    their names never said which. */}
+                <p className="mx-vnote mos-engine-also">
+                  Want one verse looked up instead — Greek and Hebrew roots, cross references,
+                  how the translations differ?{" "}
+                  <button type="button" onClick={() => navigate("/study")}>Open Verse Reference</button>
+                </p>
+              </div>
+
+              <section>
+                <div className="mx-sechead" style={{ marginTop: 28 }}><span className="mx-label">Try these</span></div>
+                <div className="mx-chips">
+                  {SUGGESTIONS.map((s) => (
+                    <button key={s.text} type="button" className="mx-chip" onClick={() => { setInput(s.text); setStudyMode(s.mode); }}>
+                      {s.text}
+                    </button>
+                  ))}
                 </div>
-              )}
+              </section>
+
+              <section>
+                <div className="mx-sechead"><h2 className="mx-sec">Your recent studies</h2></div>
+                {recent.length > 0 ? (
+                  <div className="mx-rows">
+                    {recent.map((st) => (
+                      <button key={st.id} type="button" className="mx-mrow" onClick={() => handleLoadStudy(st)}>
+                        <strong>{st.title || st.input_text}</strong>
+                        <span className="mx-label">{when(st.created_at)}</span>
+                        <small>{MODE_LABELS[st.study_mode as StudyMode] ?? "Study"}</small>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mos-engine-none">The studies you save are kept here.</p>
+                )}
+              </section>
             </div>
-          </div>
-
-          {/* RIGHT PANEL — Study Chat (only mounts after results render) */}
-          {(() => {
-            if (!isChatOpen) return null;
-            const chatContext: StudyChatContext | undefined = results
-              ? {
-                  study_title: results.title,
-                  study_mode: studyMode,
-                  ...(input ? { verse_reference: input } : {}),
-                  study_results_summary: (() => {
-                    const c = results.tabs?.commentary || {};
-                    const parts = [
-                      c.governing_truth && `Governing truth: ${c.governing_truth}`,
-                      c.deepest_tension && `Deepest tension: ${c.deepest_tension}`,
-                      c.what_god_reveals && `What God reveals: ${c.what_god_reveals}`,
-                      c.formation_purpose && `Formation purpose: ${c.formation_purpose}`,
-                      c.big_picture_summary && `Summary: ${c.big_picture_summary}`,
-                    ].filter(Boolean);
-                    return parts.length > 0 ? parts.join("\n\n") : undefined;
-                  })(),
-                }
-              : undefined;
-            return <StudyChatPanel context={chatContext} onClose={() => setIsChatOpen(false)} />;
-          })()}
-
-          {/* Floating tab to re-open Study Chat (only when results exist) */}
-          {!isChatOpen && hasResults && (
-            <button
-              type="button"
-              onClick={() => setIsChatOpen(true)}
-              className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-l-lg px-2 py-2 shadow-md hover:bg-accent items-center gap-1.5 text-xs transition-colors"
-              aria-label="Open study chat"
-              title="Open study chat"
-            >
-              <MessageSquare className="h-4 w-4" />
-              <span>Chat</span>
-            </button>
           )}
 
-          {notesOpen && (
-            <StudyNotesPanel
-              open={notesOpen}
-              onClose={() => setNotesOpen(false)}
-              notes={notes}
-              onUpdate={updateNote}
-              onDelete={deleteNote}
-              onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
-            />
+          {/* Featured */}
+          {showFeatured && !results && !isStudying && (
+            <div className="mx-epage">
+              <button type="button" className="mx-backl" onClick={() => setShowFeatured(false)}>
+                <ArrowLeft /> Back
+              </button>
+              <FeaturedStudyView onBuildMessage={() => navigate("/sermons")} />
+            </div>
+          )}
+
+          {/* Loading: the five parts of the study, each marked as it comes back */}
+          {isStudying && (
+            <div className="mx-ecol mx-enter">
+              <div className="mx-runp">
+                <p className="mx-eyebrow" style={{ justifyContent: "center" }}>{MODE_LABELS[studyMode]}</p>
+                <h2>Searching the scriptures…</h2>
+                {input.trim() && <p className="mx-lede">{input.trim()}</p>}
+                <div className="mx-stages">
+                  {STAGES.map(([key, label]) => {
+                    const st = tabStates[key].status;
+                    return (
+                      <div key={key} className="mx-stage" data-s={st === "loaded" ? "done" : st === "loading" ? "now" : st === "error" ? "bad" : "wait"}>
+                        <i><Check strokeWidth={3} /></i>{label}
+                      </div>
+                    );
+                  })}
+                </div>
+                <p className="mos-engine-runnote">This may take a moment for deeper analysis</p>
+              </div>
+            </div>
+          )}
+
+          {/* Results */}
+          {results && !isStudying && (
+            <article className="mx-epage">
+              <StudyResults
+                results={results}
+                studyMode={studyMode}
+                onDeepen={deepenSection}
+                isDeepening={isDeepening}
+                deepeningSection={deepeningSection}
+                deepenResult={deepenResult}
+                outputStyle={FIXED_OUTPUT_STYLE}
+                studyInput={input}
+                onBuildMessage={handleBuildFromStudy}
+                tabStates={tabStates}
+                onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}
+                onRefreshSections={refreshSections}
+                head={{
+                  eyebrow: MODE_LABELS[studyMode],
+                  title: displayTitle,
+                  onSave: handleSave,
+                  onNewStudy: handleNewStudy,
+                  onAsk: () => setChatSheetOpen(true),
+                }}
+                governingTruth={typeof governingTruth === "string" ? governingTruth : undefined}
+              >
+                {showNotesToMessage && notes.length > 0 && (
+                  <div className="mos-engine-n2m">
+                    <NotesToMessageFlow
+                      notes={notes}
+                      scripture={input}
+                      onClose={() => setShowNotesToMessage(false)}
+                      onSendToBuilder={(msg) => navigate("/sermons", { state: { fromNotes: msg } })}
+                    />
+                  </div>
+                )}
+              </StudyResults>
+            </article>
           )}
         </div>
+
+        {/* RIGHT PANEL — the study assistant (only mounts after results render) */}
+        {isChatOpen && !isStudying && (
+          <div className="mos-engine-aside">
+            <StudyChatPanel context={chatContext} onClose={() => setIsChatOpen(false)} />
+          </div>
+        )}
+
+        {/* Tab to re-open the assistant (only when results exist) */}
+        {!isChatOpen && hasResults && !isStudying && (
+          <button
+            type="button"
+            onClick={() => setIsChatOpen(true)}
+            className="mos-engine-chattab"
+            aria-label="Open study chat"
+            title="Open the study assistant"
+          >
+            <Flame />
+            <span>Ask</span>
+          </button>
+        )}
+
+        {notesOpen && (
+          <StudyNotesPanel
+            open={notesOpen}
+            onClose={() => setNotesOpen(false)}
+            notes={notes}
+            onUpdate={updateNote}
+            onDelete={deleteNote}
+            onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
+          />
+        )}
       </div>
+
+      {/* The assistant in a sheet, where there is no room to dock it */}
+      <Sheet open={chatSheetOpen} onOpenChange={setChatSheetOpen}>
+        <SheetContent side="bottom" className="mx mos-engine-chatsheet">
+          <SheetTitle className="sr-only">Study assistant</SheetTitle>
+          <span className="mx-grip" />
+          {chatSheetOpen && (
+            <StudyChatPanel variant="mobile" context={chatContext} onClose={() => setChatSheetOpen(false)} />
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
