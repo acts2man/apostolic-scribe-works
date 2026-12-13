@@ -1,12 +1,12 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
-  BookOpen, ZoomIn, ZoomOut, Maximize2, Minimize2,
+  BookOpen, Maximize, Minimize,
   ChevronUp, ChevronDown, List, X, Check
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { DraftSection } from "./DraftCanvas";
 import { sanitizeSectionHtml } from "./SectionRichEditor";
+import "@/styles/app/preach.css";
 
 const SECTION_HEADINGS: Record<string, string> = {
   scripture: "Scripture",
@@ -124,123 +124,91 @@ export default function InlinePreachMode({ title, anchorStatement, sections }: P
     : "";
 
   return (
-    <div className="flex flex-col h-full bg-[hsl(var(--background))] relative">
+    <div className="mx mos-preach-inline">
       {/* ── Toolbar ── */}
-      <div className="flex items-center justify-between px-5 py-2 border-b border-border/10 bg-card/20 shrink-0">
-        <span className="font-display text-[10px] font-semibold text-muted-foreground/60 flex items-center gap-2 uppercase tracking-[0.15em]">
-          <BookOpen className="h-3.5 w-3.5 text-accent/60" /> Preach
-        </span>
+      <div className="mos-preach-ibar">
+        <span className="mx-label"><BookOpen /> Preach</span>
+        <span className="mx-sp" />
 
         {/* Center: current section + progress */}
-        <div className="hidden md:flex items-center gap-3">
-          <span className="text-[10px] text-muted-foreground/40 font-mono">{activeIdx + 1}/{visibleSections.length}</span>
-          <div className="w-20 h-1 bg-border/15 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-accent/50 rounded-full transition-all duration-500"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <span className="text-[10px] text-accent/70 font-display font-medium truncate max-w-[140px]">
-            {currentHeading}
-          </span>
-        </div>
+        <span className="mos-preach-prog">
+          <span>{activeIdx + 1}/{visibleSections.length}</span>
+          <i><b style={{ width: `${progress}%` }} /></i>
+          <em>{currentHeading}</em>
+        </span>
+        <span className="mx-sp" />
 
-        <div className="flex items-center gap-1">
-          {/* Section nav toggle */}
-          <Button
-            variant="ghost" size="sm"
-            onClick={() => setNavOpen(o => !o)}
-            className={cn(
-              "h-7 w-7 p-0 text-muted-foreground hover:text-foreground",
-              navOpen && "text-accent"
-            )}
-          >
-            <List className="h-3.5 w-3.5" />
-          </Button>
+        {/* Section nav toggle */}
+        <button type="button" className="mos-preach-ib" onClick={() => setNavOpen(o => !o)} aria-pressed={navOpen} aria-label="Sections" title="Sections (N)">
+          <List />
+        </button>
+        <i className="mx-sep" />
 
-          <div className="w-px h-4 bg-border/15 mx-0.5" />
+        {/* Prev / Next */}
+        <button type="button" className="mos-preach-ib" onClick={jumpPrev} disabled={activeIdx === 0} aria-label="Previous section" title="Previous section">
+          <ChevronUp />
+        </button>
+        <button type="button" className="mos-preach-ib" onClick={jumpNext} disabled={activeIdx >= visibleSections.length - 1} aria-label="Next section" title="Next section">
+          <ChevronDown />
+        </button>
+        <i className="mx-sep" />
 
-          {/* Prev / Next */}
-          <Button variant="ghost" size="sm" onClick={jumpPrev} disabled={activeIdx === 0}
-            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground disabled:opacity-20">
-            <ChevronUp className="h-3.5 w-3.5" />
-          </Button>
-          <Button variant="ghost" size="sm" onClick={jumpNext} disabled={activeIdx >= visibleSections.length - 1}
-            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground disabled:opacity-20">
-            <ChevronDown className="h-3.5 w-3.5" />
-          </Button>
-
-          <div className="w-px h-4 bg-border/15 mx-0.5" />
-
-          <Button variant="ghost" size="sm" onClick={zoomOut} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-            <ZoomOut className="h-3.5 w-3.5" />
-          </Button>
-          <span className="text-[10px] text-muted-foreground/50 w-9 text-center font-mono">{Math.round(fontSize * 100)}%</span>
-          <Button variant="ghost" size="sm" onClick={zoomIn} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-            <ZoomIn className="h-3.5 w-3.5" />
-          </Button>
-          <div className="w-px h-4 bg-border/15 mx-0.5" />
-          <Button variant="ghost" size="sm" onClick={toggleFullscreen} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </Button>
-        </div>
+        <button type="button" className="mos-preach-ib" onClick={zoomOut} aria-label="Smaller text" title="Smaller text">A−</button>
+        <span className="mx-zm">{Math.round(fontSize * 100)}%</span>
+        <button type="button" className="mos-preach-ib" onClick={zoomIn} aria-label="Larger text" title="Larger text">A+</button>
+        <i className="mx-sep" />
+        <button
+          type="button"
+          className="mos-preach-ib"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+          title={isFullscreen ? "Exit full screen" : "Full screen"}
+        >
+          {isFullscreen ? <Minimize /> : <Maximize />}
+        </button>
       </div>
 
       {/* ── Floating Section Navigator Panel ── */}
       {navOpen && (
-        <div className="absolute top-12 right-4 z-30 w-64 bg-card/95 backdrop-blur-xl border border-border/20 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/10">
-            <span className="text-[10px] font-display font-semibold text-muted-foreground/60 uppercase tracking-[0.15em]">
-              Sections
-            </span>
-            <Button variant="ghost" size="sm" onClick={() => setNavOpen(false)} className="h-6 w-6 p-0 text-muted-foreground/40 hover:text-foreground">
-              <X className="h-3 w-3" />
-            </Button>
-          </div>
-          <div className="py-1 max-h-[320px] overflow-y-auto">
+        <div className="mos-preach-nav">
+          <header>
+            <span>Sections</span>
+            <button type="button" className="mos-preach-ib" onClick={() => setNavOpen(false)} aria-label="Close">
+              <X />
+            </button>
+          </header>
+          <div className="mos-preach-navlist">
             {visibleSections.map((section, idx) => {
               const heading = SECTION_HEADINGS[section.id] || section.label;
               const isActive = idx === activeIdx;
               const isDone = completedSections.has(idx);
 
               return (
-                <button
+                <div
                   key={section.id}
+                  role="button"
+                  tabIndex={0}
+                  className="mos-preach-navrow"
+                  data-on={isActive}
+                  data-done={isDone}
                   onClick={() => jumpTo(idx)}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors",
-                    isActive
-                      ? "bg-accent/10 text-accent"
-                      : "text-muted-foreground hover:bg-card hover:text-foreground",
-                    isDone && !isActive && "text-muted-foreground/40"
-                  )}
+                  onKeyDown={(e) => { if (e.key === "Enter") jumpTo(idx); }}
                 >
                   {/* Progress dot */}
-                  <span className={cn(
-                    "shrink-0 w-1.5 h-1.5 rounded-full transition-colors",
-                    isActive ? "bg-accent" : isDone ? "bg-accent/30" : "bg-border/30"
-                  )} />
-
-                  <span className={cn(
-                    "truncate font-display text-xs font-medium",
-                    isDone && !isActive && "line-through"
-                  )}>
-                    {heading}
-                  </span>
+                  <i />
+                  <span>{heading}</span>
 
                   {/* Mark complete */}
                   <button
+                    type="button"
+                    className="mos-preach-done"
+                    aria-pressed={isDone}
+                    aria-label={isDone ? "Mark not done" : "Mark done"}
                     onClick={(e) => { e.stopPropagation(); toggleCompleted(idx); }}
-                    className={cn(
-                      "ml-auto shrink-0 h-5 w-5 rounded-md flex items-center justify-center transition-colors",
-                      isDone
-                        ? "bg-accent/20 text-accent"
-                        : "bg-transparent text-muted-foreground/20 hover:text-muted-foreground/50"
-                    )}
                   >
-                    <Check className="h-3 w-3" />
+                    <Check />
                   </button>
-                </button>
+                </div>
               );
             })}
           </div>
@@ -248,28 +216,15 @@ export default function InlinePreachMode({ title, anchorStatement, sections }: P
       )}
 
       {/* ── Manuscript ── */}
-      <div className="flex-1 overflow-y-auto" ref={scrollRef}>
-        <div className="max-w-[640px] mx-auto px-8 md:px-10 py-10 md:py-14">
-          <div className="space-y-8" style={{ fontSize: `${fontSize}rem`, lineHeight: "2" }}>
+      <div className="mos-preach-iscroll" ref={scrollRef}>
+        <div className="mos-preach-ipage" style={{ ["--mos-preach-zoom" as string]: fontSize / 1.15 }}>
+          <div className="mx-nbody mx-pdoc mos-preach-doc mos-preach-static">
             {/* Title */}
-            <div className="text-center space-y-3 pb-6 border-b border-border/12">
-              <h1
-                className="font-display font-bold text-foreground tracking-tight"
-                style={{ fontSize: `${fontSize * 1.8}rem`, lineHeight: "1.2" }}
-              >
-                {title || "Untitled Message"}
-              </h1>
-              {anchorStatement && (
-                <p className="text-accent italic font-medium" style={{ fontSize: `${fontSize * 0.85}rem` }}>
-                  "{anchorStatement}"
-                </p>
-              )}
-            </div>
+            <h1>{title || "Untitled Message"}</h1>
+            {anchorStatement && <blockquote>"{anchorStatement}"</blockquote>}
 
             {visibleSections.length === 0 && (
-              <div className="text-center py-16">
-                <p className="text-sm text-muted-foreground/50">No content yet — build your message first.</p>
-              </div>
+              <p className="mos-preach-empty">No content yet — build your message first.</p>
             )}
 
             {visibleSections.map((section, idx) => {
@@ -282,62 +237,38 @@ export default function InlinePreachMode({ title, anchorStatement, sections }: P
                 <div
                   key={section.id}
                   ref={(el) => { if (el) sectionRefs.current.set(idx, el); else sectionRefs.current.delete(idx); }}
-                  className={cn(
-                    "space-y-2 transition-opacity duration-300",
-                    isAltar && "border-t border-accent/20 pt-6",
-                    idx > 0 && !isAltar && "pt-1",
-                    !isActive && "opacity-70"
-                  )}
+                  className="mos-preach-sec"
+                  data-on={isActive}
                 >
-                  <h2
-                    className={cn(
-                      "font-display font-bold tracking-tight",
-                      isAltar ? "text-accent" : "text-foreground"
-                    )}
-                    style={{ fontSize: `${fontSize * 1.25}rem`, lineHeight: "1.3" }}
-                  >
-                    {heading}
-                  </h2>
+                  <h2 className={cn(isAltar && "mos-preach-altar")}>{heading}</h2>
                   {section.contentHtml ? (
                     <div
-                      className={cn(
-                        "preach-rich-content text-foreground/85 [&_p]:my-3 [&_strong]:text-foreground [&_h2]:text-foreground [&_h2]:font-display [&_h2]:font-bold [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:font-semibold [&_h3]:mt-3 [&_h3]:mb-1.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1 [&_mark]:bg-accent/20 [&_mark]:text-foreground [&_mark]:px-0.5 [&_mark]:rounded-sm [&_u]:underline",
-                        isScripture && "italic text-accent/80"
-                      )}
+                      className={cn("preach-rich-content mos-preach-rich", isScripture && "mos-preach-scr")}
                       dangerouslySetInnerHTML={{ __html: sanitizeSectionHtml(section.contentHtml) }}
                     />
                   ) : (
-                    <div className={cn(
-                      "text-foreground/85 whitespace-pre-line",
-                      isScripture && "italic text-accent/80"
-                    )}>
+                    <p className={cn("mos-preach-plain", isScripture && "mos-preach-scr")}>
                       {section.content}
-                    </div>
+                    </p>
                   )}
                 </div>
               );
             })}
-
-            <div className="h-24" />
           </div>
         </div>
       </div>
 
       {/* ── Floating vertical progress rail (left edge) ── */}
       {visibleSections.length > 1 && (
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 hidden md:flex flex-col items-center gap-1.5 z-20">
+        <div className="mos-preach-rail">
           {visibleSections.map((_, idx) => (
             <button
               key={idx}
+              type="button"
               onClick={() => jumpTo(idx)}
-              className={cn(
-                "w-1.5 rounded-full transition-all duration-300",
-                idx === activeIdx
-                  ? "h-5 bg-accent"
-                  : completedSections.has(idx)
-                    ? "h-2 bg-accent/30"
-                    : "h-2 bg-border/20 hover:bg-border/40"
-              )}
+              data-on={idx === activeIdx}
+              data-done={completedSections.has(idx)}
+              aria-label={SECTION_HEADINGS[visibleSections[idx].id] || visibleSections[idx].label}
               title={SECTION_HEADINGS[visibleSections[idx].id] || visibleSections[idx].label}
             />
           ))}

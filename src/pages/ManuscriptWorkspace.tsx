@@ -74,7 +74,17 @@ export default function ManuscriptWorkspace() {
     })();
   }, [navigate, user?.id, authLoading]);
 
-  if (!resolved) return null;
+  // While the saved copy is being fetched, hold the page's own frame (bar, toolbar strip,
+  // paper) rather than showing the bare document behind it.
+  if (!resolved) {
+    return (
+      <div className="mx mx-npage mx-ppage" aria-busy="true" aria-label="Opening the Preach editor">
+        <div className="mx-nbar" />
+        <div className="mx-ntools mx-wide" style={{ minHeight: 55 }} />
+        <div className="mx-nscroll" />
+      </div>
+    );
+  }
 
   return (
     <ManuscriptEditor

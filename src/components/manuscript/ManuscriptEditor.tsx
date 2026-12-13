@@ -1,27 +1,25 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { createPortal } from "react-dom";
+import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Highlight from "@tiptap/extension-highlight";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import {
-  BookOpen, ZoomIn, ZoomOut, Maximize2, Minimize2, Presentation,
-  List, X, Check, ArrowLeft, ChevronLeft, MoreHorizontal,
-  Bold, Italic, Underline as UnderlineIcon, Heading1, Heading2, Heading3,
-  AlignLeft, AlignCenter, AlignRight, ListOrdered, Undo2, Redo2,
-  Highlighter, FileText, Edit3, Eye, Minus, Save, Strikethrough,
+  ArrowLeft, BookOpen, Maximize, Minimize, Monitor, X,
+  Highlighter, AlignLeft, AlignCenter, AlignRight, List, ListOrdered,
+  SeparatorHorizontal, Undo2, Redo2, Eye,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { Separator } from "@/components/ui/separator";
 import MicButton from "@/components/ui/MicButton";
 import PulpitMode from "@/components/manuscript/PulpitMode";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
+import { useVisualViewportBox } from "@/components/manuscript/useVisualViewportBox";
+import "@/styles/app/preach.css";
 
 const SECTION_HEADINGS: Record<string, string> = {
   scripture: "Scripture",
@@ -124,6 +122,14 @@ export default function ManuscriptEditor({
   const zoom = ZOOM_LEVELS[zoomIndex];
   const fontSize = zoom / 100;
 
+  // The layer's root, so it can stay above the on-screen keyboard on phones.
+  const rootRef = useRef<HTMLDivElement>(null);
+  // Escape cancels a rename; the blur that follows must not then keep it.
+  const titleCancelledRef = useRef(false);
+  // The dictation button sits at the end of the toolbar, which scrolls sideways on a
+  // phone. When it opens into the recorder (it grows), bring the whole of it into view.
+  const micRef = useRef<HTMLSpanElement>(null);
+
   // TipTap editor
   const editor = useEditor({
     extensions: [
@@ -145,7 +151,7 @@ export default function ManuscriptEditor({
     content: "",
     editorProps: {
       attributes: {
-        class: "manuscript-tiptap focus:outline-none",
+        class: "manuscript-tiptap mx-nbody mx-pdoc mos-preach-doc",
       },
     },
     onUpdate: () => {
@@ -405,326 +411,213 @@ export default function ManuscriptEditor({
     return () => window.removeEventListener("keydown", onKey);
   }, [editingTitle, handleSave]);
 
-  if (!editor) return null;
+  useVisualViewportBox(rootRef, !!editor);
 
-  return (
-    <div className="mos-manuscript fixed inset-0 z-50 flex flex-col">
-      {/* ═══ MOBILE TOP BAR (md:hidden) ═══ */}
-      {!focusMode && (
-        <header className="md:hidden flex items-center justify-between px-3 py-2 border-b border-border bg-background shrink-0">
-          <button
-            onClick={handleBack}
-            className="flex items-center gap-1 text-sm text-foreground"
-          >
-            <ChevronLeft className="h-4 w-4" />
-            Builder
-          </button>
-          <span className="text-sm font-medium truncate max-w-[160px] text-foreground">
-            {title || "Untitled"}
-          </span>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={openPulpit}
-              className="p-1 text-accent"
-              aria-label="Pulpit Mode"
-              title="Pulpit Mode"
-            >
-              <Presentation className="h-4 w-4" />
-            </button>
-            <button
-              onClick={handleSave}
-              className={cn(
-                "p-1",
-                saveState === "unsaved" ? "text-accent"
-                  : saveState === "local" ? "text-amber-500"
-                  : "text-muted-foreground/50",
-              )}
-              aria-label={saveState === "local" ? "Saved locally (not persisted)" : "Save"}
-              title={saveState === "local" ? "Saved locally — not persisted to your account" : "Save"}
-            >
-              <Save className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => editor.chain().focus().undo().run()}
-              className="p-1 text-muted-foreground"
-              aria-label="More"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </button>
-          </div>
-        </header>
-      )}
+  useEffect(() => {
+    const el = micRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let last = el.offsetWidth;
+    const ro = new ResizeObserver(() => {
+      const w = el.offsetWidth;
+      if (w > last + 8) el.scrollIntoView({ block: "nearest", inline: "end" });
+      last = w;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [editor]);
 
-      {/* ═══ MOBILE FORMATTING TOOLBAR (md:hidden) ═══ */}
-      {!focusMode && (
-        <div className="md:hidden flex items-center gap-1 px-2 py-1 border-b border-border overflow-x-auto scrollbar-hide bg-background shrink-0">
-          <ToolBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">
-            <Bold className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic">
-            <Italic className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline">
-            <UnderlineIcon className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough">
-            <Strikethrough className="h-4 w-4" />
-          </ToolBtn>
-          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
-          <ToolBtn active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Heading 1">
-            <Heading1 className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Heading 2">
-            <Heading2 className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} title="Heading 3">
-            <Heading3 className="h-4 w-4" />
-          </ToolBtn>
-          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
-          <ToolBtn active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet list">
-            <List className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Numbered list">
-            <ListOrdered className="h-4 w-4" />
-          </ToolBtn>
-          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
-          <ToolBtn active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align left">
-            <AlignLeft className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} title="Align center">
-            <AlignCenter className="h-4 w-4" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} title="Align right">
-            <AlignRight className="h-4 w-4" />
-          </ToolBtn>
-          <Separator orientation="vertical" className="h-5 mx-1 shrink-0" />
-          <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Section break">
-            <Minus className="h-4 w-4" />
-          </ToolBtn>
-          <div className="flex items-center shrink-0 ml-1">
-            <MicButton onTranscript={handleTranscript} size="sm" className="shrink-0" />
-          </div>
-        </div>
-      )}
+  // Which toolbar buttons read as pressed. TipTap 3 no longer re-renders the host on
+  // every transaction, so the pressed states are subscribed to here; the component
+  // re-renders only when one of them actually changes (caret moved into bold text…).
+  const on = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      bold: !!e?.isActive("bold"),
+      italic: !!e?.isActive("italic"),
+      underline: !!e?.isActive("underline"),
+      strike: !!e?.isActive("strike"),
+      highlight: !!e?.isActive("highlight"),
+      h1: !!e?.isActive("heading", { level: 1 }),
+      h2: !!e?.isActive("heading", { level: 2 }),
+      h3: !!e?.isActive("heading", { level: 3 }),
+      left: !!e?.isActive({ textAlign: "left" }),
+      center: !!e?.isActive({ textAlign: "center" }),
+      right: !!e?.isActive({ textAlign: "right" }),
+      bullet: !!e?.isActive("bulletList"),
+      ordered: !!e?.isActive("orderedList"),
+    }),
+  });
 
-      {/* ═══ DESKTOP TOP WORKSPACE BAR (hidden on mobile) ═══ */}
-      {!focusMode && (
-        <header className="hidden md:flex items-center justify-between px-4 md:px-6 py-2 border-b border-border/20 bg-card/60 backdrop-blur-md shrink-0">
-          {/* Left: Back + Title */}
-          <div className="flex items-center gap-3 min-w-0">
-            <Button variant="ghost" size="sm" onClick={handleBack} className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground shrink-0">
-              <ArrowLeft className="h-3.5 w-3.5" /> Builder
-            </Button>
-            <div className="w-px h-5 bg-border/20 shrink-0" />
+  if (!editor || !on) return null;
 
-            {editingTitle ? (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <Input
-                  value={titleDraft}
-                  onChange={e => setTitleDraft(e.target.value)}
-                  className="h-8 text-sm font-display font-semibold bg-transparent border-accent/20 max-w-[300px]"
-                  autoFocus
-                  onKeyDown={e => {
-                    if (e.key === "Enter") { setTitle(titleDraft); setEditingTitle(false); }
-                    if (e.key === "Escape") { setTitleDraft(title); setEditingTitle(false); }
-                  }}
-                />
-                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setTitle(titleDraft); setEditingTitle(false); }}>
-                  <Check className="h-3 w-3 text-accent" />
-                </Button>
-              </div>
-            ) : (
-              <button
-                onClick={() => { setTitleDraft(title); setEditingTitle(true); }}
-                className="group flex items-center gap-1.5 min-w-0"
-              >
-                <FileText className="h-3.5 w-3.5 text-accent/50 shrink-0" />
-                <span className="text-sm font-display font-semibold text-foreground truncate max-w-[240px]">{title}</span>
-                <Edit3 className="h-3 w-3 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-              </button>
-            )}
-          </div>
+  const commitTitle = () => { setTitle(titleDraft); setEditingTitle(false); };
+  // Standalone mode (opened from Notes) has no host to mirror into, and goes back to Notes.
+  const fromBuilder = !!onPersistLocal;
+  const saveLabel = saveState === "unsaved" ? "Save" : saveState === "local" ? "Saved locally" : "Saved";
 
-          {/* Center: Preach Mode label */}
-          <div className="hidden md:flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold text-accent bg-accent/8 border border-accent/12">
-            <BookOpen className="h-3 w-3" /> Preach Editor
-          </div>
-
-          {/* Right: controls */}
-          <div className="flex items-center gap-1.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleSave}
-              className={cn(
-                "h-8 gap-1.5 text-xs",
-                saveState === "unsaved" ? "text-accent"
-                  : saveState === "local" ? "text-amber-500"
-                  : "text-muted-foreground/40",
-              )}
-              title={saveState === "local" ? "Saved locally — not persisted to your account" : undefined}
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">
-                {saveState === "unsaved" ? "Save" : saveState === "local" ? "Saved locally" : "Saved"}
-              </span>
-            </Button>
-
-            <div className="w-px h-4 bg-border/15" />
-
-            <Button variant="ghost" size="sm" onClick={() => editor.chain().focus().undo().run()} className="h-7 w-7 p-0">
-              <Undo2 className="h-3.5 w-3.5" />
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => editor.chain().focus().redo().run()} className="h-7 w-7 p-0">
-              <Redo2 className="h-3.5 w-3.5" />
-            </Button>
-
-            <div className="w-px h-4 bg-border/15" />
-
-            <Button variant="ghost" size="sm" onClick={zoomOut} disabled={zoomIndex === 0} className="h-7 w-7 p-0 disabled:opacity-20">
-              <ZoomOut className="h-3.5 w-3.5" />
-            </Button>
-            <span className="text-[10px] text-muted-foreground/60 w-9 text-center font-mono select-none">{zoom}%</span>
-            <Button variant="ghost" size="sm" onClick={zoomIn} disabled={zoomIndex === ZOOM_LEVELS.length - 1} className="h-7 w-7 p-0 disabled:opacity-20">
-              <ZoomIn className="h-3.5 w-3.5" />
-            </Button>
-
-            <div className="w-px h-4 bg-border/15" />
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setFocusMode(f => !f)}
-              className={cn("h-7 w-7 p-0", focusMode && "text-accent")}
-              title="Focus mode"
-            >
-              <Eye className="h-3.5 w-3.5" />
-            </Button>
-
-            <Button variant="ghost" size="sm" onClick={toggleFullscreen} className="h-7 w-7 p-0">
-              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </Button>
-
-            <div className="w-px h-4 bg-border/15" />
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={openPulpit}
-              className="h-7 gap-1.5 px-2 text-xs text-accent hover:bg-accent/10"
-              title="Pulpit Mode — your message follows you"
-            >
-              <Presentation className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Pulpit</span>
-            </Button>
-          </div>
-        </header>
-      )}
-
-      {/* ═══ DESKTOP RICH EDITOR TOOLBAR (hidden on mobile) ═══ */}
-      {!focusMode && (
-        <div className="hidden md:flex flex-wrap items-center gap-0.5 px-4 md:px-6 py-1.5 border-b border-border/15 bg-card/30 shrink-0">
-          <ToolBtn active={editor.isActive("bold")} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold (⌘B)">
-            <Bold className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic (⌘I)">
-            <Italic className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("underline")} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline (⌘U)">
-            <UnderlineIcon className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("highlight")} onClick={() => editor.chain().focus().toggleHighlight().run()} title="Highlight">
-            <Highlighter className="h-3.5 w-3.5" />
-          </ToolBtn>
-
-          <Separator orientation="vertical" className="h-5 mx-1.5" />
-
-          <ToolBtn active={editor.isActive("heading", { level: 1 })} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Title">
-            <Heading1 className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("heading", { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Section Heading">
-            <Heading2 className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("heading", { level: 3 })} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} title="Sub-Heading">
-            <Heading3 className="h-3.5 w-3.5" />
-          </ToolBtn>
-
-          <Separator orientation="vertical" className="h-5 mx-1.5" />
-
-          <ToolBtn active={editor.isActive({ textAlign: "left" })} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align Left">
-            <AlignLeft className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive({ textAlign: "center" })} onClick={() => editor.chain().focus().setTextAlign("center").run()} title="Align Center">
-            <AlignCenter className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive({ textAlign: "right" })} onClick={() => editor.chain().focus().setTextAlign("right").run()} title="Align Right">
-            <AlignRight className="h-3.5 w-3.5" />
-          </ToolBtn>
-
-          <Separator orientation="vertical" className="h-5 mx-1.5" />
-
-          <ToolBtn active={editor.isActive("bulletList")} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet List">
-            <List className="h-3.5 w-3.5" />
-          </ToolBtn>
-          <ToolBtn active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Numbered List">
-            <ListOrdered className="h-3.5 w-3.5" />
-          </ToolBtn>
-
-          <Separator orientation="vertical" className="h-5 mx-1.5" />
-
-          <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Section Break">
-            <Minus className="h-3.5 w-3.5" />
-          </ToolBtn>
-
-          <Separator orientation="vertical" className="h-5 mx-1.5" />
-
-          <div className="flex items-center shrink-0">
-            <MicButton onTranscript={handleTranscript} size="sm" className="shrink-0" />
-          </div>
-        </div>
-      )}
-
-      {/* Focus mode escape */}
-      {focusMode && (
+  // A full-screen layer: it is placed on <body> so it always covers the whole window —
+  // rail, top bar and dock included — wherever the host happens to render it. (React
+  // context and events still flow through the host exactly as before.)
+  return createPortal(
+    <div
+      ref={rootRef}
+      className={cn("mx mx-npage mx-ppage mx-enter mos-preach", focusMode && "mx-focus")}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Preach editor"
+    >
+      {/* ═══ BAR: back · title (rename) · save state · full screen · Pulpit ═══ */}
+      <div className="mx-nbar">
         <button
-          onClick={() => setFocusMode(false)}
-          className="fixed top-3 right-3 z-50 h-8 px-3 rounded-lg bg-card/80 backdrop-blur border border-border/20 text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1.5"
+          type="button"
+          className="mx-bk"
+          onClick={handleBack}
+          aria-label={fromBuilder ? "Back to the builder" : "Back"}
         >
-          <X className="h-3 w-3" /> Exit Focus
+          <ArrowLeft strokeWidth={2} />
+          <span>{fromBuilder ? "Builder" : "Back"}</span>
         </button>
-      )}
 
-      {/* ═══ DOCUMENT CANVAS ═══ */}
-      <div className="flex-1 min-h-0 overflow-y-auto manuscript-scroll-area">
-        {/* On mobile: full-width clean canvas matching the Notes editor.
-            On desktop (≥md): keep the framed manuscript page. */}
-        <div
-          className={cn(
-            "mx-auto transition-all duration-300",
-            // Mobile: full width, 16px side padding, no max-width
-            "max-w-full px-4 py-6",
-            // Desktop overrides
-            "md:max-w-[1020px] md:px-10",
-            focusMode ? "md:py-24" : "md:py-14",
-          )}
-        >
-          <div
-            className={cn(
-              // Mobile: no card chrome — flat background like Notes editor
-              "min-h-[80vh] bg-transparent border-0 shadow-none px-0 py-0",
-              // Desktop: full manuscript page treatment
-              "md:manuscript-page md:rounded-xl md:bg-[hsl(0_0%_100%)] md:dark:bg-[hsl(0_0%_6.5%)] md:border md:border-border/20 md:px-20 md:py-20",
-              "transition-all duration-300",
-            )}
-            style={{
-              fontSize: `${fontSize}rem`,
-              lineHeight: "1.95",
+        {editingTitle ? (
+          <input
+            className="mx-ttlin"
+            value={titleDraft}
+            aria-label="Message title"
+            autoFocus
+            onFocus={e => e.currentTarget.select()}
+            onChange={e => setTitleDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === "Enter") { commitTitle(); }
+              if (e.key === "Escape") { titleCancelledRef.current = true; setTitleDraft(title); setEditingTitle(false); }
             }}
+            onBlur={() => {
+              if (titleCancelledRef.current) { titleCancelledRef.current = false; return; }
+              commitTitle();
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="mx-ttl"
+            title="Rename this message"
+            onClick={() => { titleCancelledRef.current = false; setTitleDraft(title); setEditingTitle(true); }}
           >
-            <div className="manuscript-editor-content">
-              <EditorContent editor={editor} />
-            </div>
-          </div>
+            {title || "Untitled"}
+          </button>
+        )}
+
+        <span className="mx-chipk"><BookOpen /><span>Preach editor</span></span>
+        <span className="mx-sp" />
+
+        <button
+          type="button"
+          className="mx-sv"
+          data-s={saveState}
+          onClick={handleSave}
+          aria-busy={isPersisting || undefined}
+          aria-label={saveState === "local" ? "Saved locally (not persisted)" : saveState === "unsaved" ? "Save" : "Saved"}
+          title={saveState === "local" ? "Saved locally — not persisted to your account" : saveState === "unsaved" ? "Save (⌘S)" : undefined}
+        >
+          {saveLabel}
+        </button>
+
+        <button
+          type="button"
+          className="mx-ib"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+          title={isFullscreen ? "Exit full screen" : "Full screen"}
+        >
+          {isFullscreen ? <Minimize /> : <Maximize />}
+        </button>
+
+        <button
+          type="button"
+          className="mx-btn mx-lamp mx-sm"
+          onClick={openPulpit}
+          aria-label="Pulpit Mode"
+          title="Pulpit Mode — your message follows you"
+        >
+          <Monitor /> Pulpit
+        </button>
+      </div>
+
+      {/* ═══ FORMATTING TOOLBAR (one bar; it scrolls sideways on a phone) ═══ */}
+      <div className="mx-ntools mx-wide" role="toolbar" aria-label="Formatting">
+        <ToolBtn active={on.bold} onClick={() => editor.chain().focus().toggleBold().run()} title="Bold">
+          <b>B</b>
+        </ToolBtn>
+        <ToolBtn active={on.italic} onClick={() => editor.chain().focus().toggleItalic().run()} title="Italic">
+          <span className="mos-preach-i">I</span>
+        </ToolBtn>
+        <ToolBtn active={on.underline} onClick={() => editor.chain().focus().toggleUnderline().run()} title="Underline">
+          <span className="mos-preach-u">U</span>
+        </ToolBtn>
+        <ToolBtn active={on.strike} onClick={() => editor.chain().focus().toggleStrike().run()} title="Strikethrough">
+          <span className="mos-preach-s">S</span>
+        </ToolBtn>
+        <ToolBtn active={on.highlight} onClick={() => editor.chain().focus().toggleHighlight().run()} title="Highlight">
+          <Highlighter />
+        </ToolBtn>
+        <i className="mx-sep" />
+        <ToolBtn active={on.h1} onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} title="Title">
+          H1
+        </ToolBtn>
+        <ToolBtn active={on.h2} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} title="Section heading">
+          H2
+        </ToolBtn>
+        <ToolBtn active={on.h3} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} title="Sub-heading">
+          H3
+        </ToolBtn>
+        <i className="mx-sep" />
+        <ToolBtn active={on.left} onClick={() => editor.chain().focus().setTextAlign("left").run()} title="Align left">
+          <AlignLeft />
+        </ToolBtn>
+        <ToolBtn active={on.center} onClick={() => editor.chain().focus().setTextAlign("center").run()} title="Align center">
+          <AlignCenter />
+        </ToolBtn>
+        <ToolBtn active={on.right} onClick={() => editor.chain().focus().setTextAlign("right").run()} title="Align right">
+          <AlignRight />
+        </ToolBtn>
+        <i className="mx-sep" />
+        <ToolBtn active={on.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()} title="Bullet list">
+          <List />
+        </ToolBtn>
+        <ToolBtn active={on.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()} title="Numbered list">
+          <ListOrdered />
+        </ToolBtn>
+        <ToolBtn onClick={() => editor.chain().focus().setHorizontalRule().run()} title="Section break">
+          <SeparatorHorizontal />
+        </ToolBtn>
+        <i className="mx-sep" />
+        <ToolBtn onClick={() => editor.chain().focus().undo().run()} title="Undo">
+          <Undo2 />
+        </ToolBtn>
+        <ToolBtn onClick={() => editor.chain().focus().redo().run()} title="Redo">
+          <Redo2 />
+        </ToolBtn>
+        <i className="mx-sep" />
+        <ToolBtn onClick={zoomOut} disabled={zoomIndex === 0} title="Smaller text">A−</ToolBtn>
+        <span className="mx-zm" aria-live="polite">{zoom}%</span>
+        <ToolBtn onClick={zoomIn} disabled={zoomIndex === ZOOM_LEVELS.length - 1} title="Larger text">A+</ToolBtn>
+        <i className="mx-sep" />
+        <ToolBtn onClick={() => setFocusMode(f => !f)} title="Focus mode">
+          <Eye />
+        </ToolBtn>
+        <span className="mos-preach-mic" ref={micRef} title="Dictate into the manuscript">
+          <MicButton onTranscript={handleTranscript} size="sm" />
+        </span>
+      </div>
+
+      {/* Focus mode escape (the bar and toolbar are hidden while it is on) */}
+      <button type="button" className="mx-pexit" onClick={() => setFocusMode(false)}>
+        <X strokeWidth={2} /> Exit Focus
+      </button>
+
+      {/* ═══ THE PAGE ═══ */}
+      <div className="mx-nscroll">
+        <div className="mx-nsheet" style={{ ["--mos-preach-zoom" as string]: fontSize }}>
+          <EditorContent editor={editor} />
         </div>
       </div>
 
@@ -732,24 +625,27 @@ export default function ManuscriptEditor({
       {pulpitOpen && (
         <PulpitMode html={pulpitHtml} onClose={() => setPulpitOpen(false)} />
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
-/* ── Toolbar button ── */
-function ToolBtn({ active, onClick, title, children }: {
-  active?: boolean; onClick: () => void; title: string; children: React.ReactNode;
+/* ── Toolbar button ──
+ * `active` is given for the toggles (bold, headings, alignment…) and left out for
+ * one-shot actions, which therefore carry no pressed state. Mouse-down is cancelled so
+ * a tap on the toolbar never takes the caret (or, on a phone, the keyboard) away. */
+function ToolBtn({ active, onClick, title, disabled, children }: {
+  active?: boolean; onClick: () => void; title: string; disabled?: boolean; children: React.ReactNode;
 }) {
   return (
     <button
+      type="button"
       onClick={onClick}
+      onMouseDown={e => e.preventDefault()}
       title={title}
-      className={cn(
-        "h-7 w-7 flex items-center justify-center rounded-md transition-colors",
-        active
-          ? "bg-accent/15 text-accent"
-          : "text-muted-foreground/60 hover:text-foreground hover:bg-muted/30"
-      )}
+      aria-label={title}
+      aria-pressed={active === undefined ? undefined : active}
+      disabled={disabled}
     >
       {children}
     </button>

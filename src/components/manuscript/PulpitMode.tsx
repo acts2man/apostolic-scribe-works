@@ -1,14 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  Mic, MicOff, X, ChevronUp, ChevronDown, Settings2,
-  Eye, EyeOff, Type, StretchVertical, FlipHorizontal, Gauge, Timer,
-  MoveVertical, Scissors,
-} from "lucide-react";
+import { ALargeSmall, Captions, ChevronDown, ChevronUp, Mic, Square, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useVoiceFollow } from "@/hooks/useVoiceFollow";
+import "@/styles/app/preach.css";
 
 type PulpitTheme = "midnight" | "sepia";
 
@@ -39,11 +33,21 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   // Auto-scroll is suppressed until this timestamp (set on any manual scroll).
   const settleUntilRef = useRef(0);
 
+  // The "line being spoken": words are grouped into sentences so a whole line can be
+  // lit. Purely for painting — the engine still works word by word.
+  const lineOfRef = useRef<number[]>([]);                       // word index → line index
+  const linesRef = useRef<{ start: number; end: number; heading: boolean }[]>([]);
+  const litLineRef = useRef(-1);
+
   const [words, setWords] = useState<string[]>([]);
   const [captionVisible, setCaptionVisible] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
+  const settingsBtnRef = useRef<HTMLButtonElement | null>(null);
 
   // ── Settings (React state only — no persistence) ──
-  const [readingSize, setReadingSize] = useState(40);
+  const [readingSize, setReadingSize] = useState(() =>
+    typeof window !== "undefined" && window.innerWidth < 640 ? 30 : 40);
   const [lineSpacing, setLineSpacing] = useState(1.9);
   const [theme, setTheme] = useState<PulpitTheme>("midnight");
   const [mirror, setMirror] = useState(false);
@@ -62,20 +66,43 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   const onCloseRef = useRef(onClose);
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
 
-  /* ── Center the active word on the reading line ── */
-  const scrollToWord = useCallback((i: number) => {
+  /* ── Which line is lit for a given word ──
+   * Normally the sentence the word sits in. A heading is a label, not something to
+   * read from, so while the cursor rests on one the next line of text is the one lit. */
+  const lineToLight = useCallback((wordIndex: number): number => {
+    const lines = linesRef.current;
+    let li = lineOfRef.current[wordIndex] ?? -1;
+    if (li < 0) return -1;
+    if (lines[li]?.heading) {
+      let next = li + 1;
+      while (next < lines.length && lines[next].heading) next++;
+      if (next < lines.length) li = next;
+    }
+    return li;
+  }, []);
+
+  /* ── Put the word being spoken on the reading line ── */
+  const scrollToWord = useCallback((i: number, behavior: ScrollBehavior = "smooth") => {
     const cont = scrollRef.current;
-    const el = spansRef.current[i];
-    if (!cont || !el) return;
+    const spans = spansRef.current;
+    if (!cont || !spans[i]) return;
+    // On a heading, hold the line of text that follows it instead (see lineToLight).
+    const own = lineOfRef.current[i] ?? -1;
+    const lit = lineToLight(i);
+    const el = lit !== own && linesRef.current[lit] ? spans[linesRef.current[lit].start] : spans[i];
+    if (!el) return;
     const contRect = cont.getBoundingClientRect();
     const elRect = el.getBoundingClientRect();
-    // Pin the spoken word at the lead-offset line (default just above the 50%
-    // reading band) so the preacher reads ahead of the lagging highlight.
+    // The reading line sits at the lead offset (default just above the middle) so the
+    // preacher reads ahead of the lagging highlight; the word's line of type hangs
+    // directly beneath it, as in the design.
     const target = contRect.top + contRect.height * leadOffsetRef.current;
-    const delta = (elRect.top + elRect.height / 2) - target;
+    const lineBox = parseFloat(getComputedStyle(el).lineHeight) || elRect.height;
+    const lineTop = elRect.top + elRect.height / 2 - lineBox / 2;
+    const delta = lineTop - target;
     if (Math.abs(delta) < 1) return;
-    cont.scrollBy({ top: delta, behavior: "smooth" });
-  }, []);
+    cont.scrollBy({ top: delta, behavior });
+  }, [lineToLight]);
 
   /* ── Paint word states imperatively (the reading body is raw HTML, not React) ── */
   const paintActive = useCallback((next: number) => {
@@ -87,11 +114,21 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     for (let i = lo; i <= hi; i++) {
       const el = spans[i];
       if (!el) continue;
-      el.classList.toggle("pulpit-word--spoken", i < next);
-      el.classList.toggle("pulpit-word--active", i === next);
+      el.classList.toggle("is-spoken", i < next);
+      el.classList.toggle("is-active", i === next);
     }
     activeRef.current = next;
-  }, []);
+
+    // Light the line that word belongs to.
+    const lit = lineToLight(next);
+    const was = litLineRef.current;
+    if (lit !== was) {
+      const lines = linesRef.current;
+      if (lines[was]) for (let i = lines[was].start; i <= lines[was].end; i++) spans[i]?.classList.remove("is-line");
+      if (lines[lit]) for (let i = lines[lit].start; i <= lines[lit].end; i++) spans[i]?.classList.add("is-line");
+      litLineRef.current = lit;
+    }
+  }, [lineToLight]);
 
   /* ── Which manuscript words are on screen right now (for wide re-acquire) ──
    * Binary search over the (top-to-bottom monotonic) span list. */
@@ -185,7 +222,7 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
           frag.appendChild(document.createTextNode(part));
         } else {
           const span = document.createElement("span");
-          span.className = "pulpit-word";
+          span.className = "mos-preach-w";
           span.setAttribute("data-i", String(spans.length));
           span.textContent = part;
           spans.push(span);
@@ -196,11 +233,49 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
       textNode.parentNode?.replaceChild(frag, textNode);
     }
 
+    // Group the words into lines (sentences) for the line highlight, and give each
+    // sentence inside a paragraph its own line, as the design does. Formatting and the
+    // manuscript's own blocks are left exactly as they are.
+    const BLOCKS = "h1,h2,h3,h4,h5,h6,p,li,blockquote,td,th,pre";
+    const lineOf: number[] = [];
+    const lines: { start: number; end: number; heading: boolean }[] = [];
+    let lineStart = 0;
+    for (let i = 0; i < spans.length; i++) {
+      const block = spans[i].closest(BLOCKS) ?? container;
+      const nextBlock = i + 1 < spans.length ? (spans[i + 1].closest(BLOCKS) ?? container) : null;
+      lineOf[i] = lines.length;
+      const endsSentence = /[.!?]+[”’"')\]]*$/.test(wordList[i]);
+      const endsBlock = nextBlock !== block;
+      if (endsSentence || endsBlock) {
+        lines.push({ start: lineStart, end: i, heading: /^H[1-6]$/.test(block.tagName) });
+        lineStart = i + 1;
+        if (endsSentence && !endsBlock) {
+          const brk = document.createElement("span");
+          brk.className = "mos-preach-brk";
+          brk.setAttribute("aria-hidden", "true");
+          spans[i].after(brk);
+        }
+      }
+    }
+    lineOfRef.current = lineOf;
+    linesRef.current = lines;
+    litLineRef.current = -1;
+
     spansRef.current = spans;
     activeRef.current = -1;
     setWords(wordList);
-    if (spans.length > 0) paintActive(0);
-  }, [html, paintActive]);
+    if (spans.length > 0) {
+      paintActive(0);
+      // Open with the first line already on the reading line.
+      scrollToWord(0, "auto");
+    }
+  }, [html, paintActive, scrollToWord]);
+
+  /* ── Keep the place when the type is resized or the reading line is moved ── */
+  useLayoutEffect(() => {
+    leadOffsetRef.current = leadOffset; // the effect that mirrors it runs after this one
+    if (activeRef.current >= 0) scrollToWord(activeRef.current, "auto");
+  }, [readingSize, lineSpacing, leadOffset, scrollToWord]);
 
   /* ── Manual scroll gestures: hold auto-scroll + re-anchor to viewport ── */
   useEffect(() => {
@@ -220,6 +295,8 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") { e.preventDefault(); handleClose(); return; }
+      // A focused slider in the settings uses the arrow keys itself.
+      if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
       const cont = scrollRef.current;
       if (!cont) return;
       const page = cont.clientHeight * 0.8;
@@ -261,19 +338,17 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
     else voice.start();
   }, [voice]);
 
-  /* ── Theme variables (midnight is fully token-driven; sepia adds warm paper tones) ── */
-  const themeVars =
-    theme === "midnight"
-      ? {
-          ["--pulpit-bg" as any]: "hsl(var(--charcoal-black))",
-          ["--pulpit-bg-2" as any]: "hsl(0 0% 7.5%)",
-          ["--pulpit-fg" as any]: "hsl(var(--warm-white))",
-        }
-      : {
-          ["--pulpit-bg" as any]: "hsl(34 30% 13%)",
-          ["--pulpit-bg-2" as any]: "hsl(33 27% 17%)",
-          ["--pulpit-fg" as any]: "hsl(38 36% 87%)",
-        };
+  /* ── Settings panel: a tap anywhere else puts it away ── */
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (settingsRef.current?.contains(t) || settingsBtnRef.current?.contains(t)) return;
+      setSettingsOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [settingsOpen]);
 
   const statusText = !voice.supported
     ? "Voice-follow isn't available in this browser — scroll or tap to move."
@@ -291,287 +366,158 @@ export default function PulpitMode({ html, onClose }: PulpitModeProps) {
                 ? "Listening for your voice…"
                 : "Ready when you are";
 
+  const leadLabel = `${Math.round(leadOffset * 100)}%${leadOffset < 0.5 ? " ↑" : leadOffset > 0.5 ? " ↓" : ""}`;
+
   return (
     <div
-      className="fixed inset-0 z-[60] flex flex-col"
+      className={cn("mx mx-pulpit mx-enter mos-preach-pl", voice.listening && "mx-live", mirror && "mx-mirror")}
+      data-theme={theme}
+      data-s={voice.status}
+      data-re={voice.reacquiring || undefined}
       style={{
-        ...themeVars,
-        background:
-          "radial-gradient(120% 80% at 50% 0%, var(--pulpit-bg-2), var(--pulpit-bg))",
+        ["--mx-pls" as string]: `${readingSize}px`,
+        ["--mx-pll" as string]: lineSpacing,
+        ["--mx-plo" as string]: `${leadOffset * 100}%`,
       }}
       role="dialog"
+      aria-modal="true"
       aria-label="Pulpit Mode"
     >
-      {/* Scoped styles — word states + reading typography (no global leak). */}
-      <style>{`
-        .pulpit-stage .pulpit-word {
-          color: var(--pulpit-fg);
-          transition: color .25s ease, opacity .25s ease, text-shadow .3s ease;
-        }
-        .pulpit-stage .pulpit-word--spoken { opacity: .3; }
-        .pulpit-stage .pulpit-word--active {
-          color: hsl(var(--accent));
-          opacity: 1;
-          text-shadow: 0 0 26px hsl(var(--gold-shadow) / .55), 0 0 54px hsl(var(--gold-shadow) / .3);
-        }
-        .pulpit-stage .pulpit-reading h1,
-        .pulpit-stage .pulpit-reading h2,
-        .pulpit-stage .pulpit-reading h3 {
-          color: hsl(var(--accent));
-          font-weight: 700;
-          letter-spacing: .005em;
-          opacity: .92;
-        }
-        .pulpit-stage .pulpit-reading hr {
-          border: none;
-          border-top: 1px solid hsl(var(--accent) / .25);
-          margin: 1.2em 0;
-        }
-        .pulpit-stage .pulpit-reading em { font-style: italic; color: hsl(var(--accent) / .85); }
-        .pulpit-stage .pulpit-reading mark { background: hsl(var(--accent) / .18); color: inherit; border-radius: 3px; padding: 0 .15em; }
-      `}</style>
+      {/* ═══ TOP: what it is doing · settings · exit ═══ */}
+      <div className="mx-pl-top">
+        <span className="mx-pl-status" role="status">
+          <i />
+          <span>{statusText}</span>
+        </span>
+        <span className="mx-sp" />
+        <button
+          ref={settingsBtnRef}
+          type="button"
+          className="mx-pl-ib"
+          onClick={() => setSettingsOpen(o => !o)}
+          aria-label="Reading settings"
+          aria-expanded={settingsOpen}
+          title="Reading settings"
+        >
+          <ALargeSmall />
+        </button>
+        <button
+          type="button"
+          className="mx-pl-ib"
+          onClick={handleClose}
+          aria-label="Exit Pulpit Mode"
+          title="Exit (Esc)"
+        >
+          <X strokeWidth={2} />
+        </button>
+      </div>
 
-      {/* ═══ TOP BAR ═══ */}
-      <div className="relative z-20 flex items-center justify-between px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2 text-[hsl(var(--warm-white)/0.55)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[hsl(var(--accent))]" />
-          <span className="font-display text-xs font-semibold uppercase tracking-[0.14em]">
-            Pulpit Mode
-          </span>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {/* Settings */}
-          <Popover>
-            <PopoverTrigger asChild>
-              <button
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-[hsl(var(--accent)/0.15)] bg-[hsl(var(--charcoal-black)/0.6)] text-[hsl(var(--warm-white)/0.75)] backdrop-blur transition-colors hover:text-[hsl(var(--accent))]"
-                aria-label="Reading settings"
-                title="Reading settings"
-              >
-                <Settings2 className="h-4 w-4" />
+      {/* ═══ SETTINGS ═══ */}
+      <div className="mx-pl-set" ref={settingsRef} hidden={!settingsOpen}>
+        <SettingRow label="Reading size" value={`${readingSize}px`}
+          range={[28, 64, 1]} current={readingSize} onChange={setReadingSize} />
+        <SettingRow label="Line spacing" value={lineSpacing.toFixed(1)}
+          range={[1.4, 2.6, 0.1]} current={lineSpacing} onChange={setLineSpacing} />
+        <SettingRow label="Sensitivity" value={`${lookahead} words`}
+          range={[6, 28, 1]} current={lookahead} onChange={setLookahead} />
+        <SettingRow label="Hold delay" value={`${holdSec.toFixed(1)}s`}
+          range={[0.6, 4, 0.1]} current={holdSec} onChange={setHoldSec} />
+        <SettingRow label="Lead offset" value={leadLabel}
+          range={[0.3, 0.7, 0.01]} current={leadOffset} onChange={setLeadOffset} />
+        <SettingRow label="Chunk size" value={`${chunkSec.toFixed(1)}s`}
+          range={[1, 4, 0.5]} current={chunkSec} onChange={setChunkSec} />
+        <div className="mx-r2">
+          <span>Theme</span>
+          <div className="mx-seg">
+            {(["midnight", "sepia"] as const).map((t) => (
+              <button key={t} type="button" aria-pressed={theme === t} onClick={() => setTheme(t)}>
+                {t === "midnight" ? "Midnight" : "Sepia"}
               </button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-72 space-y-4">
-              <SettingRow icon={<Type className="h-3.5 w-3.5" />} label="Reading size" value={`${readingSize}px`}>
-                <Slider value={[readingSize]} min={28} max={64} step={1}
-                  onValueChange={(v) => setReadingSize(v[0])} />
-              </SettingRow>
-
-              <SettingRow icon={<StretchVertical className="h-3.5 w-3.5" />} label="Line spacing" value={lineSpacing.toFixed(1)}>
-                <Slider value={[lineSpacing]} min={1.4} max={2.6} step={0.1}
-                  onValueChange={(v) => setLineSpacing(v[0])} />
-              </SettingRow>
-
-              <SettingRow icon={<Gauge className="h-3.5 w-3.5" />} label="Sensitivity" value={`${lookahead} words`}>
-                <Slider value={[lookahead]} min={6} max={28} step={1}
-                  onValueChange={(v) => setLookahead(v[0])} />
-              </SettingRow>
-
-              <SettingRow icon={<Timer className="h-3.5 w-3.5" />} label="Hold delay" value={`${holdSec.toFixed(1)}s`}>
-                <Slider value={[holdSec]} min={0.6} max={4} step={0.1}
-                  onValueChange={(v) => setHoldSec(v[0])} />
-              </SettingRow>
-
-              <SettingRow
-                icon={<MoveVertical className="h-3.5 w-3.5" />}
-                label="Lead offset"
-                value={`${Math.round(leadOffset * 100)}%${leadOffset < 0.5 ? " ↑" : leadOffset > 0.5 ? " ↓" : ""}`}
-              >
-                <Slider value={[leadOffset]} min={0.30} max={0.70} step={0.01}
-                  onValueChange={(v) => setLeadOffset(v[0])} />
-              </SettingRow>
-
-              <SettingRow icon={<Scissors className="h-3.5 w-3.5" />} label="Chunk size" value={`${chunkSec.toFixed(1)}s`}>
-                <Slider value={[chunkSec]} min={1} max={4} step={0.5}
-                  onValueChange={(v) => setChunkSec(v[0])} />
-              </SettingRow>
-
-              <div className="flex items-center justify-between pt-1">
-                <span className="text-xs font-medium text-foreground">Theme</span>
-                <div className="flex items-center gap-1 rounded-full border border-border/50 p-0.5">
-                  {(["midnight", "sepia"] as const).map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setTheme(t)}
-                      className={cn(
-                        "rounded-full px-2.5 py-1 text-[11px] capitalize transition-colors",
-                        theme === t ? "bg-accent/15 text-accent" : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                  <FlipHorizontal className="h-3.5 w-3.5" /> Mirror (teleprompter glass)
-                </span>
-                <Switch checked={mirror} onCheckedChange={setMirror} />
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {/* Close */}
-          <button
-            onClick={handleClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-[hsl(var(--accent)/0.15)] bg-[hsl(var(--charcoal-black)/0.6)] text-[hsl(var(--warm-white)/0.75)] backdrop-blur transition-colors hover:text-[hsl(var(--accent))]"
-            aria-label="Exit Pulpit Mode"
-            title="Exit (Esc)"
-          >
-            <X className="h-4 w-4" />
-          </button>
+            ))}
+          </div>
+        </div>
+        <div className="mx-r2">
+          <span>Mirror (teleprompter glass)</span>
+          <div className="mx-seg">
+            <button type="button" aria-pressed={!mirror} onClick={() => setMirror(false)}>Off</button>
+            <button type="button" aria-pressed={mirror} onClick={() => setMirror(true)}>On</button>
+          </div>
         </div>
       </div>
 
       {/* ═══ READING STAGE ═══ */}
-      <div className="pulpit-stage relative min-h-0 flex-1">
-        {/* Center reading band */}
-        <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 -translate-y-1/2">
-          <div className="mx-auto h-px w-full max-w-5xl bg-gradient-to-r from-transparent via-[hsl(var(--accent)/0.55)] to-transparent" />
-          <div className="absolute left-1/2 top-0 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[hsl(var(--accent))] shadow-[0_0_14px_hsl(var(--gold-shadow)/0.85)]" />
+      <div className="mx-pl-mid">
+        <div ref={scrollRef} className="mx-pl-scroll" onClick={handleContentClick}>
+          <div ref={contentRef} className="mx-pl-text" />
         </div>
+        <span className="mx-pl-line" />
+      </div>
 
-        {/* Soft top/bottom fade so words ease in and out of the stage */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-28 bg-gradient-to-b from-[var(--pulpit-bg)] to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-40 bg-gradient-to-t from-[var(--pulpit-bg)] to-transparent" />
+      {/* A passing hiccup while it keeps listening (e.g. one chunk failed to transcribe) */}
+      {voice.error && voice.status !== "error" && (
+        <div className="mos-preach-plnote" role="status">{voice.error}</div>
+      )}
 
-        {/* Scroller */}
-        <div
-          ref={scrollRef}
-          className="h-full overflow-y-auto scrollbar-hide"
-          onClick={handleContentClick}
+      {/* ═══ WHAT IT HEARD ═══ */}
+      <div className="mx-pl-cap" hidden={!captionVisible}>
+        <small>Heard</small>
+        <span>{voice.lastTranscript ? `“${voice.lastTranscript}”` : "Your spoken words will show here…"}</span>
+        <b title="Transcribed chunks">{voice.chunkCount}</b>
+      </div>
+
+      {/* ═══ CONTROLS ═══ */}
+      <div className="mx-pl-bot">
+        <button type="button" className="mx-pl-ib" onClick={() => nudge(-1)} aria-label="Nudge up" title="Nudge up">
+          <ChevronUp strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          className="mx-pl-mic"
+          onClick={toggleMic}
+          disabled={!voice.supported}
+          aria-label={voice.listening ? "Stop voice-follow" : "Start voice-follow"}
+          title={voice.listening ? "Stop voice-follow" : "Start voice-follow"}
         >
-          <div
-            ref={contentRef}
-            className="pulpit-reading mx-auto max-w-4xl px-6 sm:px-10"
-            style={{
-              // Big vertical breathing room so the first & last words can still
-              // reach the center reading line.
-              paddingTop: "46vh",
-              paddingBottom: "46vh",
-              fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
-              fontSize: `${readingSize}px`,
-              lineHeight: lineSpacing,
-              transform: mirror ? "scaleX(-1)" : undefined,
-            }}
-          />
-        </div>
-
-        {/* ▲▼ nudge controls */}
-        <div className="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2 sm:right-5">
-          <NudgeButton label="Nudge up" onClick={() => nudge(-1)}><ChevronUp className="h-4 w-4" /></NudgeButton>
-          <NudgeButton label="Nudge down" onClick={() => nudge(1)}><ChevronDown className="h-4 w-4" /></NudgeButton>
-        </div>
-      </div>
-
-      {/* ═══ BOTTOM DOCK ═══ */}
-      <div className="relative z-20 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="flex w-full max-w-2xl items-center gap-3 rounded-2xl border border-[hsl(var(--accent)/0.15)] bg-[hsl(var(--charcoal-black)/0.72)] px-3 py-2.5 backdrop-blur-md">
-          {/* Mic toggle */}
-          <button
-            onClick={toggleMic}
-            disabled={!voice.supported}
-            className={cn(
-              "relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-all",
-              !voice.supported && "opacity-40",
-              voice.listening
-                ? "bg-[hsl(var(--accent)/0.18)] text-[hsl(var(--accent))]"
-                : "bg-[hsl(var(--warm-white)/0.08)] text-[hsl(var(--warm-white)/0.8)] hover:text-[hsl(var(--accent))]",
-            )}
-            aria-label={voice.listening ? "Stop voice-follow" : "Start voice-follow"}
-            title={voice.listening ? "Stop voice-follow" : "Start voice-follow"}
-          >
-            {voice.listening && (
-              <span className="absolute inset-0 rounded-full ring-2 ring-[hsl(var(--accent)/0.5)] animate-ping" />
-            )}
-            {voice.listening ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
-          </button>
-
-          {/* Status + live caption */}
-          <div className="min-w-0 flex-1">
-            <div
-              className={cn(
-                "truncate text-sm font-medium",
-                voice.status === "error"
-                  ? "text-[hsl(var(--destructive))]"
-                  : voice.reacquiring
-                    ? "text-[hsl(var(--accent))]"
-                    : "text-[hsl(var(--warm-white)/0.85)]",
-              )}
-            >
-              {statusText}
-            </div>
-            {captionVisible && (
-              <div className="mt-0.5 flex items-center gap-2 text-xs text-[hsl(var(--warm-white)/0.45)]">
-                <span className="truncate italic">
-                  {voice.lastTranscript ? `“${voice.lastTranscript}”` : "Your spoken words will show here…"}
-                </span>
-                <span
-                  className="ml-auto shrink-0 rounded-full bg-[hsl(var(--accent)/0.12)] px-1.5 py-0.5 font-mono text-[10px] text-[hsl(var(--accent))]"
-                  title="Transcribed chunks"
-                >
-                  {voice.chunkCount}
-                </span>
-              </div>
-            )}
-            {voice.error && voice.status !== "error" && (
-              <div className="mt-0.5 truncate text-[11px] text-[hsl(var(--destructive)/0.85)]">
-                {voice.error}
-              </div>
-            )}
-          </div>
-
-          {/* Hide/show caption */}
-          <button
-            onClick={() => setCaptionVisible((v) => !v)}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[hsl(var(--warm-white)/0.5)] transition-colors hover:text-[hsl(var(--warm-white)/0.9)]"
-            aria-label={captionVisible ? "Hide caption" : "Show caption"}
-            title={captionVisible ? "Hide caption" : "Show caption"}
-          >
-            {captionVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-          </button>
-        </div>
+          {voice.listening ? <Square strokeWidth={2} /> : <Mic strokeWidth={2} />}
+        </button>
+        <button type="button" className="mx-pl-ib" onClick={() => nudge(1)} aria-label="Nudge down" title="Nudge down">
+          <ChevronDown strokeWidth={2} />
+        </button>
+        <button
+          type="button"
+          className="mx-pl-ib"
+          onClick={() => setCaptionVisible((v) => !v)}
+          aria-pressed={captionVisible}
+          aria-label={captionVisible ? "Hide caption" : "Show caption"}
+          title={captionVisible ? "Hide caption" : "Show caption"}
+        >
+          <Captions />
+        </button>
       </div>
     </div>
   );
 }
 
-/* ── Settings row ── */
+/* ── Settings row: label, current value, slider ── */
 function SettingRow({
-  icon, label, value, children,
+  label, value, range, current, onChange,
 }: {
-  icon: React.ReactNode; label: string; value: string; children: React.ReactNode;
+  label: string; value: string; range: [min: number, max: number, step: number];
+  current: number; onChange: (v: number) => void;
 }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          {icon} {label}
-        </span>
-        <span className="font-mono text-[11px] text-muted-foreground">{value}</span>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/* ── Nudge button ── */
-function NudgeButton({
-  label, onClick, children,
-}: {
-  label: string; onClick: () => void; children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="flex h-10 w-10 items-center justify-center rounded-full border border-[hsl(var(--accent)/0.15)] bg-[hsl(var(--charcoal-black)/0.55)] text-[hsl(var(--warm-white)/0.7)] backdrop-blur transition-colors hover:text-[hsl(var(--accent))]"
-    >
-      {children}
-    </button>
+    <label className="mx-r">
+      <span>{label}</span>
+      <output>{value}</output>
+      <input
+        type="range"
+        min={range[0]}
+        max={range[1]}
+        step={range[2]}
+        value={current}
+        aria-label={label}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </label>
   );
 }

@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { X, BookOpen, ZoomIn, ZoomOut, Maximize2, Minimize2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { createPortal } from "react-dom";
+import { X, BookOpen, Maximize, Minimize } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
-import SECTION_ICONS from "@/components/icons/SectionIcons";
+import "@/styles/app/preach.css";
 
 interface PreachingModeProps {
   sermon: GeneratedSermon;
@@ -46,209 +46,102 @@ export default function PreachingMode({ sermon, onClose, draftSections, title: o
     }
   };
 
-  // ── UNIFIED RENDERING: If draftSections provided, render from them (respecting order, suppression) ──
+  // One list of what to show, whichever shape the message arrived in.
+  type Block = { id: string; heading: string; content: string; isScripture?: boolean; isAltar?: boolean };
+  let blocks: Block[];
+  let bigIdea = "";
+
   if (draftSections && draftSections.length > 0) {
-    const visibleSections = draftSections.filter(s => s.visible && !s.suppressed && s.content.trim());
-
-    return (
-      <div className="fixed inset-0 z-50 bg-[hsl(var(--background))] overflow-auto">
-        {/* Top bar */}
-        <div className="sticky top-0 z-10 bg-[hsl(var(--background))]/95 backdrop-blur-md border-b border-border/15 px-6 py-2.5 flex items-center justify-between">
-          <span className="font-display text-xs font-semibold text-muted-foreground/70 flex items-center gap-2 uppercase tracking-[0.15em]">
-            <BookOpen className="h-3.5 w-3.5 text-accent/70" /> Preaching Manuscript
-          </span>
-          <div className="flex items-center gap-1.5">
-            <Button variant="ghost" size="sm" onClick={zoomOut} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-              <ZoomOut className="h-3.5 w-3.5" />
-            </Button>
-            <span className="text-[10px] text-muted-foreground/60 w-10 text-center font-mono">{Math.round(fontSize * 100)}%</span>
-            <Button variant="ghost" size="sm" onClick={zoomIn} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-              <ZoomIn className="h-3.5 w-3.5" />
-            </Button>
-            <div className="w-px h-4 bg-border/20 mx-1" />
-            <Button variant="ghost" size="sm" onClick={toggleFullscreen} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-              {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={onClose} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground ml-1">
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Manuscript page */}
-        <div className="max-w-[680px] mx-auto px-8 md:px-12 py-12 md:py-16">
-          <div
-            className="space-y-10"
-            style={{ fontSize: `${fontSize}rem`, lineHeight: "2" }}
-          >
-            {/* Title */}
-            <div className="text-center space-y-4 pb-8 border-b border-border/15">
-              <h1
-                className="font-display font-bold text-foreground tracking-tight"
-                style={{ fontSize: `${fontSize * 2}rem`, lineHeight: "1.2" }}
-              >
-                {displayTitle}
-              </h1>
-              {displayAnchor && (
-                <p className="text-accent italic font-medium" style={{ fontSize: `${fontSize * 0.9}rem` }}>
-                  "{displayAnchor}"
-                </p>
-              )}
-            </div>
-
-            {/* Sections — rendered in draft order, only visible ones */}
-            {visibleSections.map((section, idx) => {
-              const heading = SECTION_HEADINGS[section.id] || section.label;
-              const isAltar = section.id === "altarCall";
-              const isScripture = section.id === "scripture";
-
-              return (
-                <div
-                  key={section.id}
-                  className={cn(
-                    "space-y-3",
-                    isAltar && "border-t border-accent/20 pt-8",
-                    idx > 0 && !isAltar && "pt-2"
-                  )}
-                >
-                  <h2
-                    className={cn(
-                      "font-display font-bold tracking-tight",
-                      isAltar ? "text-accent" : "text-foreground"
-                    )}
-                    style={{ fontSize: `${fontSize * 1.35}rem`, lineHeight: "1.3" }}
-                  >
-                    {heading}
-                  </h2>
-                  <div
-                    className={cn(
-                      "text-foreground/90 whitespace-pre-line",
-                      isScripture && "italic text-accent/80"
-                    )}
-                  >
-                    {section.content}
-                  </div>
-                </div>
-              );
-            })}
-
-            <div className="h-32" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ── FALLBACK: Legacy rendering from raw sermon object (for SermonOutput usage) ──
-  const isNew = !!sermon.scriptureText;
-
-  // Build sections from sermon data for legacy path
-  const legacySections: { id: string; heading: string; content: string; isScripture?: boolean; isAltar?: boolean }[] = [];
-
-  if (isNew) {
-    if (sermon.scriptureText) {
-      legacySections.push({
-        id: "scripture",
-        heading: "Scripture",
-        content: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
-        isScripture: true,
-      });
-    }
-    if (sermon.openingConnection) legacySections.push({ id: "opening", heading: "Opening", content: sermon.openingConnection });
-    if (sermon.context) legacySections.push({ id: "context", heading: "Setting", content: sermon.context });
-    if (sermon.tension) legacySections.push({ id: "tension", heading: "Tension", content: sermon.tension });
-    if (sermon.revelation1) legacySections.push({ id: "rev1", heading: sermon.revelation1.heading, content: sermon.revelation1.content });
-    if (sermon.revelation2) legacySections.push({ id: "rev2", heading: sermon.revelation2.heading, content: sermon.revelation2.content });
-    if (sermon.revelation3) legacySections.push({ id: "rev3", heading: sermon.revelation3.heading, content: sermon.revelation3.content });
-    if (sermon.application) legacySections.push({ id: "application", heading: "Application", content: sermon.application });
-    if (sermon.propheticBuild) legacySections.push({ id: "prophetic", heading: "Prophetic Build", content: sermon.propheticBuild });
-    if (sermon.altarCall) legacySections.push({ id: "altar", heading: "Altar Call", content: sermon.altarCall, isAltar: true });
+    // ── UNIFIED RENDERING: draft sections, respecting their order and suppression ──
+    blocks = draftSections
+      .filter(s => s.visible && !s.suppressed && s.content.trim())
+      .map(section => ({
+        id: section.id,
+        heading: SECTION_HEADINGS[section.id] || section.label,
+        content: section.content,
+        isScripture: section.id === "scripture",
+        isAltar: section.id === "altarCall",
+      }));
   } else {
-    // Legacy format
-    if (sermon.hook) legacySections.push({ id: "hook", heading: "Opening", content: sermon.hook });
-    sermon.points?.forEach((pt, i) => legacySections.push({ id: `pt${i}`, heading: pt.title, content: pt.sub }));
-    if (sermon.application) legacySections.push({ id: "app", heading: "Application", content: sermon.application });
-    if (sermon.closing) legacySections.push({ id: "close", heading: "Closing & Altar Call", content: sermon.closing, isAltar: true });
+    // ── FALLBACK: Legacy rendering from raw sermon object (for SermonOutput usage) ──
+    const isNew = !!sermon.scriptureText;
+    blocks = [];
+
+    if (isNew) {
+      if (sermon.scriptureText) {
+        blocks.push({
+          id: "scripture",
+          heading: "Scripture",
+          content: [sermon.scriptureText, sermon.supportingScripture].filter(Boolean).join("\n"),
+          isScripture: true,
+        });
+      }
+      if (sermon.openingConnection) blocks.push({ id: "opening", heading: "Opening", content: sermon.openingConnection });
+      if (sermon.context) blocks.push({ id: "context", heading: "Setting", content: sermon.context });
+      if (sermon.tension) blocks.push({ id: "tension", heading: "Tension", content: sermon.tension });
+      if (sermon.revelation1) blocks.push({ id: "rev1", heading: sermon.revelation1.heading, content: sermon.revelation1.content });
+      if (sermon.revelation2) blocks.push({ id: "rev2", heading: sermon.revelation2.heading, content: sermon.revelation2.content });
+      if (sermon.revelation3) blocks.push({ id: "rev3", heading: sermon.revelation3.heading, content: sermon.revelation3.content });
+      if (sermon.application) blocks.push({ id: "application", heading: "Application", content: sermon.application });
+      if (sermon.propheticBuild) blocks.push({ id: "prophetic", heading: "Prophetic Build", content: sermon.propheticBuild });
+      if (sermon.altarCall) blocks.push({ id: "altar", heading: "Altar Call", content: sermon.altarCall, isAltar: true });
+      if (sermon.bigIdea) bigIdea = sermon.bigIdea;
+    } else {
+      // Legacy format
+      if (sermon.hook) blocks.push({ id: "hook", heading: "Opening", content: sermon.hook });
+      sermon.points?.forEach((pt, i) => blocks.push({ id: `pt${i}`, heading: pt.title, content: pt.sub }));
+      if (sermon.application) blocks.push({ id: "app", heading: "Application", content: sermon.application });
+      if (sermon.closing) blocks.push({ id: "close", heading: "Closing & Altar Call", content: sermon.closing, isAltar: true });
+    }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 bg-[hsl(var(--background))] overflow-auto">
-      <div className="sticky top-0 z-10 bg-[hsl(var(--background))]/95 backdrop-blur-md border-b border-border/15 px-6 py-2.5 flex items-center justify-between">
-        <span className="font-display text-xs font-semibold text-muted-foreground/70 flex items-center gap-2 uppercase tracking-[0.15em]">
-          <BookOpen className="h-3.5 w-3.5 text-accent/70" /> Preaching Manuscript
+  // A full-screen layer, placed on <body> so it covers the whole window wherever it is rendered.
+  return createPortal(
+    <div className="mx mx-npage mx-ppage mx-enter mos-preach mos-preach-read" role="dialog" aria-modal="true" aria-label="Preaching manuscript">
+      {/* Bar: what this is · text size · full screen · close */}
+      <div className="mx-nbar">
+        <span className="mx-chipk">
+          <BookOpen />
+          <span className="mos-preach-long">Preaching manuscript</span>
+          <span className="mos-preach-short">Manuscript</span>
         </span>
-        <div className="flex items-center gap-1.5">
-          <Button variant="ghost" size="sm" onClick={zoomOut} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-            <ZoomOut className="h-3.5 w-3.5" />
-          </Button>
-          <span className="text-[10px] text-muted-foreground/60 w-10 text-center font-mono">{Math.round(fontSize * 100)}%</span>
-          <Button variant="ghost" size="sm" onClick={zoomIn} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-            <ZoomIn className="h-3.5 w-3.5" />
-          </Button>
-          <div className="w-px h-4 bg-border/20 mx-1" />
-          <Button variant="ghost" size="sm" onClick={toggleFullscreen} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground">
-            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onClose} className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground ml-1">
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
+        <span className="mx-sp" />
+        <button type="button" className="mx-ib" onClick={zoomOut} disabled={fontSize <= 0.85} aria-label="Smaller text" title="Smaller text">A−</button>
+        <span className="mx-zm">{Math.round(fontSize * 100)}%</span>
+        <button type="button" className="mx-ib" onClick={zoomIn} disabled={fontSize >= 2.5} aria-label="Larger text" title="Larger text">A+</button>
+        <button
+          type="button"
+          className="mx-ib"
+          onClick={toggleFullscreen}
+          aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
+          title={isFullscreen ? "Exit full screen" : "Full screen"}
+        >
+          {isFullscreen ? <Minimize /> : <Maximize />}
+        </button>
+        <button type="button" className="mx-ib" onClick={onClose} aria-label="Close" title="Close">
+          <X strokeWidth={2} />
+        </button>
       </div>
 
-      <div className="max-w-[680px] mx-auto px-8 md:px-12 py-12 md:py-16">
-        <div className="space-y-10" style={{ fontSize: `${fontSize}rem`, lineHeight: "2" }}>
-          {/* Title */}
-          <div className="text-center space-y-4 pb-8 border-b border-border/15">
-            <h1
-              className="font-display font-bold text-foreground tracking-tight"
-              style={{ fontSize: `${fontSize * 2}rem`, lineHeight: "1.2" }}
-            >
-              {displayTitle}
-            </h1>
-            {displayAnchor && (
-              <p className="text-accent italic font-medium" style={{ fontSize: `${fontSize * 0.9}rem` }}>
-                "{displayAnchor}"
-              </p>
-            )}
-            {isNew && sermon.bigIdea && (
-              <p className="text-accent italic font-medium" style={{ fontSize: `${fontSize * 0.9}rem` }}>
-                "{sermon.bigIdea}"
-              </p>
-            )}
+      {/* The manuscript, as a page */}
+      <div className="mx-nscroll">
+        {/* 1.25 is the size it opens at (shown as 125%), which is the design's reading size. */}
+        <div className="mx-nsheet" style={{ ["--mos-preach-zoom" as string]: fontSize / 1.25 }}>
+          <div className="mx-nbody mx-pdoc mos-preach-doc mos-preach-static">
+            <h1>{displayTitle}</h1>
+            {displayAnchor && <blockquote>"{displayAnchor}"</blockquote>}
+            {bigIdea && <blockquote>"{bigIdea}"</blockquote>}
+
+            {blocks.map(block => (
+              <section key={block.id}>
+                <h2 className={cn(block.isAltar && "mos-preach-altar")}>{block.heading}</h2>
+                <p className={cn("mos-preach-plain", block.isScripture && "mos-preach-scr")}>{block.content}</p>
+              </section>
+            ))}
           </div>
-
-          {legacySections.map((section, idx) => (
-            <div
-              key={section.id}
-              className={cn(
-                "space-y-3",
-                section.isAltar && "border-t border-accent/20 pt-8",
-                idx > 0 && !section.isAltar && "pt-2"
-              )}
-            >
-              <h2
-                className={cn(
-                  "font-display font-bold tracking-tight",
-                  section.isAltar ? "text-accent" : "text-foreground"
-                )}
-                style={{ fontSize: `${fontSize * 1.35}rem`, lineHeight: "1.3" }}
-              >
-                {section.heading}
-              </h2>
-              <div
-                className={cn(
-                  "text-foreground/90 whitespace-pre-line",
-                  section.isScripture && "italic text-accent/80"
-                )}
-              >
-                {section.content}
-              </div>
-            </div>
-          ))}
-
-          <div className="h-32" />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

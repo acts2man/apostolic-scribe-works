@@ -1,0 +1,177 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Preach — the manuscript editor, the section reader and Pulpit Mode.
+
+   The layout is the design's (`mx-npage`, `mx-ppage`, `mx-rpage`, `mx-pulpit` in
+   mx.css). This file holds only what the live screens need on top of it:
+   the TipTap document, the dictation button, the save states the design does
+   not draw, the on-screen keyboard, and Pulpit Mode's word-level painting.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Full-screen layers: safe areas, the keyboard, no scroll chaining ── */
+.mos-preach .mx-nbar { padding-left: max(6px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); }
+@media (min-width: 960px) { .mos-preach .mx-nbar { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } }
+.mos-preach .mx-ntools { padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); }
+.mos-preach .mx-nscroll { overscroll-behavior: contain; }
+/* While the on-screen keyboard is up the layer is the part of the screen you can see,
+   so the bar and the toolbar stay above the keys (useVisualViewportBox sets these). */
+.mos-preach.mos-preach-kb { top: var(--mos-preach-vvt, 0px); bottom: auto; height: var(--mos-preach-vvh, 100dvh); }
+.mos-preach.mos-preach-kb .mx-nsheet { padding-bottom: 28px; }
+
+/* ── The bar ── */
+.mos-preach .mx-nbar .mx-ttl { flex: 0 1 auto; }
+.mos-preach .mx-nbar .mx-sv { white-space: nowrap; }
+/* Renaming on a phone: the field takes the room the spacer would have had. */
+@media (max-width: 639px) { .mos-preach .mx-nbar .mx-ttlin ~ .mx-sp { display: none; } }
+.mos-preach .mx-nbar .mx-ttlin { max-width: 460px; }
+.mos-preach .mx-nbar .mx-sv[data-s="local"] { color: var(--mx-lamp); text-decoration: underline dotted; text-underline-offset: 4px; }
+.mos-preach .mx-nbar .mx-sv:disabled { opacity: .6; }
+.mos-preach .mx-nbar .mx-chipk { white-space: nowrap; }
+.mos-preach .mx-ntools button { font-family: var(--mx-display); }
+.mos-preach .mx-ntools .mos-preach-i { font-family: var(--mx-read); font-size: 18px; font-style: italic; }
+.mos-preach .mx-ntools .mos-preach-u { text-decoration: underline; text-underline-offset: 3px; }
+.mos-preach .mx-ntools .mos-preach-s { text-decoration: line-through; }
+.mos-preach .mx-ntools .mx-zm { flex-shrink: 0; }
+
+/* Dictation: the shared MicButton, dressed as a toolbar button. */
+.mos-preach-mic { display: inline-flex; align-items: center; flex-shrink: 0; }
+.mos-preach .mx-ntools .mos-preach-mic > button { flex: 0 0 40px; width: 40px; height: 42px; border-radius: 10px; color: var(--mx-ink-2); background: none; }
+.mos-preach .mx-ntools .mos-preach-mic > button:hover { color: var(--mx-gold); background: var(--mx-gold-wash); }
+.mos-preach .mx-ntools .mos-preach-mic > button svg { width: 18px; height: 18px; }
+.mos-preach-mic > div { height: 40px; background: var(--mx-panel); border-color: var(--mx-gold-line); box-shadow: none; }
+.mos-preach .mx-ntools .mos-preach-mic > div button { flex: 0 0 auto; min-width: 0; max-width: none; width: 30px; height: 30px; border-radius: 50%; }
+.mos-preach .mx-ntools .mos-preach-mic > div button:first-child { background: var(--mx-line-2); color: var(--mx-ink-2); }
+.mos-preach .mx-ntools .mos-preach-mic > div button:last-child { background: var(--mx-ink); color: var(--mx-bg); }
+
+/* ── The manuscript (TipTap) ── */
+.mx-nbody.mos-preach-doc { font-size: calc(20px * var(--mx-rsc) * var(--mos-preach-zoom, 1)); caret-color: var(--mx-gold); }
+.mos-preach-doc > :first-child { margin-top: 0; }
+.mos-preach-doc strong, .mos-preach-doc b { font-weight: 700; }
+.mos-preach-doc mark { background: color-mix(in srgb, var(--mx-gold-2) 42%, transparent); color: inherit; padding: 0 .08em; }
+.mos-preach-doc ul { list-style: disc; } .mos-preach-doc ol { list-style: decimal; }
+.mos-preach-doc li p { margin-bottom: .2em; }
+.mos-preach-doc p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--mx-ink-3); opacity: .7; }
+/* The anchor statement is stored as the italic line under the title; it reads as the design's pull quote. */
+.mos-preach-doc > h1:first-child + p:has(> em:only-child) { margin: 0 0 .9em; padding-left: 16px; border-left: 2px solid var(--mx-gold); color: var(--mx-ink-2); }
+.mos-preach-doc > h1:first-child + p:has(> em:only-child) + hr { margin: 1.1em 0 0; }
+.mos-preach-doc > h1:first-child + p:has(> em:only-child) + hr + h2 { margin-top: 1.6em; }
+/* Read-only pages built from sections (the preaching manuscript, the inline view). */
+.mos-preach-doc.mos-preach-static { min-height: 0; margin-top: 0; }
+.mos-preach-static blockquote { font-size: 1em; }
+.mos-preach-static .mos-preach-plain { white-space: pre-line; }
+.mos-preach-static .mos-preach-scr { font-style: italic; color: var(--mx-ink-2); }
+.mos-preach-static h2.mos-preach-altar { padding-top: 1.6em; border-top: 1px solid var(--mx-gold-line); }
+.mos-preach-static .mos-preach-rich > :last-child, .mos-preach-static .mos-preach-plain { margin-bottom: 0; }
+.mos-preach-empty { text-align: center; padding: 64px 0; font-family: var(--mx-display); font-size: 14px; color: var(--mx-ink-3); }
+
+/* ── The preaching manuscript (read-only layer): its controls show at every width ── */
+.mos-preach.mos-preach-read .mx-nbar { padding-left: max(14px, env(safe-area-inset-left, 0px)); }
+.mos-preach.mos-preach-read .mx-nbar .mx-chipk { display: inline-flex; }
+.mos-preach.mos-preach-read .mx-nbar .mx-ib { display: grid; font-size: 13px; font-weight: 600; }
+.mos-preach-read .mx-nbar .mx-ib:disabled { opacity: .3; }
+/* A phone has no room for the chip and five controls: the label goes plain and short, the controls tighten. */
+.mos-preach-read .mx-chipk .mos-preach-long { display: none; }
+@media (max-width: 639px) {
+  .mos-preach.mos-preach-read .mx-nbar { gap: 2px; }
+  .mos-preach.mos-preach-read .mx-nbar .mx-chipk { border: 0; padding: 0; min-width: 0; overflow: hidden; }
+  .mos-preach.mos-preach-read .mx-nbar .mx-ib { width: 38px; }
+  .mos-preach.mos-preach-read .mx-nbar .mx-zm { min-width: 36px; }
+}
+@media (min-width: 640px) { .mos-preach-read .mx-chipk .mos-preach-long { display: inline; } .mos-preach-read .mx-chipk .mos-preach-short { display: none; } }
+.mos-preach-read .mx-nbar .mx-zm { min-width: 42px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--mx-on-ink-3); }
+.mos-preach-read .mx-nsheet { padding-bottom: 96px; }
+
+/* ── The section reader ── */
+.mos-preach.mx-rpage .mx-nbar .mx-ttl { flex: 0 1 auto; }
+.mos-preach.mx-rpage .mx-nbar .mx-sv { min-width: 44px; }
+.mos-preach.mx-rpage .mx-rbody > :first-child { margin-top: 0; }
+.mos-preach.mx-rpage .mx-rbody ul { list-style: disc; } .mos-preach.mx-rpage .mx-rbody ol { list-style: decimal; }
+.mos-preach.mx-rpage .mx-rbody hr { border: 0; border-top: 1px solid var(--mx-line); margin: 1.4em 0; }
+.mos-preach.mx-rpage .mx-rbody mark { background: color-mix(in srgb, var(--mx-gold-2) 42%, transparent); color: inherit; padding: 0 .08em; }
+.mos-preach .mx-rnav { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ── The inline preach view (sits inside a panel, not full screen) ── */
+.mos-preach-inline { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--mx-bg); }
+.mos-preach-inline .mos-preach-ibar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--mx-line); background: var(--mx-panel); flex-shrink: 0; }
+.mos-preach-inline .mos-preach-ibar .mx-label { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); }
+.mos-preach-inline .mos-preach-ibar .mx-label svg { width: 13px; height: 13px; color: var(--mx-gold); }
+.mos-preach-inline .mos-preach-ibar .mx-sp { flex: 1; }
+.mos-preach-inline .mos-preach-prog { display: none; align-items: center; gap: 10px; font-size: 11px; color: var(--mx-ink-3); font-variant-numeric: tabular-nums; }
+.mos-preach-inline .mos-preach-prog i { width: 80px; height: 3px; border-radius: 3px; background: var(--mx-line); overflow: hidden; }
+.mos-preach-inline .mos-preach-prog i b { display: block; height: 100%; background: var(--mx-gold); border-radius: 3px; transition: width .5s ease; }
+.mos-preach-inline .mos-preach-prog em { font-style: normal; font-weight: 600; color: var(--mx-gold); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mos-preach-inline .mos-preach-ib { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: var(--mx-ink-2); flex-shrink: 0; }
+.mos-preach-inline .mos-preach-ib svg { width: 15px; height: 15px; }
+.mos-preach-inline .mos-preach-ib:disabled { opacity: .25; }
+.mos-preach-inline .mos-preach-ib[aria-pressed="true"] { background: var(--mx-gold-wash); color: var(--mx-gold); }
+.mos-preach-inline .mos-preach-ibar .mx-zm { min-width: 40px; text-align: center; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--mx-ink-3); }
+.mos-preach-inline .mos-preach-ibar i.mx-sep { width: 1px; height: 18px; background: var(--mx-line); margin: 0 3px; }
+.mos-preach-inline .mos-preach-iscroll { flex: 1; min-height: 0; overflow-y: auto; }
+.mos-preach-inline .mos-preach-ipage { max-width: 680px; margin: 0 auto; padding: 40px 28px 96px; }
+.mos-preach-inline .mos-preach-sec { transition: opacity .3s; } .mos-preach-inline .mos-preach-sec[data-on="false"] { opacity: .7; }
+.mos-preach-nav { position: absolute; top: 54px; right: 12px; z-index: 30; width: 256px; background: var(--mx-panel); border: 1px solid var(--mx-line); border-radius: 16px; box-shadow: var(--mx-shadow); overflow: hidden; animation: mx-fade .2s ease both; }
+.mos-preach-nav header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--mx-line-2); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); }
+.mos-preach-nav .mos-preach-navlist { max-height: 320px; overflow-y: auto; padding: 4px 0; }
+.mos-preach-nav .mos-preach-navrow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0 8px 0 16px; min-height: 38px; font-size: 13px; font-weight: 600; color: var(--mx-ink-2); cursor: pointer; }
+.mos-preach-nav .mos-preach-navrow > i { width: 6px; height: 6px; border-radius: 50%; background: var(--mx-line); flex-shrink: 0; }
+.mos-preach-nav .mos-preach-navrow > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mos-preach-nav .mos-preach-navrow[data-on="true"] { background: var(--mx-gold-wash); color: var(--mx-gold); } .mos-preach-nav .mos-preach-navrow[data-on="true"] > i { background: var(--mx-gold); }
+.mos-preach-nav .mos-preach-navrow[data-done="true"]:not([data-on="true"]) { color: var(--mx-ink-3); } .mos-preach-nav .mos-preach-navrow[data-done="true"]:not([data-on="true"]) > span { text-decoration: line-through; }
+.mos-preach-nav .mos-preach-navrow[data-done="true"] > i { background: var(--mx-gold-line); }
+.mos-preach-nav .mos-preach-done { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--mx-line); flex-shrink: 0; } .mos-preach-nav .mos-preach-done svg { width: 13px; height: 13px; }
+.mos-preach-nav .mos-preach-done[aria-pressed="true"] { background: var(--mx-gold-wash); color: var(--mx-gold); }
+.mos-preach-rail { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); z-index: 20; display: none; flex-direction: column; align-items: center; gap: 6px; }
+.mos-preach-rail button { width: 6px; height: 8px; border-radius: 6px; background: var(--mx-line); transition: height .3s, background .3s; }
+.mos-preach-rail button[data-done="true"] { background: var(--mx-gold-line); } .mos-preach-rail button[data-on="true"] { height: 20px; background: var(--mx-gold); }
+@media (min-width: 768px) { .mos-preach-inline .mos-preach-prog { display: inline-flex; } .mos-preach-rail { display: flex; } }
+
+/* ═══════════ Pulpit Mode ═══════════ */
+.mos-preach-pl .mx-pl-top { padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+.mos-preach-pl .mx-pl-scroll { overscroll-behavior: contain; }
+.mos-preach-pl .mx-pl-ib:disabled, .mos-preach-pl .mx-pl-mic:disabled { opacity: .4; cursor: default; }
+.mos-preach-pl .mx-pl-ib[aria-expanded="true"] { background: color-mix(in srgb, var(--mx-pa) 16%, transparent); border-color: var(--mx-pa); }
+.mos-preach-pl .mx-pl-status { flex: 0 1 auto; }
+/* The live statuses can be a full sentence ("Holding — say a line from the page to pick back up"); let them wrap rather than cut off. */
+.mos-preach-pl .mx-pl-status span { white-space: normal; line-height: 1.35; }
+/* The design's danger colour (#a3463f, as on its delete button), lifted toward the page's own text colour so it reads on either theme. */
+.mos-preach-pl[data-s="error"] { --mos-preach-err: color-mix(in srgb, #a3463f 58%, var(--mx-pt)); }
+.mos-preach-pl[data-theme="sepia"][data-s="error"] { --mos-preach-err: #a3463f; }
+.mos-preach-pl[data-s="error"] .mx-pl-status i { background: var(--mos-preach-err); animation: none; }
+.mos-preach-pl[data-s="error"] .mx-pl-status span { color: var(--mos-preach-err); opacity: 1; }
+.mos-preach-pl[data-re="true"] .mx-pl-status span { color: var(--mx-pa); opacity: 1; }
+/* A passing hiccup (a chunk that could not be transcribed) while it keeps listening. */
+.mos-preach-plnote { margin: 0 14px 8px; padding: 0 14px; font-size: 12.5px; line-height: 1.35; color: var(--mx-pa); flex-shrink: 0; }
+.mos-preach-pl .mx-pl-cap span { flex: 1; min-width: 0; }
+
+/* The manuscript keeps its own blocks and formatting; every word is a span the voice engine
+   can point at. The line being spoken is lit by lighting its words. */
+.mos-preach-pl .mx-pl-text { overflow-wrap: anywhere; }
+.mos-preach-pl .mx-pl-text :is(p, li, blockquote) { margin: 0 0 .35em; color: var(--mx-pd); cursor: auto; }
+.mos-preach-pl .mx-pl-text li p { margin: 0; }
+.mos-preach-pl .mx-pl-text :is(h1, h2, h3) { font-family: var(--mx-display); font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--mx-pa); margin: 2.2em 0 1em; font-weight: 700; line-height: 1.4; }
+.mos-preach-pl .mx-pl-text hr { border: 0; border-top: 1px solid var(--mx-pl); margin: .9em 0; }
+/* The rule the editor puts under the anchor statement is page furniture, not a place to read from. */
+.mos-preach-pl .mx-pl-text > h1:first-child + p + hr { display: none; }
+.mos-preach-pl .mx-pl-text mark { background: color-mix(in srgb, var(--mx-pa) 20%, transparent); color: inherit; border-radius: 3px; padding: 0 .12em; }
+.mos-preach-pl .mx-pl-text strong, .mos-preach-pl .mx-pl-text b { font-weight: 700; }
+.mos-preach-w { color: var(--mx-pd); transition: color .35s; cursor: pointer; }
+.mos-preach-w.is-line { color: var(--mx-pt); }
+.mos-preach-pl .mx-pl-text :is(h1, h2, h3) .mos-preach-w { color: inherit; }
+/* Sentence break inside a paragraph: each sentence takes its own line, as in the design. */
+.mos-preach-brk { display: block; height: .35em; }
+/* While it is following, the words already said step back and the word it hears is marked. */
+.mos-preach-pl.mx-live .mos-preach-w.is-line.is-spoken { color: color-mix(in srgb, var(--mx-pt) 62%, transparent); }
+.mos-preach-pl.mx-live .mos-preach-w.is-active { color: var(--mx-pa); }
+
+/* Settings */
+.mos-preach-pl .mx-pl-set .mx-r { cursor: default; }
+.mos-preach-pl .mx-pl-set .mx-r input[type=range] { cursor: pointer; }
+.mos-preach-pl .mx-pl-set .mx-r2 > span { min-width: 0; }
+@media (max-height: 520px) { .mos-preach-pl .mx-pl-text { padding-top: 60vh; } .mos-preach-pl .mx-pl-bot { padding-top: 6px; } .mos-preach-pl .mx-pl-mic { width: 54px; height: 54px; } }
+
+/* The inline view's bar on a phone: everything stays reachable. */
+@media (max-width: 639px) {
+  .mos-preach-inline .mos-preach-ibar { gap: 2px; padding: 0 8px 0 12px; }
+  .mos-preach-inline .mos-preach-ibar i.mx-sep { display: none; }
+  .mos-preach-inline .mos-preach-ibar > .mos-preach-ib { width: 31px; }
+  .mos-preach-inline .mos-preach-ipage { padding: 28px 20px 96px; }
+}
