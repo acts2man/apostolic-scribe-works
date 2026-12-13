@@ -1,0 +1,107 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Notes & Workspace: the few things the design stylesheet (mx.css) does not
+   already cover. The list, the note page and the delete sheet are built from
+   the design's own classes; what is here is what the live screen has and the
+   design does not draw (loading, a failed read, the back pill, the extra
+   formatting controls and the microphone), plus the "Add to Notes" pill and
+   sheet that the Reader, the Study Engine and Verse Reference open.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── The list ── */
+.mx-ecol.mos-notes-col { max-width: 920px; }
+.mos-notes-col .mx-lede { max-width: 60ch; }
+/* premium.css rounds every input in the frame to 10px; the design's field is 12 */
+.mx .mos-notes-col .mx-nfind input.mx-field { border-radius: 12px; }
+.mos-notes-col .mx-nrow .mx-tt, .mos-notes-col .mx-nrow .mx-ex { overflow-wrap: anywhere; }
+.mos-notes-col .mx-nfeat .mx-tt, .mos-notes-col .mx-nfeat .mx-ex { overflow-wrap: anywhere; }
+.mos-notes-col .mx-nempty .mx-row a.mx-btn, .mos-notes-signin a.mx-btn { text-decoration: none; }
+
+/* the frame's "back to where you came from" pill, in the design's language */
+.mx .mos-notes-back { height: 34px; margin: 0 0 18px -4px; padding: 0 12px 0 8px; gap: 4px; border: 1px solid var(--mx-line); border-radius: 999px; background: var(--mx-panel); color: var(--mx-ink-2); font-size: 13px; font-weight: 600; }
+.mx .mos-notes-back svg { width: 15px; height: 15px; }
+
+/* waiting for the first read */
+.mos-notes-wait { display: grid; gap: 12px; margin-top: 26px; }
+.mos-notes-wait i { display: block; height: 132px; border-radius: 18px; background: var(--mx-line-2); animation: mos-notes-pulse 1.4s ease-in-out infinite; }
+.mos-notes-wait i:first-child { height: 48px; border-radius: 12px; }
+.mos-notes-wait i:nth-child(2) { height: 230px; border-radius: 22px; }
+@keyframes mos-notes-pulse { 50% { opacity: .5; } }
+.mos-notes-failed { margin-top: 26px; }
+
+@media (hover: hover) {
+  .mos-notes-col .mx-nrow { transition: border-color .16s; }
+  .mos-notes-col .mx-nrow:hover { border-color: var(--mx-gold-line); }
+  .mos-notes-col .mx-nrow .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-notes-col .mx-nrow .mx-del:hover { color: #a3463f; }
+  .mos-notes-col .mx-nfeat .mx-del:hover { color: var(--mx-on-ink); }
+  .mos-notes-col .mx-nfeat .mx-go svg { transition: transform .2s; }
+  .mos-notes-col .mx-nfeat .mx-open:hover .mx-go svg { transform: translateX(3px); }
+  .mos-notes-col .mx-chip:hover { border-color: var(--mx-gold-line); }
+}
+
+/* ── Sheets (delete a note, add to notes): rendered in a portal ── */
+.mx-sheet.mos-notes-sheet:focus { outline: none; }
+.mos-notes-sheet .mx-sheet-head h3 { overflow-wrap: anywhere; }
+.mos-notes-sheet .mx-btn:disabled { opacity: .4; cursor: default; }
+.mos-notes-sheet .mx-btn:disabled:active { transform: none; }
+
+/* ── The note page ── */
+.mx-npage.mos-notes-page:focus { outline: none; }
+.mos-notes-page .mx-nbar .mx-snd svg.mos-notes-spin { animation: mx-spin .9s linear infinite; }
+.mos-notes-page .mx-ntitle { min-height: 1.15em; }
+/* the writing surface is TipTap: its placeholder sits on the first empty paragraph */
+.mos-notes-page .mx-nbody p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--mx-ink-3); opacity: .7; }
+/* Tailwind's base takes the markers off every list; a note's lists keep theirs */
+.mos-notes-page .mx-nbody ul { list-style: disc; } .mos-notes-page .mx-nbody ol { list-style: decimal; }
+.mos-notes-page .mx-nbody li > p { margin: 0; }
+.mos-notes-page .mx-nbody > :first-child { margin-top: 0; }
+.mos-notes-page .mx-nbody hr { border: 0; height: 1px; background: var(--mx-line); margin: 1.4em 0; }
+.mos-notes-page .mx-nbody strong { font-weight: 600; }
+/* what the editor has that the design's toolbar does not draw: alignment, a section break, the microphone */
+.mos-notes-page .mx-ntools .mos-notes-mic { display: flex; align-items: center; flex-shrink: 0; margin-left: 4px; }
+.mos-notes-page .mx-ntools .mos-notes-mic > button { flex: 0 0 40px; width: 40px; min-width: 40px; max-width: none; height: 42px; border-radius: 10px; background: none; color: var(--mx-ink-2); }
+.mos-notes-page .mx-ntools .mos-notes-mic > button:disabled { opacity: 1; }
+.mos-notes-page .mx-ntools .mos-notes-mic > div { border-color: var(--mx-line); background: var(--mx-panel); }
+.mos-notes-page .mx-ntools .mos-notes-mic > div button { flex: 0 0 auto; min-width: 0; max-width: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.mos-notes-page .mx-ntools .mos-notes-mic > div button:first-child { background: var(--mx-line-2); color: var(--mx-ink-2); }
+.mos-notes-page .mx-ntools .mos-notes-mic > div button:last-child { background: var(--mx-ink); color: var(--mx-bg); }
+.mos-notes-page .mx-ntools .mos-notes-mic svg { width: 16px; height: 16px; }
+@media (hover: hover) {
+  .mos-notes-page .mx-ntools > button:hover, .mos-notes-page .mx-ntools .mos-notes-mic > button:hover { background: var(--mx-line-2); }
+  .mos-notes-page .mx-ntools > button[aria-pressed="true"]:hover { background: var(--mx-gold-wash); }
+  .mos-notes-page .mx-nbar .mx-bk:hover, .mos-notes-page .mx-nbar .mx-snd:not(:disabled):hover { color: var(--mx-on-ink); background: #ffffff0c; }
+}
+@media (min-width: 960px) {
+  /* thirteen controls and the microphone need more than the design's nine: keep them their natural size */
+  .mos-notes-page .mx-ntools > button { flex: 0 0 46px; }
+}
+
+/* ── "Add to Notes": the pill beside a selection ── */
+.mos-notes-pop { position: fixed; z-index: 60; font-family: var(--mx-display); user-select: none; -webkit-user-select: none; }
+.mos-notes-pop button { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 1px solid var(--mx-inkp-line); border-radius: 999px; cursor: pointer; font: 600 13px/1 var(--mx-display); letter-spacing: 0; white-space: nowrap; color: var(--mx-on-ink); background: linear-gradient(155deg, var(--mx-inkp-a), var(--mx-inkp-b)); box-shadow: 0 14px 30px -14px #0e1218c0; }
+.mos-notes-pop button svg { width: 14px; height: 14px; color: var(--mx-lamp); flex-shrink: 0; }
+.mos-notes-pop button:focus-visible { outline: 2px solid var(--mx-gold); outline-offset: 2px; }
+
+/* ── "Add to Notes": the sheet. It can be opened from inside another full-page layer, so it sits above them. ── */
+.mx-scrim.mos-notes-add-scrim { z-index: 90; }
+.mx-sheet.mos-notes-add { z-index: 91; }
+.mos-notes-add .mos-notes-quote { margin: 14px 0 0; font-family: var(--mx-read); font-style: italic; font-size: 17px; line-height: 1.5; color: var(--mx-ink-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.mos-notes-add .mx-seg { display: flex; margin-top: 16px; }
+.mos-notes-add .mx-seg button { flex: 1; justify-content: center; min-height: 36px; }
+.mos-notes-add .mx-seg button:disabled { opacity: .45; cursor: not-allowed; }
+.mos-notes-add .mx-seg svg { width: 13px; height: 13px; }
+.mos-notes-add .mos-notes-f { display: block; margin-top: 14px; }
+.mos-notes-add .mos-notes-f .mx-label { display: block; margin-bottom: 6px; }
+.mos-notes-add .mos-notes-f input.mx-field { height: 46px; padding-block: 0; }
+.mos-notes-add .mos-notes-f textarea.mx-field { display: block; line-height: 1.55; font-size: 16px; }
+.mos-notes-add .mos-notes-picks { display: grid; gap: 8px; margin-top: 14px; max-height: 260px; overflow-y: auto; padding: 1px; }
+.mos-notes-add .mos-notes-pick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 9px 14px; text-align: left; border: 1px solid var(--mx-line); border-radius: 14px; background: var(--mx-well); transition: border-color .16s, background .16s; }
+.mos-notes-add .mos-notes-pick > span { flex: 1; min-width: 0; display: block; }
+.mos-notes-add .mos-notes-pick strong { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: -.02em; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mos-notes-add .mos-notes-pick em { display: block; font-family: var(--mx-serif); font-style: italic; font-size: calc(15.5px * var(--mx-ss)); line-height: 1.2; color: var(--mx-gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mos-notes-add .mos-notes-pick svg { width: 16px; height: 16px; color: var(--mx-gold); }
+.mos-notes-add .mos-notes-pick[aria-pressed="true"] { border-color: var(--mx-gold); background: var(--mx-gold-wash); }
+.mos-notes-add .mx-btn svg.mos-notes-spin { animation: mx-spin .9s linear infinite; }
+.mos-notes-add .mx-btn:hover svg { transform: none; }
+
+@media (prefers-reduced-motion: reduce) { .mos-notes-wait i, .mos-notes-spin { animation: none !important; } }

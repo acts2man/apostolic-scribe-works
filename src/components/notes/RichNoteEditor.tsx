@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, FileText, Loader2, Save, Send } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import RichTextField from "@/components/ui/RichTextField";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { ArrowLeft, FileText, Loader2, Send } from "lucide-react";
+import NoteRichText, { type NoteRichTextHandle } from "@/components/notes/NoteRichText";
+import { NOTE_SOURCES, noteSource } from "@/components/notes/noteSources";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
 import { useSermons } from "@/hooks/useSermons";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import "@/styles/app/notes.css";
 
 interface RichNoteEditorProps {
   open: boolean;
@@ -23,13 +23,6 @@ interface RichNoteEditorProps {
     source_study_id?: string;
   };
 }
-
-const SOURCE_LABEL: Record<StudyNoteSource, string> = {
-  bible_reader: "Bible Reader",
-  study_engine: "Study Engine",
-  study_tools: "Verse Reference",
-  manual: "Manual",
-};
 
 const plain = (html: string) => html.replace(/<[^>]+>/g, "").trim();
 const firstLine = (text: string) => {
@@ -115,7 +108,12 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
   // Debounced autosave on content/title edits (skips the initial seed via the refs).
   useEffect(() => {
     if (!open) return;
-    if (html === lastSavedHtml.current && title === lastSavedTitle.current) return;
+    if (html === lastSavedHtml.current && title === lastSavedTitle.current) {
+      // Nothing is waiting to be written (the note has only just been opened, or
+      // an edit was taken back before it was saved): do not leave "Saving…" up.
+      setSavingState((s) => (s === "saving" ? "idle" : s));
+      return;
+    }
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
     setSavingState("saving");
     autoSaveRef.current = setTimeout(async () => {
@@ -171,74 +169,83 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
     onClose();
   };
 
-  // A document page, laid out like the Preach editor: a bar across the top, the
-  // formatting controls as their own full-width row, and the writing itself on a
-  // sheet. It was a centred modal, then a full-screen one that still carried the
-  // editor inside a bordered box in the middle of the page — which still read as
-  // a dialog you were typing into rather than a page you were writing on.
+  // The title grows with what is typed into it, the way a heading on a page does.
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  const bodyRef = useRef<NoteRichTextHandle>(null);
+  const fitTitle = () => {
+    const t = titleRef.current;
+    if (t) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; }
+  };
+  useLayoutEffect(() => {
+    if (!open) return;
+    fitTitle();
+    // The sheet is not laid out yet on the frame the page opens in.
+    const id = requestAnimationFrame(fitTitle);
+    // …and a title set before its typeface has arrived wraps differently once it has.
+    void document.fonts?.ready.then(fitTitle);
+    window.addEventListener("resize", fitTitle);
+    return () => { cancelAnimationFrame(id); window.removeEventListener("resize", fitTitle); };
+  }, [open, title]);
+
+  const source = NOTE_SOURCES[noteSource(sourceType)];
+  const SourceIcon = source.icon;
+
+  // A page, not a dialog you type into: a bar across the top, the formatting
+  // controls as their own full-width row, and the writing itself on a sheet.
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent
-        className="mos-note-page max-w-none w-screen h-screen sm:rounded-none border-0 p-0 gap-0 translate-x-0 translate-y-0 left-0 top-0 flex flex-col"
-      >
-        <div className="mos-note-bar">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Button variant="ghost" size="sm" onClick={handleClose} className="gap-1.5 -ml-2 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10">
-              <ArrowLeft className="h-4 w-4" /> Notes
-            </Button>
-            <span className="mos-note-bar-sep" />
-            <span className="mos-note-bar-chip">
-              <FileText className="h-3 w-3" /> {activeId ? "Note" : "New note"}
-            </span>
-            {sourceReference && (
-              <span className="text-[11px] text-primary-foreground/60 truncate">
-                · {SOURCE_LABEL[sourceType]} · {sourceReference}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-2.5">
-            <span className="text-[11px] text-primary-foreground/60 italic min-w-[60px] text-right">
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Content
+          className="mx mx-npage mx-enter mos-notes-page"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            // A new note starts in its title.
+            if (!note) { e.preventDefault(); titleRef.current?.focus({ preventScroll: true }); }
+          }}
+        >
+          <Dialog.Title className="sr-only">{activeId ? "Note" : "New note"}</Dialog.Title>
+          <div className="mx-nbar">
+            <button type="button" className="mx-bk" onClick={handleClose}><ArrowLeft strokeWidth={2} /> Notes</button>
+            <span className="mx-chipk"><FileText strokeWidth={1.8} /><span>{activeId ? "Note" : "New note"}</span></span>
+            {sourceReference && <span className="mx-src">· {source.label} · {sourceReference}</span>}
+            <span className="mx-sp" />
+            <span className="mx-sv" role="status">
               {savingState === "saving" && "Saving…"}
               {savingState === "saved" && "Saved"}
             </span>
             {/* A note is often where a message starts. This hands it to the
                 builder as a draft instead of making you copy it across. */}
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
+              type="button"
+              className="mx-snd"
               onClick={sendToMessages}
               disabled={sending || (!title.trim() && !plain(html))}
-              className="gap-1.5 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10"
               title="Start a message from this note"
+              aria-label="Send to my messages"
             >
-              {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
-              <span className="hidden md:inline">Send to my messages</span>
-            </Button>
-            <Button onClick={handleClose} size="sm" className="gap-1.5">
-              <Save className="h-3.5 w-3.5" /> Done
-            </Button>
+              {sending ? <Loader2 className="mos-notes-spin" strokeWidth={1.8} /> : <Send strokeWidth={1.8} />}
+              <span>Send to my messages</span>
+            </button>
+            <button type="button" className="mx-btn mx-lamp mx-sm" onClick={handleClose}>Done</button>
           </div>
-        </div>
 
-        <RichTextField
-          bare
-          value={html}
-          onChange={setHtml}
-          placeholder="Pour out your thoughts…"
-          className="flex-1 min-h-0 flex flex-col"
-          toolbarClassName="mos-note-tools"
-          contentClassName="mos-note-scroll"
-          sheetClassName="mos-note-sheet"
-          editorClassName="mos-note-body"
-        >
-          <Input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Note title…"
-            className="mos-note-title border-0 px-0 focus-visible:ring-0 h-auto py-1 placeholder:text-muted-foreground/35"
-          />
-        </RichTextField>
-      </DialogContent>
-    </Dialog>
+          <NoteRichText ref={bodyRef} value={html} onChange={setHtml} placeholder="Pour out your thoughts…">
+            {sourceReference && <span className="mx-nmeta"><SourceIcon strokeWidth={1.8} />{source.label}<em>{sourceReference}</em></span>}
+            <textarea
+              ref={titleRef}
+              className="mx-ntitle"
+              rows={1}
+              value={title}
+              // A title is one line: a pasted line break becomes a space, and Enter moves on to the writing.
+              onChange={(e) => setTitle(e.target.value.replace(/\s*[\r\n]+\s*/g, " "))}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); bodyRef.current?.focus(); } }}
+              placeholder="Note title…"
+              autoComplete="off"
+              aria-label="Note title"
+            />
+          </NoteRichText>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

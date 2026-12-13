@@ -1,66 +1,110 @@
-import { useState } from "react";
-import {
-  FileText, Plus, Loader2, ChevronRight, StickyNote, Trash2,
-  BookOpen, Zap, BookMarked, PenLine,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import * as AlertDialog from "@radix-ui/react-alert-dialog";
+import { ArrowRight, FileText, Plus, Search, Trash2, X } from "lucide-react";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useNavigate } from "react-router-dom";
 import RichNoteEditor from "@/components/notes/RichNoteEditor";
+import { NOTE_SOURCES, NOTE_SOURCE_KEYS, noteSource } from "@/components/notes/noteSources";
+import LoadFailed from "@/components/LoadFailed";
 import { BackButton } from "@/components/shared/BackButton";
+import "@/styles/app/notes.css";
 
-// Where a note came from. These used to be blue / amber / emerald pills on a
-// warm off-white page, which read as status colour coding when they are only
-// provenance. The icon and the label carry the difference now; the colour is
-// the one accent used everywhere else.
-const SOURCE_META: Record<StudyNoteSource, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  bible_reader: { label: "Bible Reader", icon: BookOpen },
-  study_engine: { label: "Study Engine", icon: Zap },
-  study_tools: { label: "Verse Reference", icon: BookMarked },
-  manual: { label: "Written here", icon: PenLine },
-};
+type Filter = "all" | StudyNoteSource;
 
-function firstLineFrom(content: string | null, fallback = "Untitled Note"): string {
-  if (!content) return fallback;
-  const stripped = content.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-  if (!stripped) return fallback;
-  const firstLine = stripped.split(/[.!?]/)[0] || stripped;
-  return firstLine.length > 80 ? `${firstLine.slice(0, 80)}…` : firstLine;
+/** A note the list can draw: its words worked out once, not on every keystroke in the search box. */
+interface NoteCard {
+  note: StudyNoteV2;
+  source: StudyNoteSource;
+  title: string;
+  excerpt: string;
+  /** Title, reference and body together, lower-cased, for the search box. */
+  haystack: string;
+  /** Whole days since the note was last touched. */
+  days: number;
+  when: string;
+  group: string;
+}
+
+/** The words of a note without its markup. Parsed in an inert document, so nothing in a note can run or load. */
+function plain(html: string | null): string {
+  if (!html) return "";
+  const spaced = html.replace(/<\/(p|li|h\d|blockquote|div)>|<br\s*\/?>/gi, "$& ");
+  const text = new DOMParser().parseFromString(spaced, "text/html").body.textContent ?? "";
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** A note saved without a title is stored as "Untitled Note"; it is still a note without one. */
+const ownTitle = (n: StudyNoteV2) => { const t = n.title?.trim() ?? ""; return t === "Untitled Note" ? "" : t; };
+
+function describe(note: StudyNoteV2, now: Date): NoteCard {
+  const text = plain(note.content);
+  const named = ownTitle(note);
+  const first = (text.split(/[.!?]/)[0] || text).trim();
+  // Its own title, or else its first sentence; the excerpt is whatever the title has not already said.
+  const title = named || (first ? (first.length > 80 ? `${first.slice(0, 80)}…` : first) : "Untitled Note");
+  const excerpt = named ? text : text.slice(Math.min((text.split(/[.!?]/)[0] || text).length, 80)).replace(/^[.!?…”’"'\s]+/, "");
+
+  const d = new Date(note.updated_at);
+  const midnight = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.max(0, Math.round((midnight(now) - midnight(d)) / 86400000));
+  const otherYear = d.getFullYear() !== now.getFullYear();
+  const when = days === 0 ? "Today" : days === 1 ? "Yesterday"
+    : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(otherYear ? { year: "numeric" } : {}) });
+  const month = d.toLocaleDateString("en-GB", { month: "long" });
+  const group = days <= 6 ? "This week"
+    : !otherYear && d.getMonth() === now.getMonth() ? `Earlier in ${month}`
+    : otherYear ? `${month} ${d.getFullYear()}` : month;
+
+  return { note, source: noteSource(note.source_type), title, excerpt, days, when, group, haystack: `${title} ${note.source_reference ?? ""} ${text}`.toLowerCase() };
+}
+
+/** Where it came from and what it points back to. */
+function Meta({ card }: { card: NoteCard }) {
+  const { label, icon: Icon } = NOTE_SOURCES[card.source];
+  return <span className="mx-nmeta"><Icon strokeWidth={1.8} />{label}{card.note.source_reference && <em>{card.note.source_reference}</em>}</span>;
 }
 
 export default function NotesWorkspace() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { notes: studyNotes, isLoading: notesLoading, deleteNote } = useStudyNotesV2();
+  const { notes: studyNotes, isLoading: notesLoading, error: notesError, refetch, deleteNote } = useStudyNotesV2();
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [activeNote, setActiveNote] = useState<StudyNoteV2 | null>(null);
-  // Nothing on this page could be deleted without hunting for a hover-only
-  // icon, and the one that existed deleted on the first click.
+  // Deleting asks first: the sheet names the note it is about to remove.
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+
+  const cards = useMemo(() => { const now = new Date(); return studyNotes.map((n) => describe(n, now)); }, [studyNotes]);
 
   if (!user) {
     return (
-      <div className="max-w-[1200px] mx-auto text-center space-y-4 mt-20">
-        <FileText className="h-12 w-12 text-muted-foreground mx-auto" />
-        <h2 className="font-display text-2xl font-bold text-foreground">
-          Sign in to access your workspace
-        </h2>
-        <Link to="/auth">
-          <Button className="bg-accent text-accent-foreground">Sign In</Button>
-        </Link>
+      <div className="mx mx-main">
+        <div className="mx-ecol mos-notes-col">
+          <div className="mx-nempty mos-notes-signin">
+            <div className="mx-em"><FileText strokeWidth={1.8} /></div>
+            <h3>Sign in to access your workspace</h3>
+            <div className="mx-row"><Link to="/auth" className="mx-btn">Sign In</Link></div>
+          </div>
+        </div>
       </div>
     );
   }
 
-  const recentStudyNotes = studyNotes.slice(0, 18);
-
-  const everythingEmpty = !notesLoading && recentStudyNotes.length === 0;
+  const count = cards.length;
+  const countOf = (k: StudyNoteSource) => cards.filter((c) => c.source === k).length;
+  const q = query.trim().toLowerCase();
+  const shown = cards.filter((c) => (filter === "all" || c.source === filter) && (!q || c.haystack.includes(q)));
+  // With nothing narrowing the list, the note touched last is the one on the desk.
+  const featured = filter === "all" && !q ? shown[0] : undefined;
+  const rest = featured ? shown.slice(1) : shown;
+  const groups: { name: string; cards: NoteCard[] }[] = [];
+  for (const c of rest) {
+    const last = groups[groups.length - 1];
+    if (last && last.name === c.group) last.cards.push(c); else groups.push({ name: c.group, cards: [c] });
+  }
 
   const handleNewNote = () => {
     setActiveNote(null);
@@ -72,116 +116,107 @@ export default function NotesWorkspace() {
     setEditorOpen(true);
   };
 
-  return (
-    <div className="mos-ui mos-collection mos-notes max-w-[1200px] mx-auto space-y-8">
-      <BackButton className="mb-2" />
-      <section className="mos-ui-hero">
-        <p className="mos-eyebrow">Your collection</p>
-        <h2>Everything worth <em>coming back to</em></h2>
-        <p className="mos-ui-hero-lede">
-          What you've written down and highlighted, from the Bible Reader, the Study Engine and
-          Verse Reference. Messages live in My Sermons — this page is only notes.
-        </p>
-        <div className="mos-ui-stats">
-          <div className="mos-ui-stats-item">
-            <strong>{notesLoading ? "—" : studyNotes.length}</strong>
-            <span>Notes</span>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-3 mt-7">
-          <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" />New note</Button>
-        </div>
-      </section>
+  const askDelete = (c: NoteCard) => setPendingDelete({ id: c.note.id, title: c.title });
+  const showEverything = () => { setFilter("all"); setQuery(""); };
 
-      {everythingEmpty ? (
-        <div className="mos-ui-empty">
-          <div className="mos-engine-emblem"><FileText /></div>
-          <h3>Your workspace is quiet</h3>
-          <p>Highlight something in the Bible Reader or the Study Engine, or write a fresh note here.</p>
-          <div className="mos-ui-empty-actions">
-            <Button variant="outline" onClick={() => navigate("/bible")}>Open Bible Reader</Button>
-            <Button variant="outline" onClick={() => navigate("/study-engine")}>Open Study Engine</Button>
-            <Button onClick={handleNewNote} className="gap-2"><Plus className="h-4 w-4" /> New note</Button>
+  const newNoteButton = <button type="button" className="mx-btn" onClick={handleNewNote}><Plus strokeWidth={2} /> New note</button>;
+
+  return (
+    <div className="mx mx-main">
+      <div className="mx-ecol mx-enter mos-notes-col">
+        <div>
+          <BackButton className="mos-notes-back" />
+          <p className="mx-eyebrow">Your collection</p>
+          <h1 className="mx-v">Everything worth <em>coming back to</em></h1>
+          <p className="mx-lede">
+            What you’ve written down and highlighted, from the Bible Reader, the Study Engine and
+            Verse Reference. Messages live in My Sermons — this page is only notes.
+          </p>
+          <div className="mx-nhead">
+            <div className="mx-ncount"><strong>{notesLoading || notesError ? "—" : count}</strong><span>{count === 1 ? "Note" : "Notes"}</span></div>
+            {newNoteButton}
           </div>
         </div>
-      ) : (
-        <>
-          {/* STUDY NOTES (unified) */}
-          <Section
-            icon={<StickyNote className="h-4 w-4 text-accent" />}
-            title="Study Notes"
-            subtitle="Notes and highlights from the Bible Reader, the Study Engine, and Verse Reference"
-            count={recentStudyNotes.length}
-            loading={notesLoading}
-            emptyHint="No notes yet — highlight text anywhere in the system or click '+ New Note'."
-            action={
-              <Button
-                size="sm"
-                onClick={handleNewNote}
-                className="bg-accent text-accent-foreground hover:bg-accent/90 h-8 text-xs gap-1.5"
-              >
-                <Plus className="h-3.5 w-3.5" /> New Note
-              </Button>
-            }
-          >
-            {recentStudyNotes.length > 0 && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {recentStudyNotes.map((note) => {
-                  const meta = SOURCE_META[note.source_type] || SOURCE_META.manual;
-                  const Icon = meta.icon;
-                  return (
-                    <div
-                      key={note.id}
-                      className="mos-ui-card mos-note-card group relative text-left !p-0"
-                    >
-                      <button
-                        onClick={() => handleOpenNote(note)}
-                        className="w-full text-left p-5"
-                      >
-                        <div className="flex items-start justify-between gap-2 mb-2">
-                          <h4 className="font-display font-semibold text-sm text-foreground line-clamp-2 group-hover:text-accent transition-colors">
-                            {note.title?.trim() || firstLineFrom(note.content)}
-                          </h4>
-                          <span className="mos-ui-rank shrink-0">
-                            <Icon /> {meta.label}
-                          </span>
-                        </div>
-                        {note.source_reference && (
-                          <p className="text-[11px] text-accent/70 mb-2">{note.source_reference}</p>
-                        )}
-                        {note.content && (
-                          <p className="text-xs text-muted-foreground line-clamp-3 mb-3">
-                            {note.content.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}
-                          </p>
-                        )}
-                        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                          <span>
-                            {new Date(note.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                          </span>
-                          <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 text-accent">
-                            Open <ChevronRight className="h-3 w-3" />
-                          </span>
-                        </div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPendingDelete({ id: note.id, title: note.title?.trim() || firstLineFrom(note.content) });
-                        }}
-                        className="mos-note-del"
-                        aria-label="Delete note"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
+
+        {notesLoading ? (
+          <div className="mos-notes-wait" aria-busy="true" aria-label="Loading your notes"><i /><i /><i /></div>
+        ) : notesError ? (
+          // A failed read must not look like an empty workspace.
+          <div className="mos-notes-failed"><LoadFailed what="your notes" error={notesError} variant="inline" onRetry={() => { void refetch(); }} /></div>
+        ) : count === 0 ? (
+          <div className="mx-nempty">
+            <div className="mx-em"><FileText strokeWidth={1.8} /></div>
+            <h3>Your workspace is quiet</h3>
+            <p>Highlight something in the Bible Reader or the Study Engine, or write a fresh note here.</p>
+            <div className="mx-row">
+              <button type="button" className="mx-btn mx-ghost" onClick={() => navigate("/bible")}>Open Bible Reader</button>
+              <button type="button" className="mx-btn mx-ghost" onClick={() => navigate("/study-engine")}>Open Study Engine</button>
+              {newNoteButton}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div>
+              <div className="mx-nfind">
+                <Search strokeWidth={2} />
+                <input className="mx-field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a note, a verse, a word…" autoComplete="off" aria-label="Find a note" />
               </div>
-            )}
-          </Section>
-        </>
-      )}
+              <div className="mx-nfilter" role="group" aria-label="Where the note came from">
+                <button type="button" className="mx-chip" aria-pressed={filter === "all"} onClick={() => setFilter("all")}>All <b>{count}</b></button>
+                {NOTE_SOURCE_KEYS.filter(countOf).map((k) => (
+                  <button key={k} type="button" className="mx-chip" aria-pressed={filter === k} onClick={() => setFilter(k)}>{NOTE_SOURCES[k].label} <b>{countOf(k)}</b></button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              {shown.length === 0 ? (
+                <div className="mx-nempty">
+                  <h3 style={{ marginTop: 0 }}>Nothing under that</h3>
+                  <p>
+                    {q
+                      ? `No note mentions “${query.trim()}”${filter === "all" ? "" : ` from ${filter === "manual" ? "the ones written here" : `the ${NOTE_SOURCES[filter].label}`}`}.`
+                      : "No notes from there yet."}
+                  </p>
+                  <div className="mx-row"><button type="button" className="mx-btn mx-ghost" onClick={showEverything}>Show every note</button></div>
+                </div>
+              ) : (
+                <>
+                  {featured && (
+                    <div className="mx-nfeat">
+                      <button type="button" className="mx-open" onClick={() => handleOpenNote(featured.note)}>
+                        <span className="mx-lb">Pick up where you left off · {featured.when.toLowerCase()}</span>
+                        <span className="mx-tt">{featured.title}</span>
+                        {featured.excerpt && <span className="mx-ex">{featured.excerpt}</span>}
+                        <span className="mx-ft"><Meta card={featured} /><span className="mx-go">Keep writing <ArrowRight strokeWidth={2} /></span></span>
+                      </button>
+                      <button type="button" className="mx-del" onClick={() => askDelete(featured)} aria-label="Delete note"><Trash2 strokeWidth={1.8} /></button>
+                    </div>
+                  )}
+                  {groups.map((g) => (
+                    <section key={g.name} aria-label={g.name}>
+                      <p className="mx-label mx-ngroup">{g.name}</p>
+                      <div className="mx-ngrid">
+                        {g.cards.map((c) => (
+                          <div key={c.note.id} className="mx-nrow">
+                            <button type="button" className="mx-open" onClick={() => handleOpenNote(c.note)}>
+                              <Meta card={c} />
+                              <span className="mx-tt">{c.title}</span>
+                              {c.excerpt && <span className="mx-ex">{c.excerpt}</span>}
+                            </button>
+                            <span className="mx-when">{c.when}</span>
+                            <button type="button" className="mx-del" onClick={() => askDelete(c)} aria-label="Delete note"><Trash2 strokeWidth={1.8} /></button>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
 
       <RichNoteEditor
         open={editorOpen}
@@ -189,68 +224,35 @@ export default function NotesWorkspace() {
         note={activeNote}
       />
 
-      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete “{pendingDelete?.title}”?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes the note for good. It cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (pendingDelete) deleteNote.mutate(pendingDelete.id);
-                setPendingDelete(null);
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <AlertDialog.Root open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="mx-scrim mx-enter" onClick={() => setPendingDelete(null)} />
+          <AlertDialog.Content className="mx mx-sheet mx-enter mos-notes-sheet">
+            <span className="mx-grip" />
+            <div className="mx-sheet-head">
+              <div>
+                <p className="mx-label">Delete note</p>
+                <AlertDialog.Title asChild><h3>Delete “{pendingDelete?.title}”?</h3></AlertDialog.Title>
+              </div>
+              {/* A plain button, so the focus the sheet opens with lands on "Keep it". */}
+              <button type="button" className="mx-x" aria-label="Close" onClick={() => setPendingDelete(null)}><X strokeWidth={2} /></button>
+            </div>
+            <AlertDialog.Description className="mx-lede">This removes the note for good. It cannot be undone.</AlertDialog.Description>
+            <div className="mx-two">
+              <AlertDialog.Cancel className="mx-btn mx-ghost">Keep it</AlertDialog.Cancel>
+              <AlertDialog.Action
+                className="mx-btn mx-danger"
+                onClick={() => {
+                  if (pendingDelete) deleteNote.mutate(pendingDelete.id);
+                  setPendingDelete(null);
+                }}
+              >
+                Delete
+              </AlertDialog.Action>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </div>
-  );
-}
-
-interface SectionProps {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  count: number;
-  loading: boolean;
-  emptyHint: string;
-  action?: React.ReactNode;
-  children?: React.ReactNode;
-}
-
-function Section({ icon, title, subtitle, count, loading, emptyHint, action, children }: SectionProps) {
-  return (
-    <section>
-      <div className="mos-ui-head">
-        <div className="mos-ui-head-text">
-          <p className="mos-eyebrow flex items-center gap-2">
-            {icon}{title}
-            {!loading && count > 0 && <span className="mos-ui-chip">{count}</span>}
-          </p>
-          <p>{subtitle}</p>
-        </div>
-        <span className="mos-ui-head-rule" />
-        {action}
-      </div>
-      {loading ? (
-        <div className="flex items-center gap-2 text-muted-foreground text-sm py-6">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-        </div>
-      ) : count === 0 ? (
-        <div className="rounded-xl border border-dashed border-accent/25 bg-[#faf9f4] px-5 py-6 text-sm text-muted-foreground">
-          {emptyHint}
-        </div>
-      ) : (
-        children
-      )}
-    </section>
   );
 }

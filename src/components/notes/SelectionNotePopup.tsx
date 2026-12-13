@@ -1,13 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { StickyNote, Plus, Loader2, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Check, FileText, Loader2, Plus, X } from "lucide-react";
 import { useStudyNotesV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { cleanContentForNotes } from "@/lib/cleanContentForNotes";
+import "@/styles/app/notes.css";
 
 export interface SelectionPosition { top: number; left: number; }
 
@@ -35,12 +32,17 @@ export function SelectionNotePopup({
   const [open, setOpen] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
-  // Close popup if user clicks outside (but not when modal is open)
+  // Close popup if user clicks outside (but not when modal is open).
+  // The host's `onClose` is usually a new function on every render; reading it
+  // through a ref keeps this one listener in place, so a host that re-renders
+  // on the same mousedown cannot take the listener away before it has run.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
     if (open) return;
     const handler = (e: MouseEvent) => {
       if (popupRef.current && !popupRef.current.contains(e.target as Node)) {
-        onClose();
+        onCloseRef.current();
       }
     };
     const id = setTimeout(() => document.addEventListener("mousedown", handler), 0);
@@ -48,22 +50,20 @@ export function SelectionNotePopup({
       clearTimeout(id);
       document.removeEventListener("mousedown", handler);
     };
-  }, [onClose, open]);
+  }, [open]);
 
   return (
     <>
       <div
         ref={popupRef}
-        className="fixed z-[60] animate-in fade-in zoom-in-95"
+        className="mos-notes-pop animate-in fade-in zoom-in-95"
+        data-note-pill=""
         style={{ top: position.top, left: position.left }}
       >
-        <Button
-          size="sm"
-          onClick={() => setOpen(true)}
-          className="h-8 gap-1.5 px-3 text-xs bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg"
-        >
-          <StickyNote className="h-3.5 w-3.5 text-accent" /> Add to Notes
-        </Button>
+        {/* Pressing the pill must not let go of the selection it was raised for. */}
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setOpen(true)}>
+          <FileText strokeWidth={1.8} /> Add to Notes
+        </button>
       </div>
 
       <AddToNotesModal
@@ -149,106 +149,75 @@ export function AddToNotesModal({
     }
   };
 
+  // A sheet in the design's language: it rises from the bottom on a phone and
+  // sits in the middle of a wider screen. Rendered in a portal, so it carries
+  // the design root itself.
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="font-display flex items-center gap-2 text-base">
-            <StickyNote className="h-4 w-4 text-accent" /> Add to Notes
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          {/* Selected text preview */}
-          <div className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wider text-accent/70 font-medium mb-1">
-              Selected text {sourceReference ? `· ${sourceReference}` : ""}
-            </p>
-            <p className="text-sm italic text-foreground/85 line-clamp-4">"{selectedText}"</p>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="mx-scrim mx-enter mos-notes-add-scrim" />
+        <Dialog.Content
+          className="mx mx-sheet mx-enter mos-notes-sheet mos-notes-add"
+          aria-describedby={undefined}
+          // Focus rests on the sheet itself: not on its close button, and not in a field (which would raise a phone's keyboard).
+          onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus(); }}
+        >
+          <span className="mx-grip" />
+          <div className="mx-sheet-head">
+            <div>
+              <p className="mx-label">{sourceReference ? `Note on ${sourceReference}` : "Add to Notes"}</p>
+              <Dialog.Title asChild><h3>What do you want to keep?</h3></Dialog.Title>
+            </div>
+            <Dialog.Close className="mx-x" aria-label="Close"><X strokeWidth={2} /></Dialog.Close>
           </div>
 
+          {/* Selected text preview */}
+          <p className="mos-notes-quote">“{selectedText}”</p>
+
           {/* Mode tabs */}
-          <div className="flex gap-1.5 rounded-lg bg-muted p-1">
-            <button
-              onClick={() => setMode("new")}
-              className={cn(
-                "flex-1 text-xs font-medium px-3 py-1.5 rounded-md transition-colors",
-                mode === "new" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Plus className="h-3 w-3 inline mr-1" /> Create new note
+          <div className="mx-seg" role="group" aria-label="Where to keep it">
+            <button type="button" aria-pressed={mode === "new"} onClick={() => setMode("new")}>
+              <Plus strokeWidth={2} /> Create new note
             </button>
-            <button
-              onClick={() => setMode("existing")}
-              disabled={recentNotes.length === 0}
-              className={cn(
-                "flex-1 text-xs font-medium px-3 py-1.5 rounded-md transition-colors",
-                mode === "existing" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
-                recentNotes.length === 0 && "opacity-50 cursor-not-allowed"
-              )}
-            >
+            <button type="button" aria-pressed={mode === "existing"} onClick={() => setMode("existing")} disabled={recentNotes.length === 0}>
               Add to existing
             </button>
           </div>
 
           {mode === "new" ? (
-            <div className="space-y-3">
-              <div>
-                <label className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1 block">
-                  Title
-                </label>
-                <Input value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Note title" className="h-9" />
-              </div>
-              <div>
-                <label className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1 block">
-                  Your thoughts (optional)
-                </label>
-                <Textarea
-                  value={newBody}
-                  onChange={(e) => setNewBody(e.target.value)}
-                  rows={5}
-                  className="text-sm"
-                />
-              </div>
-            </div>
+            <>
+              <label className="mos-notes-f">
+                <span className="mx-label">Title</span>
+                <input className="mx-field" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Note title" />
+              </label>
+              <label className="mos-notes-f">
+                <span className="mx-label">Your thoughts (optional)</span>
+                <textarea className="mx-field" value={newBody} onChange={(e) => setNewBody(e.target.value)} rows={5} />
+              </label>
+            </>
           ) : (
-            <div className="max-h-[260px] overflow-y-auto space-y-1.5 pr-1">
+            <div className="mos-notes-picks">
               {recentNotes.map((n) => (
-                <button
-                  key={n.id}
-                  onClick={() => setSelectedExistingId(n.id)}
-                  className={cn(
-                    "w-full text-left rounded-lg border px-3 py-2 transition-all",
-                    selectedExistingId === n.id
-                      ? "border-accent bg-accent/5 shadow-sm"
-                      : "border-border hover:border-accent/40 hover:bg-muted/40"
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-foreground truncate">
-                      {n.title || "Untitled Note"}
-                    </span>
-                    {selectedExistingId === n.id && <Check className="h-3.5 w-3.5 text-accent shrink-0" />}
-                  </div>
-                  {n.source_reference && (
-                    <span className="text-[10px] text-accent/70">{n.source_reference}</span>
-                  )}
+                <button key={n.id} type="button" className="mos-notes-pick" aria-pressed={selectedExistingId === n.id} onClick={() => setSelectedExistingId(n.id)}>
+                  <span>
+                    <strong>{n.title || "Untitled Note"}</strong>
+                    {n.source_reference && <em>{n.source_reference}</em>}
+                  </span>
+                  {selectedExistingId === n.id && <Check strokeWidth={2} />}
                 </button>
               ))}
             </div>
           )}
 
-          <Button
-            onClick={handleSave}
-            disabled={saving || (mode === "existing" && !selectedExistingId)}
-            className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
-          >
-            {saving ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : null}
-            Save Note
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+          <div className="mx-row">
+            <button type="button" className="mx-btn mx-wide" onClick={handleSave} disabled={saving || (mode === "existing" && !selectedExistingId)}>
+              {saving ? <Loader2 className="mos-notes-spin" strokeWidth={2} /> : null}
+              Save to Notes
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -272,7 +241,12 @@ export function useContainerSelection(containerRef: React.RefObject<HTMLElement>
     const container = containerRef.current;
     if (!container) return;
 
-    const handleMouseUp = () => {
+    const handleMouseUp = (e: Event) => {
+      // Letting go of the "Add to Notes" pill is a press on the pill, not a new
+      // selection. Where a host clears the browser's selection on mousedown (the
+      // Study Engine's highlight bar does), re-reading it here took the pill and
+      // the sheet it had just opened away again.
+      if (e.target instanceof Element && e.target.closest("[data-note-pill]")) return;
       // small delay so browser finalizes the selection
       setTimeout(() => {
         const sel = window.getSelection();
