@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Languages, Search } from "lucide-react";
+import { ArrowLeft, Languages, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 // Lazy here too, not just at the other two mount points: a static import from
@@ -21,6 +21,9 @@ export default function StudyTools() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const initialRef = searchParams.get("ref")?.trim() || DEFAULT_REFERENCE;
+  // Arriving from a study: offer the way back. Following a link out of a study
+  // and then having to find it again by hand was the gap.
+  const cameFromStudy = searchParams.get("back") === "study-engine";
 
   const [searchInput, setSearchInput] = useState(initialRef);
   const [reference, setReference] = useState(initialRef);
@@ -34,6 +37,16 @@ export default function StudyTools() {
   return (
     <div className="mos-study-tools h-full overflow-y-auto bg-background">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-6">
+
+        {cameFromStudy && (
+          <button
+            type="button"
+            onClick={() => navigate("/study-engine")}
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-accent transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to your study
+          </button>
+        )}
 
         {/* "Study Tools" said nothing about what this page does, and sat beside
             "Study Engine" saying nothing either. This one looks a verse up in

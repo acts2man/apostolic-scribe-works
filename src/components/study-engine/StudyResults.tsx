@@ -19,20 +19,16 @@
  *
  * If layout changes are needed, preserve all of the above patterns.
  */
-import { useState, useCallback, useRef, lazy, Suspense } from "react";
+import { useState, useCallback, useRef } from "react";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame, StickyNote } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { exportStudyToPdf, type StudyExportSection, type ExportBlock } from "@/lib/exportStudyPdf";
-
-// Eight panels' worth of code, only when someone opens the drawer.
-const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNavigate } from "react-router-dom";
+import { useStudyNotesV2 } from "@/hooks/useStudyNotesV2";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -48,6 +44,8 @@ interface StudyResultsProps {
   deepenResult: DeepenResult | null;
   outputStyle: OutputStyle;
   onBuildMessage?: () => void;
+  /** What the preacher typed. Used to recover a real verse reference. */
+  studyInput?: string;
   tabStates?: Record<string, TabState>;
   onRetryTab?: (tab: string) => void;
   onRefreshSections?: () => void | Promise<void>;
@@ -369,6 +367,25 @@ function StudySection({ title, content, onDeepen, isDeepening, isDeepeningThis, 
 // ═══════════════════════════════════════════
 // SECTION DISPLAY LABELS
 // ═══════════════════════════════════════════
+
+/** A study section as readable HTML for a note. */
+function renderSectionAsText(label: string, data: unknown): string {
+  const parts: string[] = [`<h3>${label}</h3>`];
+  if (typeof data === "string") {
+    parts.push(`<p>${data}</p>`);
+  } else if (data && typeof data === "object") {
+    for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+      const heading = SECTION_DISPLAY_LABELS[key] ?? key.replace(/_/g, " ");
+      if (typeof value === "string" && value.trim()) {
+        parts.push(`<p><strong>${heading}:</strong> ${value}</p>`);
+      } else if (Array.isArray(value) && value.length) {
+        parts.push(`<p><strong>${heading}</strong></p>`);
+        parts.push(`<ul>${value.map(v => `<li>${typeof v === "string" ? v : JSON.stringify(v)}</li>`).join("")}</ul>`);
+      }
+    }
+  }
+  return parts.join("\n");
+}
 
 const SECTION_DISPLAY_LABELS: Record<string, string> = {
   governing_truth: "Governing Truth",
@@ -1024,76 +1041,13 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab, onRefreshSections }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, studyInput, tabStates, onRetryTab, onRefreshSections }: StudyResultsProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("commentary");
-  const [referenceOpen, setReferenceOpen] = useState(false);
-  const [exportingStudy, setExportingStudy] = useState(false);
+  const [addingNote, setAddingNote] = useState(false);
+  const { notes: studyNotes, createNote, appendToNote } = useStudyNotesV2();
 
-  /**
-   * Export the study as a PDF.
-   *
-   * Verse Reference has had this since it was Study Tools; the Study Engine,
-   * which is the surface that actually writes you a study, had none. The
-   * section bodies vary by tab, so anything that is not a string is rendered
-   * as JSON rather than silently dropped — a thin export is better than one
-   * that quietly loses the half you wanted.
-   */
-  const handleExportStudy = useCallback(async () => {
-    if (!results?.tabs) return;
-    setExportingStudy(true);
-    try {
-      const sections: StudyExportSection[] = [];
-      for (const { id, label } of [
-        { id: "commentary", label: "Commentary" },
-        { id: "greek_hebrew", label: "Greek / Hebrew" },
-        { id: "cross_references", label: "Cross References" },
-        { id: "doctrinal", label: "Doctrinal" },
-        { id: "topical_chains", label: "Topical Chains" },
-      ]) {
-        const tab = (results.tabs as Record<string, unknown>)[id];
-        if (!tab || typeof tab !== "object") continue;
-        const blocks: ExportBlock[] = [];
-        for (const [key, value] of Object.entries(tab as Record<string, unknown>)) {
-          const heading = SECTION_DISPLAY_LABELS[key] ?? key.replace(/_/g, " ");
-          if (typeof value === "string" && value.trim()) {
-            blocks.push({ type: "label", label: heading, text: value });
-          } else if (Array.isArray(value) && value.length) {
-            blocks.push({ type: "subheading", text: heading });
-            blocks.push({
-              type: "list",
-              items: value.map(v => (typeof v === "string" ? v : JSON.stringify(v))),
-            });
-          } else if (value && typeof value === "object") {
-            blocks.push({ type: "label", label: heading, text: JSON.stringify(value, null, 2) });
-          }
-        }
-        if (blocks.length) sections.push({ heading: label, blocks });
-      }
-      if (!sections.length) {
-        toast.error("Nothing to export yet — let the study finish first.");
-        return;
-      }
-      exportStudyToPdf({
-        verseReference: studyReference || "Study",
-        verseText: "",
-        userName:
-          (user?.user_metadata?.display_name as string | undefined) ||
-          (user?.user_metadata?.full_name as string | undefined) ||
-          user?.email ||
-          null,
-        sections,
-      });
-      toast.success("Study export saved");
-    } catch (err) {
-      console.error("Study PDF export failed:", err);
-      toast.error("Could not generate PDF — please try again.");
-    } finally {
-      setExportingStudy(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [results, user]);
   const selectionContainerRef = useRef<HTMLDivElement>(null);
   const { selection, clear: clearSelection } = useContainerSelection(selectionContainerRef);
   const studyReference = (results?.tabs?.commentary?.passage_text?.reference)
@@ -1101,9 +1055,67 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
     || results?.title
     || undefined;
 
+  /**
+   * A reference Verse Reference can actually open.
+   *
+   * studyReference is whatever the study called itself, and for a generated
+   * study that is usually a title — "Jesus Christ Is the Fullness of God
+   * Incarnate". Handing that to the reference desk produced "Could not parse
+   * reference". So: take the first thing that looks like Book Chapter:Verse,
+   * from the reference, the verse-by-verse list, or what was typed. If nothing
+   * does, there is no verse to look up and the link does not appear.
+   */
+  const REF_PATTERN = /\b((?:[1-3]\s*)?[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+(\d+):(\d+)(?:-\d+)?\b/;
+  const lookupRef = (() => {
+    const candidates = [
+      results?.tabs?.commentary?.passage_text?.reference,
+      results?.tabs?.commentary?.verse_by_verse?.[0]?.reference,
+      studyInput,
+    ].filter((v): v is string => typeof v === "string" && !!v.trim());
+    for (const c of candidates) {
+      const m = REF_PATTERN.exec(c);
+      if (m) return `${m[1]} ${m[2]}:${m[3]}`;
+    }
+    return null;
+  })();
+
   const handleDeepen = (sectionTitle: string, sectionContent: any) => {
     onDeepen(sectionTitle, sectionContent, outputStyle);
   };
+
+  /**
+   * Put the open section into this study's note.
+   *
+   * The note is identified by the study's own reference, so every section the
+   * preacher adds lands in the same note instead of scattering one note per
+   * tab across the workspace.
+   */
+  const addSectionToNote = useCallback(async (tab?: { id: string; label: string; data: unknown }) => {
+    if (!tab?.data) { toast.error("That section has nothing in it yet."); return; }
+    setAddingNote(true);
+    try {
+      const title = `Study — ${studyReference || "Untitled"}`;
+      const body = renderSectionAsText(tab.label, tab.data);
+      const existing = studyNotes.find(
+        n => n.source_type === "study_engine" && n.source_reference === studyReference,
+      );
+      if (existing) {
+        await appendToNote.mutateAsync({ id: existing.id, additionalContent: body });
+        toast.success(`${tab.label} added to your study note.`);
+      } else {
+        await createNote.mutateAsync({
+          title,
+          content: body,
+          source_type: "study_engine",
+          source_reference: studyReference || undefined,
+        });
+        toast.success("Study note started.");
+      }
+    } finally {
+      setAddingNote(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studyNotes, studyReference]);
 
   // Save-to-Knowledge-Base removed deliberately. The knowledge base is the
   // Message Builder's voice-training corpus and is upload-only: study output is
@@ -1168,46 +1180,28 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           ))}
         </div>
 
-        {/* The reference desk, on this study's verse — the tables, beside the
-            writing, without leaving the study. */}
-        {studyReference && (
-          <div className="flex justify-end gap-2 mb-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setReferenceOpen(true)}
-              className="gap-1.5 text-xs"
-            >
-              <Languages className="h-3.5 w-3.5" /> Look up {studyReference}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExportStudy}
-              disabled={exportingStudy}
-              className="gap-1.5 text-xs"
-            >
-              {exportingStudy
-                ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparing…</>
-                : <><Download className="h-3.5 w-3.5" /> Export PDF</>}
-            </Button>
-          </div>
-        )}
-
-        <Sheet open={referenceOpen} onOpenChange={setReferenceOpen}>
-          <SheetContent side="right" className="w-full sm:max-w-3xl p-0 overflow-y-auto">
-            <SheetHeader className="px-6 pt-6 pb-3 border-b border-border">
-              <SheetTitle className="text-left font-display text-lg">{studyReference}</SheetTitle>
-            </SheetHeader>
-            <div className="px-6 py-5">
-              {referenceOpen && studyReference && (
-                <Suspense fallback={<p className="text-sm text-muted-foreground">Opening the reference desk…</p>}>
-                  <VerseReferenceDesk reference={studyReference} />
-                </Suspense>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
+        {/* The "Look up <reference>" button is gone. It passed studyReference,
+            which for a generated study is the TITLE — so it opened the desk on
+            "Jesus Christ Is the Fullness of God Incarnate" and the desk
+            answered, correctly, that it could not parse a reference.
+            Looking a verse up lives in the Bible Reader, where a verse is. */}
+        {/* One note per study, added to.
+            Each section used to have nowhere to go but the clipboard. This puts
+            the open section into a single note for this study — click it again
+            on another tab and it appends rather than starting a second note. */}
+        <div className="flex justify-end mb-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => addSectionToNote(TAB_CONFIG.find(t => t.id === activeTab))}
+            disabled={addingNote}
+            className="gap-1.5 text-xs"
+          >
+            {addingNote
+              ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Adding…</>
+              : <><StickyNote className="h-3.5 w-3.5" /> Add to notes</>}
+          </Button>
+        </div>
 
         {/* Say what these sections are.
             "Cross References" here is written by the model; the same tab name in
@@ -1215,15 +1209,32 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             useful and they are not the same thing, so the page should not let
             one pass for the other. */}
         <p className="text-[11px] text-muted-foreground/60 leading-relaxed mb-3">
-            Written for this study. For the verse looked up in your reference tables instead —
-            Strong's, lexicon, cross references —{" "}
-          <button
-            type="button"
-            onClick={() => navigate("/study")}
-            className="text-accent/80 hover:underline"
-          >
-            open Verse Reference
-          </button>.
+          Written for this study.
+          {lookupRef && (
+            <>
+              {" "}For {lookupRef} looked up in your reference tables instead — Strong's,
+              lexicon, cross references —{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  // Stash the study so coming back lands on it rather than on
+                  // an empty engine. The engine deliberately does not auto-load
+                  // past results, so without this the way back is a dead end.
+                  try {
+                    sessionStorage.setItem("study_engine_return", JSON.stringify({
+                      input: studyInput ?? "",
+                      studyMode,
+                      results,
+                    }));
+                  } catch { /* storage full or blocked — the link still works */ }
+                  navigate(`/study?ref=${encodeURIComponent(lookupRef)}&back=study-engine`);
+                }}
+                className="text-accent/80 hover:underline"
+              >
+                open Verse Reference
+              </button>.
+            </>
+          )}
         </p>
 
         {/* Active tab content — only one renders ever */}

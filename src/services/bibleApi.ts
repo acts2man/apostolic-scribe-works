@@ -15,11 +15,33 @@ export interface BibleChapterResponse {
   translation_name: string;
 }
 
-export type TranslationId = "kjv" | "asv";
+export type TranslationId = "kjv" | "asv" | "web" | "bbe" | "darby" | "ylt" | "bsb";
 
-export const TRANSLATIONS: { id: TranslationId; name: string; label: string }[] = [
+/**
+ * Translations bible-api.com serves without a key.
+ *
+ * All of these are public domain or free to use, which is why they can be
+ * here at all. The ones people ask for most — NKJV, ESV, NASB, NIV — are
+ * copyrighted and need a paid licence from their publishers; no free API
+ * carries them, so they are not in this list rather than being listed and
+ * disabled.
+ *
+ * KJV stays the default and the translation every generated message quotes.
+ * These are for reading alongside it.
+ *
+ * NOTE: the identifiers come from bible-api.com's own documentation. They
+ * could not be checked against the live endpoint from the machine this was
+ * written on, because bible-api.com is outside that machine's network
+ * allowlist. KJV and ASV were already in use and are known good.
+ */
+export const TRANSLATIONS: { id: TranslationId; name: string; label: string; note?: string }[] = [
   { id: "kjv", name: "King James Version", label: "KJV" },
-  { id: "asv", name: "American Standard Version", label: "ASV" },
+  { id: "asv", name: "American Standard Version", label: "ASV", note: "1901 — a close, literal revision of the KJV" },
+  { id: "web", name: "World English Bible", label: "WEB", note: "Modern English, public domain" },
+  { id: "bsb", name: "Berean Standard Bible", label: "BSB", note: "Modern, free to use" },
+  { id: "darby", name: "Darby Translation", label: "DARBY", note: "1890 — very literal" },
+  { id: "ylt", name: "Young's Literal Translation", label: "YLT", note: "1862 — word-for-word, tense-strict" },
+  { id: "bbe", name: "Bible in Basic English", label: "BBE", note: "Plain English, limited vocabulary" },
 ];
 
 // Map book names to bible-api.com format

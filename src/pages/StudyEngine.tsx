@@ -47,21 +47,23 @@ const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
 };
 
 const PLACEHOLDERS: Record<StudyMode, string> = {
-  verse: "Enter a verse reference… e.g. John 3:16, Acts 2:38",
+  verse: "Enter a verse reference… e.g. John 3:16, Romans 5:1",
   word: 'Enter a word and optional verse… e.g. "grace" or "faith in Hebrews 11:1"',
   passage: "Enter a passage range… e.g. Romans 8:28-39",
   context: "Enter a scripture reference… e.g. Philippians 2:5-11",
   chain: "Enter a list passage… e.g. 2 Peter 1:5-7",
-  theme: "Enter a biblical theme… e.g. Holiness, Faith",
+  theme: "Enter a biblical theme… e.g. Faith, Mercy",
   character: "Enter a biblical person… e.g. David, Peter",
 };
 
+// Starting examples, one per mode. Deliberately ordinary: they are there to
+// show what each mode takes, not to point the study anywhere in particular.
 const SUGGESTIONS = [
-  { text: "Acts 2:38", mode: "verse" as StudyMode },
+  { text: "John 3:16", mode: "verse" as StudyMode },
   { text: "grace in Ephesians 2:8", mode: "word" as StudyMode },
   { text: "Romans 8:28-39", mode: "passage" as StudyMode },
-  { text: "2 Peter 1:5-7", mode: "chain" as StudyMode },
-  { text: "Holiness", mode: "theme" as StudyMode },
+  { text: "Philippians 2:5-11", mode: "chain" as StudyMode },
+  { text: "Faith", mode: "theme" as StudyMode },
   { text: "Peter", mode: "character" as StudyMode },
 ];
 
@@ -165,7 +167,26 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     if (restoredRef.current || workspace.isLoading || !workspace.isRestored || !workspace.session) return;
     restoredRef.current = true;
     const p = workspace.session.active_payload as Record<string, any>;
-    if (p?.input) setInput(p.input);
+    // Coming back from Verse Reference: pick the study back up where it was.
+    try {
+      const raw = sessionStorage.getItem("study_engine_return");
+      if (raw) {
+        sessionStorage.removeItem("study_engine_return");
+        const saved = JSON.parse(raw) as { input?: string; studyMode?: StudyMode; results?: unknown };
+        if (saved?.results) {
+          if (saved.input) setInput(saved.input);
+          if (saved.studyMode) setStudyMode(saved.studyMode);
+          setShowFeatured(false);
+          loadResults(saved.results as never);
+          return;
+        }
+      }
+    } catch { /* unreadable stash — fall through to a clean engine */ }
+
+    // The input is deliberately NOT restored. It came back from the saved
+    // session, so the Study Engine opened with whatever was last typed — a
+    // stray "grace" sitting in the box under Verse Study, firing the
+    // not-a-reference warning before anyone had done anything.
     // The study MODE is deliberately not restored. It used to come back from the
     // saved session, so opening the Study Engine dropped you into whichever mode
     // you happened to leave in — usually Word — and it read as a wrong default.
@@ -526,7 +547,9 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                     <span className="mos-ui-rank">Featured</span>
                   </button>
 
-                  <div className="flex items-center gap-2">
+                  {/* Centred over the input it describes, rather than adrift
+                      on the left. */}
+                  <div className="flex justify-center">
                     <Badge className="bg-accent/10 text-accent border-accent/20 text-xs px-3 py-1 rounded-xl hover:bg-accent/10">
                       {MODE_LABELS[studyMode]}
                     </Badge>
@@ -701,6 +724,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                     deepeningSection={deepeningSection}
                     deepenResult={deepenResult}
                     outputStyle={FIXED_OUTPUT_STYLE}
+                    studyInput={input}
                     onBuildMessage={handleBuildFromStudy}
                     tabStates={tabStates}
                     onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}

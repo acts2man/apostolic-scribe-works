@@ -224,7 +224,7 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
         `Where does this land in the gospel?`,
       ]
     : [
-        `Help me study Acts 2:38`,
+        `Help me study Romans 5:1`,
         `What does grace really mean in Ephesians 2:8?`,
         `Trace holiness from Genesis to Revelation`,
         `Walk me through Romans 8:28-39`,

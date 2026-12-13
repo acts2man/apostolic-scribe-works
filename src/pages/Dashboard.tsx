@@ -11,16 +11,7 @@ import LoadFailed from "@/components/LoadFailed";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
-import { useRetention } from "@/hooks/useRetention";
-import { useFormation } from "@/hooks/useFormation";
 import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
-import DailyCheckin from "@/components/retention/DailyCheckin";
-import GrowthStats from "@/components/retention/GrowthStats";
-import ReEngagementPrompt from "@/components/retention/ReEngagementPrompt";
-import WeeklyReset from "@/components/retention/WeeklyReset";
-import ContextualSuggestions from "@/components/retention/ContextualSuggestions";
-import FormationInsightPanel from "@/components/formation/FormationInsightPanel";
-import WeeklyFormationSummary from "@/components/formation/WeeklyFormationSummary";
 import { cn } from "@/lib/utils";
 
 export default function Dashboard() {
@@ -30,11 +21,9 @@ export default function Dashboard() {
   const { entries, error: entriesError, refetch: refetchEntries } = useKnowledgeBase();
   const { profile: userProfile, isLoading: profileLoading } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
-  const { stats, isLoading: retentionLoading, dailyCheckin, setWeeklyFocus } = useRetention();
-  const { snapshot, previousCategories } = useFormation();
 
   // Unified loading gate — wait for all async data before rendering
-  const isDataReady = !sermonsLoading && !profileLoading && !retentionLoading;
+  const isDataReady = !sermonsLoading && !profileLoading;
   const [showDashboard, setShowDashboard] = useState(false);
 
   useEffect(() => {
@@ -102,7 +91,6 @@ export default function Dashboard() {
         <Link to="/sermons" className="mos-btn mos-btn-gold"><Plus size={16}/>New message</Link>
       </div>
     </section>
-    {user && stats && <ReEngagementPrompt stats={stats}/>}
     <div className="mos-dashboard-launchers">
       {[{to:"/bible",icon:BookOpen,title:"Open the Word",sub:"Read, explore, and go deeper"},{to:"/sermons",icon:PenLine,title:"Develop your message",sub:"Bring the burden. Find the thread."},{to:"/victory",icon:HandHeart,title:"Continue your walk",sub:"Reflect, grow, and walk in victory"}].map(x=><Link key={x.to} to={x.to} className="mos-launcher"><span className="mos-icon"><x.icon/></span><div><strong>{x.title}</strong><p>{x.sub}</p></div><ArrowRight/></Link>)}
     </div>
@@ -114,9 +102,11 @@ export default function Dashboard() {
         {[{to:"/study-engine",icon:Zap,title:"Study Engine",sub:"Follow a question into a deeper study"},{to:"/knowledge?tab=report",icon:Mic,title:"Voice report",sub:"How the system reads the way you preach"},{to:"/knowledge",icon:Brain,title:"Knowledge Base",sub:"Your sermons, notes, and source material"},{to:"/notes",icon:FileText,title:"Notes & Workspace",sub:"Keep the thoughts worth coming back to"},{to:"/victory/checkin",icon:HandHeart,title:"Victory check-in",sub:"A moment to pause and reflect"}].map(x=><Link className="mos-tool-row" to={x.to} key={x.to}><x.icon/><div><strong>{x.title}</strong><p>{x.sub}</p></div><ChevronRight/></Link>)}
       </section>
     </div>
-    {user&&stats&&<><div className="mos-section-label"><span>Your rhythm</span><div/></div><div className="grid grid-cols-1 md:grid-cols-3 gap-4"><DailyCheckin onCheckin={mood=>dailyCheckin.mutate(mood)} isLoading={dailyCheckin.isPending} completed={!!stats.todayCheckin} completedMood={stats.todayCheckin?.mood}/><WeeklyReset currentFocus={stats.weeklyFocus} onSetFocus={f=>setWeeklyFocus.mutate(f)} isLoading={setWeeklyFocus.isPending}/><ContextualSuggestions stats={stats}/></div></>}
-    {user&&snapshot&&<div className="grid grid-cols-1 md:grid-cols-2 gap-4"><FormationInsightPanel snapshot={snapshot} previousCategories={previousCategories}/><WeeklyFormationSummary snapshot={snapshot}/></div>}
-    {user&&stats&&<GrowthStats stats={stats}/>}
+    {/* Everything from "Your rhythm" down came out on 2026-12-13: the daily
+        check-in, the weekly focus, suggested next steps, formation insights,
+        this week's formation and the growth counters. They measured engagement
+        with the app rather than telling the preacher anything he could act on,
+        and they filled the fold below the real work. */}
     {!user&&<div className="mos-signin-panel"><div><h2>A workspace that grows with you.</h2><p>Sign in to save your messages, build your voice profile, and continue your journey.</p></div><Link to="/auth" className="mos-btn mos-btn-gold">Sign in <ArrowRight/></Link></div>}
   </div>;
 }
