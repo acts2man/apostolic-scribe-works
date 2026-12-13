@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Flame, PanelRightClose, X } from "lucide-react";
+import { Flame, MessageCircle, PanelRightClose, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import CompanionChat from "@/components/victory/CompanionChat";
@@ -114,12 +114,10 @@ export default function VictoryCompanionLayout() {
           type="button"
           onClick={() => (isHome ? setDesktopOpen(true) : setOverlayOpen(true))}
           title="Open Michael"
-          className="hidden md:flex fixed right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-2 rounded-l-xl border border-r-0 border-accent/25 bg-charcoal-black px-2.5 py-4 text-accent shadow-lg hover:bg-charcoal-black/90 transition-colors"
+          aria-label="Open Michael, your companion"
+          className="hidden md:flex fixed right-6 bottom-6 z-40 h-14 w-14 items-center justify-center rounded-full bg-[#232830] text-[#e9dfc6] shadow-[0_18px_40px_-14px_#10131b66] hover:bg-[#2c323c] transition-colors"
         >
-          <Flame className="h-4 w-4" />
-          <span className="text-[10px] uppercase tracking-[0.18em] [writing-mode:vertical-rl] rotate-180">
-            Michael
-          </span>
+          <MessageCircle className="h-5 w-5" />
         </button>
       )}
 
@@ -141,29 +139,23 @@ export function CompanionDesktopDock({
   return (
     <aside
       className={cn(
-        "hidden md:flex flex-col",
-        overlay
-          ? "mos-companion-overlay w-full"
-          : "mos-companion-dock sticky top-6 self-start w-[320px] xl:w-[340px] shrink-0",
+        "mos-companion-light hidden md:flex",
+        overlay ? "w-full" : "sticky top-6 self-start",
       )}
     >
-      <div className="flex items-center justify-between pb-2">
-        <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground truncate">
-          Michael · {section}
-        </span>
+      <div className="flex items-center justify-between pb-2.5">
+        <span className="mos-eyebrow">Michael</span>
         <button
           type="button"
           onClick={() => (onClose ? onClose() : setDesktopOpen(false))}
-          title="Collapse companion"
-          className="text-muted-foreground hover:text-accent p-1 shrink-0"
-          aria-label="Collapse companion"
+          title={overlay ? "Close Michael" : "Collapse Michael"}
+          className="p-1 text-[#b4b8bd] hover:text-[#5f666f] transition-colors"
+          aria-label={overlay ? "Close companion" : "Collapse companion"}
         >
-          <PanelRightClose className="h-4 w-4" />
+          {overlay ? <X className="h-4 w-4" /> : <PanelRightClose className="h-4 w-4" />}
         </button>
       </div>
-      <div className="min-h-0">
-        <CompanionChat section={section} compact />
-      </div>
+      <CompanionChat section={section} compact />
     </aside>
   );
 }
