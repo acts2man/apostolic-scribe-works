@@ -1,0 +1,52 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Resources — the Resource Library, Topics & Ideas and Illustrations: the few
+   things the design stylesheet (mx.css) does not already cover. The ledger,
+   the search, the chips, the shelves, the cards and the sheets are built from
+   the design's own classes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mx-ecol.mos-pages-res { max-width: 960px; }
+.mx-ecol.mos-pages-res.mos-pages-topics { max-width: 860px; }
+.mos-pages-res .mx-lede { max-width: 60ch; }
+/* premium.css rounds every input in the frame to 10px; the design's field is 12 */
+.mx .mos-pages-res .mx-nfind input.mx-field { border-radius: 12px; }
+
+/* cards that are links here, not buttons: keep them from picking up link colours and underlines */
+.mos-pages-res a.mx-open, .mos-pages-res a.mx-btn { text-decoration: none; }
+.mos-pages-res a.mx-open { color: inherit; }
+/* long words in a title or a description must not push a card wider than the phone */
+.mos-pages-res :is(.mx-tt, .mx-ex, .mx-ipt), .mos-pages-sheet :is(h3, .mx-ibody, .mx-ipt) { overflow-wrap: anywhere; }
+
+/* the design sets this gap inline on the library's titles */
+.mos-pages-res .mx-krow .mos-pages-tt { margin-top: 9px; }
+
+/* Topics: the key scriptures are labels, not buttons — the Bible Reader has no address to open one at */
+.mos-pages-res .mx-tin span.mx-chip { display: inline-flex; align-items: center; cursor: default; }
+.mos-pages-res .mx-tacts { flex-wrap: wrap; }
+
+/* a chip that says where a saved thing is kept */
+.mos-pages-res .mx-nfilter .mx-chip { white-space: nowrap; }
+
+/* ── The sheet that hands an idea or an illustration to the Message Builder ── */
+.mos-pages-give { margin-top: 16px; padding: 4px 16px 16px; border-radius: 16px; border: 1px solid var(--mx-line-2); background: var(--mx-well); }
+.mos-pages-give .mx-f-label { margin: 14px 0 5px; }
+.mos-pages-give-ref { font-family: var(--mx-serif); font-style: italic; font-size: calc(19px * var(--mx-ss)); line-height: 1.2; color: var(--mx-gold); }
+.mos-pages-give-text { font-size: 14.5px; line-height: 1.6; color: var(--mx-ink); overflow-wrap: anywhere; }
+.mos-pages-give-note { margin-top: 14px; font-size: 13px; line-height: 1.55; color: var(--mx-ink-3); }
+.mos-pages-sheet .mx-two .mx-btn { padding-inline: 12px; }
+.mos-pages-sheet .mx-tacts { flex-wrap: wrap; }
+
+/* with no bookmark beside it, the Open button sits as far from the edge as from the top */
+@media (min-width: 960px) { .mos-pages-res .mx-krow .mx-acts { padding-right: 14px; } }
+
+@media (hover: hover) {
+  .mos-pages-res :is(.mx-krow, .mx-tcard, .mx-icard) { transition: border-color .16s; }
+  .mos-pages-res :is(.mx-krow:not(.mx-soon), .mx-tcard, .mx-icard):hover { border-color: var(--mx-gold-line); }
+  .mos-pages-res :is(.mx-krow, .mx-icard) .mx-open:hover .mx-tt, .mos-pages-res .mx-tcard .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-pages-res .mx-krow.mx-soon .mx-open:hover .mx-tt { color: var(--mx-ink); }
+  .mos-pages-res .mx-chip:not(span):hover, .mos-pages-res .mx-ttl-b:hover { border-color: var(--mx-gold-line); }
+  .mos-pages-res .mx-ttl-b svg, .mos-pages-res .mx-nfeat .mx-go svg { transition: transform .2s; }
+  .mos-pages-res .mx-ttl-b:hover svg, .mos-pages-res .mx-nfeat .mx-open:hover .mx-go svg { transform: translateX(3px); }
+  .mos-pages-res .mx-ib44:hover { color: var(--mx-gold); }
+  .mos-pages-res .mx-nfeat .mx-ib44:hover { color: var(--mx-lamp); }
+}

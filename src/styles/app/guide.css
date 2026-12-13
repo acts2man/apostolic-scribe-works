@@ -1,0 +1,38 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Getting Started guides (Message Builder and Walk in Victory): the few things
+   the design stylesheet (mx.css) does not already cover. The heading, the three
+   figures, the numbered steps, the screenshot figures and the closing panel are
+   built from the design's own classes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mx-ecol.mos-pages-guide { max-width: 1080px; }
+.mos-pages-guide .mx-lede { max-width: 60ch; }
+
+/* the frame's "back to where you came from" pill, in the design's language */
+.mx .mos-pages-back { height: 34px; margin: 0 0 18px -4px; padding: 0 12px 0 8px; gap: 4px; border: 1px solid var(--mx-line); border-radius: 999px; background: var(--mx-panel); color: var(--mx-ink-2); font-size: 13px; font-weight: 600; }
+.mx .mos-pages-back svg { width: 15px; height: 15px; }
+
+/* The steps' prose is written by an administrator, so it can hold more than the
+   design's examples did. The page reset removes list markers; put them back. */
+.mos-pages-guide .mx-gprose ul { list-style: disc; }
+.mos-pages-guide .mx-gprose ol { list-style: decimal; }
+.mos-pages-guide .mx-gprose > :last-child { margin-bottom: 0; }
+.mos-pages-guide .mx-gprose :is(h1, h2, h3, h4) { margin: 20px 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.025em; line-height: 1.3; color: var(--mx-ink); }
+.mos-pages-guide .mx-gprose em { color: var(--mx-ink); }
+.mos-pages-guide .mx-gprose a { color: var(--mx-gold); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.mos-pages-guide .mx-gprose code { padding: 1px 6px; border-radius: 6px; background: var(--mx-gold-wash); color: var(--mx-gold); font-size: .92em; }
+.mos-pages-guide .mx-gprose hr { border: 0; border-top: 1px solid var(--mx-line); margin: 18px 0; }
+.mos-pages-guide .mx-gprose img { max-width: 100%; height: auto; border-radius: 12px; }
+.mos-pages-guide .mx-gprose { overflow-wrap: anywhere; }
+
+.mos-pages-guide .mx-gfig .mx-missing svg { width: 24px; height: 24px; stroke-width: 1.3; }
+.mos-pages-guide a.mx-btn { text-decoration: none; }
+
+/* the enlarged screenshot */
+.mos-pages-sheet .mos-pages-zoomtitle { font-size: 17px; }
+
+@media (hover: hover) {
+  .mos-pages-guide .mx-gfig button { transition: border-color .16s; }
+  .mos-pages-guide .mx-gfig button:hover { border-color: var(--mx-gold-line); }
+  .mx .mos-pages-back:hover { background: var(--mx-well); color: var(--mx-ink); }
+}

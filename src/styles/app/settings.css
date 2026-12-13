@@ -1,0 +1,120 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Settings and My Account: the few things the design stylesheet (mx.css) does
+   not already cover. Settings is the design's screen (heading, tabs, the white
+   card, the dark plan card). My Account is not in the design; it is drawn in
+   the same language from the same classes, and what it needs beyond them is
+   here under mos-pages-acct-….
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mx-ecol.mos-pages-set { max-width: 760px; }
+.mx-ecol.mos-pages-set.mos-pages-acct { max-width: 960px; }
+.mos-pages-set .mx-lede { max-width: 60ch; }
+
+/* the frame's "back to where you came from" pill, in the design's language */
+.mx .mos-pages-set .mos-pages-back { height: 34px; margin: 0 0 18px -4px; padding: 0 12px 0 8px; gap: 4px; border: 1px solid var(--mx-line); border-radius: 999px; background: var(--mx-panel); color: var(--mx-ink-2); font-size: 13px; font-weight: 600; }
+.mx .mos-pages-set .mos-pages-back svg { width: 15px; height: 15px; }
+
+/* premium.css rounds every input in the frame to 10px; the design's field is 12 */
+.mx .mos-pages-set input.mx-field { border-radius: 12px; }
+.mos-pages-set select.mx-field { cursor: pointer; }
+.mos-pages-set .mx-btn:disabled { opacity: .6; cursor: default; }
+.mos-pages-set .mx-btn:disabled:active { transform: none; }
+.mos-pages-set a.mx-btn, .mos-pages-set a.mx-link { text-decoration: none; }
+.mos-pages-spin { animation: mos-pages-spin .9s linear infinite; }
+@keyframes mos-pages-spin { to { transform: rotate(360deg); } }
+
+/* ── Profile: the photo is a button too (it opens the file picker, as it always did) ── */
+.mos-pages-set button.mx-stav { cursor: pointer; }
+.mos-pages-set .mx-stav > svg { width: 24px; height: 24px; }
+.mos-pages-set .mx-stav .mos-pages-cam { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; background: #0b0f1499; color: #fff; opacity: 0; transition: opacity .2s; }
+.mos-pages-set .mx-stav .mos-pages-cam svg { width: 20px; height: 20px; }
+.mos-pages-set button.mx-stav:focus-visible { border-radius: 50%; }
+.mos-pages-set button.mx-stav:focus-visible .mos-pages-cam { opacity: 1; }
+.mos-pages-set .mx-sthead > div { min-width: 0; }
+.mos-pages-set .mx-sthead :is(h3, small) { overflow-wrap: anywhere; }
+
+/* ── Billing: waiting for the plan ── */
+.mos-pages-set .mx-stplan .mos-pages-wait { display: grid; place-items: center; min-height: 132px; color: var(--mx-lamp); }
+.mos-pages-set .mx-stplan .mos-pages-wait svg { width: 28px; height: 28px; }
+
+/* ═══════════ My Account ═══════════ */
+.mos-pages-acct-wait { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 90px 0; font-size: 14.5px; color: var(--mx-ink-3); }
+.mos-pages-acct-wait svg { width: 16px; height: 16px; }
+
+/* the three figures: the design's ledger, with a line under each label */
+.mos-pages-acct .mx-sledger { display: block; }
+.mos-pages-acct .mx-sledger .mx-fs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+.mos-pages-acct .mx-sledger .mx-f:first-child { grid-column: 1 / -1; }
+.mos-pages-acct .mx-sledger .mx-f strong { font-size: calc(clamp(38px, 10vw, 46px) * var(--mx-ss)); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.mos-pages-acct .mx-sledger .mx-f small { display: block; margin-top: 3px; font-size: 13px; color: var(--mx-on-ink-2); }
+
+.mos-pages-acct .mx-stcard h3 { font-size: 19px; letter-spacing: -.03em; display: flex; align-items: center; gap: 9px; }
+.mos-pages-acct .mx-stcard h3 svg { width: 17px; height: 17px; color: var(--mx-gold); flex-shrink: 0; }
+.mos-pages-acct .mx-stcard .mx-hint { margin: 5px 0 0; }
+.mos-pages-acct-text { margin-top: 12px; font-size: 14.5px; line-height: 1.6; color: var(--mx-ink-2); }
+.mos-pages-acct-text.mos-pages-busy { display: flex; align-items: center; gap: 8px; }
+.mos-pages-acct-text.mos-pages-busy svg { width: 15px; height: 15px; }
+.mos-pages-acct-two { display: grid; gap: 0; }
+
+/* this period: how much of the allowance is used */
+.mos-pages-acct-period { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.mos-pages-acct-period span { font-size: 13.5px; color: var(--mx-ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mos-pages-acct-bar { height: 6px; margin-top: 12px; border-radius: 6px; background: var(--mx-line-2); overflow: hidden; }
+.mos-pages-acct-bar i { display: block; height: 100%; border-radius: 6px; background: var(--mx-gold); }
+.mos-pages-acct-bar.mos-pages-thin { height: 4px; margin-top: 6px; }
+.mos-pages-acct-bar[data-near="true"] i { background: #a3463f; }
+.mos-pages-acct-warn { margin-top: 9px; font-size: 13px; color: #a3463f; }
+
+/* where your usage went */
+.mos-pages-acct-uses { display: grid; gap: 14px; margin-top: 16px; }
+.mos-pages-acct-use { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 14.5px; }
+.mos-pages-acct-use b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mos-pages-acct-use span { flex-shrink: 0; font-size: 12.5px; color: var(--mx-ink-3); font-variant-numeric: tabular-nums; }
+
+/* a label and its value */
+.mos-pages-acct-rows { margin-top: 12px; }
+.mos-pages-acct-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--mx-line-2); }
+.mos-pages-acct-row:first-child { border-top: 0; }
+.mos-pages-acct-row > span:first-child { flex-shrink: 0; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); }
+.mos-pages-acct-row > span:last-child { min-width: 0; text-align: right; font-size: 14.5px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.mos-pages-acct .mx-stcard .mx-row { margin-top: 16px; }
+.mos-pages-acct .mx-stcard .mx-btn svg { width: 14px; height: 14px; }
+.mos-pages-acct .mx-btn:hover svg { transform: none; }
+
+/* billing history */
+.mos-pages-acct-scroll { margin-top: 10px; overflow-x: auto; }
+.mos-pages-acct-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.mos-pages-acct-table th { padding: 9px 16px 9px 0; text-align: left; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); border-bottom: 1px solid var(--mx-line); white-space: nowrap; }
+.mos-pages-acct-table td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--mx-line-2); vertical-align: middle; white-space: nowrap; }
+.mos-pages-acct-table tr:last-child td { border-bottom: 0; }
+.mos-pages-acct-table :is(th, td):last-child { padding-right: 0; text-align: right; }
+.mos-pages-acct-table .mos-pages-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mos-pages-acct-table .mos-pages-dim { color: var(--mx-ink-3); }
+.mos-pages-acct-table .mos-pages-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.mos-pages-acct-table a { display: inline-flex; align-items: center; gap: 5px; color: var(--mx-gold); font-weight: 600; font-size: 13px; text-decoration: none; }
+.mos-pages-acct-table a svg { width: 12px; height: 12px; }
+
+/* profile */
+.mos-pages-acct .mx-sthead { margin-top: 16px; }
+.mos-pages-acct .mos-pages-avwrap { position: relative; flex-shrink: 0; }
+.mos-pages-acct .mos-pages-up { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: var(--mx-lamp); color: #1a1610; border: 2px solid var(--mx-panel); }
+.mos-pages-acct .mos-pages-up svg { width: 14px; height: 14px; }
+.mos-pages-acct .mos-pages-up:focus-within { outline: 2px solid var(--mx-gold); outline-offset: 2px; }
+.mos-pages-acct .mos-pages-up input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.mos-pages-acct .mx-kf { margin-top: 20px; }
+.mos-pages-acct .mx-stcard.mos-pages-danger { border-color: #a3463f4d; }
+.mos-pages-acct .mx-stcard.mos-pages-danger h3 svg { color: #a3463f; }
+
+@media (hover: hover) {
+  .mx .mos-pages-set .mos-pages-back:hover { background: var(--mx-well); color: var(--mx-ink); }
+  .mos-pages-set button.mx-stav:hover .mos-pages-cam { opacity: 1; }
+  .mos-pages-set a.mx-link:hover, .mos-pages-set button.mx-link:hover, .mos-pages-acct-table a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .mos-pages-acct .mos-pages-up:hover { filter: brightness(1.06); }
+}
+@media (min-width: 640px) {
+  .mos-pages-acct .mx-sledger .mx-fs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .mos-pages-acct .mx-sledger .mx-f:first-child { grid-column: auto; }
+  .mos-pages-acct .mx-sledger .mx-f strong { font-size: calc(46px * var(--mx-ss)); }
+  .mos-pages-acct-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { .mos-pages-spin { animation: none; } }

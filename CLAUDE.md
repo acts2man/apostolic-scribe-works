@@ -187,6 +187,42 @@ async function callAI(apiKey, system, user, model, maxRetries, maxTokens) {
 - Never frame as "AI" **inside the app** — always "system / assistant that helps you" (the builder's helper is the "Message Assistant").
   The public pages are the one exception, at the owner's request (2026-12-13): they explain plainly what artificial intelligence does here and what it never does.
 
+### The app redesign (being built in, from 2026-12-13)
+
+The owner approved a redesign of the whole app as an HTML preview. It is being built into the
+real screens one at a time. What exists so far and how it is done:
+
+- `src/styles/app/mx.css` — **the approved design's stylesheet, ported class for class**: a class
+  `foo` in the design is `mx-foo`, a token `--x` is `--mx-x`. A redesigned page puts `mx` on its
+  root element (usually `className="mx mx-main"`). Do not hand-edit the ported rules; a page's own
+  additions go in `src/styles/app/<page>.css`, imported by the page.
+- `src/styles/app/shell.css` + `AppLayout.tsx` / `AppSidebar.tsx` / `MobileBottomNav.tsx` — the frame.
+  Tablet and wider: the dark rail and **no top bar** (each page carries its own heading; Back, plan,
+  account, settings and sign-out live in the rail). Phone: a 56px light top bar, and the dock is
+  Home / Study / Preach / Walk / More, where each pillar raises a menu of its tools. Entering the
+  Reader, Study Engine, Message Builder or Victory from a menu still calls `nav.enterSection(…)`,
+  so the second-level phone bars and their intents work as before.
+- `src/pages/Dashboard.tsx` — the Overview, the worked example of a ported screen.
+- Sticky offsets inside a page use `top: var(--mx-top)` (0 on desktop, 56px on phones).
+- Manrope is the interface face across the app; Cormorant Garamond for display, EB Garamond for reading.
+
+Rules that were set for this work and still hold: presentation only (hooks, queries, routes,
+intents and gates stay as they are); nothing in the design is faked where the app has no data for
+it; in-app wording never says "AI".
+
+**Not part of the redesign pass: Walk in Victory's "Wall".** The preview's Victory (the nightly
+watch, five gates, the tower, the Armory, the Night Ride) is a different product from the live
+Victory (Victory Home / My Walk / My Foundation / Michael). It needs new tables, new content
+(most field manuals are unwritten) and changes to Michael's context. It is a feature build that
+the owner has to decide on, not a restyle. Also not built: the preview's Appearance screen
+(choosing accent, panels, background and typefaces).
+
+**Checking a signed-in screen without signing in.** Nobody can sign in from a Claude session, and
+the Supabase host is outside the session's network. A Playwright harness that stores a fake session
+and answers every Supabase call from fixtures makes the signed-in app render locally; it was built
+in the session scratchpad on 2026-12-13 (`mock.cjs`, `fixtures.cjs`). It is a layout check, not a
+behaviour check: it proves a screen renders and its controls fire, never that real data is right.
+
 ### The public site (rebuilt 2026-12-13)
 
 The marketing pages, sign-in, reset-password, onboarding shell and pricing use their own

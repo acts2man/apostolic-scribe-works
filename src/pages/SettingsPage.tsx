@@ -1,15 +1,18 @@
 import { useState, useRef } from "react";
-import { Settings, Camera, CreditCard, ExternalLink, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Camera, ExternalLink, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { BackButton } from "@/components/shared/BackButton";
+import { BackPill } from "@/components/resources/BackPill";
+import "@/styles/app/settings.css";
+
+const TABS = [["profile", "Profile"], ["ministry", "Ministry"], ["billing", "Billing"]] as const;
+type Tab = (typeof TABS)[number][0];
+
+/** Up to two initials, for the photo's place when there is no photo. */
+const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 export default function SettingsPage() {
   const { user } = useAuth();
@@ -18,6 +21,7 @@ export default function SettingsPage() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
+  const [tab, setTab] = useState<Tab>("profile");
 
   const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
   const displayName = profile?.display_name || "Minister";
@@ -72,157 +76,122 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="mos-settings max-w-4xl mx-auto space-y-8">
-      <BackButton className="mb-2" />
-      <div className="mos-page-heading"><div><p className="mos-eyebrow">Make it yours</p>
-      <h1 className="font-display text-2xl font-bold text-foreground flex items-center gap-3">
-        <Settings className="h-6 w-6 text-accent" /> Settings
-      </h1>
-      </div></div>
+    <div className="mx mx-main">
+      <div className="mx-ecol mx-enter mos-pages-set">
+        <div>
+          <BackPill />
+          <p className="mx-eyebrow">Make it yours</p>
+          <h1 className="mx-v">Settings</h1>
+          <div className="mx-etabs" role="group" aria-label="Settings">
+            {TABS.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>
+            ))}
+          </div>
+        </div>
 
-      <Tabs defaultValue="profile">
-        <TabsList className="bg-muted/50">
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="ministry">Ministry</TabsTrigger>
-          <TabsTrigger value="billing">Billing</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="profile" className="mt-6 space-y-6">
-          <div className="bg-card border border-border/40 rounded-2xl p-8 space-y-6">
-            {/* Avatar upload */}
-            <div className="flex items-center gap-6">
-              <div className="relative group">
-                <div className="h-24 w-24 rounded-full overflow-hidden bg-accent/10 flex items-center justify-center border-2 border-accent/20">
-                  {uploading ? (
-                    <Loader2 className="h-8 w-8 animate-spin text-accent" />
-                  ) : avatarUrl ? (
-                    <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" />
-                  ) : (
-                    <span className="text-3xl font-bold text-accent">
-                      {displayName.charAt(0).toUpperCase()}
-                    </span>
-                  )}
+        <div>
+          {tab === "profile" && (
+            <div className="mx-stcard">
+              {/* Photo */}
+              <div className="mx-sthead">
+                <button type="button" className="mx-stav" onClick={() => fileRef.current?.click()} aria-label="Change photo">
+                  {uploading ? <Loader2 className="mos-pages-spin" /> : avatarUrl ? <img src={avatarUrl} alt="" /> : initialsOf(displayName)}
+                  {!uploading && <span className="mos-pages-cam" aria-hidden="true"><Camera /></span>}
+                </button>
+                <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleAvatarChange} />
+                <div>
+                  <h3>{displayName}</h3>
+                  <small>{user?.email}</small>
+                  <button type="button" className="mx-link" onClick={() => fileRef.current?.click()}>Change photo</button>
                 </div>
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  className="absolute inset-0 rounded-full bg-foreground/0 group-hover:bg-foreground/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200 cursor-pointer"
-                >
-                  <Camera className="h-5 w-5 text-white" />
-                </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleAvatarChange}
-                />
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">{displayName}</h3>
-                <p className="text-sm text-muted-foreground">{user?.email}</p>
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  className="text-xs text-accent hover:underline underline-offset-4 mt-1"
-                >
-                  Change photo
-                </button>
-              </div>
-            </div>
 
-            {/* Name + email fields */}
-            <div className="grid md:grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
-                <Input
-                  defaultValue={profile?.display_name || ""}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Your name"
-                />
+              {/* Name + email */}
+              <div className="mx-kform">
+                <div className="mx-g2">
+                  <div className="mx-kf">
+                    <label htmlFor="st-name">Full Name</label>
+                    <input className="mx-field" id="st-name" defaultValue={profile?.display_name || ""} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="off" />
+                  </div>
+                  <div className="mx-kf">
+                    <label htmlFor="st-email">Email</label>
+                    <input className="mx-field" id="st-email" defaultValue={user?.email || ""} disabled />
+                  </div>
+                </div>
+                <div>
+                  <button type="button" className="mx-btn" onClick={handleSaveProfile} disabled={updateProfile.isPending}>
+                    {updateProfile.isPending ? <Loader2 className="mos-pages-spin" /> : null}
+                    Save changes
+                  </button>
+                </div>
               </div>
-              <div>
-                <label className="text-sm font-medium text-foreground mb-1.5 block">Email</label>
-                <Input defaultValue={user?.email || ""} disabled className="opacity-60" />
+            </div>
+          )}
+
+          {tab === "ministry" && (
+            <div className="mx-stcard">
+              <div className="mx-kform" style={{ marginTop: 0 }}>
+                <div className="mx-kf">
+                  <label htmlFor="st-role">Ministry Role</label>
+                  <select className="mx-field" id="st-role" defaultValue={profile?.role || "general_user"}>
+                    <option value="general_user">General User</option>
+                    <option value="minister">Minister / Preacher</option>
+                  </select>
+                </div>
+                <div className="mx-kf">
+                  <label htmlFor="st-style">Preaching Style</label>
+                  <select className="mx-field" id="st-style" value={currentStyle ?? ""} onChange={(e) => setStyleSel(e.target.value)}>
+                    {/* Shown until a style is chosen; it cannot be picked again, so a saved style is never cleared from here. */}
+                    <option value="" disabled hidden>Choose a style</option>
+                    <option value="revelatory">Revelatory — one governing truth, deep</option>
+                    <option value="topical">Topical — a few clear points</option>
+                    <option value="narrative">Story-Driven — a Bible story carries it</option>
+                    <option value="teaching">Teaching — walk the passage line by line</option>
+                    <option value="prophetic">Prophetic — direct, urgent declaration</option>
+                    <option value="evangelistic">Evangelistic — build to the altar call</option>
+                  </select>
+                  <p className="mx-hint">How your messages are built. You can also pick a different style for any single message.</p>
+                </div>
+                <div>
+                  <button type="button" className="mx-btn" onClick={handleSaveStyle} disabled={savingStyle}>
+                    {savingStyle ? <Loader2 className="mos-pages-spin" /> : null}
+                    Save Preferences
+                  </button>
+                </div>
               </div>
             </div>
-            <Button
-              className="bg-accent text-accent-foreground hover:bg-accent/90"
-              onClick={handleSaveProfile}
-              disabled={updateProfile.isPending}
-            >
-              {updateProfile.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Save Changes
-            </Button>
-          </div>
-        </TabsContent>
+          )}
 
-        <TabsContent value="ministry" className="mt-6 space-y-6">
-          <div className="bg-card border border-border/40 rounded-2xl p-8 space-y-5">
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Ministry Role</label>
-              <Select defaultValue={profile?.role || "general_user"}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="general_user">General User</SelectItem>
-                  <SelectItem value="minister">Minister / Preacher</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Preaching Style</label>
-              <Select value={currentStyle} onValueChange={setStyleSel}>
-                <SelectTrigger><SelectValue placeholder="Choose a style" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="revelatory">Revelatory — one governing truth, deep</SelectItem>
-                  <SelectItem value="topical">Topical — a few clear points</SelectItem>
-                  <SelectItem value="narrative">Story-Driven — a Bible story carries it</SelectItem>
-                  <SelectItem value="teaching">Teaching — walk the passage line by line</SelectItem>
-                  <SelectItem value="prophetic">Prophetic — direct, urgent declaration</SelectItem>
-                  <SelectItem value="evangelistic">Evangelistic — build to the altar call</SelectItem>
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground mt-1.5">
-                How your messages are built. You can also pick a different style for any single message.
-              </p>
-            </div>
-            <Button onClick={handleSaveStyle} disabled={savingStyle} className="bg-accent text-accent-foreground hover:bg-accent/90">
-              {savingStyle ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Preferences"}
-            </Button>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="billing" className="mt-6">
-          <div className="bg-card border border-border/40 rounded-2xl p-8 text-center space-y-4">
-            {isLoading ? (
-              <Loader2 className="h-8 w-8 animate-spin text-accent mx-auto" />
-            ) : (
-              <>
-                <CreditCard className="h-8 w-8 text-accent mx-auto" />
-                <h3 className="text-lg font-semibold text-foreground">{planLabel} Plan</h3>
-                {subscription.subscribed && subscription.subscriptionEnd ? (
-                  <p className="text-muted-foreground text-sm">
-                    Renews on {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", {
-                      month: "long", day: "numeric", year: "numeric"
-                    })}
-                  </p>
-                ) : (
-                  <p className="text-muted-foreground text-sm">Free tier — upgrade to unlock more features</p>
-                )}
-                <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+          {tab === "billing" && (
+            <div className="mx-stplan">
+              {isLoading ? (
+                <div className="mos-pages-wait" role="status" aria-label="Checking your plan"><Loader2 className="mos-pages-spin" /></div>
+              ) : (
+                <>
+                  <p className="mx-label">Your plan</p>
+                  <h3>{planLabel} Plan</h3>
                   {subscription.subscribed ? (
-                    <Button variant="outline" className="gap-2" onClick={openPortal}>
-                      Manage Subscription <ExternalLink className="h-3 w-3" />
-                    </Button>
+                    // An entitlement with no renewal date (the owner's, for one) is still a paid plan, not the free tier.
+                    <p>
+                      {subscription.subscriptionEnd
+                        ? `Renews on ${new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
+                        : "Your plan is active."}
+                    </p>
                   ) : (
-                    <Link to="/pricing">
-                      <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">View Plans</Button>
-                    </Link>
+                    <p>Free tier — upgrade to unlock more features</p>
                   )}
-                </div>
-              </>
-            )}
-          </div>
-        </TabsContent>
-      </Tabs>
+                  <div className="mx-row">
+                    {subscription.subscribed && (
+                      <button type="button" className="mx-btn mx-lamp" onClick={openPortal}>Manage Subscription <ExternalLink /></button>
+                    )}
+                    <Link to="/pricing" className={`mx-btn ${subscription.subscribed ? "mx-onink" : "mx-lamp"}`}>View Plans</Link>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

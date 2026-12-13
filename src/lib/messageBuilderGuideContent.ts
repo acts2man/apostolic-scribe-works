@@ -18,7 +18,7 @@ export const MESSAGE_GUIDE_SECTIONS: GuideSectionDef[] = [
     key: "overview",
     title: "What the Message Builder Is",
     icon: Sparkles,
-    defaultHtml: `<p>The Message Builder turns a burden into a finished, preachable message — shaped by how YOU preach and guarded, start to finish, by sound Apostolic doctrine. You bring the seed: a scripture, a subject, or just what's stirring in you. It builds a full manuscript you can refine, edit, and carry into the pulpit.</p>
+    defaultHtml: `<p>The Message Builder turns a burden into a finished, preachable message — shaped by how YOU preach and guarded, start to finish, by sound doctrine. You bring the seed: a scripture, a subject, or just what's stirring in you. It builds a full manuscript you can refine, edit, and carry into the pulpit.</p>
 <p>It is not a replacement for your study or your anointing — it's a tool that drafts fast so you can spend your time hearing from God and shaping the word, not staring at a blank page.</p>`,
   },
   {

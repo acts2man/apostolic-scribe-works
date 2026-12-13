@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Clock, Library } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Check, Clock, Search } from "lucide-react";
+import { MESSAGE_GUIDE_SECTIONS } from "@/lib/messageBuilderGuideContent";
+import { GUIDE_SECTIONS } from "@/lib/victoryGuideContent";
+import "@/styles/app/resources.css";
 
 /**
  * The Resource Library.
@@ -11,15 +12,24 @@ import { cn } from "@/lib/utils";
  * today. Everything else is marked Coming soon and has no button, so nothing
  * here invites a tap that leads nowhere. When a resource is finished, give it
  * a `to` and it moves to the Ready shelf on its own.
+ *
+ * There is no "Saved" filter: nothing here can be saved yet, so the design's
+ * bookmark is left out rather than drawn as a control that does nothing.
  */
-type Resource = { id: string; title: string; type: string; category: string; description: string; to?: string };
+type Resource = { id: string; title: string; type: string; category: string; description: string; to?: string; form?: string };
 
 const categories = ["All", "Bible Study", "New Believers", "Prayer", "Holiness", "Leadership", "Preaching"];
 
+const NUMBER = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+const steps = (n: number) => `${NUMBER[n] ?? n} ${n === 1 ? "step" : "steps"}`;
+
 const resources: Resource[] = [
   { id: "guide-message", title: "Message Builder — Getting Started", type: "Guide", category: "Preaching", to: "/sermons/getting-started",
+    // Not "with pictures": the guide's screenshots do not load on the live site yet (see GuidePage).
+    form: steps(MESSAGE_GUIDE_SECTIONS.length),
     description: "How a message comes together here, from the burden on your heart to the pulpit." },
   { id: "guide-victory", title: "Walk in Victory — Getting Started", type: "Guide", category: "Prayer", to: "/victory/getting-started",
+    form: steps(GUIDE_SECTIONS.length),
     description: "What the Victory space is for, and what to do in your first week." },
   { id: "plans", title: "Bible reading plans", type: "Reading plan", category: "Bible Study",
     description: "Printable plans for reading through scripture, with a short note on what to watch for along the way." },
@@ -37,6 +47,23 @@ const resources: Resource[] = [
     description: "A calendar for planning the year: seasons, series and the Sundays that need their own word." },
 ];
 
+/** What sits inside a card, ready or not. */
+function CardBody({ r }: { r: Resource }) {
+  return (
+    <>
+      <span className="mx-nmeta">{r.type}<em>{r.category}</em></span>
+      <span className="mx-tt mos-pages-tt">{r.title}</span>
+      {r.form && <span className="mx-by">Ministry OS · {r.form}</span>}
+      <span className="mx-kchips">
+        {r.to
+          ? <span className="mx-kc mx-on"><Check strokeWidth={3} /> Ready now</span>
+          : <span className="mx-kc mx-wait"><Clock /> Coming soon</span>}
+      </span>
+      <span className="mx-ex">{r.description}</span>
+    </>
+  );
+}
+
 export default function ApostolicLibrary() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -48,89 +75,89 @@ export default function ApostolicLibrary() {
   const ready = filtered.filter((r) => r.to);
   const soon = filtered.filter((r) => !r.to);
 
-  return (
-    <div className="mos-collection mos-resource-library max-w-[1200px] mx-auto space-y-8">
-      <div className="mos-page-heading"><div>
-        <p className="mos-eyebrow">Your collection</p>
-        <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground flex items-center gap-3">
-          <Library className="h-7 w-7 text-accent" /> Resource Library
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">Studies, handbooks and handouts rooted in Biblical truth, for the pulpit, the classroom and the kitchen table.</p>
-      </div></div>
+  // The ledger counts the whole shelf, not what the search has narrowed it to.
+  const total = resources.length;
+  const readyCount = resources.filter((r) => r.to).length;
 
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Input
-          placeholder="Search resources..."
-          aria-label="Search resources"
-          className="max-w-sm h-11 bg-white border-accent/15"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        <div className="flex flex-wrap gap-2">
-          {categories.map((c) => (
-            <button
-              key={c}
-              onClick={() => setActiveCategory(c)}
-              aria-pressed={activeCategory === c}
-              className={cn(
-                "px-4 py-2 rounded-full text-xs font-medium border transition-all duration-200",
-                activeCategory === c
-                  ? "bg-charcoal-black text-warm-white border-charcoal-black shadow-[0_4px_12px_hsl(var(--charcoal-black)/0.2)]"
-                  : "border-accent/20 text-charcoal-black/60 hover:border-accent/40 hover:text-charcoal-black"
-              )}
-            >
-              {c}
-            </button>
-          ))}
+  return (
+    <div className="mx mx-main">
+      <div className="mx-ecol mx-enter mos-pages-res">
+        <div>
+          <p className="mx-eyebrow">Your collection</p>
+          <h1 className="mx-v">Resource Library</h1>
+          <p className="mx-lede">Studies, handbooks and handouts rooted in Biblical truth, for the pulpit, the classroom and the kitchen table.</p>
+          <div className="mx-sledger">
+            <div className="mx-fs">
+              <div className="mx-f"><strong>{total}</strong><span>on the shelf</span></div>
+              <div className="mx-f"><strong>{readyCount}</strong><span>ready now</span></div>
+              <div className="mx-f"><strong>{total - readyCount}</strong><span>coming soon</span></div>
+            </div>
+            <div className="mx-bar" aria-hidden="true"><i style={{ width: `${Math.round((readyCount / total) * 100)}%` }} /></div>
+          </div>
+        </div>
+
+        <div>
+          <div className="mx-nfind">
+            <Search />
+            <input
+              className="mx-field"
+              type="text"
+              placeholder="Search resources…"
+              aria-label="Search resources"
+              autoComplete="off"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <div className="mx-nfilter" role="group" aria-label="Category">
+            {categories.map((c) => (
+              <button key={c} type="button" className="mx-chip" onClick={() => setActiveCategory(c)} aria-pressed={activeCategory === c}>{c}</button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          {filtered.length === 0 && (
+            <div className="mx-nempty">
+              <div className="mx-em"><Search /></div>
+              <h3>Nothing on the shelf under that</h3>
+              <p>Try a different word or category.</p>
+              <div className="mx-row">
+                <button type="button" className="mx-btn mx-ghost" onClick={() => { setSearchQuery(""); setActiveCategory("All"); }}>Show the whole shelf</button>
+              </div>
+            </div>
+          )}
+
+          {ready.length > 0 && (
+            <>
+              <h2 className="mx-label mx-shelf-h">Ready now</h2>
+              <div className="mx-sgrid">
+                {ready.map((r) => (
+                  <div key={r.id} className="mx-krow">
+                    <Link to={r.to!} className="mx-open"><CardBody r={r} /></Link>
+                    <div className="mx-acts">
+                      <Link to={r.to!} className="mx-btn mx-sm" aria-label={`Open ${r.title}`}>Open</Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {soon.length > 0 && (
+            <>
+              <h2 className="mx-label mx-shelf-h">Coming soon</h2>
+              <div className="mx-sgrid mx-igrid">
+                {soon.map((r) => (
+                  <div key={r.id} className="mx-krow mx-soon">
+                    <div className="mx-open"><CardBody r={r} /></div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
-
-      {filtered.length === 0 && (
-        <div className="rounded-xl border border-accent/15 bg-white p-10 text-center">
-          <p className="font-display text-lg font-semibold text-foreground">Nothing matches that.</p>
-          <p className="text-sm text-muted-foreground mt-1">Try a different word or category.</p>
-        </div>
-      )}
-
-      {ready.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent/80">Ready now</h2>
-          <div className="grid md:grid-cols-2 gap-4">
-            {ready.map((r) => (
-              <Link key={r.id} to={r.to!}
-                className="mos-resource-card group relative overflow-hidden rounded-xl border p-7 bg-charcoal-black border-accent/28 text-warm-white transition-all duration-300 hover:-translate-y-0.5"
-                style={{ boxShadow: "0 22px 52px -30px hsl(var(--gold) / 0.4), inset 0 1px 0 hsl(var(--warm-white) / 0.04)" }}>
-                <div className="flex items-start justify-between mb-3">
-                  <span className="text-[10px] px-2 py-0.5 rounded-full border border-accent/20 text-accent/70">{r.type}</span>
-                  <span className="text-[10px] text-warm-white/35">{r.category}</span>
-                </div>
-                <h3 className="font-display text-base font-semibold mb-2">{r.title}</h3>
-                <p className="text-sm leading-relaxed mb-4 text-warm-white/55">{r.description}</p>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-accent">Open <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {soon.length > 0 && (
-        <section className="space-y-4">
-          <h2 className="text-[11px] font-medium uppercase tracking-[0.14em] text-accent/80">Coming soon</h2>
-          <div className="grid md:grid-cols-2 gap-4">
-            {soon.map((r) => (
-              <div key={r.id} className="rounded-xl border border-accent/15 bg-white p-7">
-                <div className="flex items-start justify-between mb-3">
-                  <span className="text-[10px] px-2 py-0.5 rounded-full border border-charcoal-black/15 text-charcoal-black/60">{r.type}</span>
-                  <span className="text-[10px] text-charcoal-black/40">{r.category}</span>
-                </div>
-                <h3 className="font-display text-base font-semibold mb-2 text-charcoal-black">{r.title}</h3>
-                <p className="text-sm leading-relaxed mb-4 text-charcoal-black/65">{r.description}</p>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.1em] text-accent"><Clock className="h-3.5 w-3.5" /> Coming soon</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }

@@ -160,49 +160,146 @@ export const apostolicResources = [
   },
 ];
 
+// The categories of Topics & Ideas, in the order the page shows them. How many
+// ideas sit in each is counted from `enhancedTopics` (apostolicDoctrine.ts).
 export const topicCategories = [
-  { name: "Doctrine", icon: "BookOpen", count: 24 },
-  { name: "Revival", icon: "Flame", count: 18 },
-  { name: "Discipleship", icon: "Users", count: 15 },
-  { name: "Youth", icon: "Sparkles", count: 12 },
-  { name: "Family", icon: "Heart", count: 20 },
-  { name: "Holiness", icon: "Crown", count: 16 },
-  { name: "Prayer", icon: "HandMetal", count: 22 },
-  { name: "Faith", icon: "Shield", count: 19 },
-  { name: "Leadership", icon: "Star", count: 11 },
-  { name: "Evangelism", icon: "Globe", count: 14 },
-  { name: "Spiritual Warfare", icon: "Swords", count: 9 },
-  { name: "Suffering", icon: "CloudRain", count: 8 },
+  "Revival", "Discipleship", "Youth", "Family", "Holiness", "Prayer",
+  "Faith", "Leadership", "Evangelism", "Spiritual Warfare", "Suffering",
 ];
 
-export const sampleIllustrations = [
+// The Illustrations bank: a short story or picture, the point it carries, and
+// the scripture it stands on (quoted from the KJV).
+export interface Illustration {
+  id: string;
+  title: string;
+  category: string;
+  emotion: string;
+  text: string;
+  point: string;
+  reference: string;
+  quote: string;
+}
+
+export const illustrations: Illustration[] = [
   {
-    id: "1",
-    title: "The Eagle and the Storm",
-    category: "Faith",
-    preview: "While other birds flee from storms, eagles use the wind to soar higher. When life's storms come...",
-    emotion: "Courage",
-  },
-  {
-    id: "2",
-    title: "The Refiner's Fire",
-    category: "Suffering",
-    preview: "A silversmith holds the silver in the hottest part of the flame. He watches carefully, because if left too long...",
-    emotion: "Hope",
-  },
-  {
-    id: "3",
-    title: "The Lighthouse Keeper",
-    category: "Evangelism",
-    preview: "In the 1800s, a lighthouse keeper noticed a ship heading toward the rocks. Despite the raging storm...",
-    emotion: "Urgency",
-  },
-  {
-    id: "4",
-    title: "Broken Pottery, Beautiful Mosaic",
+    id: "i1",
+    title: "Gold in the Cracks",
     category: "Redemption",
-    preview: "In Japan, the art of Kintsugi repairs broken pottery with gold. The cracks become the most beautiful part...",
     emotion: "Restoration",
+    text: "In Japan there is an old craft called kintsugi. When a bowl breaks, the pieces are joined again with lacquer mixed with gold. The repair is not hidden. The break becomes the brightest line on the vessel… and the mended bowl is treasured more than it was before it fell.",
+    point: "God does not hide what He has mended. He fills it.",
+    reference: "2 Corinthians 4:7",
+    quote: "But we have this treasure in earthen vessels, that the excellency of the power may be of God, and not of us.",
+  },
+  {
+    id: "i2",
+    title: "He Sits",
+    category: "Suffering",
+    emotion: "Hope",
+    text: "Malachi does not say the refiner visits the fire. He says he sits. A man refining silver does not light the furnace and walk away. He stays beside it with his eyes on the metal, because the heat that purifies it is the same heat that would ruin it if it were left alone.",
+    point: "You are not in the fire alone, and you will not be in it a moment longer than it takes.",
+    reference: "Malachi 3:3",
+    quote: "And he shall sit as a refiner and purifier of silver.",
+  },
+  {
+    id: "i3",
+    title: "Cut Flowers",
+    category: "Discipleship",
+    emotion: "Warning",
+    text: "Cut flowers look alive. Put them in a vase and they will hold their colour for days. But they have already been separated from the root, and everything you are looking at is what was stored up before the cut. Give it a week.",
+    point: "You can look alive for a while on what you used to have.",
+    reference: "John 15:4",
+    quote: "As the branch cannot bear fruit of itself, except it abide in the vine; no more can ye, except ye abide in me.",
+  },
+  {
+    id: "i4",
+    title: "The Anchor Nobody Sees",
+    category: "Faith",
+    emotion: "Assurance",
+    text: "An anchor does its work where no one is looking. On deck you see the storm, the waves, the strain on the rope. You do not see the iron on the seabed. A ship is not held by what is visible above the water. It is held by what has taken hold beneath it.",
+    point: "Your hope is not held by how the surface looks.",
+    reference: "Hebrews 6:19",
+    quote: "Which hope we have as an anchor of the soul, both sure and stedfast.",
+  },
+  {
+    id: "i5",
+    title: "The Plumb Line",
+    category: "Holiness",
+    emotion: "Conviction",
+    text: "A builder’s plumb line is a weight on a string. That is all it is. It does not argue with the wall, and it does not take a vote. It hangs straight, and every wall beside it is shown for what it is. If the wall leans, the line is not the problem.",
+    point: "The Word does not bend to the wall. The wall is measured by the Word.",
+    reference: "Amos 7:8",
+    quote: "Behold, I will set a plumbline in the midst of my people Israel.",
+  },
+  {
+    id: "i6",
+    title: "How Deep They Dig",
+    category: "Faith",
+    emotion: "Patience",
+    text: "Before a tall building goes up, it goes down. For months the site is nothing but a hole in the ground. The higher the tower is meant to stand, the deeper the foundation is dug… and none of that work will ever be seen once the building is finished.",
+    point: "A long hidden season is often the measure of what is going to be built.",
+    reference: "Luke 6:48",
+    quote: "He is like a man which built an house, and digged deep, and laid the foundation on a rock.",
+  },
+  {
+    id: "i7",
+    title: "The Lighthouse Does Not Chase",
+    category: "Evangelism",
+    emotion: "Steadiness",
+    text: "A lighthouse has never once gone out looking for a ship. It does not move toward the storm or away from it. It stands where it was put and keeps the light burning, and ships find their way by the fact that it does not change.",
+    point: "Stand where God set you and keep the light on. People steer by what stays.",
+    reference: "Matthew 5:14",
+    quote: "Ye are the light of the world. A city that is set on an hill cannot be hid.",
+  },
+  {
+    id: "i8",
+    title: "Trim the Wick",
+    category: "Prayer",
+    emotion: "Diligence",
+    text: "An oil lamp left to itself does not go out all at once. The wick chars, the flame dulls, and it begins to smoke. It still burns… it just gives less light and more soot. Keeping a lamp bright takes two things: oil in the vessel, and a wick that is trimmed.",
+    point: "A lamp can be lit and still be smoking. Bring oil, and cut away what has burned.",
+    reference: "Matthew 25:4",
+    quote: "But the wise took oil in their vessels with their lamps.",
+  },
+  {
+    id: "i9",
+    title: "Cut Back to Bear More",
+    category: "Suffering",
+    emotion: "Trust",
+    text: "A vinedresser does not prune the dead branch — he removes it. The branch he cuts back is the one that is bearing. Left alone it would spend its strength on leaves and length. So he cuts the living wood, close… and the next season it carries more.",
+    point: "Not every cutting is judgment. Some of it comes because you bore fruit.",
+    reference: "John 15:2",
+    quote: "Every branch that beareth fruit, he purgeth it, that it may bring forth more fruit.",
+  },
+  {
+    id: "i10",
+    title: "Centred on the Wheel",
+    category: "Discipleship",
+    emotion: "Surrender",
+    text: "A potter cannot shape clay that is off centre. The first thing he does, before any vessel begins to rise, is press the clay into the middle of the wheel. Clay that will not be centred wobbles, and the higher it is pulled the sooner it tears.",
+    point: "God centres before He shapes. And when the vessel is marred, He makes it again.",
+    reference: "Jeremiah 18:4",
+    quote: "And the vessel that he made of clay was marred in the hand of the potter: so he made it again another vessel, as seemed good to the potter to make it.",
+  },
+  {
+    id: "i11",
+    title: "The Sheep That Cannot Get Up",
+    category: "Redemption",
+    emotion: "Tenderness",
+    text: "Shepherds have a word for a sheep that has rolled onto its back: cast. It cannot right itself, and left that way it will die. A good shepherd counts the flock, goes looking for the one that is missing, and sets it back on its feet with his own hands.",
+    point: "Some people do not need a lecture. They need lifting.",
+    reference: "Psalm 23:3",
+    quote: "He restoreth my soul.",
+  },
+  {
+    id: "i12",
+    title: "Salt Has to Touch",
+    category: "Evangelism",
+    emotion: "Challenge",
+    text: "Salt preserves, but only what it touches. It can sit in the jar for years, perfectly good, and do nothing at all. It has to come out of the shaker and into contact with the thing that would otherwise spoil.",
+    point: "The church cannot keep the world from spoiling at a distance.",
+    reference: "Matthew 5:13",
+    quote: "Ye are the salt of the earth.",
   },
 ];
 

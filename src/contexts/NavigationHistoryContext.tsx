@@ -22,7 +22,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/voice-profile": "Voice Profile",
   "/knowledge": "Knowledge Base",
   "/knowledge-base": "Knowledge Base",
-  "/library": "Apostolic Library",
+  "/library": "Resource Library",
   "/topics": "Topics & Ideas",
   "/illustrations": "Illustrations",
   "/settings": "Settings",
