@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect } from "react";
 import {
-  BookOpen, Save, Loader2, ArrowRight, Copy, Menu, StickyNote, MessageSquare,
+  BookOpen, Save, Loader2, ArrowRight, Menu, StickyNote, MessageSquare,
   ChevronRight, ChevronDown, PanelLeft, X, Crosshair, Plus,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -293,11 +293,6 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     }, 60);
   };
 
-  const handleCopyResults = () => {
-    if (!results) return;
-    navigator.clipboard.writeText(JSON.stringify(results, null, 2));
-    toast.success("Study copied to clipboard");
-  };
 
   const handleHighlight = (color: HighlightColor) => {
     if (!selection) return;
@@ -695,9 +690,6 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                       </Button>
                       <Button variant="outline" size="sm" onClick={handleSave} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                         <Save className="h-3 w-3" /> Save
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={handleCopyResults} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
-                        <Copy className="h-3 w-3" /> Copy
                       </Button>
                       <Button variant="outline" size="sm" onClick={handleNewStudy} className="flex-shrink-0 rounded-xl gap-1.5 text-xs h-8">
                         <ArrowRight className="h-3 w-3" /> New
