@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Flame, MessageCircle, X } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import CompanionChat from "@/components/victory/CompanionChat";
@@ -163,39 +163,31 @@ function CompanionMobile() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open Michael, your companion"
-          className="md:hidden fixed right-4 z-40 h-14 w-14 rounded-full bg-accent text-charcoal-black shadow-xl flex items-center justify-center active:scale-95 transition-transform"
+          className="md:hidden fixed right-4 z-40 h-14 w-14 rounded-full bg-[#232830] text-[#e9dfc6] shadow-[0_18px_40px_-14px_#10131b66] flex items-center justify-center active:scale-95 transition-transform"
           style={{ bottom: "calc(80px + env(safe-area-inset-bottom))" }}
         >
-          <Flame className="h-6 w-6" />
+          <MessageCircle className="h-5 w-5" />
         </button>
       )}
 
       {mobileOpen && (
         <div
-          className="md:hidden fixed inset-0 z-50 bg-black/60 animate-in fade-in"
+          className="md:hidden fixed inset-0 z-50 bg-[#10131b]/45 animate-in fade-in"
           onClick={() => setMobileOpen(false)}
         >
           <div
-            className="absolute inset-x-0 bottom-0 h-[80vh] bg-charcoal-black rounded-t-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300"
+            className="mos-companion-light mos-companion-sheet absolute inset-x-0 bottom-0 h-[86vh] animate-in slide-in-from-bottom duration-300"
             onClick={(e) => e.stopPropagation()}
             style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
           >
-            <div className="flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
-              <span className="text-[11px] uppercase tracking-[0.2em] text-warm-white/50">
-                Michael · {section}
-              </span>
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                className="text-warm-white/60 hover:text-warm-white p-1"
-                aria-label="Close companion"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 overflow-hidden px-3 pb-3">
-              <CompanionChat section={section} compact />
-            </div>
+            {/* Grab handle — the sheet reads as something you can pull down. */}
+            <span className="mos-companion-grip" aria-hidden />
+            <CompanionChat
+              section={section}
+              compact
+              title={`Michael · ${section}`}
+              onClose={() => setMobileOpen(false)}
+            />
           </div>
         </div>
       )}

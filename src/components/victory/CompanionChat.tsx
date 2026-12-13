@@ -9,7 +9,7 @@ import {
   Volume2,
   VolumeX,
   Square,
-  PanelRightClose,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -597,7 +597,7 @@ export default function CompanionChat({
               className="text-warm-white/65 hover:text-warm-white p-1"
               aria-label="Close companion"
             >
-              <PanelRightClose className="h-4 w-4" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>

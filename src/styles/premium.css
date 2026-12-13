@@ -1143,3 +1143,16 @@ button.mos-vic-task:hover { border-color:#d8c9a5; background:#fdfcf8; }
 .mos-vic-detail .prose-invert blockquote { color:#6b7179!important; border-left-color:#d5bb8970!important; }
 .mos-vic-detail .prose-invert a { color:#9b8051!important; }
 .mos-vic-detail .prose-invert hr { border-color:#eceade!important; }
+
+/* Michael's bottom sheet — the same light panel, pulled up from the bottom. */
+.mos-companion-sheet {
+  border-radius:18px 18px 0 0; border-bottom:0; padding:8px 14px 10px;
+  box-shadow:0 -22px 60px -26px #10131b4d;
+}
+.mos-companion-grip {
+  display:block; width:38px; height:4px; border-radius:999px; background:#dedbd0;
+  margin:4px auto 8px; flex-shrink:0;
+}
+/* The chat sizes itself to a fixed card elsewhere; in the sheet it fills. */
+.mos-companion-sheet > div:last-child { flex:1; min-height:0; }
+.mos-companion-sheet [class*="max-h-\[460px\]"] { max-height:none!important; flex:1; min-height:0; }
