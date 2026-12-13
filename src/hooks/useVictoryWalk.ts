@@ -263,6 +263,40 @@ export function useVictoryWalk() {
     onError: (e: any) => toast.error(displayError(e, "Couldn't add that milestone just now")),
   });
 
+  // Michael writes to the record.
+  //
+  // The check-in table held one row in eight months, because it asked the user
+  // to do a second time, in a form, what they had already done in conversation.
+  // Telling Michael how your spirit is IS the check-in: the first thing you say
+  // to him on a given day lands as a reflection on Ruling Your Spirit. Quiet on
+  // purpose — no toast, and no second row if you keep talking.
+  const logConversation = useMutation({
+    mutationFn: async (text: string) => {
+      const slug = "ruling-your-spirit";
+      const area = findArea(slug);
+      if (!area) return { logged: false };
+      const already = (activity.data ?? []).some(
+        (e) => e.area_slug === slug && isSamePeriod(e.created_at, "daily"),
+      );
+      if (already) return { logged: false };
+      const { progress, outcome } = advanceReflection(
+        area.progress as unknown as ReflectionProgress,
+      );
+      if (outcome === "already") return { logged: false };
+      await persist(slug, progress as unknown as AnyProgress, "reflection", {
+        source: "companion",
+        said: text.slice(0, 400),
+      });
+      return { logged: true };
+    },
+    onSuccess: ({ logged }) => {
+      if (logged) invalidate();
+    },
+    // Silent on failure: the conversation itself must never look broken because
+    // the record did not take.
+    onError: () => undefined,
+  });
+
   // Record/refresh THIS WEEK'S study detail WITHOUT moving the streak. Updates the
   // existing this-week 'practice' event's detail, or inserts a detail-carrying event
   // if none exists. Never touches consistency / total_practices / current_level /
@@ -313,6 +347,7 @@ export function useVictoryWalk() {
     // and a partial retry would leave the page half-stale.
     refetch: () => Promise.all([walk.refetch(), activity.refetch()]),
     logPractice,
+    logConversation,
     confirmStepUp,
     recordCommitment,
     addMilestone,

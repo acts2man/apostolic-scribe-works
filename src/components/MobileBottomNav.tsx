@@ -327,26 +327,6 @@ export default function MobileBottomNav() {
       },
       active: location.pathname.startsWith("/victory/walk"),
     },
-    {
-      id: "battles",
-      label: "Battles",
-      icon: Swords,
-      onClick: () => {
-        nav.setLastTab("victory", "/victory/battles");
-        navigate("/victory/battles");
-      },
-      active: location.pathname.startsWith("/victory/battles"),
-    },
-    {
-      id: "resources",
-      label: "Resources",
-      icon: BookOpenCheck,
-      onClick: () => {
-        nav.setLastTab("victory", "/victory/resources");
-        navigate("/victory/resources");
-      },
-      active: location.pathname.startsWith("/victory/resources"),
-    },
   ];
 
   // Level 3 — Study Engine results

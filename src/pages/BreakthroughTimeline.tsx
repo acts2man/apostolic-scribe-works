@@ -102,7 +102,7 @@ export default function BreakthroughTimeline() {
           <CardContent className="py-12 text-center space-y-3">
             <TrendingUp className="h-10 w-10 text-muted-foreground/30 mx-auto" />
             <p className="text-sm text-muted-foreground">Your breakthrough timeline will build as you check in, track battles, and report victories.</p>
-            <Button variant="outline" onClick={() => navigate("/victory/checkin")}>Start a Check-In</Button>
+            <Button variant="outline" onClick={() => navigate("/victory")}>Start a Check-In</Button>
           </CardContent>
         </Card>
       ) : (

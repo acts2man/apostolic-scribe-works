@@ -428,6 +428,7 @@ main > * { animation:mos-enter .45s ease both; }
 .mos-victory-surface button.bg-charcoal-black:hover { border-color:#d5bb8950;transform:translateY(-1px); }
 .mos-victory-surface [role=tablist] { margin-bottom:2px; }
 .mos-companion-dock { border:1px solid #dedbd0!important;border-radius:14px;padding:14px!important;background:#fdfdf9;box-shadow:var(--shadow-card);width:320px!important; }
+.mos-companion-overlay { border:1px solid #dedbd0;border-radius:14px;padding:14px;background:#fdfdf9;box-shadow:0 30px 70px -26px #10131b66; }
 .mos-auth-story { position:relative;min-height:100dvh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:48px 64px;color:#f4f1e9;isolation:isolate; }
 .mos-auth-photo { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3;filter:saturate(.45); }
 .mos-auth-shade { position:absolute;inset:0;z-index:-2;background:linear-gradient(0deg,#101318 3%,#101318b3 65%,#10131880); }

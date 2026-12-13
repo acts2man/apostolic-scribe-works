@@ -20,7 +20,7 @@ const TOTAL_STEPS = 6;
 const intentToRoute: Record<string, string> = {
   sermons: "/sermons",
   study: "/study-engine",
-  victory: "/victory/checkin",
+  victory: "/victory",
   explore: "/dashboard",
 };
 

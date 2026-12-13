@@ -37,12 +37,8 @@ import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
 import SettingsPage from "./pages/SettingsPage";
 import MyAccount from "./pages/MyAccount";
 import VictoryDashboard from "./pages/VictoryDashboard";
-import VictoryCheckin from "./pages/VictoryCheckin";
-import VictoryBattles from "./pages/VictoryBattles";
 import MyWalk from "./pages/MyWalk";
-import MyBattles from "./pages/MyBattles";
 import MyFoundation from "./pages/MyFoundation";
-import MyResources from "./pages/MyResources";
 import VictoryGate from "./components/victory/VictoryGate";
 import VictoryCompanionLayout from "./components/victory/companion/VictoryCompanion";
 import VictoryGettingStarted from "./pages/VictoryGettingStarted";
@@ -145,12 +141,9 @@ const App = () => {
                 <Route element={<VictoryCompanionLayout />}>
                   <Route path="/victory/getting-started" element={<VictoryGettingStarted />} />
                   <Route path="/victory" element={<VictoryDashboard />} />
-                  {/* New 4-hub structure */}
+                  {/* Three screens plus the guide — Home, My Walk, My Foundation. */}
                   <Route path="/victory/walk" element={<MyWalk />} />
-                  <Route path="/victory/battles" element={<MyBattles />} />
                   <Route path="/victory/foundation" element={<MyFoundation />} />
-                  <Route path="/victory/resources" element={<MyResources />} />
-                  <Route path="/victory/checkin" element={<VictoryCheckin />} />
                 </Route>
               </Route>
             </Route>

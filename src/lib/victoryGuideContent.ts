@@ -1,4 +1,4 @@
-import { type LucideIcon, Heart, GitFork, LayoutGrid, ListChecks, Sprout } from "lucide-react";
+import { type LucideIcon, Heart, ShieldCheck, LayoutGrid, ListChecks, Sprout } from "lucide-react";
 
 // Canonical "Getting Started" guide: the five keyed sections in order, each with a
 // title, an icon, and built-in default content (clean HTML). The Getting Started tab
@@ -23,29 +23,31 @@ export const GUIDE_SECTIONS: GuideSectionDef[] = [
 <p>The whole space is built on grace, not performance. You will have hard days. When you do, you get back up — you are never shamed here, and a rough day never erases your progress. The goal is faithfulness over time, not a perfect record.</p>`,
   },
   {
-    key: "walk-vs-battles",
-    title: "The Two Postures: Your Walk and Your Battles",
-    icon: GitFork,
-    defaultHtml: `<p>The most important thing to understand is the difference between <strong>My Walk</strong> and <strong>My Battles</strong>, because everything is organized around it.</p>
-<p><strong>My Walk</strong> is your standing, ongoing walk with God — the disciplines you keep day by day and week by week, no matter what's happening. It's continuous.</p>
-<p><strong>My Battles</strong> is for the acute, named fight — when you can say "I'm struggling with THIS right now." It's situational and time-bound.</p>
-<p>Think of it this way: your Walk is who you are becoming; a Battle is a specific enemy you're facing today. When a battle is won, what you learned folds back into your Walk.</p>
-<p>Use My Walk every day. Go to My Battles when something specific rises up.</p>`,
+    key: "goal",
+    title: "Ruling Your Spirit Is the Goal",
+    icon: ShieldCheck,
+    defaultHtml: `<p>This is not a dashboard of spiritual categories. It is the daily work of governing yourself — your spirit against every influence, inside and out — and the relationship with God that makes it possible.</p>
+<p>Three things carry it, and nothing here is more important than these three:</p>
+<ul>
+<li><strong>Prayer.</strong> Not the length of it. That you came.</li>
+<li><strong>The Word.</strong> Understanding one passage, not covering ten.</li>
+<li><strong>Telling the truth about how it is going.</strong> Out loud, to Michael. That is the check-in — there is no form to fill in.</li>
+</ul>
+<p>Everything on screen is one of those three, or the record of them. When a specific fight rises up, you name it to Michael and he keeps it with the rest of your walk — it is not a separate room you have to go find.</p>`,
   },
   {
     key: "sections",
     title: "What Each Part Is For",
     icon: LayoutGrid,
-    defaultHtml: `<p>A short guided tour of the space:</p>
+    defaultHtml: `<p>There are three screens and this guide. That is the whole of it.</p>
 <ul>
-<li><strong>Getting Started</strong> — you're here. The map of how everything works. Come back anytime.</li>
-<li><strong>Victory Home</strong> — your daily glance: today's verse, what's left to do today, your progress at a glance, and recent check-ins. Start here each day.</li>
-<li><strong>My Foundation</strong> — what the system understands about you: your story, your spiritual profile, and how well it knows you. The more honest you are, the more personal everything becomes.</li>
-<li><strong>My Walk</strong> — the heart of your ongoing walk: the five areas (your disciplines), your journal, prayer builder, and your growth over time.</li>
-<li><strong>My Battles</strong> — for the fight in front of you: check in on how you're really doing, get Scripture for your exact situation, and work a focused plan for a named battle.</li>
-<li><strong>My Resources</strong> — your library: the Prayer Builder and the teachings you've saved.</li>
-<li><strong>Michael, your companion</strong> — always on the right-hand side wherever you are in Victory. He knows which part you're in and walks with you. Talk to him anytime.</li>
-</ul>`,
+<li><strong>Getting Started</strong> — you're here. What the section is for, and how to begin. Come back anytime.</li>
+<li><strong>Victory Home</strong> — the day. Today's verse, today's practice, what you're standing against, and Michael beside it. Start here each morning.</li>
+<li><strong>My Walk</strong> — the record. How the last weeks actually went, where the ground is holding and where it isn't, and the five areas themselves. Evidence, not a scoreboard.</li>
+<li><strong>My Foundation</strong> — what Michael knows about you. The more honest you are here, the less general his help is. The same idea as the Knowledge Base on the preaching side.</li>
+<li><strong>Michael, your companion</strong> — on every screen, wherever you are in Victory. He knows which part you're in. And he writes to the record: when you tell him how the week went, that is your check-in; when you tell him you held your tongue, that becomes a breakthrough you can look back on.</li>
+</ul>
+<p>Victory stays locked behind its own PIN, separately from the rest of the app. This is the one place you will write the truth into, and it is between you and God.</p>`,
   },
   {
     key: "first-week",
@@ -54,12 +56,11 @@ export const GUIDE_SECTIONS: GuideSectionDef[] = [
     defaultHtml: `<p>You don't have to do everything at once. Walk it in order:</p>
 <ol>
 <li><strong>Set your PIN.</strong> Victory is private — it's between you and God. Your PIN keeps it that way, even on a shared phone.</li>
-<li><strong>Visit My Foundation and be honest.</strong> Tell it your story. This is what makes everything personal — it can only walk with you as far as you let it know you.</li>
-<li><strong>Begin with the keystone — Ruling Your Spirit.</strong> Tonight, do your first evening reflection across the five gates: your eyes, ears, mouth, mind, and the company you keep. Be honest, not perfect.</li>
+<li><strong>Go to My Foundation and be honest.</strong> Tell it your story. This is what makes everything else personal — Michael can only walk with you as far as you let him know you.</li>
+<li><strong>Begin with the keystone — Ruling Your Spirit.</strong> Tonight, do your first evening reflection across the five gates: your eyes, ears, mouth, mind, and the company you keep. Honest, not perfect.</li>
 <li><strong>Log your first prayer.</strong> Don't worry about how long. Ten minutes. The win is that you showed up.</li>
-<li><strong>Study one chapter in the Word.</strong> Pick a chapter, work the five questions — who, what, when and where, why it matters, who God is in it. Understanding, not speed.</li>
-<li><strong>Talk to Michael.</strong> Tell him where you are. Ask him anything.</li>
-<li><strong>When a real battle rises, name it in My Battles.</strong> Don't wait until you're overwhelmed — bring it while it's still small.</li>
+<li><strong>Study one chapter in the Word.</strong> Work the five questions — who, what, when and where, why it matters, who God is in it. Understanding, not speed.</li>
+<li><strong>Tell Michael how it actually is.</strong> That one conversation is your check-in for the day. If something specific is rising up, name it to him while it is still small.</li>
 </ol>
 <p>Do that, and you've begun. Everything else grows from here.</p>`,
   },

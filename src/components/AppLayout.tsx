@@ -19,8 +19,8 @@ const routeNames: Record<string, [string, string]> = {
   "/sermons/getting-started":["Preach","Getting started"], "/voice-profile":["Preach","Voice Profile"],
   "/knowledge":["Your collection","Knowledge Base"], "/notes":["Your collection","Notes & Workspace"],
   "/library":["Your collection","Resource Library"], "/topics":["Your collection","Topics & Ideas"], "/illustrations":["Your collection","Illustrations"],
-  "/victory":["Walk in victory","Home"], "/victory/walk":["Walk in victory","My Walk"], "/victory/battles":["Walk in victory","My Battles"],
-  "/victory/foundation":["Walk in victory","My Foundation"], "/victory/resources":["Walk in victory","My Resources"], "/victory/checkin":["Walk in victory","Check in"],
+  "/victory":["Walk in victory","Home"], "/victory/walk":["Walk in victory","My Walk"],
+  "/victory/foundation":["Walk in victory","My Foundation"],
   "/victory/getting-started":["Walk in victory","Getting started"], "/settings":["Workspace","Settings"], "/account":["Workspace","My Account"],
 };
 function LiveClock() {

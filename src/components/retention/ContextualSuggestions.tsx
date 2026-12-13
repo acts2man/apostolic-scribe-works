@@ -19,7 +19,7 @@ export default function ContextualSuggestions({ stats }: Props) {
     suggestions.push({ text: "Start your next message", path: "/sermons" });
   }
   if (stats.totalBattles > 0 || stats.totalCheckins > 0) {
-    suggestions.push({ text: "Check in and stay consistent", path: "/victory/checkin" });
+    suggestions.push({ text: "Check in and stay consistent", path: "/victory" });
   }
   if (stats.totalNotes > 0) {
     suggestions.push({ text: "Review your notes", path: "/notes" });

@@ -1,4 +1,4 @@
-import { LayoutGrid, PenLine, Library, Lightbulb, BookMarked, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, GitFork, ChevronDown, Plus, UserCircle } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, BookMarked, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, ChevronDown, Plus, UserCircle } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { MinistryBrand } from "./SiteNav";
@@ -15,7 +15,7 @@ const home:NavItem[]=[{title:"Overview",url:"/dashboard",icon:LayoutGrid}];
 const groups:{label:string;number:string;items:NavItem[]}[]=[
   {label:"Study",number:"01",items:[{title:"Bible Reader",url:"/bible",icon:BookOpen},{title:"Study Engine",url:"/study-engine",icon:BookMarked},{title:"Verse Reference",url:"/study",icon:Compass},{title:"Notes & Workspace",url:"/notes",icon:FileText}]},
   {label:"Preach",number:"02",items:[{title:"Getting started",url:"/sermons/getting-started",icon:Compass},{title:"Message Builder",url:"/sermons",icon:PenLine,forceNavigate:true},{title:"My sermons",url:"/sermons?view=drafts",icon:ScrollText,forceNavigate:true},{title:"Knowledge Base",url:"/knowledge",icon:Brain}]},
-  {label:"Walk in victory",number:"03",items:[{title:"Getting started",url:"/victory/getting-started",icon:Compass},{title:"Victory home",url:"/victory",icon:Anchor},{title:"My Foundation",url:"/victory/foundation",icon:Anchor},{title:"My Walk",url:"/victory/walk",icon:Footprints},{title:"My Battles",url:"/victory/battles",icon:GitFork},{title:"My Resources",url:"/victory/resources",icon:Library}]},
+  {label:"Walk in victory",number:"03",items:[{title:"Getting started",url:"/victory/getting-started",icon:Compass},{title:"Victory home",url:"/victory",icon:Anchor},{title:"My Foundation",url:"/victory/foundation",icon:Anchor},{title:"My Walk",url:"/victory/walk",icon:Footprints}]},
   {label:"Resources",number:"",items:[{title:"Resource Library",url:"/library",icon:Library},{title:"Topics & Ideas",url:"/topics",icon:Lightbulb},{title:"Illustrations",url:"/illustrations",icon:Image}]},
 ];
 export function AppSidebar() {

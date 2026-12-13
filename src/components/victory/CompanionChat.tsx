@@ -21,6 +21,7 @@ import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { useVictoryWalk } from "@/hooks/useVictoryWalk";
 
 interface ChatMessage {
   id: string;
@@ -52,6 +53,7 @@ const THINKING_MIN_MS = 500;
 export default function CompanionChat({ section }: { section?: string }) {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const { logConversation } = useVictoryWalk();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -388,6 +390,9 @@ export default function CompanionChat({ section }: { section?: string }) {
     void unlockAudio();
     setInput("");
     setSending(true);
+
+    // Saying how it is to Michael IS the check-in. Once a day, quietly.
+    logConversation.mutate(trimmed);
 
     const userMsg: ChatMessage = {
       id: `local-${Date.now()}-u`,

@@ -20,7 +20,7 @@ export default function ReEngagementPrompt({ stats }: Props) {
   if (stats.lastStudy) {
     options.push({ label: `Continue your study`, path: "/study-engine" });
   }
-  options.push({ label: "Check in spiritually", path: "/victory/checkin" });
+  options.push({ label: "Check in spiritually", path: "/victory" });
 
   return (
     <div className="glass-card p-5 space-y-3 border-accent/20">

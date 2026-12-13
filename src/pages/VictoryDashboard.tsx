@@ -1,9 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
-  Star,
-  ChevronRight,
   Swords,
   Sparkles,
   CheckCircle2,
@@ -17,7 +14,6 @@ import {
   Compass,
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import VictoryHero from "@/components/victory/VictoryHero";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
@@ -67,16 +63,25 @@ export default function VictoryDashboard() {
     (a) => a.cadence === "daily" && !a.practicedThisPeriod && a.archetype !== "commitment",
   );
 
-  // (c) Keystone first + elevated, then the rest — at a glance.
+  // Already tended today — shown greyed under the ones still due, so the day
+  // reads as a list of three rather than a wall that empties out.
+  const done = walk.areas.filter(
+    (a) => a.cadence === "daily" && a.practicedThisPeriod && a.archetype !== "commitment",
+  );
+
+  // (c) The keystone area names the line under the record link.
   const keystone = walk.areas.find((a) => a.teaching.is_keystone) ?? null;
-  const rest = walk.areas.filter((a) => a !== keystone);
 
-  // (d) Recent check-ins across all areas.
-  const recent = walk.activity.slice(0, 5);
-  const titleFor = (slug: string) =>
-    walk.areas.find((a) => a.teaching.slug === slug)?.teaching.title ?? "your walk";
+  // (d) Days in the last four weeks with anything logged at all.
+  const steadyDays = useMemo(() => {
+    const cut = Date.now() - 28 * 86_400_000;
+    return new Set(
+      walk.activity
+        .filter((a) => new Date(a.created_at).getTime() >= cut)
+        .map((a) => new Date(a.created_at).toISOString().slice(0, 10)),
+    ).size;
+  }, [walk.activity]);
 
-  const goArea = (slug: string) => navigate(`/victory/walk?area=${slug}`);
   const busy = walk.logPractice.isPending;
 
   return (
@@ -119,11 +124,11 @@ export default function VictoryDashboard() {
         </div>
       ) : (
         <>
-          {/* ─── (b) TODAY'S FOCUS ─── */}
+          {/* ─── (b) TODAY'S PRACTICE ─── */}
           <section>
-            <SectionLabel>Today's Focus</SectionLabel>
+            <SectionLabel>Today's practice</SectionLabel>
             {dueToday.length > 0 ? (
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-2xl border border-accent/20 bg-charcoal-black divide-y divide-warm-white/5">
                 {dueToday.map((a) => (
                   <button
                     key={a.teaching.slug}
@@ -133,10 +138,10 @@ export default function VictoryDashboard() {
                         : walk.logPractice.mutate({ slug: a.teaching.slug })
                     }
                     disabled={busy}
-                    className="group flex items-center gap-3 rounded-2xl border border-accent/20 bg-charcoal-black p-4 text-left transition-colors hover:border-accent/40 disabled:opacity-60"
+                    className="group w-full flex items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-warm-white/[0.03] disabled:opacity-60"
                   >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent shrink-0">
-                      {areaIcon(a.teaching.slug)}
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent shrink-0">
+                      {areaIcon(a.teaching.slug, "h-4 w-4")}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-warm-white leading-tight">{focusPrompt(a)}</p>
@@ -145,9 +150,24 @@ export default function VictoryDashboard() {
                     {busy ? (
                       <Loader2 className="h-4 w-4 animate-spin text-accent shrink-0" />
                     ) : (
-                      <CheckCircle2 className="h-5 w-5 text-warm-white/25 group-hover:text-accent transition-colors shrink-0" />
+                      <span className="text-[11px] uppercase tracking-[0.14em] text-warm-white/35 group-hover:text-accent transition-colors shrink-0">
+                        Not yet
+                      </span>
                     )}
                   </button>
+                ))}
+                {done.map((a) => (
+                  <div key={a.teaching.slug} className="flex items-center gap-4 px-5 py-4 opacity-60">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent shrink-0">
+                      {areaIcon(a.teaching.slug, "h-4 w-4")}
+                    </div>
+                    <p className="min-w-0 flex-1 font-medium text-warm-white leading-tight truncate">
+                      {a.teaching.title}
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-accent shrink-0">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Done
+                    </span>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -160,10 +180,47 @@ export default function VictoryDashboard() {
             )}
           </section>
 
-          {/* ─── (c) MY WALK AT A GLANCE ─── */}
+          {/* ─── (c) WHAT YOU'RE STANDING AGAINST ─── */}
+          <section>
+            <SectionLabel>What you're standing against</SectionLabel>
+            {activeBattles.length > 0 ? (
+              <div className="space-y-3">
+                {activeBattles.slice(0, 2).map((b: VictoryBattle) => (
+                  <div
+                    key={b.id}
+                    className="rounded-2xl border border-accent/20 bg-charcoal-black p-5"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Swords className="h-4 w-4 text-accent shrink-0" />
+                      <p className="font-medium text-warm-white">{battleName(b)}</p>
+                    </div>
+                    <p className="mt-2 text-[13px] text-warm-white/55">
+                      Named {formatDistanceToNow(new Date(b.created_at), { addSuffix: true })}.
+                      Tell Michael how it's going and he'll keep the record.
+                    </p>
+                  </div>
+                ))}
+                {resolvedBattles.length > 0 && (
+                  <p className="text-[12px] text-warm-white/45">
+                    {resolvedBattles.length} already overcome — every one a testimony of His
+                    faithfulness.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-accent/20 bg-charcoal-black p-5">
+                <p className="text-sm text-warm-white/80">
+                  Nothing named yet. Tell Michael what you're facing — He fights for you, and
+                  Michael will keep it here.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* ─── (d) THE RECORD — a line, not a wall of cards ─── */}
           <section>
             <div className="flex items-center justify-between mb-4">
-              <SectionLabel className="mb-0">My Walk at a Glance</SectionLabel>
+              <SectionLabel className="mb-0">Your walk</SectionLabel>
               <button
                 onClick={() => navigate("/victory/walk")}
                 className="inline-flex items-center gap-1 text-[12px] text-accent hover:text-accent/80"
@@ -171,106 +228,22 @@ export default function VictoryDashboard() {
                 Open My Walk <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="space-y-4">
-              {keystone && (
-                <GlanceCard area={keystone} keystone onOpen={() => goArea(keystone.teaching.slug)} />
-              )}
-              <div className="grid gap-4 sm:grid-cols-2">
-                {rest.map((a) => (
-                  <GlanceCard key={a.teaching.slug} area={a} onOpen={() => goArea(a.teaching.slug)} />
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ─── (d) RECENT CHECK-INS ─── */}
-          <section>
-            <SectionLabel>Recent Check-ins</SectionLabel>
-            {recent.length > 0 ? (
-              <div className="rounded-2xl border border-accent/15 bg-charcoal-black divide-y divide-warm-white/5">
-                {recent.map((e) => (
-                  <div key={e.id} className="flex items-center gap-3 px-5 py-3">
-                    <CheckCircle2 className="h-4 w-4 text-accent/70 shrink-0" />
-                    <p className="text-[13px] text-warm-white/80 flex-1 min-w-0 truncate">
-                      {phraseActivity(e.event_type, titleFor(e.area_slug))}
-                    </p>
-                    <span className="text-[11px] text-warm-white/35 shrink-0">
-                      {formatDistanceToNow(new Date(e.created_at), { addSuffix: true })}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-accent/15 bg-charcoal-black p-5">
-                <p className="text-sm text-warm-white/70">
-                  Your walk is fresh — your first step will show up here.
-                </p>
-              </div>
-            )}
+            <button
+              onClick={() => navigate("/victory/walk")}
+              className="w-full text-left rounded-2xl border border-accent/20 bg-charcoal-black p-5 transition-colors hover:border-accent/40"
+            >
+              <p className="font-display text-xl text-warm-white">
+                {steadyDays} {steadyDays === 1 ? "day" : "days"} in the last four weeks
+              </p>
+              <p className="mt-1.5 text-[13px] text-warm-white/55">
+                {keystone
+                  ? `${keystone.teaching.title} is the one you said carries the rest.`
+                  : "Where the ground is holding, and where it isn't."}
+              </p>
+            </button>
           </section>
         </>
       )}
-
-      {/* ─── (e) BATTLES ─── */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <SectionLabel className="mb-0">Battles</SectionLabel>
-          <button
-            onClick={() => navigate("/victory/battles")}
-            className="inline-flex items-center gap-1 text-[12px] text-accent hover:text-accent/80"
-          >
-            My Battles <ArrowRight className="h-3.5 w-3.5" />
-          </button>
-        </div>
-        {activeBattles.length > 0 || resolvedBattles.length > 0 ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-accent/20 bg-charcoal-black p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <Swords className="h-4 w-4 text-accent" />
-                <span className="text-[10px] uppercase tracking-[0.2em] text-warm-white/45">Active</span>
-              </div>
-              <p className="font-display text-3xl text-warm-white">{activeBattles.length}</p>
-              {activeBattles[0] && (
-                <p className="text-[12px] text-warm-white/55 mt-1 truncate">
-                  Most recent: {battleName(activeBattles[0])}
-                </p>
-              )}
-              <Button
-                size="sm"
-                onClick={() => navigate("/victory/battles")}
-                className="mt-4 bg-accent text-charcoal-black hover:bg-accent/90"
-              >
-                {activeBattles.length > 0 ? "Continue fighting" : "Name a battle"}
-              </Button>
-            </div>
-            <div className="rounded-2xl border border-accent/15 bg-charcoal-black p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <Star className="h-4 w-4 text-accent" />
-                <span className="text-[10px] uppercase tracking-[0.2em] text-warm-white/45">
-                  Battles won
-                </span>
-              </div>
-              <p className="font-display text-3xl text-warm-white">{resolvedBattles.length}</p>
-              <p className="text-[12px] text-warm-white/55 mt-1">
-                Every one a testimony of His faithfulness.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-accent/20 bg-charcoal-black p-6">
-            <p className="text-sm text-warm-white/80 mb-3">
-              No battle named yet. When you're ready, name what you're facing — He fights for you.
-            </p>
-            <Button
-              size="sm"
-              onClick={() => navigate("/victory/battles")}
-              className="bg-accent text-charcoal-black hover:bg-accent/90"
-            >
-              Name a battle
-            </Button>
-          </div>
-        )}
-      </section>
         </div>
         {!isMobile && desktopOpen && <CompanionDesktopDock />}
       </div>
@@ -311,63 +284,6 @@ function SectionLabel({ children, className }: { children: React.ReactNode; clas
   );
 }
 
-function GlanceCard({
-  area,
-  keystone,
-  onOpen,
-}: {
-  area: WalkArea;
-  keystone?: boolean;
-  onOpen: () => void;
-}) {
-  return (
-    <motion.button
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      onClick={onOpen}
-      className={cn(
-        "group w-full text-left rounded-2xl border bg-charcoal-black transition-colors",
-        keystone ? "border-accent/30 p-6" : "border-accent/15 p-5 hover:border-accent/30",
-      )}
-      style={keystone ? { boxShadow: "0 24px 60px -24px hsl(var(--gold) / 0.25)" } : undefined}
-    >
-      {keystone && (
-        <div className="flex items-center gap-1 mb-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-accent">
-          <Star className="h-3 w-3" /> Keystone
-        </div>
-      )}
-      <div className="flex items-center gap-3">
-        <div
-          className={cn(
-            "flex items-center justify-center rounded-lg text-accent shrink-0",
-            keystone ? "h-12 w-12 bg-accent/15" : "h-10 w-10 bg-accent/10",
-          )}
-        >
-          {areaIcon(area.teaching.slug, keystone ? "h-6 w-6" : "h-5 w-5")}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3
-            className={cn(
-              "font-semibold text-warm-white leading-tight flex items-center gap-1.5",
-              keystone && "font-display text-xl",
-            )}
-          >
-            {area.teaching.title}
-            <ChevronRight className="h-3.5 w-3.5 text-warm-white/25 group-hover:text-accent transition-colors" />
-          </h3>
-          <p className="text-[12px] text-accent/85 mt-0.5">{glanceSummary(area)}</p>
-        </div>
-        {area.practicedThisPeriod && (
-          <span className="inline-flex items-center gap-1 text-[10px] text-accent/80 shrink-0">
-            <CheckCircle2 className="h-3.5 w-3.5" /> {area.cadence === "weekly" ? "This week" : "Today"}
-          </span>
-        )}
-      </div>
-    </motion.button>
-  );
-}
-
 function areaIcon(slug: string, className = "h-5 w-5") {
   switch (slug) {
     case "ruling-your-spirit":
@@ -385,26 +301,6 @@ function areaIcon(slug: string, className = "h-5 w-5") {
   }
 }
 
-// Compact, glanceable progress line per archetype.
-function glanceSummary(a: WalkArea): string {
-  const p: any = a.progress;
-  switch (a.archetype) {
-    case "ladder":
-      if (a.escalating) {
-        return a.rungs[p.current_level]?.title || `Level ${(p.current_level ?? 0) + 1}`;
-      }
-      return `${p.total_practices ?? 0} chapter${(p.total_practices ?? 0) === 1 ? "" : "s"} studied`;
-    case "daily-vigilance":
-      return `${p.current_streak ?? 0}-day watch`;
-    case "commitment":
-      return p.committed ? "Committed" : "Not yet committed";
-    case "reflection":
-      return `${p.cycles_completed ?? 0} cycle${(p.cycles_completed ?? 0) === 1 ? "" : "s"}`;
-    default:
-      return "";
-  }
-}
-
 // One-tap prompt label for a daily focus area.
 function focusPrompt(a: WalkArea): string {
   if (a.archetype === "daily-vigilance") return "Keep today's watch";
@@ -413,24 +309,15 @@ function focusPrompt(a: WalkArea): string {
   return `Tend ${a.teaching.title}`;
 }
 
-// Warm phrasing for a recent activity row.
-function phraseActivity(eventType: string, areaTitle: string): string {
-  switch (eventType) {
-    case "practice":
-      return `Showed up for ${areaTitle}`;
-    case "reflection":
-      return `Reflected in ${areaTitle}`;
-    case "level_up":
-      return `Stepped up in ${areaTitle}`;
-    case "commitment":
-      return `Made a commitment in ${areaTitle}`;
-    case "milestone":
-      return `Marked a milestone in ${areaTitle}`;
-    default:
-      return `Tended ${areaTitle}`;
-  }
+/** A battle row as the Victory tables actually shape it. */
+interface VictoryBattle {
+  id: string;
+  created_at: string;
+  battle_name?: string | null;
+  battle_area?: string | null;
+  category?: string | null;
 }
 
-function battleName(b: any): string {
-  return String(b?.battle_name || b?.battle_area || b?.category || "A battle");
+function battleName(b: VictoryBattle): string {
+  return String(b.battle_name || b.battle_area || b.category || "A battle");
 }

@@ -1,41 +1,17 @@
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import HubHero from "@/components/victory/HubHero";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ChevronDown, ChevronUp, BookOpen, Flame } from "lucide-react";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { useVictoryTeachings } from "@/hooks/useVictoryProfile";
 import LoadFailed from "@/components/LoadFailed";
-import { BackButton } from "@/components/shared/BackButton";
 
-export default function MyResources() {
-  return (
-    <div className="max-w-[1200px] mx-auto space-y-8">
-      <BackButton className="mb-2" />
-      <div className="pt-4">
-        <HubHero
-          label="Victory Assistant"
-          title="My Resources"
-          subtitle="Teaching for your journey."
-        />
-      </div>
-
-      <Tabs defaultValue="teachings" className="w-full">
-        <TabsList className="bg-muted/40 p-1 rounded-xl">
-          <TabsTrigger value="teachings">My Teachings</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="teachings" className="mt-6 focus-visible:outline-none">
-          <TeachingsTab />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-function TeachingsTab() {
+/**
+ * Teaching Michael has given you. This was the whole of "My Resources" — one
+ * hub, one tab, read-only. It lives on My Foundation now, under the record of
+ * what he knows about you.
+ */
+export default function TeachingsList() {
   const { teachings, isLoading, error, refetch } = useVictoryTeachings();
   const [openId, setOpenId] = useState<string | null>(null);
 

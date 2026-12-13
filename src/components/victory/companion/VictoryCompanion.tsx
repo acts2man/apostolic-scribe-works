@@ -19,9 +19,6 @@ const SECTION_LABELS: Record<string, string> = {
   "/victory": "Victory Home",
   "/victory/foundation": "My Foundation",
   "/victory/walk": "My Walk",
-  "/victory/battles": "My Battles",
-  "/victory/resources": "My Resources",
-  "/victory/checkin": "Check-In",
 };
 
 function sectionLabel(pathname: string): string {
@@ -91,12 +88,17 @@ export default function VictoryCompanionLayout() {
         // Home composes its own hero + split; mobile is always full-width.
         <Outlet />
       ) : (
-        <div className="flex items-start">
-          <div className="flex-1 min-w-0 md:pr-6">
-            <Outlet />
-          </div>
-          {desktopOpen && <CompanionDesktopDock />}
-        </div>
+        // Everywhere else Michael floats over the page instead of taking a
+        // column out of it — the 320px dock squeezed the content at laptop
+        // widths and made every screen reflow around him.
+        <>
+          <Outlet />
+          {desktopOpen && (
+            <div className="hidden md:block fixed right-5 bottom-5 z-40 w-[352px]">
+              <CompanionDesktopDock overlay />
+            </div>
+          )}
+        </>
       )}
 
       {/* Desktop: collapsed rail to bring Michael back */}
@@ -121,10 +123,17 @@ export default function VictoryCompanionLayout() {
 }
 
 // ── Desktop dock (reused by the layout and by Victory Home) ───────────────────
-export function CompanionDesktopDock() {
+export function CompanionDesktopDock({ overlay = false }: { overlay?: boolean }) {
   const { setDesktopOpen, section } = useVictoryCompanion();
   return (
-    <aside className="mos-companion-dock hidden md:flex sticky top-6 self-start w-[320px] xl:w-[340px] shrink-0 flex-col">
+    <aside
+      className={cn(
+        "hidden md:flex flex-col",
+        overlay
+          ? "mos-companion-overlay w-full"
+          : "mos-companion-dock sticky top-6 self-start w-[320px] xl:w-[340px] shrink-0",
+      )}
+    >
       <div className="flex items-center justify-between pb-2">
         <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground truncate">
           Michael · {section}
