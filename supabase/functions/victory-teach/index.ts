@@ -185,6 +185,63 @@ function buildWalkSummary(plans: any[], teachings: any[], activity: any[]): stri
 ${lines.join("\n")}${recentLine}`;
 }
 
+// ── The Wall (Walk in Victory, "Rebuild the Wall") ───────────────────────────
+// The same rules as src/lib/victoryWall.ts, kept to what Michael needs: a stone in
+// the tower per watch kept, a stone in a gate per enemy held there; each thing that
+// gets through moves its gate standing → cracked → breached; three held nights at a
+// damaged gate repair it, and something getting through again restarts that count.
+const WALL_GATES: Array<[string, string]> = [
+  ["eyes", "Eyes"], ["ears", "Ears"], ["mouth", "Mouth"], ["mind", "Mind"], ["company", "Company"],
+];
+const WALL_ORDER: Record<string, number> = { Morning: 0, Afternoon: 1, Evening: 2, Night: 3 };
+
+function buildWallSummary(watches: any[]): string {
+  const sealed = (Array.isArray(watches) ? watches : []).filter((w) => w && w.sealed_at);
+  if (sealed.length === 0) return "";
+  const st: Record<string, { laid: number; state: string; repair: number }> = {};
+  for (const [k] of WALL_GATES) st[k] = { laid: 0, state: "standing", repair: 0 };
+  for (const w of sealed) {
+    const marks = Array.isArray(w.marks) ? w.marks : [];
+    for (const [k] of WALL_GATES) {
+      const at = marks.filter((m: any) => m && m.gate === k);
+      if (!at.length) continue;
+      const held = at.filter((m: any) => m.verdict === "held").length;
+      const through = at.length - held;
+      const g = st[k];
+      g.laid += held;
+      if (through > 0) {
+        for (let i = 0; i < through; i++) g.state = g.state === "standing" ? "cracked" : "breached";
+        g.repair = 0;
+      } else if (g.state !== "standing") {
+        g.repair += 1;
+        if (g.repair >= 3) { g.state = "standing"; g.repair = 0; }
+      }
+    }
+  }
+  const gates = WALL_GATES.map(([k, name]) => {
+    const g = st[k];
+    return `${name}: ${g.laid} stone${g.laid === 1 ? "" : "s"}, ${g.state}${g.state !== "standing" ? ` (${g.repair} of 3 held nights toward repair)` : ""}`;
+  }).join("; ");
+  const recent = sealed.slice(-7).reverse().map((w) => {
+    const marks = Array.isArray(w.marks) ? w.marks : [];
+    const came = w.nothing_came || !marks.length
+      ? "nothing came"
+      : marks.map((m: any) => {
+          const prayed = w.prayer_minutes > 0 && w.prayer_when && WALL_ORDER[w.prayer_when] < WALL_ORDER[m.when];
+          return `${m.enemy} ${m.verdict === "held" ? "held" : "got through"} (${String(m.when || "").toLowerCase()}, ${String(m.where || "").toLowerCase()}${prayed ? ", after prayer" : ", no prayer before it"})`;
+        }).join("; ");
+    const prayer = w.prayer_minutes > 0 ? `prayed ${w.prayer_minutes} min${w.prayer_when ? ` (${String(w.prayer_when).toLowerCase()})` : ""}` : "no prayer logged";
+    const line = w.sealed_line ? ` — sealed for tomorrow: "${String(w.sealed_line).slice(0, 160)}"` : "";
+    return `- ${w.watch_date}: ${came}; ${prayer}${w.fasted ? "; fasting" : ""}${line}`;
+  });
+  return `THE WALL (their nightly watch — Proverbs 25:28; five gates: Eyes, Ears, Mouth, Mind, Company):
+Watches kept: ${sealed.length} of 52 (last on ${sealed[sealed.length - 1].watch_date}).
+Gates: ${gates}.
+Recent watches:
+${recent.join("\n")}
+Speak from this only as it is recorded; never invent a watch, a stone or a pattern.`;
+}
+
 function buildTeachingPrompt(context: string): string {
   return `You are Michael — a wise, warm Apostolic Pentecostal friend who knows this person deeply. You're not a preacher delivering a sermon. You're the trusted friend they text when life gets heavy.
 
@@ -475,10 +532,28 @@ Deno.serve(async (req) => {
       walkSummary = "";
     }
 
+    // The Wall — additive context, read separately and guarded like the walk, so a
+    // missing table (before the migration is applied) never fails the request.
+    // Service-role client: filtered to this user explicitly.
+    let wallSummary = "";
+    try {
+      const { data: watchRows } = await admin
+        .from("victory_watches")
+        .select("watch_date, marks, nothing_came, prayer_minutes, prayer_when, fasted, sealed_line, sealed_at")
+        .eq("user_id", user.id)
+        .not("sealed_at", "is", null)
+        .order("watch_date", { ascending: true })
+        .limit(1000);
+      wallSummary = buildWallSummary(watchRows ?? []);
+    } catch (_wallErr) {
+      wallSummary = "";
+    }
+
     const sectionLine = section
       ? `\n\nCURRENT SECTION: The user is in the "${section}" part of their Victory space right now — speak naturally into where they are.`
       : "";
     const walkBlock = walkSummary ? `\n\n${walkSummary}` : "";
+    const wallBlock = wallSummary ? `\n\n${wallSummary}` : "";
 
     const context = `${buildContextBlock(
       profile,
@@ -487,7 +562,7 @@ Deno.serve(async (req) => {
       resolvedBattles,
       recentTeachings,
       firstName,
-    )}${sectionLine}${walkBlock}`;
+    )}${sectionLine}${walkBlock}${wallBlock}`;
 
     // Auto-detect teaching intent in chat mode
     const treatAsTeaching =

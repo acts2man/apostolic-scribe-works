@@ -1,14 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Outlet } from "react-router-dom";
-import { Lock, ShieldCheck, Loader2, KeyRound, ArrowLeft } from "lucide-react";
+import { Link, Outlet } from "react-router-dom";
+import { Loader2, ArrowLeft, Flame, Delete } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import "@/styles/app/victory.css";
 
 // Whole-Victory-section PIN gate. Unlock state lives ONLY in memory here — it is
 // never persisted, so a refresh/reopen, navigating out of Victory (this layout
@@ -38,6 +36,8 @@ export default function VictoryGate() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reauthPassword, setReauthPassword] = useState("");
+  // Set when the server says Victory is closed after five wrong PINs: the design's "Too many attempts" screen.
+  const [lockedFor, setLockedFor] = useState<number | null>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const confirmRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -54,10 +54,12 @@ export default function VictoryGate() {
     setPin(["", "", "", ""]);
     setConfirmPin(["", "", "", ""]);
     setSetupStep("enter");
+    setLockedFor(null);
     try {
       const data = await callPin("status");
       if (data?.locked) {
         setError("Too many attempts. Try again later.");
+        setLockedFor(Math.ceil((data.retryAfterSeconds || 0) / 60) || 15);
         setMode("enter");
       } else if (data?.hasPin) {
         setMode("enter");
@@ -129,29 +131,6 @@ export default function VictoryGate() {
     };
   }, [unlocked, loadStatus]);
 
-  const onDigit = (
-    val: string,
-    i: number,
-    arr: string[],
-    setArr: (v: string[]) => void,
-    refs: typeof inputRefs,
-  ) => {
-    if (!/^\d?$/.test(val)) return;
-    const next = [...arr];
-    next[i] = val;
-    setArr(next);
-    setError("");
-    if (val && i < 3) focusAt(refs, i + 1);
-  };
-  const onKeyDown = (
-    e: React.KeyboardEvent,
-    i: number,
-    arr: string[],
-    refs: typeof inputRefs,
-  ) => {
-    if (e.key === "Backspace" && !arr[i] && i > 0) focusAt(refs, i - 1);
-  };
-
   const submitEnter = useCallback(async () => {
     const code = pin.join("");
     if (code.length < 4 || busy) return;
@@ -166,6 +145,7 @@ export default function VictoryGate() {
       if (data?.locked) {
         const mins = Math.ceil((data.retryAfterSeconds || 0) / 60) || 15;
         setError(`Too many attempts. Try again in ${mins} min.`);
+        setLockedFor(mins);
       } else if (typeof data?.remainingAttempts === "number") {
         setError(
           `Incorrect PIN. ${data.remainingAttempts} attempt${data.remainingAttempts === 1 ? "" : "s"} left.`,
@@ -291,160 +271,138 @@ export default function VictoryGate() {
 
   if (unlocked) return <Outlet />;
 
-  const digitRow = (
-    arr: string[],
-    setArr: (v: string[]) => void,
-    refs: typeof inputRefs,
-    autoFocus: boolean,
-  ) => (
-    <div className="flex gap-3 justify-center">
-      {arr.map((digit, i) => (
-        <input
-          key={i}
-          ref={(el) => { refs.current[i] = el; }}
-          type="password"
-          inputMode="numeric"
-          maxLength={1}
-          value={digit}
-          disabled={busy}
-          onChange={(e) => onDigit(e.target.value, i, arr, setArr, refs)}
-          onKeyDown={(e) => onKeyDown(e, i, arr, refs)}
-          autoFocus={autoFocus && i === 0}
-          className={cn(
-            "w-14 h-14 text-center text-2xl font-bold rounded-xl border-2 bg-charcoal-black/60 text-warm-white",
-            "focus:outline-none focus:ring-2 focus:ring-accent/40 transition-all",
-            digit ? "border-accent/50" : "border-warm-white/10",
-          )}
-        />
-      ))}
-    </div>
-  );
-
+  // The keypad and the keyboard both fill whichever row of four is being entered.
+  const active = mode === "setup" && setupStep === "confirm" ? confirmPin : pin;
+  const setActive = mode === "setup" && setupStep === "confirm" ? setConfirmPin : setPin;
+  const pressKey = (d: string) => {
+    if (busy || lockedFor !== null || (mode !== "enter" && mode !== "setup")) return;
+    const i = active.findIndex((x) => !x);
+    if (i < 0) return;
+    const next = [...active]; next[i] = d; setActive(next); setError("");
+  };
+  const delKey = () => {
+    if (busy) return;
+    const i = active.map((x) => !!x).lastIndexOf(true);
+    if (i < 0) return;
+    const next = [...active]; next[i] = ""; setActive(next); setError("");
+  };
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] px-4">
-      <div
-        className="relative overflow-hidden rounded-[2rem] bg-charcoal-black border border-accent/20 p-8 sm:p-12 w-full max-w-md text-center space-y-6"
-        style={{ boxShadow: "0 24px 60px -20px hsl(var(--gold) / 0.2), inset 0 1px 0 hsl(var(--warm-white) / 0.04)" }}
-      >
-        <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, transparent 0%, hsl(var(--gold) / 0.04) 100%)" }} />
+    <PinScreen>
+      <PinKeys onKey={pressKey} onDel={delKey} onEnter={() => { if (mode === "setup") void submitSetup(); }} armed={(mode === "enter" || mode === "setup") && lockedFor === null} />
+      {mode === "loading" && !statusError && (
+        <div className="vic-pin vic-view vic-enter">
+          <span className="vic-pin-g"><Loader2 className="animate-spin" /></span>
+          <p className="vic-eyebrow">Walk in Victory</p>
+          <p className="vic-sub">Unlocking Victory…</p>
+        </div>
+      )}
 
-        <div className="relative space-y-5">
-          {mode === "loading" && !statusError && (
-            <div className="py-6 flex flex-col items-center gap-3 text-warm-white/60">
-              <Loader2 className="h-7 w-7 animate-spin text-accent/70" />
-              <p className="text-sm">Unlocking Victory…</p>
-            </div>
-          )}
+      {mode === "loading" && statusError && (
+        <div className="vic-pin vic-view vic-enter">
+          <span className="vic-pin-g"><Flame /></span>
+          <p className="vic-eyebrow">Walk in Victory</p>
+          <h1 className="vic-v">Couldn’t reach the lock</h1>
+          <p className="vic-sub">Couldn't reach the lock service. Victory stays closed until it answers.</p>
+          <div className="vic-row" style={{ justifyContent: "center" }}><button type="button" className="vic-btn vic-wide" onClick={() => void loadStatus()}>Try again</button></div>
+        </div>
+      )}
 
-          {mode === "loading" && statusError && (
-            <div className="py-4 space-y-4">
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-accent/10 flex items-center justify-center">
-                <Lock className="h-8 w-8 text-accent/70" />
-              </div>
-              <p className="text-sm text-warm-white/60">Couldn't reach the lock service.</p>
-              <Button onClick={() => void loadStatus()} className="w-full bg-accent text-accent-foreground hover:bg-accent/90">
-                Try again
-              </Button>
-            </div>
-          )}
+      {mode === "enter" && lockedFor !== null && (
+        <div className="vic-pin vic-view vic-enter">
+          <span className="vic-pin-g"><Flame /></span>
+          <p className="vic-eyebrow">Walk in Victory</p>
+          <h1 className="vic-v">Too many attempts</h1>
+          <p className="vic-sub">Try again in {lockedFor} min. Victory stays closed for 15 minutes after five wrong PINs.</p>
+          <div className="vic-row" style={{ justifyContent: "center" }}>
+            <button type="button" className="vic-btn vic-ghost" onClick={startReauth}>Forgot PIN?</button>
+            <button type="button" className="vic-btn" onClick={() => void loadStatus()}>Try again</button>
+          </div>
+        </div>
+      )}
 
-          {(mode === "enter" || mode === "setup") && (
-            <>
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-accent/10 flex items-center justify-center">
-                {mode === "setup" ? (
-                  <ShieldCheck className="h-8 w-8 text-accent/70" />
-                ) : (
-                  <Lock className="h-8 w-8 text-accent/70" />
-                )}
-              </div>
-              <div className="space-y-2">
-                <h2 className="font-display text-xl font-semibold text-warm-white">
-                  {mode === "setup"
-                    ? setupStep === "enter" ? "Create Your PIN" : "Confirm Your PIN"
-                    : "Enter Your PIN"}
-                </h2>
-                <p className="text-sm text-warm-white/40">
-                  {mode === "setup"
-                    ? setupStep === "enter"
-                      ? "Create a 4-digit PIN to protect your private Victory space."
-                      : "Re-enter your PIN to confirm."
-                    : "Enter your 4-digit PIN to open Victory."}
-                </p>
-              </div>
-
-              {mode === "enter" && digitRow(pin, setPin, inputRefs, true)}
-              {mode === "setup" && setupStep === "enter" && digitRow(pin, setPin, inputRefs, true)}
-              {mode === "setup" && setupStep === "confirm" && digitRow(confirmPin, setConfirmPin, confirmRefs, true)}
-
-              {error && <p className="text-sm text-destructive animate-fade-in">{error}</p>}
-
-              {mode === "setup" && (
-                <Button
-                  onClick={() => void submitSetup()}
-                  disabled={busy || (setupStep === "enter" ? !pin.every((d) => d) : !confirmPin.every((d) => d))}
-                  className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
-                >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : setupStep === "enter" ? "Next" : "Create PIN"}
-                </Button>
-              )}
-
-              {mode === "enter" && (
-                <div className="space-y-3">
-                  {busy && <Loader2 className="h-5 w-5 animate-spin text-accent/70 mx-auto" />}
-                  <button
-                    type="button"
-                    onClick={startReauth}
-                    className="inline-flex items-center gap-1.5 text-[12px] text-warm-white/45 hover:text-accent transition-colors"
-                  >
-                    <KeyRound className="h-3.5 w-3.5" /> Forgot PIN?
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {mode === "reauth_password" && (
-            <>
-              <div className="mx-auto h-16 w-16 rounded-2xl bg-accent/10 flex items-center justify-center">
-                <KeyRound className="h-8 w-8 text-accent/70" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="font-display text-xl font-semibold text-warm-white">Confirm It's You</h2>
-                <p className="text-sm text-warm-white/40">
-                  Enter your account password to reset your Victory PIN. This doesn't change your login.
-                </p>
-              </div>
-              <Input
-                type="password"
-                autoFocus
-                value={reauthPassword}
-                disabled={busy}
-                onChange={(e) => { setReauthPassword(e.target.value); setError(""); }}
-                onKeyDown={(e) => { if (e.key === "Enter") void submitPasswordReauth(); }}
-                placeholder="Account password"
-                className="bg-charcoal-black/60 border-warm-white/10 text-warm-white placeholder:text-warm-white/30 focus-visible:ring-accent/40"
-              />
-              {error && <p className="text-sm text-destructive animate-fade-in">{error}</p>}
-              <div className="space-y-2">
-                <Button
-                  onClick={() => void submitPasswordReauth()}
-                  disabled={busy || !reauthPassword}
-                  className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
-                >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirm & Reset PIN"}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => { setError(""); setMode("enter"); setPin(["", "", "", ""]); }}
-                  className="inline-flex items-center gap-1.5 text-[12px] text-warm-white/45 hover:text-warm-white transition-colors"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" /> Back
-                </button>
-              </div>
-            </>
+      {((mode === "enter" && lockedFor === null) || mode === "setup") && (
+        <div className="vic-pin vic-view vic-enter">
+          <span className="vic-pin-g"><Flame /></span>
+          <p className="vic-eyebrow">Walk in Victory</p>
+          <h1 className="vic-v">{mode === "setup" ? (setupStep === "enter" ? "Create Your PIN" : "Confirm Your PIN") : "Enter Your PIN"}</h1>
+          <p className="vic-sub">
+            {mode === "setup"
+              ? setupStep === "enter" ? "Create a 4-digit PIN to protect your private Victory space." : "Re-enter your PIN to confirm."
+              : "Enter your 4-digit PIN to open Victory."}
+          </p>
+          <div key={error} className={`vic-pin-dots${error ? " vic-bad" : ""}`} role="img" aria-label={`${active.filter(Boolean).length} of 4 digits entered`}>
+            {active.map((d, i) => <i key={i} className={d ? "vic-on" : undefined} />)}
+          </div>
+          <p className="vic-pin-err" role="alert">{error}</p>
+          <div className="vic-pin-keys">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((n) => <button key={n} type="button" className="vic-pk" disabled={busy} onClick={() => pressKey(n)}>{n}</button>)}
+            <span />
+            <button type="button" className="vic-pk" disabled={busy} onClick={() => pressKey("0")}>0</button>
+            <button type="button" className="vic-pk vic-del" disabled={busy} onClick={delKey} aria-label="Delete"><Delete /></button>
+          </div>
+          {mode === "enter" ? (
+            busy ? <div className="vic-row" style={{ justifyContent: "center", marginTop: 0 }}><Loader2 className="animate-spin" /></div>
+              : <button type="button" className="vic-link" onClick={startReauth}>Forgot PIN?</button>
+          ) : (
+            <button type="button" className="vic-btn vic-wide" onClick={() => void submitSetup()}
+              disabled={busy || (setupStep === "enter" ? !pin.every((d) => d) : !confirmPin.every((d) => d))}>
+              {busy ? <Loader2 className="animate-spin" /> : setupStep === "enter" ? "Next" : "Create PIN"}
+            </button>
           )}
         </div>
-      </div>
+      )}
+
+      {mode === "reauth_password" && (
+        <div className="vic-pin vic-view vic-enter">
+          <span className="vic-pin-g"><Flame /></span>
+          <p className="vic-eyebrow">Walk in Victory</p>
+          <h1 className="vic-v">Forgot PIN?</h1>
+          <p className="vic-sub">Enter your account password to reset your Victory PIN. This doesn’t change your login.</p>
+          <form className="vic-pin-f" onSubmit={(e) => { e.preventDefault(); void submitPasswordReauth(); }}>
+            <input className="vic-field" type="password" autoFocus value={reauthPassword} disabled={busy} autoComplete="current-password"
+              onChange={(e) => { setReauthPassword(e.target.value); setError(""); }} placeholder="Account password" aria-label="Account password" />
+            {error && <p className="vic-pin-err" role="alert" style={{ margin: 0 }}>{error}</p>}
+            <button type="submit" className="vic-btn vic-wide" disabled={busy || !reauthPassword}>
+              {busy ? <Loader2 className="animate-spin" /> : "Confirm & Reset PIN"}
+            </button>
+          </form>
+          <button type="button" className="vic-link" onClick={() => { setError(""); setLockedFor(null); setMode("enter"); setPin(["", "", "", ""]); }}><ArrowLeft /> Back</button>
+        </div>
+      )}
+    </PinScreen>
+  );
+}
+
+/** The section's frame around the PIN: its header with no nav (the design hides it while locked). */
+function PinScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx vic-app" data-pin="1">
+      <header className="vic-top">
+        <div className="vic-top-in">
+          <div className="vic-brand">
+            <Link className="vic-mosback" to="/dashboard" aria-label="Back to Ministry OS"><ArrowLeft /></Link>
+            <b>Walk in Victory</b><i>the wall</i>
+          </div>
+        </div>
+      </header>
+      <main className="vic-canvas">{children}</main>
     </div>
   );
+}
+
+/** Number keys and Backspace work from the keyboard wherever the focus is (not inside a text field). */
+function PinKeys({ onKey, onDel, onEnter, armed }: { onKey: (d: string) => void; onDel: () => void; onEnter: () => void; armed: boolean }) {
+  useEffect(() => {
+    if (!armed) return;
+    const h = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); onKey(e.key); }
+      else if (e.key === "Backspace") { e.preventDefault(); onDel(); }
+      else if (e.key === "Enter") onEnter();
+    };
+    document.addEventListener("keydown", h);
+    return () => document.removeEventListener("keydown", h);
+  }, [armed, onKey, onDel, onEnter]);
+  return null;
 }

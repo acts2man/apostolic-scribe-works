@@ -24,12 +24,12 @@ export default function VictoryGettingStarted() {
   return (
     <GuidePage
       eyebrow="Walk in Victory"
-      title="Getting Started"
-      lede="Your map of how everything here works — and how to begin. Come back anytime."
-      // Counted from the guide itself: its steps, the three screens it describes and the five areas of the walk.
-      stats={[[GUIDE_SECTIONS.length, "Steps"], ["3", "Screens"], ["5", "Areas of your walk"]]}
+      title={<>Rebuild the <em>wall</em>, one night at a time</>}
+      lede="How Victory works, start to finish — the watch you keep at night, the wall it builds, and what each part is for. Nothing here expires; come back whenever you want it."
+      // The wall's own numbers: five gates, a tower of fifty-two watches, a two-minute watch.
+      stats={[["5", "Gates"], ["52", "Nights in the tower"], ["2", "Minutes a night"]]}
       steps={steps}
-      endLine="Everything else grows from here."
+      endLine="Tonight is a good night to start."
       endLabel="Open Walk in Victory"
       endTo="/victory"
     />

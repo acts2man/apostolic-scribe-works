@@ -1,9 +1,12 @@
-import { type LucideIcon, Heart, ShieldCheck, LayoutGrid, ListChecks, Sprout } from "lucide-react";
+import { type LucideIcon, Heart, Moon, BrickWall, Sun, Swords, Footprints, Anchor } from "lucide-react";
 
-// Canonical "Getting Started" guide: the five keyed sections in order, each with a
-// title, an icon, and built-in default content (clean HTML). The Getting Started tab
-// renders an admin's published override when present, else this default. The admin
-// editor also uses `defaultHtml` for its "Load default" affordance — single source.
+// Canonical "Getting Started" guide for Walk in Victory: the keyed sections in order,
+// each with a title, an icon, and built-in default content (clean HTML). The Getting
+// Started page renders an admin's published override when present, else this default.
+// The admin editor also uses `defaultHtml` for its "Load default" affordance — single source.
+//
+// Rewritten 2026-12-13 for the Wall (the nightly watch, five gates and the tower).
+// The keys changed with it; victory_guide_sections had no rows, so no override was orphaned.
 
 export interface GuideSectionDef {
   key: string;
@@ -14,68 +17,66 @@ export interface GuideSectionDef {
 
 export const GUIDE_SECTIONS: GuideSectionDef[] = [
   {
-    key: "heart",
+    key: "why",
     title: "Why Victory Exists",
     icon: Heart,
-    defaultHtml: `<p>This isn't a habit tracker or a self-improvement app. The Victory Assistant is about one thing: learning to rule your spirit and walk with God.</p>
-<p><em>"He that hath no rule over his own spirit is like a city that is broken down, and without walls."</em> — Proverbs 25:28</p>
-<p>Ruling your spirit <strong>is</strong> the walls — and everything else you build with God lives inside them.</p>
-<p>The whole space is built on grace, not performance. You will have hard days. When you do, you get back up — you are never shamed here, and a rough day never erases your progress. The goal is faithfulness over time, not a perfect record.</p>`,
+    defaultHtml: `<blockquote>“He that hath no rule over his own spirit is like a city that is broken down, and without walls.” — Proverbs 25:28</blockquote>
+<p>Walk in Victory is where you learn to rule your spirit. It is not a list of boxes to tick. It is one honest question, asked every night, and a wall that goes up a stone at a time as you answer it.</p>
+<p>It is private. Everything in it sits behind a PIN of its own, separate from your login, and it closes again whenever you leave.</p>`,
   },
   {
-    key: "goal",
-    title: "Ruling Your Spirit Is the Goal",
-    icon: ShieldCheck,
-    defaultHtml: `<p>This is not a dashboard of spiritual categories. It is the daily work of governing yourself — your spirit against every influence, inside and out — and the relationship with God that makes it possible.</p>
-<p>Three things carry it, and nothing here is more important than these three:</p>
-<ul>
-<li><strong>Prayer.</strong> Not the length of it. That you came.</li>
-<li><strong>The Word.</strong> Understanding one passage, not covering ten.</li>
-<li><strong>Telling the truth about how it is going.</strong> Out loud, to Michael. That is the check-in — there is no form to fill in.</li>
-</ul>
-<p>Everything on screen is one of those three, or the record of them. When a specific fight rises up, you name it to Michael and he keeps it with the rest of your walk — it is not a separate room you have to go find.</p>`,
-  },
-  {
-    key: "sections",
-    title: "What Each Part Is For",
-    icon: LayoutGrid,
-    defaultHtml: `<p>There are three screens and this guide. That is the whole of it.</p>
-<ul>
-<li><strong>Getting Started</strong> — you're here. What the section is for, and how to begin. Come back anytime.</li>
-<li><strong>Victory Home</strong> — the day. Today's verse, today's practice, what you're standing against, and Michael beside it. Start here each morning.</li>
-<li><strong>My Walk</strong> — the record. How the last weeks actually went, where the ground is holding and where it isn't, and the five areas themselves. Evidence, not a scoreboard.</li>
-<li><strong>My Foundation</strong> — what Michael knows about you. The more honest you are here, the less general his help is. The same idea as the Knowledge Base on the preaching side.</li>
-<li><strong>Michael, your companion</strong> — on every screen, wherever you are in Victory. He knows which part you're in. And he writes to the record: when you tell him how the week went, that is your check-in; when you tell him you held your tongue, that becomes a breakthrough you can look back on.</li>
-</ul>
-<p>Victory stays locked behind its own PIN, separately from the rest of the app. This is the one place you will write the truth into, and it is between you and God.</p>`,
-  },
-  {
-    key: "first-week",
-    title: "Your First Week: Start Here",
-    icon: ListChecks,
-    defaultHtml: `<p>You don't have to do everything at once. Walk it in order:</p>
+    key: "watch",
+    title: "The Watch: Two Minutes, Every Night",
+    icon: Moon,
+    defaultHtml: `<p>The watch is the heart of it. Before you sleep, Michael asks four things:</p>
 <ol>
-<li><strong>Set your PIN.</strong> Victory is private — it's between you and God. Your PIN keeps it that way, even on a shared phone.</li>
-<li><strong>Go to My Foundation and be honest.</strong> Tell it your story. This is what makes everything else personal — Michael can only walk with you as far as you let him know you.</li>
-<li><strong>Begin with the keystone — Ruling Your Spirit.</strong> Tonight, do your first evening reflection across the five gates: your eyes, ears, mouth, mind, and the company you keep. Honest, not perfect.</li>
-<li><strong>Log your first prayer.</strong> Don't worry about how long. Ten minutes. The win is that you showed up.</li>
-<li><strong>Study one chapter in the Word.</strong> Work the five questions — who, what, when and where, why it matters, who God is in it. Understanding, not speed.</li>
-<li><strong>Tell Michael how it actually is.</strong> That one conversation is your check-in for the day. If something specific is rising up, name it to him while it is still small.</li>
+<li><strong>What came at you today?</strong> Tap everything that came, whether you held or not.</li>
+<li><strong>Did it get through?</strong> For each one: held, or through. Then when it came, and where you were.</li>
+<li><strong>What were you standing on?</strong> How long you prayed and when, and whether you were fasting.</li>
+<li><strong>Seal it.</strong> One line for tomorrow, and the watch is kept.</li>
 </ol>
-<p>Do that, and you've begun. Everything else grows from here.</p>`,
+<p>“Watch and pray, that ye enter not into temptation.” A breach you name is a breach that gets repaired.</p>`,
   },
   {
-    key: "how-areas-work",
-    title: "How the Five Areas Work",
-    icon: Sprout,
-    defaultHtml: `<p>Each area in My Walk grows differently, on purpose:</p>
+    key: "wall",
+    title: "The Wall: Five Gates and a Tower",
+    icon: BrickWall,
+    defaultHtml: `<p>What you answer at night is built into something you can see.</p>
 <ul>
-<li><strong>Ruling Your Spirit (the keystone)</strong> — a daily reflection across five gates: eyes, ears, mouth, mind, and company. This is the wall around everything else. Showing up each day builds your streak; a missed day is met with grace, not a reset.</li>
-<li><strong>Prayer</strong> — a ladder that grows by consistency, not by the clock. Start at ten minutes a day. As it becomes natural, the time grows on its own. Relationship, not performance.</li>
-<li><strong>The Word</strong> — comprehension over completion. One chapter a week, studied through who/what/when/where/how. A week spent understanding one passage beats rushing through ten.</li>
-<li><strong>Ministry</strong> — commitment, not a streak. Be plugged in, not a spectator. Name what you're serving in, and stay engaged.</li>
-<li><strong>Submission</strong> — a reflection, not a scoreboard. Living under God's authority first, then the authority He's placed in your life. The question is the posture of your heart, not a checklist.</li>
+<li><strong>Five gates:</strong> Eyes, Ears, Mouth, Mind and Company. Everything that comes at you comes through one of them.</li>
+<li><strong>A stone for every hold.</strong> Each night you hold at a gate, a stone is laid in that gate’s wall.</li>
+<li><strong>A stone for every watch.</strong> Each night you keep the watch, a stone goes into the watchtower: fifty-two in all.</li>
+<li><strong>Cracks, not demolition.</strong> When something gets through, that gate cracks. Three held nights repair it.</li>
 </ul>
-<p>Across all of them, one rule holds: <strong>completing the practice is what matters.</strong> Your progress is never punished for an honest hard day.</p>`,
+<p>Stones are never taken away. A missed night lays nothing, and it takes nothing.</p>`,
+  },
+  {
+    key: "today",
+    title: "Today: One Charge for the Day",
+    icon: Sun,
+    defaultHtml: `<p>Each morning there is one charge, drawn from where your wall is weakest, with the scripture it stands on. Under it is the day set out in order: pray before anything else, the Word chosen for that gate, what to do when it comes, and the watch tonight.</p>
+<p>It also tells you why you were given that charge, in plain words, from what you marked on your own watches.</p>`,
+  },
+  {
+    key: "armory",
+    title: "The Armory: What Is Written",
+    icon: Swords,
+    defaultHtml: `<p>For each thing that comes at you there is a field manual: what it is, how it usually gets in, and what to do. Manuals are written and approved before anyone sees them. They are never made up on the spot.</p>
+<p>Beside each one are the verses to stand on, and a sword drill that hides the words a few at a time until you can say the verse without looking.</p>`,
+  },
+  {
+    key: "ride",
+    title: "The Night Ride and the Assembly",
+    icon: Footprints,
+    defaultHtml: `<p><strong>The night ride</strong> is weekly. Nehemiah rode out at night to see where the wall was broken before he built. This is the same: it shows when things get through, where you were, and what you were standing on. Until there are thirty entries it tells you it is an early read, and to treat what it shows as leads, not verdicts.</p>
+<p><strong>The assembly</strong> is monthly. It asks about the two things that are not nightly: your ministry, and your submission.</p>`,
+  },
+  {
+    key: "michael",
+    title: "Michael and Your Foundation",
+    icon: Anchor,
+    defaultHtml: `<p>Michael is the companion who keeps the watch with you. He can see your wall, your watches and your foundation, so you do not have to explain yourself each time you talk to him.</p>
+<p>Your foundation is what you have told him: your story, your season, and what you have handed him in your own words. You can read all of it, and add to it, at any time.</p>
+<p><strong>Your first week:</strong> keep the watch every night, and do nothing else. Let the wall start. The rest will make sense once there are stones in it.</p>`,
   },
 ];

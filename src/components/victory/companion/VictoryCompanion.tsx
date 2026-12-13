@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { MessageCircle } from "lucide-react";
+import { Flame } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import CompanionChat from "@/components/victory/CompanionChat";
+import "@/styles/app/victory.css";
 
 // Persistent right-hand Companion ("Michael") dock for the whole Victory section.
 // Same approach as the Bible Reader study-chat dock (welded there, so rebuilt
@@ -16,8 +17,12 @@ const OPEN_KEY = "victory_companion_open";
 
 const SECTION_LABELS: Record<string, string> = {
   "/victory/getting-started": "Getting Started",
-  "/victory": "Victory Home",
+  "/victory": "Today",
+  "/victory/wall": "The Wall",
+  "/victory/armory": "The Armory",
+  "/victory/ride": "The Night Ride",
   "/victory/foundation": "My Foundation",
+  "/victory/assembly": "The Assembly",
   "/victory/walk": "My Walk",
 };
 
@@ -51,8 +56,10 @@ export default function VictoryCompanionLayout() {
   const isMobile = useIsMobile();
   const location = useLocation();
   const section = sectionLabel(location.pathname);
-  // Home places the dock itself (full-width hero on top, content + Michael below).
-  const isHome = location.pathname === "/victory";
+  // The old Victory Home placed the dock itself beside its content. Today (the
+  // Wall redesign) does not: Michael opens over every screen the same way, as the
+  // design's "Michael" button does.
+  const isHome = false;
 
   const [desktopOpen, setDesktopOpenState] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;
@@ -127,9 +134,10 @@ export default function VictoryCompanionLayout() {
           onClick={() => (isHome ? setDesktopOpen(true) : setOverlayOpen(true))}
           title="Open Michael"
           aria-label="Open Michael, your companion"
-          className="hidden md:flex fixed right-6 bottom-6 z-40 h-14 w-14 items-center justify-center rounded-full bg-[#232830] text-[#e9dfc6] shadow-[0_18px_40px_-14px_#10131b66] hover:bg-[#2c323c] transition-colors"
+          className="mos-wall-fab hidden md:flex"
         >
-          <MessageCircle className="h-5 w-5" />
+          <span className="mos-wall-fab-av"><Flame /></span>
+          <span className="mos-wall-fab-t">Michael</span>
         </button>
       )}
 
@@ -175,10 +183,10 @@ function CompanionMobile() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Open Michael, your companion"
-          className="md:hidden fixed right-4 z-40 h-14 w-14 rounded-full bg-[#232830] text-[#e9dfc6] shadow-[0_18px_40px_-14px_#10131b66] flex items-center justify-center active:scale-95 transition-transform"
+          className="mos-wall-fab mos-wall-fab-m md:hidden"
           style={{ bottom: "calc(80px + env(safe-area-inset-bottom))" }}
         >
-          <MessageCircle className="h-5 w-5" />
+          <span className="mos-wall-fab-av"><Flame /></span>
         </button>
       )}
 

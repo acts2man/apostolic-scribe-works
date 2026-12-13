@@ -2,9 +2,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import HubHero from "@/components/victory/HubHero";
 import MyWalkAreas from "@/components/victory/walk/MyWalkAreas";
-import { BackButton } from "@/components/shared/BackButton";
 import { useVictoryWalk, type WalkArea, type AreaActivity } from "@/hooks/useVictoryWalk";
 import { useVictoryBattles } from "@/hooks/useVictoryAssistant";
 import LoadFailed from "@/components/LoadFailed";
@@ -51,147 +49,138 @@ export default function MyWalk() {
 
   if (walk.error) {
     return (
-      <div className="max-w-[1200px] mx-auto">
+      <section className="vic-view">
         <LoadFailed what="your walk" error={walk.error} onRetry={() => void walk.refetch()} />
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="max-w-[900px] mx-auto space-y-7">
-      <BackButton className="mb-2" />
-      <div className="pt-4">
-        <HubHero
-          label="Victory Assistant"
-          title="My Walk"
-          subtitle="The record of the work — where the ground is holding, and where it isn't."
-        />
-      </div>
+    <section className="vic-view vic-enter mos-wall-walk">
+      <p className="vic-eyebrow">My Walk · the five areas</p>
+      <h1 className="vic-v">The record of the work.</h1>
+      <p className="vic-sub">Ruling your spirit, prayer, the Word, ministry and submission — where the ground is holding, and where it isn’t. The wall reads your nights; this keeps the five areas day by day.</p>
 
       {walk.isLoading ? (
-        <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-accent/60" />
-        </div>
+        <div className="mos-wall-spin"><Loader2 className="animate-spin" /></div>
       ) : (
         <>
           {/* ── Your areas: the work itself, before the record of it ── */}
-          <section>
-            <p className="mos-eyebrow text-[#8d9299] mb-4">Your areas</p>
+          <section className="mos-wall-areas">
+            <p className="vic-label" style={{ marginBottom: 14 }}>Your areas</p>
             <MyWalkAreas />
           </section>
 
           {!areaOpen && (
-            <>
-          {/* ── The last eight weeks: one lane per discipline ── */}
-          <section className="mos-vic-panel">
-            <p className="mos-eyebrow">The last eight weeks</p>
-            <h2>{readback(lanes)}</h2>
-            {lanes.length > 0 ? (
-              <div className="mos-vic-lanes">
-                {lanes.map((lane) => (
-                  <div key={lane.area.teaching.slug}>
-                    <div className="mos-vic-lane-head">
-                      <strong>{lane.area.teaching.title}</strong>
-                      <span>
-                        {lane.kept} of {lane.expected}
-                      </span>
-                    </div>
-                    <div className="mos-vic-lane-strip">
-                      {lane.days.map((on, i) => (
-                        <i key={i} className={on ? "on" : undefined} />
-                      ))}
-                    </div>
+            <div className="mos-wall-stack">
+              {/* ── The last eight weeks: one lane per discipline ── */}
+              <section className="vic-panel">
+                <p className="vic-label">The last eight weeks</p>
+                <h3>{readback(lanes)}</h3>
+                {lanes.length > 0 ? (
+                  <div className="mos-vic-lanes">
+                    {lanes.map((lane) => (
+                      <div key={lane.area.teaching.slug}>
+                        <div className="mos-vic-lane-head">
+                          <strong>{lane.area.teaching.title}</strong>
+                          <span>
+                            {lane.kept} of {lane.expected}
+                          </span>
+                        </div>
+                        <div className="mos-vic-lane-strip">
+                          {lane.days.map((on, i) => (
+                            <i key={i} className={on ? "on" : undefined} />
+                          ))}
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            ) : (
-              <p>
-                Nothing logged yet. The first time you pray, read, or tell Michael how your
-                spirit is, it starts showing up here.
-              </p>
-            )}
-          </section>
+                ) : (
+                  <p className="vic-hint">
+                    Nothing logged yet. The first time you pray, read, or tell Michael how your
+                    spirit is, it starts showing up here.
+                  </p>
+                )}
+              </section>
 
-          {/* ── Where the ground is holding ── */}
-          {lanes.length > 0 && (
-            <section className="mos-vic-panel">
-              <p className="mos-eyebrow">Where the ground is holding</p>
-              <h2>By what you're governing</h2>
-              <div className="mt-5">
-                {lanes.map((lane) => (
-                  <div key={lane.area.teaching.slug} className="mos-vic-ground">
-                    <p>{lane.area.teaching.title}</p>
-                    <span className="mos-vic-chip" data-ground={lane.ground}>
-                      <i />
-                      {lane.ground === "holding"
-                        ? "Holding"
-                        : lane.ground === "mixed"
-                          ? "Mixed"
-                          : "Losing ground"}
-                    </span>
+              {/* ── Where the ground is holding ── */}
+              {lanes.length > 0 && (
+                <section className="vic-panel">
+                  <p className="vic-label">Where the ground is holding</p>
+                  <h3>By what you’re governing</h3>
+                  <div className="mos-wall-list">
+                    {lanes.map((lane) => (
+                      <div key={lane.area.teaching.slug} className="mos-vic-ground">
+                        <p>{lane.area.teaching.title}</p>
+                        <span className="mos-vic-chip" data-ground={lane.ground}>
+                          <i />
+                          {lane.ground === "holding"
+                            ? "Holding"
+                            : lane.ground === "mixed"
+                              ? "Mixed"
+                              : "Losing ground"}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p className="mos-vic-panel-note">
-                Drawn from what you log and what you tell Michael — not from a form you fill in.
-              </p>
-            </section>
-          )}
+                  <p className="vic-hint">
+                    Drawn from what you log and what you tell Michael — not from a form you fill in.
+                  </p>
+                </section>
+              )}
 
-          {/* ── What you're standing against ── */}
-          <section className="mos-vic-panel">
-            <p className="mos-eyebrow">What you're standing against</p>
-            <h2>
-              {activeBattles.length === 0
-                ? "Nothing named right now"
-                : activeBattles.map(battleName).join(" · ")}
-            </h2>
-            {activeBattles.length === 0 ? (
-              <p>Tell Michael what you're up against and he'll keep it here.</p>
-            ) : (
-              <div className="mt-5">
-                {activeBattles.map((b: VictoryBattleRow) => (
-                  <div key={b.id} className="mos-vic-ground">
-                    <p>{battleName(b)}</p>
-                    <span className="text-[13px] text-[#a2a7ad] shrink-0">
-                      Since {formatDistanceToNow(new Date(b.created_at), { addSuffix: true })}
-                    </span>
+              {/* ── What you're standing against ── */}
+              <section className="vic-panel">
+                <p className="vic-label">What you’re standing against</p>
+                <h3>
+                  {activeBattles.length === 0
+                    ? "Nothing named right now"
+                    : activeBattles.map(battleName).join(" · ")}
+                </h3>
+                {activeBattles.length === 0 ? (
+                  <p className="vic-hint">Tell Michael what you’re up against and he’ll keep it here.</p>
+                ) : (
+                  <div className="mos-wall-list">
+                    {activeBattles.map((b: VictoryBattleRow) => (
+                      <div key={b.id} className="mos-vic-ground">
+                        <p>{battleName(b)}</p>
+                        <span className="vic-hint" style={{ margin: 0, flexShrink: 0 }}>
+                          Since {formatDistanceToNow(new Date(b.created_at), { addSuffix: true })}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            )}
-            {resolvedBattles.length > 0 && (
-              <p className="mos-vic-panel-note">{resolvedBattles.length} already overcome.</p>
-            )}
-          </section>
+                )}
+                {resolvedBattles.length > 0 && (
+                  <p className="vic-hint">{resolvedBattles.length} already overcome.</p>
+                )}
+              </section>
 
-          {/* ── Breakthroughs ── */}
-          {milestones.length > 0 && (
-            <section className="mos-vic-panel">
-              <p className="mos-eyebrow">Breakthroughs</p>
-              <h2>What you've come through</h2>
-              <div className="mt-5">
-                {milestones.map((m) => (
-                  <div key={m.id} className="mos-vic-ground">
-                    <p>{milestoneText(m)}</p>
-                    <span className="text-[13px] text-[#a2a7ad] shrink-0">
-                      {formatDistanceToNow(new Date(m.created_at), { addSuffix: true })}
-                    </span>
+              {/* ── Breakthroughs ── */}
+              {milestones.length > 0 && (
+                <section className="vic-panel">
+                  <p className="vic-label">Breakthroughs</p>
+                  <h3>What you’ve come through</h3>
+                  <div className="mos-wall-list">
+                    {milestones.map((m) => (
+                      <div key={m.id} className="mos-vic-ground">
+                        <p>{milestoneText(m)}</p>
+                        <span className="vic-hint" style={{ margin: 0, flexShrink: 0 }}>
+                          {formatDistanceToNow(new Date(m.created_at), { addSuffix: true })}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <p className="mos-vic-panel-note">
-                Logged when you say it to Michael. He keeps these so you can see them later.
-              </p>
-            </section>
-          )}
-
-          {/* ── The areas themselves ── */}
-            </>
+                  <p className="vic-hint">
+                    Logged when you say it to Michael. He keeps these so you can see them later.
+                  </p>
+                </section>
+              )}
+            </div>
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }
 

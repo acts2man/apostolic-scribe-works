@@ -36,7 +36,12 @@ import AdminApiKeys from "./pages/admin/AdminApiKeys";
 import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
 import SettingsPage from "./pages/SettingsPage";
 import MyAccount from "./pages/MyAccount";
-import VictoryDashboard from "./pages/VictoryDashboard";
+import VictoryToday from "./pages/victory/VictoryToday";
+import VictoryWall from "./pages/victory/VictoryWall";
+import VictoryArmory from "./pages/victory/VictoryArmory";
+import VictoryRide from "./pages/victory/VictoryRide";
+import VictoryAssembly from "./pages/victory/VictoryAssembly";
+import VicShell from "./components/victory/wall/VicShell";
 import MyWalk from "./pages/MyWalk";
 import MyFoundation from "./pages/MyFoundation";
 import VictoryGate from "./components/victory/VictoryGate";
@@ -142,10 +147,18 @@ const App = () => {
                 {/* Persistent right-hand Companion (Michael) wraps all Victory sections, inside the gate */}
                 <Route element={<VictoryCompanionLayout />}>
                   <Route path="/victory/getting-started" element={<VictoryGettingStarted />} />
-                  <Route path="/victory" element={<VictoryDashboard />} />
-                  {/* Three screens plus the guide — Home, My Walk, My Foundation. */}
-                  <Route path="/victory/walk" element={<MyWalk />} />
-                  <Route path="/victory/foundation" element={<MyFoundation />} />
+                  {/* "Rebuild the Wall": Today, the Wall, the Armory, the Night Ride, the
+                      Foundation and the Assembly share the section's own header (VicShell).
+                      My Walk (the five areas) stays, reachable from More and the Assembly. */}
+                  <Route element={<VicShell />}>
+                    <Route path="/victory" element={<VictoryToday />} />
+                    <Route path="/victory/wall" element={<VictoryWall />} />
+                    <Route path="/victory/armory" element={<VictoryArmory />} />
+                    <Route path="/victory/ride" element={<VictoryRide />} />
+                    <Route path="/victory/foundation" element={<MyFoundation />} />
+                    <Route path="/victory/assembly" element={<VictoryAssembly />} />
+                    <Route path="/victory/walk" element={<MyWalk />} />
+                  </Route>
                 </Route>
               </Route>
             </Route>
