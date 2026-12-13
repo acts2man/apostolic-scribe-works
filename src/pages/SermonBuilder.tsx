@@ -1,26 +1,19 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams, useNavigate, useLocation } from "react-router-dom";
-import { Loader2, Save, Monitor, List, Eye, Cross, Mic, ChevronDown, BarChart3, Check, AlertTriangle, MessageSquare, FileText, ScrollText, Compass, Plus } from "lucide-react";
+import { ArrowLeft, Compass, Loader2, Mic, MoreHorizontal, Plus, X } from "lucide-react";
 import WorkspaceModeSwitcher, { type WorkspaceMode } from "@/components/sermon-builder/workspace/WorkspaceModeSwitcher";
 import OutlineMode from "@/components/sermon-builder/workspace/OutlineMode";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "@/components/ui/resizable";
 import MySermonsView from "@/components/sermon-builder/MySermonsView";
-import SermonProgress from "@/components/sermon-builder/SermonProgress";
 import StarterTemplateSelector from "@/components/sermon-builder/StarterTemplateSelector";
-import SermonEditor from "@/components/sermon-builder/editor/SermonEditor";
 import PreachingMode from "@/components/sermon-builder/PreachingMode";
-import VersionHistory from "@/components/sermon-builder/VersionHistory";
-import ComparisonView from "@/components/sermon-builder/ComparisonView";
-import WhyThisWasBuiltThisWay from "@/components/sermon-builder/WhyThisWasBuiltThisWay";
 import CoachPanel from "@/components/sermon-builder/workspace/CoachPanel";
+import {
+  BuildCard, DeleteMessageSheet, HandoffBanner, MoreSheet, RecentMessages, StartIntro, writtenSections,
+} from "@/components/sermon-builder/BuilderParts";
 import ManuscriptEditor from "@/components/manuscript/ManuscriptEditor";
 import DraftCanvas, { initSectionsFromSermon, type DraftSection } from "@/components/sermon-builder/workspace/DraftCanvas";
 import { useSermonGeneration, type GeneratedSermon } from "@/hooks/useSermonGeneration";
@@ -32,7 +25,6 @@ import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCorrectionMemory } from "@/hooks/useCorrectionMemory";
 import { supabase } from "@/integrations/supabase/client";
-import GenerationLimitPrompt from "@/components/GenerationLimitPrompt";
 import type { StarterTemplate } from "@/data/starterTemplates";
 import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSections";
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
@@ -41,6 +33,17 @@ import DepthPicker, { type ContextTierValue } from "@/components/sermon-builder/
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { displayError } from "@/lib/edgeFunctionError";
+import "@/styles/app/builder.css";
+
+/**
+ * Below this width the assistant has no column of its own and is raised as a
+ * sheet instead (builder.css draws the same line).
+ */
+const assistantIsSheet = () => typeof window !== "undefined" && window.innerWidth < 1180;
+
+/** How wide the assistant column may be dragged, given the room there is. */
+const clampSplit = (width: number, total: number) =>
+  Math.round(Math.max(320, Math.min(width, Math.min(640, total - 480))));
 
 const PROGRESS_LABELS = ["Burden", "Structure", "Revelation", "Draft", "Voice", "Validate", "Format"];
 // When step N begins (ms after generation starts)
@@ -85,7 +88,7 @@ export default function SermonBuilder() {
   } = useSermonGeneration();
   const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
 
   // ── Preaching style (Phase 1 skeleton — all styles route to the revelatory
@@ -187,6 +190,18 @@ export default function SermonBuilder() {
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("manuscript");
   const [studyBanner, setStudyBanner] = useState<{ scripture: string } | null>(null);
   const [autoSavedFromStudy, setAutoSavedFromStudy] = useState(false);
+
+  // What is open over the page: the assistant (a sheet on narrower screens), the "more"
+  // menu, or the delete confirmation. Held here so the dock's intents can open them.
+  const [layer, setLayer] = useState<null | "assist" | "more" | "delete">(null);
+  // A build was refused because the period's limit is used up — shown on the burden card.
+  const [limitHit, setLimitHit] = useState(false);
+  // Width of the assistant column once it has been dragged (null = the design's default).
+  const [splitWidth, setSplitWidth] = useState<number | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [assistFocusSignal, setAssistFocusSignal] = useState(0);
+  // The last build that was asked for, so a failed one can be tried again.
+  const lastBuildRef = useRef<(() => void) | null>(null);
 
   // Mobile bottom-nav intent handling
   const mobileNav = useMobileNav();
@@ -401,7 +416,7 @@ export default function SermonBuilder() {
       fromStudy.god_revealing && `What God Is Revealing: ${fromStudy.god_revealing}`,
     ].filter(Boolean).join("\n\n");
 
-    requireStyle((style) => {
+    const run = () => requireStyle((style) => {
       generateSermon({
         topic: fromStudy.title || "",
         scripture: fromStudy.scripture || "",
@@ -414,6 +429,8 @@ export default function SermonBuilder() {
         contextTier: tierRef.current,
       }).catch(() => {});
     });
+    lastBuildRef.current = run;
+    run();
 
     window.history.replaceState({}, document.title);
   }, [fromStudy, isVoiceProfileLoading, isProfileLoading]);
@@ -422,7 +439,7 @@ export default function SermonBuilder() {
     if (!fromNotes || isVoiceProfileLoading || isProfileLoading || notesTriggered.current) return;
     notesTriggered.current = true;
 
-    requireStyle((style) => {
+    const run = () => requireStyle((style) => {
       generateSermon({
         topic: fromNotes.title || "",
         scripture: fromNotes.scripture_refs?.join(", ") || "",
@@ -435,6 +452,8 @@ export default function SermonBuilder() {
         contextTier: tierRef.current,
       }).catch(() => {});
     });
+    lastBuildRef.current = run;
+    run();
 
     window.history.replaceState({}, document.title);
   }, [fromNotes, isVoiceProfileLoading, isProfileLoading]);
@@ -490,6 +509,7 @@ export default function SermonBuilder() {
         if (payload.title) setDraftTitle(payload.title);
 
         // Auto-trigger generation with study context (gated on preaching style)
+        lastBuildRef.current = null;
         requireStyle((style) => { void (async () => {
           try {
             await simpleGenerate({
@@ -538,8 +558,16 @@ export default function SermonBuilder() {
     progressTimersRef.current = [];
   }, []);
 
+  // A build that ends without handing back a message did not finish. The hook has
+  // already said why in a toast; the page keeps the failure on screen (rather than
+  // flashing "Message ready") until the preacher tries again or goes back.
+  const sermonRef = useRef(sermon);
+  sermonRef.current = sermon;
+  const sermonAtBuildStartRef = useRef<GeneratedSermon | null>(null);
+
   useEffect(() => {
     if (isGenerating) {
+      sermonAtBuildStartRef.current = sermonRef.current;
       setShowProgressOverlay(true);
       setProgressComplete(false);
       setProgressError(false);
@@ -559,6 +587,10 @@ export default function SermonBuilder() {
     } else {
       clearProgressTimers();
       if (showProgressOverlay) {
+        if (sermonRef.current === sermonAtBuildStartRef.current) {
+          setProgressError(true);
+          return () => clearProgressTimers();
+        }
         setAnimatedStep(PROGRESS_LABELS.length - 1);
         setProgressComplete(true);
         const hide = setTimeout(() => {
@@ -572,6 +604,17 @@ export default function SermonBuilder() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGenerating]);
 
+  const dismissBuildFailure = useCallback(() => {
+    setProgressError(false);
+    setProgressComplete(false);
+    setShowProgressOverlay(false);
+  }, []);
+
+  const retryBuild = useCallback(() => {
+    dismissBuildFailure();
+    lastBuildRef.current?.();
+  }, [dismissBuildFailure]);
+
   // ── Typewriter reveal: when a fresh sermon arrives, animate each section's
   //    content into the draft cards. Uses requestAnimationFrame (not setTimeout)
   //    so background-tab throttling can't strand half-written content. If the
@@ -580,12 +623,20 @@ export default function SermonBuilder() {
   const sermonIdForTypewriterRef = useRef<string | null>(null);
   const [isTypewriting, setIsTypewriting] = useState(false);
   const skipTypewriterRef = useRef<() => void>(() => {});
+  // Only a message that was just built (in this session, or a build recovered after a
+  // reload) is typed in. A restored session or an opened saved message already sets its
+  // sections; typing it in again re-wrote them from the original generated text, brought
+  // removed sections back, and the autosave then saved that over the user's edits.
+  const freshBuildRef = useRef(false);
+  useEffect(() => { if (isGenerating) freshBuildRef.current = true; }, [isGenerating]);
   useEffect(() => {
     if (!sermon) return;
     if (isGenerating) return;
     const id = (sermon as any).id || sermon.title || sermon.fullText?.slice(0, 40) || null;
     if (!id || sermonIdForTypewriterRef.current === id) return;
     sermonIdForTypewriterRef.current = id;
+    if (!freshBuildRef.current) return;
+    freshBuildRef.current = false;
 
     const parsed = parseSermonIntoSections(sermon.fullText || "");
     const hasParsedSections = parsed.sections.length > 0;
@@ -709,6 +760,8 @@ export default function SermonBuilder() {
 
         // Auto-scroll only when the user is already near the bottom,
         // otherwise we'd fight their scroll.
+        // (The manuscript is part of the page now and no longer scrolls on its own,
+        // so this is a no-op there: the message is written out from the top.)
         const scroller = document.querySelector<HTMLElement>("[data-manuscript-scroller]");
         if (scroller) {
           const distanceFromBottom =
@@ -783,11 +836,15 @@ export default function SermonBuilder() {
 
   // ── Handlers ──
 
-  const handleInitialBuild = useCallback(async (prompt: string) => {
+  const handleInitialBuildRef = useRef<(prompt: string, scripture?: string) => void>(() => {});
+  const handleInitialBuild = useCallback(async (prompt: string, scripture: string = "") => {
+    lastBuildRef.current = () => handleInitialBuildRef.current(prompt, scripture);
     if (!canGenerate()) {
+      setLimitHit(true);
       toast.error("You've reached your generation limit for this period.");
       return;
     }
+    setLimitHit(false);
     requireStyle((style) => {
       generateSermon({
         // Bug A fix: the chat box is one free-text burden. Send it once via
@@ -795,7 +852,9 @@ export default function SermonBuilder() {
         // generateSermon joins [topic, context], so feeding prompt into both
         // produced the "<prompt>\n\n<prompt>" duplication.
         topic: "",
-        scripture: "",
+        // The start screen's scripture field (and the phone's) rides along here;
+        // a burden typed into the assistant's own box has none.
+        scripture: scripture || "",
         context: prompt,
         audience: "", tone: "", goal: "",
         useVoice: true,
@@ -806,6 +865,7 @@ export default function SermonBuilder() {
       }).catch(() => {});
     });
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon, requireStyle]);
+  handleInitialBuildRef.current = handleInitialBuild;
 
   // REPLACE the section content (matches the user-facing toast "Section replaced in draft").
   // Wipe contentHtml so the rich editor re-seeds from the new plain content cleanly.
@@ -949,8 +1009,10 @@ export default function SermonBuilder() {
     }
   }, [sermon, user, draftSections, simpleGenerate, initialScripture, handleSendToSection]);
 
+  const handleRegenerateSermonRef = useRef<(corrections: string[]) => void>(() => {});
   const handleRegenerateSermon = useCallback(async (corrections: string[]) => {
     if (!sermon) return;
+    lastBuildRef.current = () => handleRegenerateSermonRef.current(corrections);
     try {
       await simpleGenerate({
         scripture: sermon.scriptureText || initialScripture || "",
@@ -962,6 +1024,7 @@ export default function SermonBuilder() {
       toast.error(displayError(e, "Failed to rebuild"));
     }
   }, [sermon, simpleGenerate, initialScripture, user, draftTitle]);
+  handleRegenerateSermonRef.current = handleRegenerateSermon;
 
   // Convert-to-draft also REPLACES (wipes prior content for each mapped section).
   const handleConvertToDraft = useCallback((sectionMap: Partial<Record<string, string>>) => {
@@ -1031,27 +1094,58 @@ export default function SermonBuilder() {
     setCurrentStatus("idea");
     setLastSaved(null);
     setSectionsHistory([]); // drop the assistant undo stack for the new message
+    setLayer(null);
     workspace.clearSession();
   };
 
-  // React to mobile bottom-nav intents (preach / new sermon)
+  // React to the dock's intents for the Message section: Preach, a new message,
+  // and the workspace tabs (Assistant · Outline · Manuscript · More).
   useEffect(() => {
-    if (!mobileNav.intent) return;
-    if (mobileNav.intent === "msg-tab:preach") {
+    const intent = mobileNav.intent;
+    if (!intent) return;
+    if (intent === "msg-tab:preach") {
       if (sermon) {
-        if (isMobile) setMobilePreachOpen(true);
-        else setShowPreaching(true);
+        // As in the design: Preach opens the Preach editor, with Pulpit Mode one tap away.
+        // Reading section by section stays in More.
+        void openPreach();
       } else {
         toast.info("Build or load a sermon first");
       }
       mobileNav.clearIntent();
-    } else if (mobileNav.intent === "msg-new-sermon") {
+    } else if (intent === "msg-new-sermon") {
       handleBack();
       setSearchParams({});
+      mobileNav.clearIntent();
+    } else if (intent === "msg-tab:assistant" || intent === "msg-tab:outline" || intent === "msg-tab:manuscript" || intent === "msg-tab:more") {
+      if (!sermon) {
+        toast.info("Build or load a sermon first");
+      } else if (intent === "msg-tab:assistant") {
+        // Where the assistant is a sheet, raise it; beside the draft it only needs the caret.
+        if (assistantIsSheet()) setLayer("assist");
+        else setAssistFocusSignal((n) => n + 1);
+      } else if (intent === "msg-tab:more") {
+        setLayer("more");
+      } else {
+        setLayer(null);
+        setWorkspaceMode(intent === "msg-tab:outline" ? "outline" : "manuscript");
+      }
       mobileNav.clearIntent();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mobileNav.intent]);
+
+  // Where the assistant is raised as a sheet beside the rail, Escape puts it down
+  // (unless a sheet of its own is open above it, or a recording is using the key).
+  useEffect(() => {
+    if (layer !== "assist" || isMobile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector(".mos-builder-layer:not([hidden])") || document.querySelector('[aria-label="Discard recording"]')) return;
+      setLayer(null);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [layer, isMobile]);
 
   const handleLoadSermon = (row: SermonRow) => {
     const content = row.content as SermonContentWithManuscript;
@@ -1073,110 +1167,284 @@ export default function SermonBuilder() {
     setCurrentStatus(row.status || "idea");
     setLastSaved(new Date(row.updated_at));
     setSectionsHistory([]); // undo stack is per-sermon
+    setLayer(null);
     setSearchParams({});
+  };
+
+
+  // ── Things the bar, the "more" menu and the dock all reach ──
+
+  // Open the Preach editor over the builder.
+  const openPreach = async () => {
+    // Bug 1b — Ensure the sermon has a DB row BEFORE opening Preach.
+    // A freshly generated, never-saved sermon has activeSermonId === null;
+    // without an id the Preach editor can only write to sessionStorage and
+    // its edits are lost on reload while the header still says "Saved".
+    // Create the row first (reusing the Builder's own insert path), adopt
+    // the new id, and only then navigate — so every Preach save persists.
+    let sermonIdForPreach = activeSermonId;
+    if (!sermonIdForPreach) {
+      if (!user) { toast.error("Please sign in to open the Preach editor"); return; }
+      if (!sermon) return;
+      const persistedContent = buildPersistedSermonContent();
+      if (!persistedContent) return;
+      try {
+        const result = await saveSermon.mutateAsync({
+          title: draftTitle || sermon.title || "Untitled Message",
+          topic: sermon.title || draftTitle,
+          scripture: sermon.scriptureText,
+          content: persistedContent as GeneratedSermon,
+          useVoice: true,
+        });
+        sermonIdForPreach = (result as any)?.id || null;
+        if (!sermonIdForPreach) throw new Error("No sermon id returned from insert");
+        console.log("[DIAG] setActiveSermonId source=preach-preopen-save", { to: sermonIdForPreach });
+        setActiveSermonId(sermonIdForPreach);
+        setSermon(persistedContent as GeneratedSermon);
+      } catch (e) {
+        // Do NOT open the editor in a broken (id-less) state — surface it.
+        console.error("[Preach] pre-open save failed:", e);
+        toast.error("Couldn't open the Preach editor — saving the message failed. Please try again.");
+        return;
+      }
+    }
+    // Open Preach as an in-place overlay — no navigation, no unmount.
+    setPreachOverlayOpen(true);
+  };
+
+  const handleCopy = () => {
+    if (!sermon) return;
+    const text = writtenSections(draftSections)
+      .map((s) => `${s.label.toUpperCase()}\n\n${s.content}`)
+      .join("\n\n---\n\n");
+    navigator.clipboard.writeText(text);
+    toast.success("Message copied");
+  };
+
+  const handleShare = async () => {
+    if (!sermon) return;
+    const text = `${draftTitle || sermon.title}\n\n${writtenSections(draftSections)
+      .map((s) => `${s.label}: ${s.content}`)
+      .join("\n\n")}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: draftTitle || sermon.title || "Message",
+          text,
+        });
+      } else {
+        await navigator.clipboard.writeText(text);
+        toast.success("Copied to clipboard for sharing");
+      }
+    } catch {}
+  };
+
+  const handleDeleteMessage = async () => {
+    setLayer(null);
+    if (!activeSermonId) {
+      handleBack();
+      return;
+    }
+    try {
+      await deleteSermon.mutateAsync(activeSermonId);
+      toast.success("Message deleted");
+      handleBack();
+    } catch {
+      toast.error("Failed to delete");
+    }
+  };
+
+  // The pencil on a section: the assistant asks what to change. Where the
+  // assistant is a sheet, it is raised as well.
+  const askAssistantAbout = (sectionId: string) => {
+    handleAskAssistant(sectionId);
+    if (assistantIsSheet()) setLayer("assist");
   };
 
   // ── Subviews ──
 
   if (view === "drafts") {
     return (
-      <div className="max-w-[1100px] mx-auto space-y-8 animate-fade-in">
-        <h1 className="text-3xl md:text-4xl font-bold text-foreground tracking-tight">My Sermons</h1>
-        <MySermonsView onLoadSermon={handleLoadSermon} />
+      <div className="mx mx-main mos-builder">
+        <div className="mx-ecol mx-enter mos-builder-sermons">
+          <div>
+            <p className="mx-eyebrow">Your messages</p>
+            <h1 className="mx-v">My Sermons</h1>
+          </div>
+          <div>
+            <MySermonsView onLoadSermon={handleLoadSermon} />
+          </div>
+        </div>
       </div>
     );
   }
 
-  // Legacy fullscreen preach mode kept for backward compat
-  if (showPreaching && sermon) {
-    return (
-      <PreachingMode
-        sermon={sermon}
-        onClose={() => setShowPreaching(false)}
-        draftSections={draftSections}
-        title={draftTitle}
-        anchorStatement={anchorStatement}
+  // Legacy fullscreen preach mode kept for backward compat. It is the "Read
+  // section by section" view now, and it sits over the builder rather than
+  // replacing it, so the assistant and the draft stay mounted underneath.
+  const reader = showPreaching && sermon ? (
+    <PreachingMode
+      sermon={sermon}
+      onClose={() => setShowPreaching(false)}
+      draftSections={draftSections}
+      title={draftTitle}
+      anchorStatement={anchorStatement}
+    />
+  ) : null;
+
+  // ── Pieces both layouts share ──
+
+  // Until the saved session has been read there is nothing to show yet: a message
+  // may be about to come back, and the start screen should not flash first.
+  const settling = !sermon && !showProgressOverlay && !(fromStudy || fromNotes) && (authLoading || (!!user && !workspace.isSettled));
+  const phase: "wait" | "start" | "building" | "work" = showProgressOverlay ? "building" : sermon ? "work" : settling ? "wait" : "start";
+
+  const messageTitle = draftTitle || sermon?.title || "Untitled Message";
+  const savedNote = lastSaved ? `Saved ${lastSaved.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : null;
+  const isDefaultStyle = !!effectiveStyle && effectiveStyle === profile?.preaching_style;
+
+  const stylePicker = (variant: "set" | "pick") => (
+    <StylePicker
+      variant={variant}
+      value={effectiveStyle}
+      onChange={handlePickStyle}
+      needed={styleNeeded}
+      onSetDefault={handleSetDefaultStyle}
+      isDefault={isDefaultStyle}
+      defaultValue={profile?.preaching_style ?? null}
+    />
+  );
+  const depthPicker = (variant: "set" | "pick") => (
+    <DepthPicker variant={variant} value={effectiveTier} onChange={handlePickTier} />
+  );
+
+  // Message type and Voice reference, as the two rows under the burden card.
+  const startSettings = (
+    <div>
+      <div className="mx-bsets">
+        {stylePicker("set")}
+        {depthPicker("set")}
+      </div>
+      {styleNeeded && <p className="mx-bneed" role="alert">Pick a style to continue.</p>}
+    </div>
+  );
+
+  const banner = studyBanner
+    ? <HandoffBanner scripture={studyBanner.scripture} onDismiss={() => setStudyBanner(null)} />
+    : null;
+
+  // Starter template for new users
+  const starter = needsStarterTemplate && !isAutoBuilding && !sermon ? (
+    <StarterTemplateSelector
+      onSelect={(template) => {
+        setSelectedStarterTemplate(template);
+        toast.success(`Style set: ${template.label}`);
+      }}
+      onSkip={() => navigate("/knowledge")}
+    />
+  ) : null;
+
+  const buildCard = (
+    <BuildCard
+      step={animatedStep}
+      labels={PROGRESS_LABELS}
+      complete={progressComplete}
+      error={progressError}
+      phase={generationPhase}
+      onRetry={lastBuildRef.current ? retryBuild : undefined}
+      onBack={dismissBuildFailure}
+      backLabel={sermon ? "Back to your message" : "Back to your burden"}
+    />
+  );
+
+  const draftPanel = workspaceMode === "outline" ? (
+    <OutlineMode
+      title={draftTitle}
+      anchorStatement={anchorStatement}
+      sections={draftSections}
+      onSectionsChange={setDraftSections}
+    />
+  ) : (
+    <DraftCanvas
+      sermon={sermon ?? null}
+      title={draftTitle}
+      onTitleChange={setDraftTitle}
+      sections={draftSections}
+      onSectionsChange={setDraftSections}
+      anchorStatement={anchorStatement}
+      onAnchorChange={setAnchorStatement}
+      onAskAssistant={askAssistantAbout}
+      activeEditSectionId={activeEditSectionId}
+      isTyping={isTypewriting}
+      onSkipTyping={handleSkipTypewriter}
+    />
+  );
+
+  const overPage = (
+    <>
+      <MoreSheet
+        open={layer === "more" && !!sermon}
+        onClose={() => setLayer(null)}
+        title={messageTitle}
+        saved={!!activeSermonId}
+        isSaving={isSaving}
+        savedNote={savedNote}
+        saveError={saveError}
+        onSave={handleSave}
+        onCopy={handleCopy}
+        onPreach={() => { void openPreach(); }}
+        onRead={isMobile ? () => setMobilePreachOpen(true) : () => setShowPreaching(true)}
+        onShare={handleShare}
+        onGuide={() => navigate("/sermons/getting-started")}
+        onNew={handleBack}
+        onDelete={() => setLayer("delete")}
+        mode={workspaceMode === "outline" ? "outline" : "manuscript"}
+        onMode={isMobile ? setWorkspaceMode : undefined}
       />
-    );
-  }
+      <DeleteMessageSheet
+        open={layer === "delete" && !!sermon}
+        title={messageTitle}
+        onCancel={() => setLayer(null)}
+        onConfirm={handleDeleteMessage}
+      />
+    </>
+  );
+
+  // ═══ PREACH — in-place overlay (keeps Builder + CoachPanel mounted) ═══
+  const preachEditor = preachOverlayOpen && sermon ? (
+    <ManuscriptEditor
+      sermonId={activeSermonId}
+      initialTitle={draftTitle}
+      initialAnchorStatement={anchorStatement}
+      initialSections={draftSections}
+      onClose={() => setPreachOverlayOpen(false)}
+      onPersistLocal={handleManuscriptPersistLocal}
+    />
+  ) : null;
 
   // ── MOBILE LAYOUT ──
   if (isMobile) {
     const handleMobileGenerate = async (burdenText: string, scripture: string) => {
-      if (!canGenerate()) {
-        toast.error("You've reached your generation limit for this period.");
-        return;
-      }
-      requireStyle((style) => {
-        generateSermon({
-          // Bug A fix (same as handleInitialBuild): send the burden once via
-          // context; topic stays empty to avoid the topic/context duplication.
-          topic: "",
-          scripture: scripture || "",
-          context: burdenText,
-          audience: "",
-          tone: "",
-          goal: "",
-          useVoice: true,
-          voiceProfile: voiceProfileData,
-          starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
-          preachingStyle: style,
-          contextTier: tierRef.current,
-        }).catch(() => {});
-      });
-    };
-
-    const handleMobileDelete = async () => {
-      if (!activeSermonId) {
-        handleBack();
-        return;
-      }
-      try {
-        await deleteSermon.mutateAsync(activeSermonId);
-        toast.success("Message deleted");
-        handleBack();
-      } catch {
-        toast.error("Failed to delete");
-      }
-    };
-
-    const handleMobileSectionContentChange = (sectionId: string, content: string) => {
-      setDraftSections((prev) =>
-        prev.map((s) =>
-          s.id === sectionId
-            ? { ...s, content, contentHtml: "", visible: true, suppressed: false }
-            : s
-        )
-      );
+      // Same path as the desktop burden card: one burden, sent once, with the
+      // scripture beside it (see handleInitialBuild).
+      await handleInitialBuild(burdenText, scripture || "");
     };
 
     return (
       <>
         <MobileSermonBuilder
+          phase={phase}
           sermon={sermon}
           activeSermonId={activeSermonId}
           draftTitle={draftTitle}
           draftSections={draftSections}
-          anchorStatement={anchorStatement}
-          currentStatus={currentStatus}
-          setCurrentStatus={setCurrentStatus}
           isGenerating={isGenerating}
-          generationPhase={generationPhase}
-          animatedStep={animatedStep}
-          progressComplete={progressComplete}
-          progressError={progressError}
-          showProgressOverlay={showProgressOverlay}
-          isSaving={isSaving}
-          lastSaved={lastSaved}
-          saveError={saveError}
           sermons={sermons}
           onLoadSermon={handleLoadSermon}
           onBack={handleBack}
           onGenerate={handleMobileGenerate}
-          onSave={handleSave}
-          onDelete={handleMobileDelete}
-          onOpenPreach={() => setMobilePreachOpen(true)}
-          onSectionContentChange={handleMobileSectionContentChange}
+          initialScripture={initialScripture ?? ""}
+          limitHit={limitHit}
           onRegenerateSection={handleRegenerateSection}
           onRegenerateSermon={handleRegenerateSermon}
           onSendToSection={handleSendToSection}
@@ -1189,24 +1457,19 @@ export default function SermonBuilder() {
           isRegenerating={isRegenerating}
           regenProgressLabel={retoneProgressLabel}
           pendingCoachPrompt={pendingCoachPrompt}
-          styleSlot={
-            // Two controls in one slot — the mobile layout gives styleSlot a single
-            // child, so they are wrapped rather than passed as siblings.
-            <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <StylePicker
-              value={effectiveStyle}
-              onChange={handlePickStyle}
-              needed={styleNeeded}
-              onSetDefault={handleSetDefaultStyle}
-              isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
-            />
-            <DepthPicker
-              value={effectiveTier}
-              onChange={handlePickTier}
-            />
-            </div>
-          }
+          assistantOpen={layer === "assist"}
+          onAssistant={(open) => setLayer(open ? "assist" : null)}
+          onMore={() => setLayer("more")}
+          intro={banner}
+          starterSlot={starter}
+          styleSlot={startSettings}
+          barSlot={<>{stylePicker("pick")}{depthPicker("pick")}</>}
+          buildSlot={buildCard}
+          draftSlot={draftPanel}
         />
+        {overPage}
+        {reader}
+        {preachEditor}
         {mobilePreachOpen && sermon && (
           <MobilePreachMode
             title={draftTitle || sermon.title || "Message"}
@@ -1220,181 +1483,108 @@ export default function SermonBuilder() {
 
   // ── MAIN WORKSPACE ──
 
+  const onSplitPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    handle.classList.add("mx-drag");
+    const left = wrap.getBoundingClientRect().left;
+    const move = (ev: PointerEvent) => setSplitWidth(clampSplit(ev.clientX - left - 6, wrap.clientWidth));
+    const up = () => {
+      handle.classList.remove("mx-drag");
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  };
+  const onSplitKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const wrap = wrapRef.current;
+    if (!wrap || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const now = splitWidth ?? wrap.querySelector<HTMLElement>(".mx-bcol")?.offsetWidth ?? 390;
+    setSplitWidth(clampSplit(now + (e.key === "ArrowLeft" ? -24 : 24), wrap.clientWidth));
+  };
+
   return (
-    <div className="mos-sermon-workspace h-full min-h-0 flex flex-col animate-fade-in">
-      {/* Top bar */}
-      {/* Desktop header (mobile has its own layout, returned earlier). Kept on ONE
-          row at all desktop widths: no wrap, and the only elastic element — the
-          style picker — truncates rather than widening the row. */}
-      <div className="mos-workspace-toolbar flex flex-nowrap items-center justify-between gap-2 px-1 pb-5 shrink-0">
-        <div className="flex items-end gap-3 min-w-0">
-          {/* The page title lived here as well as in the breadcrumb above it, so
-              "Message Builder" was on screen twice. The breadcrumb keeps it. */}
-          {sermon && (
-            <Button onClick={handleBack} className="gap-1.5 shrink-0">
-              <Plus className="h-4 w-4" /> New message
-            </Button>
-          )}
-          {/* Both pickers used to be bare dropdowns with no label, so the only
-              way to learn what "Revelatory" or "Quick" governed was to open them. */}
-          <div className="flex flex-col gap-1 min-w-0">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Message type</label>
-            <StylePicker
-              value={effectiveStyle}
-              onChange={handlePickStyle}
-              needed={styleNeeded}
-              onSetDefault={handleSetDefaultStyle}
-              isDefault={!!effectiveStyle && effectiveStyle === profile?.preaching_style}
-            />
-          </div>
-          <div className="flex flex-col gap-1 shrink-0">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Voice reference</label>
-            <DepthPicker
-              value={effectiveTier}
-              onChange={handlePickTier}
-            />
-          </div>
-        </div>
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
-          {/* Getting Started is a discoverability aid, not a working control, so it
-              degrades first as the row narrows: labeled at ≥xl, icon-only from lg–xl,
-              hidden entirely below lg (returns at lg+ where there is room). */}
-          <Button
-            variant="ghost"
-            size="sm"
+    <div className={cn("mx mx-main mos-builder", phase === "work" && "mx-reading")} data-phase={phase}>
+      {/* The bar. Kept on one row at desk widths; where the assistant is a sheet it wraps and gains an Assistant button. */}
+      {phase === "work" && (
+        <div key="bar" className="mx-bbar">
+          <button type="button" className="mx-icon-btn mx-phoneonly" onClick={handleBack} aria-label="Back to start"><ArrowLeft strokeWidth={2} /></button>
+          <button type="button" className="mx-btn mx-sm mx-deskonly mos-builder-new" onClick={handleBack} title="New message" aria-label="New message"><Plus strokeWidth={2} /><span>New message</span></button>
+          {stylePicker("pick")}
+          {depthPicker("pick")}
+          <span className="mx-sp" />
+          <button type="button" className="mx-btn mx-ghost mx-sm mos-builder-midonly" onClick={() => setLayer("assist")}><Mic /> Assistant</button>
+          <button
+            type="button"
+            className="mx-icon-btn mx-deskonly mos-builder-guide"
             onClick={() => navigate("/sermons/getting-started")}
-            className="hidden lg:inline-flex gap-1.5 text-xs text-muted-foreground hover:text-accent shrink-0"
             title="Getting Started guide"
+            aria-label="Getting Started guide"
           >
-            <Compass className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">Getting Started</span>
-          </Button>
-          {sermon && (
-            <>
-              <WorkspaceModeSwitcher mode={workspaceMode} onChange={async (m) => {
-                if (m === "preach") {
-                  // Bug 1b — Ensure the sermon has a DB row BEFORE opening Preach.
-                  // A freshly generated, never-saved sermon has activeSermonId === null;
-                  // without an id the Preach editor can only write to sessionStorage and
-                  // its edits are lost on reload while the header still says "Saved".
-                  // Create the row first (reusing the Builder's own insert path), adopt
-                  // the new id, and only then navigate — so every Preach save persists.
-                  let sermonIdForPreach = activeSermonId;
-                  if (!sermonIdForPreach) {
-                    if (!user) { toast.error("Please sign in to open the Preach editor"); return; }
-                    if (!sermon) return;
-                    const persistedContent = buildPersistedSermonContent();
-                    if (!persistedContent) return;
-                    try {
-                      const result = await saveSermon.mutateAsync({
-                        title: draftTitle || sermon.title || "Untitled Message",
-                        topic: sermon.title || draftTitle,
-                        scripture: sermon.scriptureText,
-                        content: persistedContent as GeneratedSermon,
-                        useVoice: true,
-                      });
-                      sermonIdForPreach = (result as any)?.id || null;
-                      if (!sermonIdForPreach) throw new Error("No sermon id returned from insert");
-                      console.log("[DIAG] setActiveSermonId source=preach-preopen-save", { to: sermonIdForPreach });
-                      setActiveSermonId(sermonIdForPreach);
-                      setSermon(persistedContent as GeneratedSermon);
-                    } catch (e) {
-                      // Do NOT open the editor in a broken (id-less) state — surface it.
-                      console.error("[Preach] pre-open save failed:", e);
-                      toast.error("Couldn't open the Preach editor — saving the message failed. Please try again.");
-                      return;
-                    }
-                  }
-                  // Open Preach as an in-place overlay — no navigation, no unmount.
-                  setPreachOverlayOpen(true);
-                } else {
-                  // Outline and Manuscript stay in split view
-                  setWorkspaceMode(m);
-                }
-              }} />
-              {saveError ? (
-                <span className="text-[10px] text-destructive shrink-0">Couldn't save — your changes may not be stored</span>
-              ) : lastSaved ? (
-                <span className="hidden lg:inline text-[10px] text-muted-foreground shrink-0">Saved {lastSaved.toLocaleTimeString()}</span>
-              ) : null}
-              <Button size="sm" onClick={handleSave} disabled={isSaving} className="bg-accent text-accent-foreground hover:bg-accent/90 text-xs gap-1.5 shrink-0">
-                {isSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
-                {activeSermonId ? "Update" : "Save"}
-              </Button>
-            </>
-          )}
+            <Compass />
+          </button>
+          <WorkspaceModeSwitcher className="mx-deskonly" mode={workspaceMode} onChange={(m) => {
+            if (m === "preach") void openPreach();
+            // Outline and Manuscript stay in split view
+            else setWorkspaceMode(m);
+          }} />
+          {saveError ? (
+            <span className="mx-bsaved mx-err mx-deskonly" role="alert">Couldn’t save — your changes may not be stored</span>
+          ) : savedNote ? (
+            <span className="mx-bsaved mx-deskonly">{savedNote}</span>
+          ) : null}
+          <button type="button" className="mx-btn mx-sm mx-deskonly" onClick={handleSave} disabled={isSaving}>
+            {isSaving && <Loader2 className="mos-builder-spin" />}
+            {activeSermonId ? "Update" : "Save"}
+          </button>
+          <button type="button" className="mx-icon-btn mx-deskonly" onClick={() => setLayer("more")} aria-label="More" title="More"><MoreHorizontal /></button>
         </div>
-      </div>
+      )}
 
       {/* Study handoff banner */}
-      {studyBanner && (
-        <div className="flex items-center justify-between gap-3 px-4 py-2 border-b border-accent/30 bg-accent/10 text-accent shrink-0">
-          <p className="text-xs font-medium">
-            📖 Pre-loaded from your study of <span className="font-semibold">{studyBanner.scripture || "scripture"}</span>
-          </p>
-          <button
-            onClick={() => setStudyBanner(null)}
-            className="text-accent/70 hover:text-accent text-xs font-bold px-2"
-            aria-label="Dismiss"
-          >
-            ✕
-          </button>
-        </div>
-      )}
+      {phase === "work" && banner && <div key="banner" className="mos-builder-workbanner">{banner}</div>}
 
-      {/* Starter template for new users */}
-      {needsStarterTemplate && !isAutoBuilding && !sermon && (
-        <div className="p-4 border-b border-border/20">
-          <StarterTemplateSelector
-            onSelect={(template) => {
-              setSelectedStarterTemplate(template);
-              toast.success(`Style set: ${template.label}`);
-            }}
-            onSkip={() => navigate("/knowledge-base")}
-          />
-        </div>
-      )}
+      {/* Generation progress — steps through Burden→Format, and stays up if the build fails */}
+      {phase === "building" && <div key="build">{buildCard}</div>}
 
-      {/* Generation progress overlay — animates through Burden→Format */}
-      {showProgressOverlay && (
-        <div className="absolute inset-0 z-20 bg-background/80 backdrop-blur-sm flex items-center justify-center animate-fade-in">
-          <div className="rounded-2xl border border-border/20 bg-card/90 p-8 max-w-sm w-full text-center space-y-4">
-            <div className="relative w-14 h-14 mx-auto">
-              <div className={cn("absolute inset-0 rounded-full", progressError ? "bg-destructive/15" : "bg-accent/15", !progressComplete && !progressError && "animate-pulse")} />
-              <div className={cn("absolute inset-3 rounded-full flex items-center justify-center", progressError ? "bg-destructive/10" : "bg-accent/10")}>
-                {progressError ? (
-                  <AlertTriangle className="h-6 w-6 text-destructive" />
-                ) : progressComplete ? (
-                  <Check className="h-6 w-6 text-accent" />
-                ) : (
-                  <ScrollText className="h-6 w-6 text-accent" />
-                )}
-              </div>
+      {phase === "wait" && <div key="wait" className="mx-ecol mos-builder-wait" aria-busy="true" aria-label="Opening the Message Builder"><i /><i /><i /></div>}
+
+      {/* The stage. The assistant is one component in one place for the whole visit —
+          the burden card on the start screen, the conversation beside the draft in
+          the workspace — so its thread survives the move from one to the other. */}
+      <div
+        key="stage"
+        ref={wrapRef}
+        className={phase === "work" ? "mx-bwrap" : phase === "start" ? "mx-ecol mx-enter mos-builder-startcol" : "mos-builder-off"}
+        style={phase === "work" && splitWidth ? ({ "--mx-bw": `${splitWidth}px` } as React.CSSProperties) : undefined}
+      >
+        {phase === "start" && <StartIntro key="intro">{banner}</StartIntro>}
+        {phase === "start" && starter && <div key="starter">{starter}</div>}
+
+        <div
+          key="assistant"
+          className={phase === "work" ? cn("mx-bcol", layer === "assist" && "mos-builder-raised") : "mos-builder-ask"}
+          role={phase === "work" ? "complementary" : undefined}
+          aria-label={phase === "work" ? "Message Assistant" : undefined}
+        >
+          {phase === "work" && (
+            <div className="mos-builder-raisedhead">
+              <span className="mx-grip" />
+              <button type="button" className="mx-x" aria-label="Close the assistant" onClick={() => setLayer(null)}><X strokeWidth={2} /></button>
             </div>
-            <p className="text-sm font-semibold text-foreground">
-              {progressError ? "Generation failed" : progressComplete ? "Message ready" : "Building your message..."}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {progressError
-                ? "Please try again"
-                : progressComplete
-                ? "Finishing up"
-                : generationPhase || PROGRESS_LABELS[animatedStep] || "Starting"}
-            </p>
-            <SermonProgress
-              currentStep={animatedStep}
-              labels={PROGRESS_LABELS}
-              complete={progressComplete}
-              error={progressError}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* ═══ SPLIT-SCREEN WORKSPACE ═══ */}
-      <MobileAwareWorkspace
-        renderCoach={() => (
+          )}
           <CoachPanel
+            variant={phase === "work" ? "panel" : "start"}
+            initialScripture={initialScripture ?? ""}
+            limitHit={limitHit}
+            focusSignal={assistFocusSignal}
             sermon={sermon ?? null}
             sermonId={activeSermonId}
             onRegenerateSection={sermon ? handleRegenerateSection : undefined}
@@ -1412,125 +1602,40 @@ export default function SermonBuilder() {
             canUndo={canUndoEdit}
             pendingAutoPrompt={pendingCoachPrompt}
           />
+        </div>
+
+        {phase === "work" && layer === "assist" && (
+          <button key="assist-scrim" type="button" className="mx-scrim mos-builder-midscrim" aria-label="Close the assistant" tabIndex={-1} onClick={() => setLayer(null)} />
         )}
-        draftPanel={
-          workspaceMode === "outline" ? (
-            <OutlineMode
-              title={draftTitle}
-              anchorStatement={anchorStatement}
-              sections={draftSections}
-              onSectionsChange={setDraftSections}
-            />
-          ) : (
-            <div className="relative h-full">
-              {isTypewriting && draftSections.every((s) => !s.content?.trim()) && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-                  <p className="text-sm text-muted-foreground animate-pulse">Preparing your message…</p>
-                </div>
-              )}
-              {isTypewriting && (
-                <button
-                  type="button"
-                  onClick={handleSkipTypewriter}
-                  className="absolute top-3 right-3 z-30 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-card/90 hover:bg-card text-foreground border border-border/40 shadow-sm backdrop-blur-sm transition-colors"
-                  aria-label="Skip typewriter animation and show all content"
-                >
-                  Skip animation
-                </button>
-              )}
-              <DraftCanvas
-                sermon={sermon ?? null}
-                title={draftTitle}
-                onTitleChange={setDraftTitle}
-                sections={draftSections}
-                onSectionsChange={setDraftSections}
-                anchorStatement={anchorStatement}
-                onAnchorChange={setAnchorStatement}
-                onAskAssistant={handleAskAssistant}
-                activeEditSectionId={activeEditSectionId}
-              />
-            </div>
-          )
-        }
-      />
 
-      {/* ═══ PREACH — in-place overlay (keeps Builder + CoachPanel mounted) ═══ */}
-      {preachOverlayOpen && sermon && (
-        <ManuscriptEditor
-          sermonId={activeSermonId}
-          initialTitle={draftTitle}
-          initialAnchorStatement={anchorStatement}
-          initialSections={draftSections}
-          onClose={() => setPreachOverlayOpen(false)}
-          onPersistLocal={handleManuscriptPersistLocal}
-        />
-      )}
-    </div>
-  );
-}
-
-/* ── Mobile-Aware Workspace ── */
-
-function MobileAwareWorkspace({
-  renderCoach,
-  draftPanel,
-}: {
-  renderCoach: () => React.ReactNode;
-  draftPanel: React.ReactNode;
-}) {
-  const isMobile = useIsMobile();
-  const [activePanel, setActivePanel] = useState<"coach" | "draft">("draft");
-
-  if (isMobile) {
-    return (
-      <div className="flex-1 min-h-0 flex flex-col">
-        {/* Sticky switcher */}
-        <div className="flex border-b border-border/15 bg-card/40 shrink-0">
-          <button
-            onClick={() => setActivePanel("coach")}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-colors",
-              activePanel === "coach"
-                ? "text-accent border-b-2 border-accent bg-accent/5"
-                : "text-muted-foreground hover:text-foreground"
-            )}
+        {phase === "work" && (
+          <div
+            key="split"
+            className="mx-bsplit"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Drag to resize the assistant"
+            aria-valuenow={splitWidth ?? 390}
+            aria-valuemin={320}
+            aria-valuemax={640}
+            tabIndex={0}
+            onPointerDown={onSplitPointerDown}
+            onKeyDown={onSplitKeyDown}
           >
-            <MessageSquare className="h-3.5 w-3.5" /> Message Assistant
-          </button>
-          <button
-            onClick={() => setActivePanel("draft")}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-semibold transition-colors",
-              activePanel === "draft"
-                ? "text-accent border-b-2 border-accent bg-accent/5"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <FileText className="h-3.5 w-3.5" /> Message Notes
-          </button>
-        </div>
-        <div className="flex-1 min-h-0">
-          {activePanel === "coach" ? renderCoach() : draftPanel}
-        </div>
-      </div>
-    );
-  }
-
-  // Desktop: Message Assistant (left) + Draft (right) — resizable split panes
-  return (
-    <div className="flex-1 min-h-0">
-      <ResizablePanelGroup direction="horizontal" className="h-full">
-        <ResizablePanel defaultSize={38} minSize={28} maxSize={55} className="min-w-[340px]">
-          <div className="h-full p-2 pr-1">
-            {renderCoach()}
+            <i />
           </div>
-        </ResizablePanel>
-        <ResizableHandle withHandle className="bg-transparent" />
-        <ResizablePanel defaultSize={62} minSize={45}>
-          <div className="h-full p-2 pl-1">{draftPanel}</div>
-        </ResizablePanel>
-      </ResizablePanelGroup>
+        )}
+
+        {phase === "work" && <div key="draft" className="mos-builder-draftcol">{draftPanel}</div>}
+
+        {phase === "start" && <div key="sets">{startSettings}</div>}
+        {phase === "start" && <RecentMessages key="recent" sermons={sermons} onOpen={handleLoadSermon} />}
+      </div>
+
+      {overPage}
+      {reader}
+
+      {preachEditor}
     </div>
   );
 }
-

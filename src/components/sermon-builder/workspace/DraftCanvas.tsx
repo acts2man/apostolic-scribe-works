@@ -1,12 +1,11 @@
-import { useState, useCallback, useEffect } from "react";
-import { GripVertical, Plus, ChevronDown, ChevronUp, Edit3, Check, X, EyeOff, MessageSquare, FileText, Pencil } from "lucide-react";
-import SECTION_ICONS from "@/components/icons/SectionIcons";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { useState, useCallback, useEffect, useReducer } from "react";
+import type { Editor } from "@tiptap/react";
+import { Plus, ChevronDown, ChevronUp, Highlighter, List, ListOrdered, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import SectionRichEditor from "./SectionRichEditor";
+import BuilderSheet from "../BuilderSheet";
 
 export interface DraftSection {
   id: string;
@@ -177,15 +176,50 @@ interface Props {
   onAskCoach?: (sectionId: string, instruction: string) => void;
   /** Pencil-button entry point: opens the Message Assistant with an auto-prompt for the targeted section. */
   onAskAssistant?: (sectionId: string) => void;
-  /** When set, the matching section card shows an active-edit highlight. */
+  /** When set, the matching section shows an active-edit highlight. */
   activeEditSectionId?: string | null;
+  /** A freshly built message is being written onto the page. */
+  isTyping?: boolean;
+  /** Stop the writing-out and show the whole message at once. */
+  onSkipTyping?: () => void;
 }
 
-export default function DraftCanvas({ sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAnchorChange, onAskCoach, onAskAssistant, activeEditSectionId }: Props) {
+/** What a section can be asked for from its menu, when the page wires the assistant to it. */
+const COACH_ACTIONS = [
+  "Make this stronger",
+  "Rewrite this section",
+  "Slow this down",
+  "Make this more direct",
+  "Build this out further",
+  "Add more revelation here",
+];
+
+const nn = (i: number) => String(i + 1).padStart(2, "0");
+
+export default function DraftCanvas({
+  sermon, title, onTitleChange, sections, onSectionsChange, anchorStatement, onAskCoach, onAskAssistant, activeEditSectionId, isTyping = false, onSkipTyping,
+}: Props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleDraft, setTitleDraft] = useState(title);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
+  // The section editor that last took focus. The formatting bar acts on it.
+  const [activeEditor, setActiveEditor] = useState<Editor | null>(null);
+  // The bar shows once a section is being written in and stays until focus leaves
+  // the page. It is driven from here rather than from :focus-within because the
+  // bar takes room: if pressing a button on the page could make it appear, the
+  // page would move under the pointer and the press would miss.
+  const [formatting, setFormatting] = useState(false);
+  const [, repaint] = useReducer((n: number) => n + 1, 0);
 
   useEffect(() => { setTitleDraft(title); }, [title]);
+
+  // Keep the bar's pressed states in step with the caret.
+  useEffect(() => {
+    if (!activeEditor) return;
+    const onChange = () => repaint();
+    activeEditor.on("transaction", onChange);
+    return () => { activeEditor.off("transaction", onChange); };
+  }, [activeEditor]);
 
   const updateSection = useCallback((id: string, html: string, plain: string) => {
     onSectionsChange(sections.map(s => s.id === id ? { ...s, contentHtml: html, content: plain } : s));
@@ -245,227 +279,224 @@ export default function DraftCanvas({ sermon, title, onTitleChange, sections, on
     onSectionsChange(next);
   }, [sections, onSectionsChange]);
 
+  const keepTitle = () => { onTitleChange(titleDraft); setEditingTitle(false); };
+  const cancelTitle = () => { setTitleDraft(title); setEditingTitle(false); };
+
   const visibleSections = sections.filter(s => s.visible);
   const hiddenSections = sections.filter(s => !s.visible);
   const hasContent = sections.some(s => (s.contentHtml || s.content).trim().length > 0);
+  // Nothing has been written out yet: the page says so rather than showing ten empty sections.
+  const preparing = isTyping && sections.every(s => !s.content?.trim());
 
-  return (
-    <div className="mos-draft flex flex-col h-full min-w-0">
-      {/* Document header — manuscript style */}
-      <div className="px-7 py-5 border-b border-border bg-card shrink-0">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <FileText className="h-3.5 w-3.5 text-accent/50" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/60">Sermon Manuscript</span>
-          </div>
-          {visibleSections.length < sections.length && (
-            <span className="text-[10px] text-muted-foreground/50 bg-muted/15 px-2.5 py-0.5 rounded-md font-medium">
-              {visibleSections.length}/{sections.length} sections
-            </span>
-          )}
-        </div>
+  const menuIndex = menuFor ? visibleSections.findIndex(s => s.id === menuFor) : -1;
+  const menuSection = menuIndex >= 0 ? visibleSections[menuIndex] : null;
 
-        {editingTitle ? (
-          <div className="flex items-center gap-2">
-            <Input
-              value={titleDraft}
-              onChange={e => setTitleDraft(e.target.value)}
-              className="text-xl font-display font-bold bg-transparent border-accent/20 text-foreground h-11 rounded-lg tracking-tight"
-              autoFocus
-              onKeyDown={e => {
-                if (e.key === "Enter") { onTitleChange(titleDraft); setEditingTitle(false); }
-                if (e.key === "Escape") { setTitleDraft(title); setEditingTitle(false); }
-              }}
-            />
-            <Button size="icon" variant="ghost" onClick={() => { onTitleChange(titleDraft); setEditingTitle(false); }} className="h-8 w-8">
-              <Check className="h-3.5 w-3.5 text-accent" />
-            </Button>
-            <Button size="icon" variant="ghost" onClick={() => { setTitleDraft(title); setEditingTitle(false); }} className="h-8 w-8">
-              <X className="h-3.5 w-3.5 text-muted-foreground" />
-            </Button>
-          </div>
-        ) : (
-          <button onClick={() => { setTitleDraft(title); setEditingTitle(true); }} className="group flex items-center gap-2 text-left w-full">
-            <h1 className="text-xl font-display font-bold text-foreground truncate tracking-tight">{title || "Untitled Message"}</h1>
-            <Edit3 className="h-3.5 w-3.5 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-          </button>
-        )}
-
-        {anchorStatement && anchorStatement.trim() && (
-          <p className="text-sm text-accent/60 italic mt-2.5 border-l-2 border-accent/20 pl-3.5 leading-relaxed font-display">
-            "{anchorStatement}"
-          </p>
-        )}
-      </div>
-
-      {/* Manuscript body */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4 relative" data-manuscript-scroller>
-        {!hasContent && (
-          <div className="flex flex-col items-center justify-center h-full text-center py-20 space-y-5">
-            <div className="relative">
-              <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-accent/8 to-accent/3 flex items-center justify-center">
-                <Edit3 className="h-7 w-7 text-accent/30" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm font-display font-semibold text-foreground/80 tracking-tight">Your manuscript is ready</p>
-              <p className="text-[13px] text-muted-foreground/60 max-w-[280px] leading-relaxed">
-                Start a conversation with the Voice Coach. Content will flow here as you build together.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {visibleSections.map((section, idx) => (
-          <div key={section.id} className="transition-all duration-300 ease-in-out">
-            <SectionBlock
-              section={section}
-              onContentChange={(html, plain) => updateSection(section.id, html, plain)}
-              onMoveUp={() => moveSection(section.id, -1)}
-              onMoveDown={() => moveSection(section.id, 1)}
-              onSuppress={() => suppressSection(section.id)}
-              onAskCoach={onAskCoach ? (instruction) => onAskCoach(section.id, instruction) : undefined}
-              onAskAssistant={onAskAssistant ? () => onAskAssistant(section.id) : undefined}
-              isActive={activeEditSectionId === section.id}
-              isFirst={idx === 0}
-              isLast={idx === visibleSections.length - 1}
-            />
-          </div>
-        ))}
-
-        {/* Hidden/suppressed sections */}
-        {hiddenSections.length > 0 && hasContent && (
-          <div className="pt-6 border-t border-border/8 mt-4">
-            <p className="text-[10px] text-muted-foreground/50 uppercase tracking-[0.2em] mb-3 font-semibold">Available Sections</p>
-            <div className="flex flex-wrap gap-1.5">
-              {hiddenSections.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => restoreSection(s.id)}
-                  className={cn(
-                    "text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all border",
-                    s.suppressed
-                      ? "bg-muted/5 border-border/8 text-muted-foreground/50 hover:bg-accent/5 hover:text-accent hover:border-accent/15"
-                      : "bg-muted/10 border-border/8 text-muted-foreground/60 hover:bg-accent/5 hover:text-accent hover:border-accent/15"
-                  )}
-                >
-                  <Plus className="h-3 w-3" /> {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+  const fmt = activeEditor && !activeEditor.isDestroyed ? activeEditor : null;
+  const tool = (label: string, active: boolean, run: (e: Editor) => void, inner: React.ReactNode) => (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      aria-pressed={active}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => { if (fmt) run(fmt); }}
+    >
+      {inner}
+    </button>
   );
-}
-
-/* ── Section Block Component ── */
-
-interface SectionBlockProps {
-  section: DraftSection;
-  onContentChange: (html: string, plain: string) => void;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-  onSuppress: () => void;
-  onAskCoach?: (instruction: string) => void;
-  onAskAssistant?: () => void;
-  isActive?: boolean;
-  isFirst: boolean;
-  isLast: boolean;
-}
-
-function SectionBlock({ section, onContentChange, onMoveUp, onMoveDown, onSuppress, onAskCoach, onAskAssistant, isActive, isFirst, isLast }: SectionBlockProps) {
-  const [showCoachMenu, setShowCoachMenu] = useState(false);
-
-  const coachActions = [
-    "Make this stronger",
-    "Rewrite this section",
-    "Slow this down",
-    "Make this more direct",
-    "Build this out further",
-    "Add more revelation here",
-  ];
-
-  // Editor seed: prefer durable HTML; fall back to plain text converted to HTML.
-  const seedHtml = section.contentHtml || (section.content ? plainToHtml(section.content) : "");
 
   return (
-    <div className={cn(
-      "group rounded-xl border bg-card/25 transition-all duration-300 ease-in-out",
-      isActive
-        ? "border-accent/60 bg-accent/5 shadow-[0_0_0_1px_hsl(var(--accent)/0.3)]"
-        : "border-border/10 hover:border-border/20 hover:bg-card/35"
-    )}>
-      {/* Section header — manuscript style */}
-      <div className="flex items-center justify-between px-5 py-2.5 border-b border-border/5">
-        <div className="flex items-center gap-2.5">
-          <GripVertical className="h-3 w-3 text-muted-foreground/20 cursor-grab" />
-          {(() => { const SIcon = SECTION_ICONS[section.id as keyof typeof SECTION_ICONS]; return SIcon ? <SIcon className="h-3.5 w-3.5 text-accent/50" /> : null; })()}
-          <span className="font-display font-semibold uppercase tracking-[0.15em] text-[10px] text-muted-foreground/60">{section.label}</span>
+    <article
+      className={cn("mx-bpage mos-builder-draft", formatting && "mos-builder-fmt")}
+      data-manuscript-scroller
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFormatting(false); }}
+    >
+      {isTyping && onSkipTyping && (
+        <div className="mx-bskipw">
+          <button type="button" className="mx-bskip" onClick={onSkipTyping} aria-label="Skip the typing animation and show the whole message">
+            Skip animation
+          </button>
         </div>
-        <div className="flex items-center gap-0.5">
-          {onAskAssistant && (
-            <button
-              onClick={onAskAssistant}
-              className={cn(
-                "p-1.5 rounded-lg transition-colors mr-0.5",
-                isActive ? "bg-accent/15 text-accent" : "text-accent/60 hover:bg-accent/10 hover:text-accent opacity-60 group-hover:opacity-100"
-              )}
-              title="Edit with Assistant"
-            >
-              <Pencil className="h-3 w-3" />
-            </button>
-          )}
-          <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-            {onAskCoach && (
-              <button onClick={() => setShowCoachMenu(!showCoachMenu)} className="p-1.5 hover:bg-accent/8 rounded-lg transition-colors" title="Ask coach about this section">
-                <MessageSquare className="h-3 w-3 text-accent/50" />
-              </button>
-            )}
-            {!isFirst && (
-              <button onClick={onMoveUp} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move up">
-                <ChevronUp className="h-3 w-3 text-muted-foreground/50" />
-              </button>
-            )}
-            {!isLast && (
-              <button onClick={onMoveDown} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move down">
-                <ChevronDown className="h-3 w-3 text-muted-foreground/50" />
-              </button>
-            )}
-            <button onClick={onSuppress} className="p-1.5 hover:bg-destructive/8 rounded-lg" title="Remove section">
-              <EyeOff className="h-3 w-3 text-muted-foreground/40 hover:text-destructive/70" />
-            </button>
-          </div>
-        </div>
+      )}
+
+      <div className="mx-top">
+        <p className="mx-label">Sermon manuscript</p>
+        {visibleSections.length < sections.length && (
+          <span className="mx-tagp mx-q">{visibleSections.length}/{sections.length} sections</span>
+        )}
       </div>
 
-      {/* Coach action menu */}
-      {showCoachMenu && onAskCoach && (
-        <div className="px-5 py-2.5 border-b border-border/5 bg-accent/2">
-          <p className="text-[9px] text-accent/40 uppercase tracking-[0.2em] font-semibold mb-2">Ask the Coach</p>
-          <div className="flex flex-wrap gap-1">
-            {coachActions.map((action, i) => (
-              <button
-                key={i}
-                onClick={() => { onAskCoach(action); setShowCoachMenu(false); }}
-                className="text-[10px] px-2.5 py-1 rounded-lg bg-accent/5 text-accent/70 hover:bg-accent/10 transition-colors"
-              >
-                {action}
+      {editingTitle ? (
+        <>
+          <input
+            className="mx-btitle"
+            value={titleDraft}
+            onChange={e => setTitleDraft(e.target.value)}
+            aria-label="Message title"
+            autoFocus
+            onKeyDown={e => {
+              if (e.key === "Enter") keepTitle();
+              if (e.key === "Escape") cancelTitle();
+            }}
+          />
+          <div className="mx-btedit">
+            <button type="button" className="mx-btn mx-sm" onClick={keepTitle}>Keep</button>
+            <button type="button" className="mx-btn mx-ghost mx-sm" onClick={cancelTitle}>Cancel</button>
+          </div>
+        </>
+      ) : (
+        <button type="button" className="mx-btitle" title="Rename this message" onClick={() => { setTitleDraft(title); setEditingTitle(true); }}>
+          {title || "Untitled Message"}
+        </button>
+      )}
+
+      {anchorStatement && anchorStatement.trim() && (
+        <p className="mx-banchor">“{anchorStatement}”</p>
+      )}
+
+      <div className="mx-bfmt" role="toolbar" aria-label="Formatting">
+        {tool("Bold", !!fmt?.isActive("bold"), (e) => e.chain().focus().toggleBold().run(), <b>B</b>)}
+        {tool("Italic", !!fmt?.isActive("italic"), (e) => e.chain().focus().toggleItalic().run(), <i className="mos-builder-fi">I</i>)}
+        {tool("Underline", !!fmt?.isActive("underline"), (e) => e.chain().focus().toggleUnderline().run(), <span className="mos-builder-fu">U</span>)}
+        {tool("Highlight", !!fmt?.isActive("highlight"), (e) => e.chain().focus().toggleHighlight().run(), <Highlighter />)}
+        <i className="mx-sep" />
+        {tool("Heading", !!fmt?.isActive("heading", { level: 2 }), (e) => e.chain().focus().toggleHeading({ level: 2 }).run(), "H")}
+        {tool("Bullet list", !!fmt?.isActive("bulletList"), (e) => e.chain().focus().toggleBulletList().run(), <List />)}
+        {tool("Numbered list", !!fmt?.isActive("orderedList"), (e) => e.chain().focus().toggleOrderedList().run(), <ListOrdered />)}
+      </div>
+
+      {preparing && <p className="mx-bprep">Preparing your message…</p>}
+
+      {!hasContent && !isTyping && (
+        <p className="mx-vnote mos-builder-emptynote">
+          Start a conversation with the Message Assistant. Content will flow here as you build together.
+        </p>
+      )}
+
+      {visibleSections.map((section, idx) => (
+        <SectionBlock
+          key={section.id}
+          section={section}
+          number={nn(idx)}
+          waiting={isTyping && !(section.contentHtml || section.content || "").trim()}
+          onContentChange={(html, plain) => updateSection(section.id, html, plain)}
+          onOpenMenu={() => setMenuFor(section.id)}
+          onAskAssistant={onAskAssistant ? () => onAskAssistant(section.id) : undefined}
+          onEditorFocus={(editor) => { setActiveEditor(editor); setFormatting(true); }}
+          isActive={activeEditSectionId === section.id}
+        />
+      ))}
+
+      {/* Hidden/suppressed sections */}
+      {hiddenSections.length > 0 && hasContent && !isTyping && (
+        <div className="mx-bavail">
+          <p className="mx-label">Available sections</p>
+          <div className="mx-chips">
+            {hiddenSections.map(s => (
+              <button key={s.id} type="button" className="mx-chip mx-sm" onClick={() => restoreSection(s.id)}>
+                <Plus strokeWidth={2} />{s.label}
               </button>
             ))}
           </div>
         </div>
       )}
 
-      {/* Section content — rich editor (bold/italic/underline/highlight/headings/lists) */}
-      <div className="px-5 py-4">
-        <SectionRichEditor
-          contentHtml={seedHtml}
-          placeholder={`Write your ${section.label.toLowerCase()} here…`}
-          onChange={onContentChange}
-        />
+      <BuilderSheet
+        open={!!menuSection}
+        onClose={() => setMenuFor(null)}
+        label={menuSection?.label || "Section"}
+        n={menuSection ? nn(menuIndex) : undefined}
+        eyebrow="Section"
+        title={menuSection?.label}
+      >
+        {menuSection && (
+          <>
+            {onAskCoach && (
+              <>
+                <p className="mx-f-label">Ask the assistant</p>
+                <div className="mx-chips">
+                  {COACH_ACTIONS.map((action) => (
+                    <button key={action} type="button" className="mx-chip mx-sm" onClick={() => { setMenuFor(null); onAskCoach(menuSection.id, action); }}>
+                      {action}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="mos-builder-opts">
+              {onAskAssistant && (
+                <button type="button" className="mx-mi" onClick={() => { setMenuFor(null); onAskAssistant(menuSection.id); }}>
+                  <Pencil />Edit with Assistant
+                </button>
+              )}
+              <button type="button" className="mx-mi" disabled={menuIndex === 0} onClick={() => moveSection(menuSection.id, -1)}>
+                <ChevronUp strokeWidth={2} />Move up
+              </button>
+              <button type="button" className="mx-mi" disabled={menuIndex === visibleSections.length - 1} onClick={() => moveSection(menuSection.id, 1)}>
+                <ChevronDown strokeWidth={2} />Move down
+              </button>
+              <button type="button" className="mx-mi mx-danger" onClick={() => { setMenuFor(null); suppressSection(menuSection.id); }}>
+                <Trash2 />Remove section<small>It won’t return on rebuild</small>
+              </button>
+            </div>
+          </>
+        )}
+      </BuilderSheet>
+    </article>
+  );
+}
+
+/* ── One numbered section of the manuscript ── */
+
+interface SectionBlockProps {
+  section: DraftSection;
+  number: string;
+  /** Not written out yet while a new message is being typed onto the page. */
+  waiting: boolean;
+  onContentChange: (html: string, plain: string) => void;
+  onOpenMenu: () => void;
+  onAskAssistant?: () => void;
+  onEditorFocus: (editor: Editor) => void;
+  isActive?: boolean;
+}
+
+function SectionBlock({ section, number, waiting, onContentChange, onOpenMenu, onAskAssistant, onEditorFocus, isActive }: SectionBlockProps) {
+  // Editor seed: prefer durable HTML; fall back to plain text converted to HTML.
+  const seedHtml = section.contentHtml || (section.content ? plainToHtml(section.content) : "");
+
+  return (
+    <section className={cn("mx-bsec", waiting && "mx-wait", isActive && "mos-builder-editing")} data-sec={section.id} id={`bsec-${section.id}`}>
+      <div className="mx-bsec-h">
+        <span className="mx-n">{number}</span>
+        <span className="mx-l">{section.label}</span>
+        <span className="mx-sp" />
+        {onAskAssistant && (
+          <button
+            type="button"
+            className="mx-bs-btn"
+            onClick={onAskAssistant}
+            title="Edit with Assistant"
+            aria-label={`Edit ${section.label} with the Message Assistant`}
+            aria-pressed={isActive || undefined}
+          >
+            <Pencil />
+          </button>
+        )}
+        <button type="button" className="mx-bs-btn" onClick={onOpenMenu} title="Section options" aria-label={`${section.label} options`}>
+          <MoreHorizontal />
+        </button>
       </div>
-    </div>
+
+      {/* Section content — rich editor (bold/italic/underline/highlight/headings/lists) */}
+      <SectionRichEditor
+        contentHtml={seedHtml}
+        placeholder={`Write your ${section.label.toLowerCase()} here…`}
+        ariaLabel={section.label}
+        editorClass="mx-nbody mx-bsec-b"
+        bubble={false}
+        onChange={onContentChange}
+        onEditorFocus={onEditorFocus}
+      />
+    </section>
   );
 }

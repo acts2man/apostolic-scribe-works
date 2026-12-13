@@ -1,4 +1,4 @@
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
@@ -15,7 +15,18 @@ interface Props {
   onChange: (html: string, plainText: string) => void;
   /** Called once when the user first interacts (used to trigger autosave timers). */
   onFocus?: () => void;
+  /** Called with this section's editor each time it takes focus, so one shared toolbar can act on whichever section is being written in. */
+  onEditorFocus?: (editor: Editor) => void;
+  /** What a screen reader calls the editable area (the section's name). */
+  ariaLabel?: string;
+  /** Classes for the editable element. The default is the compact look this editor has always had. */
+  editorClass?: string;
+  /** The floating toolbar that appears over a selection. Turn it off where the page carries its own formatting bar. */
+  bubble?: boolean;
 }
+
+const DEFAULT_EDITOR_CLASS =
+  "prose prose-invert max-w-none focus:outline-none text-[15px] leading-[1.95] font-serif min-h-[60px] [&_p]:my-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0";
 
 /**
  * Compact per-section rich editor used inside DraftCanvas.
@@ -23,9 +34,11 @@ interface Props {
  * Emits both HTML (durable, what we persist) and plain text (used by AI engines
  * and by views that don't render HTML — e.g. Preach scroll, regenerate prompts).
  */
-export default function SectionRichEditor({ contentHtml, placeholder, onChange, onFocus }: Props) {
+export default function SectionRichEditor({ contentHtml, placeholder, onChange, onFocus, onEditorFocus, ariaLabel, editorClass, bubble = true }: Props) {
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const lastEmittedRef = useRef<string>(contentHtml);
+  const onEditorFocusRef = useRef(onEditorFocus);
+  onEditorFocusRef.current = onEditorFocus;
 
   const editor = useEditor({
     extensions: [
@@ -41,10 +54,11 @@ export default function SectionRichEditor({ contentHtml, placeholder, onChange, 
     content: contentHtml || "",
     editorProps: {
       attributes: {
-        class: "prose prose-invert max-w-none focus:outline-none text-[15px] leading-[1.95] font-serif min-h-[60px] [&_p]:my-2 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1.5 [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0",
+        class: editorClass || DEFAULT_EDITOR_CLASS,
+        ...(ariaLabel ? { "aria-label": ariaLabel } : {}),
       },
     },
-    onFocus: () => onFocus?.(),
+    onFocus: ({ editor }) => { onFocus?.(); onEditorFocusRef.current?.(editor); },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       const plain = editor.getText();
@@ -76,7 +90,7 @@ export default function SectionRichEditor({ contentHtml, placeholder, onChange, 
 
   return (
     <div className="relative">
-      <BubbleMenu
+      {bubble && <BubbleMenu
         editor={editor}
         shouldShow={({ editor }) => {
           const { from, to } = editor.state.selection;
@@ -107,7 +121,7 @@ export default function SectionRichEditor({ contentHtml, placeholder, onChange, 
             <ListOrdered className="h-3 w-3" />
           </ToolBtn>
         </div>
-      </BubbleMenu>
+      </BubbleMenu>}
       <EditorContent editor={editor} />
     </div>
   );

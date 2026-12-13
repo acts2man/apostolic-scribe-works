@@ -1,0 +1,15 @@
+/* My Sermons: the few things the design stylesheet (mx.css) does not already cover.
+   The view is drawn by MySermonsView; pages/SermonBuilder.tsx hosts it and draws the page frame,
+   the reading column and the "My Sermons" heading above it. */
+
+/* The "!" in the could-not-load panel is set in the serif, as the design draws it. */
+.mx-nempty .mx-em.mos-sermons-bang { font-family: var(--mx-serif); font-size: 28px; line-height: 1; }
+
+/* premium.css rounds every input under the frame to 10px; the design's fields are 12px. */
+.mos-app-main .mos-sermons input.mx-field:not([type=checkbox]):not([type=radio]) { border-radius: 12px; }
+
+.mos-sermons .mx-btn:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) {
+  .mos-sermons .mx-srow .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-sermons .mx-ib44:hover { color: var(--mx-ink); }
+}

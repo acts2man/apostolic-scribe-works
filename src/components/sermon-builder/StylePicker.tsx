@@ -1,5 +1,7 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState } from "react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import BuilderSheet from "./BuilderSheet";
 
 // The six v1 preaching styles. `value` matches the DB CHECK constraint on
 // profiles.preaching_style / sermons.preaching_style. Phase 1: all six route to
@@ -24,58 +26,73 @@ interface StylePickerProps {
   onSetDefault?: () => void;
   /** Whether the current value already matches the saved default (hides Set-as-default). */
   isDefault?: boolean;
+  /** The saved default, so the list can mark it. */
+  defaultValue?: string | null;
+  /**
+   * How the control is drawn. "set" is the wide row under the burden card on the
+   * start screen; "pick" is the pill in the workspace bar. Both open the same sheet.
+   */
+  variant?: "set" | "pick";
   className?: string;
 }
 
 export default function StylePicker({
-  value, onChange, needed = false, onSetDefault, isDefault = false, className,
+  value, onChange, needed = false, onSetDefault, isDefault = false, defaultValue, variant = "pick", className,
 }: StylePickerProps) {
-  // Full label of the selected style, for the trigger's tooltip — the visible
-  // trigger text is capped and truncated (line-clamp-1) to keep the Message
-  // Builder header on one row, so the full "Label — short" lives in `title`.
+  const [open, setOpen] = useState(false);
   const selected = PREACHING_STYLES.find((s) => s.value === value);
-  const fullLabel = selected ? `${selected.label} — ${selected.short}` : "Preaching style";
+  const savedDefault = defaultValue ?? (isDefault ? value : null);
+
+  const pick = (next: string) => {
+    onChange(next);
+    // A build that was waiting on this choice starts the moment it is made.
+    if (needed) setOpen(false);
+  };
+
   return (
-    <div className={cn("flex flex-col gap-1 min-w-0", className)}>
-      <div className="flex items-center gap-2 min-w-0">
-        <Select value={value ?? undefined} onValueChange={onChange}>
-          <SelectTrigger
-            title={fullLabel}
-            className={cn(
-              // min-w-0 + max-w lets the trigger shrink and truncate instead of
-              // widening the header row; [&>span]:line-clamp-1 (base) does the ellipsis.
-              "h-9 min-w-0 max-w-[200px] text-xs",
-              needed && "border-accent ring-1 ring-accent/40",
-            )}
-            aria-label="Preaching style"
-          >
-            <SelectValue placeholder="Choose a preaching style" />
-          </SelectTrigger>
-          <SelectContent>
-            {PREACHING_STYLES.map((s) => (
-              <SelectItem key={s.value} value={s.value} className="text-xs">
-                <span className="font-medium">{s.label}</span>
-                <span className="text-muted-foreground"> — {s.short}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {onSetDefault && value && !isDefault && (
-          <button
-            type="button"
-            onClick={onSetDefault}
-            className="shrink-0 text-[11px] text-muted-foreground/70 underline-offset-2 hover:text-accent hover:underline transition-colors"
-            title="Save this as your default preaching style"
-          >
-            Set as default
-          </button>
-        )}
-      </div>
-
-      {needed && (
-        <span className="text-[11px] text-accent">Pick a style to continue.</span>
+    <>
+      {variant === "set" ? (
+        <button type="button" className={cn("mx-bset", needed && "mx-need", className)} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <div>
+            <span className="mx-label">Message type</span>
+            <strong>{selected ? selected.label : "Choose a preaching style"}{selected && <span> · {selected.short}</span>}</strong>
+          </div>
+          <ChevronRight strokeWidth={2} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={cn("mx-bpick", needed && "mos-builder-need", className)}
+          aria-haspopup="dialog"
+          title={selected ? `Message type: ${selected.label} — ${selected.short}` : "Message type"}
+          onClick={() => setOpen(true)}
+        >
+          <small>Type</small>
+          <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
+          <ChevronDown strokeWidth={2} />
+        </button>
       )}
-    </div>
+
+      <BuilderSheet open={open} onClose={() => setOpen(false)} label="Message type" eyebrow="Message type" title="How this one is preached">
+        {needed && <p className="mx-bneed" role="alert">Pick a style to continue.</p>}
+        <div className="mos-builder-opts">
+          {PREACHING_STYLES.map((s) => (
+            <button key={s.value} type="button" className="mx-opt" aria-pressed={value === s.value} onClick={() => pick(s.value)}>
+              <div>
+                <strong>{s.label}{s.value === savedDefault && <span className="mx-tagp mx-q mos-builder-deftag">Default</span>}</strong>
+                <small>{s.short}</small>
+              </div>
+              {value === s.value && <span className="mx-tick"><Check strokeWidth={3} /></span>}
+            </button>
+          ))}
+        </div>
+        <div className="mx-two">
+          {onSetDefault && value && !isDefault
+            ? <button type="button" className="mx-btn mx-ghost" title="Save this as your default preaching style" onClick={onSetDefault}>Set as default</button>
+            : <span />}
+          <button type="button" className="mx-btn" onClick={() => setOpen(false)}>Done</button>
+        </div>
+      </BuilderSheet>
+    </>
   );
 }

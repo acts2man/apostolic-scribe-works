@@ -1,22 +1,15 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Send, Mic, X, Loader2, PenLine, BookOpen, HandHeart, MessageSquare, Zap, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser, Undo2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Mic, Loader2, PenLine, BookOpen, HandHeart, MessageSquare, Zap, MoreHorizontal, RefreshCw, MessageSquarePlus, Eraser, Undo2, ChevronRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import MicButton from "@/components/ui/MicButton";
-import AudioWaveform from "@/components/ui/AudioWaveform";
 import ReactMarkdown from "react-markdown";
 import { cn } from "@/lib/utils";
 import type { GeneratedSermon } from "@/hooks/useSermonGeneration";
 import type { DraftSection } from "./DraftCanvas";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import BuilderSheet from "../BuilderSheet";
+import { BurdenCard } from "../BuilderParts";
 
 interface Message {
   role: "user" | "assistant";
@@ -48,7 +41,8 @@ interface Props {
   regenProgressLabel?: string | null;
   onSendToSection?: (sectionId: string, content: string) => void;
   draftSections: DraftSection[];
-  onInitialBuild?: (prompt: string) => void;
+  /** Start a first build from a burden. The start screen also passes the scripture it was given. */
+  onInitialBuild?: (prompt: string, scripture?: string) => void;
   isGenerating?: boolean;
   onConvertToDraft?: (sections: Partial<Record<string, string>>) => void;
   /** Legacy refine props (simple-generate). No longer driven by CoachPanel now that
@@ -68,6 +62,20 @@ interface Props {
   onAutoCollapse?: () => void;
   /** When this object reference changes (new key), the panel auto-sends the text as an assistant prompt. */
   pendingAutoPrompt?: { text: string; key: number } | null;
+  /**
+   * How the assistant is drawn. "panel" is the conversation beside (or over) the
+   * draft. "start" is the burden card on the start screen: the same component, so
+   * the burden a message was built from is the first line of its conversation.
+   */
+  variant?: "panel" | "start";
+  /** Start screen: a scripture to begin with (the `?scripture=` hand-off). */
+  initialScripture?: string;
+  /** Start screen: a build was refused because the period's limit is used up. */
+  limitHit?: boolean;
+  /** Change this number to open the quick actions (the phone's "Quick actions" button). */
+  quickSignal?: number;
+  /** Change this number to put the caret in the ask box. */
+  focusSignal?: number;
 }
 
 import { SECTION_TARGET_CONFIG } from "@/components/icons/SectionIcons";
@@ -127,12 +135,16 @@ export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, regenProgressLabel, onSendToSection, draftSections, onInitialBuild, isGenerating,
   onConvertToDraft, onApplyEdit, onSnapshotForUndo, onUndo, canUndo, onAutoCollapse, pendingAutoPrompt,
+  variant = "panel", initialScripture, limitHit = false, quickSignal, focusSignal,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
   const [thinkingPhase, setThinkingPhase] = useState<string | null>(null);
   const [showQuickActions, setShowQuickActions] = useState(false);
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  // Start screen only: the scripture typed beside the burden.
+  const [scripture, setScripture] = useState(initialScripture ?? "");
   // The assistant's edit memory for THIS session: {section_id, section_label,
   // instruction, before, after}. Sent to sermon-chat each turn so it can answer
   // "did you change X?" from the record instead of guessing. In-memory only.
@@ -380,7 +392,8 @@ export default function CoachPanel({
   }, [pendingAutoPrompt]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // "nearest" moves the thread (or the sheet it sits in on a phone), not the page.
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [messages, isRegenerating]);
 
   const corrections = useMemo(() =>
@@ -614,6 +627,17 @@ export default function CoachPanel({
   const resizeTextarea = useCallback(() => {
     const ta = textareaRef.current;
     if (!ta) return;
+    // The burden card is roomier than the ask box: it keeps its own four-line
+    // height and only grows once the burden runs past it.
+    if (variant === "start") {
+      ta.style.height = "";
+      const natural = ta.offsetHeight;
+      const scrollH = ta.scrollHeight;
+      if (scrollH > natural) ta.style.height = `${Math.min(scrollH, 320)}px`;
+      ta.style.overflow = scrollH > 320 ? "auto" : "hidden";
+      return;
+    }
+    const max = 160;
     if (!input.trim()) {
       ta.style.height = "24px";
       ta.style.overflow = "hidden";
@@ -621,9 +645,9 @@ export default function CoachPanel({
     }
     ta.style.height = "24px";
     const scrollH = ta.scrollHeight;
-    ta.style.height = `${Math.min(Math.max(24, scrollH), 160)}px`;
-    ta.style.overflow = scrollH > 160 ? "auto" : "hidden";
-  }, [input]);
+    ta.style.height = `${Math.min(Math.max(24, scrollH), max)}px`;
+    ta.style.overflow = scrollH > max ? "auto" : "hidden";
+  }, [input, variant]);
 
   useEffect(() => {
     resizeTextarea();
@@ -702,198 +726,199 @@ export default function CoachPanel({
     }
   }, [coachSession.session, workspaceKey]);
 
+  // ── Start screen: the burden card ──
+  // A build always starts from here, whatever the thread holds, and the burden
+  // stays in the box until the message arrives — so a refused or failed build
+  // leaves it where it was typed.
+  const pendingBurdenRef = useRef<string | null>(null);
+  const startBuild = useCallback(() => {
+    const text = input.trim();
+    if (!text) {
+      toast.error("Add your burden first");
+      textareaRef.current?.focus();
+      return;
+    }
+    if (isGenerating || !onInitialBuild) return;
+    pendingBurdenRef.current = text;
+    onInitialBuild(text, scripture.trim());
+  }, [input, scripture, isGenerating, onInitialBuild]);
+
+  // Once the build is under way, the burden becomes the first line of a fresh thread.
+  useEffect(() => {
+    if (!isGenerating || pendingBurdenRef.current === null) return;
+    const text = pendingBurdenRef.current;
+    pendingBurdenRef.current = null;
+    setMessages([{ role: "user", content: text }]);
+    setEditRecords([]);
+  }, [isGenerating]);
+
+  // Moving between the start screen and the workspace hands the text box over clean.
+  const prevVariantRef = useRef(variant);
+  useEffect(() => {
+    const prev = prevVariantRef.current;
+    prevVariantRef.current = variant;
+    if (prev === variant) return;
+    setInput("");
+    if (variant === "start") setScripture(initialScripture ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant]);
+
+  // Signals from outside the panel (the phone's ask row, the dock).
+  const quickSignalRef = useRef(quickSignal);
+  useEffect(() => {
+    if (quickSignal === quickSignalRef.current) return;
+    quickSignalRef.current = quickSignal;
+    setShowQuickActions(true);
+  }, [quickSignal]);
+  const focusSignalRef = useRef(focusSignal);
+  useEffect(() => {
+    if (focusSignal === focusSignalRef.current) return;
+    focusSignalRef.current = focusSignal;
+    setTimeout(() => textareaRef.current?.focus(), 60);
+  }, [focusSignal]);
+
+  const isListening = !!micStream;
+  const mic = (
+    <MicButton
+      className={variant === "start" ? "mx-mic mos-builder-mic" : "mx-m mos-builder-mic"}
+      onTranscript={(text) => {
+        setInput(prev => prev ? prev + " " + text : text);
+      }}
+      onStream={setMicStream}
+      inlineRecorder={true}
+    />
+  );
+
   // ── Render ──
+  if (variant === "start") {
+    return (
+      <BurdenCard
+        burden={input}
+        onBurdenChange={setInput}
+        scripture={scripture}
+        onScriptureChange={setScripture}
+        onSubmit={startBuild}
+        mic={mic}
+        listening={isListening}
+        limitHit={limitHit}
+        busy={!!isGenerating}
+        burdenRef={textareaRef}
+        onBurdenKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            startBuild();
+          }
+        }}
+      />
+    );
+  }
+
+  const statusLine = isStreaming
+    ? thinkingPhase || "Responding…"
+    : isRegenerating ? "Rebuilding…" : isGenerating ? "Building your message..." : hasSermon ? "Live session active" : "Ready to build";
+  const thread = messages.filter(m => m.role === "user" || m.role === "assistant");
+
   return (
-    <div className="mos-coach flex flex-col h-full min-w-0 rounded-xl overflow-hidden border border-border">
-      {/* ── Header — dark bg ── */}
-      <div className="flex items-center justify-between px-5 py-4 bg-primary text-primary-foreground">
-        <div className="flex items-center gap-3">
-          <div className="relative">
-            <div className="h-10 w-10 rounded-xl bg-accent/20 flex items-center justify-center">
-              <Mic className="h-5 w-5 text-accent" />
-            </div>
-            {(isStreaming || isGenerating) && (
-              <div className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-accent animate-pulse" />
-            )}
-          </div>
-          <div>
-            <h3 className="text-sm font-bold tracking-tight">Message Assistant</h3>
-            <p className="text-[11px] text-primary-foreground/60">
-              {isStreaming
-                ? thinkingPhase || "Responding…"
-                : isRegenerating ? "Rebuilding…" : isGenerating ? "Building your message..." : hasSermon ? "Live session active" : "Ready to build"}
-            </p>
-          </div>
+    <div className="mx-study-in mx-bassist">
+      {/* ── Header ── */}
+      <div className="mx-study-head">
+        <span className={cn("mx-mark", (isStreaming || isGenerating) && "mos-builder-live")}><Mic /></span>
+        <div>
+          <strong>Message Assistant</strong>
+          <small aria-live="polite">{statusLine}</small>
         </div>
-
-        <div className="hidden 2xl:flex flex-col items-end gap-0.5">
-          <p className="text-[11px] font-medium text-primary-foreground/80">
-            {hasSermon ? "Let's Refine This Message" : "Let's Build Something"}
-          </p>
-          <p className="text-[9px] text-primary-foreground/50">
-            Challenge, reshape, or deepen any part
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {messages.length >= 2 && onConvertToDraft && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleConvertToDraft}
-              className="text-[11px] gap-1.5 text-accent hover:bg-accent/15 rounded-lg h-8"
-            >
-              <PenLine className="h-3 w-3" /> To Notes
-            </Button>
-          )}
-          {messages.length > 0 && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="p-2 rounded-lg text-primary-foreground/60 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-colors"
-                  title="Conversation options"
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={refreshConversation} className="gap-2 text-xs">
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Refresh conversation
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={startNewConversation} className="gap-2 text-xs">
-                  <MessageSquarePlus className="h-3.5 w-3.5" />
-                  Start new conversation
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={clearChat}
-                  className="gap-2 text-xs text-destructive focus:text-destructive"
-                >
-                  <Eraser className="h-3.5 w-3.5" />
-                  Clear conversation
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </div>
-
-      {/* Scripture context chip */}
-      {hasSermon && sermon && (
-        <div className="px-5 py-2 border-b border-border/10 bg-background">
-          <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-            {sermon.scriptureText && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/10 text-accent font-medium">
-                <BookOpen className="h-2.5 w-2.5" />
-                {sermon.scriptureText.slice(0, 40)}{sermon.scriptureText.length > 40 ? "…" : ""}
-              </span>
-            )}
-            {corrections.length > 0 && (
-              <span className="px-2 py-1 rounded-lg bg-muted/30 font-medium">
-                {corrections.length} input{corrections.length > 1 ? "s" : ""}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ── Messages Area — white/light bg ── */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-5 py-5 space-y-4 min-h-0 bg-background">
-        {messages.length === 0 && !isGenerating ? (
-          /* ── Clean empty state — just open space ── */
-          <div className="h-full flex items-center justify-center">
-            <p className="text-sm text-muted-foreground/40 italic">Start typing to begin refining…</p>
-          </div>
-        ) : (
-          /* ── Conversation ── */
-          <div className="space-y-4">
-            {messages.filter(m => m.role === "user" || m.role === "assistant").map((msg, i) => (
-              <div
-                key={i}
-                className={cn(
-                  "flex animate-in fade-in slide-in-from-bottom-2 duration-300",
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                )}
-              >
-                <div className={cn(
-                  "max-w-[85%] rounded-2xl transition-all duration-200",
-                  msg.role === "user"
-                    ? "bg-accent text-accent-foreground px-4 py-3 shadow-sm"
-                    : "bg-muted/20 border border-border/15 text-foreground px-4 py-3.5"
-                )}>
-                  {msg.role === "assistant" ? (
-                    <div className="prose prose-sm max-w-none text-[13px] leading-relaxed [&_p]:mb-2 [&_p:last-child]:mb-0 [&_strong]:text-foreground [&_li]:text-foreground/90 [&_h1]:text-foreground [&_h2]:text-foreground [&_h3]:text-foreground">
-                      <ReactMarkdown>
-                        {isStreaming && i === messages.length - 1
-                          ? visibleStreamContent
-                          : msg.content}
-                      </ReactMarkdown>
-                      {isStreaming && i === messages.length - 1 && (
-                        <span className="inline-block w-[2px] h-[14px] bg-accent/70 animate-pulse ml-0.5 align-text-bottom" />
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-[13px] leading-relaxed">{msg.content}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            {/* Thinking phase indicator */}
-            {thinkingPhase && (
-              <div className="flex justify-start animate-in fade-in duration-300">
-                <div className="bg-muted/10 border border-border/10 rounded-2xl px-4 py-3 flex items-center gap-2.5">
-                  <span className="inline-block w-[2px] h-[14px] bg-accent/60 animate-pulse" />
-                  <span className="text-[12px] text-muted-foreground/70 italic transition-all duration-500">
-                    {thinkingPhase}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Generating indicator */}
-            {isGenerating && (
-              <div className="flex justify-start animate-in fade-in duration-200">
-                <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
-                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                  <div>
-                    <span className="text-sm text-foreground font-medium">Building your message...</span>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">Working through the burden, structure, and voice</p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Regenerating indicator */}
-            {isRegenerating && (
-              <div className="flex justify-start animate-in fade-in duration-200">
-                <div className="bg-accent/5 border border-accent/15 rounded-2xl px-4 py-3.5 flex items-center gap-3">
-                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                  <div>
-                    <span className="text-sm text-foreground font-medium">
-                      {regenProgressLabel || "Rebuilding with your input…"}
-                    </span>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {regenProgressLabel
-                        ? "Preserving structure and revelation — adjusting tone only"
-                        : "Applying corrections and preserving your direction"}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
+        {messages.length >= 2 && onConvertToDraft && (
+          <button type="button" className="mx-tbtn" onClick={handleConvertToDraft}>
+            <PenLine /> To Notes
+          </button>
+        )}
+        {messages.length > 0 && (
+          <button type="button" className="mx-bs-btn" onClick={() => setChatMenuOpen(true)} aria-label="Conversation options" title="Conversation options">
+            <MoreHorizontal />
+          </button>
         )}
       </div>
 
+      {/* Scripture context */}
+      {hasSermon && sermon && (
+        <div className="mx-bctx">
+          {sermon.scriptureText && (
+            <span className="mx-tagp">
+              <BookOpen /> {sermon.scriptureText.slice(0, 40)}{sermon.scriptureText.length > 40 ? "…" : ""}
+            </span>
+          )}
+          {corrections.length > 0 && (
+            <span className="mx-tagp mx-q">{corrections.length} input{corrections.length > 1 ? "s" : ""}</span>
+          )}
+        </div>
+      )}
+
+      {/* ── Conversation ── */}
+      {thread.length === 0 && !isGenerating && !isRegenerating && !thinkingPhase ? (
+        <div className="mx-empty-s">Start typing to begin refining…</div>
+      ) : (
+        <div className="mx-thread" ref={scrollRef}>
+          {thread.map((msg, i) => (
+            <div key={i} className={cn("mx-bub", msg.role === "user" && "mx-me")}>
+              {msg.role === "assistant" ? (
+                <>
+                  <ReactMarkdown>
+                    {isStreaming && i === messages.length - 1
+                      ? visibleStreamContent
+                      : msg.content}
+                  </ReactMarkdown>
+                  {isStreaming && i === messages.length - 1 && <span className="mx-caret" />}
+                </>
+              ) : (
+                msg.content
+              )}
+            </div>
+          ))}
+
+          {/* Thinking phase indicator */}
+          {thinkingPhase && (
+            <div className="mx-bub mos-builder-busy">
+              <span className="mx-caret" />
+              <em>{thinkingPhase}</em>
+            </div>
+          )}
+
+          {/* Generating indicator */}
+          {isGenerating && (
+            <div className="mx-bub mos-builder-busy">
+              <Loader2 className="mos-builder-spin" />
+              <div>
+                <strong>Building your message...</strong>
+                <small>Working through the burden, structure, and voice</small>
+              </div>
+            </div>
+          )}
+
+          {/* Regenerating indicator */}
+          {isRegenerating && (
+            <div className="mx-bub mos-builder-busy">
+              <Loader2 className="mos-builder-spin" />
+              <div>
+                <strong>{regenProgressLabel || "Rebuilding with your input…"}</strong>
+                <small>
+                  {regenProgressLabel
+                    ? "Preserving structure and revelation — adjusting tone only"
+                    : "Applying corrections and preserving your direction"}
+                </small>
+              </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+      )}
+
       {/* ── Undo control — edits apply without a confirm gate, so undo is here ── */}
       {hasSermon && canUndo && onUndo && !isStreaming && (
-        <div className="px-4 py-2 border-t border-border/10 bg-background/60 flex items-center justify-between">
-          <span className="text-[11px] text-muted-foreground">Applied an edit you didn't want?</span>
+        <div className="mx-bundo">
+          <span>Applied an edit you didn’t want?</span>
           <button
+            type="button"
             onClick={() => {
               const reverted = onUndo();
               if (reverted > 0) {
@@ -903,151 +928,90 @@ export default function CoachPanel({
                 toast.info("Nothing to undo");
               }
             }}
-            className="text-[11px] px-3 py-1 rounded-full border font-medium bg-muted/20 text-muted-foreground border-border/30 hover:bg-muted/40 hover:text-foreground transition-all inline-flex items-center gap-1.5"
           >
-            <Undo2 className="h-3 w-3" /> Undo last edit
+            <Undo2 strokeWidth={2} /> Undo last edit
           </button>
         </div>
       )}
 
-      {/* ── Quick Actions Bar ── */}
-      {hasSermon && showQuickActions && (
-        <div className="px-5 py-2.5 border-t border-accent/30 bg-primary">
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_ACTIONS.map((action, i) => (
-              <button
-                key={i}
-                onClick={() => handleQuickAction(action)}
-                className="text-[11px] px-3 py-1.5 rounded-lg bg-primary-foreground/10 border border-accent/20 text-primary-foreground/70 hover:bg-accent/20 hover:text-accent hover:border-accent/40 transition-all"
-              >
-                {action.label}
-              </button>
-            ))}
-          </div>
+      {/* ── Quick actions ── */}
+      {hasSermon && (
+        <div className="mx-bquick">
+          <button type="button" aria-expanded={showQuickActions} onClick={() => setShowQuickActions(!showQuickActions)}>
+            <ChevronRight strokeWidth={2.4} /> Quick actions
+          </button>
+          {showQuickActions && (
+            <div className="mx-chips">
+              {QUICK_ACTIONS.map((action) => (
+                <button key={action.label} type="button" className="mx-chip mx-sm" onClick={() => handleQuickAction(action)}>
+                  {action.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
-      {/* ── Lovable-Style Input Area ── */}
-      {(() => {
-        // Stay compact unless the user has actually typed something or is recording.
-        // Focus alone shouldn't expand the input — it should only grow with content.
-        const compact = !input.trim() && !micStream;
-        const isListening = !!micStream;
-        return (
-          <div className={cn(
-            "border-t border-border/20 bg-card/60 backdrop-blur-sm transition-all duration-300 ease-out",
-            compact ? "px-3 py-2.5" : "px-4 py-3"
-          )}>
-            {hasSermon && !compact && !isListening && (
-              <button
-                onClick={() => setShowQuickActions(!showQuickActions)}
-                className={cn(
-                  "mb-2.5 text-[10px] font-semibold uppercase tracking-wider transition-colors",
-                  showQuickActions ? "text-accent" : "text-muted-foreground/60 hover:text-foreground"
-                )}
-              >
-                {showQuickActions ? "▾ Hide Quick Actions" : "▸ Quick Actions"}
-              </button>
-            )}
+      {/* ── Ask box: mic, the message, send ── */}
+      <form
+        className={cn("mx-bask", isListening && "mos-builder-listening")}
+        onSubmit={(e) => {
+          e.preventDefault();
+          textareaRef.current?.blur();
+          setIsFocused(false);
+          sendMessage();
+        }}
+      >
+        {mic}
+        <textarea
+          ref={textareaRef}
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          onKeyDown={handleKeyDown}
+          disabled={isListening}
+          placeholder={
+            isListening
+              ? "Recording…"
+              : hasSermon
+                ? "Ask, refine, or reshape — in your own words…"
+                : "What's on your heart? Speak or type your burden…"
+          }
+          rows={1}
+          aria-label="Message the assistant"
+        />
+        {!isListening && (
+          isStreaming ? (
+            <span className="mx-s mos-builder-wait" title="Working…" role="status" aria-label="Working">
+              <Loader2 className="mos-builder-spin" />
+            </span>
+          ) : !hasSermon ? (
+            <button type="submit" className="mx-s mos-builder-gen" disabled={!input.trim() || isGenerating}>
+              Generate
+            </button>
+          ) : (
+            <button type="submit" className="mx-s" disabled={!input.trim()} aria-label="Send message" title="Send message">
+              <ArrowRight strokeWidth={2} />
+            </button>
+          )
+        )}
+      </form>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                textareaRef.current?.blur();
-                setIsFocused(false);
-                sendMessage();
-              }}
-              className={cn(
-                "relative rounded-2xl border-2 bg-background transition-all duration-300",
-                isListening
-                  ? "border-accent shadow-[0_0_0_4px_hsl(var(--accent)/0.15)]"
-                  : isFocused
-                    ? "border-accent/70 shadow-[0_0_0_3px_hsl(var(--accent)/0.12)]"
-                    : "border-border/40 hover:border-border/70"
-              )}
-            >
-              {/* ── Main content area: textarea (always — recorder lives in the action row) ── */}
-              <div className={cn(
-                "relative px-4 transition-all duration-200",
-                compact ? "pt-2 pb-1" : "pt-3 pb-2"
-              )}>
-                <textarea
-                  ref={textareaRef}
-                  value={input}
-                  onChange={e => setInput(e.target.value)}
-                  onFocus={() => setIsFocused(true)}
-                  onBlur={() => setIsFocused(false)}
-                  onKeyDown={handleKeyDown}
-                  disabled={isListening}
-                  placeholder={
-                    isListening
-                      ? "Recording…"
-                      : hasSermon
-                        ? "Ask, refine, or reshape — in your own words…"
-                        : "What's on your heart? Speak or type your burden…"
-                  }
-                  rows={1}
-                  className="w-full bg-transparent text-foreground border-0 outline-none resize-none text-sm placeholder:text-muted-foreground/50 leading-relaxed disabled:opacity-50"
-                />
-              </div>
-
-              {/* ── Bottom action row: mic on left, stop/send on right ── */}
-              <div className="flex items-center justify-between gap-2 px-2.5 pb-2">
-                <div className="flex items-center gap-1 flex-1 min-w-0">
-                  <MicButton
-                    onTranscript={(text) => {
-                      setInput(prev => prev ? prev + " " + text : text);
-                    }}
-                    onStream={setMicStream}
-                    inlineRecorder={true}
-                  />
-                </div>
-
-                {!isListening && (
-                  <div className="flex items-center gap-1 shrink-0">
-                    {isStreaming ? (
-                      <div
-                        className="h-8 w-8 rounded-full flex items-center justify-center bg-muted/40 text-muted-foreground"
-                        title="Working…"
-                      >
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      </div>
-                    ) : (
-                      <>
-                        {!hasSermon ? (
-                          <Button
-                            type="submit"
-                            size="sm"
-                            disabled={!input.trim() || isGenerating}
-                            className="h-8 rounded-full px-4 text-[11px] bg-accent text-accent-foreground hover:bg-accent/90"
-                          >
-                            Generate
-                          </Button>
-                        ) : (
-                          <button
-                            type="submit"
-                            disabled={!input.trim()}
-                            className={cn(
-                              "h-8 w-8 rounded-full flex items-center justify-center transition-all",
-                              input.trim()
-                                ? "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm"
-                                : "bg-muted/40 text-muted-foreground/40 cursor-not-allowed"
-                            )}
-                            title="Send message"
-                          >
-                            <Send className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            </form>
-          </div>
-        );
-      })()}
+      {/* ── Conversation options ── */}
+      <BuilderSheet open={chatMenuOpen} onClose={() => setChatMenuOpen(false)} label="Conversation options" eyebrow="Message Assistant" title="This conversation">
+        <div className="mos-builder-opts">
+          <button type="button" className="mx-mi" onClick={() => { setChatMenuOpen(false); refreshConversation(); }}>
+            <RefreshCw />Refresh conversation
+          </button>
+          <button type="button" className="mx-mi" onClick={() => { setChatMenuOpen(false); void startNewConversation(); }}>
+            <MessageSquarePlus />Start new conversation
+          </button>
+          <button type="button" className="mx-mi mx-danger" onClick={() => { setChatMenuOpen(false); clearChat(); }}>
+            <Eraser />Clear conversation<small>Your draft is not affected</small>
+          </button>
+        </div>
+      </BuilderSheet>
     </div>
   );
 }
-

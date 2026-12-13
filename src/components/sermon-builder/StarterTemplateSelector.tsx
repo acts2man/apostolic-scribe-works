@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { STARTER_TEMPLATES, type StarterTemplate } from "@/data/starterTemplates";
 import { BookOpen, HandHeart, GraduationCap, ChevronsUp, GitFork, BookMarked } from "lucide-react";
 
@@ -18,6 +16,7 @@ interface Props {
   onSkip: () => void;
 }
 
+/** Shown before a first message when there is no voice profile yet: a starting style until the system has learned the preacher's own. */
 export default function StarterTemplateSelector({ onSelect, onSkip }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -27,57 +26,29 @@ export default function StarterTemplateSelector({ onSelect, onSkip }: Props) {
   };
 
   return (
-    <div className="max-w-3xl mx-auto animate-fade-in space-y-8">
-      <div className="text-center space-y-3">
-        <h2 className="text-2xl font-bold tracking-tight text-foreground">
-          What kind of preacher are you?
-        </h2>
-        <p className="text-sm text-muted-foreground max-w-lg mx-auto leading-relaxed">
-          Choose the style that best fits how you naturally preach. This gives the system a starting point until it learns your voice from your uploaded content.
-        </p>
-      </div>
+    <section className="mx-bstarter">
+      <p className="mx-label">Before your first message</p>
+      <h2>What kind of preacher are you?</h2>
+      <p className="mx-lede">
+        Choose the style that best fits how you naturally preach. This gives the system a starting point until it learns your voice from your uploaded content.
+      </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="mx-bst-grid">
         {STARTER_TEMPLATES.map((t) => {
           const Icon = ICONS[t.key] || BookOpen;
-          const isSelected = selected === t.key;
           return (
-            <button
-              key={t.key}
-              onClick={() => setSelected(t.key)}
-              className={cn(
-                "text-left rounded-2xl border p-5 transition-all duration-200 space-y-2",
-                isSelected
-                  ? "border-accent bg-accent/5 shadow-[0_0_20px_hsl(var(--accent)/0.1)]"
-                  : "border-border/40 bg-card/30 hover:border-accent/25 hover:bg-card/50"
-              )}
-            >
-              <div className="flex items-center gap-2.5">
-                <Icon className={cn("h-4 w-4", isSelected ? "text-accent" : "text-muted-foreground")} />
-                <span className="text-sm font-semibold text-foreground">{t.label}</span>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">{t.description}</p>
+            <button key={t.key} type="button" className="mx-bst" aria-pressed={selected === t.key} onClick={() => setSelected(t.key)}>
+              <strong><Icon />{t.label}</strong>
+              <small>{t.description}</small>
             </button>
           );
         })}
       </div>
 
-      <div className="flex items-center justify-center gap-3">
-        <Button
-          onClick={handleContinue}
-          disabled={!selected}
-          className="px-8 bg-accent text-accent-foreground hover:bg-accent/90"
-        >
-          Continue
-        </Button>
-        <Button
-          onClick={onSkip}
-          variant="ghost"
-          className="text-muted-foreground text-xs"
-        >
-          Skip — I'll upload sermons first
-        </Button>
+      <div className="mx-row">
+        <button type="button" className="mx-btn" onClick={handleContinue} disabled={!selected}>Continue</button>
+        <button type="button" className="mx-link" onClick={onSkip}>Skip — I'll upload sermons first</button>
       </div>
-    </div>
+    </section>
   );
 }

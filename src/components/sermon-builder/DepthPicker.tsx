@@ -1,5 +1,7 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useState } from "react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import BuilderSheet from "./BuilderSheet";
 
 // How much of the preacher's own corpus goes in front of the engine on a build.
 //
@@ -29,38 +31,50 @@ interface DepthPickerProps {
   value: string | null | undefined;
   /** Called with the new depth. The caller persists it — every pick is the default. */
   onChange: (value: ContextTierValue) => void;
+  /** "set" is the wide row on the start screen; "pick" is the pill in the workspace bar. */
+  variant?: "set" | "pick";
   className?: string;
 }
 
-export default function DepthPicker({ value, onChange, className }: DepthPickerProps) {
+export default function DepthPicker({ value, onChange, variant = "pick", className }: DepthPickerProps) {
+  const [open, setOpen] = useState(false);
   const selected = CONTEXT_TIERS.find((t) => t.value === value);
-  const fullLabel = selected ? `${selected.label} — ${selected.short}` : "Message depth";
+
   return (
-    <div className={cn("flex flex-col gap-1 min-w-0", className)}>
-      <div className="flex items-center gap-2 min-w-0">
-        <Select
-          value={value ?? undefined}
-          onValueChange={(v) => onChange(v as ContextTierValue)}
+    <>
+      {variant === "set" ? (
+        <button type="button" className={cn("mx-bset", className)} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <div>
+            <span className="mx-label">Voice reference</span>
+            <strong>{selected ? selected.label : "Choose a depth"}{selected && <span> · {selected.short}</span>}</strong>
+          </div>
+          <ChevronRight strokeWidth={2} />
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={cn("mx-bpick", className)}
+          aria-haspopup="dialog"
+          title={selected ? `Voice reference: ${selected.label} — ${selected.short}` : "Voice reference"}
+          onClick={() => setOpen(true)}
         >
-          <SelectTrigger
-            title={fullLabel}
-            // Same shrink-and-truncate behaviour as StylePicker so the Message
-            // Builder header stays on one row.
-            className="h-9 min-w-0 max-w-[200px] text-xs"
-            aria-label="Message depth"
-          >
-            <SelectValue placeholder="Choose a depth" />
-          </SelectTrigger>
-          <SelectContent>
-            {CONTEXT_TIERS.map((t) => (
-              <SelectItem key={t.value} value={t.value} className="text-xs">
-                <span className="font-medium">{t.label}</span>
-                <span className="text-muted-foreground"> — {t.short}</span>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
+          <small>Voice</small>
+          <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
+          <ChevronDown strokeWidth={2} />
+        </button>
+      )}
+
+      <BuilderSheet open={open} onClose={() => setOpen(false)} label="Voice reference" eyebrow="Voice reference" title="How much of your own preaching it reads">
+        <div className="mos-builder-opts">
+          {CONTEXT_TIERS.map((t) => (
+            <button key={t.value} type="button" className="mx-opt" aria-pressed={value === t.value} onClick={() => { onChange(t.value); setOpen(false); }}>
+              <div><strong>{t.label}</strong><small>{t.short}</small></div>
+              {value === t.value && <span className="mx-tick"><Check strokeWidth={3} /></span>}
+            </button>
+          ))}
+        </div>
+        <p className="mx-vnote">This changes what the message is written from. It does not make the message shorter. Your choice is kept for next time.</p>
+      </BuilderSheet>
+    </>
   );
 }

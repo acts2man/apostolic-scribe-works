@@ -1,7 +1,5 @@
 import { useCallback } from "react";
-import { GripVertical, Plus, EyeOff, ChevronUp, ChevronDown, Layers } from "lucide-react";
-import SECTION_ICONS from "@/components/icons/SectionIcons";
-import { cn } from "@/lib/utils";
+import { Plus, ChevronUp, ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 import type { DraftSection } from "./DraftCanvas";
 
@@ -12,6 +10,9 @@ interface Props {
   onSectionsChange: (sections: DraftSection[]) => void;
 }
 
+const nn = (i: number) => String(i + 1).padStart(2, "0");
+
+/** The message as a list of its sections: reorder them, drop one, bring one back. */
 export default function OutlineMode({ title, anchorStatement, sections, onSectionsChange }: Props) {
   const visibleSections = sections.filter(s => s.visible && !s.suppressed);
   const hiddenSections = sections.filter(s => !s.visible || s.suppressed);
@@ -41,37 +42,22 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
   const hasContent = sections.some(s => (s.contentHtml?.trim() || s.content?.trim() || "").length > 0);
 
   return (
-    <div className="mos-outline flex flex-col h-full bg-card">
-      {/* Header */}
-      <div className="px-7 py-5 border-b border-border bg-card shrink-0">
-        <div className="flex items-center gap-2 mb-2">
-          <Layers className="h-3.5 w-3.5 text-accent/50" />
-          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/60">Message Outline</span>
-        </div>
-        <h1 className="text-xl font-display font-bold text-foreground tracking-tight">{title || "Untitled Message"}</h1>
-        {anchorStatement && (
-          <p className="text-sm text-accent/60 italic mt-2 border-l-2 border-accent/20 pl-3 leading-relaxed font-display">
-            "{anchorStatement}"
-          </p>
+    <article className="mx-bpage mos-builder-draft">
+      <div className="mx-top">
+        <p className="mx-label">Message outline</p>
+        {visibleSections.length < sections.length && (
+          <span className="mx-tagp mx-q">{visibleSections.length}/{sections.length} sections</span>
         )}
       </div>
+      <h2 className="mx-btitle">{title || "Untitled Message"}</h2>
+      {anchorStatement && <p className="mx-banchor">“{anchorStatement}”</p>}
 
-      {/* Outline blocks */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-3 bg-muted/30">
+      <div className="mx-bout">
         {!hasContent && (
-          <div className="flex flex-col items-center justify-center h-full text-center py-20 space-y-4">
-            <div className="h-14 w-14 rounded-2xl bg-accent/5 flex items-center justify-center">
-              <Layers className="h-6 w-6 text-accent/30" />
-            </div>
-            <p className="text-sm font-display font-semibold text-foreground/80">No sections yet</p>
-            <p className="text-[13px] text-muted-foreground/60 max-w-[260px]">
-              Start with the Voice Coach to build your message structure.
-            </p>
-          </div>
+          <p className="mx-vnote mos-builder-emptynote">No sections yet. Start with the Message Assistant to build your message structure.</p>
         )}
 
         {visibleSections.map((section, idx) => {
-          const SIcon = SECTION_ICONS[section.id as keyof typeof SECTION_ICONS];
           // Format-aware: strip HTML for summary/word-count so rich formatting (bold, lists, headings)
           // doesn't show as raw markup or inflate the word count.
           const plain = section.contentHtml
@@ -83,77 +69,46 @@ export default function OutlineMode({ title, anchorStatement, sections, onSectio
             : "";
 
           return (
-            <div
-              key={section.id}
-              className="group rounded-lg border border-border bg-card hover:border-accent/30 transition-all"
-            >
-              <div className="flex items-start gap-3 px-4 py-3">
-                {/* Drag handle + icon */}
-                <div className="flex flex-col items-center gap-1 pt-0.5 shrink-0">
-                  <GripVertical className="h-3.5 w-3.5 text-muted-foreground/20 cursor-grab" />
-                  {SIcon && <SIcon className="h-4 w-4 text-accent/50" />}
-                </div>
-
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-display font-semibold text-foreground/90 uppercase tracking-wide">
-                      {section.label}
-                    </span>
-                    {wordCount > 0 && (
-                      <span className="text-[9px] text-muted-foreground/40 bg-muted/10 px-1.5 py-0.5 rounded font-mono">
-                        {wordCount}w
-                      </span>
-                    )}
-                  </div>
-                  {summary ? (
-                    <p className="text-[12px] text-muted-foreground/60 mt-1 leading-relaxed line-clamp-2">
-                      {summary}
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-muted-foreground/30 italic mt-1">Empty — build from Voice Coach</p>
-                  )}
-                </div>
-
-                {/* Controls */}
-                <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0">
-                  {idx > 0 && (
-                    <button onClick={() => moveSection(section.id, -1)} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move up">
-                      <ChevronUp className="h-3 w-3 text-muted-foreground/50" />
-                    </button>
-                  )}
-                  {idx < visibleSections.length - 1 && (
-                    <button onClick={() => moveSection(section.id, 1)} className="p-1.5 hover:bg-muted/30 rounded-lg" title="Move down">
-                      <ChevronDown className="h-3 w-3 text-muted-foreground/50" />
-                    </button>
-                  )}
-                  <button onClick={() => suppressSection(section.id)} className="p-1.5 hover:bg-destructive/8 rounded-lg" title="Remove">
-                    <EyeOff className="h-3 w-3 text-muted-foreground/40 hover:text-destructive/70" />
-                  </button>
-                </div>
+            <div key={section.id} className="mx-bo-row">
+              <span className="mx-n">{nn(idx)}</span>
+              <div className="mx-t">
+                <strong>
+                  {section.label}
+                  {wordCount > 0 && <span className="mos-builder-wc">{wordCount.toLocaleString()} {wordCount === 1 ? "word" : "words"}</span>}
+                </strong>
+                {summary
+                  ? <small>{summary}</small>
+                  : <small className="mx-e">Empty — build from the Message Assistant</small>}
+              </div>
+              <div className="mx-ctl">
+                <button type="button" className="mx-bs-btn" onClick={() => moveSection(section.id, -1)} disabled={idx === 0} title="Move up" aria-label={`Move ${section.label} up`}>
+                  <ChevronUp strokeWidth={2} />
+                </button>
+                <button type="button" className="mx-bs-btn" onClick={() => moveSection(section.id, 1)} disabled={idx === visibleSections.length - 1} title="Move down" aria-label={`Move ${section.label} down`}>
+                  <ChevronDown strokeWidth={2} />
+                </button>
+                <button type="button" className="mx-bs-btn" onClick={() => suppressSection(section.id)} title="Remove" aria-label={`Remove ${section.label}`}>
+                  <X strokeWidth={2} />
+                </button>
               </div>
             </div>
           );
         })}
-
-        {/* Hidden sections */}
-        {hiddenSections.length > 0 && hasContent && (
-          <div className="pt-4 border-t border-border/8 mt-2">
-            <p className="text-[10px] text-muted-foreground/50 uppercase tracking-[0.2em] mb-2 font-semibold">Available</p>
-            <div className="flex flex-wrap gap-1.5">
-              {hiddenSections.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => restoreSection(s.id)}
-                  className="text-[11px] px-3 py-1.5 rounded-lg flex items-center gap-1.5 bg-muted/5 border border-border/8 text-muted-foreground/50 hover:bg-accent/5 hover:text-accent hover:border-accent/15 transition-all"
-                >
-                  <Plus className="h-3 w-3" /> {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
-    </div>
+
+      {/* Hidden sections */}
+      {hiddenSections.length > 0 && hasContent && (
+        <div className="mx-bavail">
+          <p className="mx-label">Available sections</p>
+          <div className="mx-chips">
+            {hiddenSections.map(s => (
+              <button key={s.id} type="button" className="mx-chip mx-sm" onClick={() => restoreSection(s.id)}>
+                <Plus strokeWidth={2} />{s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </article>
   );
 }

@@ -8,13 +8,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 // in this list at all, so every one of them fell through to statuses[0] and was
 // labelled "Idea" in blue. The dashboard looked like a wall of ideas when most
 // of it was real work in progress.
+//
+// `mark` is the design's status mark (`mx-status`): the state is drawn in the
+// form of the dot — hollow, half, filled, ringed, ticked — rather than in a
+// colour. `color` is still what the editable picker's options use.
 const statuses = [
-  { value: "draft", label: "Draft", color: "mos-ui-rank is-off" },
-  { value: "idea", label: "Idea", color: "mos-ui-rank is-off" },
-  { value: "in_progress", label: "In progress", color: "mos-ui-rank" },
-  { value: "ready", label: "Ready to preach", color: "mos-ui-rank" },
-  { value: "complete", label: "Finished", color: "mos-ui-rank" },
-  { value: "archived", label: "Archived", color: "mos-ui-rank is-off" },
+  { value: "draft", label: "Draft", color: "mos-ui-rank is-off", mark: "draft" },
+  { value: "idea", label: "Idea", color: "mos-ui-rank is-off", mark: "idea" },
+  { value: "in_progress", label: "In progress", color: "mos-ui-rank", mark: "progress" },
+  { value: "ready", label: "Ready to preach", color: "mos-ui-rank", mark: "ready" },
+  { value: "complete", label: "Finished", color: "mos-ui-rank", mark: "complete" },
+  { value: "archived", label: "Archived", color: "mos-ui-rank is-off", mark: "idea" },
 ];
 
 interface SermonStatusBadgeProps {
@@ -24,12 +28,13 @@ interface SermonStatusBadgeProps {
 }
 
 export default function SermonStatusBadge({ status, onStatusChange, editable = false }: SermonStatusBadgeProps) {
+  // A status the list does not know reads as a draft.
   const current = statuses.find(s => s.value === status)
-    ?? { value: status, label: "Draft", color: "mos-ui-rank is-off" };
+    ?? { value: status, label: "Draft", color: "mos-ui-rank is-off", mark: "draft" };
 
   if (!editable) {
     return (
-      <span className={current.color}>{current.label}</span>
+      <span className="mx-status" data-s={current.mark}><i />{current.label}</span>
     );
   }
 

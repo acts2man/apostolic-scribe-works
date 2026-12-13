@@ -40,6 +40,7 @@ import {
   UserCircle,
   LogIn,
   Languages,
+  Flame,
   Map as MapIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -106,11 +107,15 @@ export default function MobileBottomNav() {
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
 
-  // Opening the Reader by any route puts its own bar on the dock.
+  // Opening the Reader or the Message Builder by any route puts its own bar on the dock;
+  // My Sermons and other pages go back to the pillars.
   useEffect(() => {
+    const builder = (location.pathname === "/message-builder" || location.pathname === "/sermons" || location.pathname === "/messages" || location.pathname === "/sermon-builder") && !location.search.includes("view=");
     if (location.pathname === "/bible" && (nav.currentLevel !== 2 || nav.currentSection !== "bible")) nav.enterSection("bible");
+    else if (builder && (nav.currentLevel !== 2 || nav.currentSection !== "message")) nav.enterSection("message");
+    else if (!builder && nav.currentSection === "message" && !location.pathname.startsWith("/manuscript")) nav.goHome();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   // Auto-enter Victory section when on /victory/*
   useEffect(() => {
@@ -183,9 +188,10 @@ export default function MobileBottomNav() {
     ] },
     walk: { n: "03", name: "Walk in Victory", items: [
       { icon: Compass, title: "Getting started", sub: "What ruling your spirit asks of you", url: "/victory/getting-started", go: to("/victory/getting-started") },
-      { icon: Home, title: "Victory home", sub: "Today’s verse and today’s practice", url: "/victory", go: to("/victory", "victory") },
-      { icon: Anchor, title: "My Foundation", sub: "What Michael knows about you", url: "/victory/foundation", go: to("/victory/foundation") },
-      { icon: Footprints, title: "My Walk", sub: "How the last weeks really went", url: "/victory/walk", go: to("/victory/walk") },
+      { icon: Home, title: "Today", sub: "Today’s charge and tonight’s watch", url: "/victory", go: to("/victory", "victory") },
+      { icon: BrickWall, title: "The Wall", sub: "Five gates, built a stone a night", url: "/victory/wall", go: to("/victory/wall", "victory") },
+      { icon: Swords, title: "Armory", sub: "What is written, ready to your hand", url: "/victory/armory", go: to("/victory/armory", "victory") },
+      { icon: Anchor, title: "Foundation", sub: "What Michael knows about you", url: "/victory/foundation", go: to("/victory/foundation", "victory") },
     ] },
     more: { n: "", name: "More", items: [
       ...(isAdmin ? [{ icon: Shield, title: "Admin", sub: "People, costs and content", url: "/admin", go: to("/admin") }] : []),
@@ -257,70 +263,25 @@ export default function MobileBottomNav() {
   ];
 
   // Level 2 — Message
+  // The Message Builder's own bar, as in the design: Assistant, Outline, Preach, More.
+  // My Sermons (?view=drafts) keeps the pillar dock; this bar is for the builder itself.
   const messageL2Tabs: TabItem[] = [
-    {
-      id: "builder",
-      label: "Builder",
-      icon: Sparkles,
-      onClick: () => {
-        nav.setLastTab("message", "/message-builder");
-        navigate("/message-builder");
-      },
-      active:
-        (isPathMatch("/sermons", "/message-builder") || isPathMatch("/messages")) &&
-        !location.search.includes("view="),
-    },
-    {
-      id: "drafts",
-      label: "Drafts",
-      icon: ScrollText,
-      onClick: () => {
-        // Drafts live in Notes & Workspace (Sermon Drafts section)
-        nav.setLastTab("message", "/notes");
-        navigate("/notes#sermon-drafts");
-      },
-      active: location.pathname.startsWith("/notes"),
-    },
-    {
-      id: "preach",
-      label: "Preach",
-      icon: Presentation,
-      onClick: () => nav.emitIntent("msg-tab:preach"),
-    },
+    { id: "assistant", label: "Assistant", icon: MessageSquare, onClick: () => nav.emitIntent("msg-tab:assistant") },
+    { id: "outline", label: "Outline", icon: ListTree, onClick: () => nav.emitIntent("msg-tab:outline") },
+    { id: "preach", label: "Preach", icon: BookOpenCheck, onClick: () => nav.emitIntent("msg-tab:preach") },
+    { id: "more", label: "More", icon: Ellipsis, onClick: () => nav.emitIntent("msg-tab:more") },
   ];
 
   // Level 2 — Victory  (intent order: Home · Foundation · Walk · Battles · Resources)
+  // Victory's own bar, as in the Wall design: Today, Wall, Michael in the middle, Armory, More.
+  const vicGo = (url: string) => () => { nav.setLastTab("victory", url); navigate(url); };
   const victoryL2Tabs: TabItem[] = [
-    {
-      id: "home",
-      label: "Home",
-      icon: Home,
-      onClick: () => {
-        nav.setLastTab("victory", "/victory");
-        navigate("/victory");
-      },
-      active: location.pathname === "/victory",
-    },
-    {
-      id: "foundation",
-      label: "Foundation",
-      icon: Anchor,
-      onClick: () => {
-        nav.setLastTab("victory", "/victory/foundation");
-        navigate("/victory/foundation");
-      },
-      active: location.pathname.startsWith("/victory/foundation"),
-    },
-    {
-      id: "walk",
-      label: "Walk",
-      icon: Footprints,
-      onClick: () => {
-        nav.setLastTab("victory", "/victory/walk");
-        navigate("/victory/walk");
-      },
-      active: location.pathname.startsWith("/victory/walk"),
-    },
+    { id: "today", label: "Today", icon: Home, onClick: vicGo("/victory"), active: location.pathname === "/victory" },
+    { id: "wall", label: "Wall", icon: BrickWall, onClick: vicGo("/victory/wall"), active: location.pathname.startsWith("/victory/wall") },
+    { id: "michael", label: "Michael", icon: Flame, onClick: () => nav.emitIntent("victory-michael") },
+    { id: "armory", label: "Armory", icon: Swords, onClick: vicGo("/victory/armory"), active: location.pathname.startsWith("/victory/armory") },
+    { id: "more", label: "More", icon: Ellipsis, onClick: () => nav.emitIntent("victory-more"),
+      active: ["/victory/ride", "/victory/foundation", "/victory/assembly", "/victory/walk"].some((u) => location.pathname.startsWith(u)) },
   ];
 
   // Level 3 — Study Engine results

@@ -1,0 +1,195 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Message Builder: the few things the design stylesheet (mx.css) does not
+   already cover. Colours and type come from the --mx- tokens.
+
+   `.mos-builder` is the page root. `.mos-builder-layer` is the wrapper of a
+   sheet, which renders in a portal outside the page root — so rules that must
+   reach inside a sheet are written against the component's own classes
+   (`.mx-bassist`, `.mx-bform` …), not against the page root.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* The frame gives every page an entrance animation that ends on a transform, and
+   a transformed ancestor pins position:fixed children to itself. The builder has
+   fixed children (the ask row on a phone, the assistant sheet, the Preach
+   editor), so it opts out; its own pieces rise in instead. */
+.mos-app-main > .mos-builder { animation: none; }
+
+/* ── Columns ── */
+.mos-builder .mos-builder-startcol { max-width: 780px; }
+.mos-builder .mos-builder-buildcol { max-width: 560px; }
+.mos-builder .mos-builder-sermons { max-width: 920px; }
+.mos-builder-lede { max-width: 56ch; }
+.mos-builder-off { display: none; }
+.mos-builder-draftcol { min-width: 0; }
+
+/* waiting on the saved session: nothing to say yet, so say it quietly */
+.mos-builder .mos-builder-wait { display: grid; gap: 12px; max-width: 780px; padding-top: 96px; }
+.mos-builder-wait i { display: block; height: 62px; border-radius: 16px; background: var(--mx-line-2); animation: mos-builder-pulse 1.4s ease-in-out infinite; }
+.mos-builder-wait i:first-child { height: 300px; border-radius: 22px; margin-bottom: 2px; }
+@keyframes mos-builder-pulse { 50% { opacity: .5; } }
+
+/* these are links here, not buttons */
+.mos-builder a.mx-link { text-decoration: none; }
+.mos-builder .mx-vnote a { color: var(--mx-gold); font-weight: 600; text-decoration: none; }
+.mos-builder-none { padding: 20px 2px; border-top: 1px solid var(--mx-line); border-bottom: 1px solid var(--mx-line-2); color: var(--mx-ink-3); font-size: 14.5px; }
+
+.mos-builder .mx-btn:disabled, .mos-builder-layer .mx-btn:disabled { opacity: .5; cursor: default; }
+.mos-builder-spin { animation: mx-spin 1s linear infinite; }
+
+/* ── The burden card ── */
+.mx-bform textarea:disabled { opacity: .6; }
+.mx-bform .mx-btn .mos-builder-spin { width: 16px; height: 16px; }
+/* Speak, on a wide screen, is the shared recorder button: give it the card's look and its word. */
+.mx-bform .mos-builder-mic { width: auto; height: auto; background: transparent; box-shadow: none; }
+.mx-bform button.mos-builder-mic::after { content: "Speak"; }
+.mx-bform button.mos-builder-mic:disabled::after { content: "Transcribing…"; }
+.mx-bform button.mos-builder-mic:hover { color: var(--mx-lamp); background: transparent; border-color: var(--mx-lamp); }
+.mx-bform button.mos-builder-mic:disabled { color: var(--mx-on-ink-3); }
+.mx-bform div.mos-builder-mic { flex: 0 1 300px; padding: 0 8px; gap: 8px; }
+.mx-bform div.mos-builder-mic > button:first-child { background: #ffffff14; color: var(--mx-on-ink-2); }
+.mx-bform div.mos-builder-mic > button:last-child { background: var(--mx-lamp); color: #1a1610; }
+
+/* ── Pickers and their sheets ── */
+.mx-bpick.mos-builder-need { border-color: var(--mx-gold); box-shadow: 0 0 0 3px var(--mx-gold-wash); }
+.mos-builder-opts { margin-top: 14px; }
+.mx-chips + .mos-builder-opts { margin-top: 18px; }
+.mos-builder-deftag { margin-left: 8px; vertical-align: 1px; }
+.mos-builder-layer .mx-bneed { margin: 12px 0 0; }
+.mos-builder-layer .mx-mi small.mos-builder-bad { color: #a3463f; font-weight: 600; }
+.mos-builder-layer .mx-sheet-head h3 { overflow-wrap: anywhere; }
+
+/* ── Building ── */
+.mos-builder .mx-bbuild .mx-bsteps { list-style: none; }
+
+/* ── The workspace bar ── */
+.mos-builder .mx-bbar .mx-btn .mos-builder-spin { width: 14px; height: 14px; }
+.mos-builder-midonly { display: none !important; }
+.mos-builder-workbanner .mx-bbanner { margin: 0 0 14px; }
+.mos-builder .mx-bsplit:focus-visible { outline: none; }
+
+/* ── The Message Assistant ── */
+.mx-bassist .mx-mark.mos-builder-live { animation: mx-breathe 1.2s ease infinite; }
+.mx-bassist { container: mos-builder-assist / inline-size; }
+.mx-bassist .mx-study-head strong, .mx-bassist .mx-study-head small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a narrow column keeps the heading whole and lets "To Notes" go down to its pen */
+@container mos-builder-assist (max-width: 318px) {
+  .mx-bassist .mx-study-head .mx-tbtn { font-size: 0; gap: 0; padding: 0 10px; }
+}
+.mx-bassist .mx-bub { overflow-wrap: anywhere; }
+.mx-bassist .mx-bub.mx-me { white-space: pre-wrap; }
+.mx-bassist .mx-bub strong { font-weight: 600; color: var(--mx-ink); }
+.mx-bassist .mx-bub ol { margin: 0 0 9px; padding-left: 20px; }
+.mx-bassist .mx-bub :is(h1, h2, h3, h4) { font-size: 15px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 6px; }
+.mx-bassist .mx-bub.mos-builder-busy { display: flex; align-items: center; gap: 11px; color: var(--mx-ink-2); }
+.mos-builder-busy > svg { width: 16px; height: 16px; color: var(--mx-gold); }
+.mos-builder-busy em { font-style: italic; font-size: 13.5px; }
+.mos-builder-busy strong { display: block; font-size: 14px; }
+.mos-builder-busy small { display: block; font-size: 12.5px; color: var(--mx-ink-3); line-height: 1.45; }
+.mos-builder-busy .mx-caret { margin-left: 0; }
+
+/* the ask box takes more than one line when there is more to say */
+.mx-bassist .mx-bask { align-items: flex-end; }
+.mx-bassist .mx-bask textarea {
+  flex: 1; min-width: 0; box-sizing: content-box; height: 24px; margin: 10px 4px; padding: 0; border: 0; border-radius: 0;
+  background: transparent; resize: none; font-size: 16px; line-height: 24px; color: var(--mx-ink);
+}
+.mx-bassist .mx-bask textarea:focus { outline: none; }
+.mx-bassist .mx-bask textarea::placeholder { color: var(--mx-ink-3); white-space: nowrap; }
+.mx-bassist .mx-bask.mos-builder-listening textarea { display: none; }
+.mx-bassist .mx-bask .mx-s:disabled { cursor: default; }
+.mx-bassist .mx-bask .mos-builder-gen { width: auto; padding: 0 14px; font-size: 13px; font-weight: 600; }
+.mx-bassist .mx-bask .mos-builder-gen:disabled { opacity: .5; }
+.mx-bassist .mx-bask .mos-builder-working { background: var(--mx-line-2); color: var(--mx-ink-3); }
+.mx-bassist .mx-bask button.mos-builder-mic:hover { color: var(--mx-gold); background: var(--mx-gold-wash); }
+/* while recording, the recorder (discard · waveform · keep) takes the row */
+.mx-bassist .mx-bask div.mos-builder-mic { flex: 1; width: auto; display: flex; gap: 8px; padding: 0 6px; background: transparent; border: 0; box-shadow: none; }
+
+/* ── The draft page ── */
+/* The formatting bar is shown by the page (while a section is being written in), not by :focus-within — see DraftCanvas. */
+.mos-builder-draft.mx-bpage:focus-within .mx-bfmt { display: none; }
+.mos-builder-draft.mx-bpage.mos-builder-fmt .mx-bfmt { display: flex; }
+.mos-builder-draft .mx-bfmt .mos-builder-fi { font-family: var(--mx-read); font-style: italic; font-size: 18px; }
+.mos-builder-draft .mx-bfmt .mos-builder-fu { text-decoration: underline; }
+.mos-builder-draft .mos-builder-emptynote { margin-top: 22px; }
+.mos-builder-draft .mx-bout .mos-builder-emptynote { padding: 16px 0; margin: 0; }
+.mos-builder-draft h2.mx-btitle { text-wrap: balance; }
+.mos-builder-draft .mx-bsec-b p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--mx-ink-3); opacity: .7; }
+.mos-builder-draft .mx-bsec-b > :last-child { margin-bottom: 0; }
+.mos-builder-draft .mx-bsec-b mark { background: rgba(199, 168, 107, .34); color: inherit; padding: 0 1px; }
+/* the section the assistant has been asked about, until its answer lands */
+.mos-builder-draft .mx-bsec.mos-builder-editing { background: var(--mx-gold-wash); box-shadow: -14px 0 0 var(--mx-gold-wash), 14px 0 0 var(--mx-gold-wash); }
+.mos-builder-draft .mx-bsec.mos-builder-editing .mx-bs-btn[aria-pressed="true"] { color: var(--mx-gold); }
+.mos-builder-wc { margin-left: 9px; font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--mx-ink-3); }
+
+/* ── Phone: the ask row rests on the dock ── */
+.mos-builder-peek .mx-askb span { overflow: hidden; text-overflow: ellipsis; }
+.mos-builder-pmore { flex-shrink: 0; width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: #ffffff10; border: 1px solid var(--mx-inkp-line); color: var(--mx-on-ink-2); }
+.mos-builder-pmore svg { width: 18px; height: 18px; }
+.mos-builder-assistsheet .mx-bassist { margin-top: 16px; }
+.mos-builder-assistsheet .mx-bassist .mx-empty-s { margin-bottom: 4px; }
+
+/* ── The assistant as a sheet, for widths where it has no column of its own ──
+   The design puts the assistant beside the draft from 960px. With the rail
+   taking 252px of that, the draft is left a ribbon until about 1180px, so up to
+   there the page keeps one column and raises the assistant as a sheet. */
+.mos-builder-raisedhead, .mos-builder-midscrim { display: none; }
+@media (max-width: 1179.98px) {
+  .mos-builder .mx-bcol.mos-builder-raised {
+    display: flex; flex-direction: column; position: fixed; z-index: 71; left: 0; right: 0; top: auto; bottom: 0; height: auto; max-height: 88dvh; overflow-y: auto;
+    background: var(--mx-panel); border: 0; border-top: 1px solid var(--mx-line); border-radius: 24px 24px 0 0; box-shadow: 0 -24px 60px -20px #0b0f1480;
+    padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 22px); animation: mx-up .35s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .mos-builder-raised .mos-builder-raisedhead { display: flex; justify-content: flex-end; position: relative; min-height: 40px; margin-bottom: 6px; }
+  .mos-builder-raisedhead .mx-grip { position: absolute; left: 50%; top: 0; transform: translateX(-50%); margin: 2px 0 0; }
+  .mos-builder .mos-builder-midscrim { display: block; animation: mx-fade .25s ease both; }
+}
+
+/* ── Beside the rail but short of room for two columns: the bar keeps its controls (there is no dock here) and wraps ── */
+@media (min-width: 768px) and (max-width: 1179.98px) {
+  .mos-builder .mx-bbar { flex-wrap: wrap; row-gap: 10px; margin-bottom: 18px; }
+  .mos-builder .mx-bbar .mx-deskonly { display: inline-flex; }
+  .mos-builder .mx-bbar .mx-phoneonly { display: none; }
+  .mos-builder .mx-bbar .mx-sp { flex-basis: 100%; height: 0; }
+  .mos-builder .mos-builder-midonly { display: inline-flex !important; }
+  .mos-builder .mx-bbar .mx-bsaved:not(.mx-err) { display: none; }
+}
+@media (min-width: 960px) and (max-width: 1179.98px) {
+  .mos-builder .mx-bbar { position: static; margin: 0 0 18px; padding: 0; }
+  .mos-builder .mx-bwrap { display: block; }
+  .mos-builder .mx-bcol:not(.mos-builder-raised), .mos-builder .mx-bsplit { display: none; }
+  .mos-builder .mx-bfmt { top: 12px; }
+  .mos-builder .mx-bskipw { top: 14px; }
+}
+
+/* ── Desk: the frame has no bar across the top, so sticky things sit just under the builder's own ── */
+@media (min-width: 960px) {
+  .mos-builder .mx-bwrap > .mos-builder-draftcol { animation: mx-rise .6s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .mos-builder .mos-builder-wait { padding-top: 132px; }
+}
+@media (min-width: 1180px) {
+  .mos-builder .mx-bcol, .mos-builder .mx-bsplit { height: calc(100dvh - var(--mx-top) - 100px); }
+  .mos-builder .mx-bfmt { top: calc(var(--mx-top) + 76px); }
+  .mos-builder .mx-bskipw { top: calc(var(--mx-top) + 80px); }
+  /* The bar stays on one row by saying less. Measured on the bar itself, so a folded rail gives the room back. */
+  .mos-builder .mx-bbar { container: mos-builder-bar / inline-size; }
+}
+@media (min-width: 1180px) and (max-width: 1299.98px) {
+  .mos-builder .mx-bwrap { grid-template-columns: var(--mx-bw, 340px) 12px minmax(0, 1fr); }
+  .mos-builder .mx-bpage { padding: 38px 36px 34px; }
+  .mos-builder .mx-bcol { padding: 18px; }
+}
+@container mos-builder-bar (max-width: 935px) {
+  .mx-bbar .mos-builder-new { width: 38px; padding: 0; }
+  .mx-bbar .mos-builder-new span { display: none; }
+}
+@container mos-builder-bar (max-width: 850px) {
+  .mx-bbar .mx-seg svg { display: none; }
+  .mx-bbar .mos-builder-guide.mx-deskonly { display: none; }   /* still in the "more" menu */
+}
+@container mos-builder-bar (max-width: 745px) {
+  .mx-bbar .mx-bpick small { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mos-builder-wait i, .mos-builder-spin, .mos-builder .mx-bcol.mos-builder-raised, .mos-builder .mos-builder-midscrim { animation: none; }
+}

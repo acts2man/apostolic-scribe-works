@@ -1,4 +1,4 @@
-import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,8 +16,10 @@ export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] =
     { title: "Getting started", url: "/sermons/getting-started", icon: Compass }, { title: "Message Builder", url: "/sermons", icon: PenLine, forceNavigate: true },
     { title: "My sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true }, { title: "Knowledge Base", url: "/knowledge", icon: Brain }] },
   { label: "Walk in Victory", number: "03", items: [
-    { title: "Getting started", url: "/victory/getting-started", icon: Compass }, { title: "Victory home", url: "/victory", icon: Home },
-    { title: "My Foundation", url: "/victory/foundation", icon: Anchor }, { title: "My Walk", url: "/victory/walk", icon: Footprints }] },
+    { title: "Getting started", url: "/victory/getting-started", icon: Compass }, { title: "Today", url: "/victory", icon: Home },
+    { title: "The Wall", url: "/victory/wall", icon: BrickWall }, { title: "Armory", url: "/victory/armory", icon: Swords },
+    { title: "Night Ride", url: "/victory/ride", icon: Moon }, { title: "Foundation", url: "/victory/foundation", icon: Anchor },
+    { title: "Assembly", url: "/victory/assembly", icon: Users }, { title: "My Walk", url: "/victory/walk", icon: Footprints }] },
   { label: "Resources", number: "", items: [
     { title: "Resource Library", url: "/library", icon: Library }, { title: "Topics & Ideas", url: "/topics", icon: Lightbulb }, { title: "Illustrations", url: "/illustrations", icon: Image }] },
 ];
@@ -36,7 +38,13 @@ export function AppSidebar() {
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   // Nothing rather than a guess while the plan is unknown: a wrong label is worse than an absent one.
   const planLabel = planLoading || plan == null ? null : plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
-  const isActive = (url: string) => { const [path, search] = url.split("?"); return location.pathname === path && (search ? location.search === `?${search}` : !location.search); };
+  // The builder answers at several addresses; the rail lights Message Builder for all of them.
+  const BUILDER_ALIASES = ["/message-builder", "/messages", "/sermon-builder"];
+  const isActive = (url: string) => {
+    const [path, search] = url.split("?");
+    const here = url === "/sermons" && BUILDER_ALIASES.includes(location.pathname) ? "/sermons" : location.pathname;
+    return here === path && (search ? location.search === `?${search}` : !location.search);
+  };
   const item = (i: NavItem) => (
     <Link key={i.url} to={i.url} className="mos-rail-it" title={collapsed ? i.title : undefined} aria-current={isActive(i.url) ? "page" : undefined}
       onClick={i.forceNavigate ? (e) => { e.preventDefault(); navigate(i.url); } : undefined}>
