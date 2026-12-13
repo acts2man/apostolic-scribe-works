@@ -5,7 +5,7 @@ import {
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
   GitBranch, ScrollText, Scale, Users, Download,
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useVerseReference, DEFAULT_REFERENCE } from "@/hooks/useVerseReference";
 import { exportStudyToPdf, type StudyExportSection, type ExportBlock } from "@/lib/exportStudyPdf";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -43,577 +43,63 @@ import { WordChainPanel } from "@/components/reference/WordChainPanel";
 import { DoctrineTimelinePanel } from "@/components/reference/DoctrineTimelinePanel";
 import { TranslationsPanel } from "@/components/reference/TranslationsPanel";
 import { PerspectivesPanel } from "@/components/reference/PerspectivesPanel";
+import { InterlinearPanel } from "@/components/reference/InterlinearPanel";
+import { CrossRefsPanel } from "@/components/reference/CrossRefsPanel";
+import { TopicalChainsPanel } from "@/components/reference/TopicalChainsPanel";
 
-const DEFAULT_REFERENCE = "Romans 1:16";
-const DEFAULT_STRONGS = "G2098"; // gospel
 
 
 export default function StudyTools() {
-  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const initialRef = searchParams.get("ref")?.trim() || DEFAULT_REFERENCE;
   const [searchInput, setSearchInput] = useState(initialRef);
-  const [activeReference, setActiveReference] = useState(initialRef);
-  const { data, loading, error, loadVerse } = useInterlinear(initialRef);
-
-  const [selectedWord, setSelectedWord] = useState<InterlinearWord | null>(null);
-  const [lexicon, setLexicon] = useState<LexiconEntry | null>(null);
-  const [relatedVerses, setRelatedVerses] = useState<RelatedVerseRow[]>([]);
-  const [crossRefs, setCrossRefs] = useState<{ target_verse: string; text?: string }[]>([]);
-
-  // Doctrinal tab
-  const [doctrinal, setDoctrinal] = useState<DoctrinalPayload | null>(null);
-  const [doctrinalLoading, setDoctrinalLoading] = useState(false);
-  const [doctrinalError, setDoctrinalError] = useState<string | null>(null);
-
-  // Topical chains tab
-  const [topical, setTopical] = useState<TopicalChainsPayload | null>(null);
-  const [topicalLoading, setTopicalLoading] = useState(false);
-  const [topicalError, setTopicalError] = useState<string | null>(null);
-
-  // Word chain tab
-  const [wordChain, setWordChain] = useState<WordChainPayload | null>(null);
-  const [wordChainLoading, setWordChainLoading] = useState(false);
-  const [wordChainError, setWordChainError] = useState<string | null>(null);
-
-  // Doctrine timeline tab
-  const [doctrine, setDoctrine] = useState<DoctrineTimelinePayload | null>(null);
-  const [doctrineLoading, setDoctrineLoading] = useState(false);
-  const [doctrineError, setDoctrineError] = useState<string | null>(null);
-
-  // Translations tab
-  const [translations, setTranslations] = useState<TranslationComparePayload | null>(null);
-  const [translationsLoading, setTranslationsLoading] = useState(false);
-  const [translationsError, setTranslationsError] = useState<string | null>(null);
-
-  // Perspectives tab
-  const [perspectives, setPerspectives] = useState<PerspectivesPayload | null>(null);
-  const [perspectivesLoading, setPerspectivesLoading] = useState(false);
-  const [perspectivesError, setPerspectivesError] = useState<string | null>(null);
-
-  // PDF export
-  const [exporting, setExporting] = useState(false);
-
   const [activePanel, setActivePanel] = useState<
     "doctrinal" | "commentary" | "cross_refs" | "topical" | "word_chain" | "doctrine" | "translations" | "perspectives"
   >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
-  const aiReqIdRef = useRef(0);
-  const didAutoSelectRef = useRef(false);
-
-  const resetAiState = () => {
-    setDoctrinal(null);
-    setDoctrinalError(null);
-    setTopical(null);
-    setTopicalError(null);
-    setWordChain(null);
-    setWordChainError(null);
-    setDoctrine(null);
-    setDoctrineError(null);
-    setTranslations(null);
-    setTranslationsError(null);
-    setPerspectives(null);
-    setPerspectivesError(null);
-  };
+  // The verse itself, its six analyses and the PDF export now live in
+  // useVerseReference so the desk can be mounted outside this page. What stays
+  // here is page furniture: the search box, the open tab, the word sheet.
+  const {
+    data, loading, error, loadVerse,
+    activeReference, verseRef, openVerse,
+    selectedWord, lexicon, relatedVerses, crossRefs,
+    selectWord,
+    doctrinal, doctrinalLoading, doctrinalError,
+    topical, topicalLoading, topicalError,
+    wordChain, wordChainLoading, wordChainError,
+    doctrine, doctrineLoading, doctrineError,
+    translations, translationsLoading, translationsError,
+    perspectives, perspectivesLoading, perspectivesError,
+    exporting, exportPdf,
+  } = useVerseReference(initialRef, {
+    onNoInterlinear: () => setActivePanel(prev => (prev === "doctrinal" ? "commentary" : prev)),
+    onWordOpened: () => setDetailOpen(true),
+  });
 
   const handleSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
     const ref = searchInput.trim();
     if (!ref) return;
-    setActiveReference(ref);
-    loadVerse(ref);
-    setSelectedWord(null);
-    setLexicon(null);
-    setRelatedVerses([]);
-    resetAiState();
-    didAutoSelectRef.current = false;
+    openVerse(ref);
   };
 
-  const navigateToVerse = (ref: string) => {
+  /** Follow a reference from inside a panel: fills the search box too. */
+  const goToVerse = (ref: string) => {
     setSearchInput(ref);
-    setActiveReference(ref);
-    loadVerse(ref);
-    setSelectedWord(null);
-    setLexicon(null);
-    setRelatedVerses([]);
-    resetAiState();
     setDetailOpen(false);
-    didAutoSelectRef.current = false;
+    openVerse(ref);
   };
 
-  // Fire all 6 AI tabs in parallel via Promise.allSettled.
-  // None waits for another to start.
-  const fetchAllAi = useCallback(async (
-    verse: { id: string; ref: string; text: string },
-    word: InterlinearWord | null,
-    lex: LexiconEntry | null,
-    related: RelatedVerseRow[],
-    xrefs: { target_verse: string }[],
-  ) => {
-    const reqId = ++aiReqIdRef.current;
-    setDoctrinalLoading(true); setDoctrinalError(null);
-    setTopicalLoading(true); setTopicalError(null);
-    setWordChainLoading(true); setWordChainError(null);
-    setDoctrineLoading(true); setDoctrineError(null);
-    setTranslationsLoading(true); setTranslationsError(null);
-    setPerspectivesLoading(true); setPerspectivesError(null);
-
-    const wordPayload = word ? {
-      english: word.english_word ?? "",
-      greek: word.greek_word ?? undefined,
-      transliteration: word.transliteration ?? undefined,
-      strongs_number: word.strongs_number ?? undefined,
-      definition: lex?.definition ?? undefined,
-      extended_definition: lex?.extended_definition ?? undefined,
-    } : undefined;
-
-    const doctrinalCall = invokeEdgeFunction("doctrinal-insight", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-        related_verses: related.slice(0, 6).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
-        cross_references: xrefs.slice(0, 12).map(x => x.target_verse),
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const topicalCall = invokeEdgeFunction("topical-chains", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const wordChainCall = invokeEdgeFunction("word-chain", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-        related_verses: related.slice(0, 12).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
-        total_occurrences: related.length || undefined,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const doctrineCall = invokeEdgeFunction("doctrine-timeline", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const translationsCall = invokeEdgeFunction("translation-compare", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const perspectivesCall = invokeEdgeFunction("interpretive-perspectives", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes, perspectivesRes] = await Promise.allSettled([
-      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall, perspectivesCall,
-    ]);
-
-    if (reqId !== aiReqIdRef.current) return;
-
-    // Doctrinal result
-    if (doctrinalRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = doctrinalRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setDoctrinalError(displayError(invokeErr, "Failed to load doctrinal study"));
-      } else if (resp?.error) {
-        setDoctrinalError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setDoctrinal(resp as DoctrinalPayload);
-      }
-    } else {
-      setDoctrinalError(doctrinalRes.reason instanceof Error ? doctrinalRes.reason.message : "Failed to load doctrinal study");
-    }
-    setDoctrinalLoading(false);
-
-    // Topical result
-    if (topicalRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = topicalRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setTopicalError(displayError(invokeErr, "Failed to load topical chains"));
-      } else if (resp?.error) {
-        setTopicalError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setTopical(resp as TopicalChainsPayload);
-      }
-    } else {
-      setTopicalError(topicalRes.reason instanceof Error ? topicalRes.reason.message : "Failed to load topical chains");
-    }
-    setTopicalLoading(false);
-
-    // Word chain result
-    if (wordChainRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = wordChainRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setWordChainError(displayError(invokeErr, "Failed to load word chain"));
-      } else if (resp?.error) {
-        setWordChainError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setWordChain(resp as WordChainPayload);
-      }
-    } else {
-      setWordChainError(wordChainRes.reason instanceof Error ? wordChainRes.reason.message : "Failed to load word chain");
-    }
-    setWordChainLoading(false);
-
-    // Doctrine timeline result
-    if (doctrineRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = doctrineRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setDoctrineError(displayError(invokeErr, "Failed to load doctrine timeline"));
-      } else if (resp?.error) {
-        setDoctrineError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setDoctrine(resp as DoctrineTimelinePayload);
-      }
-    } else {
-      setDoctrineError(doctrineRes.reason instanceof Error ? doctrineRes.reason.message : "Failed to load doctrine timeline");
-    }
-    setDoctrineLoading(false);
-
-    // Translations result
-    if (translationsRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = translationsRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setTranslationsError(displayError(invokeErr, "Failed to load translations"));
-      } else if (resp?.error) {
-        setTranslationsError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setTranslations(resp as TranslationComparePayload);
-      }
-    } else {
-      setTranslationsError(translationsRes.reason instanceof Error ? translationsRes.reason.message : "Failed to load translations");
-    }
-    setTranslationsLoading(false);
-
-    // Perspectives result
-    if (perspectivesRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = perspectivesRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setPerspectivesError(displayError(invokeErr, "Failed to load perspectives"));
-      } else if (resp?.error) {
-        setPerspectivesError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setPerspectives(resp as PerspectivesPayload);
-      }
-    } else {
-      setPerspectivesError(perspectivesRes.reason instanceof Error ? perspectivesRes.reason.message : "Failed to load perspectives");
-    }
-    setPerspectivesLoading(false);
-  }, []);
-
-  const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
-    setSelectedWord(word);
-    setLexicon(null);
-    setRelatedVerses([]);
-    if (openDetail) setDetailOpen(true);
-
-    if (!data) return;
-
-    let lex: LexiconEntry | null = null;
-    let related: RelatedVerseRow[] = [];
-
-    if (word.strongs_number) {
-      [lex, related] = await Promise.all([
-        fetchLexicon(word.strongs_number),
-        fetchRelatedVerses(word.strongs_number, data.verse.id),
-      ]);
-      setLexicon(lex);
-      setRelatedVerses(related);
-    }
-
-    fetchAllAi(
-      { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
-      word,
-      lex,
-      related,
-      crossRefs,
-    );
-  }, [data, crossRefs, fetchAllAi]);
 
   // Load cross references whenever verse changes
-  useEffect(() => {
-    if (!data) {
-      setCrossRefs([]);
-      return;
-    }
-    fetchCrossReferences(data.verse.id).then(setCrossRefs);
-  }, [data]);
-
-  // Auto-select default word on first load OR generate verse-level study otherwise
-  useEffect(() => {
-    if (!data || didAutoSelectRef.current) return;
-    didAutoSelectRef.current = true;
-
-    // If no interlinear data, switch away from the Greek/Hebrew tab
-    if (!data.isFromDatabase && activePanel === "doctrinal") {
-      setActivePanel("commentary");
-    }
-
-    if (activeReference === DEFAULT_REFERENCE) {
-      const target = data.words.find(w => w.strongs_number === DEFAULT_STRONGS);
-      if (target) {
-        handleWordClick(target, false); // don't auto-open the sheet
-        return;
-      }
-    }
-    // Otherwise: fire all AI tabs verse-level so panels are never blank
-    fetchAllAi(
-      { id: data.verse.id, ref: formatReference(data.verse), text: data.verse.text_kjv },
-      null, null, [], crossRefs,
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, activeReference]);
-
-  const verseRef = data ? formatReference(data.verse) : activeReference;
 
   const toolsContainerRef = useRef<HTMLDivElement>(null);
   const { selection: toolsSelection, clear: clearToolsSelection } = useContainerSelection(toolsContainerRef);
 
   // ---- Export to PDF ----
-  const handleExportPdf = useCallback(async () => {
-    if (!data) return;
-    setExporting(true);
-    try {
-      const sections: StudyExportSection[] = [];
-
-      // Greek / Hebrew word cards (DB only)
-      if (data.isFromDatabase && data.words.length > 0) {
-        const wordItems = data.words
-          .filter(w => w.english_word)
-          .map(w => {
-            const parts = [w.english_word];
-            if (w.greek_word) parts.push(`— ${w.greek_word}`);
-            if (w.transliteration) parts.push(`(${w.transliteration})`);
-            if (w.strongs_number) parts.push(`[${w.strongs_number}]`);
-            return parts.join(" ");
-          });
-        sections.push({
-          heading: "Greek / Hebrew",
-          subheading: "Interlinear word breakdown",
-          blocks: [{ type: "list", items: wordItems }],
-        });
-      }
-
-      // Doctrinal
-      if (doctrinal && !doctrinalError) {
-        const blocks: ExportBlock[] = [];
-        if (doctrinal.doctrinal_insight) {
-          blocks.push({ type: "label", label: "Doctrinal Insight", text: doctrinal.doctrinal_insight });
-        }
-        if (doctrinal.theological_meaning) {
-          blocks.push({ type: "label", label: "Theological Meaning", text: doctrinal.theological_meaning });
-        }
-        if (doctrinal.preaching_points?.length) {
-          blocks.push({ type: "subheading", text: "Preaching Points" });
-          blocks.push({ type: "list", items: doctrinal.preaching_points, ordered: true });
-        }
-        if (doctrinal.commentary) {
-          blocks.push({ type: "label", label: "Commentary", text: doctrinal.commentary });
-        }
-        if (blocks.length) sections.push({ heading: "Doctrinal", blocks });
-      }
-
-      // Cross References
-      if (crossRefs.length > 0) {
-        const items = crossRefs.slice(0, 25).map(xr => {
-          const ref = niceRef(xr.target_verse);
-          return xr.text ? `${ref} — "${xr.text}"` : ref;
-        });
-        sections.push({ heading: "Cross References", blocks: [{ type: "list", items }] });
-      }
-
-      // Topical Chains
-      if (topical?.topical_chains?.length && !topicalError) {
-        const blocks: ExportBlock[] = [];
-        topical.topical_chains.forEach(chain => {
-          blocks.push({ type: "subheading", text: chain.theme });
-          if (chain.summary) blocks.push({ type: "paragraph", text: chain.summary });
-          if (chain.scriptures?.length) {
-            blocks.push({ type: "list", items: chain.scriptures });
-          }
-          if (chain.progression_note) {
-            blocks.push({ type: "label", label: "Progression", text: chain.progression_note });
-          }
-        });
-        sections.push({ heading: "Topical Chains", blocks });
-      }
-
-      // Word Chain
-      if (wordChain && !wordChainError) {
-        const blocks: ExportBlock[] = [];
-        const w = wordChain.word;
-        if (w?.english) {
-          const headerParts = [w.english];
-          if (w.original) headerParts.push(`— ${w.original}`);
-          if (w.transliteration) headerParts.push(`(${w.transliteration})`);
-          if (w.strongs_number) headerParts.push(`[Strong's ${w.strongs_number}]`);
-          blocks.push({ type: "label", label: "Word", text: headerParts.join(" ") });
-          if (w.total_occurrences) {
-            blocks.push({ type: "label", label: "Total occurrences", text: String(w.total_occurrences) });
-          }
-        }
-        wordChain.occurrences?.forEach(occ => {
-          if (occ.verse_text_kjv) {
-            blocks.push({ type: "verse", reference: `${occ.era} · ${occ.reference}`, text: occ.verse_text_kjv });
-          } else {
-            blocks.push({ type: "subheading", text: `${occ.era} · ${occ.reference}` });
-          }
-          if (occ.usage_here) blocks.push({ type: "label", label: "Usage here", text: occ.usage_here });
-          if (occ.adds_to_meaning) blocks.push({ type: "label", label: "Adds to meaning", text: occ.adds_to_meaning });
-        });
-        if (wordChain.full_picture) {
-          blocks.push({ type: "subheading", text: "Full Picture" });
-          if (wordChain.full_picture.across_usages) blocks.push({ type: "label", label: "Across all usages", text: wordChain.full_picture.across_usages });
-          if (wordChain.full_picture.theological_significance) blocks.push({ type: "label", label: "Theological significance", text: wordChain.full_picture.theological_significance });
-          if (wordChain.full_picture.changes_how_you_read_origin) blocks.push({ type: "label", label: "Changes how you read the original verse", text: wordChain.full_picture.changes_how_you_read_origin });
-        }
-        if (blocks.length) sections.push({ heading: "Word Chain", blocks });
-      }
-
-      // Doctrine Timeline
-      if (doctrine && !doctrineError) {
-        const blocks: ExportBlock[] = [];
-        if (doctrine.doctrine_identified) {
-          blocks.push({ type: "label", label: "Doctrine Identified", text: doctrine.doctrine_identified });
-        }
-        const renderTimeline = (entries: DoctrineTimelineEntry[] | undefined, title: string, key: "establishes" | "develops" | "fulfills") => {
-          if (!entries?.length) return;
-          blocks.push({ type: "subheading", text: title });
-          entries.forEach(e => {
-            if (e.verse_text_kjv) blocks.push({ type: "verse", reference: e.reference, text: e.verse_text_kjv });
-            else blocks.push({ type: "subheading", text: e.reference });
-            if (e[key]) blocks.push({ type: "paragraph", text: e[key] as string });
-          });
-        };
-        renderTimeline(doctrine.ot_foundation, "Old Testament Foundation", "establishes");
-        renderTimeline(doctrine.progressive_development, "Progressive Development", "develops");
-        renderTimeline(doctrine.nt_fulfillment, "New Testament Fulfillment", "fulfills");
-        if (doctrine.formation_implication) blocks.push({ type: "label", label: "Formation Implication", text: doctrine.formation_implication });
-        if (doctrine.apostolic_significance?.trim()) blocks.push({ type: "label", label: "Apostolic Significance", text: doctrine.apostolic_significance });
-        if (blocks.length) sections.push({ heading: "Doctrine Timeline", blocks });
-      }
-
-      // Translations
-      if (translations && !translationsError) {
-        const blocks: ExportBlock[] = [];
-        if (translations.primary?.text) {
-          blocks.push({ type: "verse", reference: translations.primary.label || "King James Version (1611)", text: translations.primary.text });
-        }
-        translations.comparisons?.forEach(c => {
-          blocks.push({ type: "verse", reference: `${c.label}${c.abbreviation ? ` (${c.abbreviation})` : ""}`, text: c.text });
-        });
-        if (translations.word_differences?.length) {
-          blocks.push({ type: "subheading", text: "Word Difference Analysis" });
-          translations.word_differences.forEach(d => {
-            const head = `${d.kjv_word}${d.original_word ? ` — ${d.original_word}` : ""}${d.original_transliteration ? ` (${d.original_transliteration})` : ""}`;
-            blocks.push({ type: "subheading", text: head });
-            d.other_renderings?.forEach(r => {
-              blocks.push({ type: "label", label: r.translation, text: r.rendering });
-            });
-            if (d.explanation) {
-              blocks.push({ type: "label", label: `More accurate to original${d.more_accurate ? `: ${d.more_accurate}` : ""}`, text: d.explanation });
-            }
-            if (d.doctrinal_impact?.trim()) {
-              blocks.push({ type: "label", label: "Doctrinal impact", text: d.doctrinal_impact });
-            }
-          });
-        }
-        if (translations.verdict) {
-          blocks.push({ type: "subheading", text: "Translation Verdict" });
-          if (translations.verdict.best_preserves_meaning) blocks.push({ type: "label", label: "Best preserves meaning", text: translations.verdict.best_preserves_meaning });
-          if (translations.verdict.weakens_doctrine?.trim()) blocks.push({ type: "label", label: "Weakens doctrine", text: translations.verdict.weakens_doctrine });
-          if (translations.verdict.why_kjv_preferred) blocks.push({ type: "label", label: "Why KJV remains preferred", text: translations.verdict.why_kjv_preferred });
-        }
-        if (blocks.length) sections.push({ heading: "Translations", blocks });
-      }
-
-      // Perspectives
-      if (perspectives && !perspectivesError) {
-        const blocks: ExportBlock[] = [];
-        if (perspectives.historical_church) {
-          blocks.push({ type: "subheading", text: "Historical Church Understanding" });
-          if (perspectives.historical_church.summary) blocks.push({ type: "paragraph", text: perspectives.historical_church.summary });
-          perspectives.historical_church.fathers?.forEach(f => {
-            blocks.push({ type: "label", label: `${f.name}${f.century ? ` · ${f.century}` : ""}`, text: f.view });
-          });
-        }
-        if (perspectives.reformation) {
-          blocks.push({ type: "subheading", text: "Reformation Perspective" });
-          if (perspectives.reformation.summary) blocks.push({ type: "paragraph", text: perspectives.reformation.summary });
-          if (perspectives.reformation.points?.length) {
-            blocks.push({ type: "list", items: perspectives.reformation.points });
-          }
-        }
-        if (perspectives.evangelical_protestant) {
-          blocks.push({ type: "subheading", text: "Evangelical / Protestant Perspective" });
-          if (perspectives.evangelical_protestant.summary) blocks.push({ type: "paragraph", text: perspectives.evangelical_protestant.summary });
-          if (perspectives.evangelical_protestant.agreements?.length) {
-            blocks.push({ type: "label", label: "Agreements with Apostolic", text: perspectives.evangelical_protestant.agreements.join(" • ") });
-          }
-          if (perspectives.evangelical_protestant.differences_from_apostolic?.length) {
-            blocks.push({ type: "label", label: "Where they differ", text: perspectives.evangelical_protestant.differences_from_apostolic.join(" • ") });
-          }
-        }
-        if (perspectives.apostolic_analysis) {
-          blocks.push({ type: "subheading", text: "Apostolic / Oneness Analysis" });
-          if (perspectives.apostolic_analysis.interpretation) blocks.push({ type: "paragraph", text: perspectives.apostolic_analysis.interpretation });
-          const c = perspectives.apostolic_analysis.consistency;
-          if (c?.original_language) blocks.push({ type: "label", label: "Original language", text: c.original_language });
-          if (c?.historical_context) blocks.push({ type: "label", label: "Historical context", text: c.historical_context });
-          if (c?.progressive_revelation) blocks.push({ type: "label", label: "Progressive revelation", text: c.progressive_revelation });
-          if (c?.full_counsel) blocks.push({ type: "label", label: "Full counsel of Scripture", text: c.full_counsel });
-          if (perspectives.apostolic_analysis.what_others_miss) {
-            blocks.push({ type: "label", label: "What others miss", text: perspectives.apostolic_analysis.what_others_miss });
-          }
-        }
-        if (perspectives.formation_question) {
-          blocks.push({ type: "label", label: "Formation Question", text: perspectives.formation_question });
-        }
-        if (blocks.length) sections.push({ heading: "Interpretive Perspectives", blocks });
-      }
-
-      if (sections.length === 0) {
-        toast.error("No loaded study content to export yet.");
-        return;
-      }
-
-      const userName =
-        (user?.user_metadata?.display_name as string | undefined) ||
-        (user?.user_metadata?.full_name as string | undefined) ||
-        user?.email ||
-        null;
-
-      exportStudyToPdf({
-        verseReference: verseRef,
-        verseText: data.verse.text_kjv,
-        userName,
-        sections,
-      });
-      toast.success("Study export saved");
-    } catch (err) {
-      console.error("PDF export failed:", err);
-      toast.error("Could not generate PDF — please try again.");
-    } finally {
-      setExporting(false);
-    }
-  }, [data, verseRef, user, doctrinal, doctrinalError, crossRefs, topical, topicalError, wordChain, wordChainError, doctrine, doctrineError, translations, translationsError, perspectives, perspectivesError]);
 
   return (
     <div className="mos-study-tools h-full overflow-y-auto bg-background" ref={toolsContainerRef}>
@@ -676,7 +162,7 @@ export default function StudyTools() {
           <Button
             type="button"
             variant="outline"
-            onClick={handleExportPdf}
+            onClick={exportPdf}
             disabled={!data || exporting}
             className="h-11 px-5 gap-2 border-accent/40 text-accent hover:bg-accent/10 hover:text-accent"
             title="Export the loaded study tabs as a PDF"
@@ -766,63 +252,12 @@ export default function StudyTools() {
 
               {/* Greek/Hebrew word cards */}
               <TabsContent value="doctrinal" className="mt-4 space-y-4">
-                {!data.isFromDatabase && (
-                  <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/20 px-4 py-3">
-                    <Cloud className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      Interlinear and word study data is not yet available for this passage.
-                      Doctrinal, commentary, and topical insights are still active below.
-                    </p>
-                  </div>
-                )}
-                <PanelCard>
-                  <SectionHeading icon={<Languages className="h-3.5 w-3.5" />}>
-                    Tap a word to open its study
-                  </SectionHeading>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                    {data.words.map((w) => {
-                      const isSelected = selectedWord?.position === w.position;
-                      const hasStrongs = !!w.strongs_number;
-                      return (
-                        <button
-                          key={w.position}
-                          onClick={() => handleWordClick(w)}
-                          disabled={!hasStrongs && !data.isFromDatabase}
-                          className={cn(
-                            "group relative text-left rounded-xl border p-3 transition-all",
-                            "bg-card hover:shadow-[var(--shadow-soft)]",
-                            isSelected
-                              ? "border-accent bg-accent/10 shadow-[var(--shadow-soft)]"
-                              : hasStrongs
-                                ? "border-border hover:border-accent/50 hover:bg-accent/[0.04]"
-                                : "border-border/50 opacity-60 cursor-default",
-                          )}
-                        >
-                          <div className="flex items-baseline justify-between gap-2 mb-1">
-                            <span className="font-serif text-base text-foreground leading-tight">
-                              {w.english_word}
-                            </span>
-                            {hasStrongs && (
-                              <span className="text-[9px] font-mono text-accent/70 shrink-0">
-                                {w.strongs_number}
-                              </span>
-                            )}
-                          </div>
-                          {w.greek_word && (
-                            <div className="font-serif text-sm text-accent leading-tight">
-                              {w.greek_word}
-                            </div>
-                          )}
-                          {w.transliteration && (
-                            <div className="text-[11px] italic text-muted-foreground mt-0.5">
-                              {w.transliteration}
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </PanelCard>
+                <InterlinearPanel
+                  words={data.words}
+                  isFromDatabase={data.isFromDatabase}
+                  selectedWord={selectedWord}
+                  onWordClick={selectWord}
+                />
               </TabsContent>
 
               {/* Doctrinal */}
@@ -836,97 +271,23 @@ export default function StudyTools() {
 
               {/* Cross references */}
               <TabsContent value="cross_refs" className="mt-4">
-                <PanelCard>
-                  <SectionHeading icon={<Link2 className="h-3.5 w-3.5" />}>
-                    Cross References for {verseRef}
-                  </SectionHeading>
-                  {crossRefs.length === 0 ? (
-                    <p className="text-sm text-muted-foreground italic py-4">
-                      No cross references loaded for this verse yet.
-                    </p>
-                  ) : (
-                    <div className="space-y-2">
-                      {crossRefs.map((xr) => {
-                        const ref = niceRef(xr.target_verse);
-                        return (
-                          <button
-                            key={xr.target_verse}
-                            onClick={() => navigateToVerse(ref)}
-                            className="w-full text-left rounded-lg border border-border bg-card hover:bg-accent/5 hover:border-accent/40 px-4 py-3 transition-all group"
-                          >
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="text-xs font-semibold text-accent">{ref}</span>
-                              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                            </div>
-                            {xr.text ? (
-                              <p className="text-sm text-foreground/80 leading-relaxed group-hover:text-foreground">
-                                {xr.text}
-                              </p>
-                            ) : (
-                              <p className="text-xs italic text-muted-foreground">Verse text not loaded yet — tap to open.</p>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </PanelCard>
+                <CrossRefsPanel
+                  verseRef={verseRef}
+                  crossRefs={crossRefs}
+                  onOpenVerse={goToVerse}
+                />
               </TabsContent>
 
               {/* Topical chains */}
               <TabsContent value="topical" className="mt-4">
-                <PanelCard>
-                  <SectionHeading icon={<Compass className="h-3.5 w-3.5" />}>
-                    Topical Chains {selectedWord?.strongs_number ? `· ${selectedWord.english_word} (${selectedWord.strongs_number})` : `· ${verseRef}`}
-                  </SectionHeading>
-                  {topicalLoading && !topical ? (
-                    <PanelLoading label="Mapping topical chains…" />
-                  ) : topicalError ? (
-                    <div className="flex items-start gap-3 text-sm text-destructive">
-                      <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-                      <div>{topicalError}</div>
-                    </div>
-                  ) : topical?.topical_chains?.length ? (
-                    <div className="grid gap-3 md:grid-cols-2">
-                      {topical.topical_chains.map((chain, i) => (
-                        <div
-                          key={i}
-                          className="group relative rounded-xl border border-border bg-gradient-to-br from-muted/30 via-background to-muted/10 p-5 transition-all hover:border-accent/40 hover:shadow-lg hover:shadow-accent/5"
-                        >
-                          <div className="flex items-start gap-2 mb-2">
-                            <span className="mt-1 text-accent">🔹</span>
-                            <h4 className="font-serif text-base leading-snug text-foreground">{chain.theme}</h4>
-                          </div>
-                          <p className="text-sm text-muted-foreground leading-relaxed mb-4 pl-6">
-                            {chain.summary}
-                          </p>
-                          <div className="space-y-1.5 pl-6 mb-3">
-                            {chain.scriptures.map((s, j) => (
-                              <div
-                                key={j}
-                                className="flex items-center gap-2 text-sm font-mono text-accent/90 hover:text-accent cursor-pointer transition-colors"
-                                onClick={() => loadVerse(s)}
-                              >
-                                <span className="h-1 w-1 rounded-full bg-accent/60" />
-                                {s}
-                              </div>
-                            ))}
-                          </div>
-                          {chain.progression_note && (
-                            <div className="pl-6 pt-3 border-t border-border/50">
-                              <p className="text-xs italic text-muted-foreground/80 leading-relaxed">
-                                <span className="text-accent/70 not-italic font-medium">Progression: </span>
-                                {chain.progression_note}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <PanelLoading label="Building topical chains…" />
-                  )}
-                </PanelCard>
+                <TopicalChainsPanel
+                  verseRef={verseRef}
+                  selectedWord={selectedWord}
+                  topical={topical}
+                  topicalLoading={topicalLoading}
+                  topicalError={topicalError}
+                  onOpenVerse={loadVerse}
+                />
               </TabsContent>
 
               {/* Word Chain */}
@@ -1053,7 +414,7 @@ export default function StudyTools() {
                             return (
                               <button
                                 key={rv.verse_id}
-                                onClick={() => navigateToVerse(ref)}
+                                onClick={() => goToVerse(ref)}
                                 className="w-full text-left rounded-lg px-3 py-2 text-sm hover:bg-accent/10 border border-transparent hover:border-accent/30 transition-all group"
                               >
                                 <div className="font-mono text-xs text-accent mb-0.5">{ref}</div>
