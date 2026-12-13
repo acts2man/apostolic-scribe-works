@@ -53,6 +53,7 @@ import VictoryAssistantPage from "./pages/VictoryAssistantPage";
 import Contact from "./pages/Contact";
 import NotFound from "./pages/NotFound";
 import HowItWorksPage from "./pages/HowItWorksPage";
+import Pricing from "./pages/Pricing";
 import ScrollToTop from "./components/ScrollToTop";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
@@ -113,6 +114,7 @@ const App = () => {
             <Route path="/victory-assistant" element={<VictoryAssistantPage />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<Onboarding />} />

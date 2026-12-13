@@ -1,202 +1,75 @@
-import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, X as XIcon, BookOpen, Eye, Waypoints, HandHeart, Anchor, BarChart3, Ungroup, Layers, PenLine } from "lucide-react";
-import SiteNav from "@/components/SiteNav";
-import SiteFooter from "@/components/SiteFooter";
-import InlineCTA from "@/components/marketing/InlineCTA";
-import imgBelieverStudy from "@/assets/img-believer-study.jpg";
-import imgPrayer from "@/assets/img-prayer.jpg";
-import imgGroupStudy from "@/assets/img-group-study.jpg";
-import imgBibleStudy from "@/assets/img-bible-study.jpg";
-import imgVictoryWorship from "@/assets/img-victory-worship.jpg";
-import imgModernWorship from "@/assets/img-modern-worship.jpg";
-
-function useSection() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  return { ref, isInView };
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold leading-tight tracking-tight mb-6">{children}</h2>;
-}
-
-function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
-  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; children: React.ReactNode;
-}) {
-  const { ref, isInView } = useSection();
-  return (
-    <section ref={ref} className={`py-24 md:py-32 ${bg === "gray" ? "bg-stone-50" : "bg-white"}`}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
-            {children}
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}
-            className={reverse ? "lg:order-1" : ""}>
-            <div className="rounded-2xl overflow-hidden shadow-elevated">
-              <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
-}
+import { ArrowRight, BookOpen, Footprints, Search } from "lucide-react";
+import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
+import { EngineMock, LexiconMock, ReaderMock, VictoryMock } from "@/components/site/mockups";
+import hero from "@/assets/img-believer-study.jpg";
 
 export default function ForBelievers() {
   return (
-    <div className="mos-subpage min-h-screen bg-white">
-      <SiteNav />
+    <Site title="For believers — Ministry OS" description="You do not need a pulpit to go deeper. Read the Bible, understand what you read, and walk it out, with the Greek and Hebrew one touch away.">
+      <PageHero image={hero} eye="For believers" title={<>You do not need a pulpit<br /><em>to go deeper.</em></>}
+        lede="Maybe you only want a Bible that helps you understand what you are reading. That is reason enough. Ministry OS is for anyone who has read a verse and thought: I know there is more in this than I am seeing.">
+        <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/features" className="s-btn ghost">See every tool</Link>
+      </PageHero>
 
-      {/* Hero */}
-      <section id="main-content" tabIndex={-1} className="relative pt-36 pb-32 md:pt-44 md:pb-40 overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={imgBelieverStudy} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-charcoal-black/70" />
-        </div>
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">Built for Believers</p>
-            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5 tracking-tight">
-              Grow Deeper. Walk Stronger. <br className="hidden md:block" />Live With <span className="text-accent">Clarity</span>.
-            </h1>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* §1 Growth Not Automatic — image right */}
-      <TwoCol image={imgPrayer} imageAlt="Prayer and reflection">
-        <SectionTitle>Spiritual Growth Is Not <span className="text-accent">Automatic</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Every believer faces the same reality. You can hear the Word, read the Bible, even feel conviction —
-          but still struggle to grow consistently. Why? Because growth is not just about hearing truth.
-          It's about understanding it, applying it, and living it.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          And most people don't have a system to do that. They read sporadically, study without direction,
-          and wonder why their walk with God feels inconsistent. Ministry OS was built to change that.
-        </p>
-        <p className="text-accent font-bold text-lg">Growth requires intention — and tools that support it.</p>
-      </TwoCol>
-
-      {/* Early CTA */}
-      <InlineCTA variant="secondary" label="SEE HOW IT WORKS" to="/features" microcopy="No credit card required" />
-
-      {/* §2 Not Just Bible Tool — image left */}
-      <TwoCol bg="gray" reverse image={imgBibleStudy} imageAlt="Bible study materials">
-        <SectionTitle>This Is Not Just a <span className="text-accent">Bible Tool</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Ministry OS is not just for reading scripture. It's built to help you understand what you're reading,
-          see what God is revealing, apply truth to your life, and grow in consistency and strength.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Most Bible tools give you access to scripture. This system helps you work with it — breaking it down,
-          connecting it to your life, and building the kind of understanding that produces real change.
-        </p>
-        <p className="text-accent font-bold text-lg">This is about your walk with God.</p>
-      </TwoCol>
-
-      {/* §3 Study With Depth — image right */}
-      <TwoCol image={imgGroupStudy} imageAlt="Group Bible study">
-        <SectionTitle>Study With Depth and <span className="text-accent">Clarity</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Stop skimming scripture. Start understanding it. With the Study Engine, you can break down verses and passages,
-          understand context and meaning, explore deeper insights, and see how scripture connects across the Bible.
-        </p>
-        <p className="text-charcoal-black/80 font-medium mb-3">Not just: "What does this say?"</p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          But: "What is God showing me?" "What is He trying to produce in my life?" These questions transform
-          how you engage with scripture — from passive reading to active discovery.
-        </p>
-        <p className="text-accent font-bold text-lg">Depth that changes how you live.</p>
-      </TwoCol>
-
-      {/* §4 Real Growth — image left */}
-      <TwoCol bg="gray" reverse image={imgModernWorship} imageAlt="Worship and growth">
-        <SectionTitle>Real Spiritual <span className="text-accent">Growth</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Truth is not meant to stay in your mind. It's meant to change your life. Ministry OS helps you move from
-          hearing to understanding, from understanding to application, and from application to transformation.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Because growth is intentional. It doesn't happen by accident. It happens when you have the right tools,
-          the right structure, and the right consistency to turn knowledge into lived experience.
-        </p>
-        <p className="text-accent font-bold text-lg">Because growth is intentional.</p>
-      </TwoCol>
-
-      {/* Mid-page CTA */}
-      <InlineCTA label="START GROWING WITH CLARITY" microcopy="Start free in seconds" />
-
-      {/* §5 Victory Assistant — image right */}
-      <TwoCol image={imgVictoryWorship} imageAlt="Victory and worship">
-        <SectionTitle>Victory <span className="text-accent">Assistant</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          This is where your walk becomes real. Everyone faces struggles, patterns, cycles, and battles. The problem is most people
-          don't recognize patterns, don't know what to do next, and rely on feelings instead of truth.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          The Victory Assistant helps you identify what you're dealing with, understand why it keeps happening,
-          apply scripture to your situation, and build real, consistent victory — not temporary motivation, but real direction.
-        </p>
-        <p className="text-accent font-bold text-lg">Real direction. Not temporary motivation.</p>
-      </TwoCol>
-
-      {/* §6 Track + Capture — image left */}
-      <TwoCol bg="gray" reverse image={imgPrayer} imageAlt="Journaling and reflection">
-        <SectionTitle>Track Your Growth. Capture What <span className="text-accent">God Gives You</span>.</SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Your walk with God shouldn't feel random. With Ministry OS, you can track spiritual battles, see patterns over time,
-          capture what God shows you, and build consistency in your life. Growth becomes visible.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Have you ever read something and felt it hit you — but forgot it later? Had a moment of clarity but didn't hold onto it?
-          Now you can highlight scripture, save insights, write notes, and build understanding over time. Nothing gets lost.
-        </p>
-        <p className="text-accent font-bold text-lg">Nothing gets lost. Growth becomes visible.</p>
-      </TwoCol>
-
-      {/* Pre-footer CTA */}
-      <InlineCTA label="START GROWING WITH INTENTION" microcopy="Access immediately — no credit card required" />
-
-      {/* §7 Transformation — image right */}
-      <TwoCol image={imgBelieverStudy} imageAlt="Personal study">
-        <SectionTitle>From Truth to <span className="text-accent">Transformation</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          This platform is built around one simple idea: truth is meant to be lived. Not just read. Not just heard.
-          Not just understood. Lived. Every feature is designed to move you from knowledge to experience,
-          from information to formation.
-        </p>
-        <p className="text-charcoal-black/80 font-medium mb-4">The real goal:</p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Not more knowledge — transformation. Not just information — formation. A life that reflects truth,
-          consistency, strength, and the nature of God.
-        </p>
-        <p className="text-accent font-bold text-lg">Formation, not just information.</p>
-      </TwoCol>
-
-      {/* CTA */}
-      <section className="py-24 md:py-32 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-3xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
-            <h2 className="text-3xl md:text-4xl font-bold text-warm-white tracking-tight mb-4">
-              Start Growing With <span className="text-accent">Intention</span>
-            </h2>
-            <p className="text-warm-white/60 max-w-2xl mx-auto mb-12">Step into a better way to study, apply, and walk in truth.</p>
-            <Link to="/auth">
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
-                GET STARTED FREE <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-2" />
-              </motion.button>
-            </Link>
-          </motion.div>
+      <section className="s-band">
+        <div className="s-wrap">
+          <Head split eye="Three things it helps you do" title={<>Read it. Understand it.<br /><em>Live it.</em></>}
+            lede="Growth is not an accident. It takes intention, and it helps to have tools that support the intention. None of them asks you to become a scholar first." />
+          <div className="s-cards">
+            {([[BookOpen, "Read", "A clean Bible with nothing in the way. Pick up where you left off, in the size of type you like, day or night."],
+              [Search, "Understand", "When a verse stops you, tap it. See what the word meant, what else the Bible says about it, and what was happening when it was written."],
+              [Footprints, "Live", "Carry what you learned into the day. A private place for prayer, the Word and an honest account of how you are doing."]] as const).map(([Icon, t, d], i) =>
+              <Reveal key={t} delay={0.06 * i} className="s-card"><Icon className="ic" /><h3 className="s-h2" style={{ fontSize: 34 }}>{t}</h3><p>{d}</p></Reveal>)}
+          </div>
         </div>
       </section>
 
-      <SiteFooter />
-    </div>
+      <section className="s-band paper">
+        <div className="s-wrap">
+          <Tool num="Read" title={<>A Bible that answers back when you ask.</>}
+            body={<><p className="s-body">Open a chapter and read it the way you always have. When something catches you, tap the verse. The cross-references, the original language, the context and a commentary open beside it.</p>
+              <p className="s-body">And if you have a question you would be embarrassed to ask in class, ask the reading assistant. It knows the verse you are on and answers from the passage.</p></>}
+            points={[["The King James Bible,", "with other translations to read beside it."], ["Ask anything.", "No question is too simple."], ["Keep what you find.", "Highlight a verse and save a note with it."]]}
+            mock={<ReaderMock />} />
+          <Tool flip num="Understand" title={<>See what the word really meant.</>}
+            body={<><p className="s-body">Some of the richest things in scripture sit just under the English. “Abide.” “Grace.” “Believe.” Tap a word and see the Hebrew or Greek behind it, how it is said, and what it means.</p>
+              <p className="s-body">You do not need to have studied the languages. The work was done for you long ago, and it is one touch away.</p></>}
+            points={[["Every word", "of the King James text, tied to its original."], ["Plain definitions,", "from a Hebrew and Greek lexicon."], ["Follow it", "to every other place the Bible speaks of it."]]}
+            mock={<LexiconMock />} />
+          <Tool num="Go further" title={<>When you want the whole picture.</>}
+            body={<><p className="s-body">The Study Engine gives you a full study from a single question. Ask for it Simple and it explains the passage plainly. Ask for it Devotional and it brings the passage to your own heart. Ask for it Deep on the day you have time.</p>
+              <p className="s-body">Teaching a class, leading a small group or raising children in the Word? Ask for it at Teaching depth and it lays out a lesson.</p></>}
+            points={[["A verse, a word, a theme, a person.", "Start from whatever you are curious about."], ["Your depth.", "Simple, Deep, Teaching, Preaching or Devotional."], ["Saved to your notes,", "so what you learn is not lost by Thursday."]]}
+            mock={<EngineMock />} />
+        </div>
+      </section>
+
+      <section className="s-band ink">
+        <div className="s-wrap">
+          <Tool num="Live" title={<>Formation, not just information.</>}
+            body={<><p className="s-body">Knowing more about the Bible is not the same as walking with God. The Victory Assistant is a private space, behind a PIN of its own, for the part of the Christian life no one else sees.</p>
+              <p className="s-body">It is not a scoreboard. It is built on grace: you come, you pray, you read, you tell the truth about your day, and you get back up when you fall.</p></>}
+            points={[["Prayer.", "Not the length of it. That you came."], ["The Word.", "Understanding one passage, not covering ten."], ["The truth.", "Tell Michael how it is really going. That is the check-in."]]}
+            mock={<VictoryMock />} to="/victory-assistant" toLabel="More on the Victory Assistant" />
+        </div>
+      </section>
+
+      <section className="s-band">
+        <div className="s-wrap">
+          <div className="s-split">
+            <Reveal className="txt">
+              <p className="s-eye">A word about the tool</p>
+              <h2 className="s-h2">It will not do your<br /><em>seeking for you.</em></h2>
+              <p className="s-lede">Ministry OS can show you what a word means and where else the Bible says it. It cannot pray for you and it cannot know God for you. It is a lamp for the page. The walk is still yours.</p>
+              <div><Link to="/how-it-works" className="s-link">How it is built, and what guards it <ArrowRight /></Link></div>
+            </Reveal>
+            <Reveal delay={0.1}><blockquote className="s-scripture">“Thy word is a lamp unto my feet, and a light unto my path.”<cite>Psalm 119 : 105</cite></blockquote></Reveal>
+          </div>
+        </div>
+      </section>
+
+      <Final title={<>Start with <em>one verse.</em></>} lede="The one you have always wondered about. Open it and see what is there." />
+    </Site>
   );
 }

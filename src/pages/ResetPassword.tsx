@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import WarriorVisual from "@/components/victory/WarriorVisual";
+import AuthStory from "@/components/site/AuthStory";
 import { displayError } from "@/lib/edgeFunctionError";
 
 function readHashError(): string | null {
@@ -70,26 +70,12 @@ export default function ResetPassword() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-background">
-      <div className="relative hidden lg:flex flex-col items-center justify-center bg-charcoal-black overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,hsl(var(--accent)/0.10),transparent_65%)]" />
-        <div className="relative z-10 flex flex-col items-center">
-          <p className="font-display text-5xl font-bold tracking-tight mb-3">
-            <span className="text-warm-white">Ministry</span>{" "}
-            <span className="text-accent">OS</span>
-          </p>
-          <WarriorVisual state="engaged" height="h-[460px]" opacity={1} brightness={1.15} scale={1.05} />
-          <p className="mt-8 text-warm-white/70 text-xs md:text-sm tracking-[0.28em] uppercase text-center px-8">
-            Study · Preach · Walk in Victory
-          </p>
-          <div className="mt-4 h-px w-16 bg-accent/60" />
-        </div>
-
-      </div>
+      <AuthStory className="hidden lg:flex" />
 
       <div className="flex items-center justify-center p-8">
         <div className="w-full max-w-sm space-y-6">
           <div>
-            <h1 className="font-display text-3xl font-bold text-foreground">Set a new password</h1>
+            <h1 className="s-serif text-4xl text-foreground">Set a new password</h1>
             <p className="text-muted-foreground text-sm mt-1">Choose a password you'll remember.</p>
           </div>
 

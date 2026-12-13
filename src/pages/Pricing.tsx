@@ -1,242 +1,88 @@
-import { Check, ArrowRight, Crown, Loader2, ExternalLink } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, ExternalLink, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
-import { useState, useEffect } from "react";
-import { toast } from "sonner";
+import { PLAN_RANK, type Plan } from "@/data/plans";
+import { Faq, Head, PageHero, PlanCards, SIGN_UP, Site } from "@/components/site/kit";
 
-const plans = [
-  {
-    id: "free" as const,
-    name: "Free",
-    price: "$0",
-    period: "forever",
-    description: "Get started with the essentials",
-    features: [
-      "Basic sermon builder",
-      "Bible reader access",
-      "Notes workspace",
-    ],
-    cta: "Current Plan",
-    highlight: false,
-  },
-  {
-    id: "pro" as const,
-    name: "Pro",
-    price: "$14.99",
-    period: "/month",
-    description: "Everything you need to prepare powerful messages",
-    features: [
-      "Unlimited sermon generations",
-      "Full rich-text editor",
-      "All enhancement tools",
-      "Topic & illustration generator",
-      "Version history",
-      "Preaching mode",
-    ],
-    cta: "Upgrade to Pro",
-    highlight: true,
-  },
-  {
-    id: "minister_plus" as const,
-    name: "Minister+",
-    price: "$29.99",
-    period: "/month",
-    description: "The complete ministry preparation system",
-    features: [
-      "Everything in Pro",
-      "Knowledge Base & Voice Profile",
-      "Voice-matched sermon generation",
-      "Advanced personalization",
-      "Doctrine-aligned insights",
-      "Priority support",
-    ],
-    cta: "Upgrade to Minister+",
-    highlight: false,
-  },
+const FAQ: [string, JSX.Element][] = [
+  ["Can I use Ministry OS without paying?", <p>Yes. The Free plan has no time limit and does not ask for a card. It includes the Bible Reader, your notes and the basic message builder.</p>],
+  ["Can I change or cancel my plan?", <p>Yes, at any time. Open Settings in the app, choose Billing, and manage your subscription from there. The same page is linked below once you are subscribed.</p>],
+  ["Which plan do I need for it to learn my voice?", <p>Minister+. That plan adds the Knowledge Base, where you upload your own messages, and the voice profile that message preparation is then matched to.</p>],
+  ["How is payment handled?", <p>Checkout and billing are handled by Stripe. Ministry OS does not see or store your card number.</p>],
 ];
 
 export default function Pricing() {
   const { user } = useAuth();
-  const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isLoading, isOwner } = useSubscription();
-  // Note: a failed subscription read falls back to the free plan, so pricing
-  // still renders correctly and every plan stays purchasable. Nothing is
-  // hidden from the user by the failure, so no error surface is needed here.
+  const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isOwner } = useSubscription();
+  // A failed subscription read falls back to the free plan, so pricing still
+  // renders and every plan stays purchasable. `plan` is null until it is known.
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  // Handle checkout success/cancel
   useEffect(() => {
     const checkout = searchParams.get("checkout");
-    if (checkout === "success") {
-      toast.success("Subscription activated! Refreshing...");
-      refreshSubscription();
-    } else if (checkout === "cancelled") {
-      toast.info("Checkout cancelled");
-    }
+    if (checkout === "success") { toast.success("Subscription activated! Refreshing..."); refreshSubscription(); }
+    else if (checkout === "cancelled") toast.info("Checkout cancelled");
   }, [searchParams, refreshSubscription]);
 
   const handleUpgrade = async (planId: "pro" | "minister_plus") => {
-    if (!user) {
-      navigate("/auth", { state: { returnTo: "/pricing", plan: planId } });
-      return;
-    }
+    if (!user) { navigate("/auth", { state: { returnTo: "/pricing", plan: planId } }); return; }
     setLoadingPlan(planId);
     await startCheckout(planId);
     setLoadingPlan(null);
   };
 
+  const mine = user ? currentPlan : null;       // the signed-in member's plan, once known
+  const action = (p: Plan) => {
+    const lampOrDark = p.highlight ? "dark" : "lamp";
+    if (!user) {
+      return p.id === "free"
+        ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
+        : <button className={`s-btn wide ${lampOrDark}`} onClick={() => handleUpgrade(p.id as "pro" | "minister_plus")}>Sign up and choose {p.name} <ArrowRight /></button>;
+    }
+    if (!mine) return <button className="s-btn ghost wide" disabled><Loader2 className="animate-spin" /> Checking your plan</button>;
+    if (p.id === mine) return <button className={`s-btn wide ${p.highlight ? "line" : "ghost"}`} disabled>Your current plan</button>;
+    const isUpgrade = PLAN_RANK[p.id] > PLAN_RANK[mine];
+    if (isUpgrade) {
+      return <button className={`s-btn wide ${lampOrDark}`} disabled={!!loadingPlan} onClick={() => handleUpgrade(p.id as "pro" | "minister_plus")}>
+        {loadingPlan === p.id ? <Loader2 className="animate-spin" /> : <>{p.cta} <ArrowRight /></>}</button>;
+    }
+    if (p.id === "free") return <button className="s-btn ghost wide" disabled>Included</button>;
+    if (isOwner) return <button className={`s-btn wide ${p.highlight ? "line" : "ghost"}`} disabled>Included in your plan</button>;
+    return <button className={`s-btn wide ${p.highlight ? "line" : "ghost"}`} onClick={() => openPortal()}>Move to {p.name} <ExternalLink /></button>;
+  };
+
   return (
-    <div className="min-h-screen bg-background py-16 px-4">
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="font-display text-3xl md:text-4xl font-bold text-foreground">
-            Choose Your Plan
-          </h1>
-          <p className="text-muted-foreground mt-2 max-w-lg mx-auto">
-            Invest in your ministry preparation. Every plan is designed to help you deliver more powerful, Spirit-led messages.
+    <Site title="Pricing — Ministry OS" description="Start free. Step up when you are preparing messages every week, or when you want Ministry OS to learn your voice.">
+      <PageHero eye="Pricing" title={<>Start free.<br /><em>Go as far as you need.</em></>}
+        lede="Read and study without paying anything. Step up when you are preparing messages every week, or when you want it to learn how you preach." />
+      <section className="s-band ink0" style={{ paddingTop: 0 }}>
+        <div className="s-wrap">
+          {subscription.subscribed && subscription.subscriptionEnd && mine && (
+            <p className="s-plans-note" style={{ margin: "0 0 44px" }}>
+              Your {mine === "minister_plus" ? "Minister+" : mine === "pro" ? "Pro" : "Free"} subscription renews on{" "}
+              {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.{" "}
+              <button onClick={openPortal}>Manage billing</button>
+            </p>
+          )}
+          <PlanCards action={action} current={mine} />
+          <p className="s-plans-note">
+            {subscription.subscribed
+              ? <><button onClick={openPortal}>Cancel or change your subscription</button> · <Link to="/dashboard">Back to your dashboard</Link></>
+              : user ? <Link to="/dashboard">Back to your dashboard</Link> : <>Already have an account? <Link to="/auth">Sign in</Link></>}
           </p>
         </div>
-
-        {/* Current subscription info */}
-        {subscription.subscribed && subscription.subscriptionEnd && (
-          <div className="glass-card p-4 mb-8 text-center max-w-md mx-auto">
-            <p className="text-sm text-muted-foreground">
-              Your <span className="font-semibold text-accent capitalize">{currentPlan === "minister_plus" ? "Minister+" : currentPlan}</span> subscription renews on{" "}
-              <span className="font-semibold text-foreground">
-                {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-              </span>
-            </p>
-            <Button variant="outline" size="sm" className="mt-2 gap-2" onClick={openPortal}>
-              Manage Billing <ExternalLink className="h-3 w-3" />
-            </Button>
-          </div>
-        )}
-
-        {/* Plans */}
-        <div className="grid md:grid-cols-3 gap-6">
-          {plans.map((p) => {
-            const isCurrent = p.id === currentPlan;
-            const planRank = { free: 0, pro: 1, minister_plus: 2 };
-            const isUpgrade = !isCurrent && planRank[p.id] > planRank[currentPlan];
-            const isDowngrade = !isCurrent && p.id !== "free" && planRank[p.id] < planRank[currentPlan];
-            const isMaster = isOwner;   // owner role in user_roles, not a hardcoded email
-
-            return (
-              <div
-                key={p.id}
-                className={cn(
-                  "glass-card p-6 rounded-2xl flex flex-col relative",
-                  p.highlight && "border-accent border-2 shadow-lg shadow-accent/10",
-                  isCurrent && "ring-2 ring-accent/40"
-                )}
-              >
-                {p.highlight && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                      <Crown className="h-3 w-3" /> Most Popular
-                    </span>
-                  </div>
-                )}
-
-                {isCurrent && (
-                  <div className="absolute -top-3 right-4">
-                    <span className="bg-primary text-primary-foreground text-xs font-bold px-3 py-1 rounded-full">
-                      Your Plan
-                    </span>
-                  </div>
-                )}
-
-                <div className="mb-6">
-                  <h3 className="font-display text-xl font-bold text-foreground flex items-center gap-2">
-                    {p.id === "minister_plus" && <Crown className="h-5 w-5 text-accent" />}
-                    {p.name}
-                  </h3>
-                  <div className="mt-3">
-                    <span className="text-3xl font-bold text-foreground">{p.price}</span>
-                    <span className="text-muted-foreground text-sm">{p.period}</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground mt-2">{p.description}</p>
-                </div>
-
-                <ul className="space-y-3 mb-8 flex-1">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2 text-sm">
-                      <Check className="h-4 w-4 text-accent shrink-0 mt-0.5" />
-                      <span className="text-foreground">{f}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {isCurrent ? (
-                  <Button variant="outline" disabled className="w-full">
-                    Current Plan
-                  </Button>
-                ) : isMaster && isDowngrade ? (
-                  <Button variant="outline" disabled className="w-full text-muted-foreground">
-                    Included in your plan
-                  </Button>
-                ) : isDowngrade ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => openPortal()}
-                    className="w-full gap-2"
-                  >
-                    Downgrade to {p.name} <ExternalLink className="h-3 w-3" />
-                  </Button>
-                ) : isUpgrade ? (
-                  <Button
-                    onClick={() => handleUpgrade(p.id as "pro" | "minister_plus")}
-                    disabled={!!loadingPlan}
-                    className={cn(
-                      "w-full gap-2",
-                      p.highlight
-                        ? "bg-accent text-accent-foreground hover:bg-accent/90"
-                        : "bg-primary text-primary-foreground"
-                    )}
-                  >
-                    {loadingPlan === p.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <>
-                        {user ? p.cta : "Sign Up & Subscribe"} <ArrowRight className="h-4 w-4" />
-                      </>
-                    )}
-                  </Button>
-                ) : (
-                  <Button variant="outline" asChild={!user} disabled={!!user} className="w-full">
-                    {user ? (
-                      "Free Tier"
-                    ) : (
-                      <Link to="/auth">Get Started Free</Link>
-                    )}
-                  </Button>
-                )}
-              </div>
-            );
-          })}
+      </section>
+      <section className="s-band">
+        <div className="s-wrap narrow">
+          <Head eye="Before you choose" title={<>Plain answers about <em>the plans.</em></>} />
+          <Faq items={FAQ} />
         </div>
-
-        {/* Manage subscription for paid users */}
-        {subscription.subscribed && (
-          <div className="text-center mt-8">
-            <Button variant="ghost" className="gap-2 text-muted-foreground" onClick={openPortal}>
-              Cancel or change subscription <ExternalLink className="h-3 w-3" />
-            </Button>
-          </div>
-        )}
-
-        {/* Back link */}
-        <div className="text-center mt-10">
-          <Link to="/dashboard" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-            ← Back to Dashboard
-          </Link>
-        </div>
-      </div>
-    </div>
+      </section>
+    </Site>
   );
 }

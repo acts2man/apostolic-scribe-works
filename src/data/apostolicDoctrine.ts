@@ -156,7 +156,7 @@ export interface EnhancedTopic {
 export const enhancedTopics: EnhancedTopic[] = [
   {
     topic: "When God Is Silent",
-    doctrinalDirection: "God's silence is not absence — it is often preparation. Apostolic teaching emphasizes trust in God's timing and sovereignty, even when we cannot feel His presence.",
+    doctrinalDirection: "God's silence is not absence — it is often preparation. Scripture teaches us to trust God's timing and sovereignty, even when we cannot feel His presence.",
     keyScriptures: ["Psalm 13:1-6", "Habakkuk 2:3", "1 Kings 19:12", "Isaiah 55:8-9"],
     preachingAngles: [
       "Silence as a test of faith — will you praise when you can't feel?",
@@ -173,7 +173,7 @@ export const enhancedTopics: EnhancedTopic[] = [
   },
   {
     topic: "The Cost of Discipleship",
-    doctrinalDirection: "Apostolic discipleship demands total surrender. Jesus didn't call followers — He called disciples. There is a cost to carrying the cross, but the reward far exceeds the sacrifice.",
+    doctrinalDirection: "Discipleship demands total surrender. Jesus didn't call followers — He called disciples. There is a cost to carrying the cross, but the reward far exceeds the sacrifice.",
     keyScriptures: ["Luke 14:27-33", "Matthew 16:24", "Philippians 3:8", "Mark 10:29-30"],
     preachingAngles: [
       "What are you willing to lay down for the calling?",
@@ -190,12 +190,12 @@ export const enhancedTopics: EnhancedTopic[] = [
   },
   {
     topic: "Fire on the Altar",
-    doctrinalDirection: "The fire on the altar in Leviticus represents ongoing devotion and prayer. Apostolic churches are built on prayer — when the altar fire goes out, revival dies. Keep the fire burning.",
+    doctrinalDirection: "The fire on the altar in Leviticus represents ongoing devotion and prayer. Churches are built on prayer — when the altar fire goes out, revival dies. Keep the fire burning.",
     keyScriptures: ["Leviticus 6:13", "Romans 12:11", "Acts 2:3", "1 Thessalonians 5:19"],
     preachingAngles: [
       "What happens when the fire goes out — churches without prayer",
       "Rekindling your personal altar",
-      "The connection between prayer and Pentecostal power",
+      "The connection between prayer and the power of the Spirit",
     ],
     suggestedTitles: [
       "Don't Let the Fire Go Out",
@@ -207,10 +207,10 @@ export const enhancedTopics: EnhancedTopic[] = [
   },
   {
     topic: "Breaking Generational Patterns",
-    doctrinalDirection: "The new birth in Jesus breaks every curse and cycle. Through repentance, baptism in Jesus' name, and the infilling of the Holy Ghost, old things pass away and all things become new.",
+    doctrinalDirection: "A new life in Christ breaks every curse and cycle. If any man be in Christ, he is a new creature: old things pass away and all things become new.",
     keyScriptures: ["Ezekiel 18:20", "2 Corinthians 5:17", "John 8:36", "Galatians 3:13"],
     preachingAngles: [
-      "The new birth is the ultimate chain-breaker",
+      "A new creature — the ultimate chain-breaker",
       "You are not defined by your family's past",
       "Freedom is in the Name of Jesus",
     ],

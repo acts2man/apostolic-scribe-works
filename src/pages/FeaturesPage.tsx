@@ -1,299 +1,96 @@
-import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
-import { ArrowRight, CheckCircle, BookOpen, Mic, Brain, Anchor, Ungroup, PenLine, Layers, Waypoints, Eye, BarChart3, FileText, HandHeart, Zap, Search, Languages } from "lucide-react";
-import SiteNav from "@/components/SiteNav";
-import SiteFooter from "@/components/SiteFooter";
-import InlineCTA from "@/components/marketing/InlineCTA";
-import imgSermonPrep from "@/assets/img-sermon-prep.jpg";
-import imgPreaching from "@/assets/img-preaching.jpg";
-import imgBibleStudy from "@/assets/img-bible-study.jpg";
-import imgArmorOfGod from "@/assets/img-armor-of-god.jpg";
-import imgGroupStudy from "@/assets/img-group-study.jpg";
-import imgMinisterStudying from "@/assets/img-minister-studying.jpg";
+import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
+import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
+import { BuilderMock, EngineMock, LexiconMock, PulpitMock, ReaderMock, VictoryMock, VoiceMock } from "@/components/site/mockups";
 
-function useSection() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-  return { ref, isInView };
-}
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold leading-tight tracking-tight mb-6">{children}</h2>;
-}
-
-function TwoCol({ bg = "white", reverse = false, image, imageAlt, children }: {
-  bg?: "white" | "gray"; reverse?: boolean; image: string; imageAlt: string; children: React.ReactNode;
-}) {
-  const { ref, isInView } = useSection();
-  return (
-    <section ref={ref} className={`py-24 md:py-32 ${bg === "gray" ? "bg-stone-50" : "bg-white"}`}>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}
-            className={`text-charcoal-black ${reverse ? "lg:order-2" : ""}`}>
-            {children}
-          </motion.div>
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={isInView ? { opacity: 1, scale: 1 } : {}} transition={{ duration: 0.7, delay: 0.15 }}
-            className={reverse ? "lg:order-1" : ""}>
-            <div className="rounded-2xl overflow-hidden shadow-elevated">
-              <img src={image} alt={imageAlt} className="w-full h-[420px] object-cover" loading="lazy" />
-            </div>
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function FeatureCard({ icon: Icon, title, desc }: { icon: React.ElementType; title: string; desc: string }) {
-  return (
-    <div className="bg-white border border-stone-200 rounded-2xl p-6 shadow-card hover:shadow-elevated hover:-translate-y-1 transition-all duration-300">
-      <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center mb-4">
-        <Icon className="w-5 h-5 text-accent" />
-      </div>
-      <p className="text-charcoal-black font-bold text-sm mb-2">{title}</p>
-      <p className="text-charcoal-black/50 text-xs leading-relaxed">{desc}</p>
-    </div>
-  );
-}
+const ALSO: [typeof NotebookPen, string, string][] = [
+  [NotebookPen, "Notes and workspace", "A proper notebook beside your Bible. Write freely, keep a note on a verse, and send a study straight into your notes with one touch."],
+  [Link2, "Verse Reference", "Type any reference and open it flat on the desk: the original words, the cross-references, topical chains, a word chain and the translations side by side."],
+  [PenLine, "Notes to message", "A page of notes can become the start of a message. Send it to the Message Builder and it arrives with your scripture and your direction."],
+  [Lightbulb, "Topics and ideas", "Starting points for the week you have nothing yet: a theme, its key scriptures and a few honest angles to pray over."],
+  [Quote, "Illustrations", "Short illustrations to help a truth land, ready to drop into the message you are working on."],
+  [BookMarked, "Resource library", "Studies, handbooks and handouts for the pulpit, the classroom and the kitchen table."],
+];
 
 export default function FeaturesPage() {
   return (
-    <div className="mos-subpage min-h-screen bg-white">
-      <SiteNav />
+    <Site title="The platform — Ministry OS" description="Every tool in Ministry OS, explained: the Bible Reader and reading assistant, Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base and the Victory Assistant.">
+      <PageHero eye="The platform" title={<>Every tool, <em>and what it is for.</em></>}
+        lede="Ministry OS is six tools on one desk. Each stands on its own. Used together, what you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
+        <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/how-it-works" className="s-btn ghost">How it is built</Link>
+      </PageHero>
+      <section className="s-band ink0 tight" style={{ paddingTop: 0 }}><div className="s-wrap"><Stats /></div></section>
 
-      {/* Hero */}
-      <section id="main-content" tabIndex={-1} className="relative pt-36 pb-32 md:pt-44 md:pb-40 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }}>
-            <p className="text-accent tracking-[0.2em] uppercase text-sm font-semibold mb-4">Features</p>
-            <h1 className="text-4xl md:text-5xl font-bold text-warm-white mb-5 tracking-tight">
-              Everything You Need in <span className="text-accent">One System</span>
-            </h1>
-            <p className="text-lg text-warm-white/60 max-w-2xl mx-auto">
-              Study, build, grow, and walk in truth — fully integrated, completely connected.
-            </p>
-          </motion.div>
+      <section className="s-band">
+        <div className="s-wrap">
+          <Head eye="Study" title={<>Read it. Then go <em>under it.</em></>}
+            lede="Three tools for the text itself. Start with whichever one matches the question you have today." />
+          <Tool num="01 — The Bible Reader" id="reader" title={<>The Bible, with a teacher at your elbow.</>}
+            body={<><p className="s-body">The Reader is a quiet page of scripture first. Choose a book and a chapter and read. The King James Version is the text; other public-domain translations can be opened beside it when you want to compare a rendering.</p>
+              <p className="s-body">Tap a verse and five doors open: cross-references, the Greek or Hebrew, commentary, the context of the passage, and a set of insights on what the verse is doing. You never leave the page you are reading.</p>
+              <p className="s-body">The reading assistant sits beside the text. It knows which verse you are on. Ask it what a word means, why Paul says “therefore”, or where the Old Testament says the same thing, and it answers from the passage rather than from the air.</p></>}
+            points={[["Read without clutter.", "Your size of type, your typeface, and light, dark or sepia pages."], ["Five doors on every verse.", "Cross-references, Greek and Hebrew, commentary, context, insights."], ["A reading assistant.", "Ask your question where it came to you."], ["Mark what matters.", "Highlight a verse, keep a note on it, share it, or send it to the Study Engine."]]}
+            mock={<ReaderMock />} />
+          <Tool flip num="02 — Greek and Hebrew" id="languages" title={<>What the word was before it was English.</>}
+            body={<><p className="s-body">You do not need a seminary to ask what a word meant when it was written. Every word of the King James text in the library carries the number of the Hebrew or Greek word behind it. Tap the word and the lexicon opens: the original, how to say it, its meaning and the other ways it is translated.</p>
+              <p className="s-body">Because this is a lookup, the answer does not shift. The entry you read tonight is the entry you will read next year, and the one your class will read when they look for themselves.</p>
+              <p className="s-body">From any word you can follow it outward: every cross-reference tied to the verse, and chains of scripture on the same subject.</p></>}
+            points={[["31,102 verses,", "word by word, tied to the original."], ["14,197 lexicon entries,", "Hebrew and Greek, by Strong’s number."], ["589,029 cross-references,", "so scripture can interpret scripture."]]}
+            mock={<LexiconMock />} />
+          <Tool num="03 — The Study Engine" id="engine" title={<>A whole study, from one honest question.</>}
+            body={<><p className="s-body">The Study Engine is the deep end. You tell it what you are studying and how you want to study it, and it works the question the way a careful teacher would: the passage first, then its setting, then the language, then how the context governs what the words can mean, then the scriptures connected to it.</p>
+              <p className="s-body">You choose the depth. Simple gives you a plain explanation you could share with a new believer. Deep gives you the whole excavation. Teaching lays it out as a lesson. Preaching points it toward a pulpit. Devotional brings it to your own heart.</p>
+              <p className="s-body">The study comes back in parts you can open one at a time: commentary, Greek and Hebrew, cross-references, a doctrinal view and topical chains. Then you can keep asking. Follow-up questions stay on the study you were given.</p></>}
+            points={[["Seven ways in.", "A verse, a word, a passage, its context, a chain of scripture, a theme, a person."], ["Five depths.", "Simple, Deep, Teaching, Preaching, Devotional."], ["Checked before you see it.", "Every study passes a doctrinal check on the way out."], ["Yours to keep.", "Save any study to your notes, or carry it into a message."]]}
+            mock={<EngineMock />} to="/how-it-works" toLabel="How the Study Engine is built" />
         </div>
       </section>
 
-      {/* §1 Complete System — image right */}
-      <TwoCol image={imgBibleStudy} imageAlt="Bible study workspace">
-        <SectionTitle>A Complete <span className="text-accent">Ministry System</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Ministry OS is not a collection of disconnected tools. It is a fully integrated system where every feature connects —
-          your study flows into your preparation, your preparation flows into your delivery, and your growth is tracked
-          across the entire journey.
-        </p>
-        <div className="space-y-3 mb-4">
-          {[
-            { icon: BookOpen, label: "Study scripture with depth" },
-            { icon: Layers, label: "Build messages with clarity" },
-            { icon: HandHeart, label: "Grow in your personal walk" },
-            { icon: Waypoints, label: "Apply truth consistently" },
-          ].map((c, i) => (
-            <div key={i} className="flex items-center gap-3 bg-stone-50 border border-stone-200 rounded-xl p-3">
-              <c.icon className="w-4 h-4 text-accent flex-shrink-0" />
-              <span className="text-charcoal-black/80 text-sm font-medium">{c.label}</span>
-            </div>
-          ))}
-        </div>
-        <p className="text-accent font-bold text-lg">Every feature is connected.</p>
-      </TwoCol>
-
-      {/* Early CTA */}
-      <InlineCTA variant="secondary" label="GET STARTED FREE" secondary={{ label: "VIEW ALL TOOLS", to: "/features" }} microcopy="No credit card required" />
-
-      {/* §2 Sermon Development — image left */}
-      <TwoCol bg="gray" reverse image={imgSermonPrep} imageAlt="Sermon preparation">
-        <SectionTitle>Sermon Development <span className="text-accent">Engine</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Build messages with clarity, structure, and purpose. Start from a burden, a scripture, a topic, or a previous message.
-          Develop clear message flow, structured progression, strong transitions, and intentional buildup — from opening to altar call.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          This is not about generating sermons. It's about building them better. Every tool in the engine is designed to preserve
-          the authenticity of what God gave you while adding the structure that makes your delivery powerful.
-        </p>
-        <p className="text-accent font-bold text-lg">Structure that serves your message.</p>
-      </TwoCol>
-
-      {/* §3 Revelation Engine — image right */}
-      <TwoCol image={imgMinisterStudying} imageAlt="Deep study">
-        <SectionTitle>Revelation <span className="text-accent">Engine</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Go beyond surface-level understanding. The Revelation Engine helps uncover the governing truth of a passage,
-          the deepest spiritual tension, what God is revealing, and what the text is trying to produce.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          This is not just explanation — it's revelation. The system is designed to help you see what ordinary study tools miss:
-          the divine intent behind the text and the transformation God is producing through it.
-        </p>
-        <p className="text-accent font-bold text-lg">Not explanation. Revelation.</p>
-      </TwoCol>
-
-      {/* §4 Voice Intelligence — image left */}
-      <TwoCol bg="gray" reverse image={imgPreaching} imageAlt="Preaching with authenticity">
-        <SectionTitle>Voice Intelligence <span className="text-accent">System</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Your voice — refined, not replaced. Upload past sermons and teachings. The system learns your cadence,
-          your structure, your flow, and your emphasis so every message you build aligns with how you naturally communicate.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          No templates. No artificial tone. Just clarity in your own voice. Over time, the system understands your preaching
-          style deeply enough to help you maintain consistency while identifying areas for growth.
-        </p>
-        <p className="text-accent font-bold text-lg">Your voice. Sharper.</p>
-      </TwoCol>
-
-      {/* Mid-page CTA */}
-      <InlineCTA label="START USING MINISTRY OS" microcopy="Start free in seconds" />
-
-      {/* §5 Study Engine — cards grid */}
-      <StudyEngineGrid />
-
-      {/* §6 Notes System — image right */}
-      <TwoCol image={imgGroupStudy} imageAlt="Study and notes">
-        <SectionTitle>Notes & Highlight <span className="text-accent">System</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Capture what God gives you — in real time. Highlight key insights, save important passages, write personal notes,
-          and organize everything in one place. No more lost thoughts. No more scattered notes.
-        </p>
-        <p className="text-charcoal-black/80 font-medium mb-4">Notes-to-Message Workflow:</p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Turn your study into structured messages. Take your notes, highlights, and captured insights and build message outlines,
-          structured flows, and full sermons — built from your understanding, not from scratch.
-        </p>
-        <p className="text-accent font-bold text-lg">Everything is connected.</p>
-      </TwoCol>
-
-      {/* §7 Victory + Growth — image left */}
-      <TwoCol bg="gray" reverse image={imgArmorOfGod} imageAlt="Spiritual growth and victory">
-        <SectionTitle>Victory Assistant & <span className="text-accent">Growth Tracking</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          A system for real spiritual growth and consistency. Identify patterns in your life, track struggles over time,
-          receive scripture-based direction, and build intentional pathways forward. Not surface-level encouragement —
-          truth applied to real life.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Make your spiritual growth visible. Track struggles, progress, patterns, and consistency.
-          See where you are and where you're growing. Growth becomes clear when you can measure it.
-        </p>
-        <p className="text-accent font-bold text-lg">Truth applied. Growth visible.</p>
-      </TwoCol>
-
-      {/* Pre-footer CTA */}
-      <InlineCTA label="BEGIN NOW" microcopy="Access immediately — no credit card required" />
-
-      {/* §8 Seamless Workflow */}
-      <WorkflowSection />
-
-      {/* §9 The Difference — image right */}
-      <TwoCol image={imgBibleStudy} imageAlt="Premium study tools">
-        <SectionTitle>The <span className="text-accent">Difference</span></SectionTitle>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Most tools give you information. Ministry OS gives you structure, clarity, direction, consistency, and transformation.
-          Whether you're preparing a message, studying scripture, working through struggles, or growing in your walk with God —
-          this system adapts to you.
-        </p>
-        <p className="text-charcoal-black/70 leading-relaxed mb-4">
-          Because scripture is not just information. It is revelation. And the tools you use to engage with it should reflect that depth.
-          Everything in Ministry OS is designed to help you move from surface to substance, from knowledge to lived experience.
-        </p>
-        <div className="flex flex-wrap gap-3 mt-4">
-          {["Structure", "Clarity", "Direction", "Consistency", "Transformation"].map((item, i) => (
-            <span key={i} className="bg-accent/10 text-accent font-semibold text-sm px-4 py-2 rounded-full">{item}</span>
-          ))}
-        </div>
-      </TwoCol>
-
-      {/* CTA */}
-      <section className="py-24 md:py-32 bg-charcoal-black">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-3xl mx-auto">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
-            <h2 className="text-3xl md:text-4xl font-bold text-warm-white tracking-tight mb-4">
-              Start Using the Full <span className="text-accent">System</span>
-            </h2>
-            <p className="text-warm-white/60 max-w-2xl mx-auto mb-12">Step into a better way to study, build, and grow.</p>
-            <Link to="/auth">
-              <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                className="group inline-flex items-center gap-3 px-8 py-4 luxury-gradient text-charcoal-black text-sm tracking-widest font-bold transition-all duration-300 hover:shadow-[0_0_60px_rgba(199,167,74,0.6)]">
-                GET STARTED FREE <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-2" />
-              </motion.button>
-            </Link>
-          </motion.div>
+      <section className="s-band ink">
+        <div className="s-wrap">
+          <Head eye="Preach and teach" title={<>From what you were given<br />to <em>what you will say.</em></>}
+            lede="For anyone who stands in front of people with the Word: a pastor, an evangelist, a Sunday school teacher, a youth leader, a small-group host." />
+          <Tool num="04 — The Message Builder" id="builder" title={<>Seven movements, in the way you preach.</>}
+            body={<><p className="s-body">You begin with the burden. Type it, or speak it. Add the scripture. Choose how you intend to preach it: one governing truth developed deep, a few clear points, a Bible story that carries the message, a line-by-line teaching, a prophetic declaration, or a message that builds to the altar.</p>
+              <p className="s-body">The builder then works with you through seven movements: Opening, Context, Tension, Revelation, Application, Prophetic Build and Altar Call. It lays out a working manuscript and an outline. A Message Assistant sits beside the draft to deepen a section, tighten one, find a cross-reference or answer a question about the text.</p>
+              <p className="s-body">Nothing in that draft is finished until you say so. Every line can be rewritten, every section moved, removed or restored.</p></>}
+            points={[["Start how you think.", "Write it, speak it, or bring it in from your notes."], ["Six styles.", "Revelatory, Topical, Story-Driven, Teaching, Prophetic, Evangelistic."], ["A full editor.", "Headings, emphasis, scripture blocks, undo, and versions of your work."], ["Guarded.", "Each message is checked for doctrinal soundness before it is shown."]]}
+            mock={<BuilderMock />} to="/for-ministers" toLabel="The whole path for ministers" />
+          <Tool flip num="05 — The Knowledge Base" id="knowledge" title={<>Taught by your own messages.</>}
+            body={<><p className="s-body">Help that sounds like someone else is no help. The Knowledge Base is where Ministry OS learns you. Upload messages you have preached, as text or as a recording that is written out for you. Mark the ones that are most truly yours.</p>
+              <p className="s-body">It studies more than your phrases. It looks at how you enter a text, how long you stay inside one idea, whether you diagnose before you encourage, and how you bring people to a decision. You can read what it concluded, in a voice report, and correct it.</p>
+              <p className="s-body">Standing rules are your last word. Write them in plain language and they are applied to every message it helps you with.</p></>}
+            points={[["Your messages.", "Up to ten of your own shape how it helps you."], ["A voice report.", "What it has learned, set out where you can read it."], ["Standing rules.", "Always do this. Never do that. In your words."]]}
+            mock={<VoiceMock />} />
+          <Tool num="Pulpit Mode" id="pulpit" title={<>And then it goes with you.</>}
+            body={<><p className="s-body">When the message is ready, open it in Pulpit Mode on a phone or a tablet. The type is large and calm. As you preach, it listens and moves down the page with you, so you are never hunting for your place.</p>
+              <p className="s-body">If you leave the manuscript, as every preacher does, it waits. When you come back it finds you.</p></>}
+            points={[["Follows your voice.", "Or move it by hand with a tap or a key."], ["Made for the pulpit.", "Dark and sepia settings, your size of type, a mirrored view for a teleprompter."]]}
+            mock={<PulpitMock />} />
         </div>
       </section>
 
-      <SiteFooter />
-    </div>
-  );
-}
-
-function StudyEngineGrid() {
-  const { ref, isInView } = useSection();
-  const modes = ["Verse Study", "Word Study", "Passage Study", "Context Study", "Theme Study", "Character Study"];
-  const tools = [
-    { icon: Layers, title: "Context & Structure", desc: "Understand the framework around every passage and how it fits the larger narrative." },
-    { icon: Languages, title: "Greek & Hebrew", desc: "Access original language insights that reveal deeper meaning behind key words." },
-    { icon: Search, title: "Cross-References", desc: "See how scripture connects across the Bible with automated cross-referencing." },
-    { icon: Ungroup, title: "Revelation-Focused", desc: "Interpretation that goes beyond explanation to uncover what God is producing." },
-  ];
-  return (
-    <section ref={ref} className="py-24 md:py-32 bg-white">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }} className="mb-14">
-          <SectionTitle>Study <span className="text-accent">Engine</span></SectionTitle>
-          <p className="text-charcoal-black/70 leading-relaxed max-w-3xl">
-            A structured approach to understanding scripture. Multiple study modes give you the flexibility to engage with the Bible
-            however you need — from individual verses to broad themes — with depth that traditional tools can't match.
-          </p>
-        </motion.div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-12">
-          {modes.map((mode, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.1 + i * 0.05 }}
-              className="bg-stone-50 border border-stone-200 rounded-xl p-4 text-center hover:border-accent/40 transition-colors">
-              <p className="text-charcoal-black font-bold text-sm">{mode}</p>
-            </motion.div>
-          ))}
+      <section className="s-band paper">
+        <div className="s-wrap">
+          <Head eye="Walk" title={<>The part of study that <em>nobody grades.</em></>}
+            lede="What you learn has to become how you live. One tool is given entirely to that." />
+          <Tool num="06 — The Victory Assistant" id="victory" title={<>A private place for the daily fight.</>}
+            body={<><p className="s-body">The Victory Assistant is not a habit tracker. It is about one thing: learning to rule your spirit and walk with God. Three things carry it, and nothing in it matters more than these: prayer, the Word, and telling the truth about how it is going.</p>
+              <p className="s-body">Michael is your companion there. He is on every screen, he knows your story because you told him, and when you tell him how the week went, that is your check-in. There is no form to fill in.</p>
+              <p className="s-body">It is built on grace. You will have hard days. A hard day is met honestly, never shamed, and it never erases what you have built.</p></>}
+            points={[["Victory Home.", "Today’s verse, today’s practice and what you are standing against."], ["My Walk.", "How the last weeks really went, across five areas."], ["My Foundation.", "What you have told Michael about your story, so his help is not general."], ["Its own PIN.", "Separate from your login. It locks when you leave."]]}
+            mock={<VictoryMock />} to="/victory-assistant" toLabel="More on the Victory Assistant" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {tools.map((tool, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ delay: 0.2 + i * 0.08 }}>
-              <FeatureCard icon={tool.icon} title={tool.title} desc={tool.desc} />
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+      </section>
 
-function WorkflowSection() {
-  const { ref, isInView } = useSection();
-  return (
-    <section ref={ref} className="py-24 md:py-32 bg-white">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl text-center">
-        <motion.div initial={{ opacity: 0, y: 30 }} animate={isInView ? { opacity: 1, y: 0 } : {}} transition={{ duration: 0.6 }}>
-          <SectionTitle>Seamless <span className="text-accent">Workflow</span></SectionTitle>
-          <p className="text-charcoal-black/60 max-w-2xl mx-auto mb-12 leading-relaxed">
-            Everything works together. No switching between tools. No disconnected processes. One system that takes you
-            from study to delivery in a single connected flow.
-          </p>
-          <div className="flex flex-col md:flex-row items-center justify-center gap-6">
-            {["Study", "Capture", "Build", "Apply"].map((step, i) => (
-              <div key={i} className="flex items-center gap-6">
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl px-8 py-5 shadow-card">
-                  <p className="text-accent font-bold text-sm">{step}</p>
-                </div>
-                {i < 3 && <ArrowRight className="w-5 h-5 text-accent hidden md:block" />}
-              </div>
-            ))}
-          </div>
-          <p className="text-accent font-bold text-lg mt-10">One system.</p>
-        </motion.div>
-      </div>
-    </section>
+      <section className="s-band">
+        <div className="s-wrap">
+          <Head eye="Also on the desk" title={<>The smaller things <em>that save the hour.</em></>} />
+          <div className="s-cards">{ALSO.map(([Icon, t, d], i) => <Reveal key={t} delay={0.05 * i} className="s-card"><Icon className="ic" /><h3>{t}</h3><p>{d}</p></Reveal>)}</div>
+        </div>
+      </section>
+
+      <Final title={<>See it with your <em>own Bible open.</em></>} lede="Reading about a study tool tells you very little. Bring one passage and try it." />
+    </Site>
   );
 }

@@ -169,7 +169,8 @@ async function callAI(apiKey, system, user, model, maxRetries, maxTokens) {
 ## Frontend Architecture
 
 ### Routing (`src/App.tsx`)
-- Public: `/`, `/about`, `/features`, `/for-ministers`, `/for-believers`, `/auth`, `/onboarding`
+- Public: `/`, `/features`, `/how-it-works`, `/for-ministers`, `/for-believers`, `/victory-assistant`, `/pricing`, `/about`, `/contact`, `/auth`, `/reset-password`, `/onboarding`
+  - `/pricing` was restored on 2026-12-13. Commit `e4c9a73` had dropped the route, so the three in-app links to it (UpgradePrompt, GenerationLimitPrompt, Settings → View Plans) were landing on the 404 page.
 - App (wrapped in `AppLayout` + `AuthProvider`):
   - `/dashboard`, `/journey`
   - `/bible`, `/study`, `/study-engine`
@@ -183,7 +184,52 @@ async function callAI(apiKey, system, user, model, maxRetries, maxTokens) {
 - Dark navy `#1a2332` + gold `#c9952b`
 - Playfair Display headings, Inter body
 - Tailwind semantic tokens in `index.css` and `tailwind.config.ts`
-- Never frame as "AI" — always "system / assistant that helps you"
+- Never frame as "AI" **inside the app** — always "system / assistant that helps you" (the builder's helper is the "Message Assistant").
+  The public pages are the one exception, at the owner's request (2026-12-13): they explain plainly what artificial intelligence does here and what it never does.
+
+### The public site (rebuilt 2026-12-13)
+
+The marketing pages, sign-in, reset-password, onboarding shell and pricing use their own
+design system, separate from the app's:
+
+- `src/styles/site.css` — everything is scoped under `.site`. Cormorant Garamond (serif),
+  EB Garamond (scripture), Manrope (interface); dark "ink" bands and warm "stone" bands; gold
+  as lamplight. Fonts are linked in `index.html`.
+- `src/components/site/kit.tsx` — `Site` (nav + footer + page title), `PageHero`, `Tool`,
+  `Road` (the timeline), `Pipeline`, `Rails`, `DoesNever`, `PlanCards`, `Films`, `Faq`, `Final`.
+- `src/components/site/ArcField.tsx` + `src/data/crossRefArcs.ts` — the homepage motion
+  graphic. The arcs are REAL: the 1,000 strongest chapter-to-chapter links in
+  `cross_references`, queried from production. Do not replace them with generated numbers.
+- `src/components/site/mockups.tsx` — illustrated screens, each captioned as an illustration.
+- `src/data/plans.ts` — the one list of plans and prices, used by `/pricing` and the homepage.
+- `src/data/testimonials.ts` — the three video slots. `null` shows "Video coming soon".
+  Only real people who agreed to appear go here. Never invent a name or a quote.
+
+Two traps:
+
+1. `.site` resets `button` (no background, no border). **Do not put shadcn `<Button>` inside
+   `.site`** — it loses its styling. Where a page needs the tokens without the resets
+   (onboarding), use `.site-tokens`. Auth and reset-password put `.site` on the story panel
+   only, and leave the form outside it.
+2. `MinistryBrand` in `components/SiteNav.tsx` is the APP's brand mark (the sidebar uses it).
+   The public site's brand is `Brand` in `kit.tsx`.
+
+**What the public copy may claim — each of these was checked against the code, keep it true:**
+
+- The reference tables (`kjv_strongs`, `lexicon`, `cross_references`) are read by the Bible
+  Reader / Verse Reference (`useInterlinear`, `generate-interlinear`). **The Study Engine does
+  not read them** — it is a multi-pass model pipeline with a doctrinal gate. So "looked up, the
+  same answer every time" is said of the Reader and Verse Reference only.
+- **The Message Builder drafts a complete manuscript** (`generate-direct` is literally a
+  manuscript writer working from the user's own sermons). Never write that it "does not write"
+  or that "no AI writes anything". The honest line, and the one the site uses: the user brings
+  the burden, scripture and direction; it lays out a working draft in their voice; every line is
+  theirs to rewrite; it cannot pray, receive revelation or decide what God is saying.
+- The audience is every Christian (owner's direction, 2026-12-13). The public pages, the
+  Resource Library and Topics carry no denominational labels (no "Oneness", "Acts 2:38",
+  "Pentecost", "Apostolic"). They also never claim to be doctrinally neutral — the copy says
+  "a fixed doctrinal framework". **The engine's guardrails are unchanged and stay as specified
+  above.** Whether to state the doctrinal position publicly is the owner's open decision.
 
 ### Key Hooks
 - `useSermonGeneration` — Sermon Builder generation flow

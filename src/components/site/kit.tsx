@@ -1,0 +1,338 @@
+/**
+ * The parts the public pages are built from. Everything renders inside <Site>,
+ * which carries the .site class that site.css is scoped to.
+ */
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { ArrowRight, BookOpen, Check, Menu, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import flameLogo from "@/assets/flame-logo.webp";
+import { PLANS, type Plan } from "@/data/plans";
+import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
+import "@/styles/site.css";
+
+export const SIGN_UP = "/auth?mode=signup";
+
+/* ── motion ── */
+export function Reveal({ children, className, delay = 0, y = 26 }: { children: ReactNode; className?: string; delay?: number; y?: number }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div className={className} initial={reduce ? false : { opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "0px 0px -8% 0px" }} transition={{ duration: 0.8, delay, ease: [0.22, 1, 0.36, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function CountUp({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [n, setN] = useState(to);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduce) return;
+    let raf = 0, seen = false;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting || seen) return;
+      seen = true;
+      const t0 = performance.now();
+      const tick = (t: number) => { const p = Math.min(1, (t - t0) / 1700); setN(Math.round(to * (1 - Math.pow(1 - p, 4)))); if (p < 1) raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+    }, { threshold: 0.4 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [to, reduce]);
+  return <span ref={ref}>{n.toLocaleString("en-US")}</span>;
+}
+
+/* ── frame ── */
+const NAV: [string, string, string][] = [
+  ["The platform", "/features", "Every tool, explained"],
+  ["How it works", "/how-it-works", "The engineering and the guardrails"],
+  ["For ministers", "/for-ministers", "From a burden to the pulpit"],
+  ["For believers", "/for-believers", "Read, understand, grow"],
+  ["Victory", "/victory-assistant", "A private place for the walk"],
+  ["Pricing", "/pricing", "Free to start"],
+  ["Our purpose", "/about", "Why this exists"],
+];
+
+export function Brand() {
+  return <Link to="/" className="s-brand" aria-label="Ministry OS home"><img src={flameLogo} alt="" width={30} height={30} /><span>Ministry <b>OS</b></span></Link>;
+}
+
+function Nav() {
+  const [solid, setSolid] = useState(false);
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { const f = () => setSolid(window.scrollY > 24); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", esc);
+    return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <>
+      <a href="#main-content" className="sr-only focus:not-sr-only fixed top-3 left-3 z-[100] rounded-lg bg-white px-5 py-3 text-black">Skip to content</a>
+      <header className={`s-nav${solid ? " solid" : ""}`}>
+        <div className="s-wrap s-nav-in">
+          <Brand />
+          <nav className="s-nav-links" aria-label="Main">
+            {NAV.map(([name, to]) => <NavLink key={to} to={to}>{name}</NavLink>)}
+          </nav>
+          <div className="s-nav-act">
+            <Link to="/auth" className="signin">Sign in</Link>
+            <Link to={SIGN_UP} className="s-btn lamp sm">Start free <ArrowRight /></Link>
+            <button className="s-burger" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu /></button>
+          </div>
+        </div>
+      </header>
+      {open && (
+        <div className="s-menu" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="s-menu-top"><Brand /><button className="s-burger" style={{ display: "grid" }} onClick={() => setOpen(false)} aria-label="Close menu"><X /></button></div>
+          <nav aria-label="Menu">
+            <Link to="/">Home<small>What Ministry OS is</small></Link>
+            {NAV.map(([name, to, sub]) => <Link key={to} to={to}>{name}<small>{sub}</small></Link>)}
+            <Link to="/contact">Contact<small>Write to us</small></Link>
+          </nav>
+          <Link to={SIGN_UP} className="s-btn lamp wide">Start free <ArrowRight /></Link>
+          <Link to="/auth" className="alt">Already have an account? Sign in</Link>
+        </div>
+      )}
+    </>
+  );
+}
+
+const FOOT: [string, [string, string][]][] = [
+  ["The platform", [["Every tool", "/features"], ["How it works", "/how-it-works"], ["Victory Assistant", "/victory-assistant"], ["Pricing", "/pricing"]]],
+  ["Who it is for", [["For ministers", "/for-ministers"], ["For believers", "/for-believers"], ["Our purpose", "/about"]]],
+  ["Begin", [["Start free", SIGN_UP], ["Sign in", "/auth"], ["Contact", "/contact"]]],
+];
+function Foot() {
+  return (
+    <footer className="s-foot">
+      <div className="s-wrap">
+        <div className="s-foot-grid">
+          <div><Brand /><p>A place to read the Word, study it to the root, prepare what you will teach, and walk it out.</p></div>
+          {FOOT.map(([title, links]) => <div key={title}><h4>{title}</h4>{links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}</div>)}
+        </div>
+        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved.</span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
+      </div>
+    </footer>
+  );
+}
+
+export function Site({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    const before = document.title;
+    document.title = title;
+    if (description) document.querySelector('meta[name="description"]')?.setAttribute("content", description);
+    return () => { document.title = before; };          // the app's own pages keep the title they had
+  }, [title, description]);
+  // A link such as /features#engine should land on that section, after the page has scrolled to the top.
+  useEffect(() => {
+    if (!hash) return;
+    const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" }), 60);
+    return () => window.clearTimeout(t);
+  }, [hash]);
+  return <div className="site"><Nav /><main id="main-content">{children}</main><Foot /></div>;
+}
+
+/* ── type and sections ── */
+export function Head({ eye, title, lede, center, split, children }: { eye?: string; title: ReactNode; lede?: ReactNode; center?: boolean; split?: boolean; children?: ReactNode }) {
+  return (
+    <Reveal className={`s-head${center ? " center" : ""}${split ? " split" : ""}`}>
+      <div style={{ display: "grid", gap: 22, justifyItems: center ? "center" : undefined }}>{eye && <p className="s-eye">{eye}</p>}<h2 className="s-h2">{title}</h2></div>
+      {(lede || children) && <div style={{ display: "grid", gap: 18 }}>{lede && <p className="s-lede">{lede}</p>}{children}</div>}
+    </Reveal>
+  );
+}
+
+export function PageHero({ eye, title, lede, image, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; children?: ReactNode }) {
+  return (
+    <section className={`s-phero${image ? " pic" : ""}`}>
+      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" /></div>}
+      <div className="s-wrap"><Reveal className="in"><p className="s-eye">{eye}</p><h1 className="s-h1">{title}</h1><p className="s-lede">{lede}</p>{children && <div className="s-row" style={{ marginTop: 6 }}>{children}</div>}</Reveal></div>
+    </section>
+  );
+}
+
+export function Tool({ num, title, body, points, mock, flip, to, toLabel, id }: { num: string; title: ReactNode; body: ReactNode; points?: [string, string][]; mock: ReactNode; flip?: boolean; to?: string; toLabel?: string; id?: string }) {
+  return (
+    <div className={`s-tool${flip ? " flip" : ""}`} id={id}>
+      <Reveal className="txt">
+        <span className="num">{num}</span>
+        <h3>{title}</h3>
+        <div>{body}</div>
+        {points && <ul className="pts">{points.map(([b, t]) => <li key={b}><Check /><span><b>{b}</b> {t}</span></li>)}</ul>}
+        {to && <div><Link to={to} className="s-link">{toLabel} <ArrowRight /></Link></div>}
+      </Reveal>
+      <Reveal delay={0.12}>{mock}<p className="mk-note">Illustration of the screen, with example content.</p></Reveal>
+    </div>
+  );
+}
+
+/* ── the numbers ── */
+export function Stats() {
+  const items: [number, string][] = [
+    [31102, "verses of the King James Bible, every word tagged to its Hebrew or Greek original"],
+    [14197, "Hebrew and Greek lexicon entries, from Strong’s numbering"],
+    [589029, "cross-references linking one passage to another"],
+    [66, "books, Genesis to Revelation, in one place"],
+  ];
+  return <div className="s-stats">{items.map(([n, l]) => <div className="s-stat" key={l}><strong><CountUp to={n} /></strong><span>{l}</span></div>)}</div>;
+}
+
+/* ── the long road ── */
+const ROAD: [string, string, string][] = [
+  ["c. 1455", "The printing press", "Gutenberg prints the Bible with movable type. Scripture begins to leave the lectern and enter the home."],
+  ["1611", "The King James Version", "A Bible in the common tongue, made to be read aloud. Four centuries later it is still the text a great many pulpits stand on."],
+  ["1737", "Cruden’s Concordance", "One man indexes the words of the English Bible by hand. For the first time a reader can find every place a word appears."],
+  ["1890", "Strong’s Concordance", "Every word of the King James Bible is numbered and tied to its Hebrew or Greek original. The languages open to people who never studied them."],
+  ["1908", "The chain reference", "The Thompson Chain-Reference Bible puts thousands of linked topics in the margin, so one verse leads to the next."],
+  ["1980s", "The Bible on a computer", "Searches that took an evening with a concordance take a second. The shelf of reference books becomes a program."],
+  ["2008", "The Bible in your pocket", "Bible apps arrive on the phone. The whole text, and many translations, go wherever you go."],
+];
+export function Road() {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 55%"] });
+  const scaleY = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
+  return (
+    <div className="s-road" ref={ref}>
+      <div className="s-road-line" aria-hidden="true"><motion.i style={{ scaleY: reduce ? 1 : scaleY }} /></div>
+      {ROAD.map(([yr, t, d], i) => (
+        <Reveal className="s-era" key={yr} delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><p>{d}</p></div></Reveal>
+      ))}
+      <Reveal className="s-era now" y={18}><span className="yr">Today</span><span className="dot" /><div>
+        <h3>Artificial intelligence, put to work as a study instrument.</h3>
+        <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step Ministry OS takes, and it takes it carefully.</p>
+      </div></Reveal>
+    </div>
+  );
+}
+
+/* ── what it does, and never does ── */
+export function DoesNever() {
+  const does: [string, string][] = [
+    ["Starts from the passage.", "Every study begins with the scripture itself and its setting, before any word study and before any application."],
+    ["Gathers what would take you hours.", "Every place a word is used, every passage a verse points to, the history behind a chapter, set out in order."],
+    ["Organises what you bring.", "A burden, a scripture, a page of notes. It gives your thought a structure you can see, move and change."],
+    ["Learns how you work.", "The messages you upload, the corrections you make and the rules you set shape how it helps you next time."],
+  ];
+  const never: [string, string][] = [
+    ["It does not pray.", "The hour on your knees is yours. Nothing here shortens it, and nothing here was built to."],
+    ["It does not receive revelation.", "What God shows you comes from God. The tool can help you search out what He showed you. It cannot be the source."],
+    ["It does not decide what God is saying.", "It can show you what the text says and where else it says it. The word for your church, your class or your own life is not its to give."],
+    ["It does not preach for you.", "Any draft it lays out is working material, in your hands, to rewrite line by line. You carry the message, and you answer for it."],
+  ];
+  return (
+    <div className="s-two">
+      <Reveal className="s-col"><h3>What the tool does</h3><ul>{does.map(([b, t]) => <li key={b}><Check /><span><b>{b}</b>{t}</span></li>)}</ul></Reveal>
+      <Reveal className="s-col no" delay={0.1}><h3>What it never does</h3><ul>{never.map(([b, t]) => <li key={b}><X /><span><b>{b}</b>{t}</span></li>)}</ul></Reveal>
+    </div>
+  );
+}
+
+/* ── the engineering ── */
+export function Pipeline() {
+  const stages: [string, ReactNode, string, string][] = [
+    ["You", <UserRound key="i" />, "You bring the question", "A verse, a word, a passage, a burden. The direction is always yours."],
+    ["The method", <ScrollText key="i" />, "It works in a fixed order", "The Study Engine never answers in one leap. It works in separate passes, each with one job: the passage, its setting, the original language, the connected scriptures."],
+    ["The text", <BookOpen key="i" />, "Context governs meaning", "No word is allowed to mean more than its passage lets it. What the scripture says in its place decides what the study may say about it."],
+    ["The guardrails", <ShieldCheck key="i" />, "It is checked", "Before anything is shown, the result is scanned against a fixed doctrinal framework. What fails is rewritten and scanned again."],
+    ["You", <Sparkles key="i" />, "You judge it", "It arrives as material to examine, with its references showing. You keep what holds and discard what does not."],
+  ];
+
+  return (
+    <div className="s-pipe">
+      {stages.map(([k, icon, t, d], i) => (
+        <div className="s-stage" key={t} style={{ ["--i" as string]: i }}><span className="node">{icon}</span><small>{k}</small><h3>{t}</h3><p>{d}</p></div>
+      ))}
+    </div>
+  );
+}
+
+export function Rails() {
+  const rails: [string, string][] = [
+    ["The same word, the same answer", "In the Bible Reader and Verse Reference, the Hebrew or Greek under each word, its lexicon entry and its cross-references are looked up from the library by Strong’s number. They are not composed on the spot, so they do not change from one day to the next."],
+    ["Scripture is the primary text", "The King James Version is the text every study and every message is built on and quotes from. Other translations are there to read beside it."],
+    ["A doctrinal check on everything", "Every study and every message is scanned against a fixed doctrinal framework before it reaches you. What fails is corrected first."],
+    ["A fixed method", "The Study Engine works through the same passes in the same order every time. It is not free to skip the context and jump to a conclusion."],
+    ["It learns from your corrections", "When you correct something, the correction is kept and applied to what it builds for you afterwards."],
+    ["Your work stays yours", "Your notes, your messages and your Victory space are tied to your account and no one else’s. Victory has a PIN of its own on top of your login."],
+  ];
+
+  return <Reveal className="s-rails">{rails.map(([t, d]) => <div className="s-rail" key={t}><ShieldCheck /><h3>{t}</h3><p>{d}</p></div>)}</Reveal>;
+}
+
+/* ── stories on film ── */
+function youtubeId(url: string) { const m = url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : null; }
+function Film({ t, slot }: { t: Testimonial | null; slot: number }) {
+  const [playing, setPlaying] = useState(false);
+  if (!t) {
+    return (
+      <div className="s-film">
+        <div className="frame" role="img" aria-label="A video story will appear here"><span className="slot">Story {slot}</span><span className="play" aria-hidden="true"><Play /></span><span className="soon">Video coming soon</span></div>
+      </div>
+    );
+  }
+  const yt = youtubeId(t.video);
+  return (
+    <figure className="s-film">
+      {playing ? (
+        <div className="frame">{yt
+          ? <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`} title={`${t.name} on Ministry OS`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+          : <video src={t.video} poster={t.poster} controls autoPlay playsInline />}</div>
+      ) : (
+        <button className="frame" onClick={() => setPlaying(true)} aria-label={`Play ${t.name}'s story`}>
+          {(t.poster || yt) && <img src={t.poster || `https://i.ytimg.com/vi/${yt}/hqdefault.jpg`} alt="" loading="lazy" />}
+          <span className="play"><Play /></span>
+        </button>
+      )}
+      <figcaption>{t.quote && <q>{t.quote}</q>}<strong style={{ marginTop: t.quote ? 14 : 0 }}>{t.name}</strong><span className="role">{t.role}</span></figcaption>
+    </figure>
+  );
+}
+export const HAS_FILMS = TESTIMONIALS.some(Boolean);
+export function Films() {
+  return <div className="s-films">{TESTIMONIALS.slice(0, 3).map((t, i) => <Reveal key={i} delay={0.08 * i}><Film t={t} slot={i + 1} /></Reveal>)}</div>;
+}
+
+/* ── plans ── */
+export function PlanCards({ action, current }: { action: (p: Plan) => ReactNode; current?: string | null }) {
+  return (
+    <div className="s-plans">
+      {PLANS.map((p, i) => (
+        <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
+          {p.highlight && <span className="tag">Most chosen</span>}
+          {current === p.id && <span className="tag you">Your plan</span>}
+          <h3>{p.name}</h3>
+          <div className="price"><strong>{p.price}</strong><span>{p.period}</span></div>
+          <p className="for">{p.description}</p>
+          <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
+          {action(p)}
+        </Reveal>
+      ))}
+    </div>
+  );
+}
+
+/* ── questions ── */
+export function Faq({ items }: { items: [string, ReactNode][] }) {
+  return <div className="s-faq">{items.map(([q, a]) => <details key={q}><summary>{q}<i><Plus /></i></summary><div className="a">{a}</div></details>)}</div>;
+}
+
+/* ── closing ── */
+export function Final({ eye = "Begin where you are", title, lede, cta = "Start free", note = "Free to begin. No card required." }: { eye?: string; title: ReactNode; lede: ReactNode; cta?: string; note?: string }) {
+  return (
+    <section className="s-final"><div className="s-wrap"><Reveal className="in">
+      <p className="s-eye bare">{eye}</p><h2 className="s-h2" style={{ fontSize: "clamp(42px, 6.4vw, 92px)", maxWidth: "14ch" }}>{title}</h2><p className="s-lede">{lede}</p>
+      <div className="s-row" style={{ justifyContent: "center" }}><Link to={SIGN_UP} className="s-btn lamp">{cta} <ArrowRight /></Link><Link to="/features" className="s-btn ghost">See every tool</Link></div>
+      <p className="s-hero-note">{note}</p>
+    </Reveal></div></section>
+  );
+}

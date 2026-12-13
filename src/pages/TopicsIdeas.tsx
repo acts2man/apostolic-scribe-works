@@ -1,16 +1,10 @@
-import { useState } from "react";
-import { Lightbulb, BookOpen, Flame, Users, Heart, Crown, Shield, Star, Globe, Cross, ChevronDown } from "lucide-react";
+import { Lightbulb, ChevronDown } from "lucide-react";
 import { topicCategories } from "@/data/mockData";
-import { enhancedTopics, type DoctrineTag } from "@/data/apostolicDoctrine";
-import DoctrineTagFilter from "@/components/apostolic/DoctrineTagFilter";
+import { enhancedTopics } from "@/data/apostolicDoctrine";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function TopicsIdeas() {
-  const [selectedTags, setSelectedTags] = useState<DoctrineTag[]>([]);
-
-  const filtered = selectedTags.length === 0
-    ? enhancedTopics
-    : enhancedTopics.filter((t) => t.tags.some((tag) => selectedTags.includes(tag)));
+  const filtered = enhancedTopics;
 
   return (
     <div className="mos-collection mos-topics max-w-[1200px] mx-auto space-y-7">
@@ -19,16 +13,8 @@ export default function TopicsIdeas() {
         <h1 className="font-display text-3xl font-bold text-foreground flex items-center gap-3">
           <Lightbulb className="h-7 w-7 text-accent" /> Topics & Ideas
         </h1>
-        <p className="text-muted-foreground mt-1">Explore sermon themes with doctrinal direction, scriptures, and preaching angles.</p>
+        <p className="text-muted-foreground mt-1">Explore sermon themes with a clear direction, key scriptures, and preaching angles.</p>
       </div></div>
-
-      {/* Doctrine Tag Filter */}
-      <div className="glass-card p-4">
-        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1.5">
-          <Cross className="h-3.5 w-3.5 text-accent" /> Filter by Doctrine
-        </h3>
-        <DoctrineTagFilter selected={selectedTags} onChange={setSelectedTags} />
-      </div>
 
       {/* Categories */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -51,11 +37,6 @@ export default function TopicsIdeas() {
                   <div className="flex-1">
                     <h3 className="font-display text-lg font-semibold text-foreground mb-1">{topic.topic}</h3>
                     <p className="text-sm text-muted-foreground">{topic.doctrinalDirection}</p>
-                    <div className="flex flex-wrap gap-1.5 mt-2">
-                      {topic.tags.map((tag) => (
-                        <span key={tag} className="text-[11px] bg-accent/10 text-accent px-2 py-0.5 rounded-full font-medium">{tag}</span>
-                      ))}
-                    </div>
                   </div>
                   <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-1" />
                 </CollapsibleTrigger>
