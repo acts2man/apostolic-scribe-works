@@ -49,8 +49,9 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 - **Manuscript Workspace** (`/manuscript`): Full-screen TipTap rich editor for finished sermons.
 - **Voice Profile** (`/voice-profile`): VoiceStudio for recording/upload + coaching. Pipeline: `transcribe-audio` (Whisper) → `analyze-voice` (Claude) → `voice_profiles` + `preaching_mind` JSONB. Supporting functions: `voice-coach`, `voice-feedback`, `voice-evaluate`, `voice-gap-engine`.
 
-### 3. WALK — Victory Assistant
-- 4-hub structure: My Walk, My Battles, My Foundation, My Resources
+### 3. WALK — Victory Assistant ("Rebuild the Wall", built 2026-12-13)
+- Screens: Today (`/victory`), The Wall, Armory, Night Ride, Foundation, Assembly, plus My Walk
+  (the five areas) and Getting started. See "Walk in Victory — the Wall" below.
 - PIN-locked separately from app auth (`profiles.victory_pin_hash`)
 - Check-in flow → embedding → `victory_checkins` (pgvector similarity search)
 - Companion chat via `victory-teach` edge function
@@ -176,7 +177,7 @@ async function callAI(apiKey, system, user, model, maxRetries, maxTokens) {
   - `/bible`, `/study`, `/study-engine`
   - `/sermons`, `/message-builder`, `/sermon-builder`, `/messages` (all → `SermonBuilder`)
   - `/voice-profile`, `/knowledge`, `/notes`
-  - `/victory`, `/victory/walk`, `/victory/battles`, `/victory/foundation`, `/victory/resources`
+  - `/victory`, `/victory/wall`, `/victory/armory`, `/victory/ride`, `/victory/foundation`, `/victory/assembly`, `/victory/walk`, `/victory/getting-started` (all inside `VictoryGate`)
   - `/manuscript` (standalone, outside layout)
   - `/admin`, `/admin/audit`, `/settings`
 
@@ -210,12 +211,30 @@ Rules that were set for this work and still hold: presentation only (hooks, quer
 intents and gates stay as they are); nothing in the design is faked where the app has no data for
 it; in-app wording never says "AI".
 
-**Not part of the redesign pass: Walk in Victory's "Wall".** The preview's Victory (the nightly
-watch, five gates, the tower, the Armory, the Night Ride) is a different product from the live
-Victory (Victory Home / My Walk / My Foundation / Michael). It needs new tables, new content
-(most field manuals are unwritten) and changes to Michael's context. It is a feature build that
-the owner has to decide on, not a restyle. Also not built: the preview's Appearance screen
-(choosing accent, panels, background and typefaces).
+**Walk in Victory — the Wall (built 2026-12-13, owner-approved).** The preview's Victory is now the
+live one:
+
+- Tables (migration `20261213120000_victory_wall.sql`, applied to production): `victory_watches`
+  (one row per night: marks per gate, prayer, fast, the sealed line), `victory_field_manuals`
+  (16 seeded, 6 written and published; there is no admin editor yet — edit rows directly),
+  `victory_drill_progress`, `victory_fasts`, `victory_assemblies`. RLS on all five.
+- Every derived number (stones, gate states, repair, the 52-night tower, the Ride's patterns) is
+  computed from `victory_watches` by the pure functions in `src/lib/victoryWall.ts`. Rules: a
+  missed night lays nothing and takes nothing; a gate that got through cracks, three held nights
+  repair it, a new breach resets repair, at most one repair step a night; 3+ missed nights shows
+  "Returning". Nothing is ever removed from the wall.
+- Screens: `src/pages/victory/*` inside `components/victory/wall/VicShell`; the nightly watch is
+  `WatchOverlay`; styles in `src/styles/app/victory.css` (`vic-` prefix). `VictoryDashboard.tsx` is
+  no longer routed (file kept).
+- Michael: `victory-teach` appends a summary of the sealed watches (service-role read with an
+  explicit `.eq("user_id", user.id)`, wrapped so a failure only drops the block). Its prompts and
+  guardrails were not touched. Deployed as version 2.
+
+Still not built: the preview's Appearance screen (choosing accent, panels, background and typefaces).
+
+**Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
+before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
+`md:hidden`, so the phone top bar appeared on desktop.
 
 **Checking a signed-in screen without signing in.** Nobody can sign in from a Claude session, and
 the Supabase host is outside the session's network. A Playwright harness that stores a fake session
@@ -320,7 +339,7 @@ The system must capture HOW Troy thinks, not just how he sounds:
 - `generate-sermon` (3,446 lines) and `orchestrator` (2,877 lines) are monolithic
 - Two parallel study-notes systems: `study_notes` vs `study_notes_v2` — migration incomplete
 - Multiple sermon routes all map to same component (legacy URL drift)
-- 9 legacy Victory routes alongside new 4-hub structure
+- `VictoryDashboard.tsx` and older Victory components remain on disk but are no longer routed
 - `generate-interlinear` edge function is actively called from `useChapterInterlinear.ts` for chapter-level interlinear display in the Bible Reader. Do not delete.
 - 3 orphaned components on disk: `SmartInsightsPanel`, `SmartSearchPanel`, `bible/StudyPanel`
 
