@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { geoMercator, geoPath } from "d3-geo";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { X } from "lucide-react";
+import { ReaderSheet } from "./ReaderSheet";
 import {
   PLACES, WATER, RIVERS, SCENES, sceneFor, type MapScene, type RegionId,
 } from "@/data/bibleGeography";
@@ -133,87 +132,83 @@ export default function BibleMapPanel({ open, onClose, book, chapter }: Props) {
   }, [scene, project]);
 
   return (
-    <Sheet open={open} onOpenChange={o => !o && onClose()}>
-      <SheetContent side="bottom" className="mos-map-sheet p-0 border-0">
-        <div className="mos-map-head">
-          <div className="min-w-0">
-            <p className="mos-eyebrow">Where this happens</p>
-            <h2>{scene.title}</h2>
-            <p className="mos-map-blurb">{scene.blurb}</p>
-          </div>
-          <button onClick={onClose} className="mos-map-close" aria-label="Close map">
-            <X className="h-4 w-4" />
+    <ReaderSheet
+      open={open}
+      onOpenChange={o => !o && onClose()}
+      label="Map"
+      eyebrow="Where this happens"
+      title={scene.title}
+      wide
+      className="mos-reader-map"
+    >
+      <p className="mx-lede">{scene.blurb}</p>
+
+      <div className="mx-chips mos-reader-scenes">
+        {SCENES.map(s => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => setOverrideId(s.id === suggested.id ? null : s.id)}
+            aria-pressed={s.id === scene.id}
+            className="mx-chip mx-sm"
+          >
+            {s.title.replace(/ in the time of Jesus$/, "")}
+            {s.id === suggested.id && <b>{book} {chapter}</b>}
           </button>
-        </div>
+        ))}
+      </div>
 
-        <div className="mos-map-scenes">
-          {SCENES.map(s => (
-            <button
-              key={s.id}
-              onClick={() => setOverrideId(s.id === suggested.id ? null : s.id)}
-              data-on={s.id === scene.id}
-              className="mos-map-scene"
+      <svg className="mx-map" viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} role="img" aria-label={scene.title}>
+        <rect width={VIEW.w} height={VIEW.h} className="mos-reader-sea" />
+        <path d={pathFor(land)} className="mos-reader-land" />
+
+        {WATER.map(w => {
+          const d = pathFor({ type: "Polygon", coordinates: [[...w.ring, w.ring[0]]] });
+          if (!d) return null;
+          const [lx, ly] = project(w.labelAt ?? w.ring[0]);
+          return (
+            <g key={w.id}>
+              <path d={d} className="mos-reader-water" />
+              <text x={lx} y={ly} className="mos-reader-water-label">{w.name}</text>
+            </g>
+          );
+        })}
+
+        {RIVERS.map(r => (
+          <path
+            key={r.id}
+            d={pathFor({ type: "LineString", coordinates: r.path })}
+            className="mos-reader-river"
+          />
+        ))}
+
+        {laid.map(({ place, x, y, dx, dy, anchor }) => {
+          const on = hovered === place.id;
+          return (
+            <g
+              key={place.id}
+              className="mos-reader-pin"
+              data-major={place.major || undefined}
+              onMouseEnter={() => setHovered(place.id)}
+              onMouseLeave={() => setHovered(null)}
             >
-              {s.title.replace(/ in the time of Jesus$/, "")}
-              {s.id === suggested.id && <span className="mos-map-here">{book} {chapter}</span>}
-            </button>
-          ))}
-        </div>
+              <circle cx={x} cy={y} r={place.major ? 5 : 3.5} />
+              <text x={x + dx} y={y + dy} textAnchor={anchor}>{place.name}</text>
+              {on && place.note && (
+                <text x={x + dx} y={y + dy + 15} textAnchor={anchor} className="mos-reader-pin-note">
+                  {place.note}
+                </text>
+              )}
+            </g>
+          );
+        })}
+      </svg>
 
-        <div className="mos-map-canvas">
-          <svg viewBox={`0 0 ${VIEW.w} ${VIEW.h}`} role="img" aria-label={scene.title}>
-            <rect width={VIEW.w} height={VIEW.h} className="mos-map-sea" />
-            <path d={pathFor(land)} className="mos-map-land" />
-
-            {WATER.map(w => {
-              const d = pathFor({ type: "Polygon", coordinates: [[...w.ring, w.ring[0]]] });
-              if (!d) return null;
-              const [lx, ly] = project(w.labelAt ?? w.ring[0]);
-              return (
-                <g key={w.id}>
-                  <path d={d} className="mos-map-water" />
-                  <text x={lx} y={ly} className="mos-map-water-label">{w.name}</text>
-                </g>
-              );
-            })}
-
-            {RIVERS.map(r => (
-              <path
-                key={r.id}
-                d={pathFor({ type: "LineString", coordinates: r.path })}
-                className="mos-map-river"
-              />
-            ))}
-
-            {laid.map(({ place, x, y, dx, dy, anchor }) => {
-              const on = hovered === place.id;
-              return (
-                <g
-                  key={place.id}
-                  className="mos-map-pin"
-                  data-major={place.major || undefined}
-                  onMouseEnter={() => setHovered(place.id)}
-                  onMouseLeave={() => setHovered(null)}
-                >
-                  <circle cx={x} cy={y} r={place.major ? 5 : 3.5} />
-                  <text x={x + dx} y={y + dy} textAnchor={anchor}>{place.name}</text>
-                  {on && place.note && (
-                    <text x={x + dx} y={y + dy + 15} textAnchor={anchor} className="mos-map-note">
-                      {place.note}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        <p className="mos-map-foot">
-          Coastlines are Natural Earth data. The Sea of Galilee, the Dead Sea and the Jordan are
-          traced by hand and accurate to about a kilometre — enough to see where things sit in
-          relation to each other, not enough to measure by.
-        </p>
-      </SheetContent>
-    </Sheet>
+      <p className="mx-vnote">
+        Coastlines are Natural Earth data. The Sea of Galilee, the Dead Sea and the Jordan are
+        traced by hand and accurate to about a kilometre — enough to see where things sit in
+        relation to each other, not enough to measure by.
+      </p>
+    </ReaderSheet>
   );
 }

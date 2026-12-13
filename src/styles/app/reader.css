@@ -1,0 +1,156 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Bible Reader — what the design stylesheet (mx.css) does not already cover.
+
+   The design scrolls the document. The live Reader is a height-locked page
+   that scrolls inside itself (the verse navigation depends on it), so the
+   layout around the design's own pieces is done here: a bar that stays put,
+   one scrolling area holding the page, the assistant docked beside it on wide
+   screens, and the ask bar sitting on the dock on phones.
+
+   This file is loaded BEFORE mx.css (the page is imported ahead of it), so a
+   rule here only beats an mx rule by being more specific — hence the
+   `.mos-reader …` / `.mos-reader-sheet …` prefixes.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.mos-reader {
+  --mos-reader-dock: 0px;   /* height of the phone dock under the ask bar; set from the page */
+  --mos-reader-peek: 63px;  /* height of the ask bar */
+  --mos-reader-pad: max(18px, env(safe-area-inset-left, 0px));
+  --mos-reader-top: 0px;    /* the phone's top bar, which this page sits under */
+  position: relative; display: flex; flex-direction: column; height: calc(100dvh - var(--mos-reader-top)); overflow: hidden; background: var(--mx-bg);
+}
+@media (max-width: 767px) { .mos-reader { --mos-reader-top: 56px; --mos-reader-dock: calc(65px + env(safe-area-inset-bottom, 0px)); } }
+.mos-reader-rise { animation: mx-rise .6s cubic-bezier(.2, .8, .2, 1) both; }
+.mos-reader-wrap.mos-reader-rise { animation-delay: .05s; }
+
+/* ── The bar ── */
+.mos-reader-bar { flex-shrink: 0; padding: 14px var(--mos-reader-pad) 0; }
+.mos-reader .mx-rbar { margin: 0 0 14px; min-width: 0; }
+.mos-reader .mx-rbar .mx-icon-btn { flex-shrink: 0; }
+.mos-reader .mx-rbar .mx-icon-btn[aria-pressed="true"] { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold); }
+.mos-reader .mx-rbar .mx-loc { min-width: 0; white-space: nowrap; }
+/* a long book name gives way; the chapter number never does */
+.mos-reader-place { display: flex; min-width: 0; }
+.mos-reader-place span { overflow: hidden; text-overflow: ellipsis; }
+.mos-reader .mx-rbar .mx-tr { flex-shrink: 0; white-space: nowrap; }
+.mos-reader .mx-tbtn { white-space: nowrap; flex-shrink: 0; }
+.mos-reader-spin { animation: mos-reader-spin 1s linear infinite; }
+@keyframes mos-reader-spin { to { transform: rotate(360deg); } }
+
+/* ── The scrolling area and the page in it ── */
+.mos-reader-wrap {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  /* the foot padding is exactly what covers the page there (ask bar + dock): sticky things inside measure from it */
+  padding: 0 var(--mos-reader-pad) calc(var(--mos-reader-dock) + var(--mos-reader-peek));
+  scrollbar-width: thin; scrollbar-color: var(--mx-line) transparent;
+}
+.mos-reader .mx-page { margin-bottom: 22px; }
+.mos-reader .mx-chap .mx-nav button:disabled, .mos-reader .mx-more-v button:disabled { opacity: .3; cursor: default; }
+.mos-reader .mx-verse { cursor: pointer; scroll-margin-block: 90px; }
+.mos-reader .mx-vt { -webkit-user-select: text; user-select: text; }
+/* the flash a verse gets when you jump to it (index.css sets it for the old inline verses) */
+.mos-reader .mx-verse.verse-target { background-color: color-mix(in srgb, var(--mx-gold) 22%, transparent) !important; border-radius: 10px; padding: var(--mx-rg, 7px) 8px var(--mx-rg, 7px) 0; }
+.mos-reader .mx-more-v span { font-variant-numeric: tabular-nums; }
+.mos-reader .mx-more-v button { color: var(--mx-gold); }
+/* the action bar for a selection: docks above whatever sits at the foot of the screen */
+.mos-reader .mx-selbar { bottom: 12px; }
+
+/* waiting for a chapter, and a chapter that would not load */
+.mos-reader-wait { display: grid; gap: 15px; padding: 8px 0 6px; }
+.mos-reader-wait i { display: block; height: 15px; border-radius: 8px; background: var(--mx-rline); animation: mos-reader-pulse 1.4s ease-in-out infinite; }
+.mos-reader-wait p { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; font-size: 12.5px; color: var(--mx-ri2); }
+.mos-reader-wait p svg { width: 14px; height: 14px; }
+@keyframes mos-reader-pulse { 50% { opacity: .45; } }
+.mos-reader-state { display: grid; justify-items: center; gap: 14px; padding: 48px 0 30px; text-align: center; color: var(--mx-ri2); }
+.mos-reader-state > svg { width: 36px; height: 36px; opacity: .5; stroke-width: 1.4; }
+.mos-reader-state p { font-size: 14.5px; max-width: 44ch; line-height: 1.55; }
+.mos-reader-state .mx-btn.mx-ghost { color: var(--mx-ri); border-color: var(--mx-rline); }
+
+/* ── The ask bar: rides on the dock, inside the page's own width ── */
+.mos-reader .mx-peek { position: absolute; bottom: var(--mos-reader-dock); }
+.mos-reader .mx-peek .mx-askb span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ── The assistant ── */
+/* the sheet it opens in on phones and narrow windows */
+.mos-reader-chat {
+  position: fixed; z-index: 71; left: 0; right: 0; bottom: 0; height: min(78dvh, 720px); display: flex; flex-direction: column; overflow: hidden;
+  background: var(--mx-panel); color: var(--mx-ink); border-radius: 24px 24px 0 0; border-top: 1px solid var(--mx-line); box-shadow: 0 -24px 60px -20px #0b0f1480;
+  padding-top: 10px; animation: mx-up .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+.mos-reader-chat .mx-grip { flex-shrink: 0; margin: 2px auto 10px; }
+.mos-reader-chat-in { flex: 1; min-height: 0; display: flex; }
+/* The panel is another screen's component: only its outer box is set from here, so it fills the frame it is given. */
+.mos-reader-chat-in > *, .mos-reader-study > * { display: flex !important; width: 100% !important; height: 100% !important; min-height: 0; border: 0 !important; }
+
+/* ── A line of status over the page (the interlinear being prepared, or not there) ── */
+.mos-reader-note {
+  position: absolute; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(var(--mos-reader-dock) + var(--mos-reader-peek) + 14px);
+  display: flex; align-items: center; gap: 9px; width: max-content; max-width: min(440px, calc(100% - 32px)); padding: 11px 16px; border-radius: 14px;
+  font-size: 13px; line-height: 1.45; text-align: center; color: var(--mx-on-ink); background: linear-gradient(155deg, var(--mx-inkp-a), var(--mx-inkp-b));
+  border: 1px solid var(--mx-inkp-line); box-shadow: 0 18px 40px -14px #0e121899;
+}
+.mos-reader-note svg { width: 14px; height: 14px; color: var(--mx-lamp); }
+
+/* ── Sheets (rendered in a portal, under their own .mx root) ── */
+.mos-reader-sheet { outline: none; }
+.mos-reader-sheet .mx-sheet-head .mx-x { flex-shrink: 0; }
+.mos-reader-sheet .mx-sheet-head .mx-x + .mx-x { margin-left: -6px; }
+.mos-reader-sheet .mx-sheet-head .mx-x svg { width: 16px; height: 16px; }
+.mos-reader-opts { margin-top: 14px; }
+.mos-reader-opts .mx-opt > svg { width: 15px; height: 15px; color: var(--mx-ink-3); }
+.mos-reader-opts .mx-opt .mx-k svg { width: 16px; height: 16px; display: block; }
+.mos-reader-opts .mx-opt .mx-k:has(svg) { width: 28px; color: var(--mx-ink-3); }
+.mos-reader-opts .mx-opt[aria-current="true"] .mx-k { color: var(--mx-gold); }
+.mos-reader-menu { margin-top: 14px; }
+.mos-reader-sheet .mos-reader-wait-line { display: flex; align-items: center; gap: 8px; color: var(--mx-ink-3); font-size: 13.5px; }
+.mos-reader-wait-line svg { width: 14px; height: 14px; }
+.mos-reader-sheet .mos-reader-quiet { color: var(--mx-ink-3); font-size: 13.5px; }
+/* go to: the reference box, then book / chapter / verse */
+.mos-reader-nav .mx-ask .mx-field { flex: 1; min-width: 0; }
+.mos-reader-nav .mx-ask .mx-btn { flex-shrink: 0; }
+.mos-reader-sheet .mos-reader-steps { display: flex; margin-top: 16px; }
+.mos-reader-sheet .mos-reader-steps button { flex: 1; justify-content: center; min-height: 36px; }
+.mos-reader-nav .mx-books { margin-top: 0; gap: 0; }
+/* the map: the app's real coastlines, drawn in the design's ink and paper */
+.mos-reader-map .mx-lede { font-size: 14.5px; max-width: 78ch; }
+.mos-reader-map .mos-reader-scenes { margin-top: 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
+.mos-reader-scenes::-webkit-scrollbar { display: none; }
+.mos-reader-map .mos-reader-scenes .mx-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.mos-reader-map .mos-reader-scenes .mx-chip b { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--mx-gold-line); background: var(--mx-panel); color: var(--mx-gold); }
+.mos-reader-map .mx-map { max-height: 54vh; margin-inline: auto; width: auto; max-width: 100%; aspect-ratio: 920 / 640; background: var(--mx-panel); }
+/* the engraver's convention: the land carries the tint, the water is left as paper */
+.mos-reader-sea { fill: var(--mx-panel); }
+.mos-reader-land { fill: var(--mx-bg-2); stroke: var(--mx-gold-2); stroke-width: 1; stroke-linejoin: round; }
+.mos-reader-water { fill: var(--mx-panel); stroke: var(--mx-gold-2); stroke-width: .8; }
+.mos-reader-water-label { fill: var(--mx-ink-3); font: italic 12px var(--mx-read); text-anchor: middle; letter-spacing: .02em; }
+.mos-reader-river { fill: none; stroke: var(--mx-panel); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mos-reader-pin { cursor: default; }
+.mos-reader-pin circle { fill: var(--mx-panel); stroke: var(--mx-gold); stroke-width: 2; transition: stroke .15s, fill .15s; }
+.mos-reader-pin[data-major] circle, .mos-reader-pin:hover circle { fill: var(--mx-gold); stroke: var(--mx-ink); stroke-width: 1; }
+.mos-reader-pin text { fill: var(--mx-ink-2); font: 500 12px var(--mx-display); letter-spacing: -.01em; paint-order: stroke; stroke: var(--mx-bg-2); stroke-width: 3.5px; stroke-linejoin: round; }
+.mos-reader-pin[data-major] text { font-weight: 700; font-size: 13px; fill: var(--mx-ink); }
+.mos-reader-pin text.mos-reader-pin-note { fill: var(--mx-ink-3); font: 400 11px var(--mx-display); stroke-width: 3px; }
+
+/* ── Phones and narrow windows only ── */
+.mos-reader .mos-reader-phoneonly { display: grid; }
+
+/* ── Wide: the bar names every tool, and the assistant docks beside the page ── */
+@media (min-width: 960px) {
+  .mos-reader { --mos-reader-peek: 0px; --mos-reader-dock: 0px !important; --mos-reader-pad: max(44px, calc((100% - 1320px) / 2)); }
+  .mos-reader .mos-reader-phoneonly { display: none; }
+  .mos-reader-bar { padding-top: 30px; }
+  .mos-reader .mx-rbar { margin: 0 0 18px; }
+  .mos-reader .mx-page { margin-bottom: 44px; }
+  .mos-reader .mx-selbar { bottom: 26px; }
+  .mos-reader-note { bottom: 26px; }
+  /* 30 + 42 + 18 of bar above, 26 of air below */
+  .mos-reader .mx-rwrap[data-study="true"] .mx-study {
+    top: 0; height: calc(100dvh - 116px); max-height: none; padding: 0; overflow: hidden; overscroll-behavior: contain;
+  }
+  .mos-reader-map.mx-sheet.mx-wide { width: min(980px, 92vw); max-height: 92vh; }
+  .mos-reader-map .mos-reader-scenes { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; }
+}
+/* a narrow wide-screen: keep the bar on one line by dropping the names (each button keeps its title) */
+@media (min-width: 960px) and (max-width: 1179px) { .mos-reader .mx-tbtn span { display: none; } .mos-reader .mx-tbtn { padding: 0 11px; } }
+
+@media (prefers-reduced-motion: reduce) { .mos-reader-rise, .mos-reader-chat, .mos-reader-wait i { animation: none; } }

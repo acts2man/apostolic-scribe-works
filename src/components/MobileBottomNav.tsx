@@ -39,6 +39,8 @@ import {
   Image,
   UserCircle,
   LogIn,
+  Languages,
+  Map as MapIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -103,6 +105,12 @@ export default function MobileBottomNav() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet]);
+
+  // Opening the Reader by any route puts its own bar on the dock.
+  useEffect(() => {
+    if (location.pathname === "/bible" && (nav.currentLevel !== 2 || nav.currentSection !== "bible")) nav.enterSection("bible");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   // Auto-enter Victory section when on /victory/*
   useEffect(() => {
@@ -239,40 +247,13 @@ export default function MobileBottomNav() {
   ];
 
   // Level 2 — Bible
+  // The Reader's own bar, as in the design: Text, Greek, Map, History. The
+  // assistant is the ask bar the Reader draws above this; Notes is in its tools sheet.
   const bibleL2Tabs: TabItem[] = [
-    {
-      id: "read",
-      label: "Read",
-      icon: BookOpen,
-      onClick: () => {
-        nav.setLastTab("bible", "/bible");
-        navigate("/bible");
-        nav.emitIntent("bible-read");
-      },
-      active: location.pathname === "/bible" && !location.search.includes("view="),
-    },
-    {
-      id: "studychat",
-      label: "Study Chat",
-      icon: MessageSquare,
-      onClick: () => nav.emitIntent("open-study-chat"),
-    },
-    {
-      id: "history",
-      label: "History",
-      icon: History,
-      onClick: () => nav.emitIntent("bible-history"),
-    },
-    {
-      id: "notes",
-      label: "Notes",
-      icon: FileText,
-      onClick: () => {
-        nav.setLastTab("bible", "/notes");
-        navigate("/notes");
-      },
-      active: location.pathname.startsWith("/notes"),
-    },
+    { id: "text", label: "Text", icon: Type, onClick: () => nav.emitIntent("bible-settings") },
+    { id: "greek", label: "Greek", icon: Languages, onClick: () => nav.emitIntent("bible-interlinear") },
+    { id: "map", label: "Map", icon: MapIcon, onClick: () => nav.emitIntent("bible-map") },
+    { id: "history", label: "History", icon: History, onClick: () => nav.emitIntent("bible-history") },
   ];
 
   // Level 2 — Message

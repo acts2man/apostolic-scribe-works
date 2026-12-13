@@ -1,5 +1,4 @@
-// Maps book name → color category for navigation pills (YouVersion-style).
-// Colors use semantic-friendly tailwind utility palette restrained to keep theme cohesion.
+// Maps book name → category, and the categories → the shelves the navigation sheet shows.
 
 export type BookCategory =
   | "torah"
@@ -48,16 +47,17 @@ export function getCategory(book: string): BookCategory {
   return "history";
 }
 
-// Subtle, theme-friendly palette — uses muted backgrounds and strong text colors.
-// Active state overrides with the gold accent.
-export const CATEGORY_STYLES: Record<BookCategory, { base: string; active: string; label: string }> = {
-  torah:           { base: "bg-rose-500/12 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20",       active: "bg-accent text-accent-foreground", label: "Torah" },
-  history:         { base: "bg-sky-500/12 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20",            active: "bg-accent text-accent-foreground", label: "History" },
-  wisdom:          { base: "bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25",    active: "bg-accent text-accent-foreground", label: "Wisdom" },
-  "major-prophets":{ base: "bg-violet-500/12 text-violet-700 dark:text-violet-300 hover:bg-violet-500/20",active: "bg-accent text-accent-foreground", label: "Major Prophets" },
-  "minor-prophets":{ base: "bg-teal-500/12 text-teal-700 dark:text-teal-300 hover:bg-teal-500/20",        active: "bg-accent text-accent-foreground", label: "Minor Prophets" },
-  gospels:         { base: "bg-pink-500/12 text-pink-700 dark:text-pink-300 hover:bg-pink-500/20",        active: "bg-accent text-accent-foreground", label: "Gospels" },
-  acts:            { base: "bg-sky-500/12 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20",            active: "bg-accent text-accent-foreground", label: "Acts" },
-  epistles:        { base: "bg-orange-500/12 text-orange-700 dark:text-orange-300 hover:bg-orange-500/20",active: "bg-accent text-accent-foreground", label: "Epistles" },
-  revelation:      { base: "bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-500/25",active: "bg-accent text-accent-foreground", label: "Revelation" },
-};
+/**
+ * The shelves the navigation sheet groups the books under, in canon order.
+ * (The per-category colours that used to live here went with the old grid; the
+ * sheet now draws every book the same way and lets the shelf name do the sorting.)
+ */
+export const BOOK_SHELVES: { label: string; categories: BookCategory[] }[] = [
+  { label: "Law", categories: ["torah"] },
+  { label: "History", categories: ["history"] },
+  { label: "Wisdom", categories: ["wisdom"] },
+  { label: "Prophets", categories: ["major-prophets", "minor-prophets"] },
+  { label: "Gospels & Acts", categories: ["gospels", "acts"] },
+  { label: "Letters", categories: ["epistles"] },
+  { label: "Revelation", categories: ["revelation"] },
+];

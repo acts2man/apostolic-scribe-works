@@ -1,25 +1,21 @@
 import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
-  ChevronDown, ChevronLeft, ChevronRight,
-  Pencil, Clock, Settings as SettingsIcon,
-  Loader2, BookOpen, MessageSquare, PenLine, Languages, Map as MapIcon,
+  ALargeSmall, ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock,
+  Flame, Languages, Loader2, Map as MapIcon, PanelRight, PenLine, Sigma, SlidersHorizontal,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 // Lazily loaded: the map panel carries the clipped Natural Earth sheets, which
 // are a few hundred KB of JSON that nobody who never opens a map should pay for.
 const BibleMapPanel = lazy(() => import("@/components/bible/BibleMapPanel"));
 // Same reasoning as the map: the reference desk pulls in eight panels, and a
 // reader who never looks a word up should not download them.
 const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "@/services/bibleApi";
+import { BIBLE_BOOKS, TRANSLATIONS, type BibleVerse } from "@/services/bibleApi";
 import { useBibleReader } from "@/hooks/useBibleReader";
-import { useContainerSelection, SelectionNotePopup } from "@/components/notes/SelectionNotePopup";
+import { useContainerSelection, AddToNotesModal } from "@/components/notes/SelectionNotePopup";
 import { BibleNavigationModal } from "@/components/bible/BibleNavigationModal";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TranslationSheet } from "@/components/bible/TranslationSheet";
@@ -28,15 +24,15 @@ import {
   loadSettings,
   type ReadingSettings,
 } from "@/components/bible/ReadingSettingsSheet";
+import { ReadingHistorySheet, type ReadingHistoryEntry } from "@/components/bible/ReadingHistorySheet";
+import { ReaderSheet } from "@/components/bible/ReaderSheet";
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useChapterInterlinear, type ChapterInterlinearWord } from "@/hooks/useChapterInterlinear";
 import { InterlinearWordPopup } from "@/components/bible/InterlinearWordPopup";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-
-const HIGHLIGHT_CLASS = "bg-yellow-300/40 dark:bg-yellow-500/25 rounded px-0.5";
+import "@/styles/app/reader.css";
 
 // Common English words we skip showing Strong's numbers for — keeps the
 // interlinear readable by only annotating theologically significant words.
@@ -69,7 +65,7 @@ const INTERLINEAR_SKIP_WORDS = new Set([
 
 const HISTORY_KEY = "bible_reader_history_v1";
 
-interface HistoryEntry { book: string; chapter: number; ts: number; }
+type HistoryEntry = ReadingHistoryEntry;
 
 function readHistory(): HistoryEntry[] {
   try {
@@ -86,9 +82,30 @@ function pushHistory(book: string, chapter: number) {
   } catch {}
 }
 
+/** True from the width where the design docks the study assistant beside the page. */
+function useWideLayout() {
+  const query = "(min-width: 960px)";
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const sync = () => setWide(m.matches);
+    sync();
+    m.addEventListener("change", sync);
+    return () => m.removeEventListener("change", sync);
+  }, []);
+  return wide;
+}
+
+/** A word as the interlinear stores it, split so only the word itself is marked and not its punctuation. */
+function splitToken(raw: string): [string, string, string] {
+  const m = raw.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+  return m && m[2] ? [m[1], m[2], m[3]] : ["", raw, ""];
+}
+
 export default function BibleReader() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const isWide = useWideLayout();
   const {
     book, chapter, translation, verses, isLoading, error, reloadChapter,
     setBook, setChapter, setTranslation, navigateChapter,
@@ -101,6 +118,11 @@ export default function BibleReader() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  // Presentation only: whether the docked assistant is showing (wide screens), the
+  // phone's tools sheet, and a prompt chip waiting for the assistant sheet to open.
+  const [studyOn, setStudyOn] = useState(true);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [pendingAsk, setPendingAsk] = useState<string | null>(null);
   const [settings, setSettings] = useState<ReadingSettings>(() => loadSettings());
   const [selectedVerseRef, setSelectedVerseRef] = useState<string | null>(null);
   const [pendingScrollVerse, setPendingScrollVerse] = useState<number | null>(null);
@@ -126,6 +148,11 @@ export default function BibleReader() {
   const proseRef = useRef<HTMLDivElement>(null);
   const { selection, clear: clearSelection } = useContainerSelection(proseRef);
   const [showAddNoteModal, setShowAddNoteModal] = useState(false);
+  // The text the note is about, held from the moment "Note" is pressed so the
+  // dialog does not lose it if the browser drops the selection.
+  const [noteText, setNoteText] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const chatSheetRef = useRef<HTMLDivElement>(null);
 
   const currentBook = useMemo(() => BIBLE_BOOKS.find(b => b.name === book), [book]);
   const isOldTestament = currentBook?.testament === "OT";
@@ -240,27 +267,61 @@ export default function BibleReader() {
     if (!mobileNav.intent) return;
     if (mobileNav.intent === "open-study-chat") {
       setChatOpen(true);
+      setStudyOn(true);
       mobileNav.clearIntent();
     } else if (mobileNav.intent === "bible-history") {
       setHistoryOpen(true);
       mobileNav.clearIntent();
+    } else if (mobileNav.intent === "bible-settings") {
+      // The three below are not emitted by the dock today. They are here so the
+      // dock can carry the design's Text / Greek / Map tabs without touching this page.
+      setSettingsOpen(true);
+      mobileNav.clearIntent();
+    } else if (mobileNav.intent === "bible-interlinear") {
+      setInterlinearOn(o => !o);
+      mobileNav.clearIntent();
+    } else if (mobileNav.intent === "bible-map") {
+      setMapOpen(true);
+      mobileNav.clearIntent();
     }
   }, [mobileNav.intent]);
 
-  // ── Derived theme styles ───────────────────────────────────────
-  const themeBg =
-    settings.theme === "dark" ? "bg-zinc-950 text-zinc-100" :
-    settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)] text-[hsl(28_30%_18%)]" :
-    "bg-background text-foreground";
-  const themeMuted =
-    settings.theme === "dark" ? "text-zinc-400" :
-    settings.theme === "sepia" ? "text-[hsl(28_20%_38%)]" :
-    "text-muted-foreground";
-  const fontFamily =
-    settings.font === "serif"
-      ? `'Iowan Old Style', 'Charter', 'Georgia', 'Cambria', serif`
-      : `'Aptos', 'Inter', -apple-system, sans-serif`;
-  const lineHeight = settings.spacing === "comfortable" ? 1.85 : 1.55;
+  // The phone's ask bar sits on top of the dock, whichever bar the dock is showing.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const dock = document.querySelector<HTMLElement>(".mos-mobile-nav");
+    const measure = () => {
+      const shown = dock && dock.isConnected && getComputedStyle(dock).display !== "none";
+      root.style.setProperty("--mos-reader-dock", `${shown ? dock.offsetHeight : 0}px`);
+    };
+    measure();
+    const ro = dock && typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (dock && ro) ro.observe(dock);
+    window.addEventListener("resize", measure);
+    return () => { ro?.disconnect(); window.removeEventListener("resize", measure); };
+  }, [mobileNav.currentLevel, mobileNav.currentSection, isMobile]);
+
+  // A prompt chip pressed on the ask bar: once the assistant sheet is up, press
+  // the matching quick action in it. (The panel has no way to be handed a prompt.)
+  useEffect(() => {
+    if (!chatOpen || !pendingAsk) return;
+    const id = window.setTimeout(() => {
+      const chip = Array.from(chatSheetRef.current?.querySelectorAll("button") ?? [])
+        .find(b => b.textContent?.trim() === pendingAsk);
+      chip?.click();
+      setPendingAsk(null);
+    }, 120);
+    return () => window.clearTimeout(id);
+  }, [chatOpen, pendingAsk]);
+
+  // ── How the page reads: size, spacing and gap between verses ──
+  const compact = settings.spacing === "compact";
+  const readingStyle = {
+    "--mx-rs": `${settings.fontSize}px`,
+    "--mx-rl": compact ? 1.42 : 1.62,
+    "--mx-rg": compact ? "3px" : "7px",
+  } as React.CSSProperties;
 
   // ── Selection actions ──────────────────────────────────────────
   const handleHighlightSelection = () => {
@@ -342,415 +403,139 @@ export default function BibleReader() {
   const goNext = () => navigateChapter("next", currentBook?.chapters || 1);
 
   // ── Render ─────────────────────────────────────────────────────
-  return (
-    <div className={cn("mos-bible flex flex-col h-[calc(100dvh-9rem)] md:h-full overflow-hidden relative transition-colors", themeBg)} data-reading-theme={settings.theme}>
-      {/* Floating expand-sidebar tab on desktop when collapsed */}
-      {!appSidebarOpen && !isMobile && (
-        <button
-          type="button"
-          onClick={() => setAppSidebarOpen(true)}
-          className="fixed left-0 top-1/2 -translate-y-1/2 z-50 bg-background border border-border rounded-r-lg p-2 shadow-md hover:bg-accent flex items-center justify-center transition-colors"
-          aria-label="Expand main sidebar"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      )}
+  const lastChapter = currentBook?.chapters || 1;
+  const translationLabel = TRANSLATIONS.find(t => t.id === translation)?.label ?? translation.toUpperCase();
+  const place = selectedVerseRef ?? `${book} ${chapter}`;
+  // The verse a text selection starts in, for the action bar's label.
+  const selectionLabel = (() => {
+    if (!selection) return null;
+    const node = window.getSelection()?.anchorNode;
+    const el = node instanceof Element ? node : node?.parentElement;
+    const v = el?.closest("[data-verse]")?.getAttribute("data-verse");
+    return v ? `${chapter}:${v}` : null;
+  })();
+  const interlinearBusy = (interlinear.loading || interlinear.generating) && interlinearOn;
+  const LanguageIcon = isOldTestament ? Languages : Sigma;
+  const openNotes = () => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`);
+  const openAssistant = (ask?: string) => {
+    if (ask) setPendingAsk(ask);
+    setChatOpen(true);
+  };
 
-      {/* ─── TOP BAR ─── */}
-      {isMobile ? (
-        <div
-          className={cn(
-            "flex items-center gap-2 px-3 border-b border-border/60 shrink-0 sticky top-0 z-30 backdrop-blur-md h-[52px]",
-            settings.theme === "dark" ? "bg-zinc-950/85" :
-            settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/85" :
-            "bg-background/85"
-          )}
-        >
-          {/* Left: history */}
+  return (
+    <div ref={rootRef} className="mx mos-reader">
+      {/* ─── BAR: where you are, and the reading tools ─── */}
+      <div className="mos-reader-bar mos-reader-rise">
+        <div className="mx-rbar">
+          <button type="button" className="mx-icon-btn" onClick={() => navigate("/dashboard")} aria-label="Back to the Overview" title="Back to the Overview">
+            <ArrowLeft />
+          </button>
+          <button type="button" className="mx-loc" onClick={() => setNavOpen(true)} aria-label={`${book} ${chapter} — choose a book, chapter or verse`}>
+            <span className="mos-reader-place"><span>{book}</span>&nbsp;{chapter}</span> <ChevronDown />
+          </button>
+          <button type="button" className="mx-tr" onClick={() => setTranslationSheetOpen(true)} aria-label={`Translation: ${translationLabel}`}>
+            {translationLabel} <ChevronDown />
+          </button>
+          <span className="mx-sp" />
+
+          {/* Wide screens: every tool by name */}
           <button
-            onClick={() => setHistoryOpen(o => !o)}
-            className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors shrink-0"
-            aria-label="Reading history"
-            title="Recent chapters"
+            type="button"
+            className="mx-tbtn mx-deskonly"
+            onClick={() => setInterlinearOn(o => !o)}
+            aria-pressed={interlinearOn}
+            title={`${languageLabel} interlinear`}
           >
-            <Clock className="h-4.5 w-4.5" />
+            {interlinearBusy ? <Loader2 className="mos-reader-spin" /> : <LanguageIcon />} <span>{languageLabel}</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setMapOpen(true)} title="Where this happens">
+            <MapIcon /> <span>Map</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setHistoryOpen(o => !o)} aria-label="Reading history" title="Recent chapters">
+            <Clock /> <span>History</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSettingsOpen(true)} aria-label="Reading settings" title="Reading settings">
+            <ALargeSmall /> <span>Text</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={openNotes} title="Open notes & workspace">
+            <PenLine /> <span>Notes</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setStudyOn(o => !o)} aria-pressed={studyOn} title={studyOn ? "Hide the study assistant" : "Show the study assistant"}>
+            <PanelRight /> <span>Study</span>
           </button>
 
-          {/* Center: book + chapter pill */}
-          <div className="flex-1 flex justify-center">
-            <button
-              onClick={() => setNavOpen(true)}
-              className="h-9 px-4 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1.5 transition-colors max-w-[60vw]"
-            >
-              <span className="text-sm font-semibold tracking-tight truncate">{book} {chapter}</span>
-              <ChevronDown className="h-3.5 w-3.5 opacity-60 shrink-0" />
-            </button>
-          </div>
-
-          {/* Right: interlinear + translation + settings */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={() => setInterlinearOn(o => !o)}
-              className={cn(
-                "h-9 px-2.5 rounded-full flex items-center gap-1 transition-colors text-xs font-semibold",
-                interlinearOn
-                  ? "bg-amber-600 text-white hover:bg-amber-700"
-                  : "bg-muted text-muted-foreground hover:text-foreground"
-              )}
-              aria-label={`Toggle ${languageLabel} interlinear`}
-              title={`${languageLabel} interlinear`}
-            >
-              {interlinear.loading && interlinearOn ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Languages className="h-3.5 w-3.5" />
-              )}
-              <span className="tracking-wider">{languageLabel.slice(0, 3).toUpperCase()}</span>
-            </button>
-            <button
-              onClick={() => setMapOpen(true)}
-              className="h-9 px-2.5 rounded-full bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors text-xs font-semibold"
-              aria-label="Where this happens"
-              title="Where this happens"
-            >
-              <MapIcon className="h-3.5 w-3.5" />
-              <span className="tracking-wider">MAP</span>
-            </button>
-            <button
-              onClick={() => setTranslationSheetOpen(true)}
-              className="h-9 px-3 rounded-full bg-muted hover:bg-muted/70 flex items-center gap-1 transition-colors"
-            >
-              <span className="text-xs font-semibold tracking-wider">{translation.toUpperCase()}</span>
-              <ChevronDown className="h-3 w-3 opacity-60" />
-            </button>
-            <button
-              onClick={() => setSettingsOpen(true)}
-              className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
-              aria-label="Reading settings"
-            >
-              <SettingsIcon className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* History dropdown (mobile) */}
-          {historyOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
-              <div className="absolute top-full left-3 mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-elevated z-50 p-2 animate-in fade-in slide-in-from-top-2">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1.5">Recent</p>
-                {history.length === 0 ? (
-                  <p className="text-xs text-muted-foreground px-2 py-3 text-center">No history yet</p>
-                ) : (
-                  history.map((h, i) => (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        setBook(h.book);
-                        setChapter(h.chapter);
-                        setHistoryOpen(false);
-                      }}
-                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-muted text-sm transition-colors"
-                    >
-                      {h.book} {h.chapter}
-                    </button>
-                  ))
-                )}
-              </div>
-            </>
-          )}
+          {/* Phones: the original-language switch, and the rest behind one button */}
+          {/* Greek / Hebrew on phones is the dock's Greek tab. */}
+          <button type="button" className="mx-icon-btn mos-reader-phoneonly" onClick={() => setToolsOpen(true)} aria-label="Reader tools" title="Reader tools">
+            <SlidersHorizontal />
+          </button>
         </div>
-      ) : (
-        /* ─── DESKTOP TOP BAR ─── */
-        <div
-          className={cn(
-            "mos-bible-toolbar flex items-center gap-4 px-6 border-b border-border shrink-0 sticky top-0 z-30 backdrop-blur-md min-h-[82px] relative flex-wrap py-3",
-            settings.theme === "dark" ? "bg-zinc-950/90" :
-            settings.theme === "sepia" ? "bg-[hsl(38_45%_94%)]/90" :
-            "bg-card/90"
-          )}
-        >
-          {/* Book dropdown */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Book</label>
-            <Select value={book} onValueChange={(v) => setBook(v)}>
-              <SelectTrigger className="w-44 h-9 text-sm font-medium">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-80">
-                {BIBLE_BOOKS.map(b => (
-                  <SelectItem key={b.name} value={b.name}>{b.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      </div>
 
-          {/* Chapter dropdown */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Chapter</label>
-            <Select value={String(chapter)} onValueChange={(v) => setChapter(Number(v))}>
-              <SelectTrigger className="w-24 h-9 text-sm">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="max-h-80">
-                {Array.from({ length: currentBook?.chapters || 1 }, (_, i) => i + 1).map(c => (
-                  <SelectItem key={c} value={String(c)}>{c}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Verse dropdown — scrolls to verse on select */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Verse</label>
-            <Select
-              value={selectedVerseNum ? String(selectedVerseNum) : ""}
-              onValueChange={(v) => {
-                const num = Number(v);
-                if (!num) return;
-                setSelectedVerseRef(`${book} ${chapter}:${num}`);
-                setPendingScrollVerse(num);
-              }}
-              disabled={isLoading || verses.length === 0}
-            >
-              <SelectTrigger className="w-24 h-9 text-sm">
-                <SelectValue placeholder="—" />
-              </SelectTrigger>
-              <SelectContent className="max-h-80">
-                {verses.map(v => (
-                  <SelectItem key={v.verse} value={String(v.verse)}>{v.verse}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Translation dropdown */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Version</label>
-            <Select value={translation} onValueChange={(v) => setTranslation(v as TranslationId)}>
-              <SelectTrigger className="w-40 h-9 text-sm font-medium">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TRANSLATIONS.map(t => (
-                  <SelectItem key={t.id} value={t.id}>{t.id.toUpperCase()} — {t.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Greek/Hebrew interlinear toggle — sits with the reading controls, after Version */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Original</label>
-            <button
-              onClick={() => setInterlinearOn(o => !o)}
-              className={cn(
-                "h-9 px-3 rounded-md flex items-center gap-1.5 text-xs font-medium transition-colors",
-                interlinearOn
-                  ? "bg-amber-600 text-white hover:bg-amber-700"
-                  : "bg-muted text-muted-foreground hover:text-foreground"
-              )}
-              title={`${languageLabel} interlinear`}
-            >
-              {(interlinear.loading || interlinear.generating) && interlinearOn ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Languages className="h-4 w-4" />
-              )}
-              <span>{interlinearOn ? `${languageLabel} ON` : languageLabel}</span>
-            </button>
-          </div>
-
-          {/* Where the chapter happens — beside the original-language toggle,
-              because both answer "what am I actually looking at here". */}
-          <div className="flex flex-col gap-0.5">
-            <label className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-1">Place</label>
-            <button
-              onClick={() => setMapOpen(true)}
-              className="h-9 px-3 rounded-md flex items-center gap-1.5 text-xs font-medium bg-muted text-muted-foreground hover:text-foreground transition-colors"
-              title="Where this happens"
-            >
-              <MapIcon className="h-4 w-4" />
-              <span>Map</span>
-            </button>
-          </div>
-
-          {/* Spacer */}
-          <div className="flex-1" />
-
-          {/* Right cluster: notes + history + settings */}
-          <div className="flex items-end gap-1.5 pb-px">
-            <Button
-
-              variant="outline"
-              size="sm"
-              onClick={() => navigate(`/notes?ref=${encodeURIComponent(`${book} ${chapter}`)}`)}
-              className="h-9 gap-1.5"
-              title="Open notes & workspace"
-            >
-              <PenLine className="h-4 w-4" />
-              <span className="text-xs font-medium">Notes & Workspace</span>
-            </Button>
-            <button
-              onClick={() => setHistoryOpen(o => !o)}
-              className="h-9 w-9 rounded-md hover:bg-muted flex items-center justify-center transition-colors"
-              aria-label="Reading history"
-              title="Recent chapters"
-            >
-              <Clock className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setSettingsOpen(true)}
-              className="h-9 w-9 rounded-md hover:bg-muted flex items-center justify-center transition-colors"
-              aria-label="Reading settings"
-              title="Reading settings"
-            >
-              <SettingsIcon className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* History dropdown (desktop) */}
-          {historyOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
-              <div className="absolute top-full right-6 mt-2 w-64 bg-popover text-popover-foreground border border-border rounded-xl shadow-elevated z-50 p-2 animate-in fade-in slide-in-from-top-2">
-                <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold px-2 py-1.5">Recent</p>
-                {history.length === 0 ? (
-                  <p className="text-xs text-muted-foreground px-2 py-3 text-center">No history yet</p>
-                ) : (
-                  history.map((h, i) => (
-                    <button
-                      key={i}
-                      onClick={() => {
-                        setBook(h.book);
-                        setChapter(h.chapter);
-                        setHistoryOpen(false);
-                      }}
-                      className="w-full text-left px-2 py-2 rounded-lg hover:bg-muted text-sm transition-colors"
-                    >
-                      {h.book} {h.chapter}
-                    </button>
-                  ))
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* ─── MAIN AREA: scripture + (desktop) docked chat ─── */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      {/* ─── MAIN AREA: the page, and (wide screens) the docked assistant ─── */}
       <div
         ref={scrollRef}
         id="bible-scroll-container"
         data-bible-scroll="true"
-        className="bible-text-container flex-1 overflow-y-auto min-w-0"
+        data-study={isWide && studyOn}
+        className="bible-text-container mx-rwrap mos-reader-wrap mos-reader-rise"
       >
-        <article
-          ref={proseRef}
-          className={cn(
-            "mos-bible-text mx-auto",
-            isMobile ? "px-5 py-8 max-w-full" : "px-12 py-14 max-w-4xl"
-          )}
-          style={{
-            fontFamily,
-            fontSize: `${settings.fontSize}px`,
-            lineHeight,
-          }}
-        >
+        <article ref={proseRef} className="mx-page" data-read={settings.theme}>
           {/* Chapter heading */}
-          <header className="mos-chapter-heading mb-10 pb-7 border-b border-current/10">
-            <p className={cn("text-[11px] uppercase tracking-[0.2em] font-semibold", themeMuted)}>
-              {TRANSLATIONS.find(t => t.id === translation)?.name}
-            </p>
-            <h1
-              className="font-normal tracking-tight mt-3"
-              style={{ fontFamily, fontSize: `${Math.max(28, settings.fontSize * 1.7)}px`, lineHeight: 1.15 }}
-            >
-              {book} {chapter}
-            </h1>
+          <header className="mx-chap">
+            <div>
+              <span className="mx-bk">{isOldTestament ? "Old Testament" : "New Testament"} · {translationLabel}</span>
+              <h1>{book}<em>{chapter}</em></h1>
+            </div>
+            <div className="mx-nav">
+              <button type="button" onClick={goPrev} disabled={chapter <= 1} aria-label="Previous chapter"><ChevronLeft /></button>
+              <button type="button" onClick={goNext} disabled={chapter >= lastChapter} aria-label="Next chapter"><ChevronRight /></button>
+            </div>
           </header>
-
-          {/* Selection toolbar */}
-          {selection && (
-            <VerseSelectionToolbar
-              position={selection.position}
-              onHighlight={handleHighlightSelection}
-              onAddNote={() => setShowAddNoteModal(true)}
-              onCopy={handleCopySelection}
-              onShare={handleShareSelection}
-              onStudy={handleStudySelection}
-            />
-          )}
-
-          {/* Add-to-notes modal flow (re-uses the existing component) */}
-          {showAddNoteModal && selection && (
-            <SelectionNotePopup
-              selectedText={selection.text}
-              position={{ top: -9999, left: -9999 }}
-              source="bible_reader"
-              sourceReference={`${book} ${chapter}`}
-              onClose={() => { setShowAddNoteModal(false); clearSelection(); }}
-            />
-          )}
 
           {/* Body */}
           {isLoading ? (
-            <SkeletonScripture themeMuted={themeMuted} />
+            <SkeletonScripture />
           ) : error ? (
-            <div className="text-center py-16 space-y-3">
-              <BookOpen className={cn("h-10 w-10 mx-auto opacity-30")} />
+            <div className="mos-reader-state">
+              <BookOpen />
               {/* Show what actually went wrong. The Bible API layer returns
                   readable text ("The Bible service is busy right now…"), and
                   discarding it for a generic line told the reader nothing. */}
-              <p className={cn("text-sm", themeMuted)}>
-                {error || "Could not load this chapter."}
-              </p>
-              <Button variant="outline" size="sm" onClick={() => reloadChapter()}>Retry</Button>
+              <p>{error || "Could not load this chapter."}</p>
+              <button type="button" className="mx-btn mx-ghost mx-sm" onClick={() => reloadChapter()}>Retry</button>
             </div>
           ) : (
-            <div className="prose-scripture">
-              <p className="m-0">
-                {/* Drop cap = chapter number */}
-                <span
-                  className="float-left mr-3 mt-1 font-bold text-accent"
-                  style={{
-                    fontFamily,
-                    fontSize: `${settings.fontSize * 3.6}px`,
-                    lineHeight: 0.85,
-                    letterSpacing: "-0.03em",
-                  }}
-                >
-                  {chapter}
-                </span>
-                {verses.map((verse) => {
-                  const isSelected = selectedVerseNum === verse.verse;
-                  const isHighlighted = highlights[verse.verse];
-                  const ilVerse = interlinear.versesById[verse.verse];
-                  const showInterlinear = interlinearOn && !interlinear.loading && ilVerse && ilVerse.words.length > 0;
+            <div className="mx-verses prose-scripture" data-font={settings.font} style={readingStyle}>
+              {verses.map((verse) => {
+                const isSelected = selectedVerseNum === verse.verse;
+                const isHighlighted = highlights[verse.verse];
+                const ilVerse = interlinear.versesById[verse.verse];
+                const showInterlinear = interlinearOn && !interlinear.loading && ilVerse && ilVerse.words.length > 0;
 
-                  return (
-                    <span
-                      key={verse.verse}
-                      id={`verse-${verse.verse}`}
-                      data-verse={verse.verse}
-                      data-chapter={chapter}
-                      data-book={book}
-                      onClick={() => selectVerse(verse)}
-                      className={cn(
-                        "verse-text",
-                        `verse-${verse.verse}`,
-                        "cursor-pointer transition-colors",
-                        showInterlinear && "block leading-relaxed my-3",
-                        isHighlighted && HIGHLIGHT_CLASS,
-                        isSelected && "ring-1 ring-accent/40 rounded px-0.5"
-                      )}
-                    >
-                      <sup className="text-accent font-bold mr-1 select-none" style={{ fontSize: "11px", lineHeight: 1, top: "-0.6em", position: "relative" }}>
-                        {verse.verse}
-                      </sup>
-                      {showInterlinear ? (
-                        <>
-                          {ilVerse!.words.map((w, i) => {
+                return (
+                  <div
+                    key={verse.verse}
+                    id={`verse-${verse.verse}`}
+                    data-verse={verse.verse}
+                    data-chapter={chapter}
+                    data-book={book}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={isSelected}
+                    onClick={() => selectVerse(verse)}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+                      e.preventDefault();
+                      selectVerse(verse);
+                    }}
+                    className={`mx-verse verse-text verse-${verse.verse}${isHighlighted ? " mx-hl" : ""}`}
+                  >
+                    <span className="mx-vn">{verse.verse}</span>
+                    <span>
+                      <span className="mx-vt">
+                        {showInterlinear ? (
+                          ilVerse!.words.map((w, i) => {
                             const englishRaw = (w.english_word ?? "").trim();
                             if (!englishRaw) return null;
                             const lower = englishRaw.toLowerCase().replace(/[^a-z']/g, "");
@@ -759,83 +544,110 @@ export default function BibleReader() {
                             if (!showStrongs) {
                               return <span key={i}>{englishRaw} </span>;
                             }
+                            const [before, word, after] = splitToken(englishRaw);
+                            const openWord = (target: HTMLElement) => setActiveWord({
+                              word: w,
+                              verseRef: `${book} ${chapter}:${verse.verse}`,
+                              rect: target.getBoundingClientRect(),
+                            });
                             return (
-                              <span key={i} style={{ whiteSpace: "nowrap" }}>
-                                {englishRaw}
-                                <sup
-                                  onClick={(e) => {
+                              <span key={i}>
+                                {before}
+                                <span
+                                  className="mx-w"
+                                  role="button"
+                                  tabIndex={0}
+                                  title={w.strongs_number ?? undefined}
+                                  onClick={(e) => { e.stopPropagation(); openWord(e.currentTarget); }}
+                                  onKeyDown={(e) => {
+                                    if (e.key !== "Enter" && e.key !== " ") return;
+                                    e.preventDefault();
                                     e.stopPropagation();
-                                    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                    setActiveWord({
-                                      word: w,
-                                      verseRef: `${book} ${chapter}:${verse.verse}`,
-                                      rect,
-                                    });
+                                    openWord(e.currentTarget);
                                   }}
-                                  className="font-mono cursor-pointer hover:opacity-80"
-                                  style={{ fontSize: "0.65em", color: "hsl(var(--accent))", marginLeft: "2px" }}
                                 >
-                                  {w.strongs_number}
-                                </sup>
-                                {" "}
+                                  {word}
+                                </span>
+                                {after}{" "}
                               </span>
                             );
-                          })}
-                        </>
-                      ) : (
-                        <span>{verse.text.trim()}</span>
-                      )}
-                      {!showInterlinear && " "}
+                          })
+                        ) : (
+                          verse.text.trim()
+                        )}
+                      </span>
                     </span>
-                  );
-                })}
-              </p>
+                  </div>
+                );
+              })}
             </div>
           )}
 
           {/* Chapter navigation */}
-          <nav className="flex items-center justify-between gap-3 mt-12 pt-6 border-t border-border/40">
-            <button
-              onClick={goPrev}
-              disabled={chapter <= 1}
-              className={cn(
-                "flex items-center gap-1.5 h-11 px-4 rounded-full text-sm font-medium transition-colors disabled:opacity-30",
-                "bg-muted hover:bg-muted/70"
-              )}
-            >
-              <ChevronLeft className="h-4 w-4" /> Previous
+          <nav className="mx-more-v" aria-label="Chapters">
+            <button type="button" onClick={goPrev} disabled={chapter <= 1}>
+              <ArrowLeft /> {chapter > 1 ? `${book} ${chapter - 1}` : "Previous"}
             </button>
-            <span className={cn("text-xs tabular-nums font-medium", themeMuted)}>
-              {chapter} / {currentBook?.chapters || "?"}
-            </span>
-            <button
-              onClick={goNext}
-              disabled={chapter >= (currentBook?.chapters || 1)}
-              className={cn(
-                "flex items-center gap-1.5 h-11 px-4 rounded-full text-sm font-medium transition-colors disabled:opacity-30",
-                "bg-muted hover:bg-muted/70"
-              )}
-            >
-              Next <ChevronRight className="h-4 w-4" />
+            <span>{chapter} of {currentBook?.chapters || "?"}</span>
+            <button type="button" onClick={goNext} disabled={chapter >= lastChapter}>
+              {chapter < lastChapter ? `${book} ${chapter + 1}` : "Next"} <ArrowRight />
             </button>
           </nav>
+
+          {/* Selection toolbar */}
+          {selection && (
+            <VerseSelectionToolbar
+              position={selection.position}
+              label={selectionLabel}
+              onHighlight={handleHighlightSelection}
+              onAddNote={() => { setNoteText(selection.text); setShowAddNoteModal(true); }}
+              onCopy={handleCopySelection}
+              onShare={handleShareSelection}
+              onStudy={handleStudySelection}
+            />
+          )}
         </article>
+
+        {/* ─── DOCKED STUDY ASSISTANT (wide screens; the Study button folds it away) ─── */}
+        {isWide && (
+          <aside className="mx-study mos-reader-study" aria-label="Study assistant">
+            <StudyChatPanel
+              variant="desktop"
+              context={chatContext}
+              quickActions={quickActions}
+              autoSendQuickActions
+            />
+          </aside>
+        )}
       </div>
 
-      {/* ─── DESKTOP DOCKED STUDY CHAT (always visible on >=md) ─── */}
-      {!isMobile && (
-        <aside className="w-[380px] xl:w-[420px] shrink-0 border-l border-border bg-card flex flex-col min-h-0">
-          <StudyChatPanel
-            variant="desktop"
-            context={chatContext}
-            quickActions={quickActions}
-            autoSendQuickActions
-          />
-        </aside>
+      {/* ─── ASK BAR (phones and narrow windows): opens the assistant ─── */}
+      {!isWide && (
+        <div className="mx-peek">
+          <button type="button" className="mx-askb" onClick={() => openAssistant()}>
+            <Flame /> <span>Ask about {place}…</span>
+          </button>
+          <button type="button" className="mx-pc" onClick={() => openAssistant(quickActions[0].label)}>
+            {selectedVerseRef ? "Insights" : "Summary"}
+          </button>
+        </div>
       )}
-      </div>
 
-      {/* ─── FLOATING ACTION BUTTONS (mobile only — desktop uses top-bar Notes button) ─── */}
+      {/* Add-to-notes dialog for the selected text (the notes screen's own component) */}
+      {showAddNoteModal && noteText !== null && (
+        <AddToNotesModal
+          open
+          onOpenChange={(o) => {
+            if (o) return;
+            setShowAddNoteModal(false);
+            setNoteText(null);
+            clearSelection();
+          }}
+          selectedText={noteText}
+          source="bible_reader"
+          sourceReference={`${book} ${chapter}`}
+        />
+      )}
 
       {/* Interlinear word popup */}
       {activeWord && (
@@ -851,21 +663,20 @@ export default function BibleReader() {
 
       {/* Interlinear generating indicator */}
       {interlinearOn && interlinear.generating && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2.5 text-xs text-muted-foreground max-w-sm text-center flex items-center gap-2">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-600" />
+        <div className="mos-reader-note" role="status">
+          <Loader2 className="mos-reader-spin" />
           <span>Generating {languageLabel} interlinear for {book} {chapter}…</span>
         </div>
       )}
 
       {/* Interlinear failed (rare — only after generation attempt) */}
       {interlinearOn && !interlinear.loading && !interlinear.generating && !interlinear.hasData && verses.length > 0 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-popover border border-border rounded-lg shadow-elevated px-4 py-2 text-xs text-muted-foreground max-w-sm text-center">
+        <div className="mos-reader-note" role="status">
           {interlinear.error
             ? `Could not load ${languageLabel} interlinear: ${interlinear.error}`
             : `${languageLabel} interlinear isn't available for ${book} ${chapter} yet.`}
         </div>
       )}
-
 
       {/* ─── MODALS / SHEETS ─── */}
       <BibleNavigationModal
@@ -874,6 +685,7 @@ export default function BibleReader() {
         book={book}
         chapter={chapter}
         isMobile={isMobile}
+        verseCount={verses.length}
         onNavigate={(b, c, v) => {
           setBook(b);
           setChapter(c);
@@ -925,20 +737,45 @@ export default function BibleReader() {
         onChange={setSettings}
       />
 
-      {/* Study chat — mobile bottom sheet only (desktop has docked panel above) */}
-      {chatOpen && isMobile && (
-        <div
-          className="fixed inset-0 z-50 bg-black/60 animate-in fade-in"
-          onClick={() => setChatOpen(false)}
-        >
-          <div
-            className="absolute bg-card shadow-2xl flex flex-col overflow-hidden animate-in inset-x-0 bottom-0 h-[75vh] rounded-t-2xl slide-in-from-bottom"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center pt-2 pb-1 shrink-0">
-              <div className="h-1 w-10 rounded-full bg-muted-foreground/30" />
-            </div>
-            <div className="flex-1 min-h-0">
+      <ReadingHistorySheet
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        entries={history}
+        book={book}
+        chapter={chapter}
+        onPick={(h) => {
+          setBook(h.book);
+          setChapter(h.chapter);
+          setHistoryOpen(false);
+        }}
+      />
+
+      {/* Phones: the tools the wide bar names one by one */}
+      <ReaderSheet open={toolsOpen} onOpenChange={setToolsOpen} label="Reader tools" eyebrow="Reader tools" title={`${book} ${chapter}`}>
+        <div className="mos-reader-menu">
+          <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); setSettingsOpen(true); }}>
+            <ALargeSmall />Text<small>Size, typeface, page</small>
+          </button>
+          <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); setMapOpen(true); }}>
+            <MapIcon />Map<small>Where this happens</small>
+          </button>
+          <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); setHistoryOpen(true); }}>
+            <Clock />History<small>Recent chapters</small>
+          </button>
+          <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); openNotes(); }}>
+            <PenLine />Notes &amp; Workspace
+          </button>
+        </div>
+      </ReaderSheet>
+
+      {/* Study assistant — a sheet on phones and narrow windows (wide screens dock it above) */}
+      {chatOpen && !isWide && createPortal(
+        // In a portal so it rises over the dock, which lives outside this page.
+        <div className="mx mos-reader-layer">
+          <div className="mx-scrim mx-enter" onClick={() => setChatOpen(false)} />
+          <div ref={chatSheetRef} className="mos-reader-chat" role="dialog" aria-modal="true" aria-label="Study assistant">
+            <span className="mx-grip" />
+            <div className="mos-reader-chat-in">
               <StudyChatPanel
                 variant="mobile"
                 context={chatContext}
@@ -948,7 +785,8 @@ export default function BibleReader() {
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -956,37 +794,13 @@ export default function BibleReader() {
 
 // ─── Sub-components ─────────────────────────────────────────────
 
-function FloatingFab({
-  children, onClick, isMobile, ...rest
-}: { children: React.ReactNode; onClick: () => void; isMobile: boolean } & React.HTMLAttributes<HTMLButtonElement>) {
+function SkeletonScripture() {
+  // Line lengths are fixed so the placeholder does not jump on every render.
+  const widths = [92, 78, 96, 64, 88, 94, 71, 90, 83, 58];
   return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "rounded-full bg-accent text-accent-foreground shadow-elevated flex items-center justify-center transition-all hover:scale-105 active:scale-95",
-        isMobile ? "h-13 w-13" : "h-11 w-11"
-      )}
-      style={isMobile ? { height: 52, width: 52 } : { height: 44, width: 44 }}
-      {...rest}
-    >
-      {children}
-    </button>
-  );
-}
-
-function SkeletonScripture({ themeMuted }: { themeMuted: string }) {
-  return (
-    <div className="space-y-3 animate-pulse">
-      {Array.from({ length: 10 }, (_, i) => (
-        <div key={i} className="space-y-2">
-          <div className="h-4 rounded bg-muted/60" style={{ width: `${70 + Math.random() * 25}%` }} />
-          <div className="h-4 rounded bg-muted/60" style={{ width: `${55 + Math.random() * 30}%` }} />
-        </div>
-      ))}
-      <div className="flex items-center gap-2 justify-center pt-4">
-        <Loader2 className="h-3.5 w-3.5 animate-spin opacity-60" />
-        <span className={cn("text-xs", themeMuted)}>Loading scripture…</span>
-      </div>
+    <div className="mos-reader-wait" aria-busy="true">
+      {widths.map((w, i) => <i key={i} style={{ width: `${w}%` }} />)}
+      <p><Loader2 className="mos-reader-spin" /> Loading scripture…</p>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { Check } from "lucide-react";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TRANSLATIONS, type TranslationId } from "@/services/bibleApi";
-import { cn } from "@/lib/utils";
+import { ReaderSheet } from "./ReaderSheet";
 
 // The list IS the supported list now. It used to carry NKJV, ESV and NASB as
 // permanently disabled rows, which promised translations that cannot be added:
@@ -14,45 +13,44 @@ interface Props {
   onSelect: (id: TranslationId) => void;
 }
 
+const COUNT = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
 export function TranslationSheet({ open, onOpenChange, current, onSelect }: Props) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl border-border bg-background pb-8">
-        <div className="mx-auto h-1 w-10 rounded-full bg-muted-foreground/30 mb-4" />
-        <SheetHeader className="mb-4">
-          <SheetTitle className="text-base">Choose Translation</SheetTitle>
-        </SheetHeader>
-        <p className="text-xs text-muted-foreground mb-3">
-          KJV stays the translation every generated message quotes. These are for reading beside it.
-        </p>
-        <div className="space-y-1.5">
-          {TRANSLATIONS.map((t) => {
-            const isActive = current === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => {
-                  onSelect(t.id);
-                  onOpenChange(false);
-                }}
-                className={cn(
-                  "w-full flex items-center justify-between gap-3 rounded-xl px-4 py-3 transition-all text-left",
-                  isActive
-                    ? "bg-accent/10 border border-accent/40"
-                    : "border border-border hover:border-accent/30 hover:bg-muted/40",
-                )}
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground">{t.label}</p>
-                  <p className="text-xs text-muted-foreground">{t.name}</p>
-                  {t.note && <p className="text-[11px] text-muted-foreground/70 mt-0.5">{t.note}</p>}
-                </div>
-                {isActive && <Check className="h-5 w-5 text-accent shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
-      </SheetContent>
-    </Sheet>
+    <ReaderSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      label="Translation"
+      eyebrow="Translation"
+      title={`${COUNT[TRANSLATIONS.length] ?? TRANSLATIONS.length}, all free to read`}
+    >
+      <p className="mx-vnote">
+        KJV stays the translation every generated message quotes. These are for reading beside it.
+      </p>
+      <div className="mos-reader-opts">
+        {TRANSLATIONS.map((t) => {
+          const isActive = current === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className="mx-opt"
+              aria-pressed={isActive}
+              onClick={() => {
+                onSelect(t.id);
+                onOpenChange(false);
+              }}
+            >
+              <span className="mx-k">{t.label}</span>
+              <div>
+                <strong>{t.name}</strong>
+                {t.note && <small>{t.note}</small>}
+              </div>
+              {isActive && <span className="mx-tick"><Check strokeWidth={3} /></span>}
+            </button>
+          );
+        })}
+      </div>
+    </ReaderSheet>
   );
 }

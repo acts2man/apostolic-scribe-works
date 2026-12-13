@@ -1,11 +1,8 @@
 import { useEffect, useState } from "react";
-import { X, Settings, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { ALargeSmall, ArrowRight } from "lucide-react";
 import { BIBLE_BOOKS, type BibleBook } from "@/services/bibleApi";
-import { CATEGORY_STYLES, getCategory } from "./BookCategoryColors";
-import { cn } from "@/lib/utils";
+import { BOOK_SHELVES, getCategory } from "./BookCategoryColors";
+import { ReaderSheet } from "./ReaderSheet";
 
 type Tab = "book" | "chapter" | "verse";
 
@@ -16,17 +13,24 @@ interface Props {
   chapter: number;
   onNavigate: (book: string, chapter: number, verse?: number) => void;
   onOpenSettings?: () => void;
-  isMobile: boolean;
+  /** Kept for callers; the sheet lays itself out by screen width now. */
+  isMobile?: boolean;
+  /** How many verses the open chapter has, so its verse grid is exact rather than a guess. */
+  verseCount?: number;
 }
 
-const OT = BIBLE_BOOKS.filter(b => b.testament === "OT");
-const NT = BIBLE_BOOKS.filter(b => b.testament === "NT");
+const SHELVES = BOOK_SHELVES.map((s) => ({
+  label: s.label,
+  books: BIBLE_BOOKS.filter((b) => s.categories.includes(getCategory(b.name))),
+}));
 
 // Best-effort verse counts — API doesn't expose. Use 50 max chips (will gracefully cover most chapters).
 const VERSE_GRID_MAX = 50;
 
+const TABS: [Tab, string][] = [["book", "Book"], ["chapter", "Chapter"], ["verse", "Verse"]];
+
 export function BibleNavigationModal({
-  open, onOpenChange, book, chapter, onNavigate, onOpenSettings, isMobile,
+  open, onOpenChange, book, chapter, onNavigate, onOpenSettings, verseCount,
 }: Props) {
   const [tab, setTab] = useState<Tab>("book");
   const [pendingBook, setPendingBook] = useState<string>(book);
@@ -74,179 +78,88 @@ export function BibleNavigationModal({
     onOpenChange(false);
   };
 
+  // The chapter that is open is the one whose length is known; any other gets the best-effort grid.
+  const verses = verseCount && pendingBook === book && pendingChapter === chapter ? verseCount : VERSE_GRID_MAX;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={cn(
-          // Hide the auto-injected DialogPrimitive.Close X (top-right) — we use our own ✕ on the left
-          "p-0 gap-0 bg-background border-border [&>button.absolute]:hidden",
-          isMobile
-            ? "max-w-full w-screen h-[100dvh] sm:h-screen rounded-none top-0 left-0 translate-x-0 translate-y-0 bible-nav-modal-mobile"
-            : "max-w-[480px] rounded-2xl"
-        )}
-      >
-        <DialogTitle className="sr-only">Bible Navigation</DialogTitle>
+    <ReaderSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      label="Choose a book and chapter"
+      eyebrow="Go to"
+      title={tab === "verse" ? `${pendingBook} ${pendingChapter}` : pendingBook}
+      className="mos-reader-nav"
+      actions={onOpenSettings && (
+        <button type="button" className="mx-x" onClick={onOpenSettings} aria-label="Text settings" title="Text settings">
+          <ALargeSmall />
+        </button>
+      )}
+    >
+      {/* Type a reference */}
+      <form className="mx-ask" onSubmit={(e) => { e.preventDefault(); handleGo(); }}>
+        <input
+          className="mx-field"
+          value={reference}
+          onChange={(e) => setReference(e.target.value)}
+          placeholder="John 3:16"
+          autoComplete="off"
+          aria-label="Type a reference"
+        />
+        <button type="submit" className="mx-btn">Go <ArrowRight /></button>
+      </form>
 
-        {/* Mobile open animation: fade + slide up */}
-        <style>{`
-          @keyframes bibleNavSlideUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to   { opacity: 1; transform: translateY(0); }
-          }
-          .bible-nav-modal-mobile[data-state="open"] {
-            animation: bibleNavSlideUp 200ms ease-out;
-          }
-        `}</style>
+      {/* Or pick: book, then chapter, then verse */}
+      <div className="mx-seg mos-reader-steps" role="group" aria-label="Pick by">
+        {TABS.map(([t, name]) => (
+          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>{name}</button>
+        ))}
+      </div>
 
-        {/* Header */}
-        <div className="flex items-center justify-between pl-3 pr-4 h-14 border-b border-border shrink-0">
-          <button
-            onClick={() => onOpenChange(false)}
-            className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
-            aria-label="Close"
-          >
-            <X className="h-5 w-5 text-foreground" />
-          </button>
-          <h2 className="text-sm font-semibold tracking-wide text-foreground">Bible Navigation</h2>
-          <button
-            onClick={onOpenSettings}
-            className="h-9 w-9 rounded-full hover:bg-muted flex items-center justify-center transition-colors"
-            aria-label="Settings"
-          >
-            <Settings className="h-4.5 w-4.5 text-muted-foreground" />
-          </button>
-        </div>
-
-        {/* Search bar */}
-        <div className="px-3 py-3 border-b border-border shrink-0">
-          <div className="flex items-center gap-2">
-            <Input
-              value={reference}
-              onChange={(e) => setReference(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") handleGo(); }}
-              placeholder="John 3:16"
-              className="h-10 text-sm"
-            />
-            <Button onClick={handleGo} className="h-10 px-4 bg-accent text-accent-foreground hover:bg-accent/90 gap-1">
-              GO <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Tabs */}
-        <div className="grid grid-cols-3 border-b border-border shrink-0">
-          {(["book", "chapter", "verse"] as Tab[]).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={cn(
-                "py-3 text-xs font-semibold uppercase tracking-wider transition-colors",
-                tab === t
-                  ? "text-accent border-b-2 border-accent"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t}
-            </button>
+      {tab === "book" && (
+        <div className="mx-books">
+          {SHELVES.map((s) => (
+            <div key={s.label}>
+              <span className="mx-f-label">{s.label}</span>
+              <div className="mx-chips">
+                {s.books.map((b) => (
+                  <button
+                    key={b.name}
+                    type="button"
+                    className="mx-chip mx-sm"
+                    aria-pressed={b.name === pendingBook}
+                    onClick={() => handleBookPick(b)}
+                  >
+                    {b.name}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
+      )}
 
-        {/* Content */}
-        <div className="overflow-y-auto flex-1 p-3" style={{ maxHeight: isMobile ? "calc(100dvh - 11rem)" : "60vh" }}>
-          {tab === "book" && (
-            <div className="space-y-4">
-              <Section title="Old Testament">
-                <BookGrid books={OT} active={pendingBook} onPick={handleBookPick} />
-              </Section>
-              <Section title="New Testament">
-                <BookGrid books={NT} active={pendingBook} onPick={handleBookPick} />
-              </Section>
-            </div>
-          )}
+      {tab === "chapter" && pendingBookData && (
+        <>
+          <span className="mx-f-label">{pendingBookData.name} · Chapter</span>
+          <div className="mx-chaps">
+            {Array.from({ length: pendingBookData.chapters }, (_, i) => i + 1).map((c) => (
+              <button key={c} type="button" aria-pressed={c === pendingChapter} onClick={() => handleChapterPick(c)}>{c}</button>
+            ))}
+          </div>
+        </>
+      )}
 
-          {tab === "chapter" && pendingBookData && (
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2 px-1">
-                {pendingBookData.name} — Chapter
-              </p>
-              <div className="grid grid-cols-6 gap-2">
-                {Array.from({ length: pendingBookData.chapters }, (_, i) => i + 1).map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => handleChapterPick(c)}
-                    className={cn(
-                      "h-11 rounded-lg text-sm font-medium tabular-nums transition-all",
-                      c === pendingChapter
-                        ? "bg-accent text-accent-foreground shadow-sm"
-                        : "bg-muted hover:bg-muted/70 text-foreground"
-                    )}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {tab === "verse" && pendingBookData && (
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2 px-1">
-                {pendingBookData.name} {pendingChapter} — Verse
-              </p>
-              <div className="grid grid-cols-6 gap-2">
-                {Array.from({ length: VERSE_GRID_MAX }, (_, i) => i + 1).map((v) => (
-                  <button
-                    key={v}
-                    onClick={() => handleVersePick(v)}
-                    className="h-11 rounded-lg text-sm font-medium tabular-nums bg-muted hover:bg-accent hover:text-accent-foreground text-foreground transition-all"
-                  >
-                    {v}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] text-muted-foreground/70 mt-3 text-center">
-                Tap a verse to navigate
-              </p>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold mb-2 px-1">
-        {title}
-      </p>
-      {children}
-    </div>
-  );
-}
-
-function BookGrid({ books, active, onPick }: { books: BibleBook[]; active: string; onPick: (b: BibleBook) => void }) {
-  return (
-    <div className="grid grid-cols-6 gap-1.5">
-      {books.map((b) => {
-        const cat = getCategory(b.name);
-        const styles = CATEGORY_STYLES[cat];
-        const isActive = b.name === active;
-        return (
-          <button
-            key={b.name}
-            onClick={() => onPick(b)}
-            title={b.name}
-            className={cn(
-              "h-11 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-all px-1 truncate",
-              isActive ? styles.active + " shadow-sm" : styles.base
-            )}
-          >
-            {b.abbr.toUpperCase()}
-          </button>
-        );
-      })}
-    </div>
+      {tab === "verse" && pendingBookData && (
+        <>
+          <span className="mx-f-label">{pendingBookData.name} {pendingChapter} · Verse</span>
+          <div className="mx-chaps">
+            {Array.from({ length: verses }, (_, i) => i + 1).map((v) => (
+              <button key={v} type="button" onClick={() => handleVersePick(v)}>{v}</button>
+            ))}
+          </div>
+          <p className="mx-vnote">Tap a verse to go there.</p>
+        </>
+      )}
+    </ReaderSheet>
   );
 }
