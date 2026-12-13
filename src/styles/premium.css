@@ -1026,8 +1026,7 @@ button.mos-vic-task:hover { border-color:#d8c9a5; background:#fdfcf8; }
   background:#fff; border:1px solid #e5e3da; border-radius:14px; padding:18px 18px 16px;
   box-shadow:0 1px 2px #10131b05, 0 12px 30px -28px #10131b1f;
 }
-.mos-companion-light .mos-eyebrow { font-size:.6875rem; letter-spacing:.17em; color:#8d9299; font-weight:600; }
-/* The chat's own card dissolves into the panel. */
+/* One header, not two: the chat's own compact header is the panel's. */
 .mos-companion-light .bg-charcoal-black { background:transparent!important; border-color:transparent!important; box-shadow:none!important; }
 .mos-companion-light .bg-charcoal-black\/60 { background:transparent!important; }
 .mos-companion-light .text-warm-white { color:#262b33!important; }
@@ -1037,10 +1036,10 @@ button.mos-vic-task:hover { border-color:#d8c9a5; background:#fdfcf8; }
 .mos-companion-light .border-accent\/25,
 .mos-companion-light [class*="border-warm-white\/"] { border-color:#f0efe9!important; }
 .mos-companion-light .bg-accent\/15 { background:#faf7f0!important; }
-/* Trim the chat's own padding back to the panel's. */
-.mos-companion-light .px-5 { padding-left:0!important; padding-right:0!important; }
-.mos-companion-light .px-3 { padding-left:0!important; padding-right:0!important; }
-.mos-companion-light .p-3 { padding:12px 0 0!important; }
+/* Trim the chat's own gutters back to the panel's. */
+.mos-companion-light > div > .px-3 { padding-left:0!important; padding-right:0!important; }
+.mos-companion-light > div > .p-3 { padding:12px 0 0!important; }
+.mos-companion-light > div > [class*="max-h-"] { padding-left:0!important; padding-right:0!important; }
 /* What he said. */
 .mos-companion-light .bg-warm-white\/5 { background:#f3f2ed!important; }
 .mos-companion-light .rounded-bl-sm { border-color:transparent!important; color:#363c44!important; }
@@ -1053,3 +1052,37 @@ button.mos-vic-task:hover { border-color:#d8c9a5; background:#fdfcf8; }
 .mos-companion-light textarea::placeholder { color:#a7acb3!important; }
 /* Quick prompts stay gold, but quiet. */
 .mos-companion-light .border-accent.bg-accent { background:#c0a169!important; border-color:#c0a169!important; color:#241f14!important; }
+
+/* Area cards — the work itself. Cream panels, not charcoal slabs. */
+.mos-vic-area {
+  background:#fbfaf6; border:1px solid #e9e6dc; border-radius:14px; padding:18px 20px;
+  display:flex; flex-direction:column; gap:14px; height:100%;
+  transition:border-color .2s, background .2s;
+}
+.mos-vic-area:hover { border-color:#d8c9a5; background:#fdfcf8; }
+.mos-vic-area.is-keystone { background:linear-gradient(150deg,#fdfbf5,#f7f2e6); border-color:#e4d7bb; padding:22px 24px; }
+.mos-vic-area-head { display:flex; align-items:flex-start; gap:13px; width:100%; text-align:left; }
+.mos-vic-area-icon {
+  display:grid; place-items:center; flex-shrink:0; width:36px; height:36px; border-radius:10px;
+  background:#fff; border:1px solid #eae1cd; color:#a4874c;
+}
+.mos-vic-area.is-keystone .mos-vic-area-icon { width:42px; height:42px; border-radius:12px; }
+.mos-vic-area-text { flex:1; min-width:0; }
+.mos-vic-area-tag {
+  display:inline-flex; align-items:center; gap:6px; color:#9b8051; font-size:.6875rem;
+  letter-spacing:.11em; text-transform:uppercase; font-weight:600; margin-bottom:5px;
+}
+.mos-vic-area-tag svg { width:11px; height:11px; }
+.mos-vic-area-text strong {
+  display:block; font:600 .9375rem var(--mos-display); letter-spacing:-.02em; color:#262b33;
+}
+.mos-vic-area.is-keystone .mos-vic-area-text strong { font-size:1.1875rem; letter-spacing:-.03em; }
+.mos-vic-area-text > span:last-child { display:block; color:#878d94; font-size:.8125rem; line-height:1.6; margin-top:3px; }
+.mos-vic-area-chev { width:15px; height:15px; flex-shrink:0; margin-top:3px; color:#c6c9cd; }
+.mos-vic-area-head:hover .mos-vic-area-chev { color:#a4874c; }
+.mos-vic-area-foot {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  margin-top:auto; padding-top:13px; border-top:1px solid #efece2;
+}
+.mos-vic-area-foot p { color:#8d9299; font-size:.8125rem; margin:0; min-width:0; }
+.mos-vic-area-foot p[data-done=true] { color:#7d6436; font-weight:500; }

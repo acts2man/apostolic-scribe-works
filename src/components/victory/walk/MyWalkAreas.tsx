@@ -43,7 +43,7 @@ export default function MyWalkAreas() {
   const rest = walk.areas.filter((a) => !a.teaching.is_keystone);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {keystone && <KeystoneCard area={keystone} walk={walk} onOpen={() => setOpenSlug(keystone.teaching.slug)} />}
       <div className="grid gap-4 sm:grid-cols-2">
         {rest.map((a) => (
@@ -66,26 +66,52 @@ function areaIcon(slug: string, className = "h-5 w-5") {
   }
 }
 
+/**
+ * Where this area stands, in a sentence a person would say.
+ *
+ * The old version read "0-day watch · longest 0" and "0 cycles", which tells
+ * you nothing and reads as a failing grade on a day you have not started yet.
+ */
 function progressSummary(a: WalkArea): string {
   const p: any = a.progress;
+  const period = a.cadence === "weekly" ? "this week" : "today";
+
+  if (a.archetype === "daily-vigilance") {
+    const streak = p.current_streak ?? 0;
+    if (a.practicedThisPeriod) {
+      return streak > 1 ? `Kept today — ${streak} days running` : "Kept today";
+    }
+    return streak > 0 ? `Not yet today — ${streak} days running` : "Not yet today";
+  }
+
   if (a.archetype === "ladder") {
     if (a.escalating) {
-      const rung = a.rungs[p.current_level]?.title || `Level ${(p.current_level ?? 0) + 1}`;
-      const atTop = (p.current_level ?? 0) >= Math.max(0, a.rungs.length - 1);
-      return atTop ? `${rung} · steady at the top rung` : `${rung} · ${Math.min(p.consistency ?? 0, 7)}/7 toward the next step`;
+      const rung = a.rungs[p.current_level]?.title;
+      const where = rung ? ` at ${rung.toLowerCase()}` : "";
+      return a.practicedThisPeriod ? `Logged ${period}${where}` : `Not yet ${period}${where}`;
     }
-    return `${p.total_practices ?? 0} chapter${(p.total_practices ?? 0) === 1 ? "" : "s"} studied`;
+    const total = p.total_practices ?? 0;
+    if (a.practicedThisPeriod) return `Studied ${period}`;
+    return total > 0
+      ? `No chapter ${period} — ${total} studied so far`
+      : `No chapter ${period} yet`;
   }
-  if (a.archetype === "daily-vigilance") {
-    return `${p.current_streak ?? 0}-day watch · longest ${p.longest_streak ?? 0}`;
-  }
-  if (a.archetype === "commitment") {
-    return p.committed ? `Committed · ${(p.milestones?.length ?? 0)} milestone${(p.milestones?.length ?? 0) === 1 ? "" : "s"}` : "Not yet committed";
-  }
+
   if (a.archetype === "reflection") {
+    if (a.practicedThisPeriod) return `Reflected ${period}`;
     const w = weeksSinceReflection(a.progress as unknown as ReflectionProgress);
-    return `${p.cycles_completed ?? 0} cycle${(p.cycles_completed ?? 0) === 1 ? "" : "s"}${w && w > 1 ? ` · ${w}w since last` : ""}`;
+    if (w && w > 1) return `${w} weeks since you last did`;
+    return `Not yet ${period}`;
   }
+
+  if (a.archetype === "commitment") {
+    const count = p.milestones?.length ?? 0;
+    if (!p.committed) return "Not yet committed";
+    return count > 0
+      ? `Committed — ${count} milestone${count === 1 ? "" : "s"}`
+      : "Committed";
+  }
+
   return "";
 }
 
@@ -124,45 +150,35 @@ function runPrimary(a: WalkArea, walk: Walk) {
 }
 
 // ── Cards ────────────────────────────────────────────────────────────────────
+// Cream panels on the light surface, like the rest of the product. These were
+// charcoal slabs, which made the one screen you open every day the heaviest in
+// the app.
+
 function KeystoneCard({ area, walk, onOpen }: { area: WalkArea; walk: Walk; onOpen: () => void }) {
   const busy = walk.logPractice.isPending;
   return (
-    <div
-      className="relative overflow-hidden rounded-[1.75rem] border border-accent/30 bg-charcoal-black p-6 md:p-7"
-      style={{ boxShadow: "0 24px 60px -24px hsl(var(--gold) / 0.28), inset 0 1px 0 hsl(var(--warm-white) / 0.05)" }}
-    >
-      <div className="pointer-events-none absolute inset-0" style={{ background: "linear-gradient(180deg, hsl(var(--gold) / 0.10) 0%, transparent 60%)" }} />
-      <div className="relative">
-        <div className="flex items-center gap-2 mb-3">
-          <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] font-semibold text-accent">
-            <Star className="h-3 w-3" /> Keystone
+    <div className="mos-vic-area is-keystone">
+      <button onClick={onOpen} className="mos-vic-area-head" type="button">
+        <span className="mos-vic-area-icon">{areaIcon(area.teaching.slug, "h-5 w-5")}</span>
+        <span className="mos-vic-area-text">
+          <span className="mos-vic-area-tag">
+            <Star /> Keystone · the walls everything else sits inside
           </span>
-          <span className="text-[11px] text-warm-white/40">the walls everything else sits inside</span>
-        </div>
-        <button onClick={onOpen} className="text-left w-full group">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
-              {areaIcon(area.teaching.slug, "h-6 w-6")}
-            </div>
-            <div className="min-w-0">
-              <h3 className="font-display text-2xl text-warm-white leading-tight flex items-center gap-2">
-                {area.teaching.title}
-                <ChevronRight className="h-4 w-4 text-warm-white/30 group-hover:text-accent transition-colors" />
-              </h3>
-              {area.teaching.tagline && <p className="text-sm text-warm-white/55 mt-0.5">{area.teaching.tagline}</p>}
-            </div>
-          </div>
-        </button>
-        <p className="text-[13px] text-accent/90 mt-4 font-medium">{progressSummary(area)}</p>
-        <div className="mt-4">
-          <Button
-            onClick={() => (actionNeedsDetail(area) ? onOpen() : runPrimary(area, walk))}
-            disabled={busy}
-            className="bg-accent text-charcoal-black hover:bg-accent/90"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <>{primaryActionLabel(area)}</>}
-          </Button>
-        </div>
+          <strong>{area.teaching.title}</strong>
+          {area.teaching.tagline && <span>{area.teaching.tagline}</span>}
+        </span>
+        <ChevronRight className="mos-vic-area-chev" />
+      </button>
+      <div className="mos-vic-area-foot">
+        <p data-done={area.practicedThisPeriod}>{progressSummary(area)}</p>
+        <Button
+          size="sm"
+          onClick={() => (actionNeedsDetail(area) ? onOpen() : runPrimary(area, walk))}
+          disabled={busy}
+          className="bg-[#232830] text-[#f4f3ee] hover:bg-[#2c323c]"
+        >
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : primaryActionLabel(area)}
+        </Button>
       </div>
     </div>
   );
@@ -171,29 +187,23 @@ function KeystoneCard({ area, walk, onOpen }: { area: WalkArea; walk: Walk; onOp
 function AreaCard({ area, walk, onOpen }: { area: WalkArea; walk: Walk; onOpen: () => void }) {
   const busy = walk.logPractice.isPending;
   return (
-    <div className="rounded-2xl border border-accent/15 bg-charcoal-black p-5 flex flex-col">
-      <button onClick={onOpen} className="text-left group">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-accent/10 text-accent flex items-center justify-center shrink-0">
-            {areaIcon(area.teaching.slug)}
-          </div>
-          <div className="min-w-0">
-            <h3 className="font-semibold text-warm-white leading-tight flex items-center gap-1.5">
-              {area.teaching.title}
-              <ChevronRight className="h-3.5 w-3.5 text-warm-white/25 group-hover:text-accent transition-colors" />
-            </h3>
-            {area.teaching.tagline && <p className="text-[12px] text-warm-white/45 truncate">{area.teaching.tagline}</p>}
-          </div>
-        </div>
+    <div className="mos-vic-area">
+      <button onClick={onOpen} className="mos-vic-area-head" type="button">
+        <span className="mos-vic-area-icon">{areaIcon(area.teaching.slug, "h-4 w-4")}</span>
+        <span className="mos-vic-area-text">
+          <strong>{area.teaching.title}</strong>
+          {area.teaching.tagline && <span>{area.teaching.tagline}</span>}
+        </span>
+        <ChevronRight className="mos-vic-area-chev" />
       </button>
-      <p className="text-[12px] text-accent/85 mt-3">{progressSummary(area)}</p>
-      <div className="mt-4 flex-1 flex items-end">
+      <div className="mos-vic-area-foot">
+        <p data-done={area.practicedThisPeriod}>{progressSummary(area)}</p>
         <Button
           size="sm"
-          variant="outline"
+          variant="ghost"
           onClick={() => (actionNeedsDetail(area) ? onOpen() : runPrimary(area, walk))}
           disabled={busy}
-          className="w-full bg-transparent border-accent/30 text-warm-white hover:bg-accent/10 hover:text-warm-white"
+          className="text-[#7d6436] hover:bg-[#f7f1e3] hover:text-[#5f4c27] px-3"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : primaryActionLabel(area)}
         </Button>

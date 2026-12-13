@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Flame, MessageCircle, PanelRightClose, X } from "lucide-react";
+import { Flame, MessageCircle, X } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import CompanionChat from "@/components/victory/CompanionChat";
@@ -143,19 +143,12 @@ export function CompanionDesktopDock({
         overlay ? "w-full" : "sticky top-6 self-start",
       )}
     >
-      <div className="flex items-center justify-between pb-2.5">
-        <span className="mos-eyebrow">Michael</span>
-        <button
-          type="button"
-          onClick={() => (onClose ? onClose() : setDesktopOpen(false))}
-          title={overlay ? "Close Michael" : "Collapse Michael"}
-          className="p-1 text-[#b4b8bd] hover:text-[#5f666f] transition-colors"
-          aria-label={overlay ? "Close companion" : "Collapse companion"}
-        >
-          {overlay ? <X className="h-4 w-4" /> : <PanelRightClose className="h-4 w-4" />}
-        </button>
-      </div>
-      <CompanionChat section={section} compact />
+      <CompanionChat
+        section={section}
+        compact
+        title="Michael"
+        onClose={() => (onClose ? onClose() : setDesktopOpen(false))}
+      />
     </aside>
   );
 }

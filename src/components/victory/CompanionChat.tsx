@@ -9,6 +9,7 @@ import {
   Volume2,
   VolumeX,
   Square,
+  PanelRightClose,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -53,11 +54,17 @@ const THINKING_MIN_MS = 500;
 export default function CompanionChat({
   section,
   compact = false,
+  title,
+  onClose,
 }: {
   section?: string;
   /** Narrow surfaces (the dock, the overlay) use the compact header at every
    *  width — the two-line desktop header collapses into a column below ~360px. */
   compact?: boolean;
+  /** Replaces "Your Companion" so the panel needs only one header, not two. */
+  title?: string;
+  /** Renders a close control in that single header. */
+  onClose?: () => void;
 }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -566,7 +573,7 @@ export default function CompanionChat({
             <Flame className="h-4 w-4" />
           </div>
           <span className="text-warm-white font-semibold text-sm truncate">
-            Your Companion
+            {title ?? "Your Companion"}
           </span>
         </div>
         <div className="flex items-center gap-3 shrink-0">
@@ -584,6 +591,15 @@ export default function CompanionChat({
           >
             <Plus className="h-4 w-4" />
           </button>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="text-warm-white/65 hover:text-warm-white p-1"
+              aria-label="Close companion"
+            >
+              <PanelRightClose className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -630,6 +646,7 @@ export default function CompanionChat({
       </div>
 
       {/* Quick prompts — mobile (horizontally scrollable single row) */}
+      {messages.length === 0 && (
       <div className={cn("companion-quickprompts flex gap-2 overflow-x-auto pb-2 px-3 pt-3 flex-nowrap", !compact && "md:hidden")}>
         {QUICK_PROMPTS.map((p) => (
           <button
@@ -647,6 +664,7 @@ export default function CompanionChat({
           </button>
         ))}
       </div>
+      )}
 
       {/* Quick prompts — desktop (unchanged) */}
       <div className={cn("hidden flex-wrap gap-2 px-5 pt-4", !compact && "md:flex")}>

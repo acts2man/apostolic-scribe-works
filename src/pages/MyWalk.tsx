@@ -68,6 +68,12 @@ export default function MyWalk() {
         </div>
       ) : (
         <>
+          {/* ── Your areas: the work itself, before the record of it ── */}
+          <section>
+            <p className="mos-eyebrow text-[#8d9299] mb-4">Your areas</p>
+            <MyWalkAreas />
+          </section>
+
           {/* ── The last eight weeks: one lane per discipline ── */}
           <section className="mos-vic-panel">
             <p className="mos-eyebrow">The last eight weeks</p>
@@ -173,10 +179,6 @@ export default function MyWalk() {
           )}
 
           {/* ── The areas themselves ── */}
-          <section>
-            <p className="mos-eyebrow text-[#8d9299] mb-4">Your areas</p>
-            <MyWalkAreas />
-          </section>
         </>
       )}
     </div>

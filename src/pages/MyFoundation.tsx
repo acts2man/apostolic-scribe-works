@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useVictoryKnowledgeBase } from "@/hooks/useVictoryKnowledgeBase";
+import { useVictoryProfile, type VictoryProfile } from "@/hooks/useVictoryProfile";
 import { readDocumentText, DOCUMENT_ACCEPT } from "@/lib/readDocumentText";
 import { displayError } from "@/lib/edgeFunctionError";
 
@@ -27,6 +28,7 @@ import { displayError } from "@/lib/edgeFunctionError";
 export default function MyFoundation() {
   const { entries, isLoading, error, refetch, addEntry, deleteEntry } =
     useVictoryKnowledgeBase();
+  const [tab, setTab] = useState<"base" | "knows">("base");
 
   return (
     <div className="max-w-[880px] mx-auto space-y-7">
@@ -45,57 +47,156 @@ export default function MyFoundation() {
         <>
           <AddBox addEntry={addEntry} />
 
-          <section className="mos-vic-panel">
-            <p className="mos-eyebrow">What he reads before he answers</p>
-            <h2>
-              {isLoading
-                ? "Reading your foundation…"
-                : entries.length === 0
-                  ? "Nothing yet"
-                  : `${entries.length} thing${entries.length === 1 ? "" : "s"} you've told him`}
-            </h2>
+          <div className="mos-ui-segment">
+            <button type="button" data-on={tab === "base"} onClick={() => setTab("base")}>
+              Knowledge base
+            </button>
+            <button type="button" data-on={tab === "knows"} onClick={() => setTab("knows")}>
+              What he knows about you
+            </button>
+          </div>
 
-            {isLoading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="h-5 w-5 animate-spin text-[#c0a169]" />
-              </div>
-            ) : entries.length === 0 ? (
-              <p>
-                He's answering you from scripture alone. Tell him one true thing — where your
-                temper comes from, what you're believing God for, how you want to be spoken to.
-              </p>
-            ) : (
-              <div className="mt-5">
-                {entries.map((e) => (
-                  <div key={e.id} className="mos-vic-entry">
-                    <div className="mos-vic-entry-body">
-                      <strong>{e.title}</strong>
-                      {e.content && <p className="line-clamp-2">{e.content}</p>}
+          {tab === "base" ? (
+            <section className="mos-vic-panel">
+              <p className="mos-eyebrow">Everything you've given him</p>
+              <h2>
+                {isLoading
+                  ? "Reading your foundation…"
+                  : entries.length === 0
+                    ? "Nothing yet"
+                    : `${entries.length} thing${entries.length === 1 ? "" : "s"} you've told him`}
+              </h2>
+
+              {isLoading ? (
+                <div className="flex justify-center py-10">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#c0a169]" />
+                </div>
+              ) : entries.length === 0 ? (
+                <p>
+                  He's answering you from scripture alone. Tell him one true thing — where your
+                  temper comes from, what you're believing God for, how you want to be spoken to.
+                </p>
+              ) : (
+                <div className="mt-5">
+                  {entries.map((e) => (
+                    <div key={e.id} className="mos-vic-entry">
+                      <div className="mos-vic-entry-body">
+                        <strong>{e.title}</strong>
+                        {e.content && <p className="line-clamp-2">{e.content}</p>}
+                      </div>
+                      <span className="mos-vic-entry-tag">
+                        {format(new Date(e.created_at), "d MMM yyyy")}
+                      </span>
+                      <button
+                        type="button"
+                        className="mos-vic-entry-del"
+                        aria-label={`Remove ${e.title}`}
+                        onClick={() => {
+                          if (window.confirm(`Remove "${e.title}" from your foundation?`)) {
+                            deleteEntry.mutate(e.id);
+                          }
+                        }}
+                      >
+                        <Trash2 />
+                      </button>
                     </div>
-                    <span className="mos-vic-entry-tag">
-                      {format(new Date(e.created_at), "d MMM yyyy")}
-                    </span>
-                    <button
-                      type="button"
-                      className="mos-vic-entry-del"
-                      aria-label={`Remove ${e.title}`}
-                      onClick={() => {
-                        if (window.confirm(`Remove "${e.title}" from your foundation?`)) {
-                          deleteEntry.mutate(e.id);
-                        }
-                      }}
-                    >
-                      <Trash2 />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : (
+            <WhatHeKnows />
+          )}
         </>
       )}
     </div>
   );
+}
+
+/* ───── What he has actually taken from it ───── */
+
+/**
+ * Not a form you fill in. This is `victory_profiles` — what the profile builder
+ * has drawn out of your entries and your conversations, read back to you, so
+ * you can see whether he has you right and correct him if he doesn't.
+ */
+function WhatHeKnows() {
+  const { profile, isLoading, error, refetch } = useVictoryProfile();
+
+  if (error) {
+    return <LoadFailed what="what Michael knows" error={error} onRetry={() => void refetch()} />;
+  }
+  if (isLoading) {
+    return (
+      <section className="mos-vic-panel">
+        <div className="flex justify-center py-10">
+          <Loader2 className="h-5 w-5 animate-spin text-[#c0a169]" />
+        </div>
+      </section>
+    );
+  }
+
+  const prose: { label: string; value: string }[] = [
+    { label: "Your background", value: profile?.background_summary ?? "" },
+    { label: "Your walk with God", value: profile?.spiritual_journey ?? "" },
+    { label: "The season you're in", value: profile?.current_season ?? "" },
+  ].filter((x) => x.value.trim());
+
+  const lists: { label: string; items: string[] }[] = [
+    { label: "Where you're strong", items: asList(profile?.strengths) },
+    { label: "Where you struggle", items: asList(profile?.weakness_areas) },
+    { label: "What keeps coming up", items: asList(profile?.life_themes) },
+  ].filter((x) => x.items.length > 0);
+
+  const empty = prose.length === 0 && lists.length === 0;
+
+  return (
+    <section className="mos-vic-panel">
+      <p className="mos-eyebrow">What he's taken from it</p>
+      <h2>{empty ? "He hasn't drawn anything out yet" : "Here's how he reads you"}</h2>
+      {empty ? (
+        <p>
+          He builds this from what you give him and what you say to him. Add to your knowledge
+          base, or just talk to him, and it fills in. If anything here is ever wrong, tell him —
+          he'll correct it.
+        </p>
+      ) : (
+        <>
+          <p>If any of this is wrong, tell him. He'll correct it.</p>
+          <div className="mt-5">
+            {prose.map((x) => (
+              <div key={x.label} className="mos-vic-entry">
+                <div className="mos-vic-entry-body">
+                  <strong>{x.label}</strong>
+                  <p>{x.value}</p>
+                </div>
+              </div>
+            ))}
+            {lists.map((x) => (
+              <div key={x.label} className="mos-vic-entry">
+                <div className="mos-vic-entry-body">
+                  <strong>{x.label}</strong>
+                  <div className="mos-ui-chips">
+                    {x.items.map((item) => (
+                      <span key={item} className="mos-ui-chip">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The profile's list columns are jsonb, so they can be anything. */
+function asList(value: VictoryProfile["strengths"]): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((v) => String(v)).filter((v) => v.trim());
 }
 
 /* ───── One box. Type it, or hand him a file. ───── */
