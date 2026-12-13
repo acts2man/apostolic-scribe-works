@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import HubHero from "@/components/victory/HubHero";
@@ -36,6 +37,11 @@ interface Lane {
 export default function MyWalk() {
   const walk = useVictoryWalk();
   const { activeBattles, resolvedBattles } = useVictoryBattles();
+  // With an area open, the page is that area. The eight weeks, the ground and
+  // what you're standing against belong to the landing screen, not under every
+  // area you click into.
+  const [searchParams] = useSearchParams();
+  const areaOpen = !!searchParams.get("area");
 
   const lanes = useMemo(
     () => buildLanes(walk.areas, walk.activity),
@@ -74,6 +80,8 @@ export default function MyWalk() {
             <MyWalkAreas />
           </section>
 
+          {!areaOpen && (
+            <>
           {/* ── The last eight weeks: one lane per discipline ── */}
           <section className="mos-vic-panel">
             <p className="mos-eyebrow">The last eight weeks</p>
@@ -179,6 +187,8 @@ export default function MyWalk() {
           )}
 
           {/* ── The areas themselves ── */}
+            </>
+          )}
         </>
       )}
     </div>

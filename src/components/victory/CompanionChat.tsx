@@ -398,6 +398,24 @@ export default function CompanionChat({
     }, TTS_TIMEOUT_MS);
   }
 
+  // An area can hand its log to Michael instead of its form. The area dispatches,
+  // the open companion fills its box and focuses, so the person lands mid-sentence
+  // rather than on an empty prompt.
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string }>).detail?.text;
+      if (!text) return;
+      setInput(text);
+      requestAnimationFrame(() => {
+        const el = document.getElementById("companion-input") as HTMLTextAreaElement | null;
+        el?.focus();
+        el?.setSelectionRange(text.length, text.length);
+      });
+    };
+    window.addEventListener("victory:ask-michael", onAsk);
+    return () => window.removeEventListener("victory:ask-michael", onAsk);
+  }, []);
+
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || sending) return;

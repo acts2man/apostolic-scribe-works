@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Loader2, Flame, ArrowUpRight, BookOpen, HandHeart, Footprints,
-  ShieldCheck, Sparkles, ChevronRight, Star, CheckCircle2,
+  ShieldCheck, Sparkles, ChevronRight, ChevronDown, ChevronUp, Star, CheckCircle2,
 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -15,14 +15,23 @@ import LoadFailed from "@/components/LoadFailed";
 import { weeksSinceReflection, type ReflectionProgress } from "@/lib/victoryWalkEngine";
 import { RulingReflectionPanel, ReflectionJournal } from "@/components/victory/walk/RulingReflection";
 import { WordStudyPanel, WordStudyJournal } from "@/components/victory/walk/WordStudy";
+import AreaLog from "@/components/victory/walk/AreaLog";
 
 type Walk = ReturnType<typeof useVictoryWalk>;
 
 export default function MyWalkAreas() {
   const walk = useVictoryWalk();
   // Home deep-links into a specific area via /victory/walk?area=<slug>.
-  const [searchParams] = useSearchParams();
-  const [openSlug, setOpenSlug] = useState<string | null>(searchParams.get("area"));
+  // The open area lives in the URL so My Walk can tell it is open and drop the
+  // record sections, which were being printed under every single area.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openSlug = searchParams.get("area");
+  const setOpenSlug = (slug: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (slug) next.set("area", slug);
+    else next.delete("area");
+    setSearchParams(next, { replace: true });
+  };
 
   if (walk.isLoading) {
     return (
@@ -242,12 +251,10 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
       {/* Progress + actions */}
       <ActionPanel area={area} walk={walk} />
 
-      {/* Authored teaching */}
-      <Authored title="The Why" html={t.why_html} />
-      <Authored title="The Principle" html={t.principle_html} />
-      <Progression area={area} />
+      {/* The scripture this area stands on stays in view — it is the part
+          people actually use. The rest of the teaching is reference. */}
       <Scriptures area={area} />
-      <Authored title="The Accountability" html={t.accountability_html} />
+      <Teaching area={area} />
 
       {/* Recent activity — reflection/study journals for the keystone & the Word, plain log elsewhere */}
       {t.slug === "ruling-your-spirit" ? (
@@ -277,8 +284,19 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
   const [commitText, setCommitText] = useState<string>(p.commitment_text ?? "");
   const [milestone, setMilestone] = useState("");
 
+  const period = area.cadence === "weekly" ? "This week" : "Today";
+
+  // Handing it to Michael opens him with the area already in hand.
+  const tellMichael = (opener: string) => {
+    window.dispatchEvent(
+      new CustomEvent("victory:ask-michael", {
+        detail: { text: `${opener} (${area.teaching.title})` },
+      }),
+    );
+  };
+
   return (
-    <Block title="Your Walk Here">
+    <Block title={period}>
       <p className="mos-vic-standing">{progressSummary(area)}</p>
 
       {/* Ladder step-up invitation (never automatic) */}
@@ -312,15 +330,18 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
           onSaveDetail={(detail) => walk.saveWordStudyDetail.mutate({ slug: area.teaching.slug, detail })}
         />
       ) : (area.archetype === "ladder" || area.archetype === "daily-vigilance" || area.archetype === "reflection") ? (
-        <Button disabled={busy} onClick={() => walk.logPractice.mutate({ slug: area.teaching.slug })} className="bg-accent text-charcoal-black hover:bg-accent/90">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : primaryActionLabel(area)}
-        </Button>
+        <AreaLog
+          area={area}
+          submitting={busy}
+          onLog={(detail) => walk.logPractice.mutate({ slug: area.teaching.slug, detail })}
+          onTellMichael={tellMichael}
+        />
       ) : null}
 
       {area.archetype === "commitment" && (
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-xs font-medium text-warm-white/55">{p.committed ? "Your commitment" : "Record your commitment"}</label>
+            <label className="mos-vic-log-label">{p.committed ? "What you committed to" : "What are you committing to?"}</label>
             <Textarea
               value={commitText}
               onChange={(e) => setCommitText(e.target.value)}
@@ -334,7 +355,7 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
           </div>
           {p.committed && (
             <div className="space-y-2">
-              <label className="text-xs font-medium text-warm-white/55">Milestones</label>
+              <label className="mos-vic-log-label">What has come of it</label>
               {Array.isArray(p.milestones) && p.milestones.length > 0 && (
                 <ul className="space-y-1.5">
                   {p.milestones.map((m: any, i: number) => (
@@ -346,7 +367,7 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
                 </ul>
               )}
               <div className="flex gap-2">
-                <Input value={milestone} onChange={(e) => setMilestone(e.target.value)} placeholder="Add a milestone…" className="bg-charcoal-black/60 border-warm-white/15 text-warm-white placeholder:text-warm-white/30" />
+                <Input value={milestone} onChange={(e) => setMilestone(e.target.value)} placeholder="Something that happened — a person, a moment, a step" className="bg-charcoal-black/60 border-warm-white/15 text-warm-white placeholder:text-warm-white/30" />
                 <Button disabled={busy || !milestone.trim()} onClick={() => { walk.addMilestone.mutate({ slug: area.teaching.slug, text: milestone.trim() }); setMilestone(""); }} variant="outline" className="border-accent/30 text-warm-white hover:bg-accent/10 shrink-0">
                   Add
                 </Button>
@@ -364,32 +385,86 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
   );
 }
 
-function Progression({ area }: { area: WalkArea }) {
-  if (!area.rungs.length) return null;
-  const current = Number((area.progress as any).current_level ?? 0);
-  const isMethod = area.archetype === "ladder" && !area.escalating; // the-word
+/**
+ * The teaching, in one place you open when you want it.
+ *
+ * The Why, the Principle, the Accountability and — for the Word — the study
+ * method used to stack under every log form, five blocks of reading above a
+ * single button. Worse, the method was printed here AND asked again as the
+ * note fields below it. One control now, closed by default.
+ */
+function Teaching({ area }: { area: WalkArea }) {
+  const [open, setOpen] = useState(false);
+  const t = area.teaching;
+  const hasProse =
+    hasHtml(t.why_html) || hasHtml(t.principle_html) || hasHtml(t.accountability_html);
+  // A ladder that escalates has rungs you climb, which is progress, not reading.
+  // A method (the Word) is asked in the log itself, so it is not repeated here.
+  const showRungs = area.escalating && area.rungs.length > 0;
+  if (!hasProse && !showRungs) return null;
+
   return (
-    <Block title={isMethod ? "The Study Method" : "The Progression"}>
-      <ol className="space-y-3">
-        {area.rungs.map((step, i) => {
-          const active = area.escalating && i === current;
-          const done = area.escalating && i < current;
-          return (
-            <li key={step.key || i} className={cn("rounded-xl border p-4", active ? "border-accent/40 bg-accent/5" : "border-warm-white/10")}>
-              <div className="flex items-center gap-2">
-                <span className={cn("h-6 w-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0", done ? "bg-accent/20 text-accent" : active ? "bg-accent text-charcoal-black" : "bg-warm-white/10 text-warm-white/60")}>
-                  {isMethod ? i + 1 : done ? "✓" : i + 1}
-                </span>
-                <p className={cn("font-medium", active ? "text-accent" : "text-warm-white/85")}>{step.title || `Step ${i + 1}`}</p>
-                {active && <span className="ml-auto text-[10px] uppercase tracking-wider text-accent">Current rung</span>}
-              </div>
-              {step.detail_html && <AuthoredHtml html={step.detail_html} className="mt-2 pl-8" />}
-            </li>
-          );
-        })}
-      </ol>
-    </Block>
+    <section className="mos-vic-panel">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="mos-vic-teaching-toggle"
+      >
+        <span>
+          <span className="mos-eyebrow">The teaching</span>
+          <span>Why this area is here, and what it asks of you.</span>
+        </span>
+        {open ? <ChevronUp /> : <ChevronDown />}
+      </button>
+
+      {open && (
+        <div className="mos-vic-teaching-body">
+          {hasHtml(t.why_html) && <Part title="The why" html={t.why_html} />}
+          {hasHtml(t.principle_html) && <Part title="The principle" html={t.principle_html} />}
+          {showRungs && <Rungs area={area} />}
+          {hasHtml(t.accountability_html) && (
+            <Part title="The accountability" html={t.accountability_html} />
+          )}
+        </div>
+      )}
+    </section>
   );
+}
+
+function Part({ title, html }: { title: string; html?: string | null }) {
+  return (
+    <div>
+      <p className="mos-vic-log-label">{title}</p>
+      <AuthoredHtml html={html} />
+    </div>
+  );
+}
+
+/** Where you are on a ladder you climb — prayer's rungs. */
+function Rungs({ area }: { area: WalkArea }) {
+  const current = Number((area.progress as any).current_level ?? 0);
+  return (
+    <div>
+      <p className="mos-vic-log-label">Where you are</p>
+      <ol className="mos-vic-rungs">
+        {area.rungs.map((step, i) => (
+          <li key={step.key || i} data-state={i < current ? "done" : i === current ? "now" : "ahead"}>
+            <span>{i < current ? "\u2713" : i + 1}</span>
+            <div>
+              <strong>{step.title || `Step ${i + 1}`}</strong>
+              {step.detail_html && <AuthoredHtml html={step.detail_html} />}
+            </div>
+            {i === current && <em>You're here</em>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function hasHtml(html?: string | null): boolean {
+  return !!html && !!html.replace(/<[^>]+>/g, "").trim();
 }
 
 function Scriptures({ area }: { area: WalkArea }) {
@@ -405,15 +480,6 @@ function Scriptures({ area }: { area: WalkArea }) {
           </div>
         ))}
       </div>
-    </Block>
-  );
-}
-
-function Authored({ title, html }: { title: string; html?: string | null }) {
-  if (!html || !html.replace(/<[^>]+>/g, "").trim()) return null;
-  return (
-    <Block title={title}>
-      <AuthoredHtml html={html} />
     </Block>
   );
 }

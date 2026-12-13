@@ -75,6 +75,18 @@ export default function VictoryCompanionLayout() {
   }, [location.pathname]);
 
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  // Handing something to Michael from elsewhere on the page has to open him
+  // first, or the text lands in a panel nobody can see.
+  useEffect(() => {
+    const open = () => {
+      if (isMobile) setMobileOpen(true);
+      else if (isHome) setDesktopOpenState(true);
+      else setOverlayOpen(true);
+    };
+    window.addEventListener("victory:ask-michael", open);
+    return () => window.removeEventListener("victory:ask-michael", open);
+  }, [isMobile, isHome]);
   // Close the mobile sheet whenever the section changes.
   useEffect(() => {
     setMobileOpen(false);
