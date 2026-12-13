@@ -19,10 +19,15 @@
  *
  * If layout changes are needed, preserve all of the above patterns.
  */
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, lazy, Suspense } from "react";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
-import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame } from "lucide-react";
+import { ChevronDown, ChevronUp, ArrowDown, Loader2, BookOpen, MessageCircleQuestion, Send, ArrowRight, BookOpenCheck, Languages, Link2, Shield, GitBranch, RefreshCw, Flame, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { exportStudyToPdf, type StudyExportSection, type ExportBlock } from "@/lib/exportStudyPdf";
+
+// Eight panels' worth of code, only when someone opens the drawer.
+const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
@@ -1023,6 +1028,72 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("commentary");
+  const [referenceOpen, setReferenceOpen] = useState(false);
+  const [exportingStudy, setExportingStudy] = useState(false);
+
+  /**
+   * Export the study as a PDF.
+   *
+   * Verse Reference has had this since it was Study Tools; the Study Engine,
+   * which is the surface that actually writes you a study, had none. The
+   * section bodies vary by tab, so anything that is not a string is rendered
+   * as JSON rather than silently dropped — a thin export is better than one
+   * that quietly loses the half you wanted.
+   */
+  const handleExportStudy = useCallback(async () => {
+    if (!results?.tabs) return;
+    setExportingStudy(true);
+    try {
+      const sections: StudyExportSection[] = [];
+      for (const { id, label } of [
+        { id: "commentary", label: "Commentary" },
+        { id: "greek_hebrew", label: "Greek / Hebrew" },
+        { id: "cross_references", label: "Cross References" },
+        { id: "doctrinal", label: "Doctrinal" },
+        { id: "topical_chains", label: "Topical Chains" },
+      ]) {
+        const tab = (results.tabs as Record<string, unknown>)[id];
+        if (!tab || typeof tab !== "object") continue;
+        const blocks: ExportBlock[] = [];
+        for (const [key, value] of Object.entries(tab as Record<string, unknown>)) {
+          const heading = SECTION_DISPLAY_LABELS[key] ?? key.replace(/_/g, " ");
+          if (typeof value === "string" && value.trim()) {
+            blocks.push({ type: "label", label: heading, text: value });
+          } else if (Array.isArray(value) && value.length) {
+            blocks.push({ type: "subheading", text: heading });
+            blocks.push({
+              type: "list",
+              items: value.map(v => (typeof v === "string" ? v : JSON.stringify(v))),
+            });
+          } else if (value && typeof value === "object") {
+            blocks.push({ type: "label", label: heading, text: JSON.stringify(value, null, 2) });
+          }
+        }
+        if (blocks.length) sections.push({ heading: label, blocks });
+      }
+      if (!sections.length) {
+        toast.error("Nothing to export yet — let the study finish first.");
+        return;
+      }
+      exportStudyToPdf({
+        verseReference: studyReference || "Study",
+        verseText: "",
+        userName:
+          (user?.user_metadata?.display_name as string | undefined) ||
+          (user?.user_metadata?.full_name as string | undefined) ||
+          user?.email ||
+          null,
+        sections,
+      });
+      toast.success("Study export saved");
+    } catch (err) {
+      console.error("Study PDF export failed:", err);
+      toast.error("Could not generate PDF — please try again.");
+    } finally {
+      setExportingStudy(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [results, user]);
   const selectionContainerRef = useRef<HTMLDivElement>(null);
   const { selection, clear: clearSelection } = useContainerSelection(selectionContainerRef);
   const studyReference = (results?.tabs?.commentary?.passage_text?.reference)
@@ -1096,6 +1167,47 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             </button>
           ))}
         </div>
+
+        {/* The reference desk, on this study's verse — the tables, beside the
+            writing, without leaving the study. */}
+        {studyReference && (
+          <div className="flex justify-end gap-2 mb-3">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setReferenceOpen(true)}
+              className="gap-1.5 text-xs"
+            >
+              <Languages className="h-3.5 w-3.5" /> Look up {studyReference}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportStudy}
+              disabled={exportingStudy}
+              className="gap-1.5 text-xs"
+            >
+              {exportingStudy
+                ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparing…</>
+                : <><Download className="h-3.5 w-3.5" /> Export PDF</>}
+            </Button>
+          </div>
+        )}
+
+        <Sheet open={referenceOpen} onOpenChange={setReferenceOpen}>
+          <SheetContent side="right" className="w-full sm:max-w-3xl p-0 overflow-y-auto">
+            <SheetHeader className="px-6 pt-6 pb-3 border-b border-border">
+              <SheetTitle className="text-left font-display text-lg">{studyReference}</SheetTitle>
+            </SheetHeader>
+            <div className="px-6 py-5">
+              {referenceOpen && studyReference && (
+                <Suspense fallback={<p className="text-sm text-muted-foreground">Opening the reference desk…</p>}>
+                  <VerseReferenceDesk reference={studyReference} />
+                </Suspense>
+              )}
+            </div>
+          </SheetContent>
+        </Sheet>
 
         {/* Say what these sections are.
             "Cross References" here is written by the model; the same tab name in

@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 // Lazily loaded: the map panel carries the clipped Natural Earth sheets, which
 // are a few hundred KB of JSON that nobody who never opens a map should pay for.
 const BibleMapPanel = lazy(() => import("@/components/bible/BibleMapPanel"));
+// Same reasoning as the map: the reference desk pulls in eight panels, and a
+// reader who never looks a word up should not download them.
+const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -18,6 +21,7 @@ import { BIBLE_BOOKS, TRANSLATIONS, type TranslationId, type BibleVerse } from "
 import { useBibleReader } from "@/hooks/useBibleReader";
 import { useContainerSelection, SelectionNotePopup } from "@/components/notes/SelectionNotePopup";
 import { BibleNavigationModal } from "@/components/bible/BibleNavigationModal";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TranslationSheet } from "@/components/bible/TranslationSheet";
 import {
   ReadingSettingsSheet,
@@ -103,6 +107,7 @@ export default function BibleReader() {
 
   // Interlinear toggle (persisted in localStorage)
   const [mapOpen, setMapOpen] = useState(false);
+  const [referenceRef, setReferenceRef] = useState<string | null>(null);
   const [interlinearOn, setInterlinearOn] = useState<boolean>(() => {
     try { return localStorage.getItem("bible_interlinear_enabled") === "true"; }
     catch { return false; }
@@ -840,6 +845,7 @@ export default function BibleReader() {
           isMobile={isMobile}
           anchorRect={activeWord.rect}
           onClose={() => setActiveWord(null)}
+          onOpenReference={() => setReferenceRef(activeWord.verseRef)}
         />
       )}
 
@@ -875,6 +881,24 @@ export default function BibleReader() {
         }}
         onOpenSettings={() => { setNavOpen(false); setSettingsOpen(true); }}
       />
+
+      {/* The reference desk, on the verse you are reading. */}
+      <Sheet open={!!referenceRef} onOpenChange={(o) => !o && setReferenceRef(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-3xl p-0 overflow-y-auto">
+          <SheetHeader className="px-6 pt-6 pb-3 border-b border-border">
+            <SheetTitle className="text-left font-display text-lg">
+              {referenceRef}
+            </SheetTitle>
+          </SheetHeader>
+          <div className="px-6 py-5">
+            {referenceRef && (
+              <Suspense fallback={<p className="text-sm text-muted-foreground">Opening the reference desk…</p>}>
+                <VerseReferenceDesk reference={referenceRef} onVerseChange={setReferenceRef} showExport />
+              </Suspense>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {mapOpen && (
         <Suspense fallback={null}>

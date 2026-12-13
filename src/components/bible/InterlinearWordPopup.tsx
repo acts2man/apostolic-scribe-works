@@ -14,9 +14,15 @@ interface Props {
   isMobile: boolean;
   anchorRect?: DOMRect | null;
   onClose: () => void;
+  /**
+   * Open the reference desk on this verse without leaving the chapter. When a
+   * host does not provide it, the button falls back to navigating to the
+   * Verse Reference page as it always did.
+   */
+  onOpenReference?: () => void;
 }
 
-export function InterlinearWordPopup({ word, verseRef, isMobile, anchorRect, onClose }: Props) {
+export function InterlinearWordPopup({ word, verseRef, isMobile, anchorRect, onClose, onOpenReference }: Props) {
   const navigate = useNavigate();
   const [lexicon, setLexicon] = useState<LexiconEntry | null>(null);
   const [loading, setLoading] = useState(false);
@@ -37,8 +43,11 @@ export function InterlinearWordPopup({ word, verseRef, isMobile, anchorRect, onC
     };
   }, [word.strongs_number]);
 
+  // Tapping a word used to throw you out of the chapter and onto another page
+  // to look the word up. The lookup comes to the word now.
   const handleDeepStudy = () => {
     onClose();
+    if (onOpenReference) { onOpenReference(); return; }
     navigate(`/study?ref=${encodeURIComponent(verseRef)}${word.strongs_number ? `&strongs=${word.strongs_number}` : ""}`);
   };
 
@@ -92,7 +101,7 @@ export function InterlinearWordPopup({ word, verseRef, isMobile, anchorRect, onC
           onClick={handleDeepStudy}
           className="flex-1 text-xs px-3 py-2 rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors font-medium flex items-center justify-center gap-1.5"
         >
-          Deep Study <ArrowRight className="h-3 w-3" />
+          Look it up <ArrowRight className="h-3 w-3" />
         </button>
       </div>
     </div>
