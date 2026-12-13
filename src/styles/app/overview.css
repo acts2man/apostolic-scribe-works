@@ -1,0 +1,11 @@
+/* Overview: the few things the design stylesheet does not already cover. */
+.mos-ov-wait { display: grid; gap: 16px; padding-top: 30px; }
+.mos-ov-wait i { display: block; height: 96px; border-radius: 22px; background: var(--mx-line-2); animation: mos-ov-pulse 1.4s ease-in-out infinite; }
+.mos-ov-wait i:first-child { height: 150px; width: 68%; }
+@keyframes mos-ov-pulse { 50% { opacity: .5; } }
+.mos-ov-none { padding: 22px 2px; border-top: 1px solid var(--mx-line); color: var(--mx-ink-3); font-size: 14.5px; }
+.mos-ov-signin { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 38px; padding: 24px; border-radius: 22px; border: 1px solid var(--mx-line); background: var(--mx-panel); }
+/* these are links here, not buttons: keep them from picking up link colours and underlines */
+.mx a.mx-door, .mx a.mx-mrow, .mx a.mx-tool, .mx a.mx-btn, .mx a.mx-link { text-decoration: none; }
+.mx a.mx-door, .mx a.mx-mrow, .mx a.mx-tool { color: inherit; text-align: left; }
+@media (prefers-reduced-motion: reduce) { .mos-ov-wait i { animation: none; } }

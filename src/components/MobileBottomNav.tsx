@@ -29,8 +29,19 @@ import {
   Footprints,
   Swords,
   BookOpenCheck,
+  PenLine,
+  BrickWall,
+  Ellipsis,
+  Zap,
+  Compass,
+  Library,
+  Lightbulb,
+  Image,
+  UserCircle,
+  LogIn,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMobileNav, type SectionKey } from "@/contexts/MobileNavContext";
 
 interface TabItem {
@@ -42,12 +53,14 @@ interface TabItem {
   isBack?: boolean;
 }
 
-interface MoreItem {
-  label: string;
+type DockKey = "study" | "preach" | "walk" | "more";
+interface DockItem {
   icon: React.ComponentType<{ className?: string }>;
-  path?: string;
-  action?: () => void;
-  destructive?: boolean;
+  title: string;
+  sub: string;
+  url?: string;
+  go: () => void | Promise<void>;
+  danger?: boolean;
 }
 
 export default function MobileBottomNav() {
@@ -55,8 +68,10 @@ export default function MobileBottomNav() {
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
   const nav = useMobileNav();
+  const { isAdmin } = useIsAdmin();
 
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Which menu is up from the dock, if any: one per pillar, plus "more".
+  const [sheet, setSheet] = useState<DockKey | null>(null);
   const [moreDropdownOpen, setMoreDropdownOpen] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
@@ -78,9 +93,16 @@ export default function MobileBottomNav() {
 
   // Close menus on route change
   useEffect(() => {
-    setMoreOpen(false);
+    setSheet(null);
     setMoreDropdownOpen(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!sheet) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setSheet(null); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet]);
 
   // Auto-enter Victory section when on /victory/*
   useEffect(() => {
@@ -123,61 +145,52 @@ export default function MobileBottomNav() {
   const isPathMatch = (...prefixes: string[]) =>
     prefixes.some((p) => location.pathname === p || location.pathname.startsWith(p + "/"));
 
+  // Level 1 is the three pillars. Home goes straight there; the others raise a
+  // menu of that pillar's tools, so nothing is more than two taps away.
+  const inStudy = isPathMatch("/bible", "/study-engine", "/study", "/notes");
+  const inPreach = isPathMatch("/sermons", "/message-builder", "/messages", "/knowledge");
+  const inWalk = isPathMatch("/victory");
   const level1Tabs: TabItem[] = [
-    {
-      id: "home",
-      label: "Home",
-      icon: LayoutGrid,
-      onClick: () => navigate("/dashboard"),
-      active:
-        location.pathname === "/" ||
-        location.pathname === "/dashboard",
-    },
-    {
-      id: "bible",
-      label: "Bible",
-      icon: BookOpen,
-      onClick: () => {
-        nav.enterSection("bible");
-        // Always land on the first tab (Read) — ignore last-used tab
-        navigate("/bible");
-      },
-      active: location.pathname.startsWith("/bible"),
-    },
-    {
-      id: "study",
-      label: "Study",
-      icon: Search,
-      onClick: () => {
-        nav.enterSection("study");
-        // Always go to canonical Study Engine route — ignore stale sessionStorage
-        navigate("/study-engine");
-      },
-      active:
-        location.pathname === "/study" ||
-        location.pathname.startsWith("/study-engine"),
-    },
-    {
-      id: "message",
-      label: "Message",
-      icon: Mic,
-      onClick: () => {
-        nav.enterSection("message");
-        // Always go to canonical Message Builder route — never voice-profile/etc.
-        navigate("/message-builder");
-      },
-      active:
-        location.pathname.startsWith("/sermons") ||
-        location.pathname.startsWith("/message-builder") ||
-        location.pathname.startsWith("/messages"),
-    },
-    {
-      id: "more",
-      label: "More",
-      icon: Menu,
-      onClick: () => setMoreOpen(true),
-    },
+    { id: "home", label: "Home", icon: Home, onClick: () => { setSheet(null); navigate("/dashboard"); }, active: !sheet && (location.pathname === "/" || location.pathname === "/dashboard") },
+    { id: "study", label: "Study", icon: BookOpen, onClick: () => setSheet(sheet === "study" ? null : "study"), active: sheet ? sheet === "study" : inStudy },
+    { id: "preach", label: "Preach", icon: PenLine, onClick: () => setSheet(sheet === "preach" ? null : "preach"), active: sheet ? sheet === "preach" : inPreach },
+    { id: "walk", label: "Walk", icon: BrickWall, onClick: () => setSheet(sheet === "walk" ? null : "walk"), active: sheet ? sheet === "walk" : inWalk },
+    { id: "more", label: "More", icon: Ellipsis, onClick: () => setSheet(sheet === "more" ? null : "more"), active: sheet === "more" },
   ];
+
+  const at = (url: string) => { const [path, search] = url.split("?"); return location.pathname === path && (search ? location.search === `?${search}` : !location.search); };
+  const to = (url: string, section?: Exclude<SectionKey, null>) => () => { if (section) nav.enterSection(section); navigate(url); };
+  const DOCK: Record<DockKey, { n: string; name: string; items: DockItem[] }> = {
+    study: { n: "01", name: "Study", items: [
+      { icon: BookOpen, title: "Bible Reader", sub: "Read, with the map and the Greek beside you", url: "/bible", go: to("/bible", "bible") },
+      { icon: Zap, title: "Study Engine", sub: "Follow a verse, a word or a theme all the way down", url: "/study-engine", go: to("/study-engine", "study") },
+      { icon: Compass, title: "Verse Reference", sub: "Cross-references, translations, word chains", url: "/study", go: to("/study") },
+      { icon: FileText, title: "Notes & Workspace", sub: "Keep the thoughts worth coming back to", url: "/notes", go: to("/notes") },
+    ] },
+    preach: { n: "02", name: "Preach", items: [
+      { icon: Compass, title: "Getting started", sub: "How a message comes together here", url: "/sermons/getting-started", go: to("/sermons/getting-started") },
+      { icon: PenLine, title: "Message Builder", sub: "Bring the burden. Find the thread.", url: "/message-builder", go: to("/message-builder", "message") },
+      { icon: ScrollText, title: "My sermons", sub: "Every message, idea to finished", url: "/sermons?view=drafts", go: to("/sermons?view=drafts") },
+      { icon: Brain, title: "Knowledge Base", sub: "The messages that teach the system your voice", url: "/knowledge", go: to("/knowledge") },
+    ] },
+    walk: { n: "03", name: "Walk in Victory", items: [
+      { icon: Compass, title: "Getting started", sub: "What ruling your spirit asks of you", url: "/victory/getting-started", go: to("/victory/getting-started") },
+      { icon: Home, title: "Victory home", sub: "Today’s verse and today’s practice", url: "/victory", go: to("/victory", "victory") },
+      { icon: Anchor, title: "My Foundation", sub: "What Michael knows about you", url: "/victory/foundation", go: to("/victory/foundation") },
+      { icon: Footprints, title: "My Walk", sub: "How the last weeks really went", url: "/victory/walk", go: to("/victory/walk") },
+    ] },
+    more: { n: "", name: "More", items: [
+      ...(isAdmin ? [{ icon: Shield, title: "Admin", sub: "People, costs and content", url: "/admin", go: to("/admin") }] : []),
+      { icon: Library, title: "Resource Library", sub: "Studies, handbooks and handouts", url: "/library", go: to("/library") },
+      { icon: Lightbulb, title: "Topics & Ideas", sub: "Seeds for messages you haven’t written yet", url: "/topics", go: to("/topics") },
+      { icon: Image, title: "Illustrations", sub: "Stories and pictures that carry a point", url: "/illustrations", go: to("/illustrations") },
+      { icon: UserCircle, title: "My Account", sub: "Your plan and your usage", url: "/account", go: to("/account") },
+      { icon: Settings, title: "Settings", sub: "Your profile and how you preach", url: "/settings", go: to("/settings") },
+      user
+        ? { icon: LogOut, title: "Sign out", sub: user.email ?? "", danger: true, go: async () => { await signOut(); navigate("/"); } }
+        : { icon: LogIn, title: "Sign in", sub: "Open your workspace", url: "/auth", go: to("/auth") },
+    ] },
+  };
 
   // Level 2 — Study  (order: Engine · Chat · Tools · Notes)
   const studyL2Tabs: TabItem[] = [
@@ -420,25 +433,6 @@ export default function MobileBottomNav() {
     }
   }
 
-  const moreItems: MoreItem[] = [
-    { label: "Knowledge Base", icon: Brain, path: "/knowledge" },
-    { label: "Voice report", icon: Mic, path: "/knowledge?tab=report" },
-    { label: "Verse Reference", icon: BookMarked, path: "/study" },
-    { label: "Notes & Workspace", icon: FileText, path: "/notes" },
-    { label: "Settings", icon: Settings, path: "/settings" },
-    user
-      ? {
-          label: "Sign Out",
-          icon: LogOut,
-          destructive: true,
-          action: async () => {
-            await signOut();
-            navigate("/");
-          },
-        }
-      : { label: "Sign In", icon: LogOut, path: "/auth" },
-  ];
-
   // Sizing per level
   const labelSize =
     nav.currentLevel === 1 ? "text-[10px]" : nav.currentLevel === 2 ? "text-[9.5px]" : "text-[9px]";
@@ -571,75 +565,26 @@ export default function MobileBottomNav() {
         )}
       </nav>
 
-      {/* "More" bottom sheet */}
-      {moreOpen && (
-        <div className="md:hidden fixed inset-0 z-50">
-          <button
-            aria-label="Close menu"
-            onClick={() => setMoreOpen(false)}
-            className="absolute inset-0 bg-black/70 animate-in fade-in duration-200"
-          />
-          <div
-            className="absolute inset-x-0 bottom-0 bg-charcoal-black border-t border-accent/30 rounded-t-2xl animate-in slide-in-from-bottom duration-300"
-            style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-          >
-            <div className="flex justify-center pt-3 pb-1">
-              <div className="h-1.5 w-12 rounded-full bg-warm-white/20" />
+      {/* The menu risen from the dock */}
+      {sheet && (
+        <div className="mx md:hidden">
+          <button type="button" className="mx-scrim mx-enter" aria-label="Close menu" onClick={() => setSheet(null)} />
+          <div className="mx-sheet mx-enter mos-dock-sheet" role="dialog" aria-modal="true" aria-label={DOCK[sheet].name}>
+            <span className="mx-grip" />
+            <div className="mx-sheet-head">
+              {DOCK[sheet].n && <span className="mx-n">{DOCK[sheet].n}</span>}
+              <div><p className="mx-label">Ministry OS</p><h3>{DOCK[sheet].name}</h3></div>
+              <button type="button" className="mx-x" aria-label="Close" onClick={() => setSheet(null)}><X /></button>
             </div>
-            <div className="flex items-center justify-between px-5 pb-2">
-              <h3 className="text-warm-white text-sm font-semibold tracking-wide">More</h3>
-              <button
-                onClick={() => setMoreOpen(false)}
-                className="text-warm-white/60 hover:text-warm-white p-1"
-                aria-label="Close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="px-3 pb-4 max-h-[70vh] overflow-y-auto">
-              <button
-                onClick={() => {
-                  setMoreOpen(false);
-                  nav.enterSection("victory");
-                  navigate("/victory");
-                }}
-                className="w-full p-4 mb-2 rounded-xl bg-amber-900/30 border border-amber-600/30 hover:bg-amber-900/40 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-amber-600/20 flex items-center justify-center shrink-0">
-                    <Shield className="h-5 w-5 text-amber-500" />
-                  </div>
-                  <div className="text-left flex-1 min-w-0">
-                    <p className="font-semibold text-warm-white">Victory Assistant</p>
-                    <p className="text-sm text-warm-white/60 truncate">
-                      Your spiritual companion
-                    </p>
-                  </div>
-                  <ChevronRight className="h-5 w-5 text-warm-white/50 shrink-0" />
-                </div>
-              </button>
-
-              {moreItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.label}
-                    onClick={() => {
-                      if (item.action) item.action();
-                      else if (item.path) navigate(item.path);
-                      setMoreOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-3 px-4 py-3.5 rounded-xl transition-colors ${
-                      item.destructive
-                        ? "text-accent hover:bg-accent/10"
-                        : "text-warm-white/85 hover:bg-warm-white/5"
-                    }`}
-                  >
-                    <Icon className="h-5 w-5 opacity-80" />
-                    <span className="text-[14px] font-medium">{item.label}</span>
-                  </button>
-                );
-              })}
+            <div className="mx-tools">
+              {DOCK[sheet].items.map((it) => (
+                <button key={it.title} type="button" className={`mx-tool${it.danger ? " danger" : ""}`} aria-current={it.url && at(it.url) ? "page" : undefined}
+                  onClick={() => { setSheet(null); void it.go(); }}>
+                  <span className="mx-ic"><it.icon /></span>
+                  <div><strong>{it.title}</strong><small>{it.sub}</small></div>
+                  <ChevronRight />
+                </button>
+              ))}
             </div>
           </div>
         </div>

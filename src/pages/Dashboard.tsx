@@ -1,18 +1,64 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import {
-  BookOpen, PenLine, FileText, ArrowRight, Mic, Plus, Brain, LogIn, Clock,
-  TrendingUp, Zap, ChevronRight, ScrollText, HandHeart
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Brain, BrickWall, ChevronRight, FileText, Mic, Plus, Zap } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
 import LoadFailed from "@/components/LoadFailed";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
-import SermonStatusBadge from "@/components/sermon-builder/SermonStatusBadge";
-import { cn } from "@/lib/utils";
+import "@/styles/app/overview.css";
+
+/** A message's status, drawn in form rather than colour. Statuses the list does not know read as a draft. */
+const STATUS: Record<string, [string, string]> = {
+  idea: ["idea", "Idea"], draft: ["draft", "Draft"], in_progress: ["progress", "In progress"],
+  ready: ["complete", "Ready to preach"], complete: ["complete", "Finished"], archived: ["idea", "Archived"],
+};
+const Status = ({ value }: { value: string }) => { const [s, label] = STATUS[value] ?? STATUS.draft; return <span className="mx-status" data-s={s}><i />{label}</span>; };
+
+/** When something was last touched, in the words a person would use. */
+function when(iso: string) {
+  const d = new Date(iso), now = new Date();
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+}
+
+/** The dial behind the card on your desk: three rings, sixty marks and the lamp. */
+function Dial() {
+  const marks = Array.from({ length: 60 }, (_, i) => {
+    const a = (i * 6 * Math.PI) / 180, r2 = i % 5 ? 143 : 147;
+    return <line key={i} x1={150 + 139 * Math.cos(a)} y1={150 + 139 * Math.sin(a)} x2={150 + r2 * Math.cos(a)} y2={150 + r2 * Math.sin(a)} stroke="currentColor" strokeWidth="1" opacity={i % 5 ? 0.16 : 0.34} />;
+  });
+  const ang = (104 * Math.PI) / 180, lx = 150 + 104 * Math.cos(ang), ly = 150 + 104 * Math.sin(ang);
+  return (
+    <svg className="mx-arc" viewBox="0 0 300 300" aria-hidden="true">
+      <defs><radialGradient id="mos-lamp-glow"><stop offset="0" stopColor="currentColor" stopOpacity=".5" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></radialGradient></defs>
+      <circle cx="150" cy="150" r="74" fill="none" stroke="currentColor" opacity=".2" /><circle cx="150" cy="150" r="104" fill="none" stroke="currentColor" opacity=".14" /><circle cx="150" cy="150" r="132" fill="none" stroke="currentColor" opacity=".09" />
+      {marks}
+      <circle cx={lx} cy={ly} r="26" fill="url(#mos-lamp-glow)" /><circle cx={lx} cy={ly} r="4.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+const ART: Record<string, ReactNode> = {
+  study: <svg className="mx-art" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><path d="M50 26C42 20 30 18 14 20v54c16-2 28 0 36 6 8-6 20-8 36-6V20C70 18 58 20 50 26zM50 26v54M22 34c8-.5 15 .5 21 3.5M22 46c8-.5 15 .5 21 3.5M22 58c8-.5 15 .5 21 3.5M57 37.5c6-3 13-4 21-3.5M57 49.5c6-3 13-4 21-3.5M57 61.5c6-3 13-4 21-3.5" /></svg>,
+  preach: <svg className="mx-art" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><path d="M18 84l5-17L70 20a8.5 8.5 0 0 1 12 12L35 79zM62 28l12 12M23 67l12 12M14 90h60" /></svg>,
+  walk: <svg className="mx-art" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><path d="M10 88V40h12V28h12v12h32V28h12v12h12v48zM10 56h80M10 72h80M30 40v16M50 40v16M70 40v16M20 56v16M40 56v16M60 56v16M80 56v16M30 72v16M70 72v16M42 88V78a8 8 0 0 1 16 0v10" /></svg>,
+};
+const DOORS = [
+  { k: "study", n: "01", pill: "Study", title: "Open the Word", sub: "Read, explore, and go deeper", to: "/bible" },
+  { k: "preach", n: "02", pill: "Preach", title: "Develop your message", sub: "Bring the burden. Find the thread.", to: "/sermons" },
+  { k: "walk", n: "03", pill: "Walk", title: "Continue your walk", sub: "Reflect, grow, and walk in victory", to: "/victory" },
+];
+const TOOLS = [
+  { to: "/study-engine", icon: Zap, title: "Study Engine", sub: "Follow a question into a deeper study" },
+  { to: "/knowledge?tab=report", icon: Mic, title: "Voice report", sub: "How the system reads the way you preach" },
+  { to: "/knowledge", icon: Brain, title: "Knowledge Base", sub: "Your sermons, notes, and source material" },
+  { to: "/notes", icon: FileText, title: "Notes & Workspace", sub: "Keep the thoughts worth coming back to" },
+  { to: "/victory", icon: BrickWall, title: "Walk in Victory", sub: "Tell Michael how your spirit is today" },
+];
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -22,91 +68,105 @@ export default function Dashboard() {
   const { profile: userProfile, isLoading: profileLoading } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
 
-  // Unified loading gate — wait for all async data before rendering
+  // Wait for the reads the first screen depends on, then let it rise in once.
   const isDataReady = !sermonsLoading && !profileLoading;
-  const [showDashboard, setShowDashboard] = useState(false);
+  const [show, setShow] = useState(false);
+  useEffect(() => { if (isDataReady) { const t = setTimeout(() => setShow(true), 80); return () => clearTimeout(t); } }, [isDataReady]);
 
   useEffect(() => {
-    if (isDataReady) {
-      // Small delay to let all state settle, then fade in
-      const t = setTimeout(() => setShowDashboard(true), 80);
-      return () => clearTimeout(t);
-    }
-  }, [isDataReady]);
-
-  useEffect(() => {
-    if (user && !profileLoading && userProfile && !userProfile.onboarding_completed) {
-      navigate("/onboarding");
-    }
+    if (user && !profileLoading && userProfile && !userProfile.onboarding_completed) navigate("/onboarding");
   }, [user, userProfile, profileLoading, navigate]);
 
   const confidence = voiceProfile?.overall_confidence ?? 0;
-  const confidenceStage = voiceProfile?.confidence_stage ?? "insufficient_evidence";
-  const confidenceLabel = getConfidenceLabel(confidenceStage);
+  const confidenceLabel = getConfidenceLabel(voiceProfile?.confidence_stage ?? "insufficient_evidence");
   const totalUploads = voiceProfile?.total_uploads_analyzed ?? 0;
+  const pips = Math.max(0, Math.min(5, Math.round(confidence / 20)));
 
-  const statCards = [
-    { label: "Total Sermons", value: sermons.length, sub: "All time", icon: <ScrollText className="h-4 w-4" />, variant: "dark" as const },
-    { label: "Knowledge Base", value: entries.length, sub: "Uploads", icon: <Brain className="h-4 w-4" />, variant: "gold" as const },
-    { label: "Voice Confidence", value: `${confidence}%`, sub: confidenceLabel.label, icon: <Mic className="h-4 w-4" />, variant: "dark" as const },
-    { label: "Sermons Analyzed", value: totalUploads, sub: "Voice model training", icon: <TrendingUp className="h-4 w-4" />, variant: "gold" as const },
-  ];
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const firstName = (userProfile?.display_name || user?.user_metadata?.display_name || "").split(" ")[0];
 
+  if (!show) {
+    return <div className="mx mx-main" aria-busy="true"><div className="mos-ov-wait"><i /><i /><i /></div></div>;
+  }
 
-  const greeting = new Date().getHours()<12?"Good morning":new Date().getHours()<18?"Good afternoon":"Good evening";
-  const firstName=(userProfile?.display_name||user?.user_metadata?.display_name||"").split(" ")[0];
-  if (!showDashboard) return <div className="space-y-6"><div className="h-20 w-2/3 rounded-xl bg-muted/50 animate-pulse"/><div className="grid md:grid-cols-3 gap-4">{[1,2,3].map(i=><div key={i} className="h-24 rounded-xl bg-muted/50 animate-pulse"/>)}</div><div className="h-64 rounded-2xl bg-muted/50 animate-pulse"/></div>;
-  // The dashboard aggregates seven sources. One failing read should not blank
-  // the whole page, so this is a banner above the content rather than a
-  // replacement for it — the panels that did load still render below.
+  // The newest message is the one on the desk; the next five are the list.
+  const [first, ...others] = sermons;
+  const rest = others.slice(0, 5);
+  // One failing read should not blank the page: a banner above, and what did load still shows.
   const loadFailure = sermonsError ?? entriesError ?? null;
 
-  return <div className="space-y-7">
-    {loadFailure && (
-      <LoadFailed
-        what="some of your dashboard"
-        error={loadFailure}
-        onRetry={() => {
-          // The banner covers either source, so retry both. Retrying only
-          // sermons left a dead button whenever the knowledge base was the
-          // one that failed.
-          void Promise.all([refetchSermons(), refetchEntries()]);
-        }}
-        variant="inline"
-      />
-    )}
-    <section className="mos-ui mos-ui-hero">
-      <p className="mos-eyebrow">Your ministry workspace</p>
-      <h2>{firstName ? <>{greeting}, <em>{firstName}</em>.</> : <>Make space for <em>the work</em>.</>}</h2>
-      <p className="mos-ui-hero-lede">Where would you like to begin today?</p>
-      <div className="mos-ui-stats">
-        {statCards.map(card => (
-          <div className="mos-ui-stats-item" key={card.label}>
-            <strong>{card.value}</strong>
-            <span>{card.label}</span>
-          </div>
+  return (
+    <div className="mx mx-main mx-enter">
+      {loadFailure && <LoadFailed what="some of your dashboard" error={loadFailure} variant="inline" onRetry={() => { void Promise.all([refetchSermons(), refetchEntries()]); }} />}
+
+      <section className="mx-hero">
+        <div>
+          <p className="mx-eyebrow">{date}</p>
+          <h1 className="mx-greet">{firstName ? <>{greeting}, <em>{firstName}</em>.</> : <>Make space for <em>the work</em>.</>}</h1>
+          <p className="mx-lede">Where would you like to begin today?</p>
+        </div>
+        <div className="mx-desk"><Dial />
+          {first ? (
+            <>
+              <p className="mx-label">On your desk · touched {when(first.updated_at)}</p>
+              <h3>{first.title || "Untitled message"}</h3>
+              <div className="mx-meta">{first.scripture && <b>{first.scripture}</b>}<Status value={first.status} /></div>
+              <div className="mx-actions"><Link to="/sermons?view=drafts" className="mx-btn mx-lamp">Continue <ArrowRight /></Link><Link to="/sermons" className="mx-btn mx-onink"><Plus /> New message</Link></div>
+            </>
+          ) : (
+            <>
+              <p className="mx-label">On your desk</p>
+              <h3>Every message begins somewhere.</h3>
+              <div className="mx-meta">Bring a scripture, a thought, or the burden on your heart.</div>
+              <div className="mx-actions"><Link to="/sermons" className="mx-btn mx-lamp"><Plus /> Begin your first message</Link></div>
+            </>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-doors">
+        {DOORS.map((d) => (
+          <Link key={d.k} to={d.to} className="mx-door"><span className="mx-n">{d.n}</span><span className="mx-pill">{d.pill}</span><strong>{d.title}</strong><p>{d.sub}</p><span className="mx-go"><ArrowRight /></span>{ART[d.k]}</Link>
         ))}
       </div>
-      <div className="flex flex-wrap gap-3 mt-7">
-        <Link to="/sermons" className="mos-btn mos-btn-gold"><Plus size={16}/>New message</Link>
+
+      <div className="mx-lower">
+        <section>
+          <div className="mx-sechead"><h2 className="mx-sec">Your recent messages</h2>{sermons.length > 0 && <Link to="/sermons?view=drafts" className="mx-link">View all <ArrowRight /></Link>}</div>
+          {rest.length > 0 ? (
+            <div className="mx-rows">
+              {rest.map((s) => (
+                <Link key={s.id} to="/sermons?view=drafts" className="mx-mrow"><strong>{s.title || "Untitled message"}</strong><Status value={s.status} /><small>{s.scripture ? <><b>{s.scripture}</b> · </> : null}{when(s.updated_at)}</small></Link>
+              ))}
+            </div>
+          ) : (
+            <p className="mos-ov-none">{first ? "Your other messages will gather here as you write them." : "Your messages will gather here as you write them."}</p>
+          )}
+        </section>
+        <div>
+          <section>
+            <div className="mx-sechead"><h2 className="mx-sec">Your voice</h2><Link to="/knowledge?tab=report" className="mx-link">Voice report <ArrowRight /></Link></div>
+            <div className="mx-voice">
+              <div><b>{sermons.length}</b><span>Total sermons</span></div>
+              <div><b>{entries.length}</b><span>Knowledge base</span></div>
+              <div><b>{confidence}<sup>%</sup></b><span>Voice confidence</span><div className="mx-pips" role="img" aria-label={`${confidenceLabel.label}, ${pips} of 5`}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < pips ? "mx-on" : undefined} />)}</div></div>
+              <div><b>{totalUploads}</b><span>Sermons analysed</span></div>
+            </div>
+          </section>
+          <section>
+            <div className="mx-sechead"><h2 className="mx-sec">Within reach</h2><span className="mx-label">Your tools</span></div>
+            <div className="mx-tools">
+              {TOOLS.map((t) => <Link key={t.title} to={t.to} className="mx-tool"><span className="mx-ic"><t.icon /></span><div><strong>{t.title}</strong><small>{t.sub}</small></div><ChevronRight /></Link>)}
+            </div>
+          </section>
+        </div>
       </div>
-    </section>
-    <div className="mos-dashboard-launchers">
-      {[{to:"/bible",icon:BookOpen,title:"Open the Word",sub:"Read, explore, and go deeper"},{to:"/sermons",icon:PenLine,title:"Develop your message",sub:"Bring the burden. Find the thread."},{to:"/victory",icon:HandHeart,title:"Continue your walk",sub:"Reflect, grow, and walk in victory"}].map(x=><Link key={x.to} to={x.to} className="mos-launcher"><span className="mos-icon"><x.icon/></span><div><strong>{x.title}</strong><p>{x.sub}</p></div><ArrowRight/></Link>)}
+
+      {!user && (
+        <div className="mos-ov-signin"><div><h2 className="mx-sec">A workspace that grows with you.</h2><p className="mx-lede">Sign in to save your messages, build your voice profile, and continue your journey.</p></div><Link to="/auth" className="mx-btn">Sign in <ArrowRight /></Link></div>
+      )}
     </div>
-        <div className="mos-dashboard-panels">
-      <section className="mos-panel"><div className="mos-panel-header"><h2>Your recent messages</h2><Link to="/sermons?view=drafts">View all</Link></div>
-        {sermons.length===0?<div className="mos-empty"><PenLine/><h3>Every message begins somewhere.</h3><p>Bring a scripture, a thought, or the burden on your heart.</p><Link to="/sermons" className="mos-btn mos-btn-light">Begin your first message <ArrowRight/></Link></div>:<div>{sermons.slice(0,6).map(s=><Link key={s.id} to="/sermons?view=drafts" className="mos-sermon-row"><span className="mos-sermon-row-icon"><ScrollText size={18}/></span><div className="min-w-0 flex-1"><strong>{s.title}</strong><p>{s.scripture||"Message draft"}<span> · {new Date(s.updated_at).toLocaleDateString()}</span></p></div><SermonStatusBadge status={s.status}/><ChevronRight size={15}/></Link>)}</div>}
-      </section>
-      <section className="mos-panel"><div className="mos-panel-header"><h2>Within reach</h2><span className="mos-eyebrow text-muted-foreground">Your tools</span></div>
-        {[{to:"/study-engine",icon:Zap,title:"Study Engine",sub:"Follow a question into a deeper study"},{to:"/knowledge?tab=report",icon:Mic,title:"Voice report",sub:"How the system reads the way you preach"},{to:"/knowledge",icon:Brain,title:"Knowledge Base",sub:"Your sermons, notes, and source material"},{to:"/notes",icon:FileText,title:"Notes & Workspace",sub:"Keep the thoughts worth coming back to"},{to:"/victory",icon:HandHeart,title:"Walk in Victory",sub:"Tell Michael how your spirit is today"}].map(x=><Link className="mos-tool-row" to={x.to} key={x.to}><x.icon/><div><strong>{x.title}</strong><p>{x.sub}</p></div><ChevronRight/></Link>)}
-      </section>
-    </div>
-    {/* Everything from "Your rhythm" down came out on 2026-12-13: the daily
-        check-in, the weekly focus, suggested next steps, formation insights,
-        this week's formation and the growth counters. They measured engagement
-        with the app rather than telling the preacher anything he could act on,
-        and they filled the fold below the real work. */}
-    {!user&&<div className="mos-signin-panel"><div><h2>A workspace that grows with you.</h2><p>Sign in to save your messages, build your voice profile, and continue your journey.</p></div><Link to="/auth" className="mos-btn mos-btn-gold">Sign in <ArrowRight/></Link></div>}
-  </div>;
+  );
 }

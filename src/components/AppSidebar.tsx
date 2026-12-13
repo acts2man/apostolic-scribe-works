@@ -1,42 +1,79 @@
-import { LayoutGrid, PenLine, Library, Lightbulb, BookMarked, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, ChevronDown, Plus, UserCircle } from "lucide-react";
-import { NavLink } from "@/components/NavLink";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { MinistryBrand } from "./SiteNav";
-import flameLogo from "@/assets/flame-logo.webp";
-import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { Button } from "@/components/ui/button";
-type NavItem={title:string;url:string;icon:typeof BookOpen;forceNavigate?:boolean};
-const home:NavItem[]=[{title:"Overview",url:"/dashboard",icon:LayoutGrid}];
-const groups:{label:string;number:string;items:NavItem[]}[]=[
-  {label:"Study",number:"01",items:[{title:"Bible Reader",url:"/bible",icon:BookOpen},{title:"Study Engine",url:"/study-engine",icon:BookMarked},{title:"Verse Reference",url:"/study",icon:Compass},{title:"Notes & Workspace",url:"/notes",icon:FileText}]},
-  {label:"Preach",number:"02",items:[{title:"Getting started",url:"/sermons/getting-started",icon:Compass},{title:"Message Builder",url:"/sermons",icon:PenLine,forceNavigate:true},{title:"My sermons",url:"/sermons?view=drafts",icon:ScrollText,forceNavigate:true},{title:"Knowledge Base",url:"/knowledge",icon:Brain}]},
-  {label:"Walk in victory",number:"03",items:[{title:"Getting started",url:"/victory/getting-started",icon:Compass},{title:"Victory home",url:"/victory",icon:Anchor},{title:"My Foundation",url:"/victory/foundation",icon:Anchor},{title:"My Walk",url:"/victory/walk",icon:Footprints}]},
-  {label:"Resources",number:"",items:[{title:"Resource Library",url:"/library",icon:Library},{title:"Topics & Ideas",url:"/topics",icon:Lightbulb},{title:"Illustrations",url:"/illustrations",icon:Image}]},
+import { useSubscription } from "@/hooks/useSubscription";
+import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
+
+type NavItem = { title: string; url: string; icon: typeof BookOpen; forceNavigate?: boolean };
+export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] = [
+  { label: "Study", number: "01", items: [
+    { title: "Bible Reader", url: "/bible", icon: BookOpen }, { title: "Study Engine", url: "/study-engine", icon: Zap },
+    { title: "Verse Reference", url: "/study", icon: Compass }, { title: "Notes & Workspace", url: "/notes", icon: FileText }] },
+  { label: "Preach", number: "02", items: [
+    { title: "Getting started", url: "/sermons/getting-started", icon: Compass }, { title: "Message Builder", url: "/sermons", icon: PenLine, forceNavigate: true },
+    { title: "My sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true }, { title: "Knowledge Base", url: "/knowledge", icon: Brain }] },
+  { label: "Walk in Victory", number: "03", items: [
+    { title: "Getting started", url: "/victory/getting-started", icon: Compass }, { title: "Victory home", url: "/victory", icon: Home },
+    { title: "My Foundation", url: "/victory/foundation", icon: Anchor }, { title: "My Walk", url: "/victory/walk", icon: Footprints }] },
+  { label: "Resources", number: "", items: [
+    { title: "Resource Library", url: "/library", icon: Library }, { title: "Topics & Ideas", url: "/topics", icon: Lightbulb }, { title: "Illustrations", url: "/illustrations", icon: Image }] },
 ];
+export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "M";
+const ROLE_LABEL: Record<string, string> = { minister: "Minister", general_user: "Member" };
+
+/** The dark rail down the side of every app screen on a tablet or wider. Phones use the dock instead. */
 export function AppSidebar() {
-  const {state}=useSidebar();const isMobile=useIsMobile();const collapsed=!isMobile&&state==="collapsed";
-  const location=useLocation();const navigate=useNavigate();const {user,signOut}=useAuth();const {profile}=useProfile();const {isAdmin,isLoading:adminLoading}=useIsAdmin();
-  const displayName=profile?.display_name||user?.user_metadata?.display_name||"Minister";
-  const isActive=(url:string)=>{const[path,search]=url.split("?");return location.pathname===path&&(search?location.search===`?${search}`:!location.search);};
-  const menu=(items:NavItem[])=><SidebarMenu>{items.map(item=><SidebarMenuItem key={item.url}><SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}><NavLink to={item.url} end activeClassName="text-sidebar-primary" onClick={item.forceNavigate?(e)=>{e.preventDefault();navigate(item.url);}:undefined}><item.icon/>{!collapsed&&<span>{item.title}</span>}</NavLink></SidebarMenuButton></SidebarMenuItem>)}</SidebarMenu>;
-  return <Sidebar collapsible={isMobile?"offcanvas":"icon"}>
-    <div className={collapsed?"px-4 py-7 border-b border-white/5":"mos-sidebar-brand"}>{collapsed?<Link to="/" aria-label="MinistryOS home"><img src={flameLogo} alt="" className="w-8 h-9 object-contain"/></Link>:<MinistryBrand/>}</div>
-    {!collapsed&&<div className="mos-sidebar-home"><Link to="/sermons"><Plus/><span>New message</span></Link></div>}
-    <SidebarContent className="pt-3 px-1">
-      <SidebarGroup><SidebarGroupContent>{menu(adminLoading?home:isAdmin?[{title:"Admin",url:"/admin",icon:LayoutDashboard},...home]:home)}</SidebarGroupContent></SidebarGroup>
-      {groups.map(group=>{const active=group.items.some(i=>isActive(i.url));return <SidebarGroup key={group.label}>
-        {collapsed?menu(group.items):<Collapsible key={`${group.label}-${active}`} defaultOpen={active||group.label==="Study"||location.pathname==="/dashboard"&&group.label==="Preach"} className="mos-nav-group">
-          <CollapsibleTrigger className="mos-nav-group-trigger"><span className="mos-nav-group-num">{group.number}</span><span>{group.label}</span><ChevronDown size={13}/></CollapsibleTrigger>
-          <CollapsibleContent><SidebarGroupContent>{menu(group.items)}</SidebarGroupContent></CollapsibleContent>
-        </Collapsible>}
-      </SidebarGroup>;})}
-      <SidebarGroup><SidebarGroupContent>{menu([{title:"My Account",url:"/account",icon:UserCircle},{title:"Settings",url:"/settings",icon:Settings}])}</SidebarGroupContent></SidebarGroup>
-    </SidebarContent>
-    {!collapsed&&<div className="mos-sidebar-footer">{user&&<div className="mos-sidebar-person"><div>{displayName.charAt(0).toUpperCase()}</div><div className="min-w-0"><strong>{displayName}</strong><p>{user.email}</p></div></div>}<div className="flex gap-2"><Button variant="ghost" size="sm" className="flex-1 text-[#8b94a1] hover:text-white hover:bg-white/5 gap-2 text-xs" onClick={()=>navigate("/")}><Home size={14}/>Home</Button>{user?<Button variant="ghost" size="sm" className="flex-1 text-[#8b94a1] hover:text-white hover:bg-white/5 gap-2 text-xs" onClick={async()=>{await signOut();navigate("/");}}><LogOut size={14}/>Sign out</Button>:<Button variant="ghost" size="sm" className="flex-1 text-[#cbb58b] hover:text-white hover:bg-white/5 gap-2 text-xs" onClick={()=>navigate("/auth")}><LogIn size={14}/>Sign in</Button>}</div></div>}
-  </Sidebar>;
+  const { state, toggleSidebar } = useSidebar();
+  const collapsed = state === "collapsed";
+  const location = useLocation(); const navigate = useNavigate();
+  const { user, signOut } = useAuth(); const { profile } = useProfile();
+  const { isAdmin, isLoading: adminLoading } = useIsAdmin();
+  const { plan, isLoading: planLoading } = useSubscription();
+  const { canGoBack, previousLabel, goBack } = useNavigationHistory();
+  const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
+  // Nothing rather than a guess while the plan is unknown: a wrong label is worse than an absent one.
+  const planLabel = planLoading || plan == null ? null : plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
+  const isActive = (url: string) => { const [path, search] = url.split("?"); return location.pathname === path && (search ? location.search === `?${search}` : !location.search); };
+  const item = (i: NavItem) => (
+    <Link key={i.url} to={i.url} className="mos-rail-it" title={collapsed ? i.title : undefined} aria-current={isActive(i.url) ? "page" : undefined}
+      onClick={i.forceNavigate ? (e) => { e.preventDefault(); navigate(i.url); } : undefined}>
+      <i.icon /><span>{i.title}</span>
+    </Link>
+  );
+  return (
+    <aside className="mos-rail" data-collapsed={collapsed} aria-label="Ministry OS">
+      <div className="mos-rail-brand">
+        <Link to="/dashboard" className="mos-rail-mark" aria-label="Ministry OS overview"><span className="mos-rail-glyph"><Flame /></span><b>Ministry OS</b></Link>
+        <button type="button" className="mos-rail-fold" onClick={toggleSidebar} aria-label={collapsed ? "Show the menu" : "Hide the menu"} title={collapsed ? "Show the menu" : "Hide the menu"}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</button>
+      </div>
+      <nav>
+        {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={`Back to ${previousLabel}`}><ArrowLeft /><span>Back to {previousLabel}</span></button>}
+        {item({ title: "Overview", url: "/dashboard", icon: LayoutGrid })}
+        {!adminLoading && isAdmin && item({ title: "Admin", url: "/admin", icon: LayoutDashboard })}
+        {NAV_GROUPS.map((g) => (
+          <div key={g.label} className="mos-rail-group">
+            <p className="mos-rail-grp">{g.number && <i>{g.number}</i>}<span>{g.label}</span></p>
+            {g.items.map(item)}
+          </div>
+        ))}
+      </nav>
+      <div className="mos-rail-me">
+        {user ? (
+          <>
+            <Link to="/account" className="mos-rail-who" title="My account">
+              <span className="mos-rail-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : initialsOf(displayName)}</span>
+              <span className="mos-rail-name"><strong>{displayName}</strong><small>{[ROLE_LABEL[profile?.role ?? ""], planLabel && `${planLabel} plan`].filter(Boolean).join(" · ") || user.email}</small></span>
+            </Link>
+            <Link to="/settings" className="mos-rail-x" aria-label="Settings" title="Settings" aria-current={location.pathname === "/settings" ? "page" : undefined}><Settings /></Link>
+            <button type="button" className="mos-rail-x" aria-label="Sign out" title="Sign out" onClick={async () => { await signOut(); navigate("/"); }}><LogOut /></button>
+          </>
+        ) : (
+          <Link to="/auth" className="mos-rail-it"><LogIn /><span>Sign in</span></Link>
+        )}
+      </div>
+    </aside>
+  );
 }
