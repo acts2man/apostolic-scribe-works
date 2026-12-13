@@ -1,5 +1,7 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Clock, Loader2, Upload } from "lucide-react";
 import { VoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
+import ConfidencePips from "./ConfidencePips";
+import AnalyzingOverlay from "./AnalyzingOverlay";
 
 const MATURITY_STAGES = [
   { max: 20, label: "Early Profile", description: "Initial patterns are being detected from your messages." },
@@ -16,9 +18,15 @@ interface Props {
   profile: VoiceProfile;
   /** How many messages are curated into voice training RIGHT NOW. */
   selectedCount: number;
+  /** How many messages a re-read would take in: the curated ones, or the whole library when none are chosen. */
+  readCount: number;
+  canAnalyze: boolean;
+  isAnalyzing: boolean;
+  onAnalyze: () => void;
+  onUpload: () => void;
 }
 
-export default function ReportHero({ profile, selectedCount }: Props) {
+export default function ReportHero({ profile, selectedCount, readCount, canAnalyze, isAnalyzing, onAnalyze, onUpload }: Props) {
   const confidence = profile.overall_confidence ?? 0;
   const stageLabel = getConfidenceLabel(profile.confidence_stage ?? "insufficient_evidence");
   const maturity = getMaturity(confidence);
@@ -47,40 +55,30 @@ export default function ReportHero({ profile, selectedCount }: Props) {
   const stale = analyzed > 0 && selectedCount > 0 && analyzed !== selectedCount;
 
   return (
-    <section className="mos-ui-hero">
-      <p className="mos-eyebrow">Voice Intelligence</p>
+    <section className="mx-rhero">
+      {isAnalyzing && <AnalyzingOverlay count={readCount} />}
+
+      <p className="mx-label">Voice Intelligence</p>
       <h2>How you <em>think</em>, build, and deliver truth</h2>
-      <p className="mos-ui-hero-lede">{lede}</p>
+      <p className="mx-sum">{lede}</p>
 
-      <div className="mos-ui-hero-grid">
-        <div>
-          <div className="mos-ui-score">
-            <b>{confidence}</b><i>%</i>
-          </div>
-          <p className="mos-ui-stage">{maturity.label} · {stageLabel.label}</p>
-          <p className="mos-ui-stage-note">{maturity.description}</p>
-        </div>
-
-        <div className="mos-ui-stats">
-          <div className="mos-ui-stats-item">
-            <strong>{analyzed}</strong>
-            <span>Messages read</span>
-          </div>
-          <div className="mos-ui-stats-item">
-            <strong>{words ? `${(words / 1000).toFixed(1)}k` : "0"}</strong>
-            <span>Words read</span>
-          </div>
-          <div className="mos-ui-stats-item">
-            <strong>{dimensions}</strong>
-            <span>Dimensions read</span>
-          </div>
+      <div className="mx-rconf">
+        <span className="mx-pc">{confidence}<sup>%</sup></span>
+        <div className="mx-tier">
+          <div className="mos-kb-stage"><ConfidencePips stage={profile.confidence_stage} /><span>{stageLabel.label}</span></div>
+          <strong>{maturity.label}</strong>
+          <small>{maturity.description}</small>
         </div>
       </div>
 
-      <div className="mos-ui-meter"><span style={{ width: `${Math.min(100, Math.max(0, confidence))}%` }} /></div>
+      <div className="mx-rstats">
+        <div><b>{analyzed}</b><span>Messages read</span></div>
+        <div><b>{words.toLocaleString()}</b><span>Words read</span></div>
+        <div><b>{dimensions}</b><span>Dimensions read</span></div>
+      </div>
 
       {stale && (
-        <p className="mos-ui-stale">
+        <p className="mos-kb-stale">
           <AlertCircle />
           <span>
             This reading came from {analyzed} message{analyzed === 1 ? "" : "s"}, but {selectedCount} are
@@ -88,6 +86,15 @@ export default function ReportHero({ profile, selectedCount }: Props) {
           </span>
         </p>
       )}
+
+      <div className="mx-acts">
+        <button type="button" className="mx-btn mx-lamp" onClick={onAnalyze} disabled={isAnalyzing || !canAnalyze}>
+          {isAnalyzing
+            ? <><Loader2 className="mos-spin" /> Reading your messages…</>
+            : <><Clock /> Re-read my {readCount} messages</>}
+        </button>
+        <button type="button" className="mx-btn mx-onink" onClick={onUpload}><Upload /> Upload a message</button>
+      </div>
     </section>
   );
 }

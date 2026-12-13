@@ -1,0 +1,87 @@
+/* Knowledge Base (library, upload, voice report): what the design stylesheet (mx.css) does not
+   already cover, and the places the older global rules have to be answered. */
+
+/* Page stylesheets load before mx.css (main.tsx imports App first), so anything here that answers an mx rule
+   has to out-rank it rather than rely on coming later. */
+.mx-ecol.mos-kb-col { max-width: 960px; }
+.mos-kb-col .mos-kb-lede { max-width: 60ch; }
+/* The frame's "back to where you came from" button, as the design's pill (the same as Notes and the Resources pages). */
+.mx .mos-kb-back { height: 34px; margin: 0 0 18px -4px; padding: 0 12px 0 8px; gap: 4px; border: 1px solid var(--mx-line); border-radius: 999px; background: var(--mx-panel); color: var(--mx-ink-2); font-size: 13px; font-weight: 600; }
+.mx .mos-kb-back svg { width: 15px; height: 15px; }
+@media (hover: hover) { .mx .mos-kb-back:hover { background: var(--mx-well); color: var(--mx-ink); } }
+
+/* ── Tabs ──
+   The tabs are Radix tabs (arrow keys, roving focus), drawn as the design's underlined row.
+   premium.css styles every [role=tablist] / [role=tab] under the frame as a grey pill bar; undo that here. */
+.mos-app-main .mos-kb .mx-etabs[role=tablist] { height: auto; min-height: 0; max-width: none; padding: 0 18px; border: 0; border-bottom: 1px solid var(--mx-line); background: none; border-radius: 0; gap: 22px; }
+.mos-app-main .mos-kb .mx-etabs [role=tab] { flex-shrink: 0; min-height: 44px; padding: 12px 0 13px; border-radius: 0; font-size: 14px; font-weight: 600; color: var(--mx-ink-3); background: none; box-shadow: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color .15s; }
+.mos-app-main .mos-kb .mx-etabs [role=tab][data-state=active] { color: var(--mx-ink); border-bottom-color: var(--mx-gold); background: none; box-shadow: none; }
+.mos-app-main .mos-kb .mx-etabs [role=tab][data-state=inactive]:hover { color: var(--mx-ink-2); }
+@media (min-width: 960px) { .mos-app-main .mos-kb .mx-etabs[role=tablist] { padding-inline: 0; } }
+.mos-kb [role=tabpanel]:focus-visible { outline: none; }
+
+/* premium.css rounds every input under the frame to 10px; the design's fields are 12px. */
+.mos-app-main .mos-kb input.mx-field:not([type=checkbox]):not([type=radio]), .mos-app-main .mos-kb textarea.mx-field { border-radius: 12px; }
+.mos-kb select.mx-field { cursor: pointer; }
+.mos-kb .mx-btn:disabled, .mos-sheet .mx-btn:disabled { opacity: .45; cursor: default; }
+.mos-kb .mx-btn.mx-lamp:disabled { opacity: .6; }
+.mos-kb .mx-btn .mos-spin, .mos-kb .mos-spin { animation: mx-spin 1s linear infinite; }
+.mos-kb .mx-btn:hover svg.mos-spin { transform: none; }
+.mos-kb a.mx-btn, .mos-kb a.mx-link { text-decoration: none; }
+
+/* ── Library ── */
+/* The count, with the way to add a message beside it. */
+.mos-kb-count { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 14px 2px 0; }
+.mos-kb-count .mx-kcount { margin: 0; }
+.mos-kb-count .mx-link { min-height: 0; }
+.mos-kb .mx-kread .mx-facts.mos-kb-reading { color: var(--mx-on-ink-3); }
+.mos-kb .mx-krow .mx-acts .mx-btn { min-width: 78px; }
+@media (hover: hover) {
+  .mos-kb .mx-krow .mx-open:hover .mx-tt { color: var(--mx-gold); }
+  .mos-kb .mx-ib44:hover, .mos-sheet .mx-x:hover { color: var(--mx-ink); }
+  .mos-kb .mx-kex:hover { border-color: var(--mx-gold); color: var(--mx-ink); }
+}
+
+/* ── Standing rules ── */
+/* Whether a rule is an "always" or a "never" — the design shows only the number; the app stores both. */
+.mos-kb-kind { display: block; margin-top: 3px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-ink-3); }
+.mos-kb-rulekind { margin-top: 14px; }
+.mos-kb-rulekind + .mx-kadd { margin-top: 10px; }
+.mos-kb .mx-kadd textarea.mx-field { height: 48px; min-height: 48px; max-height: 220px; resize: vertical; line-height: 1.5; padding: 11px 14px; overflow-y: auto; }
+.mos-kb .mx-kadd textarea.mx-field:placeholder-shown { overflow: hidden; resize: none; }
+.mos-kb .mx-kadd .mx-btn { align-self: start; min-height: 48px; }
+.mos-kb-rulehint { font-size: 12.5px; color: var(--mx-ink-3); margin: 8px 2px 0; }
+
+/* ── Upload ── */
+.mos-kb .mx-kform > .mx-seg { justify-self: start; }
+.mos-kb .mx-kdrop:focus-visible { outline: 2px solid var(--mx-gold); outline-offset: 3px; }
+
+/* ── Sheets (read, edit, remove) ── */
+.mos-sheet .mx-ktags { margin-top: 12px; }
+.mos-sheet .mx-kmeta { margin-top: 12px; }
+.mos-sheet input.mx-field, .mos-sheet textarea.mx-field { border-radius: 12px; }
+.mos-sheet .mx-lede { font-size: 15px; }
+
+/* ── Voice report ── */
+/* What the reading was taken from, when that is no longer what is teaching the voice. */
+.mos-kb-stale { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; padding: 12px 14px; border-radius: 13px; border: 1px solid var(--mx-inkp-line); background: color-mix(in srgb, var(--mx-lamp) 8%, transparent); color: var(--mx-on-ink-2); font-size: 13.5px; line-height: 1.5; }
+.mos-kb-stale svg { width: 15px; height: 15px; color: var(--mx-lamp); flex-shrink: 0; margin-top: 3px; }
+/* The stage beside the pips in the hero. */
+.mos-kb-stage { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mos-kb-stage .mx-pips { margin-top: 0; }
+.mos-kb-stage span { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mx-on-ink-3); white-space: nowrap; }
+.mos-kb .mx-rconf .mx-tier strong { margin-top: 8px; }
+.mos-kb .mx-rstats.mos-kb-two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 420px; }
+.mos-kb .mx-rhero .mx-btn:disabled { opacity: .5; }
+.mos-kb .mx-rcard h4 + .mx-rlist { margin-top: 12px; }
+.mos-kb .mx-rcard.mos-kb-flush { margin-top: 14px; }
+.mos-kb .mx-rcard.mos-kb-flush .mx-rlist { margin-top: 0; }
+.mos-kb .mx-racc .mx-in .mx-kchips { margin-top: 4px; }
+.mos-kb .mx-racc .mx-in .mx-btn { margin-top: 8px; }
+.mos-kb .mx-racc .mx-in p.mos-kb-none { font-style: italic; color: var(--mx-ink-3); margin: 0; }
+.mos-kb .mx-racc .mx-in p.mos-kb-cap { text-transform: capitalize; color: var(--mx-ink); }
+.mos-kb .mx-rnavc .mx-chip { cursor: pointer; }
+.mos-kb-rwait { display: grid; gap: 12px; margin-top: 22px; }
+.mos-kb-rwait .mx-skel:first-child { height: 300px; border-radius: 22px; }
+@media (prefers-reduced-motion: reduce) { .mos-kb .mos-spin, .mos-kb .mx-skel { animation: none; } }
+.mx-nempty .mx-em.mos-kb-bang { font-family: var(--mx-serif); font-size: 28px; line-height: 1; }

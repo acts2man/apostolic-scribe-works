@@ -3,8 +3,7 @@ import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useVoiceTraining } from "@/hooks/useVoiceTraining";
 import { useAuth } from "@/contexts/AuthContext";
 import VoiceProfileTab from "@/components/voice/VoiceProfileTab";
-import LoadFailed from "@/components/LoadFailed";
-import { Skeleton } from "@/components/ui/skeleton";
+import { displayError } from "@/lib/edgeFunctionError";
 
 // The voice report, lifted out of the old Voice Profile page so it can live in
 // the Knowledge Base beside the messages it describes.
@@ -28,21 +27,8 @@ export default function VoiceReport() {
 
   if (authLoading || isLoading || entriesLoading) {
     return (
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-border/40 bg-card/50 p-8 space-y-4">
-          <Skeleton className="h-6 w-56" />
-          <Skeleton className="h-4 w-80" />
-          <Skeleton className="h-4 w-full max-w-lg" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-2xl border border-border/40 bg-card/30 p-6 space-y-3">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-3/4" />
-            </div>
-          ))}
-        </div>
+      <div className="mos-kb-rwait" aria-busy="true" aria-label="Loading your voice report">
+        <div className="mx-skel" /><div className="mx-skel" /><div className="mx-skel" />
       </div>
     );
   }
@@ -51,12 +37,14 @@ export default function VoiceReport() {
   // look exactly like having no profile, which told people to redo analysis they
   // had already done.
   if (loadError) {
+    const detail = displayError(loadError, "");
     return (
-      <LoadFailed
-        what="your voice report"
-        error={loadError}
-        onRetry={() => loadProfile()}
-      />
+      <div className="mx-nempty" role="alert">
+        <div className="mx-em mos-kb-bang">!</div>
+        <h3>Couldn’t load your voice report</h3>
+        <p>Nothing has been lost. The report could not be fetched just now.{detail ? ` (${detail})` : ""}</p>
+        <div className="mx-row"><button type="button" className="mx-btn mx-ghost" onClick={() => loadProfile()}>Try again</button></div>
+      </div>
     );
   }
 

@@ -1,17 +1,14 @@
 interface Props {
-  eyebrow: string;
+  eyebrow?: string;
   description?: string;
 }
 
-/** Section label with a gold hairline running off to the right. */
+/** A section's label and the line under it, inside the voice report. */
 export default function SectionHead({ eyebrow, description }: Props) {
   return (
-    <div className="mos-ui-head">
-      <div className="mos-ui-head-text">
-        <p className="mos-eyebrow">{eyebrow}</p>
-        {description && <p>{description}</p>}
-      </div>
-      <span className="mos-ui-head-rule" />
+    <div className="mx-rsec-h">
+      {eyebrow && <p className="mx-eyebrow">{eyebrow}</p>}
+      {description && <p className="mx-lede">{description}</p>}
     </div>
   );
 }

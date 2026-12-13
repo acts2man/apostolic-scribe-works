@@ -34,10 +34,10 @@ export default function RecentChanges({ profile }: Props) {
   return (
     <section>
       <SectionHead eyebrow="Last Reading" />
-      <div className="mos-ui-card">
-        <ul className="mos-ui-list">
+      <div className="mx-rcard mos-kb-flush">
+        <ul className="mx-rlist">
           {changes.map((c, i) => (
-            <li key={i}><ArrowRight />{c}</li>
+            <li key={i}><ArrowRight /><span>{c}</span></li>
           ))}
         </ul>
       </div>

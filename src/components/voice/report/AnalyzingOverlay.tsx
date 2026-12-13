@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Brain } from "lucide-react";
 
 const ANALYSIS_PHASES = [
   "Detecting entry patterns…",
@@ -13,7 +11,11 @@ const ANALYSIS_PHASES = [
   "Calibrating voice model…",
 ];
 
-export default function AnalyzingOverlay() {
+/**
+ * Laid over the report's hero while the messages are being read. The line under
+ * the ring walks through what the reading covers; it is not a progress measure.
+ */
+export default function AnalyzingOverlay({ count }: { count: number }) {
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
@@ -24,36 +26,11 @@ export default function AnalyzingOverlay() {
   }, []);
 
   return (
-    <div className="rounded-2xl bg-card/80 border border-accent/20 p-10 flex flex-col items-center justify-center space-y-6 min-h-[240px]">
-      <motion.div
-        animate={{ rotate: 360 }}
-        transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-      >
-        <Brain className="h-10 w-10 text-accent" />
-      </motion.div>
-
-      <AnimatePresence mode="wait">
-        <motion.p
-          key={phase}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.4 }}
-          className="text-sm text-foreground/70 font-medium tracking-wide"
-        >
-          {ANALYSIS_PHASES[phase]}
-        </motion.p>
-      </AnimatePresence>
-
-      <div className="flex gap-1.5">
-        {ANALYSIS_PHASES.map((_, i) => (
-          <div
-            key={i}
-            className={`h-1 w-6 rounded-full transition-all duration-500 ${
-              i <= phase ? "bg-accent/60" : "bg-muted/30"
-            }`}
-          />
-        ))}
+    <div className="mx-rover" role="status">
+      <div>
+        <div className="mx-ring" />
+        <p>{ANALYSIS_PHASES[phase]}</p>
+        <small>Reading your {count === 1 ? "message" : `${count} messages`}</small>
       </div>
     </div>
   );

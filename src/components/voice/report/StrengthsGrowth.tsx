@@ -1,6 +1,5 @@
-import { Check, Circle } from "lucide-react";
+import { ArrowRight, Check, Clock } from "lucide-react";
 import { VoiceProfile } from "@/hooks/useVoiceProfile";
-import SectionHead from "./SectionHead";
 
 function deriveStrengths(profile: VoiceProfile): string[] {
   const strengths: string[] = [];
@@ -37,35 +36,26 @@ export default function StrengthsGrowth({ profile }: Props) {
   const growth = deriveGrowthAreas(profile);
 
   return (
-    <section>
-      <SectionHead eyebrow="What Stands Out" />
-      <div className={growth.length > 0 ? "grid grid-cols-1 md:grid-cols-2 gap-4" : ""}>
-        <div className="mos-ui-card">
-          <div className="mos-ui-card-top">
-            <span className="mos-icon"><Check /></span>
-            <h4>Signature Strengths</h4>
-          </div>
-          <ul className="mos-ui-list">
-            {strengths.map((s, i) => (
-              <li key={i}><Check />{s}</li>
+    <div className="mx-rgrid" style={growth.length > 0 ? undefined : { gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div className="mx-rcard">
+        <h4><Check />Signature Strengths</h4>
+        <ul className="mx-rlist">
+          {strengths.map((s, i) => (
+            <li key={i}><Check /><span>{s}</span></li>
+          ))}
+        </ul>
+      </div>
+
+      {growth.length > 0 && (
+        <div className="mx-rcard">
+          <h4><Clock />Still Forming</h4>
+          <ul className="mx-rlist">
+            {growth.map((g, i) => (
+              <li key={i}><ArrowRight /><span>{g}</span></li>
             ))}
           </ul>
         </div>
-
-        {growth.length > 0 && (
-          <div className="mos-ui-card">
-            <div className="mos-ui-card-top">
-              <span className="mos-icon"><Circle /></span>
-              <h4>Still Forming</h4>
-            </div>
-            <ul className="mos-ui-list">
-              {growth.map((g, i) => (
-                <li key={i}><Circle />{g}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-    </section>
+      )}
+    </div>
   );
 }

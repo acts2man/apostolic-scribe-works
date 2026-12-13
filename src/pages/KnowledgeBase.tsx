@@ -1,26 +1,37 @@
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
+import * as Tabs from "@radix-ui/react-tabs";
 import {
-  Brain, Upload, FileText, Search, Calendar,
-  BookOpen, Plus, Edit3, Trash2, Eye, Sparkles, Loader2, BarChart3, Check,
+  BookOpen, Brain, Check, Eye, Flame, Loader2, Pencil, Plus, Search, Trash2, Upload,
 } from "lucide-react";
-import PremiumPromptInput from "@/components/ui/premium-prompt-input";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import VoiceReport from "@/components/voice/VoiceReport";
 import StandingRules from "@/components/voice/StandingRules";
+import { MxSheet, MxConfirm } from "@/components/voice/MxSheet";
 import { useVoiceTraining, voiceStrength, MAX_SELECTED } from "@/hooks/useVoiceTraining";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useKnowledgeBase, KBEntry } from "@/hooks/useKnowledgeBase";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { BackButton } from "@/components/shared/BackButton";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import "@/styles/app/kb.css";
+
+const TONES = ["Teaching", "Revival", "Pastoral", "Prophetic", "Evangelistic"];
+const CONTEXTS: [string, string][] = [["sunday-morning", "Sunday Morning"], ["sunday-night", "Sunday Night"], ["revival", "Revival"], ["youth", "Youth"], ["conference", "Conference"], ["teaching", "Teaching"], ["chapel", "Chapel"]];
+const FORMATS: [string, string][] = [["manuscript", "Full Manuscript"], ["transcript", "Live Transcript"], ["outline", "Outline / Notes"], ["partial", "Partial / Excerpt"]];
+
+const longDate = (d: string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const wordCount = (text: string) => text.split(/\s+/).length;
+
+/** The tone picker. A tone the list does not know (one the detector named, or an older entry's) still shows. */
+function ToneOptions({ value }: { value: string }) {
+  const known = TONES.some(t => t.toLowerCase() === value);
+  return (
+    <>
+      {TONES.map(t => <option key={t} value={t.toLowerCase()}>{t}</option>)}
+      {value && !known && <option value={value}>{value}</option>}
+    </>
+  );
+}
 
 export default function KnowledgeBase() {
   const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
@@ -64,6 +75,9 @@ export default function KnowledgeBase() {
 
   // View state
   const [viewingEntry, setViewingEntry] = useState<KBEntry | null>(null);
+
+  // Delete confirmation
+  const [pendingDelete, setPendingDelete] = useState<KBEntry | null>(null);
 
   const filtered = entries.filter(e => {
     if (!searchQuery) return true;
@@ -225,8 +239,9 @@ export default function KnowledgeBase() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Remove this entry from your Knowledge Base?")) return;
+  // Asked for in a sheet (it was a browser confirm box): the entry waits in
+  // pendingDelete until the preacher says "Remove".
+  const handleDelete = (id: string) => {
     deleteEntry.mutate(id);
   };
 
@@ -250,33 +265,25 @@ export default function KnowledgeBase() {
     }
   };
 
-  return (
-    <div className="mos-ui mos-collection mos-knowledge max-w-[1200px] mx-auto space-y-8">
-      <BackButton className="mb-2" />
-      <div className="mos-page-heading">
-        <div>
-        <p className="mos-eyebrow">The foundation of your voice</p>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
-          Knowledge Base
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Upload sermons, outlines, and style notes that reflect how you preach.
-        </p>
-        </div>
-      </div>
+  const full = training.selectedCount >= MAX_SELECTED;
+  const viewingRank = viewingEntry ? training.byId.get(viewingEntry.id) : undefined;
+  const deletingRank = pendingDelete ? training.byId.get(pendingDelete.id) : undefined;
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="bg-muted/50 h-11">
-          <TabsTrigger value="library" className="gap-1.5 data-[state=active]:bg-background">
-            <FileText className="h-4 w-4" /> My Library
-          </TabsTrigger>
-          <TabsTrigger value="upload-new" className="gap-1.5 data-[state=active]:bg-background">
-            <Upload className="h-4 w-4" /> Upload
-          </TabsTrigger>
-          <TabsTrigger value="report" className="gap-1.5 data-[state=active]:bg-background">
-            <BarChart3 className="h-4 w-4" /> Report
-          </TabsTrigger>
-        </TabsList>
+  return (
+    <div className="mx mx-main mos-kb">
+      <Tabs.Root value={activeTab} onValueChange={setActiveTab} className="mx-ecol mx-enter mos-kb-col">
+        <div>
+          <BackButton className="mos-kb-back" />
+          <p className="mx-eyebrow">The foundation of your voice</p>
+          <h1 className="mx-v">Knowledge Base</h1>
+          <p className="mx-lede mos-kb-lede">Upload sermons, outlines, and style notes that reflect how you preach.</p>
+
+          <Tabs.List className="mx-etabs" aria-label="Knowledge Base">
+            <Tabs.Trigger value="library">My Library</Tabs.Trigger>
+            <Tabs.Trigger value="upload-new">Upload</Tabs.Trigger>
+            <Tabs.Trigger value="report">Report</Tabs.Trigger>
+          </Tabs.List>
+        </div>
 
         {/* The Record tab is gone deliberately. It transcribed a spoken idea
             straight into knowledge_base_entries, and the knowledge base is the
@@ -288,69 +295,58 @@ export default function KnowledgeBase() {
             wherever the prompt input appears. */}
 
         {/* ====== LIBRARY TAB ====== */}
-        <TabsContent value="library" className="mt-6 space-y-5">
+        <Tabs.Content value="library">
           {/* What the builder actually reads. Deliberately not the voice
               profile's confidence percentage: generate-direct never reads
               voice_profiles, so showing that here would claim the system learns
               from something it does not look at. */}
-          <div className="mos-ui-bar">
+          <div className="mx-kread">
             <div>
-              <p className="mos-eyebrow">What the builder reads when it writes</p>
+              <p className="mx-label">What the builder reads when it writes</p>
               {training.counts ? (
-                <div className="mos-ui-bar-facts">
-                  <span><b>{training.counts.messages}</b>of {MAX_SELECTED} messages teaching your voice</span>
-                  <span><b>{training.counts.phrases}</b>phrases pulled from them</span>
-                  <span><b>{training.counts.rules}</b>standing rules you saved</span>
-                </div>
+                <>
+                  <div className="mx-big">
+                    <strong>{training.counts.messages}</strong>
+                    <span>of {MAX_SELECTED} messages<br />teaching your voice</span>
+                  </div>
+                  <div className="mx-kslots" role="img" aria-label={`${training.counts.messages} of ${MAX_SELECTED} slots used`}>
+                    {Array.from({ length: MAX_SELECTED }, (_, i) => <i key={i} className={i < training.counts!.messages ? "mx-on" : undefined} />)}
+                  </div>
+                  <div className="mx-facts">
+                    <span><b>{training.counts.phrases}</b>phrases pulled from them</span>
+                    <span><b>{training.counts.rules}</b>standing {training.counts.rules === 1 ? "rule" : "rules"} you saved</span>
+                  </div>
+                </>
               ) : (
-                <div className="mos-ui-bar-facts"><span>Reading your library…</span></div>
+                <div className="mx-facts mos-kb-reading"><span>Reading your library…</span></div>
               )}
             </div>
-            <Button
-              variant="outline"
-              onClick={() => void training.chooseForMe()}
-              disabled={training.choosing}
-              className="gap-2 shrink-0"
-            >
+            <button type="button" className="mx-btn mx-lamp" onClick={() => void training.chooseForMe()} disabled={training.choosing}>
               {training.choosing
-                ? <><Loader2 className="h-4 w-4 animate-spin" /> Choosing…</>
-                : <><Sparkles className="h-4 w-4" /> Choose my 10 for me</>}
-            </Button>
+                ? <><Loader2 className="mos-spin" /> Choosing…</>
+                : <><Flame /> Choose my 10 for me</>}
+            </button>
           </div>
 
-          <div className="mos-ui-toolbar">
-            <div className="mos-ui-search">
-              <Search />
-              <input
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                placeholder="Search by title, content, tags, or scripture…"
-                aria-label="Search your library"
-              />
-            </div>
-            <Button onClick={() => setActiveTab("upload-new")} className="gap-2 h-12">
-              <Plus className="h-4 w-4" /> Add a message
-            </Button>
+          <div className="mx-nfind">
+            <Search />
+            <input
+              className="mx-field"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder="Search by title, content, tags, or scripture…"
+              autoComplete="off"
+              aria-label="Search your library"
+            />
           </div>
 
           {isLoading ? (
-            <div className="mos-ui-rows">
-              {[1,2,3].map(i => (
-                <div key={i} className="mos-ui-row">
-                  <div className="mos-ui-row-mark skeleton-shimmer" />
-                  <div className="mos-ui-row-body space-y-2.5">
-                    <div className="h-4 w-1/2 rounded skeleton-shimmer" />
-                    <div className="h-3 w-3/4 rounded skeleton-shimmer" />
-                    <div className="h-3 w-1/3 rounded skeleton-shimmer" />
-                  </div>
-                </div>
-              ))}
+            <div className="mx-sgrid mos-kb-wait" aria-busy="true" aria-label="Loading your library">
+              <div className="mx-skel" /><div className="mx-skel" /><div className="mx-skel" />
             </div>
           ) : filtered.length === 0 ? (
-            <div className="mos-ui-empty">
-              <div className="mos-engine-emblem">
-                {entries.length === 0 ? <Upload /> : <Search />}
-              </div>
+            <div className="mx-nempty">
+              <div className="mx-em">{entries.length === 0 ? <Brain /> : <Search />}</div>
               <h3>{entries.length === 0 ? "Your library is empty" : `Nothing matches “${searchQuery}”`}</h3>
               <p>
                 {entries.length === 0
@@ -358,83 +354,60 @@ export default function KnowledgeBase() {
                   : "Try a different title, tag, or scripture reference."}
               </p>
               {entries.length === 0 && (
-                <div className="mos-ui-empty-actions">
-                  <Button onClick={() => setActiveTab("upload-new")} className="gap-2">
-                    <Upload className="h-4 w-4" /> Upload your first message
-                  </Button>
+                <div className="mx-row">
+                  <button type="button" className="mx-btn" onClick={() => setActiveTab("upload-new")}><Plus /> Upload a message</button>
                 </div>
               )}
             </div>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">
-                {filtered.length} of {entries.length} {entries.length === 1 ? "message" : "messages"}
-              </p>
-              <div className="mos-ui-rows">
+              <div className="mos-kb-count">
+                <p className="mx-kcount">{filtered.length} of {entries.length} {entries.length === 1 ? "message" : "messages"}</p>
+                <button type="button" className="mx-link" onClick={() => setActiveTab("upload-new")}><Plus /> Add a message</button>
+              </div>
+              <div className="mx-sgrid" style={{ marginTop: 8 }}>
                 {filtered.map(entry => {
                   const t = training.byId.get(entry.id);
                   const selected = t?.voice_rank != null;
-                  const full = training.selectedCount >= MAX_SELECTED;
                   return (
-                    <div key={entry.id} className="mos-ui-row">
-                      <span className="mos-ui-row-mark"><FileText /></span>
-
-                      <button
-                        type="button"
-                        className="mos-ui-row-body text-left"
-                        onClick={() => setViewingEntry(entry)}
-                      >
-                        <h4>{entry.title}</h4>
+                    <div key={entry.id} className="mx-krow">
+                      <button type="button" className="mx-open" onClick={() => setViewingEntry(entry)}>
+                        <span className="mx-tt">{entry.title}</span>
 
                         {/* Whether THIS message teaches the voice, on the message
                             itself. Before the consolidation this lived on a
                             separate tab, so the library gave no hint which
                             entries actually reach the engine. */}
                         {t && (
-                          <div className="mos-ui-chips" style={{ marginTop: 10 }}>
-                            {selected ? (
-                              <span className="mos-ui-rank">
-                                <Check /> Teaching your voice · #{t.voice_rank}
-                              </span>
-                            ) : (
-                              <span className="mos-ui-rank is-off">Not used for voice training</span>
-                            )}
-                            <span className="mos-ui-chip">{voiceStrength(t.score).label}</span>
-                          </div>
+                          <span className="mx-kchips">
+                            {selected
+                              ? <span className="mx-kc mx-on"><Check strokeWidth={3} /> Teaching your voice · #{t.voice_rank}</span>
+                              : <span className="mx-kc">Not used for voice training</span>}
+                            <span className="mx-kc">{voiceStrength(t.score).label}</span>
+                          </span>
                         )}
 
-                        {entry.content && (
-                          <p className="mos-ui-row-excerpt">{entry.content.slice(0, 220)}</p>
-                        )}
+                        {entry.content && <span className="mx-ex">{entry.content.slice(0, 220)}</span>}
 
-                        <div className="mos-ui-meta">
-                          {entry.date_preached && (
-                            <span>
-                              <Calendar />
-                              {new Date(entry.date_preached).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                            </span>
-                          )}
-                          {entry.content && <span>{entry.content.split(/\s+/).length.toLocaleString()} words</span>}
+                        <span className="mx-kmeta">
+                          {entry.date_preached && <span>{longDate(entry.date_preached)}</span>}
+                          {entry.content && <span>{wordCount(entry.content).toLocaleString()} words</span>}
                           {entry.tone && <span>{entry.tone}</span>}
-                          {entry.scripture_refs?.slice(0, 2).map(sc => (
-                            <span key={sc}><BookOpen />{sc}</span>
-                          ))}
-                        </div>
+                          {entry.scripture_refs?.slice(0, 2).map(sc => <em key={sc}>{sc}</em>)}
+                        </span>
 
                         {entry.tags && entry.tags.length > 0 && (
-                          <div className="mos-ui-chips">
-                            {entry.tags.slice(0, 5).map(tag => (
-                              <span key={tag} className="mos-ui-chip">{tag}</span>
-                            ))}
-                          </div>
+                          <span className="mx-ktags">
+                            {entry.tags.slice(0, 5).map(tag => <span key={tag}>{tag}</span>)}
+                          </span>
                         )}
                       </button>
 
-                      <div className="mos-ui-row-actions">
+                      <div className="mx-acts">
                         {t && (
-                          <Button
-                            variant={selected ? "secondary" : "outline"}
-                            size="sm"
+                          <button
+                            type="button"
+                            className={selected ? "mx-btn mx-ghost mx-sm" : "mx-btn mx-sm"}
                             disabled={training.busyId === entry.id || (!selected && full)}
                             onClick={() => void (selected ? training.remove(entry.id) : training.add(entry.id))}
                             title={selected
@@ -444,25 +417,14 @@ export default function KnowledgeBase() {
                                 : "Use this message to teach your voice"}
                           >
                             {training.busyId === entry.id
-                              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ? <Loader2 className="mos-spin" aria-label="Working" />
                               : selected ? "Remove" : "Use"}
-                          </Button>
+                          </button>
                         )}
-                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setViewingEntry(entry)} aria-label="Read">
-                          <Eye className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEdit(entry)} aria-label="Edit">
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-9 w-9 text-muted-foreground hover:text-destructive"
-                          onClick={() => handleDelete(entry.id)}
-                          aria-label="Delete"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <span className="mx-sp" />
+                        <button type="button" className="mx-ib44" onClick={() => setViewingEntry(entry)} aria-label="Read"><Eye /></button>
+                        <button type="button" className="mx-ib44" onClick={() => openEdit(entry)} aria-label="Edit"><Pencil /></button>
+                        <button type="button" className="mx-ib44" onClick={() => setPendingDelete(entry)} aria-label="Delete"><Trash2 /></button>
                       </div>
                     </div>
                   );
@@ -472,17 +434,18 @@ export default function KnowledgeBase() {
           )}
 
           <StandingRules />
-        </TabsContent>
+        </Tabs.Content>
+
+        {/* ====== REPORT TAB ====== */}
+        <Tabs.Content value="report">
+          <VoiceReport />
+        </Tabs.Content>
 
         {/* ====== UPLOAD TAB ====== */}
-        <TabsContent value="report" className="mt-6">
-          <VoiceReport />
-        </TabsContent>
-
-        <TabsContent value="upload-new" className="mt-6 space-y-6">
+        <Tabs.Content value="upload-new">
           {/* File drop zone */}
           <div
-            className={cn("mos-ui-drop", isDragging && "is-over")}
+            className={isDragging ? "mx-kdrop mx-over" : "mx-kdrop"}
             role="button"
             tabIndex={0}
             onClick={() => fileInputRef.current?.click()}
@@ -500,241 +463,214 @@ export default function KnowledgeBase() {
               ref={fileInputRef}
               type="file"
               accept=".txt,.doc,.docx,.pdf,.md"
-              className="hidden"
+              hidden
               onChange={handleFileUpload}
             />
-            <div className="mos-engine-emblem"><Upload /></div>
+            <div className="mx-em"><Upload /></div>
             <h3>Drop a message here</h3>
             <p>A sermon, outline, or style notes — anything that reflects how you preach.</p>
             <small>TXT, MD, DOC, DOCX or PDF · or paste the text below</small>
           </div>
 
           {/* Form */}
-          <div className="mos-ui-form space-y-5">
-            <div className="mos-ui-segment">
-              <button type="button" data-on={uploadType === "sermon"} onClick={() => setUploadType("sermon")}>
+          <div className="mx-kform">
+            <div className="mx-seg" role="group" aria-label="What you are adding">
+              <button type="button" aria-pressed={uploadType === "sermon"} onClick={() => setUploadType("sermon")}>
                 <BookOpen /> Sermon / Message
               </button>
-              <button type="button" data-on={uploadType === "content"} onClick={() => setUploadType("content")}>
+              <button type="button" aria-pressed={uploadType === "content"} onClick={() => setUploadType("content")}>
                 <Brain /> General Content
               </button>
             </div>
 
-            <div className="mos-ui-head">
-              <div className="mos-ui-head-text">
-                <p className="mos-eyebrow">{uploadType === "sermon" ? "Message details" : "Content details"}</p>
-              </div>
-              <span className="mos-ui-head-rule" />
-            </div>
+            <p className="mx-eyebrow">{uploadType === "sermon" ? "Message details" : "Content details"}</p>
 
             {uploadType === "sermon" ? (
               /* Sermon fields */
               <>
-                <div className="mos-ui-form-grid">
-                  <div className="mos-ui-field">
-                    <label>Title *</label>
-                    <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire" className="h-11" />
+                <div className="mx-g2">
+                  <div className="mx-kf">
+                    <label htmlFor="kf-title">Title *</label>
+                    <input id="kf-title" className="mx-field" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., Faith in the Fire" autoComplete="off" />
                   </div>
-                  <div className="mos-ui-field">
-                    <label>Date Preached</label>
-                    <Input type="date" value={datePreached} onChange={e => setDatePreached(e.target.value)} className="h-11" />
+                  <div className="mx-kf">
+                    <label htmlFor="kf-date">Date Preached</label>
+                    <input id="kf-date" className="mx-field" type="date" value={datePreached} onChange={e => setDatePreached(e.target.value)} />
                   </div>
-                  <div className="mos-ui-field">
-                    <label>Scripture References</label>
-                    <Input value={scriptureRefs} onChange={e => setScriptureRefs(e.target.value)} placeholder="e.g., Daniel 3:16-18, Acts 2:38" className="h-11" />
+                </div>
+
+                <div className="mx-g2">
+                  <div className="mx-kf">
+                    <label htmlFor="kf-refs">Scripture References</label>
+                    <input id="kf-refs" className="mx-field" value={scriptureRefs} onChange={e => setScriptureRefs(e.target.value)} placeholder="e.g., Daniel 3:16-18, Acts 2:38" autoComplete="off" />
                   </div>
-                  <div className="mos-ui-field">
-                    <label>Tone</label>
-                    <div className="flex gap-2">
-                      <Select value={tone} onValueChange={setTone}>
-                        <SelectTrigger className="h-11 flex-1"><SelectValue placeholder="Select tone" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="teaching">Teaching</SelectItem>
-                          <SelectItem value="revival">Revival</SelectItem>
-                          <SelectItem value="pastoral">Pastoral</SelectItem>
-                          <SelectItem value="prophetic">Prophetic</SelectItem>
-                          <SelectItem value="evangelistic">Evangelistic</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
+                  <div className="mx-kf">
+                    <label htmlFor="kf-tone">Tone</label>
+                    <div className="mx-with">
+                      <select id="kf-tone" className="mx-field" value={tone} onChange={e => setTone(e.target.value)}>
+                        <option value="">Select tone</option>
+                        <ToneOptions value={tone} />
+                      </select>
+                      <button
                         type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-11 gap-1.5 shrink-0"
+                        className="mx-btn mx-ghost"
                         disabled={isAnalyzingTone || !content || content.trim().length < 50}
                         onClick={handleAnalyzeTone}
                       >
-                        <Search className={cn("h-3.5 w-3.5", isAnalyzingTone && "animate-spin")} />
-                        {isAnalyzingTone ? "Analyzing…" : "Detect Tone"}
-                      </Button>
+                        {isAnalyzingTone ? <><Loader2 className="mos-spin" /> Analyzing…</> : "Detect Tone"}
+                      </button>
                     </div>
                   </div>
                 </div>
 
-                <div className="mos-ui-form-grid">
-                  <div className="mos-ui-field">
-                    <label>Message Context</label>
-                    <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Sunday morning, revival, youth, etc." /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="sunday-morning">Sunday Morning</SelectItem>
-                        <SelectItem value="sunday-night">Sunday Night</SelectItem>
-                        <SelectItem value="revival">Revival</SelectItem>
-                        <SelectItem value="youth">Youth</SelectItem>
-                        <SelectItem value="conference">Conference</SelectItem>
-                        <SelectItem value="teaching">Teaching</SelectItem>
-                        <SelectItem value="chapel">Chapel</SelectItem>
-                      </SelectContent>
-                    </Select>
+                <div className="mx-g2">
+                  <div className="mx-kf">
+                    <label htmlFor="kf-ctx">Message Context</label>
+                    <select id="kf-ctx" className="mx-field" value="" onChange={e => { const v = e.target.value; if (v) setTags(prev => prev ? `${prev}, ${v}` : v); }}>
+                      <option value="">Sunday morning, revival, youth, etc.</option>
+                      {CONTEXTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
                   </div>
-                  <div className="mos-ui-field">
-                    <label>Format</label>
-                    <Select value="" onValueChange={(v) => setTags(prev => prev ? `${prev}, ${v}` : v)}>
-                      <SelectTrigger className="h-11"><SelectValue placeholder="Manuscript, transcript, outline, etc." /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="manuscript">Full Manuscript</SelectItem>
-                        <SelectItem value="transcript">Live Transcript</SelectItem>
-                        <SelectItem value="outline">Outline / Notes</SelectItem>
-                        <SelectItem value="partial">Partial / Excerpt</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="mx-kf">
+                    <label htmlFor="kf-fmt">Format</label>
+                    <select id="kf-fmt" className="mx-field" value="" onChange={e => { const v = e.target.value; if (v) setTags(prev => prev ? `${prev}, ${v}` : v); }}>
+                      <option value="">Manuscript, transcript, outline, etc.</option>
+                      {FORMATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
                   </div>
                 </div>
 
-                <div className="mos-ui-field">
-                  <label>Topic Tags</label>
-                  <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" className="h-11" />
+                <div className="mx-kf">
+                  <label htmlFor="kf-tags">Topic Tags</label>
+                  <input id="kf-tags" className="mx-field" value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Faith, Perseverance, Trust (comma-separated)" autoComplete="off" />
                 </div>
               </>
             ) : (
               /* General content — just title and optional tags */
               <>
-                <div className="mos-ui-field">
-                  <label>Title *</label>
-                  <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., My Preaching Style, Sermon Structure Guide, Transition Phrases" className="h-11" />
+                <div className="mx-kf">
+                  <label htmlFor="kf-title">Title *</label>
+                  <input id="kf-title" className="mx-field" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g., My Preaching Style, Sermon Structure Guide, Transition Phrases" autoComplete="off" />
                 </div>
-                <div className="mos-ui-field">
-                  <label>Tags (optional)</label>
-                  <Input value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Style, Structure, Flow (comma-separated)" className="h-11" />
+                <div className="mx-kf">
+                  <label htmlFor="kf-tags">Tags (optional)</label>
+                  <input id="kf-tags" className="mx-field" value={tags} onChange={e => setTags(e.target.value)} placeholder="e.g., Style, Structure, Flow (comma-separated)" autoComplete="off" />
                 </div>
               </>
             )}
 
-            <div className="mos-ui-field">
-              <label>Content *</label>
-              <Textarea
+            <div className="mx-kf">
+              <label htmlFor="kf-content">Content *</label>
+              <textarea
+                id="kf-content"
+                className="mx-field"
                 value={content}
                 onChange={e => setContent(e.target.value)}
                 placeholder={uploadType === "sermon"
                   ? "Paste your sermon manuscript, outline, or notes here..."
                   : "Paste your content — style notes, structure guides, flow descriptions, examples, anything that helps capture how you preach..."
                 }
-                className="min-h-[200px] resize-y"
               />
               {content && (
-                <p className="mos-ui-field-hint">
+                <p className="mx-hint">
                   {content.split(/\s+/).filter(Boolean).length.toLocaleString()} words
                 </p>
               )}
             </div>
 
-            <Button
-              onClick={handleSubmit}
-              disabled={isSubmitting || !title.trim() || !content.trim()}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2 w-full sm:w-auto"
-            >
-              {isSubmitting ? (
-                <>Saving...</>
-              ) : (
-                <><Plus className="h-4 w-4" /> Save to Knowledge Base</>
-              )}
-            </Button>
-          </div>
-        </TabsContent>
-
-      </Tabs>
-
-      {/* ====== VIEW DIALOG ====== */}
-      <Dialog open={!!viewingEntry} onOpenChange={() => setViewingEntry(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-display">{viewingEntry?.title}</DialogTitle>
-          </DialogHeader>
-          {viewingEntry && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                {viewingEntry.date_preached && (
-                  <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{viewingEntry.date_preached}</span>
+            <div>
+              <button type="button" className="mx-btn" onClick={handleSubmit} disabled={isSubmitting || !title.trim() || !content.trim()}>
+                {isSubmitting ? (
+                  <>Saving...</>
+                ) : (
+                  <><Plus /> Save to Knowledge Base</>
                 )}
-                {viewingEntry.tone && <span>Tone: {viewingEntry.tone}</span>}
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {viewingEntry.scripture_refs?.map(s => (
-                  <span key={s} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{s}</span>
-                ))}
-                {viewingEntry.tags?.map(t => (
-                  <span key={t} className="text-xs bg-accent/10 text-accent px-2 py-0.5 rounded-full">{t}</span>
-                ))}
-              </div>
-              <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap text-foreground">
-                {viewingEntry.content}
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* ====== EDIT DIALOG ====== */}
-      <Dialog open={!!editingEntry} onOpenChange={() => setEditingEntry(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-display">Edit Entry</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Title</label>
-              <Input value={editTitle} onChange={e => setEditTitle(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Date Preached</label>
-                <Input type="date" value={editDate} onChange={e => setEditDate(e.target.value)} />
-              </div>
-              <div>
-                <label className="text-sm font-medium mb-1.5 block">Tone</label>
-                <Select value={editTone} onValueChange={setEditTone}>
-                  <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="teaching">Teaching</SelectItem>
-                    <SelectItem value="revival">Revival</SelectItem>
-                    <SelectItem value="pastoral">Pastoral</SelectItem>
-                    <SelectItem value="prophetic">Prophetic</SelectItem>
-                    <SelectItem value="evangelistic">Evangelistic</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Scripture References</label>
-              <Input value={editScripture} onChange={e => setEditScripture(e.target.value)} placeholder="Comma-separated" />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Tags</label>
-              <Input value={editTags} onChange={e => setEditTags(e.target.value)} placeholder="Comma-separated" />
-            </div>
-            <div>
-              <label className="text-sm font-medium mb-1.5 block">Content</label>
-              <Textarea value={editContent} onChange={e => setEditContent(e.target.value)} className="min-h-[200px]" />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setEditingEntry(null)}>Cancel</Button>
-              <Button onClick={handleUpdate} disabled={updateEntry.isPending} className="bg-accent text-accent-foreground hover:bg-accent/90">
-                {updateEntry.isPending ? "Saving..." : "Save Changes"}
-              </Button>
+              </button>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
+        </Tabs.Content>
+      </Tabs.Root>
+
+      {/* ====== READ SHEET ====== */}
+      <MxSheet
+        open={!!viewingEntry}
+        onClose={() => setViewingEntry(null)}
+        eyebrow={viewingRank
+          ? (viewingRank.voice_rank != null ? `Teaching your voice · #${viewingRank.voice_rank}` : "Not used for voice training")
+          : "Knowledge Base"}
+        title={viewingEntry?.title}
+      >
+        {viewingEntry && (
+          <>
+            <div className="mx-kmeta">
+              {viewingEntry.tone && <span>Tone: {viewingEntry.tone}</span>}
+              {viewingEntry.date_preached && <span>{longDate(viewingEntry.date_preached)}</span>}
+              {viewingEntry.content && <span>{wordCount(viewingEntry.content).toLocaleString()} words</span>}
+              {viewingEntry.scripture_refs?.map(s => <em key={s}>{s}</em>)}
+            </div>
+            {viewingEntry.tags && viewingEntry.tags.length > 0 && (
+              <div className="mx-ktags">{viewingEntry.tags.map(t => <span key={t}>{t}</span>)}</div>
+            )}
+            <div className="mx-kbody">{viewingEntry.content}</div>
+          </>
+        )}
+      </MxSheet>
+
+      {/* ====== EDIT SHEET ====== */}
+      <MxSheet open={!!editingEntry} onClose={() => setEditingEntry(null)} eyebrow="Knowledge Base" title="Edit Entry">
+        <div className="mx-kform">
+          <div className="mx-kf">
+            <label htmlFor="ke-title">Title</label>
+            <input id="ke-title" className="mx-field" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+          </div>
+          <div className="mx-g2">
+            <div className="mx-kf">
+              <label htmlFor="ke-date">Date Preached</label>
+              <input id="ke-date" className="mx-field" type="date" value={editDate} onChange={e => setEditDate(e.target.value)} />
+            </div>
+            <div className="mx-kf">
+              <label htmlFor="ke-tone">Tone</label>
+              <select id="ke-tone" className="mx-field" value={editTone} onChange={e => setEditTone(e.target.value)}>
+                <option value="">Select</option>
+                <ToneOptions value={editTone} />
+              </select>
+            </div>
+          </div>
+          <div className="mx-kf">
+            <label htmlFor="ke-refs">Scripture References</label>
+            <input id="ke-refs" className="mx-field" value={editScripture} onChange={e => setEditScripture(e.target.value)} placeholder="Comma-separated" />
+          </div>
+          <div className="mx-kf">
+            <label htmlFor="ke-tags">Tags</label>
+            <input id="ke-tags" className="mx-field" value={editTags} onChange={e => setEditTags(e.target.value)} placeholder="Comma-separated" />
+          </div>
+          <div className="mx-kf">
+            <label htmlFor="ke-content">Content</label>
+            <textarea id="ke-content" className="mx-field" value={editContent} onChange={e => setEditContent(e.target.value)} />
+          </div>
+        </div>
+        <div className="mx-two">
+          <button type="button" className="mx-btn mx-ghost" onClick={() => setEditingEntry(null)}>Cancel</button>
+          <button type="button" className="mx-btn" onClick={handleUpdate} disabled={updateEntry.isPending}>
+            {updateEntry.isPending ? "Saving..." : "Save changes"}
+          </button>
+        </div>
+      </MxSheet>
+
+      {/* ====== REMOVE CONFIRMATION ====== */}
+      <MxConfirm
+        open={!!pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) handleDelete(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+        eyebrow="Knowledge Base"
+        title="Remove this entry from your Knowledge Base?"
+        body={<>“{pendingDelete?.title}” will be removed{deletingRank?.voice_rank != null ? ", and it will stop teaching your voice" : ""}. It cannot be undone.</>}
+        cancelLabel="Keep it"
+        confirmLabel="Remove"
+      />
     </div>
   );
 }

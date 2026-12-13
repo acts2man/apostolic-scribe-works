@@ -9,12 +9,12 @@ import { CONFIDENCE_MAX_LEVEL, getConfidenceLabel } from "@/hooks/useVoiceProfil
  * messages have shown it yet.
  */
 export default function ConfidencePips({ stage }: { stage?: string | null }) {
-  const { level } = getConfidenceLabel(stage ?? "insufficient_evidence");
+  const { level, label } = getConfidenceLabel(stage ?? "insufficient_evidence");
   return (
-    <span className="mos-ui-pips" aria-hidden="true">
+    <div className="mx-pips" role="img" aria-label={`${label}, ${level} of ${CONFIDENCE_MAX_LEVEL}`}>
       {Array.from({ length: CONFIDENCE_MAX_LEVEL }).map((_, i) => (
-        <i key={i} className={i < level ? "on" : undefined} />
+        <i key={i} className={i < level ? "mx-on" : undefined} />
       ))}
-    </span>
+    </div>
   );
 }
