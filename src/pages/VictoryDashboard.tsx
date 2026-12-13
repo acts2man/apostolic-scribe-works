@@ -58,16 +58,13 @@ export default function VictoryDashboard() {
   const warriorState: WarriorState =
     activeBattles.length > 0 ? "engaged" : resolvedBattles.length > 0 ? "victory" : "idle";
 
-  // (b) Today's focus — daily-cadence areas whose action isn't done yet today.
-  const dueToday = walk.areas.filter(
-    (a) => a.cadence === "daily" && !a.practicedThisPeriod && a.archetype !== "commitment",
-  );
-
-  // Already tended today — shown greyed under the ones still due, so the day
-  // reads as a list of three rather than a wall that empties out.
-  const done = walk.areas.filter(
-    (a) => a.cadence === "daily" && a.practicedThisPeriod && a.archetype !== "commitment",
-  );
+  // (b) What today asks of you. Every discipline with a recurring action — the
+  // weekly ones included, because The Word is weekly and leaving it off made
+  // the day look like two things instead of three. Still-due first, then what
+  // is already done, greyed: the list keeps its shape as the day fills in.
+  const practice = walk.areas.filter((a) => a.archetype !== "commitment");
+  const dueToday = practice.filter((a) => !a.practicedThisPeriod);
+  const done = practice.filter((a) => a.practicedThisPeriod);
 
   // (c) The keystone area names the line under the record link.
   const keystone = walk.areas.find((a) => a.teaching.is_keystone) ?? null;
@@ -126,8 +123,15 @@ export default function VictoryDashboard() {
         <>
           {/* ─── (b) TODAY'S PRACTICE ─── */}
           <section>
-            <SectionLabel>Today's practice</SectionLabel>
-            {dueToday.length > 0 ? (
+            <div className="mb-4">
+              <SectionLabel className="mb-0">Today's practice</SectionLabel>
+              <p className="mt-1 text-[13px] text-warm-white/50">
+                {practice.length === 0
+                  ? "Your areas are still loading."
+                  : `${spell(practice.length)} thing${practice.length === 1 ? "" : "s"}, every day.`}
+              </p>
+            </div>
+            {practice.length > 0 ? (
               <div className="rounded-2xl border border-accent/20 bg-charcoal-black divide-y divide-warm-white/5">
                 {dueToday.map((a) => (
                   <button
@@ -165,7 +169,8 @@ export default function VictoryDashboard() {
                       {a.teaching.title}
                     </p>
                     <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.14em] text-accent shrink-0">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> Done
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      {a.cadence === "weekly" ? "This week" : "Done"}
                     </span>
                   </div>
                 ))}
@@ -173,10 +178,15 @@ export default function VictoryDashboard() {
             ) : (
               <div className="rounded-2xl border border-accent/20 bg-charcoal-black p-5">
                 <p className="text-sm text-warm-white/80">
-                  Everything set for today is done — beautifully steady. Rest in it; He honors a
-                  faithful walk.
+                  Your areas haven't loaded yet.
                 </p>
               </div>
+            )}
+            {practice.length > 0 && dueToday.length === 0 && (
+              <p className="mt-3 text-[13px] text-warm-white/55">
+                Everything set for today is done — beautifully steady. Rest in it; He honors a
+                faithful walk.
+              </p>
             )}
           </section>
 
@@ -270,6 +280,11 @@ export default function VictoryDashboard() {
 }
 
 /* ───── Helpers ───── */
+
+/** Small counts read better as words in a sentence. */
+function spell(n: number): string {
+  return ["no", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][n] ?? String(n);
+}
 
 function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (

@@ -50,7 +50,15 @@ const MANUAL_MAX_CHARS = 3000;
 const TTS_TIMEOUT_MS = 12000;
 const THINKING_MIN_MS = 500;
 
-export default function CompanionChat({ section }: { section?: string }) {
+export default function CompanionChat({
+  section,
+  compact = false,
+}: {
+  section?: string;
+  /** Narrow surfaces (the dock, the overlay) use the compact header at every
+   *  width — the two-line desktop header collapses into a column below ~360px. */
+  compact?: boolean;
+}) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const { logConversation } = useVictoryWalk();
@@ -547,7 +555,7 @@ export default function CompanionChat({ section }: { section?: string }) {
       `}</style>
 
       {/* Header — mobile (compact) */}
-      <div className="md:hidden flex items-center justify-between gap-2 px-3 py-3 border-b border-accent/15">
+      <div className={cn("flex items-center justify-between gap-2 px-3 py-3 border-b border-accent/15", !compact && "md:hidden")}>
         <div className="flex items-center gap-2 min-w-0">
           <div
             className={cn(
@@ -580,7 +588,7 @@ export default function CompanionChat({ section }: { section?: string }) {
       </div>
 
       {/* Header — desktop (unchanged) */}
-      <div className="hidden md:flex items-center justify-between gap-3 px-5 py-4 border-b border-accent/15">
+      <div className={cn("hidden items-center justify-between gap-3 px-5 py-4 border-b border-accent/15", !compact && "md:flex")}>
         <div className="flex items-center gap-3 min-w-0">
           <div
             className={cn(
@@ -622,7 +630,7 @@ export default function CompanionChat({ section }: { section?: string }) {
       </div>
 
       {/* Quick prompts — mobile (horizontally scrollable single row) */}
-      <div className="md:hidden companion-quickprompts flex gap-2 overflow-x-auto pb-2 px-3 pt-3 flex-nowrap">
+      <div className={cn("companion-quickprompts flex gap-2 overflow-x-auto pb-2 px-3 pt-3 flex-nowrap", !compact && "md:hidden")}>
         {QUICK_PROMPTS.map((p) => (
           <button
             key={p.label}
@@ -641,7 +649,7 @@ export default function CompanionChat({ section }: { section?: string }) {
       </div>
 
       {/* Quick prompts — desktop (unchanged) */}
-      <div className="hidden md:flex flex-wrap gap-2 px-5 pt-4">
+      <div className={cn("hidden flex-wrap gap-2 px-5 pt-4", !compact && "md:flex")}>
         {QUICK_PROMPTS.map((p) => (
           <button
             key={p.label}

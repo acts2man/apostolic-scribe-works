@@ -67,6 +67,13 @@ export default function VictoryCompanionLayout() {
     }
   };
 
+  // Off Home, Michael starts closed: he opens over the page when you ask for
+  // him, and never covers content you did not ask him to cover.
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  useEffect(() => {
+    setOverlayOpen(false);
+  }, [location.pathname]);
+
   const [mobileOpen, setMobileOpen] = useState(false);
   // Close the mobile sheet whenever the section changes.
   useEffect(() => {
@@ -93,19 +100,19 @@ export default function VictoryCompanionLayout() {
         // widths and made every screen reflow around him.
         <>
           <Outlet />
-          {desktopOpen && (
-            <div className="hidden md:block fixed right-5 bottom-5 z-40 w-[352px]">
-              <CompanionDesktopDock overlay />
+          {overlayOpen && (
+            <div className="hidden md:block fixed right-5 bottom-5 z-40 w-[380px]">
+              <CompanionDesktopDock overlay onClose={() => setOverlayOpen(false)} />
             </div>
           )}
         </>
       )}
 
       {/* Desktop: collapsed rail to bring Michael back */}
-      {!isMobile && !desktopOpen && (
+      {!isMobile && (isHome ? !desktopOpen : !overlayOpen) && (
         <button
           type="button"
-          onClick={() => setDesktopOpen(true)}
+          onClick={() => (isHome ? setDesktopOpen(true) : setOverlayOpen(true))}
           title="Open Michael"
           className="hidden md:flex fixed right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-2 rounded-l-xl border border-r-0 border-accent/25 bg-charcoal-black px-2.5 py-4 text-accent shadow-lg hover:bg-charcoal-black/90 transition-colors"
         >
@@ -123,7 +130,13 @@ export default function VictoryCompanionLayout() {
 }
 
 // ── Desktop dock (reused by the layout and by Victory Home) ───────────────────
-export function CompanionDesktopDock({ overlay = false }: { overlay?: boolean }) {
+export function CompanionDesktopDock({
+  overlay = false,
+  onClose,
+}: {
+  overlay?: boolean;
+  onClose?: () => void;
+}) {
   const { setDesktopOpen, section } = useVictoryCompanion();
   return (
     <aside
@@ -140,7 +153,7 @@ export function CompanionDesktopDock({ overlay = false }: { overlay?: boolean })
         </span>
         <button
           type="button"
-          onClick={() => setDesktopOpen(false)}
+          onClick={() => (onClose ? onClose() : setDesktopOpen(false))}
           title="Collapse companion"
           className="text-muted-foreground hover:text-accent p-1 shrink-0"
           aria-label="Collapse companion"
@@ -149,7 +162,7 @@ export function CompanionDesktopDock({ overlay = false }: { overlay?: boolean })
         </button>
       </div>
       <div className="min-h-0">
-        <CompanionChat section={section} />
+        <CompanionChat section={section} compact />
       </div>
     </aside>
   );
@@ -196,7 +209,7 @@ function CompanionMobile() {
               </button>
             </div>
             <div className="flex-1 min-h-0 overflow-hidden px-3 pb-3">
-              <CompanionChat section={section} />
+              <CompanionChat section={section} compact />
             </div>
           </div>
         </div>
