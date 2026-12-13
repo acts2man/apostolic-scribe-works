@@ -239,9 +239,9 @@ export default function VictoryDashboard() {
 
       {/* Ruling Your Spirit — evening reflection captures the five gates */}
       <Dialog open={reflectOpen} onOpenChange={setReflectOpen}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto bg-charcoal-black border-accent/20 text-warm-white">
+        <DialogContent className="mos-vic-detail max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-warm-white">Ruling Your Spirit — Evening Reflection</DialogTitle>
+            <DialogTitle>Ruling Your Spirit — Evening Reflection</DialogTitle>
           </DialogHeader>
           <FiveGatesForm
             submitting={busy}

@@ -1086,3 +1086,60 @@ button.mos-vic-task:hover { border-color:#d8c9a5; background:#fdfcf8; }
 }
 .mos-vic-area-foot p { color:#8d9299; font-size:.8125rem; margin:0; min-width:0; }
 .mos-vic-area-foot p[data-done=true] { color:#7d6436; font-weight:500; }
+
+/* ── Area detail ───────────────────────────────────────────────────────────
+   The teaching, the progression, the scriptures and the reflection and study
+   panels were all authored against a charcoal card. Rather than fork those
+   panels, the detail view retones their classes here, the same way Michael's
+   light surface does. */
+.mos-vic-back {
+  display:inline-flex; align-items:center; gap:7px; border-radius:999px;
+  border:1px solid #e0ded5; background:#fff; padding:7px 15px;
+  font-size:.8125rem; font-weight:500; color:#5f666f; transition:border-color .2s, color .2s;
+}
+.mos-vic-back:hover { border-color:#cdb791; color:#2b3039; }
+.mos-vic-back svg { width:15px; height:15px; }
+
+.mos-vic-detail .mos-eyebrow { font-size:.6875rem; letter-spacing:.17em; color:#8d9299; font-weight:600; }
+.mos-vic-standing { color:#7d6436; font-size:.875rem; font-weight:500; margin:0 0 16px; }
+
+/* Text and surfaces authored for the dark card. */
+.mos-vic-detail .bg-charcoal-black,
+.mos-vic-detail .bg-charcoal-black\/60 { background:#fff!important; border-color:#e0ded5!important; }
+.mos-vic-detail .text-warm-white { color:#262b33!important; }
+.mos-vic-detail [class*="text-warm-white\/"] { color:#5f666f!important; }
+.mos-vic-detail .text-warm-white\/35,
+.mos-vic-detail .text-warm-white\/40,
+.mos-vic-detail .text-warm-white\/45,
+.mos-vic-detail .text-warm-white\/50 { color:#9aa0a7!important; }
+.mos-vic-detail .text-accent,
+.mos-vic-detail .text-accent\/80,
+.mos-vic-detail .text-accent\/90 { color:#9b8051!important; }
+.mos-vic-detail [class*="border-warm-white\/"],
+.mos-vic-detail .border-accent\/10,
+.mos-vic-detail .border-accent\/15 { border-color:#eceade!important; }
+.mos-vic-detail .border-accent\/30,
+.mos-vic-detail .border-accent\/40 { border-color:#e4d7bb!important; }
+.mos-vic-detail .bg-warm-white\/5,
+.mos-vic-detail .bg-warm-white\/10 { background:#f4f3ee!important; }
+.mos-vic-detail .bg-accent\/5 { background:#faf7f0!important; }
+.mos-vic-detail .bg-accent\/15,
+.mos-vic-detail .bg-accent\/20 { background:#f7f1e3!important; }
+/* Primary actions match the rest of Victory: a dark pill. */
+.mos-vic-detail button.bg-accent { background:#232830!important; color:#f4f3ee!important; }
+.mos-vic-detail button.bg-accent:hover { background:#2c323c!important; }
+/* Step markers stay gold. */
+.mos-vic-detail span.bg-accent { background:#c0a169!important; color:#241f14!important; }
+/* Inputs. */
+.mos-vic-detail textarea, .mos-vic-detail input[type=text], .mos-vic-detail input:not([type]) {
+  background:#fff!important; color:#2b3039!important; border-color:#e0ded5!important;
+}
+.mos-vic-detail textarea::placeholder, .mos-vic-detail input::placeholder { color:#a7acb3!important; }
+/* Authored teaching prose — prose-invert is wrong on a white panel. */
+.mos-vic-detail .prose-invert { --tw-prose-invert-body:#5f666f; }
+.mos-vic-detail .prose-invert :is(p,li,ul,ol) { color:#5f666f!important; }
+.mos-vic-detail .prose-invert :is(h1,h2,h3,h4,strong) { color:#2b3039!important; }
+.mos-vic-detail .prose-invert em { color:#4f555c!important; }
+.mos-vic-detail .prose-invert blockquote { color:#6b7179!important; border-left-color:#d5bb8970!important; }
+.mos-vic-detail .prose-invert a { color:#9b8051!important; }
+.mos-vic-detail .prose-invert hr { border-color:#eceade!important; }

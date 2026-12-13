@@ -218,26 +218,24 @@ function AreaDetail({ area, walk, onBack }: { area: WalkArea; walk: Walk; onBack
   const recent = walk.activity.filter((e) => e.area_slug === t.slug).slice(0, 8);
 
   return (
-    <div className="space-y-6">
-      <button
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-charcoal-black/5 px-3 py-1.5 text-sm font-medium text-charcoal-black hover:bg-accent/10 hover:text-accent hover:border-accent/50 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4" /> All areas
+    <div className="mos-vic-detail space-y-4">
+      <button onClick={onBack} type="button" className="mos-vic-back">
+        <ArrowLeft /> All areas
       </button>
 
       {/* Header */}
-      <div className="rounded-2xl border border-accent/20 bg-charcoal-black p-6">
-        <div className="flex items-center gap-2 mb-2 flex-wrap">
-          {t.is_keystone && <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] font-semibold text-accent"><Star className="h-3 w-3" /> Keystone</span>}
-          <span className="text-[10px] uppercase tracking-wider text-warm-white/35">{t.archetype}</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">{areaIcon(t.slug, "h-6 w-6")}</div>
-          <div>
-            <h2 className="font-display text-2xl text-warm-white leading-tight">{t.title}</h2>
-            {t.tagline && <p className="text-sm text-warm-white/55">{t.tagline}</p>}
-          </div>
+      <div className="mos-vic-area is-keystone">
+        <div className="mos-vic-area-head">
+          <span className="mos-vic-area-icon">{areaIcon(t.slug, "h-5 w-5")}</span>
+          <span className="mos-vic-area-text">
+            {t.is_keystone && (
+              <span className="mos-vic-area-tag">
+                <Star /> Keystone
+              </span>
+            )}
+            <strong>{t.title}</strong>
+            {t.tagline && <span>{t.tagline}</span>}
+          </span>
         </div>
       </div>
 
@@ -281,7 +279,7 @@ function ActionPanel({ area, walk }: { area: WalkArea; walk: Walk }) {
 
   return (
     <Block title="Your Walk Here">
-      <p className="text-[13px] text-accent/90 font-medium mb-4">{progressSummary(area)}</p>
+      <p className="mos-vic-standing">{progressSummary(area)}</p>
 
       {/* Ladder step-up invitation (never automatic) */}
       {area.stepUpAvailable && (
@@ -422,9 +420,9 @@ function Authored({ title, html }: { title: string; html?: string | null }) {
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-accent/15 bg-charcoal-black p-5">
-      <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-accent/80 mb-3">{title}</h3>
+    <section className="mos-vic-panel">
+      <p className="mos-eyebrow mb-4">{title}</p>
       {children}
-    </div>
+    </section>
   );
 }
