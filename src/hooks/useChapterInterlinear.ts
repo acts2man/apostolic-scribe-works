@@ -121,8 +121,11 @@ export function useChapterInterlinear(
           });
         }
 
-        const hasAnyWords = Object.values(grouped).some((v) => v.words.length > 0);
-        if (hasAnyWords) {
+        // Only when it covers the whole chapter: the table holds a handful of
+        // hand-entered verses (Mark 1:15, Romans 1:16), and taking it for a chapter
+        // it only partly covers left every other verse with no original words.
+        const coversChapter = Object.values(grouped).length > 0 && Object.values(grouped).every((v) => v.words.length > 0);
+        if (coversChapter) {
           setVersesById(grouped);
           return;
         }

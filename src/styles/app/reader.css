@@ -57,6 +57,11 @@
 .mx-page .mx-red { color: #b3261e; }
 .mx-page[data-read="sepia"] .mx-red { color: #a3231a; }
 .mx-page[data-read="dark"] .mx-red { color: #f08a7e; }
+/* Greek / Hebrew view: each English word with its original underneath */
+.mos-reader .mx-il { display: inline-flex; flex-direction: column; align-items: flex-start; vertical-align: top; margin: 0 .34em .5em 0; line-height: 1.3; }
+.mos-reader .mx-il-o { font-family: "EB Garamond", "SBL Greek", "Noto Serif", "Times New Roman", serif; font-size: .66em; line-height: 1.25; color: var(--mx-gold); margin-top: 1px; white-space: nowrap; }
+.mos-reader .mx-il-o[lang="he"] { font-family: "SBL Hebrew", "Noto Serif Hebrew", "Times New Roman", serif; font-size: .74em; }
+.mx-page[data-read="dark"] .mx-il-o { color: #d8b56a; }
 .mos-reader-hint { font-size: 12.5px; line-height: 1.5; color: var(--mx-ink-3); margin: 10px 2px 0; }
 /* the flash a verse gets when you jump to it (index.css sets it for the old inline verses) */
 .mos-reader .mx-verse.verse-target { background-color: color-mix(in srgb, var(--mx-gold) 22%, transparent) !important; border-radius: 10px; padding: var(--mx-rg, 7px) 8px var(--mx-rg, 7px) 0; }
@@ -121,6 +126,29 @@
 .mos-reader-sheet .mos-reader-steps { display: flex; margin-top: 16px; }
 .mos-reader-sheet .mos-reader-steps button { flex: 1; justify-content: center; min-height: 36px; }
 .mos-reader-nav .mx-books { margin-top: 0; gap: 0; }
+/* the book grid: three-letter codes in canon order, coloured by part of the Bible.
+   Each colour is mixed into the panel and the ink, so it holds in day and night. */
+.mos-bookgrid-wrap { display: grid; gap: 6px; }
+.mos-bookgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.mos-bookgrid button, .mos-bookkey span { --tone: #c0473b; }
+.mos-bookgrid [data-tone="blue"], .mos-bookkey [data-tone="blue"] { --tone: #2f78b0; }
+.mos-bookgrid [data-tone="amber"], .mos-bookkey [data-tone="amber"] { --tone: #c27c1e; }
+.mos-bookgrid [data-tone="purple"], .mos-bookkey [data-tone="purple"] { --tone: #6f55c2; }
+.mos-bookgrid [data-tone="green"], .mos-bookkey [data-tone="green"] { --tone: #2a8f5c; }
+.mos-bookgrid button {
+  display: grid; place-items: center; padding: 0; text-align: center; height: 44px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--tone) 18%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, var(--mx-panel)); color: color-mix(in srgb, var(--tone) 82%, var(--mx-ink));
+  font-family: var(--mx-display); font-size: 14px; font-weight: 700; letter-spacing: .03em; cursor: pointer;
+  transition: transform .12s, background .15s;
+}
+.mos-bookgrid button:hover { background: color-mix(in srgb, var(--tone) 20%, var(--mx-panel)); }
+.mos-bookgrid button:active { transform: scale(.96); }
+.mos-bookgrid button[aria-pressed="true"] { background: var(--tone); border-color: var(--tone); color: #fff; }
+.mos-bookgrid button:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.mos-bookkey { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 2px 2px; border-top: 1px solid var(--mx-line); font-size: 12px; color: var(--mx-ink-3); }
+.mos-bookkey span { display: inline-flex; align-items: center; gap: 6px; }
+.mos-bookkey i { width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+@media (max-width: 360px) { .mos-bookgrid { gap: 6px; } .mos-bookgrid button { font-size: 12.5px; height: 40px; } }
 /* the map: the app's real coastlines, drawn in the design's ink and paper */
 .mos-reader-map .mx-lede { font-size: 14.5px; max-width: 78ch; }
 .mos-reader-map .mos-reader-scenes { margin-top: 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }

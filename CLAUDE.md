@@ -246,6 +246,15 @@ with a "Words of Jesus" setting (on by default). The table `src/data/redLetter.j
 serves the KJV from. `src/lib/redLetter.ts` colours a verse only when its words match the table
 exactly (count + checksum); anything else stays in ordinary ink.
 
+**Greek / Hebrew in the Reader.** `generate-interlinear` (v2, deployed 2026-12-13) reads `kjv_strongs` and
+looks up each Strong's number in `lexicon` for the original word and short definition — before that it sent
+`original: ""`, so the Reader could show only dotted English words. Compound numbers (`G1012+G5087`) are
+split; every part resolves. The lexicon gives the dictionary form (ἀγαπάω), not the inflected form in the
+verse. The `words` table holds only two hand-entered verses (Mark 1:15, Romans 1:16), so
+`useChapterInterlinear` uses it only when it covers the whole chapter.
+
+**Book picker:** a coloured grid of three-letter codes (`BookCategoryColors.ts`: `BOOK_CODE`, `toneOf`).
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.

@@ -557,9 +557,20 @@ export default function BibleReader() {
                             const red = ilRed?.[i] ?? false;
                             const lower = englishRaw.toLowerCase().replace(/[^a-z']/g, "");
                             const showStrongs = !!w.strongs_number && !INTERLINEAR_SKIP_WORDS.has(lower);
+                            // The Greek or Hebrew under the English word it stands behind.
+                            const original = (w.greek_word ?? "").trim();
+                            const lang = w.strongs_number?.startsWith("H") ? "he" : w.strongs_number?.startsWith("G") ? "el" : undefined;
+                            const under = original
+                              ? <span className="mx-il-o" lang={lang} dir={lang === "he" ? "rtl" : undefined}>{original}</span>
+                              : <span className="mx-il-o" aria-hidden="true">{"\u00a0"}</span>;
 
                             if (!showStrongs) {
-                              return <span key={i} className={red ? "mx-red" : undefined}>{englishRaw} </span>;
+                              return (
+                                <span key={i} className={`mx-il${red ? " mx-red" : ""}`}>
+                                  <span className="mx-il-e">{englishRaw}</span>
+                                  {under}
+                                </span>
+                              );
                             }
                             const [before, word, after] = splitToken(englishRaw);
                             const openWord = (target: HTMLElement) => setActiveWord({
@@ -568,24 +579,27 @@ export default function BibleReader() {
                               rect: target.getBoundingClientRect(),
                             });
                             return (
-                              <span key={i} className={red ? "mx-red" : undefined}>
-                                {before}
-                                <span
-                                  className="mx-w"
-                                  role="button"
-                                  tabIndex={0}
-                                  title={w.strongs_number ?? undefined}
-                                  onClick={(e) => { e.stopPropagation(); openWord(e.currentTarget); }}
-                                  onKeyDown={(e) => {
-                                    if (e.key !== "Enter" && e.key !== " ") return;
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    openWord(e.currentTarget);
-                                  }}
-                                >
-                                  {word}
+                              <span key={i} className={`mx-il${red ? " mx-red" : ""}`}>
+                                <span className="mx-il-e">
+                                  {before}
+                                  <span
+                                    className="mx-w"
+                                    role="button"
+                                    tabIndex={0}
+                                    title={w.strongs_number ?? undefined}
+                                    onClick={(e) => { e.stopPropagation(); openWord(e.currentTarget); }}
+                                    onKeyDown={(e) => {
+                                      if (e.key !== "Enter" && e.key !== " ") return;
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      openWord(e.currentTarget);
+                                    }}
+                                  >
+                                    {word}
+                                  </span>
+                                  {after}
                                 </span>
-                                {after}{" "}
+                                {under}
                               </span>
                             );
                           })

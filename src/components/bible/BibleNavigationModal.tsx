@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ALargeSmall, ArrowRight } from "lucide-react";
 import { BIBLE_BOOKS, type BibleBook } from "@/services/bibleApi";
-import { BOOK_SHELVES, getCategory } from "./BookCategoryColors";
+import { BOOK_CODE, TONE_KEY, toneOf } from "./BookCategoryColors";
 import { ReaderSheet } from "./ReaderSheet";
 
 type Tab = "book" | "chapter" | "verse";
@@ -19,10 +19,10 @@ interface Props {
   verseCount?: number;
 }
 
-const SHELVES = BOOK_SHELVES.map((s) => ({
-  label: s.label,
-  books: BIBLE_BOOKS.filter((b) => s.categories.includes(getCategory(b.name))),
-}));
+const TESTAMENTS = [
+  { label: "Old Testament", books: BIBLE_BOOKS.filter((b) => b.testament === "OT") },
+  { label: "New Testament", books: BIBLE_BOOKS.filter((b) => b.testament === "NT") },
+];
 
 // Best-effort verse counts — API doesn't expose. Use 50 max chips (will gracefully cover most chapters).
 const VERSE_GRID_MAX = 50;
@@ -116,25 +116,32 @@ export function BibleNavigationModal({
       </div>
 
       {tab === "book" && (
-        <div className="mx-books">
-          {SHELVES.map((s) => (
-            <div key={s.label}>
-              <span className="mx-f-label">{s.label}</span>
-              <div className="mx-chips">
-                {s.books.map((b) => (
+        <div className="mos-bookgrid-wrap">
+          {TESTAMENTS.map((t) => (
+            <div key={t.label}>
+              <span className="mx-f-label">{t.label}</span>
+              <div className="mos-bookgrid">
+                {t.books.map((b) => (
                   <button
                     key={b.name}
                     type="button"
-                    className="mx-chip mx-sm"
+                    data-tone={toneOf(b.name)}
                     aria-pressed={b.name === pendingBook}
+                    aria-label={b.name}
+                    title={b.name}
                     onClick={() => handleBookPick(b)}
                   >
-                    {b.name}
+                    {BOOK_CODE[b.name] ?? b.abbr}
                   </button>
                 ))}
               </div>
             </div>
           ))}
+          <div className="mos-bookkey" aria-label="What the colours mean">
+            {TONE_KEY.map((k) => (
+              <span key={k.tone} data-tone={k.tone}><i />{k.nt ? `${k.ot} · ${k.nt}` : k.ot}</span>
+            ))}
+          </div>
         </div>
       )}
 

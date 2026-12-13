@@ -1,5 +1,8 @@
 // Returns Strong's-tagged interlinear data for a Bible chapter by reading from
-// the pre-built `kjv_strongs` table. No AI calls — fast and deterministic.
+// the pre-built `kjv_strongs` table, with each word's Greek or Hebrew spelling
+// and short definition looked up in `lexicon`. No AI calls — fast and deterministic.
+// (Until 2026-12-13 `original` was always sent back empty, so the Reader had no
+// Greek or Hebrew to print — only the dotted English word.)
 //
 // Same signature as before: { book, chapter, verses?, testament? }.
 // Response shape matches what the Bible Reader already expects:
@@ -122,15 +125,43 @@ Deno.serve(async (req) => {
       );
     }
 
-    const interlinearVerses: InterlinearVerse[] = (rows as Array<{ verse: number; words: StoredWord[] }>).map((r) => ({
+    // The original-language word for every Strong's number in the chapter. A KJV
+    // word can stand for two originals ("G1012+G5087"); both are looked up.
+    const typed = rows as Array<{ verse: number; words: StoredWord[] }>;
+    const parts = (sn: string | null) => (sn ?? "").split("+").map((x) => x.trim()).filter(Boolean);
+    const numbers = [...new Set(typed.flatMap((r) => (r.words ?? []).flatMap((w) => parts(w.strongs))))];
+    const lex = new Map<string, { word: string; definition: string }>();
+    for (let i = 0; i < numbers.length; i += 200) {
+      const { data: lexRows, error: lexErr } = await admin
+        .from("lexicon")
+        .select("strongs_number, word, definition")
+        .in("strongs_number", numbers.slice(i, i + 200));
+      if (lexErr) {
+        // Without the lexicon the words still come back, just without their originals.
+        console.error("lexicon query error", lexErr);
+        break;
+      }
+      for (const l of lexRows ?? []) {
+        lex.set(l.strongs_number as string, { word: ((l.word as string) ?? "").trim(), definition: ((l.definition as string) ?? "").trim() });
+      }
+    }
+    const lookup = (sn: string | null) => {
+      const found = parts(sn).map((n) => lex.get(n)).filter((x): x is { word: string; definition: string } => !!x && !!x.word);
+      return { original: found.map((f) => f.word).join(" "), definition: found.map((f) => f.definition).filter(Boolean).join("; ") };
+    };
+
+    const interlinearVerses: InterlinearVerse[] = typed.map((r) => ({
       verse: r.verse,
-      words: (r.words ?? []).map((w) => ({
-        english: w.word,
-        original: "",
-        transliteration: "",
-        strongs: w.strongs ?? "",
-        definition: "",
-      })),
+      words: (r.words ?? []).map((w) => {
+        const { original, definition } = lookup(w.strongs);
+        return {
+          english: w.word,
+          original,
+          transliteration: "",
+          strongs: w.strongs ?? "",
+          definition,
+        };
+      }),
     }));
 
     return new Response(
