@@ -55,7 +55,7 @@ export const MESSAGE_GUIDE_SECTIONS: GuideSectionDef[] = [
     key: "doctrine-guard",
     title: "Your Doctrine Is Protected",
     icon: ShieldCheck,
-    defaultHtml: `<p>You don't have to worry that the AI will drift into shaky theology or contradict itself. Every message, in every style, is built with sound doctrine wired into the generation itself — and then passed through a second silent check that reviews and corrects the draft before you ever see it, so what you get is theologically consistent and faithful to Scripture.</p>
+    defaultHtml: `<p>You don't have to worry that the Message Assistant will drift into shaky theology or contradict itself. Every message, in every style, is built with sound doctrine wired into the generation itself — and then passed through a second silent check that reviews and corrects the draft before you ever see it, so what you get is theologically consistent and faithful to Scripture.</p>
 <p>The Evangelistic style holds a clear, biblical plan of salvation and won't water it down into an empty formula. The Prophetic style preaches the return of the Lord as a call to readiness and repentance, not a speculative timeline.</p>
 <p>You bring your message; the guardrails keep it sound.</p>`,
   },
