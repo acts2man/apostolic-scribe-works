@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Search, Languages, Link2, BookOpen, Sparkles, Compass,
   Loader2, AlertTriangle, Database, Cloud, X, ArrowRight,
@@ -134,6 +134,7 @@ const niceRef = (id: string) => id.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, "
 export default function StudyTools() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const initialRef = searchParams.get("ref")?.trim() || DEFAULT_REFERENCE;
   const [searchInput, setSearchInput] = useState(initialRef);
   const [activeReference, setActiveReference] = useState(initialRef);
@@ -710,18 +711,34 @@ export default function StudyTools() {
       )}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-10 space-y-6">
 
-        {/* Header */}
+        {/* Header
+            "Study Tools" said nothing about what this page does, and sat beside
+            "Study Engine" saying nothing either. This one looks a verse up in
+            the reference tables; the Engine writes a study with AI. Both are
+            useful, and the names now say which is which. */}
         <header className="space-y-2">
           <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-accent font-semibold">
             <Languages className="h-4 w-4" />
-            Interlinear Study
+            One verse, looked up
           </div>
           <h1 className="font-display text-3xl lg:text-4xl text-foreground">
-            Study Tools
+            Verse Reference
           </h1>
           <p className="text-sm text-muted-foreground max-w-2xl">
-            Search any verse, tap a word card to open its Greek/Hebrew root, lexical meaning,
-            related passages, and a doctrinal study generated from the original-language data.
+            Put in a verse and read what the text actually says: every word's Greek or Hebrew
+            root and lexical meaning, the passages it links to, how the translations differ,
+            and where the doctrine it carries is established. Drawn from your own reference
+            tables — the same answer every time, straight away.
+          </p>
+          <p className="text-xs text-muted-foreground/70 max-w-2xl pt-1">
+            Looking for a written study on a subject rather than one verse?{" "}
+            <button
+              type="button"
+              onClick={() => navigate("/study-engine")}
+              className="text-accent hover:underline font-medium"
+            >
+              Open the Study Engine
+            </button>.
           </p>
         </header>
 

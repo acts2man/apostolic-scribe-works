@@ -27,7 +27,7 @@ interface RichNoteEditorProps {
 const SOURCE_LABEL: Record<StudyNoteSource, string> = {
   bible_reader: "Bible Reader",
   study_engine: "Study Engine",
-  study_tools: "Study Tools",
+  study_tools: "Verse Reference",
   manual: "Manual",
 };
 

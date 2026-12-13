@@ -442,8 +442,8 @@ export default function MobileBottomNav() {
 
   const moreItems: MoreItem[] = [
     { label: "Knowledge Base", icon: Brain, path: "/knowledge" },
-    { label: "Voice Profile", icon: Mic, path: "/voice-profile" },
-    { label: "Study Tools", icon: BookMarked, path: "/study-tools" },
+    { label: "Voice report", icon: Mic, path: "/knowledge?tab=report" },
+    { label: "Verse Reference", icon: BookMarked, path: "/study" },
     { label: "Notes & Workspace", icon: FileText, path: "/notes" },
     { label: "Settings", icon: Settings, path: "/settings" },
     user

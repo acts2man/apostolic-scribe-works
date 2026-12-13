@@ -14,7 +14,7 @@ import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
 
 const routeNames: Record<string, [string, string]> = {
   "/dashboard":["Workspace","Overview"],
-  "/bible":["Study","Bible Reader"], "/study":["Study","Study Tools"], "/study-engine":["Study","Study Engine"],
+  "/bible":["Study","Bible Reader"], "/study":["Study","Verse Reference"], "/study-engine":["Study","Study Engine"],
   "/sermons":["Preach","Message Builder"], "/message-builder":["Preach","Message Builder"],
   "/sermons/getting-started":["Preach","Getting started"], "/voice-profile":["Preach","Voice Profile"],
   "/knowledge":["Your collection","Knowledge Base"], "/notes":["Your collection","Notes & Workspace"],

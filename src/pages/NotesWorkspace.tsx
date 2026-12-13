@@ -21,7 +21,7 @@ import { BackButton } from "@/components/shared/BackButton";
 const SOURCE_META: Record<StudyNoteSource, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
   bible_reader: { label: "Bible Reader", icon: BookOpen },
   study_engine: { label: "Study Engine", icon: Zap },
-  study_tools: { label: "Study Tools", icon: BookMarked },
+  study_tools: { label: "Verse Reference", icon: BookMarked },
   manual: { label: "Written here", icon: PenLine },
 };
 
@@ -80,7 +80,7 @@ export default function NotesWorkspace() {
         <h2>Everything worth <em>coming back to</em></h2>
         <p className="mos-ui-hero-lede">
           What you've written down and highlighted, from the Bible Reader, the Study Engine and
-          Study Tools. Messages live in My Sermons — this page is only notes.
+          Verse Reference. Messages live in My Sermons — this page is only notes.
         </p>
         <div className="mos-ui-stats">
           <div className="mos-ui-stats-item">
@@ -110,7 +110,7 @@ export default function NotesWorkspace() {
           <Section
             icon={<StickyNote className="h-4 w-4 text-accent" />}
             title="Study Notes"
-            subtitle="Notes and highlights from Bible Reader, Study Engine, and Study Tools"
+            subtitle="Notes and highlights from the Bible Reader, the Study Engine, and Verse Reference"
             count={recentStudyNotes.length}
             loading={notesLoading}
             emptyHint="No notes yet — highlight text anywhere in the system or click '+ New Note'."

@@ -495,6 +495,19 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                     <p>
                       {MODE_DESCRIPTIONS[studyMode]}
                     </p>
+                    {/* The two study surfaces answer different questions, and
+                        their names never said which. */}
+                    <p className="text-xs text-muted-foreground/70 mt-3">
+                      Want one verse looked up instead — Greek and Hebrew roots, cross references,
+                      how the translations differ?{" "}
+                      <button
+                        type="button"
+                        onClick={() => navigate("/study")}
+                        className="text-accent hover:underline font-medium"
+                      >
+                        Open Verse Reference
+                      </button>.
+                    </p>
                   </div>
 
                   {/* Featured sits directly under the lede, where it is the

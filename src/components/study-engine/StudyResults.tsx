@@ -27,6 +27,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNavigate } from "react-router-dom";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -1020,6 +1021,7 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
 
 export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, tabStates, onRetryTab, onRefreshSections }: StudyResultsProps) {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("commentary");
   const selectionContainerRef = useRef<HTMLDivElement>(null);
   const { selection, clear: clearSelection } = useContainerSelection(selectionContainerRef);
@@ -1094,6 +1096,23 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             </button>
           ))}
         </div>
+
+        {/* Say what these sections are.
+            "Cross References" here is written by the model; the same tab name in
+            Verse Reference is a lookup in the cross_references table. Both are
+            useful and they are not the same thing, so the page should not let
+            one pass for the other. */}
+        <p className="text-[11px] text-muted-foreground/60 leading-relaxed mb-3">
+            Written for this study. For the verse looked up in your reference tables instead —
+            Strong's, lexicon, cross references —{" "}
+          <button
+            type="button"
+            onClick={() => navigate("/study")}
+            className="text-accent/80 hover:underline"
+          >
+            open Verse Reference
+          </button>.
+        </p>
 
         {/* Active tab content — only one renders ever */}
         <div className="w-full">
