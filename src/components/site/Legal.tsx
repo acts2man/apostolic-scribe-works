@@ -2,15 +2,12 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PageHero, Site } from "@/components/site/kit";
 
-/**
- * Facts the Privacy Policy and Terms depend on. These are the owner's to fill in
- * (and worth a lawyer's read) before launch; the pages show them as written.
- */
+/** Facts the Privacy Policy and Terms depend on (given by the owner, 2026-12-14). */
 export const LEGAL = {
-  effective: "[Effective date]",
-  company: "[Legal name of the business that runs Ministry OS]",
-  state: "[State]",
-  email: "[privacy / support email]",
+  effective: "February 20, 2020",
+  company: "Reputation Guardians",
+  state: "California",
+  email: "support@reputationguardians.net",
 };
 
 export function LegalPage({ title, eye, lede, children }: { title: string; eye: string; lede: ReactNode; children: ReactNode }) {
