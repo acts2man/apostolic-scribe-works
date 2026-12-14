@@ -7,10 +7,14 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const PRICES: Record<string, string> = {
-  pro: "price_1TKCPDCmrt1JZvePsw4D4eOx",
-  minister_plus: "price_1TKCPECmrt1JZvePaZkqifEA",
-};
+// Each plan's Stripe PRICE id comes from an edge-function secret named
+// STRIPE_PRICE_<PLAN> (for example STRIPE_PRICE_PRO, STRIPE_PRICE_MINISTER_PLUS),
+// so plans and prices can change in Stripe without a code change. A plan with
+// no secret set cannot be bought. These used to be hard-coded here.
+function priceForPlan(plan: unknown): string | undefined {
+  if (typeof plan !== "string" || !/^[a-z][a-z0-9_]{0,39}$/.test(plan)) return undefined;
+  return Deno.env.get(`STRIPE_PRICE_${plan.toUpperCase()}`) || undefined;
+}
 
 const logStep = (step: string, details?: any) => {
   console.log(`[CREATE-CHECKOUT] ${step}${details ? ` - ${JSON.stringify(details)}` : ''}`);
@@ -51,9 +55,10 @@ serve(async (req) => {
     if (isTopup && !TOPUP_PRICES[topup]) {
       throw new Error("That credit pack is not available yet.");
     }
-    if (!isTopup && (!plan || !PRICES[plan])) throw new Error("Invalid plan");
+    const planPrice = isTopup ? undefined : priceForPlan(plan);
+    if (!isTopup && !planPrice) throw new Error("That plan is not available yet.");
 
-    const priceId = isTopup ? (TOPUP_PRICES[topup] as string) : PRICES[plan];
+    const priceId = isTopup ? (TOPUP_PRICES[topup] as string) : (planPrice as string);
     const mode: "payment" | "subscription" = isTopup ? "payment" : "subscription";
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
@@ -69,6 +74,10 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: priceId, quantity: 1 }],
       mode,
+      // Lets the stripe-webhook function tie the payment to this account.
+      client_reference_id: user.id,
+      metadata: { user_id: user.id, ...(isTopup ? { topup } : { plan }) },
+      ...(isTopup ? {} : { subscription_data: { metadata: { user_id: user.id, plan } } }),
       success_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=success" : "/pricing?checkout=success"}`,
       cancel_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=cancelled" : "/pricing?checkout=cancelled"}`,
     });
