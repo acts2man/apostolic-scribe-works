@@ -90,6 +90,7 @@ const CURSOR = `(() => {
       if (clipped) await T.reveal(sel); let bx = await l.boundingBox(); const x = bx.x + Math.min(bx.width / 2, 210), y = bx.y + Math.min(bx.height / 2, 36); await glide(x, y); await p.waitForTimeout(160); },
     click: async (sel) => { await T.hover(sel); await p.mouse.down(); await p.waitForTimeout(70); await p.mouse.up(); await p.waitForTimeout(250); },
     type: async (sel, text, delay = 40) => { await p.keyboard.type(text, { delay }); },
+    clickIf: async (sel) => { if (await loc(sel).isVisible().catch(() => false)) await T.click(sel); },
     key: async (k) => { await p.keyboard.press(k); await p.waitForTimeout(350); },
     fill: async (sel, text) => { await T.reveal(sel, 'center', 380); const l = loc(sel); const bx = await l.boundingBox(); await glide(bx.x + 80, bx.y + 32); await l.fill(text); },
   };
@@ -98,7 +99,12 @@ const CURSOR = `(() => {
   const timeline = [];
   for (let i = 0; i < tut.steps.length; i++) {
     const start = now(); const { d } = durs[i];
-    await tut.steps[i].act(T);
+    try { await tut.steps[i].act(T); } catch (e) {
+      // Keep what was on screen, and say which step and which control, then stop.
+      await p.screenshot({ path: path.join(OUT, `failed-step-${i + 1}.png`) }).catch(() => {});
+      console.error(`Step ${i + 1} failed ("${(tut.steps[i].say || 'silent step').slice(0, 60)}…"): ${String(e.message || e).split('\n').slice(0, 3).join(' ')}`);
+      console.error(`Screen saved: ${path.join(OUT, `failed-step-${i + 1}.png`)}`); await b.close(); process.exit(1);
+    }
     const left = start + d + (d ? 0.6 : 0) - now(); if (left > 0) await p.waitForTimeout(left * 1000); else if (d) await p.waitForTimeout(400);
     timeline.push({ i, start, dur: d, end: now(), say: tut.steps[i].say });
     console.log(`step ${i + 1}: ${start.toFixed(2)}s, narration ${d.toFixed(2)}s${durs[i].real ? '' : ' (estimated)'}, held ${(now() - start).toFixed(2)}s`);
