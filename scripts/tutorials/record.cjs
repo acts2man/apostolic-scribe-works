@@ -1,0 +1,104 @@
+// Records one tutorial from the stand-in app: node record.cjs guided
+// Frames come from Chrome's screencast (sharp text at 1920x1080); a drawn cursor shows every
+// move and click. Each step is held for its narration: the real clip's length when
+// audio/<name>/NN.wav exists, otherwise an estimate from the word count.
+const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
+const { chromium, context, page } = require('./standin/engine-scripts/emock.cjs');
+const tut = require('./' + (process.argv[2] || 'guided') + '.cjs');
+const OUT = path.join(__dirname, 'out', tut.name); const AUD = path.join(__dirname, 'audio', tut.name);
+fs.rmSync(path.join(OUT, 'frames'), { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 'frames'), { recursive: true });
+
+const words = (s) => s.split(/\s+/).filter(Boolean).length;
+const clipLen = (i) => { const f = path.join(AUD, String(i + 1).padStart(2, '0') + '.wav'); if (!fs.existsSync(f)) return null; return +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim(); };
+const durs = tut.steps.map((s, i) => { if (!s.say) return { real: true, d: 0 }; const real = clipLen(i); return { real: real !== null, d: real ?? words(s.say) / 2.55 + 0.3 }; });
+
+const ZOOM = `(() => {
+  const Z = 4 / 3; const done = new WeakSet();
+  const fix = (rules) => { for (const r of rules) { if (r.cssRules && !r.style) { fix(r.cssRules); continue; } if (!r.style) continue;
+    for (let k = 0; k < r.style.length; k++) { const prop = r.style[k]; const v = r.style.getPropertyValue(prop);
+      if (/\\d(d|s|l)?vh/.test(v)) r.style.setProperty(prop, v.replace(/(-?[\\d.]+)(d|s|l)?vh/g, (m, n, u) => (+n / Z).toFixed(3) + (u || '') + 'vh'), r.style.getPropertyPriority(prop)); } } };
+  const sweep = () => { for (const sh of document.styleSheets) { if (done.has(sh)) continue; try { fix(sh.cssRules); done.add(sh); } catch (e) {} } };
+  const go = () => { if (!document.documentElement) return setTimeout(go, 5); document.documentElement.style.zoom = String(Z); sweep();
+    new MutationObserver(sweep).observe(document.documentElement, { childList: true, subtree: true }); };
+  go();
+})();`;
+const CURSOR = `(() => {
+  const mk = () => {
+    if (document.getElementById('tut-cursor') || !document.body) return;
+    const c = document.createElement('div'); c.id = 'tut-cursor';
+    c.innerHTML = '<svg width="26" height="30" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13.2 27.5 L17 25.8 L12.9 17 L21 17 Z" fill="#1a2332" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+    Object.assign(c.style, { position: 'fixed', left: '0', top: '0', zIndex: 2147483647, pointerEvents: 'none', transform: 'translate(-200px,-200px)', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.35))' });
+    document.body.appendChild(c);
+    addEventListener('mousemove', (e) => { c.style.transform = 'translate(' + (e.clientX - 3) + 'px,' + (e.clientY - 2) + 'px)'; }, true);
+    addEventListener('mousedown', (e) => {
+      const r = document.createElement('div');
+      Object.assign(r.style, { position: 'fixed', left: e.clientX - 22 + 'px', top: e.clientY - 22 + 'px', width: '44px', height: '44px', borderRadius: '50%', border: '3px solid #c9952b', background: 'rgba(201,149,43,.18)', zIndex: 2147483646, pointerEvents: 'none', transition: 'transform .45s ease-out, opacity .45s ease-out', transform: 'scale(.4)', opacity: '1' });
+      document.body.appendChild(r); requestAnimationFrame(() => { r.style.transform = 'scale(1.25)'; r.style.opacity = '0'; }); setTimeout(() => r.remove(), 600);
+    }, true);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mk); else mk();
+  const watch = () => { if (document.documentElement) new MutationObserver(mk).observe(document.documentElement, { childList: true, subtree: true }); else setTimeout(watch, 20); }; watch();
+})();`;
+
+(async () => {
+  const b = await chromium.launch();
+  // Chrome's screencast ignores device pixel ratio, so the window is a true 1920x1080 and the page
+  // is zoomed by 4/3: the same layout as a 1440x810 screen, drawn at full HD. Zoom does not
+  // shrink vh units, so every vh/dvh in the page's stylesheets is scaled back by 3/4.
+  const ctx = await context(b, 'd', { ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 } });
+  await ctx.addInitScript(ZOOM);
+  if (tut.setup) await tut.setup(ctx);
+  await ctx.addInitScript(CURSOR);
+  const errs = []; const p = await page(ctx, tut.path, 2600, errs);
+  let mouse = { x: 960, y: 850 }; await p.mouse.move(mouse.x, mouse.y);
+
+  const frames = []; const t0 = Date.now(); const now = () => (Date.now() - t0) / 1000;
+  const cdp = await ctx.newCDPSession(p);
+  cdp.on('Page.screencastFrame', async (f) => {
+    const n = frames.length; const file = path.join(OUT, 'frames', String(n).padStart(6, '0') + '.jpg');
+    frames.push({ file, t: now() }); fs.writeFileSync(file, Buffer.from(f.data, 'base64'));
+    try { await cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }); } catch {}
+  });
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93, maxWidth: 1920, maxHeight: 1080, everyNthFrame: 1 });
+
+  const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+  const glide = async (x, y) => { const sx = mouse.x, sy = mouse.y; const dist = Math.hypot(x - sx, y - sy); const n = Math.max(12, Math.min(45, Math.round(dist / 18))); for (let i = 1; i <= n; i++) { const k = ease(i / n); await p.mouse.move(sx + (x - sx) * k, sy + (y - sy) * k); await p.waitForTimeout(14); } mouse = { x, y }; };
+  const loc = (sel) => p.locator(sel).first();
+  const T = {
+    wait: (ms) => p.waitForTimeout(ms),
+    reveal: async (sel, block = 'center', settle = 800) => { const l = loc(sel); await l.waitFor({ state: 'visible', timeout: 15000 }); await l.evaluate((el, block) => el.scrollIntoView({ behavior: 'smooth', block }), block); await p.waitForTimeout(settle); },
+    hover: async (sel) => { const l = loc(sel); await l.waitFor({ state: 'visible', timeout: 15000 }); let bx = await l.boundingBox(); if (!bx || bx.y < 50 || bx.y + Math.min(bx.height, 80) > 1050) { await T.reveal(sel); bx = await l.boundingBox(); } const x = bx.x + Math.min(bx.width / 2, 210), y = bx.y + Math.min(bx.height / 2, 36); await glide(x, y); await p.waitForTimeout(160); },
+    click: async (sel) => { await T.hover(sel); await p.mouse.down(); await p.waitForTimeout(70); await p.mouse.up(); await p.waitForTimeout(250); },
+    type: async (sel, text, delay = 40) => { await p.keyboard.type(text, { delay }); },
+    fill: async (sel, text) => { await T.reveal(sel, 'center', 380); const l = loc(sel); const bx = await l.boundingBox(); await glide(bx.x + 80, bx.y + 32); await l.fill(text); },
+  };
+
+  await p.waitForTimeout(700);
+  const timeline = [];
+  for (let i = 0; i < tut.steps.length; i++) {
+    const start = now(); const { d } = durs[i];
+    await tut.steps[i].act(T);
+    const left = start + d + (d ? 0.6 : 0) - now(); if (left > 0) await p.waitForTimeout(left * 1000); else if (d) await p.waitForTimeout(400);
+    timeline.push({ i, start, dur: d, end: now(), say: tut.steps[i].say });
+    console.log(`step ${i + 1}: ${start.toFixed(2)}s, narration ${d.toFixed(2)}s${durs[i].real ? '' : ' (estimated)'}, held ${(now() - start).toFixed(2)}s`);
+  }
+  await p.waitForTimeout(1200); const end = now();
+  await cdp.send('Page.stopScreencast'); await p.waitForTimeout(300);
+  fs.writeFileSync(path.join(OUT, 'timeline.json'), JSON.stringify({ end, timeline, frames: frames.map((f) => ({ file: path.basename(f.file), t: f.t })), estimated: durs.some((x) => !x.real) }, null, 1));
+
+  // Title and end cards in the site's own type, rendered in the same browser.
+  const card = async (file, eyebrow, title, sub) => {
+    const cp = await (await b.newContext({ viewport: { width: 1440, height: 810 }, deviceScaleFactor: 4 / 3 })).newPage();
+    await cp.setContent(`<html><head><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@500;600&display=block" rel="stylesheet"></head>
+      <body style="margin:0;height:810px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#25324a 0%,#1a2332 55%,#121a27 100%);color:#f3ede2;font-family:Manrope,sans-serif">
+      <div style="text-align:center"><div style="letter-spacing:.32em;text-transform:uppercase;font-size:15px;color:#c9952b;font-weight:600">${eyebrow}</div>
+      <div style="width:64px;height:1px;background:#c9952b;margin:26px auto;opacity:.7"></div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:96px;font-weight:500;line-height:1">${title}</div>
+      <div style="margin-top:26px;font-size:22px;color:#c8c1b4">${sub}</div></div></body></html>`, { waitUntil: 'networkidle' });
+    await cp.waitForTimeout(400); await cp.screenshot({ path: file, type: 'jpeg', quality: 95 }); await cp.close();
+  };
+  await card(path.join(OUT, 'card-start.jpg'), tut.title.eyebrow, tut.title.title, tut.title.sub);
+  await card(path.join(OUT, 'card-end.jpg'), 'Ministry OS', 'Open the Study Engine', 'and try Guided Study with this week’s passage');
+  console.log(`${frames.length} frames, ${end.toFixed(1)}s; errors: ${errs.length ? errs.slice(0, 3).join(' | ') : 'none'}`);
+  await b.close();
+})();

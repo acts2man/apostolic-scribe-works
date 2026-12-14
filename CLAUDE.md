@@ -317,6 +317,14 @@ page showed nothing until all five tabs finished (~78 s). Now:
 - Not built (owner's choice): changes to the smart box; Gospel parallels and book overviews were
   discussed only.
 
+**Tutorial videos (2026-12-14).** `scripts/tutorials/` makes narrated walkthrough videos of the app (not part of
+the live app). Steps are scripted per tutorial (`guided.cjs` = Study Engine · Guided Study); `voice.cjs` makes the
+narration with Cartesia's voice "Parker" (`30894953-bcce-41fe-892c-15ce19c843ff`, model `sonic-latest`; the key is a
+network secret on the cloud environment, never in code); `record.cjs` drives the stand-in app (sample data, owner's
+choice) at 1920×1080; `build.cjs` adds title/end cards, captions and a ducked lo-fi music bed from
+`music/library.json`. The owner's music choice: mildly upbeat lo-fi with a beat, a different track per tutorial,
+kept low (bed −37 LUFS, ducked under the voice). See `scripts/tutorials/README.md`.
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.

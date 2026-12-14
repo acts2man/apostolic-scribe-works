@@ -1,0 +1,65 @@
+# Tutorial videos
+
+Narrated walkthroughs of Ministry OS, recorded from the app itself. Not part of the live app — nothing
+here is imported by `src/` or deployed.
+
+Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.cjs`).
+
+## What makes a video
+
+1. **`<tutorial>.cjs`** — the script. A list of steps; each has `say` (Parker's line, or `null` for a
+   silent stretch) and `act` (what happens on screen while it is said). Also the title card, the
+   screen it starts on, any sample data it needs (`setup`), and its music track (`music`).
+2. **`voice.cjs <tutorial>`** — Parker's narration from Cartesia, one clip per line, into `audio/`.
+   Voice `30894953-bcce-41fe-892c-15ce19c843ff` (Parker), model `sonic-latest`.
+   The Cartesia key is **not** in this code: it is a network secret on the cloud environment
+   (host `api.cartesia.ai`, header `X-API-Key`), added to each request by the session's proxy.
+   It uses `curl` because Node's `fetch` does not go through that proxy. `--only=3,7` remakes
+   just those lines (for a word Parker says wrong: respell it in the script and remake the line).
+3. **`record.cjs <tutorial>`** — drives the app in Chromium (Playwright) and records it. Each step is
+   held exactly as long as its narration clip, so the voice and the clicks stay together. Run it
+   after `voice.cjs`; without clips it estimates timing from word count.
+4. **`build.cjs <tutorial>`** — title card + recording + end card, Parker at each step's start, the
+   music bed, captions (a soft track in the MP4 and an `.srt` for YouTube) → `out/<name>/<name>.mp4`.
+   `--music=<track name or file>` overrides the tutorial's track; `--tag=x` names the output.
+
+```
+node scripts/tutorials/voice.cjs guided
+node scripts/tutorials/record.cjs guided
+node scripts/tutorials/build.cjs guided
+```
+
+The dev server must be running first: `npx vite --host 127.0.0.1 --port 8080`.
+
+## What is on screen: the stand-in app (sample data)
+
+The owner chose sample data for tutorials (2026-12-14). Nobody can sign in from a Claude session,
+so `standin/` answers every Supabase call the app makes from fixtures — the same harness used to
+check the redesigned screens. **The screens are the real app; the data and any assistant replies
+are sample text**, written for the tutorial (the replies live in the tutorial's `setup`). Keep that
+text doctrinally sound and KJV, as the app itself would be.
+
+- `standin/mock.cjs` + `fixtures.cjs` + `fixtures.d/*.cjs` — the fake session and the sample data.
+- `standin/engine-scripts/emock.cjs` — the Study Engine's own answers on top.
+- `standin/engine-scripts/drive.cjs` (80 checks) and `new-study-checks.cjs` (34 checks) — the
+  Study Engine behaviour checks; they also prove the stand-in still matches the app.
+
+## How the picture is made
+
+Chrome's screencast ignores device pixel ratio, so the window is a true 1920×1080 and the page is
+zoomed 4/3 — the same layout as a 1440×810 screen, drawn sharp at full HD. Zoom does not shrink
+`vh` units, so `record.cjs` scales every `vh`/`dvh` in the page's stylesheets by 3/4 while recording.
+A drawn pointer (with a gold ring on each click) stands in for the mouse, which headless Chrome
+does not show.
+
+## Music
+
+`music/library.json` lists the tracks with their permanent download links; `build.cjs` downloads a
+track the first time it is used. The owner's style (2026-12-14): **mildly upbeat lo-fi with a beat
+and a melody**. Use a different track for each tutorial and record it in `used_by`.
+
+Level (lowered at the owner's request on 2026-12-14): the bed is levelled to −37 LUFS and ducked
+further whenever Parker speaks (sidechain compression); Parker is levelled to −16 LUFS; the mix is
+about −17 LUFS overall. A track loops if a tutorial runs longer than it.
+
+The tracks are original, royalty-free music made with vidIQ (25 credits each).
