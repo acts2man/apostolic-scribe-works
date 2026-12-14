@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { ArrowUpIcon, Loader2, Mic, Square, CircleDot, X, Save, BookOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { triggerEmbedding } from "@/hooks/useEmbeddings";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import AudioWaveform from "./AudioWaveform";
@@ -167,11 +168,19 @@ export default function PremiumPromptInput({
       // Save to the correct knowledge base
       const table = saveTarget === "victory" ? "victory_knowledge_base" : "knowledge_base_entries";
       const payload = saveTarget === "victory"
-        ? { user_id: user.id, title: title || "Voice Recording", content: transcript || "(No transcript available)", tags, category: "personal-context" }
+        ? { user_id: user.id, title: title || "Voice Recording", content: transcript || "(No transcript available)", tags, category: "life_context" }
         : { user_id: user.id, title: title || "Voice Recording", content: transcript || "(No transcript available)", tags };
 
-      const { error: insertError } = await supabase.from(table).insert(payload as any);
+      const { data: saved, error: insertError } = await supabase.from(table).insert(payload as any).select("id").single();
       if (insertError) throw insertError;
+
+      // Same follow-up as an entry typed on the page: an embedding so it can be found,
+      // and for Victory the profile builder. (Recordings used to skip both.)
+      const fullText = `${payload.title}\n\n${transcript}`;
+      if (saved?.id && transcript) triggerEmbedding(table, saved.id, fullText);
+      if (saveTarget === "victory" && transcript) {
+        supabase.functions.invoke("victory-profile-builder", { body: { input: fullText, entry_type: "profile_update" } }).catch(() => {});
+      }
 
       if (transcript) onChange(value ? value + " " + transcript : transcript);
       const label = saveTarget === "victory" ? "My Life Context" : "Knowledge Base";

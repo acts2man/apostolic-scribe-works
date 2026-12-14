@@ -255,6 +255,17 @@ verse. The `words` table holds only two hand-entered verses (Mark 1:15, Romans 1
 
 **Book picker:** a coloured grid of three-letter codes (`BookCategoryColors.ts`: `BOOK_CODE`, `toneOf`).
 
+**Victory knowledge base (My Foundation), fixed 2026-12-14.** The page says it is "what Michael reads
+before he answers you", but `victory-teach` never read `victory_knowledge_base`; entries reached Michael
+only if `victory-profile-builder` extracted something. `victory-teach` (v3) now appends a "MY FOUNDATION"
+block (25 newest entries, ≤8,000 chars, service-role read with `.eq("user_id", user.id)`). The voice
+recorder in `premium-prompt-input.tsx` saved entries with no embedding, no profile build and the invalid
+category `personal-context`; it now does all three properly (and embeds sermon-KB recordings too).
+`useVictoryKnowledgeBase` filters every read/write by user, no longer downloads the embedding column, and
+backfills missing embeddings once per visit. `orchestrator` (v2) filters its `victory_profiles` and
+`victory_knowledge_base` reads by user; that deploy also shipped the never-deployed "Kingdom OS" →
+"Ministry OS" prompt rename from commit `781dcb2`.
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.

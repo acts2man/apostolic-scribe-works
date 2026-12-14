@@ -948,8 +948,8 @@ function buildCadenceBlock(voiceProfile: any): string {
   } else if (flow === "victory") {
     promises.push(Promise.resolve({ data: [] }), Promise.resolve({ data: [] }));
     promises.push(
-      supabase.from("victory_profiles").select("*").maybeSingle(),
-      supabase.from("victory_knowledge_base").select("*").order("created_at", { ascending: false }).limit(10),
+      supabase.from("victory_profiles").select("*").eq("user_id", userId).maybeSingle(),
+      supabase.from("victory_knowledge_base").select("id, title, content, category, tags, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(10),
     );
   } else {
     promises.push(

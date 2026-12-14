@@ -1,8 +1,9 @@
+import { useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { triggerEmbedding } from "@/hooks/useEmbeddings";
+import { triggerEmbedding, triggerBatchEmbedding } from "@/hooks/useEmbeddings";
 import { displayError } from "@/lib/edgeFunctionError";
 
 export interface VictoryKBEntry {
@@ -42,15 +43,35 @@ export function useVictoryKnowledgeBase() {
   const query = useQuery({
     queryKey: ["victory-kb", user?.id],
     queryFn: async () => {
+      // Owner-filtered explicitly (RLS is the backstop, not the scope — see CLAUDE.md),
+      // and without the embedding column: 768 numbers per entry the page never shows.
+      if (!user?.id) return [];
       const { data, error } = await supabase
         .from("victory_knowledge_base")
-        .select("*")
+        .select("id, user_id, title, content, category, tags, created_at, updated_at")
+        .eq("user_id", user.id)
         .order("updated_at", { ascending: false });
       if (error) throw error;
       return data as unknown as VictoryKBEntry[];
     },
     enabled: !!user,
   });
+
+  // Entries saved without an embedding (the save's embedding call failed, or they
+  // predate it) can't be found by search. Once per visit, embed whatever is missing.
+  const backfilled = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user?.id || backfilled.current === user.id) return;
+    backfilled.current = user.id;
+    void (async () => {
+      const { count, error } = await supabase
+        .from("victory_knowledge_base")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .is("embedding", null);
+      if (!error && (count ?? 0) > 0) await triggerBatchEmbedding("victory_knowledge_base");
+    })();
+  }, [user?.id]);
 
   const addEntry = useMutation({
     mutationFn: async (params: {
@@ -59,16 +80,17 @@ export function useVictoryKnowledgeBase() {
       category?: string;
       tags?: string[];
     }) => {
+      if (!user?.id) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("victory_knowledge_base")
         .insert({
-          user_id: user!.id,
+          user_id: user.id,
           title: params.title,
           content: params.content || "",
           category: params.category || "life_context",
           tags: params.tags || [],
         })
-        .select()
+        .select("id, user_id, title, content, category, tags, created_at, updated_at")
         .single();
       if (error) throw error;
       const fullText = `${params.title}\n\n${params.content || ""}`;
@@ -97,11 +119,13 @@ export function useVictoryKnowledgeBase() {
       tags?: string[];
     }) => {
       const { id, ...updates } = params;
+      if (!user?.id) throw new Error("Not signed in");
       const { data, error } = await supabase
         .from("victory_knowledge_base")
         .update(updates)
         .eq("id", id)
-        .select()
+        .eq("user_id", user.id)
+        .select("id, user_id, title, content, category, tags, created_at, updated_at")
         .single();
       if (error) throw error;
       if (params.title || params.content) {
@@ -124,7 +148,8 @@ export function useVictoryKnowledgeBase() {
 
   const deleteEntry = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("victory_knowledge_base").delete().eq("id", id);
+      if (!user?.id) throw new Error("Not signed in");
+      const { error } = await supabase.from("victory_knowledge_base").delete().eq("id", id).eq("user_id", user.id);
       if (error) throw error;
     },
     onSuccess: () => {

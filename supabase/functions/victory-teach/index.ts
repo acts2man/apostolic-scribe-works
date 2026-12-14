@@ -549,11 +549,47 @@ Deno.serve(async (req) => {
       wallSummary = "";
     }
 
+    // My Foundation — what the user has told Michael about themselves, in their own
+    // words (victory_knowledge_base). The page promises "what Michael reads before he
+    // answers you"; until 2026-12-14 this function never read it, so entries reached
+    // him only if the profile builder happened to extract something from them.
+    // Service-role client: filtered to this user explicitly. Guarded like the wall,
+    // so a failure only leaves the block out.
+    let foundationSummary = "";
+    try {
+      const { data: kbRows } = await admin
+        .from("victory_knowledge_base")
+        .select("title, content, category, updated_at")
+        .eq("user_id", user.id)
+        .order("updated_at", { ascending: false })
+        .limit(25);
+      const rows = (kbRows ?? []) as Array<{ title: string | null; content: string | null; category: string | null }>;
+      if (rows.length > 0) {
+        let budget = 8000;
+        const lines: string[] = [];
+        for (const r of rows) {
+          const title = (r.title ?? "").trim();
+          const body = (r.content ?? "").replace(/\s+/g, " ").trim().slice(0, 1200);
+          const line = `- ${title || "(untitled)"}${body ? `: ${body}` : ""}`;
+          if (line.length > budget) break;
+          lines.push(line);
+          budget -= line.length;
+        }
+        foundationSummary =
+          `MY FOUNDATION — what the user has told you about themselves, in their own words. ` +
+          `Treat it as true about them unless they say otherwise; let it make your help specific, ` +
+          `and never quote it back mechanically.\n${lines.join("\n")}`;
+      }
+    } catch (_kbErr) {
+      foundationSummary = "";
+    }
+
     const sectionLine = section
       ? `\n\nCURRENT SECTION: The user is in the "${section}" part of their Victory space right now — speak naturally into where they are.`
       : "";
     const walkBlock = walkSummary ? `\n\n${walkSummary}` : "";
     const wallBlock = wallSummary ? `\n\n${wallSummary}` : "";
+    const foundationBlock = foundationSummary ? `\n\n${foundationSummary}` : "";
 
     const context = `${buildContextBlock(
       profile,
@@ -562,7 +598,7 @@ Deno.serve(async (req) => {
       resolvedBattles,
       recentTeachings,
       firstName,
-    )}${sectionLine}${walkBlock}${wallBlock}`;
+    )}${sectionLine}${walkBlock}${wallBlock}${foundationBlock}`;
 
     // Auto-detect teaching intent in chat mode
     const treatAsTeaching =
