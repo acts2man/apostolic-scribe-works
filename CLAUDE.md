@@ -265,11 +265,13 @@ Highlights and bookmarks are `bible_highlights` / `bible_bookmarks` (owner-only 
 Compare reuses `useBibleReader`'s compare state. Sheets live in `components/bible/ReaderTools.tsx`.
 
 **KJV text repair (2026-12-14).** `verses.text_kjv` and `kjv_strongs.words` (identical text) had lost every
-word after the last Strong's-tagged word in 3,389 verses — Psalm 23:4 ended "they comfort". The endings
-were restored from open-bibles' `eng-kjv.osis.xml` only where the stored words are an exact prefix
-(migration `20261214130000_kjv_restore_verse_endings.sql`; originals in `backup.kjv_text_repair_20261214`).
-840 verses still differ from that file by spelling/edition (Beersheba / Beer-sheba, Psalm titles) and were
-left alone.
+word after the last Strong's-tagged word in 3,388 verses — Psalm 23:4 ended "they comfort". The endings
+were restored from open-bibles' `eng-kjv.osis.xml` only where the stored words are an exact prefix and the
+stored verse does not already end with a full stop (migration `20261214130000_kjv_restore_verse_endings.sql`;
+originals in `backup.kjv_text_repair_20261214`). That file is not flawless: it repeats a clause in
+1 Chronicles 11:2, which is why the full-stop guard exists. 840 verses differ from it by spelling/edition
+(Beersheba / Beer-sheba, Psalm titles) and were left alone; 78 of them still end without punctuation and
+may also be cut short — check each by hand before touching them.
 
 **Victory knowledge base (My Foundation), fixed 2026-12-14.** The page says it is "what Michael reads
 before he answers you", but `victory-teach` never read `victory_knowledge_base`; entries reached Michael

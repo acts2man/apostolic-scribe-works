@@ -1,11 +1,14 @@
--- Restore the missing ends of 3,389 KJV verses (2026-12-14).
+-- Restore the missing ends of 3,388 KJV verses (2026-12-14).
 -- verses.text_kjv and kjv_strongs.words had lost every word after the last Strong's-tagged
 -- word in these verses ("thine only" for "thine only son from me."; Psalm 23:4 "they comfort").
 -- The endings come from the public-domain KJV in seven1m/open-bibles (eng-kjv.osis.xml), the
 -- text bible-api.com serves the Reader, and were taken ONLY where the stored words are an exact
 -- prefix of that verse (840 verses that differ by spelling/edition were left alone).
--- Applied in production as: staging table, four verified inserts
--- (md5 of the staged rows = fadd9f58af8609e2874d137158b668df), then the update below.
+-- Applied in production as: staging table, four verified inserts (3,389 rows, md5
+-- fadd9f58af8609e2874d137158b668df), the correction step below (3,388 rows, md5
+-- 0d87b88e767908967ee1dc3cba6bb739), then the update. The correction drops 1 Chronicles 11:2
+-- (complete in the database; the source file repeats a clause there) and removes punctuation
+-- the stored text already ends with from the start of 110 endings ("birds'" + "’ claws").
 -- Every changed row is backed up in backup.kjv_text_repair_20261214.
 
 create schema if not exists backup;
@@ -3415,6 +3418,14 @@ insert into backup.kjv_tail_staging (id, tail) values
 ('Zephaniah 2:9',' them.'),
 ('Zephaniah 3:15',' any more.')
 on conflict (id) do update set tail = excluded.tail;
+
+-- Correction step (run after the inserts, before the update).
+delete from backup.kjv_tail_staging s using public.verses v where v.id = s.id and right(rtrim(v.text_kjv), 1) in ('.', '!');
+update backup.kjv_tail_staging s set tail = substr(s.tail, 2)
+from public.verses v
+where v.id = s.id
+  and ((left(s.tail, 1) in (',', ';', ':', '?') and right(rtrim(v.text_kjv), 1) = left(s.tail, 1))
+    or (left(s.tail, 1) = '’' and right(rtrim(v.text_kjv), 1) in ('''', '’')));
 
 -- Apply the staged endings (backup.kjv_tail_staging, verified by fingerprint first).
 -- 1. Back up every row about to change.
