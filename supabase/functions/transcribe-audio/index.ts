@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -9,6 +10,10 @@ const corsHeaders = {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
+
   try {
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     if (!OPENAI_API_KEY) throw new Error("OPENAI_API_KEY not configured");
@@ -17,6 +22,15 @@ serve(async (req) => {
     if (!audioBase64) {
       return new Response(JSON.stringify({ error: "No audio data provided" }), {
         status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Whisper accepts at most 25 MB of audio; base64 adds a third. Refuse larger
+    // bodies here instead of decoding them in memory and paying for a failed call.
+    if (typeof audioBase64 !== "string" || audioBase64.length > 34_000_000) {
+      return new Response(JSON.stringify({ error: "That recording is too large to transcribe. Please record a shorter piece." }), {
+        status: 413,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

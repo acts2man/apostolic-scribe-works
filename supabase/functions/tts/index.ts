@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,6 +42,10 @@ serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const body = await req.json().catch(() => ({}));

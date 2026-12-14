@@ -1,3 +1,4 @@
+import { requireUser } from "../_shared/auth.ts";
 // Doctrinal Insight edge function — generates DOCTRINAL fields ONLY:
 // doctrinal_insight, theological_meaning, preaching_points, commentary.
 // Topical chains have moved to the dedicated `topical-chains` function so the
@@ -27,6 +28,10 @@ interface RequestBody {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");

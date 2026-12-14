@@ -1,3 +1,4 @@
+import { requireUser } from "../_shared/auth.ts";
 // Doctrine Timeline edge function — traces the doctrine in a verse from its
 // OT seed-form through progressive development to NT fulfillment.
 // Uses Anthropic Claude Sonnet 4-6.
@@ -22,6 +23,10 @@ interface RequestBody {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");

@@ -11,6 +11,7 @@
 // Optional body: { "books": ["John", "Genesis"] } to import a subset.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { requireAdminOrService } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -146,6 +147,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireAdminOrService(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     let booksFilter: string[] | null = null;

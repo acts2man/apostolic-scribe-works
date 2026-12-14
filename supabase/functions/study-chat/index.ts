@@ -1,3 +1,4 @@
+import { requireUser } from "../_shared/auth.ts";
 // Study Chat — Conversational Bible study assistant powered by Claude.
 // Maintains full conversation history, accepts optional study/verse context,
 // and replies with apostolic-grounded, ministry-grade study insight.
@@ -130,6 +131,10 @@ function buildContextBlock(ctx?: StudyContext): string | null {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");

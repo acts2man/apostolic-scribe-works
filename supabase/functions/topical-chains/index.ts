@@ -1,3 +1,4 @@
+import { requireUser } from "../_shared/auth.ts";
 // Topical Chains edge function — generates 3-5 doctrinal topical chains for a
 // verse / selected word. Uses Anthropic Claude Haiku 4.5 for speed.
 
@@ -20,6 +21,10 @@ interface RequestBody {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");

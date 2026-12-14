@@ -1,3 +1,4 @@
+import { requireUser } from "../_shared/auth.ts";
 // Word Chain edge function — traces a Greek/Hebrew word through Scripture in
 // canonical order, showing 4-6 key occurrences and how meaning develops.
 // Uses Anthropic Claude Sonnet 4-6.
@@ -24,6 +25,10 @@ interface RequestBody {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
