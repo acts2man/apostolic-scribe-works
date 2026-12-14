@@ -2,11 +2,14 @@
 // per-book JSON files using the format `text[H1234] more text[G5678]`),
 // parses it into per-verse word arrays, and upserts into `kjv_strongs`.
 //
-// Safe to re-run — uses upsert on (book, chapter, verse).
+// Uses upsert on (book, chapter, verse). NOT safe to re-run any more: it would
+// undo the 2026-12-14 KJV text repair (see CLAUDE.md).
 // Insert in batches of 500 to avoid timeouts.
 //
-// Trigger from the dashboard (no auth required for this admin import):
-//   curl -X POST https://<project>.functions.supabase.co/import-strongs-data
+// Admin only: the caller must send the service-role key (or be a signed-in
+// owner/admin).
+//   curl -X POST -H "Authorization: Bearer <service-role key>" \
+//     https://<project>.functions.supabase.co/import-strongs-data
 //
 // Optional body: { "books": ["John", "Genesis"] } to import a subset.
 
