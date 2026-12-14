@@ -1,7 +1,7 @@
 // Word study sheet — the original word behind a tapped English word.
 // Reuses the same lexicon lookup that Study Tools uses.
 import { useEffect, useState } from "react";
-import { Loader2, ArrowRight } from "lucide-react";
+import { Loader2, ArrowRight, ListTree } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { fetchLexicon, type LexiconEntry } from "@/hooks/useInterlinear";
 import type { ChapterInterlinearWord } from "@/hooks/useChapterInterlinear";
@@ -20,6 +20,8 @@ interface Props {
    * Verse Reference page as it always did.
    */
   onOpenReference?: () => void;
+  /** Every verse where this original word stands behind the English (the concordance). */
+  onConcordance?: (strongs: string, original: string | null) => void;
 }
 
 /** Strong's numbers say which language they belong to: G… is Greek, H… is Hebrew. */
@@ -30,7 +32,7 @@ function languageOf(strongs: string | null): "Greek" | "Hebrew" | null {
   return null;
 }
 
-export function InterlinearWordPopup({ word, verseRef, onClose, onOpenReference }: Props) {
+export function InterlinearWordPopup({ word, verseRef, onClose, onOpenReference, onConcordance }: Props) {
   const navigate = useNavigate();
   const [lexicon, setLexicon] = useState<LexiconEntry | null>(null);
   const [loading, setLoading] = useState(false);
@@ -95,8 +97,13 @@ export function InterlinearWordPopup({ word, verseRef, onClose, onOpenReference 
         <span className="mx-tagp mx-q">{verseRef}</span>
       </div>
 
-      <div className="mx-row">
-        <button type="button" className="mx-btn" onClick={handleDeepStudy}>
+      <div className="mx-row mos-lex-actions">
+        {onConcordance && (word.strongs_number ?? "").split("+").map((n) => n.trim()).filter(Boolean).map((n, i, all) => (
+          <button key={n} type="button" className="mx-btn" onClick={() => { onClose(); onConcordance(n, all.length === 1 ? word.greek_word : null); }}>
+            <ListTree /> Every verse with {all.length === 1 ? "this word" : n}
+          </button>
+        ))}
+        <button type="button" className={`mx-btn${onConcordance && word.strongs_number ? " mx-ghost" : ""}`} onClick={handleDeepStudy}>
           Open in Verse Reference <ArrowRight />
         </button>
       </div>

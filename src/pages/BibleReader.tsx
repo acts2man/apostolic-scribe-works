@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
   ALargeSmall, ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock,
-  Flame, Languages, Loader2, Map as MapIcon, PanelRight, PenLine, Sigma, SlidersHorizontal,
+  Bookmark, Columns2, Flame, Languages, Link2, Loader2, Map as MapIcon, PanelRight, PenLine, Search, Sigma, SlidersHorizontal,
 } from "lucide-react";
 // Lazily loaded: the map panel carries the clipped Natural Earth sheets, which
 // are a few hundred KB of JSON that nobody who never opens a map should pay for.
@@ -33,6 +33,10 @@ import { useChapterInterlinear, type ChapterInterlinearWord } from "@/hooks/useC
 import { InterlinearWordPopup } from "@/components/bible/InterlinearWordPopup";
 import { toast } from "sonner";
 import { loadRedLetter, chapterEntries, redSegments, redTokenFlags } from "@/lib/redLetter";
+import { useBibleMarks, type HighlightColor } from "@/hooks/useBibleMarks";
+import { useAuth } from "@/contexts/AuthContext";
+import { crossReferenceCounts, type RefVerse } from "@/services/bibleTools";
+import { VerseActionBar, CrossRefsSheet, SearchSheet, ConcordanceSheet, SavedSheet } from "@/components/bible/ReaderTools";
 import "@/styles/app/reader.css";
 
 // Common English words we skip showing Strong's numbers for — keeps the
@@ -110,10 +114,23 @@ export default function BibleReader() {
   const {
     book, chapter, translation, verses, isLoading, error, reloadChapter,
     setBook, setChapter, setTranslation, navigateChapter,
+    compareTranslation, setCompareTranslation, compareVerses, isCompareLoading, loadCompare,
   } = useBibleReader();
 
   // ── Local UI state ─────────────────────────────────────────────
-  const [highlights, setHighlights] = useState<Record<number, boolean>>({});
+  // Your highlights and bookmarks in this chapter (saved to your account).
+  const { user } = useAuth();
+  const marks = useBibleMarks(book, chapter);
+  // The looked-up tools: search, side-by-side compare, cross-references, the
+  // word concordance and what you have saved.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [compareOn, setCompareOn] = useState(false);
+  const [compareSheetOpen, setCompareSheetOpen] = useState(false);
+  const [refsOn, setRefsOn] = useState<boolean>(() => { try { return localStorage.getItem("bible_refs_marks") === "true"; } catch { return false; } });
+  const [refsFor, setRefsFor] = useState<string | null>(null);
+  const [concWord, setConcWord] = useState<{ strongs: string; original?: string | null } | null>(null);
+  const [refCounts, setRefCounts] = useState<Record<number, number>>({});
   const [navOpen, setNavOpen] = useState(false);
   const [translationSheetOpen, setTranslationSheetOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -259,8 +276,22 @@ export default function BibleReader() {
     );
   }, [verses]);
 
-  // Reset highlights per chapter (verse-index keyed)
-  useEffect(() => { setHighlights({}); }, [book, chapter, translation]);
+  // Cross-reference counts for the chapter (the Refs marks and the verse bar's count).
+  useEffect(() => {
+    let live = true; setRefCounts({});
+    crossReferenceCounts(book, chapter).then((c) => live && setRefCounts(c)).catch(() => { /* marks just stay off */ });
+    return () => { live = false; };
+  }, [book, chapter]);
+  useEffect(() => { try { localStorage.setItem("bible_refs_marks", String(refsOn)); } catch { /* this visit only */ } }, [refsOn]);
+
+  // Side by side: the second translation, kept in step with the chapter.
+  useEffect(() => { if (compareOn) void loadCompare(); }, [compareOn, loadCompare]);
+  useEffect(() => { if (compareTranslation === translation) setCompareTranslation(translation === "kjv" ? "asv" : "kjv"); }, [translation, compareTranslation, setCompareTranslation]);
+  const compareById = useMemo(() => {
+    const m: Record<number, string> = {};
+    for (const v of compareVerses) m[v.verse] = v.text.trim();
+    return m;
+  }, [compareVerses]);
 
   // Red letters: the words of Jesus, for the King James text only (the table is
   // built from the KJV; another translation's words would not line up).
@@ -338,20 +369,12 @@ export default function BibleReader() {
 
   // ── Selection actions ──────────────────────────────────────────
   const handleHighlightSelection = () => {
-    // Heuristic: highlight the verse(s) whose text contains selection start
-    const text = selection?.text || "";
-    if (!text) return;
-    const matchingVerses = verses.filter(v => v.text.includes(text.split(/\s+/)[0]));
-    if (matchingVerses.length === 0) {
-      toast.info("Select text inside a verse");
-      return;
-    }
-    setHighlights(prev => {
-      const next = { ...prev };
-      matchingVerses.slice(0, 1).forEach(v => { next[v.verse] = true; });
-      return next;
-    });
-    toast.success("Highlighted");
+    // The verse the selection starts in gets a gold highlight (saved to your account).
+    const node = window.getSelection()?.anchorNode;
+    const el = node instanceof Element ? node : node?.parentElement;
+    const v = Number(el?.closest("[data-verse]")?.getAttribute("data-verse"));
+    if (!v) { toast.info("Select text inside a verse"); return; }
+    void marks.setHighlight(v, "gold").then((ok) => ok && toast.success("Highlighted"));
     clearSelection();
   };
 
@@ -391,6 +414,21 @@ export default function BibleReader() {
   const selectedVerseText = selectedVerseNum
     ? verses.find(v => v.verse === selectedVerseNum)?.text?.trim()
     : undefined;
+
+  // Go to a verse found by a tool (search, cross-references, concordance, saved).
+  const goToVerse = (v: RefVerse) => {
+    setSearchOpen(false); setSavedOpen(false); setRefsFor(null); setConcWord(null); setActiveWord(null);
+    if (v.book !== book) setBook(v.book);
+    setChapter(v.chapter);
+    setPendingScrollVerse(v.verse);
+  };
+  const copyVerse = (n: number) => {
+    const t = verses.find((x) => x.verse === n)?.text?.trim();
+    if (!t) return;
+    navigator.clipboard.writeText(`${t} — ${book} ${chapter}:${n} (${translation.toUpperCase()})`);
+    toast.success("Copied");
+  };
+  const compareLabel = TRANSLATIONS.find(t => t.id === compareTranslation)?.label ?? compareTranslation.toUpperCase();
 
   const chatContext: StudyChatContext = {
     book,
@@ -452,6 +490,19 @@ export default function BibleReader() {
           <span className="mx-sp" />
 
           {/* Wide screens: every tool by name */}
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSearchOpen(true)} title="Search the Bible">
+            <Search /> <span>Search</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setCompareOn(o => !o)} aria-pressed={compareOn} title="Read two translations side by side">
+            {compareOn && isCompareLoading ? <Loader2 className="mos-reader-spin" /> : <Columns2 />} <span>Compare</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setRefsOn(o => !o)} aria-pressed={refsOn} title="Show how many cross-references each verse has">
+            <Link2 /> <span>Refs</span>
+          </button>
+          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSavedOpen(true)} title="Your bookmarks and highlights">
+            <Bookmark /> <span>Saved</span>
+          </button>
+          <span className="mos-reader-bar-gap mx-deskonly" aria-hidden="true" />
           <button
             type="button"
             className="mx-tbtn mx-deskonly"
@@ -505,6 +556,15 @@ export default function BibleReader() {
               <button type="button" onClick={goNext} disabled={chapter >= lastChapter} aria-label="Next chapter"><ChevronRight /></button>
             </div>
           </header>
+          {compareOn && (
+            <div className="mos-cmp-strip">
+              <Columns2 />
+              <span>Side by side with</span>
+              <button type="button" className="mx-tr" onClick={() => setCompareSheetOpen(true)}>{compareLabel} <ChevronDown /></button>
+              <span className="mx-sp" />
+              <button type="button" className="mos-cmp-off" onClick={() => setCompareOn(false)}>Done</button>
+            </div>
+          )}
 
           {/* Body */}
           {isLoading ? (
@@ -522,7 +582,10 @@ export default function BibleReader() {
             <div className="mx-verses prose-scripture" data-font={settings.font} style={readingStyle}>
               {verses.map((verse) => {
                 const isSelected = selectedVerseNum === verse.verse;
-                const isHighlighted = highlights[verse.verse];
+                const hl = marks.highlights[verse.verse];
+                const isBookmarked = marks.bookmarks.has(verse.verse);
+                const nRefs = refCounts[verse.verse] ?? 0;
+                const compareText = compareOn ? compareById[verse.verse] : undefined;
                 const ilVerse = interlinear.versesById[verse.verse];
                 const showInterlinear = interlinearOn && !interlinear.loading && ilVerse && ilVerse.words.length > 0;
                 const redEntry = redChapter?.[String(verse.verse)];
@@ -545,7 +608,9 @@ export default function BibleReader() {
                       e.preventDefault();
                       selectVerse(verse);
                     }}
-                    className={`mx-verse verse-text verse-${verse.verse}${isHighlighted ? " mx-hl" : ""}`}
+                    data-hl={hl}
+                    data-compare={compareOn || undefined}
+                    className={`mx-verse verse-text verse-${verse.verse}${hl ? " mx-hl" : ""}`}
                   >
                     <span className="mx-vn">{verse.verse}</span>
                     <span>
@@ -609,7 +674,20 @@ export default function BibleReader() {
                           verse.text.trim()
                         )}
                       </span>
+                      {isBookmarked && <Bookmark className="mos-vmark" aria-label="Bookmarked" />}
+                      {refsOn && nRefs > 0 && (
+                        <button type="button" className="mos-vrefs" title={`${nRefs} cross-references`} aria-label={`${nRefs} cross-references for verse ${verse.verse}`}
+                          onClick={(e) => { e.stopPropagation(); setRefsFor(`${book} ${chapter}:${verse.verse}`); }}>
+                          <Link2 />{nRefs}
+                        </button>
+                      )}
                     </span>
+                    {compareOn && (
+                      <span className="mos-vcmp" lang="en">
+                        <small>{compareLabel}</small>
+                        {compareText ?? (isCompareLoading ? "…" : "—")}
+                      </span>
+                    )}
                   </div>
                 );
               })}
@@ -626,6 +704,22 @@ export default function BibleReader() {
               {chapter < lastChapter ? `${book} ${chapter + 1}` : "Next"} <ArrowRight />
             </button>
           </nav>
+
+          {/* A tapped verse: highlight, bookmark, cross-references, note, copy */}
+          {selectedVerseNum && !selection && (
+            <VerseActionBar
+              label={`${book} ${chapter}:${selectedVerseNum}`}
+              color={marks.highlights[selectedVerseNum] as HighlightColor | undefined}
+              bookmarked={marks.bookmarks.has(selectedVerseNum)}
+              refs={refCounts[selectedVerseNum]}
+              onColor={(c) => void marks.setHighlight(selectedVerseNum, c)}
+              onBookmark={() => void marks.toggleBookmark(selectedVerseNum)}
+              onRefs={() => setRefsFor(`${book} ${chapter}:${selectedVerseNum}`)}
+              onNote={() => { setNoteText(`${selectedVerseText ?? ""} — ${book} ${chapter}:${selectedVerseNum}`); setShowAddNoteModal(true); }}
+              onCopy={() => copyVerse(selectedVerseNum)}
+              onClose={() => setSelectedVerseRef(null)}
+            />
+          )}
 
           {/* Selection toolbar */}
           {selection && (
@@ -691,6 +785,7 @@ export default function BibleReader() {
           anchorRect={activeWord.rect}
           onClose={() => setActiveWord(null)}
           onOpenReference={() => setReferenceRef(activeWord.verseRef)}
+          onConcordance={(strongs, original) => setConcWord({ strongs, original })}
         />
       )}
 
@@ -763,6 +858,17 @@ export default function BibleReader() {
         onSelect={(t) => setTranslation(t)}
       />
 
+      <SearchSheet open={searchOpen} onOpenChange={setSearchOpen} onPick={goToVerse} />
+      <SavedSheet open={savedOpen} onOpenChange={setSavedOpen} userId={user?.id} onPick={goToVerse} />
+      <CrossRefsSheet reference={refsFor} onOpenChange={(o) => !o && setRefsFor(null)} onPick={goToVerse} />
+      <ConcordanceSheet word={concWord} onOpenChange={(o) => !o && setConcWord(null)} onPick={goToVerse} />
+      <TranslationSheet
+        open={compareSheetOpen}
+        onOpenChange={setCompareSheetOpen}
+        current={compareTranslation}
+        onSelect={(t) => { if (t !== translation) setCompareTranslation(t); setCompareSheetOpen(false); }}
+      />
+
       <ReadingSettingsSheet
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
@@ -786,6 +892,18 @@ export default function BibleReader() {
       {/* Phones: the tools the wide bar names one by one */}
       <ReaderSheet open={toolsOpen} onOpenChange={setToolsOpen} label="Reader tools" eyebrow="Reader tools" title={`${book} ${chapter}`}>
         <div className="mos-reader-menu">
+          <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); setSearchOpen(true); }}>
+            <Search />Search<small>Find a word or phrase</small>
+          </button>
+          <button type="button" className="mx-mi" aria-pressed={compareOn} onClick={() => { setToolsOpen(false); setCompareOn(o => !o); }}>
+            <Columns2 />Compare<small>{compareOn ? `On · with ${compareLabel}` : "Two translations, verse by verse"}</small>
+          </button>
+          <button type="button" className="mx-mi" aria-pressed={refsOn} onClick={() => { setToolsOpen(false); setRefsOn(o => !o); }}>
+            <Link2 />Cross-references<small>{refsOn ? "Shown beside each verse" : "Show beside each verse"}</small>
+          </button>
+          <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); setSavedOpen(true); }}>
+            <Bookmark />Saved<small>Bookmarks and highlights</small>
+          </button>
           <button type="button" className="mx-mi" onClick={() => { setToolsOpen(false); setSettingsOpen(true); }}>
             <ALargeSmall />Text<small>Size, typeface, page</small>
           </button>

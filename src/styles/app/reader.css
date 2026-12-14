@@ -192,3 +192,100 @@
 @media (min-width: 960px) and (max-width: 1179px) { .mos-reader .mx-tbtn span { display: none; } .mos-reader .mx-tbtn { padding: 0 11px; } }
 
 @media (prefers-reduced-motion: reduce) { .mos-reader-rise, .mos-reader-chat, .mos-reader-wait i { animation: none; } }
+
+/* ═════ Reader tools (2026-12-14): highlights, bookmarks, compare, cross-references,
+   search, concordance, saved. ═════ */
+
+/* saved highlights, one of five colours */
+.mos-reader .mx-verse[data-hl] { --hlc: var(--mx-gold); }
+.mos-reader .mx-verse[data-hl="green"] { --hlc: #3f9a5b; }
+.mos-reader .mx-verse[data-hl="blue"] { --hlc: #3a7fc2; }
+.mos-reader .mx-verse[data-hl="rose"] { --hlc: #cf5478; }
+.mos-reader .mx-verse[data-hl="violet"] { --hlc: #7b5cc8; }
+.mos-reader .mx-verse[data-hl] .mx-vt { background: linear-gradient(transparent 56%, color-mix(in srgb, var(--hlc) 34%, transparent) 56%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mos-reader .mx-page[data-read="dark"] .mx-verse[data-hl] .mx-vt { background: linear-gradient(transparent 56%, color-mix(in srgb, var(--hlc) 48%, transparent) 56%); }
+.mos-dot, .mos-vbar-dots button { --hlc: var(--mx-gold); }
+.mos-dot[data-hl="green"], .mos-vbar-dots [data-hl="green"] { --hlc: #3f9a5b; }
+.mos-dot[data-hl="blue"], .mos-vbar-dots [data-hl="blue"] { --hlc: #3a7fc2; }
+.mos-dot[data-hl="rose"], .mos-vbar-dots [data-hl="rose"] { --hlc: #cf5478; }
+.mos-dot[data-hl="violet"], .mos-vbar-dots [data-hl="violet"] { --hlc: #7b5cc8; }
+.mos-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--hlc); flex-shrink: 0; }
+
+/* a bookmark beside the verse, and the cross-reference count when Refs is on */
+.mos-reader .mos-vmark { display: inline-block; width: .78em; height: .78em; margin-left: .3em; vertical-align: -.02em; color: var(--mx-gold); fill: color-mix(in srgb, var(--mx-gold) 35%, transparent); }
+.mos-reader .mos-vrefs { display: inline-flex; align-items: center; gap: 3px; margin-left: .45em; padding: 1px 7px 1px 6px; border-radius: 999px; vertical-align: .14em;
+  font-family: var(--mx-display); font-size: 11px; font-weight: 700; line-height: 1.5; color: var(--mx-gold); background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); cursor: pointer; }
+.mos-reader .mos-vrefs svg { width: 11px; height: 11px; }
+
+/* compare: the second translation under each verse; side by side when the page is wide */
+.mos-cmp-strip { display: flex; align-items: center; gap: 9px; margin: -6px 0 16px; padding: 8px 10px; border-radius: 13px; background: var(--mx-gold-wash); border: 1px solid var(--mx-gold-line); font-size: 13px; font-weight: 600; color: var(--mx-ink-2); }
+.mos-cmp-strip > svg { width: 16px; height: 16px; color: var(--mx-gold); flex-shrink: 0; }
+.mos-cmp-strip .mx-tr { min-height: 32px; }
+.mos-cmp-off { font-weight: 700; color: var(--mx-gold); padding: 6px 8px; }
+.mos-reader .mx-verses { container-type: inline-size; }
+.mos-reader .mos-vcmp { display: block; grid-column: 2; margin-top: .3em; padding-left: .7em; border-left: 2px solid var(--mx-rline); font-size: .9em; color: var(--mx-ri2); }
+.mos-reader .mos-vcmp small { display: block; font-family: var(--mx-display); font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--mx-gold); margin-bottom: 1px; }
+@container (min-width: 620px) {
+  .mos-reader .mx-verse[data-compare] { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; }
+  .mos-reader .mx-verse[data-compare] .mos-vcmp { grid-column: 3; margin-top: 0; font-size: .92em; }
+}
+
+/* the bar a tapped verse raises: highlight colours, then the verse's actions */
+.mos-vbar-wrap { position: sticky; bottom: 12px; z-index: 31; display: flex; justify-content: center; margin-top: 14px; pointer-events: none; }
+.mos-vbar { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 5px; border-radius: 16px; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  background: linear-gradient(155deg, var(--mx-inkp-a), var(--mx-inkp-b)); border: 1px solid var(--mx-inkp-line); box-shadow: 0 20px 40px -16px #0b0f14b0; animation: mx-rise .3s ease both; }
+.mos-vbar::-webkit-scrollbar { display: none; }
+.mos-vbar-ref { font-family: var(--mx-display); font-size: 11px; font-weight: 700; color: var(--mx-lamp); padding: 0 8px 0 9px; white-space: nowrap; letter-spacing: .02em; }
+.mos-vbar-dots { display: flex; align-items: center; gap: 7px; padding: 0 6px; }
+.mos-vbar-dots button { width: 24px; height: 24px; border-radius: 50%; background: var(--hlc); border: 2px solid transparent; box-shadow: inset 0 0 0 1px #0003; flex-shrink: 0; transition: transform .12s; }
+.mos-vbar-dots button[aria-pressed="true"] { border-color: #fff; transform: scale(1.12); }
+.mos-vbar-dots .mos-vbar-clear { background: transparent; box-shadow: none; border: 1px dashed var(--mx-inkp-line); color: var(--mx-on-ink-2); display: grid; place-items: center; }
+.mos-vbar-dots .mos-vbar-clear svg { width: 13px; height: 13px; }
+.mos-vbar-sep { width: 1px; align-self: stretch; margin: 6px 3px; background: var(--mx-inkp-line); flex-shrink: 0; }
+.mos-vbar > button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 52px; padding: 7px 6px; border-radius: 11px; flex-shrink: 0;
+  font-family: var(--mx-display); font-size: 10.5px; font-weight: 600; color: var(--mx-on-ink-2); white-space: nowrap; }
+.mos-vbar > button svg { width: 17px; height: 17px; }
+.mos-vbar > button[aria-pressed="true"] { color: var(--mx-lamp); }
+.mos-vbar > button:hover { background: #ffffff10; }
+.mos-vbar > .mos-vbar-x { min-width: 36px; }
+@media (max-width: 559px) {
+  /* phones: the place is already in the ask bar, and tapping the verse again closes the bar */
+  .mos-vbar-ref, .mos-vbar > .mos-vbar-x { display: none; }
+  .mos-vbar-dots { gap: 5px; padding: 0 3px 0 5px; }
+  .mos-vbar-dots button { width: 21px; height: 21px; }
+  .mos-vbar-sep { margin-inline: 2px; }
+  .mos-vbar > button { min-width: 0; padding: 7px 5px; }
+}
+
+/* the tool sheets: a list of verses, place over words */
+.mos-tool-sheet .mx-ask { margin-bottom: 4px; }
+.mos-tool-sub { margin: 10px 2px 4px; font-size: 13px; color: var(--mx-ink-3); line-height: 1.5; }
+.mos-tool-state { display: flex; align-items: center; gap: 9px; padding: 22px 4px; font-size: 14px; color: var(--mx-ink-3); }
+.mos-vlist { display: grid; margin-top: 6px; }
+.mos-vrow { display: flex; align-items: flex-start; gap: 6px; border-top: 1px solid var(--mx-line-2); }
+.mos-vrow:first-child { border-top: 0; }
+.mos-vrow-go { flex: 1; min-width: 0; display: grid; gap: 3px; padding: 12px 4px; text-align: left; border-radius: 10px; }
+.mos-vrow-go:hover { background: var(--mx-line-2); }
+.mos-vrow-ref { font-family: var(--mx-display); font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--mx-gold); }
+.mos-vrow-text { font-family: var(--mx-read); font-size: 16.5px; line-height: 1.5; color: var(--mx-ink); }
+.mos-vrow-text mark { background: color-mix(in srgb, var(--mx-gold) 26%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.mos-vrow-aside { display: flex; align-items: center; gap: 4px; padding-top: 14px; }
+.mos-vrow-aside button { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--mx-ink-3); }
+.mos-vrow-aside button:hover { background: var(--mx-line-2); color: #a3463f; }
+.mos-vrow-aside svg { width: 16px; height: 16px; }
+.mos-tool-sheet .mx-seg { margin-top: 2px; }
+.mos-conc-word { font-family: "EB Garamond", "SBL Greek", "Noto Serif", serif; font-weight: 500; font-size: 38px; line-height: 1.1; margin: 2px 0 0; }
+.mos-conc-word[lang="he"] { font-family: "SBL Hebrew", "Noto Serif Hebrew", "Times New Roman", serif; }
+.mos-conc-keys { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.mos-conc-keys span { padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--mx-ink-2); background: var(--mx-line-2); border: 1px solid var(--mx-line); }
+.mos-conc-keys b { color: var(--mx-gold); margin-left: 2px; }
+.mos-lex-actions { flex-wrap: wrap; gap: 8px; }
+.mos-reader-menu .mx-mi[aria-pressed="true"] svg { color: var(--mx-gold); }
+.mos-reader-menu .mx-mi[aria-pressed="true"] small { color: var(--mx-gold); }
+
+/* the wide bar: the reading tools, a gap, then the rest; names fold to icons when room runs short */
+.mos-reader-bar-gap { width: 1px; height: 22px; background: var(--mx-line); margin: 0 4px; flex-shrink: 0; }
+@media (min-width: 960px) and (max-width: 1379px) {
+  .mos-reader .mx-rbar .mx-tbtn { padding: 0 9px; gap: 0; }
+  .mos-reader .mx-rbar .mx-tbtn > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
