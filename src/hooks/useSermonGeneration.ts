@@ -281,7 +281,10 @@ export function useSermonGeneration() {
       });
       if (!dispatchRes.ok) {
         const err = await dispatchRes.json().catch(() => ({}));
-        throw new Error(err.error || `Dispatcher error ${dispatchRes.status}`);
+        // A plan limit is raised by the ai_jobs trigger and arrives as
+        // "Failed to create job: <message>"; show the message itself.
+        const msg = typeof err.error === "string" ? err.error.replace(/^Failed to create job:\s*/, "") : "";
+        throw new Error(msg || `Dispatcher error ${dispatchRes.status}`);
       }
       const dispatchData = await dispatchRes.json();
       const jobId: string = dispatchData.job_id;
