@@ -30,6 +30,8 @@ import { parseSermonIntoSections, PARSED_TO_DRAFT_ID } from "@/lib/parseSermonSe
 import MobileSermonBuilder from "@/components/sermon-builder/mobile/MobileSermonBuilder";
 import StylePicker from "@/components/sermon-builder/StylePicker";
 import DepthPicker, { type ContextTierValue } from "@/components/sermon-builder/DepthPicker";
+import ComplexityPicker from "@/components/sermon-builder/ComplexityPicker";
+import { resolveComplexity, sermonCredits, type WritingComplexity } from "@/lib/sermonCredits";
 import MobilePreachMode from "@/components/sermon-builder/mobile/MobilePreachMode";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { displayError } from "@/lib/edgeFunctionError";
@@ -136,6 +138,25 @@ export default function SermonBuilder() {
     tierRef.current = tier;
     updateProfile.mutateAsync({ context_tier: tier }).catch(() => {
       toast.error("Could not save that depth — the server will use your previous setting.");
+    });
+  }, [updateProfile]);
+
+  // ── COMPLEXITY ── which writer drafts the message (standard or high). Same
+  // shape as the depth: a per-message pick wins, then the saved profile default,
+  // then "standard"; a pick persists, because generate-direct reads the profile.
+  // With the depth it sets the credits a draft costs (shown before Generate).
+  const [perMessageComplexity, setPerMessageComplexity] = useState<WritingComplexity | null>(null);
+  const effectiveComplexity: WritingComplexity =
+    perMessageComplexity ?? resolveComplexity(profile?.writing_complexity ?? null);
+  const complexityRef = useRef<WritingComplexity>(effectiveComplexity);
+  complexityRef.current = effectiveComplexity;
+  const creditCost = sermonCredits(effectiveComplexity, effectiveTier);
+
+  const handlePickComplexity = useCallback((value: WritingComplexity) => {
+    setPerMessageComplexity(value);
+    complexityRef.current = value;
+    updateProfile.mutateAsync({ writing_complexity: value }).catch(() => {
+      toast.error("Could not save that setting — the server will use your previous one.");
     });
   }, [updateProfile]);
 
@@ -427,6 +448,7 @@ export default function SermonBuilder() {
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
         preachingStyle: style,
         contextTier: tierRef.current,
+        writingComplexity: complexityRef.current,
       }).catch(() => {});
     });
     lastBuildRef.current = run;
@@ -450,6 +472,7 @@ export default function SermonBuilder() {
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
         preachingStyle: style,
         contextTier: tierRef.current,
+        writingComplexity: complexityRef.current,
       }).catch(() => {});
     });
     lastBuildRef.current = run;
@@ -518,6 +541,7 @@ export default function SermonBuilder() {
               userId: user.id,
               preachingStyle: style,
               contextTier: tierRef.current,
+              writingComplexity: complexityRef.current,
               studyContext: {
                 governing_truth: payload.governing_truth,
                 deepest_tension: payload.deepest_tension,
@@ -862,6 +886,7 @@ export default function SermonBuilder() {
         starterTemplate: hasVoiceProfile ? undefined : selectedStarterTemplate?.profile,
         preachingStyle: style,
         contextTier: tierRef.current,
+        writingComplexity: complexityRef.current,
       }).catch(() => {});
     });
   }, [voiceProfileData, hasVoiceProfile, selectedStarterTemplate, canGenerate, generateSermon, requireStyle]);
@@ -1315,7 +1340,20 @@ export default function SermonBuilder() {
     />
   );
   const depthPicker = (variant: "set" | "pick") => (
-    <DepthPicker variant={variant} value={effectiveTier} onChange={handlePickTier} />
+    <DepthPicker
+      variant={variant}
+      value={effectiveTier}
+      onChange={handlePickTier}
+      creditsFor={(tier) => sermonCredits(effectiveComplexity, tier)}
+    />
+  );
+  const complexityPicker = (variant: "set" | "pick") => (
+    <ComplexityPicker
+      variant={variant}
+      value={effectiveComplexity}
+      onChange={handlePickComplexity}
+      creditsFor={(c) => sermonCredits(c, effectiveTier)}
+    />
   );
 
   // Message type and Voice reference, as the two rows under the burden card.
@@ -1323,6 +1361,7 @@ export default function SermonBuilder() {
     <div>
       <div className="mx-bsets">
         {stylePicker("set")}
+        {complexityPicker("set")}
         {depthPicker("set")}
       </div>
       {styleNeeded && <p className="mx-bneed" role="alert">Pick a style to continue.</p>}
@@ -1463,7 +1502,8 @@ export default function SermonBuilder() {
           intro={banner}
           starterSlot={starter}
           styleSlot={startSettings}
-          barSlot={<>{stylePicker("pick")}{depthPicker("pick")}</>}
+          creditCost={creditCost}
+          barSlot={<>{stylePicker("pick")}{complexityPicker("pick")}{depthPicker("pick")}</>}
           buildSlot={buildCard}
           draftSlot={draftPanel}
         />
@@ -1518,6 +1558,7 @@ export default function SermonBuilder() {
           <button type="button" className="mx-icon-btn mx-phoneonly" onClick={handleBack} aria-label="Back to start"><ArrowLeft strokeWidth={2} /></button>
           <button type="button" className="mx-btn mx-sm mx-deskonly mos-builder-new" onClick={handleBack} title="New message" aria-label="New message"><Plus strokeWidth={2} /><span>New message</span></button>
           {stylePicker("pick")}
+          {complexityPicker("pick")}
           {depthPicker("pick")}
           <span className="mx-sp" />
           <button type="button" className="mx-btn mx-ghost mx-sm mos-builder-midonly" onClick={() => setLayer("assist")}><Mic /> Assistant</button>
@@ -1584,6 +1625,7 @@ export default function SermonBuilder() {
             variant={phase === "work" ? "panel" : "start"}
             initialScripture={initialScripture ?? ""}
             limitHit={limitHit}
+            creditCost={creditCost}
             focusSignal={assistFocusSignal}
             sermon={sermon ?? null}
             sermonId={activeSermonId}

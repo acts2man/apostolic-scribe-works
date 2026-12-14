@@ -657,7 +657,7 @@ This is for an Apostolic minister studying scripture.`,
 async function invokeGenerateDirect(
   userId: string,
   // deno-lint-ignore no-explicit-any
-  brief: { scripture: any; topic: any; study_context: any; preaching_style: any; context_tier?: string | null },
+  brief: { scripture: any; topic: any; study_context: any; preaching_style: any; context_tier?: string | null; writing_complexity?: string | null },
 ): Promise<{ success?: boolean; manuscript?: string; error?: string; incomplete?: boolean; stop_reason?: string | null; meta?: unknown }> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -687,7 +687,7 @@ async function processSermonJob(
   // deno-lint-ignore no-explicit-any
   input: any,
 ): Promise<void> {
-  const { scripture, topic, study_context, preaching_style, context_tier } = input;
+  const { scripture, topic, study_context, preaching_style, context_tier, writing_complexity } = input;
 
   // Resolve the cognitive scaffold up front. Non-native styles (which fall back
   // to revelatory) gate the KB examples down to a short voice snippet below, so
@@ -742,6 +742,8 @@ async function processSermonJob(
           // How much of the preacher's corpus to send — generate-direct resolves an
           // absent or unknown value to the default tier, so this is safe to pass through.
           context_tier: typeof context_tier === "string" ? context_tier : null,
+          // Standard or high writer; resolved the same way (absent → the profile, then standard).
+          writing_complexity: typeof writing_complexity === "string" ? writing_complexity : null,
         });
         if (
           direct?.success === true &&

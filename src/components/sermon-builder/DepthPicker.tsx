@@ -8,8 +8,8 @@ import BuilderSheet from "./BuilderSheet";
 // `value` matches the CHECK constraint on profiles.context_tier and the tier keys
 // in supabase/functions/_shared/corpus.ts (TIER_TOKEN_BUDGET). The three tiers are
 // the cost control: a cold build writes the whole corpus into the model's cache,
-// and that write is where nearly all the money goes. Full is set so a cold build
-// can never exceed $0.50 even when the message comes out long.
+// and that write is where nearly all the money goes. Credits per depth are in
+// supabase/functions/_shared/writing-complexity.ts (SERMON_CREDITS).
 //
 // Deliberately described in terms of the MESSAGE, not tokens or dollars — the
 // preacher is choosing how much of himself the engine reads, not buying tokens.
@@ -31,12 +31,14 @@ interface DepthPickerProps {
   value: string | null | undefined;
   /** Called with the new depth. The caller persists it — every pick is the default. */
   onChange: (value: ContextTierValue) => void;
+  /** Credits one draft costs at each depth, at the current complexity. */
+  creditsFor?: (value: ContextTierValue) => number;
   /** "set" is the wide row on the start screen; "pick" is the pill in the workspace bar. */
   variant?: "set" | "pick";
   className?: string;
 }
 
-export default function DepthPicker({ value, onChange, variant = "pick", className }: DepthPickerProps) {
+export default function DepthPicker({ value, onChange, creditsFor, variant = "pick", className }: DepthPickerProps) {
   const [open, setOpen] = useState(false);
   const selected = CONTEXT_TIERS.find((t) => t.value === value);
 
@@ -68,7 +70,7 @@ export default function DepthPicker({ value, onChange, variant = "pick", classNa
         <div className="mos-builder-opts">
           {CONTEXT_TIERS.map((t) => (
             <button key={t.value} type="button" className="mx-opt" aria-pressed={value === t.value} onClick={() => { onChange(t.value); setOpen(false); }}>
-              <div><strong>{t.label}</strong><small>{t.short}</small></div>
+              <div><strong>{t.label}</strong><small>{t.short}{creditsFor ? ` · ${creditsFor(t.value)} credits` : ""}</small></div>
               {value === t.value && <span className="mx-tick"><Check strokeWidth={3} /></span>}
             </button>
           ))}

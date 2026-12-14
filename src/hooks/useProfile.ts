@@ -13,6 +13,8 @@ export interface Profile {
   preaching_style: string | null;
   /** Default context depth for generation: "quick" | "standard" | "full". */
   context_tier: string | null;
+  /** Sermon writer: "standard" | "high". Sets credits per draft with context_tier. */
+  writing_complexity: string | null;
   /** Max knowledge base entries this account may hold. NULL = unlimited (grandfathered). */
   kb_entry_limit: number | null;
   experience_level: string | null;
@@ -21,7 +23,7 @@ export interface Profile {
   updated_at: string;
 }
 
-type ProfileUpdates = Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style" | "context_tier">>;
+type ProfileUpdates = Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style" | "context_tier" | "writing_complexity">>;
 
 export function useProfile() {
   const { user } = useAuth();

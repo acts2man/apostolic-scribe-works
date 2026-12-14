@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
 import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
+import { resolveComplexity, sermonCredits, WRITING_MODEL } from "../_shared/writing-complexity.ts";
 // Corpus loading, token-budget selection, prompt-block builders, and the
 // cache-aware Anthropic caller now live in _shared/corpus.ts so sermon-chat can
 // reuse the exact same corpus + cache structure. callAnthropicCached is aliased
@@ -54,13 +55,10 @@ import {
 // Large-context model for the writing call (whole corpus in context); fast model
 // for the verify-only scan (input is just the finished manuscript). Matches the
 // models the existing path already uses.
-// ── OPUS EXPERIMENT (revert = swap this one line back to claude-sonnet-5-5) ──
-// Trialling Opus 5.5 on the manuscript writer only. Everything else in the app
-// stays on Sonnet 5.5. Opus is the most capable model but cannot disable
-// thinking, so the thing to watch is wall-clock against the ~150s ceiling:
-// the Sonnet 5.5 baseline ran the whole sermon job in ~66s.
-const MODEL_WRITE = "claude-opus-5-5";
-// const MODEL_WRITE = "claude-sonnet-5-5"; // baseline — restore to revert
+// The manuscript writer is chosen per request by the preacher's "complexity"
+// setting (_shared/writing-complexity.ts): standard → Sonnet 5.5, high → Opus 5.5.
+// Opus cannot disable thinking, so watch wall-clock against the ~150s ceiling on
+// high; the Sonnet 5.5 baseline ran the whole sermon job in ~66s.
 const MODEL_VERIFY = "claude-haiku-5-5";
 // 5.x models think by default and those tokens share max_tokens. The manuscript
 // call keeps medium effort (quality matters most here); the doctrinal verify
@@ -430,6 +428,36 @@ serve(async (req) => {
     const tierLabel = resolveTier(rawTier || null);
     const tierBudget = budgetForTier(tierLabel);
 
+    // ── WRITING COMPLEXITY — which model writes. Same resolution as the tier:
+    // the request wins, else the preacher's saved default, else standard.
+    let complexitySource = "request";
+    let rawComplexity = typeof body.writing_complexity === "string" && body.writing_complexity.trim()
+      ? body.writing_complexity.trim()
+      : "";
+    if (!rawComplexity) {
+      const { data: cxProfile, error: cxErr } = await admin
+        .from("profiles")
+        .select("writing_complexity")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (cxErr) {
+        console.warn(`[generate-direct] could not read profiles.writing_complexity (${cxErr.message}) — using the default`);
+        complexitySource = "default";
+      } else if (typeof cxProfile?.writing_complexity === "string" && cxProfile.writing_complexity.trim()) {
+        rawComplexity = cxProfile.writing_complexity.trim();
+        complexitySource = "profile";
+      } else {
+        complexitySource = "default";
+      }
+    }
+    const complexity = resolveComplexity(rawComplexity || null);
+    const MODEL_WRITE = WRITING_MODEL[complexity];
+    const creditCost = sermonCredits(complexity, tierLabel);
+    console.log(
+      `[generate-direct] user ${userId}: complexity=${complexity} (from ${complexitySource}) → ${MODEL_WRITE}; ` +
+        `credits=${creditCost} at tier=${tierLabel}`,
+    );
+
     // ── LOAD corpus + phrasebook + directions concurrently (shared loader) ──
     const { rows, phraseRows, directions, prefs, corrections } = await loadCorpusBundle(admin, userId);
     if (rows.length === 0) {
@@ -620,6 +648,9 @@ serve(async (req) => {
     const meta = {
       duration_ms: durationMs,
       model_write: MODEL_WRITE,
+      writing_complexity: complexity,
+      writing_complexity_source: complexitySource,
+      credit_cost: creditCost,
       model_verify: MODEL_VERIFY,
       corpus: {
         candidate_entries: rows.length,
