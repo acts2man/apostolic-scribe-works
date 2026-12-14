@@ -62,6 +62,19 @@
    "seconds": 93.6,
    "style": "acoustic pop, strummed guitar, claps, brushed drums, ~110 BPM",
    "used_by": []
+  },
+  "mix-04-05": {
+   "file": "mix-lofi-04-05.mp3",
+   "mix": [
+    "lofi-04",
+    "lofi-05"
+   ],
+   "crossfade": 5,
+   "seconds": 337.7,
+   "style": "lofi-04 (felt piano hook) crossfading into lofi-05 (bright plucked guitar), for long videos",
+   "used_by": [
+    "how-preach"
+   ]
   }
  }
 }
