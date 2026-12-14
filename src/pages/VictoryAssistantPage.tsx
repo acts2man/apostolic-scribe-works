@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, HandHeart, Lock, MessageCircle } from "lucide-react";
 import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
 import { VictoryMock } from "@/components/site/mockups";
-import hero from "@/assets/img-prayer.jpg";
+import hero from "@/assets/site/victory-soldier.jpg";
 
 const AREAS: [string, string][] = [
   ["Ruling Your Spirit", "The keystone. A daily reflection across five gates: your eyes, your ears, your mouth, your mind and the company you keep. This is the wall around everything else."],
