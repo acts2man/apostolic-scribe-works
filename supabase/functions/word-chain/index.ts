@@ -2,6 +2,7 @@
 // canonical order, showing 4-6 key occurrences and how meaning develops.
 // Uses Anthropic Claude Sonnet 4-6.
 import { requireUser } from "../_shared/auth.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,7 +24,7 @@ interface RequestBody {
   total_occurrences?: number;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCredits(corsHeaders, "study_tool", async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
@@ -170,4 +171,4 @@ Return ONLY valid JSON with this exact shape:
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

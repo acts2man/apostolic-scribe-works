@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -133,7 +134,7 @@ function relevanceLabel(similarity: number): "Direct match" | "Strong match" | "
   return "Related entry";
 }
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, "voice_coach", async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -1118,4 +1119,4 @@ Be specific, not generic. Reference actual content from the sermon. Keep it unde
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

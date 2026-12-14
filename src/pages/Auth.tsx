@@ -29,7 +29,7 @@ export default function Auth() {
 
   const isSignUp = mode === "signup";
   const planLabel =
-    returnState?.plan === "minister_plus" ? "Minister+" : returnState?.plan === "pro" ? "Pro" : null;
+    returnState?.plan === "minister" ? "Minister" : returnState?.plan === "believer" ? "Believer" : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

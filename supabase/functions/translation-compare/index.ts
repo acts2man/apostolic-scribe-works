@@ -2,6 +2,7 @@
 // for a given verse and analyzes meaningful word differences.
 // Uses Anthropic Claude Haiku 4.5 for speed.
 import { requireUser } from "../_shared/auth.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,7 +21,7 @@ interface RequestBody {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCredits(corsHeaders, "study_tool", async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
@@ -157,4 +158,4 @@ Return ONLY valid JSON with this exact shape:
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

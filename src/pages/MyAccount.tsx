@@ -7,6 +7,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
 import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
+import { useCredits } from "@/hooks/useCredits";
+import { normalizePlan, VICTORY_ADDON } from "@/data/plans";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import "@/styles/app/settings.css";
 
@@ -80,11 +82,15 @@ export default function MyAccount() {
   const invoices = billing?.invoices ?? [];
 
   const sub = data?.subscription;
-  const plan = sub?.plan ?? "free";
-  const used = sub?.sermon_generations_used ?? 0;
-  const limit = sub?.sermon_generations_limit ?? 0;
-  const remaining = Math.max(0, limit - used);
+  const plan = normalizePlan(sub?.plan);
+  // Credits, as the server counts them. The monthly bar is the plan's allowance.
+  const { data: credits } = useCredits();
+  const limit = credits && !credits.exempt ? credits.plan_allowance : 0;
+  const used = credits ? Math.max(0, credits.plan_allowance - credits.plan_credits) : 0;
   const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+  const creditsSub = !credits ? undefined
+    : credits.exempt ? "owner account: not charged"
+    : [credits.trial > 0 ? `${num(credits.trial)} trial` : null, credits.plan_credits > 0 ? `${num(credits.plan_credits)} this month` : null, credits.pack > 0 ? `${num(credits.pack)} from packs` : null].filter(Boolean).join(" · ") || "none left";
 
   const usage = useMemo(() => {
     const events = data?.usage ?? [];
@@ -180,7 +186,8 @@ export default function MyAccount() {
     );
 
   const planName = PLAN_LABELS[plan] ?? plan;
-  const planPrice = PLAN_PRICES[plan] ? `$${PLAN_PRICES[plan].toFixed(2)} / month` : "Free";
+  const victoryOn = !!(sub as any)?.victory_addon;
+  const planPrice = PLAN_PRICES[plan] ? `$${(PLAN_PRICES[plan] + (victoryOn ? VICTORY_ADDON.price : 0)).toFixed(2)} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
   const shownName = profile?.display_name || "Minister";
 
   return (
@@ -196,9 +203,9 @@ export default function MyAccount() {
               {/* On the free plan the price would only repeat the plan's name. */}
               <Figure label="Plan" value={planName} sub={PLAN_PRICES[plan] ? planPrice : undefined} />
               <Figure
-                label="Generations left"
-                value={limit > 0 ? num(remaining) : "—"}
-                sub={limit > 0 ? `${num(used)} of ${num(limit)} used` : "no quota set"}
+                label="Credits left"
+                value={!credits ? "…" : credits.exempt ? "∞" : num(credits.total)}
+                sub={creditsSub}
               />
               <Figure
                 label="Billed to date"
@@ -212,11 +219,11 @@ export default function MyAccount() {
           {limit > 0 && (
             <div className="mx-stcard">
               <div className="mos-pages-acct-period">
-                <h3>This period</h3>
+                <h3>This month's credits</h3>
                 <span>{num(used)} / {num(limit)}</span>
               </div>
               <div className="mos-pages-acct-bar" data-near={pct >= 90}><i style={{ width: `${Math.max(2, pct)}%` }} /></div>
-              {pct >= 90 && <p className="mos-pages-acct-warn">You are close to your limit for this period.</p>}
+              {pct >= 90 && <p className="mos-pages-acct-warn">You have nearly used this month's credits. A pack below tops you up.</p>}
             </div>
           )}
 
@@ -257,13 +264,13 @@ export default function MyAccount() {
               <div className="mx-stcard">
                 <h3>Need more?</h3>
                 <p className="mx-hint">Upgrade for a larger monthly allowance, or buy a one-off pack.</p>
-                {(plan !== "minister_plus" || packs.length > 0) && (
+                {(plan !== "minister" || packs.length > 0) && (
                   <div className="mx-row">
-                    {plan !== "minister_plus" && (
-                      <button type="button" className="mx-btn mx-sm" onClick={() => buy({ plan: plan === "free" ? "pro" : "minister_plus" }, "upgrade")} disabled={busy === "upgrade"}>
-                        {busy === "upgrade" ? <Loader2 className="mos-pages-spin" /> : <Sparkles />}
-                        Upgrade to {plan === "free" ? "Pro" : "Minister+"}
-                      </button>
+                    {plan !== "minister" && (
+                      <a className="mx-btn mx-sm" href="/pricing">
+                        <Sparkles />
+                        See the plans
+                      </a>
                     )}
                     {packs.map((p) => (
                       <button key={p.id} type="button" className="mx-btn mx-ghost mx-sm" onClick={() => buy({ topup: p.id }, `topup-${p.id}`)} disabled={busy === `topup-${p.id}`}>

@@ -338,7 +338,8 @@ async function runTestCase(
     const orchestratorResp = await fetch(orchestratorUrl, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${supabaseAnonKey}`,
+        // The service key: orchestrator no longer answers the public anon key.
+        Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
         "Content-Type": "application/json",
         apikey: supabaseAnonKey,
       },

@@ -6,18 +6,23 @@
 // loaded, and `subscriptions.plan` never changed, so a cancelled or unpaid
 // subscriber kept their plan and a paying one depended on that page-load peek.
 //
-// Which app plan a Stripe price unlocks is NOT written here. Set it in Stripe:
-// give the Price (or its Product) a metadata key `plan` whose value is the app's
-// plan id (for example `pro` or `minister_plus`). Prices and plans can then be
-// added or renamed in Stripe without changing this function. A subscription
-// whose price carries no `plan` metadata falls back to the `plan` the checkout
-// stored in the subscription's own metadata.
+// Which app plan a Stripe price unlocks is NOT written here. Set it in Stripe
+// metadata on the Price (or its Product):
+//   plan    = believer | minister        (a plan's monthly price)
+//   addon   = victory                    (the Walk in Victory add-on price)
+//   credits = 50 | 150 | 500             (a one-time credit pack price)
+// The credits each plan grants live in the database (plan_catalog,
+// credit_settings), so prices and allowances change without a deploy.
+//
+// Credits: a paid subscription invoice grants the month's allowance (the plan's
+// credits, plus the add-on's); a paid credit-pack checkout adds pack credits; a
+// subscription that ends stops its plan credits at once.
 //
 // Setup (Stripe dashboard → Developers → Webhooks → Add endpoint):
 //   URL:    https://<project-ref>.supabase.co/functions/v1/stripe-webhook
 //   Events: checkout.session.completed, customer.subscription.created,
 //           customer.subscription.updated, customer.subscription.deleted,
-//           invoice.payment_failed
+//           invoice.paid, invoice.payment_failed
 //   Then store the endpoint's signing secret as the edge-function secret
 //   STRIPE_WEBHOOK_SECRET. Every request without a valid signature is refused.
 //
@@ -49,21 +54,31 @@ function toIso(seconds: number | null | undefined): string | null {
   return typeof seconds === "number" && seconds > 0 ? new Date(seconds * 1000).toISOString() : null;
 }
 
-/** The app plan a subscription unlocks, read from Stripe metadata. */
-async function planFor(stripe: Stripe, sub: Stripe.Subscription): Promise<string | null> {
-  const item = sub.items?.data?.[0];
-  const price = item?.price;
-  if (price?.metadata?.plan) return price.metadata.plan;
+type Meta = Record<string, string>;
 
-  const product = price?.product;
-  if (product && typeof product === "object" && "metadata" in product && (product as Stripe.Product).metadata?.plan) {
-    return (product as Stripe.Product).metadata.plan;
+/** Metadata of a price and its product, merged (the price wins). */
+async function priceMeta(stripe: Stripe, price: Stripe.Price | null | undefined): Promise<Meta> {
+  if (!price) return {};
+  let productMeta: Meta = {};
+  const product = price.product;
+  if (product && typeof product === "object" && "metadata" in product) {
+    productMeta = ((product as Stripe.Product).metadata ?? {}) as Meta;
+  } else if (typeof product === "string") {
+    productMeta = ((await stripe.products.retrieve(product)).metadata ?? {}) as Meta;
   }
-  if (typeof product === "string") {
-    const p = await stripe.products.retrieve(product);
-    if (p.metadata?.plan) return p.metadata.plan;
+  return { ...productMeta, ...((price.metadata ?? {}) as Meta) };
+}
+
+/** The app plan and add-ons a subscription carries, read from Stripe metadata. */
+async function entitlementsFor(stripe: Stripe, sub: Stripe.Subscription): Promise<{ plan: string | null; victory: boolean }> {
+  let plan: string | null = null;
+  let victory = false;
+  for (const item of sub.items?.data ?? []) {
+    const meta = await priceMeta(stripe, item.price);
+    if (meta.plan && !plan) plan = meta.plan;
+    if (meta.addon === "victory") victory = true;
   }
-  return sub.metadata?.plan || null;
+  return { plan: plan || sub.metadata?.plan || null, victory };
 }
 
 /** Find the app user for a subscription: metadata first, then the stored customer id, then email. */
@@ -105,14 +120,14 @@ async function syncSubscription(stripe: Stripe, db: ReturnType<typeof admin>, su
   if (!userId) {
     // Not an error Stripe should retry forever: log loudly for a person to match by hand.
     log("NO MATCHING USER — fix by hand", { subscription: sub.id, customer: sub.customer });
-    return { matched: false };
+    return { matched: false as const };
   }
 
   const active = ACTIVE_STATES.has(sub.status);
-  const plan = active ? await planFor(stripe, sub) : "free";
-  if (active && !plan) {
+  const ent = active ? await entitlementsFor(stripe, sub) : { plan: "free", victory: false };
+  if (active && !ent.plan) {
     log("NO PLAN METADATA on the price/product — set metadata.plan in Stripe", { subscription: sub.id });
-    return { matched: true, updated: false };
+    return { matched: true as const, userId, updated: false };
   }
 
   // In API 2025-08-27.basil the billing period lives on the subscription item.
@@ -124,7 +139,8 @@ async function syncSubscription(stripe: Stripe, db: ReturnType<typeof admin>, su
 
   const row = {
     user_id: userId,
-    plan,
+    plan: ent.plan,
+    victory_addon: ent.victory,
     stripe_customer_id: customerId,
     stripe_subscription_id: active ? sub.id : null,
     current_period_start: active ? periodStart : null,
@@ -134,8 +150,72 @@ async function syncSubscription(stripe: Stripe, db: ReturnType<typeof admin>, su
 
   const { error } = await db.from("subscriptions").upsert(row, { onConflict: "user_id" });
   if (error) throw new Error(`subscriptions upsert failed: ${error.message}`);
-  log("subscription synced", { user: userId, plan, status: sub.status });
-  return { matched: true, updated: true };
+
+  if (!active) {
+    const { error: endErr } = await db.rpc("end_plan_credits", { p_user_id: userId });
+    if (endErr) throw new Error(`end_plan_credits failed: ${endErr.message}`);
+  }
+  log("subscription synced", { user: userId, plan: ent.plan, victory: ent.victory, status: sub.status });
+  return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, periodEnd };
+}
+
+/** The monthly allowance for a plan (+ the Victory add-on), from the database. */
+async function allowanceFor(db: ReturnType<typeof admin>, plan: string, victory: boolean): Promise<number> {
+  const { data: cat } = await db.from("plan_catalog").select("monthly_credits").eq("plan", plan).maybeSingle();
+  let n = (cat?.monthly_credits as number | undefined) ?? 0;
+  if (victory) {
+    const { data: s } = await db.from("credit_settings").select("value").eq("key", "victory_addon_credits").maybeSingle();
+    n += (s?.value as number | undefined) ?? 0;
+  }
+  return n;
+}
+
+/** A paid subscription invoice: grant (or top up) the period's credits. */
+async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admin>, invoice: Stripe.Invoice) {
+  const subRef = (invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null }).subscription
+    ?? (invoice as any).parent?.subscription_details?.subscription
+    ?? null;
+  const subId = typeof subRef === "string" ? subRef : subRef?.id;
+  if (!subId) return; // a one-time invoice, not a plan
+  const sub = await stripe.subscriptions.retrieve(subId);
+  const synced = await syncSubscription(stripe, db, sub);
+  if (!synced.matched || !("plan" in synced) || !synced.plan || synced.plan === "free" || !synced.periodEnd) return;
+
+  const allowance = await allowanceFor(db, synced.plan, !!synced.victory);
+  const mode = invoice.billing_reason === "subscription_update" ? "topup" : "reset";
+  const { data, error } = await db.rpc("grant_plan_credits", {
+    p_user_id: synced.userId,
+    p_allowance: allowance,
+    p_period_end: synced.periodEnd,
+    p_mode: mode,
+    p_ref: invoice.id,
+  });
+  if (error) throw new Error(`grant_plan_credits failed: ${error.message}`);
+  log("plan credits granted", { user: synced.userId, allowance, mode, result: data });
+}
+
+/** A paid one-time checkout: add the pack's credits. */
+async function grantForPack(stripe: Stripe, db: ReturnType<typeof admin>, session: Stripe.Checkout.Session) {
+  if (session.payment_status !== "paid") return;
+  const userId = session.client_reference_id || session.metadata?.user_id;
+  if (!userId) {
+    log("PACK WITH NO USER — fix by hand", { session: session.id });
+    return;
+  }
+  const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 10, expand: ["data.price.product"] });
+  let credits = 0;
+  for (const li of items.data) {
+    const meta = await priceMeta(stripe, li.price);
+    const n = parseInt(meta.credits ?? "", 10);
+    if (Number.isFinite(n) && n > 0) credits += n * (li.quantity ?? 1);
+  }
+  if (credits <= 0) {
+    log("NO CREDITS METADATA on the pack price — set metadata.credits in Stripe", { session: session.id });
+    return;
+  }
+  const { data, error } = await db.rpc("grant_pack_credits", { p_user_id: userId, p_credits: credits, p_ref: session.id });
+  if (error) throw new Error(`grant_pack_credits failed: ${error.message}`);
+  log("pack credits granted", { user: userId, credits, result: data });
 }
 
 Deno.serve(async (req) => {
@@ -172,7 +252,9 @@ Deno.serve(async (req) => {
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        if (session.mode === "subscription" && session.subscription) {
+        if (session.mode === "payment") {
+          await grantForPack(stripe, db, session);
+        } else if (session.mode === "subscription" && session.subscription) {
           const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
           const sub = await stripe.subscriptions.retrieve(subId);
           // Carry the app user from the checkout onto the subscription so later events find it.
@@ -189,6 +271,10 @@ Deno.serve(async (req) => {
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
         await syncSubscription(stripe, db, event.data.object as Stripe.Subscription);
+        break;
+      }
+      case "invoice.paid": {
+        await grantForInvoice(stripe, db, event.data.object as Stripe.Invoice);
         break;
       }
       case "invoice.payment_failed": {

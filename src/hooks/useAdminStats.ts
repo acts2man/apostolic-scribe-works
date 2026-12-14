@@ -160,15 +160,20 @@ export function useAdminUsers() {
 
 export const PLAN_LABELS: Record<string, string> = {
   free: "Free",
-  pro: "Pro",
-  minister_plus: "Minister+",
+  believer: "Believer",
+  minister: "Minister",
+  // Names before 2026-12-14, for old rows.
+  pro: "Believer",
+  minister_plus: "Minister",
 };
 
-/** Monthly price in USD, mirroring src/pages/Pricing.tsx. */
+/** Monthly price in USD without the Walk in Victory add-on, mirroring src/data/plans.ts. */
 export const PLAN_PRICES: Record<string, number> = {
   free: 0,
+  believer: 14.99,
+  minister: 34.99,
   pro: 14.99,
-  minister_plus: 29.99,
+  minister_plus: 34.99,
 };
 
 export type Subscription = {

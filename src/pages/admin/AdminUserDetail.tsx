@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserDetail, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 import { displayError } from "@/lib/edgeFunctionError";
 
-const PLANS = ["free", "pro", "minister_plus"] as const;
+const PLANS = ["free", "believer", "minister"] as const;
 
 const usd = (n: number) => (n >= 1 ? `$${n.toFixed(2)}` : n > 0 ? `$${n.toFixed(4)}` : "$0.00");
 const num = (n: number) => n.toLocaleString();

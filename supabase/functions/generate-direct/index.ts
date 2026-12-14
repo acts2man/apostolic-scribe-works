@@ -2,6 +2,10 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
 import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
+// A user calling this directly pays like a sermon job; job-worker calls with the
+// service key (the job was charged when it was created) and is not charged here.
+import { withCredits } from "../_shared/credits.ts";
+import { sermonCredits } from "../_shared/writing-complexity.ts";
 // Corpus loading, token-budget selection, prompt-block builders, and the
 // cache-aware Anthropic caller now live in _shared/corpus.ts so sermon-chat can
 // reuse the exact same corpus + cache structure. callAnthropicCached is aliased
@@ -334,7 +338,7 @@ function applyInterventions(
 
 // ─── HANDLER ──────────────────────────────────────────────────────────────────
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, (b) => ({ feature: "sermon", units: sermonCredits(b?.writing_complexity, b?.context_tier) }), async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const startedAt = Date.now();
@@ -659,4 +663,4 @@ serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

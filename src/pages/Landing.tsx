@@ -27,7 +27,7 @@ const FAQ: [string, JSX.Element][] = [
     <p>A general chatbot answers from whatever it has absorbed, in whatever direction the conversation drifts. Ministry OS is engineered for one job. The Study Engine works a passage in a fixed order, scripture stays the primary text, and every result is checked against a doctrinal framework before you see it.</p>
     <p>It is a study instrument with rails on it, and the rails are the point.</p></>],
   ["Is the Victory Assistant private?", <p>Yes. It sits behind a four-digit PIN of its own, separate from your login, and it locks again when you leave it. What you write there is tied to your account and is not shown to anyone else.</p>],
-  ["What does it cost?", <p>You can start free, without a card. The paid plans add unlimited message preparation and, on Minister+, the Knowledge Base that learns your voice. You can change or cancel a plan from your account at any time.</p>],
+  ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card, and every new account can try everything for seven days. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Each plan comes with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time.</p>],
 ];
 
 export default function Landing() {
@@ -183,7 +183,7 @@ export default function Landing() {
       <section className="s-band ink0" id="plans">
         <div className="s-wrap">
           <Head center eye="Plans" title={<>Start free. <em>Go as far as you need.</em></>}
-            lede="Read and study without paying anything. Step up when you are preparing messages every week, or when you want it to learn your voice." />
+            lede="Read the Word and keep your notes free for good, and try everything for seven days. Step up to study deeply, or to prepare what you preach in your own voice." />
           <PlanCards action={(p) => p.id === "free"
             ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
             : <Link to="/pricing" className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`}>Choose {p.name} <ArrowRight /></Link>} />

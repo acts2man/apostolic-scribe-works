@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -7,7 +8,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, (b) => {
+  // About 1 MB of recorded audio per minute; transcription is priced per minute.
+  const chars = typeof b?.audioBase64 === "string" ? b.audioBase64.length : 0;
+  return { feature: "transcription", units: Math.max(1, Math.ceil((chars * 0.75) / 1_000_000)) };
+}, async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
@@ -89,4 +94,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
-});
+}));

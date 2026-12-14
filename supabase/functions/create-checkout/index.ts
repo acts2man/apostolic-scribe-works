@@ -8,7 +8,9 @@ const corsHeaders = {
 };
 
 // Each plan's Stripe PRICE id comes from an edge-function secret named
-// STRIPE_PRICE_<PLAN> (for example STRIPE_PRICE_PRO, STRIPE_PRICE_MINISTER_PLUS),
+// STRIPE_PRICE_<PLAN> (STRIPE_PRICE_BELIEVER, STRIPE_PRICE_MINISTER); the Walk
+// in Victory add-on is STRIPE_PRICE_VICTORY and is added unless the buyer
+// turned it off (`victory: false`),
 // so plans and prices can change in Stripe without a code change. A plan with
 // no secret set cannot be bought. These used to be hard-coded here.
 function priceForPlan(plan: unknown): string | undefined {
@@ -40,7 +42,8 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated or email not available");
     logStep("User authenticated", { email: user.email });
 
-    const { plan, topup } = await req.json();
+    const { plan, topup, victory } = await req.json();
+    const withVictory = victory !== false;
 
     // One-time credit packs. Each pack's Stripe PRICE id comes from a secret,
     // so packs can be added in Stripe without changing this function. A pack
@@ -59,6 +62,10 @@ serve(async (req) => {
     if (!isTopup && !planPrice) throw new Error("That plan is not available yet.");
 
     const priceId = isTopup ? (TOPUP_PRICES[topup] as string) : (planPrice as string);
+    const victoryPrice = Deno.env.get("STRIPE_PRICE_VICTORY") || undefined;
+    if (!isTopup && withVictory && !victoryPrice) throw new Error("Walk in Victory is not available to add yet.");
+    const lineItems = [{ price: priceId, quantity: 1 }];
+    if (!isTopup && withVictory) lineItems.push({ price: victoryPrice as string, quantity: 1 });
     const mode: "payment" | "subscription" = isTopup ? "payment" : "subscription";
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
@@ -72,11 +79,11 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: lineItems,
       mode,
       // Lets the stripe-webhook function tie the payment to this account.
       client_reference_id: user.id,
-      metadata: { user_id: user.id, ...(isTopup ? { topup } : { plan }) },
+      metadata: { user_id: user.id, ...(isTopup ? { topup } : { plan, victory: String(withVictory) }) },
       ...(isTopup ? {} : { subscription_data: { metadata: { user_id: user.id, plan } } }),
       success_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=success" : "/pricing?checkout=success"}`,
       cancel_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=cancelled" : "/pricing?checkout=cancelled"}`,

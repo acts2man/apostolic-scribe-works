@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { DOCTRINAL_ENGINE, DOCTRINAL_INTEGRITY_FILTER } from "../_shared/doctrinal-voice.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -440,7 +441,7 @@ function parseTeaching(raw: string) {
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCredits(corsHeaders, "victory_chat", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -733,4 +734,4 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));
