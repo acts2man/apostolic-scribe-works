@@ -32,10 +32,12 @@ const CURSOR = `(() => {
     c.innerHTML = '<svg width="26" height="30" viewBox="0 0 26 30"><path d="M3 2 L3 24 L9 18.5 L13.2 27.5 L17 25.8 L12.9 17 L21 17 Z" fill="#1a2332" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
     Object.assign(c.style, { position: 'fixed', left: '0', top: '0', zIndex: 2147483647, pointerEvents: 'none', transform: 'translate(-200px,-200px)', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.35))' });
     document.body.appendChild(c);
-    addEventListener('mousemove', (e) => { c.style.transform = 'translate(' + (e.clientX - 3) + 'px,' + (e.clientY - 2) + 'px)'; }, true);
+    // The page is zoomed (see ZOOM): the pointer sits inside it, so its offsets are in zoomed units.
+    const z = () => parseFloat(document.documentElement.style.zoom) || 1;
+    addEventListener('mousemove', (e) => { c.style.transform = 'translate(' + (e.clientX / z() - 2) + 'px,' + (e.clientY / z() - 1.5) + 'px)'; }, true);
     addEventListener('mousedown', (e) => {
       const r = document.createElement('div');
-      Object.assign(r.style, { position: 'fixed', left: e.clientX - 22 + 'px', top: e.clientY - 22 + 'px', width: '44px', height: '44px', borderRadius: '50%', border: '3px solid #c9952b', background: 'rgba(201,149,43,.18)', zIndex: 2147483646, pointerEvents: 'none', transition: 'transform .45s ease-out, opacity .45s ease-out', transform: 'scale(.4)', opacity: '1' });
+      Object.assign(r.style, { position: 'fixed', left: e.clientX / z() - 22 + 'px', top: e.clientY / z() - 22 + 'px', width: '44px', height: '44px', borderRadius: '50%', border: '3px solid #c9952b', background: 'rgba(201,149,43,.18)', zIndex: 2147483646, pointerEvents: 'none', transition: 'transform .45s ease-out, opacity .45s ease-out', transform: 'scale(.4)', opacity: '1' });
       document.body.appendChild(r); requestAnimationFrame(() => { r.style.transform = 'scale(1.25)'; r.style.opacity = '0'; }); setTimeout(() => r.remove(), 600);
     }, true);
   };
