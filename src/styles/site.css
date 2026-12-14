@@ -399,3 +399,11 @@
 @media (prefers-reduced-motion: reduce) {
   .site *, .site *::before, .site *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── legal pages (Privacy, Terms) ── */
+.s-legal { display: grid; gap: 16px; font-size: 16.5px; color: var(--text-2); }
+.s-legal h2 { font-family: var(--serif); font-size: clamp(26px, 3vw, 32px); font-weight: 600; color: var(--text); margin-top: 26px; letter-spacing: -.01em; }
+.s-legal ul { display: grid; gap: 10px; padding-left: 20px; list-style: disc; }
+.s-legal b { color: var(--text); font-weight: 600; }
+.s-legal a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.s-legal-meta { font-size: 14px; color: var(--text-3); }

@@ -104,6 +104,8 @@
 .mos-pages-acct .mx-kf { margin-top: 20px; }
 .mos-pages-acct .mx-stcard.mos-pages-danger { border-color: #a3463f4d; }
 .mos-pages-acct .mx-stcard.mos-pages-danger h3 svg { color: #a3463f; }
+.mos-pages-acct .mos-pages-delete { background: #a3463f; color: #fff; }
+.mos-pages-acct .mos-pages-delete:disabled { opacity: .45; cursor: not-allowed; }
 
 @media (hover: hover) {
   .mx .mos-pages-set .mos-pages-back:hover { background: var(--mx-well); color: var(--mx-ink); }

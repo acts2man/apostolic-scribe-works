@@ -45,7 +45,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 export default function MyAccount() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { profile, uploadAvatar, updateProfile } = useProfile();
   const { data, isLoading } = useMyAccount();
   const { data: billing, isLoading: billingLoading, error: billingError } = useBillingInfo();
@@ -55,6 +55,24 @@ export default function MyAccount() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("usage");
+  const [deleteText, setDeleteText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
+  async function deleteAccount() {
+    if (deleteText !== "DELETE") return;
+    setDeleting(true);
+    try {
+      const { data, error } = await invokeEdgeFunction<any>("delete-account", { confirm: "DELETE" }, TIMEOUT.INTERACTIVE);
+      if (error) throw error;
+      if (!(data as any)?.deleted) throw new Error((data as any)?.error || "Your account was not deleted.");
+      toast.success("Your account and everything in it have been deleted.");
+      try { await signOut(); } catch { /* the account is already gone */ }
+      window.location.href = "/";
+    } catch (e: any) {
+      toast.error(await messageFromFunctionError(e, "Your account was not deleted. Please try again."));
+      setDeleting(false);
+    }
+  }
 
   // The billing function answers with both lists every time it succeeds. Should a
   // reply ever arrive without one, treat it as empty rather than let the page fall over.
@@ -415,9 +433,29 @@ export default function MyAccount() {
                   they are.
                 </p>
                 <p className="mos-pages-acct-text">
-                  If you want your account and everything in it deleted permanently, email us and we
-                  will remove it. Deletion cannot be undone, so it is deliberately not a button here.
+                  Deleting your account removes it and everything in it for good: sermons, studies,
+                  notes, your voice profile, Walk in Victory, files you uploaded. Any subscription is
+                  cancelled at once, with no further charges. This cannot be undone.
                 </p>
+                <div className="mx-with">
+                  <input
+                    className="mx-field"
+                    value={deleteText}
+                    onChange={(e) => setDeleteText(e.target.value)}
+                    placeholder="Type DELETE to confirm"
+                    aria-label="Type DELETE to confirm deleting your account"
+                    autoComplete="off"
+                    disabled={deleting}
+                  />
+                  <button
+                    type="button"
+                    className="mx-btn mos-pages-delete"
+                    onClick={deleteAccount}
+                    disabled={deleteText !== "DELETE" || deleting}
+                  >
+                    {deleting ? <Loader2 className="animate-spin" /> : null} Delete my account
+                  </button>
+                </div>
               </div>
             </>
           )}

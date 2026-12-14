@@ -245,6 +245,13 @@ export default function Auth() {
                       ? "Sign In & Continue to Checkout"
                       : "Sign In"}
                 </Button>
+                {isSignUp && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    By creating an account you agree to the{" "}
+                    <Link to="/terms" className="text-accent hover:underline">Terms</Link> and{" "}
+                    <Link to="/privacy" className="text-accent hover:underline">Privacy Policy</Link>.
+                  </p>
+                )}
               </form>
 
               <p className="text-center text-sm text-muted-foreground">

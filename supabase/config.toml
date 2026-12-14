@@ -83,3 +83,6 @@ execution_timeout_ms = 300000
 # Stripe sends no Supabase JWT; the function checks Stripe's signature instead.
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = true

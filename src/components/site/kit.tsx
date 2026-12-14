@@ -118,7 +118,7 @@ function Foot() {
           <div><Brand /><p>A place to read the Word, study it to the root, prepare what you will teach, and walk it out.</p></div>
           {FOOT.map(([title, links]) => <div key={title}><h4>{title}</h4>{links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}</div>)}
         </div>
-        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved.</span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
+        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
       </div>
     </footer>
   );
