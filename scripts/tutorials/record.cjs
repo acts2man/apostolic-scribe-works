@@ -3,8 +3,11 @@
 // move and click. Each step is held for its narration: the real clip's length when
 // audio/<name>/NN.wav exists, otherwise an estimate from the word count.
 const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
-const { chromium, context, page } = require('./standin/engine-scripts/emock.cjs');
 const tut = require('./' + (process.argv[2] || 'guided') + '.cjs');
+// A tutorial may turn on stand-in switches (e.g. REAL_KJV) and pick the plain stand-in or the
+// Study Engine's; both must be set before the stand-in loads its sample data.
+Object.assign(process.env, tut.env || {});
+const { chromium, context, page } = require(tut.harness === 'base' ? './standin/mock.cjs' : './standin/engine-scripts/emock.cjs');
 const OUT = path.join(__dirname, 'out', tut.name); const AUD = path.join(__dirname, 'audio', tut.name);
 fs.rmSync(path.join(OUT, 'frames'), { recursive: true, force: true }); fs.mkdirSync(path.join(OUT, 'frames'), { recursive: true });
 
@@ -45,7 +48,8 @@ const CURSOR = `(() => {
   // Chrome's screencast ignores device pixel ratio, so the window is a true 1920x1080 and the page
   // is zoomed by 4/3: the same layout as a 1440x810 screen, drawn at full HD. Zoom does not
   // shrink vh units, so every vh/dvh in the page's stylesheets is scaled back by 3/4.
-  const ctx = await context(b, 'd', { ctx: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 } });
+  const vp = { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 };
+  const ctx = await context(b, 'd', tut.harness === 'base' ? vp : { ctx: vp });
   await ctx.addInitScript(ZOOM);
   if (tut.setup) await tut.setup(ctx);
   await ctx.addInitScript(CURSOR);
@@ -66,10 +70,25 @@ const CURSOR = `(() => {
   const loc = (sel) => p.locator(sel).first();
   const T = {
     wait: (ms) => p.waitForTimeout(ms),
-    reveal: async (sel, block = 'center', settle = 800) => { const l = loc(sel); await l.waitFor({ state: 'visible', timeout: 15000 }); await l.evaluate((el, block) => el.scrollIntoView({ behavior: 'smooth', block }), block); await p.waitForTimeout(settle); },
-    hover: async (sel) => { const l = loc(sel); await l.waitFor({ state: 'visible', timeout: 15000 }); let bx = await l.boundingBox(); if (!bx || bx.y < 50 || bx.y + Math.min(bx.height, 80) > 1050) { await T.reveal(sel); bx = await l.boundingBox(); } const x = bx.x + Math.min(bx.width / 2, 210), y = bx.y + Math.min(bx.height / 2, 36); await glide(x, y); await p.waitForTimeout(160); },
+    // Smooth scrollIntoView overshoots inside scrolling panels under the page zoom, so: jump there
+    // instantly to learn where every scroller should end, put them back, then glide there.
+    reveal: async (sel, block = 'center', settle = 800) => { const l = loc(sel); await l.waitFor({ state: 'visible', timeout: 15000 });
+      await l.evaluate((el, block) => new Promise((done) => {
+        const sc = []; for (let a = el.parentElement; a; a = a.parentElement) sc.push(a); sc.push(document.scrollingElement);
+        const from = sc.map((a) => a.scrollTop); el.scrollIntoView({ block, behavior: 'instant' }); const to = sc.map((a) => a.scrollTop);
+        sc.forEach((a, i) => { a.scrollTop = from[i]; });
+        const t0 = performance.now(), D = 650, ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+        const step = (t) => { const k = Math.min(1, (t - t0) / D); sc.forEach((a, i) => { if (to[i] !== from[i]) a.scrollTop = from[i] + (to[i] - from[i]) * ease(k); }); if (k < 1) requestAnimationFrame(step); else done(); };
+        requestAnimationFrame(step);
+      }), block);
+      await p.waitForTimeout(Math.max(0, settle - 650)); },
+    hover: async (sel) => { const l = loc(sel); await l.waitFor({ state: 'visible', timeout: 15000 });
+      // Hidden by the window or by a scrolling panel it sits in (a sheet, a list)? Scroll it into view smoothly first.
+      const clipped = await l.evaluate((el) => { const r = el.getBoundingClientRect(); const top = Math.min(r.height, 60); for (let a = el.parentElement; a; a = a.parentElement) { const cs = getComputedStyle(a); if (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight) { const b = a.getBoundingClientRect(); if (r.top < b.top + 4 || r.top + top > b.bottom - 4) return true; } } return r.top < 50 || r.top + top > 1050; });
+      if (clipped) await T.reveal(sel); let bx = await l.boundingBox(); const x = bx.x + Math.min(bx.width / 2, 210), y = bx.y + Math.min(bx.height / 2, 36); await glide(x, y); await p.waitForTimeout(160); },
     click: async (sel) => { await T.hover(sel); await p.mouse.down(); await p.waitForTimeout(70); await p.mouse.up(); await p.waitForTimeout(250); },
     type: async (sel, text, delay = 40) => { await p.keyboard.type(text, { delay }); },
+    key: async (k) => { await p.keyboard.press(k); await p.waitForTimeout(350); },
     fill: async (sel, text) => { await T.reveal(sel, 'center', 380); const l = loc(sel); const bx = await l.boundingBox(); await glide(bx.x + 80, bx.y + 32); await l.fill(text); },
   };
 
@@ -98,7 +117,8 @@ const CURSOR = `(() => {
     await cp.waitForTimeout(400); await cp.screenshot({ path: file, type: 'jpeg', quality: 95 }); await cp.close();
   };
   await card(path.join(OUT, 'card-start.jpg'), tut.title.eyebrow, tut.title.title, tut.title.sub);
-  await card(path.join(OUT, 'card-end.jpg'), 'Ministry OS', 'Open the Study Engine', 'and try Guided Study with this week’s passage');
+  const E = tut.end || { eyebrow: 'Ministry OS', title: 'Open the Study Engine', sub: 'and try Guided Study with this week’s passage' };
+  await card(path.join(OUT, 'card-end.jpg'), E.eyebrow, E.title, E.sub);
   console.log(`${frames.length} frames, ${end.toFixed(1)}s; errors: ${errs.length ? errs.slice(0, 3).join(' | ') : 'none'}`);
   await b.close();
 })();

@@ -15,7 +15,9 @@
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/8d776ff0-a3c5-4ec2-9e10-54ef5e7b8712.mp3",
    "seconds": 178.8,
    "style": "swung beat, Rhodes melody, mellow bass, ~88 BPM",
-   "used_by": []
+   "used_by": [
+    "bible-reader"
+   ]
   },
   "lofi-03": {
    "file": "lofi-03.mp3",
