@@ -11,7 +11,10 @@ const AUD = path.join(__dirname, 'audio', tut.name); fs.mkdirSync(AUD, { recursi
     const say = tut.steps[i].say; if (!say || (only.length && !only.includes(i + 1))) continue;
     // curl, not fetch: Node's fetch does not go through the session's network proxy.
     const f = path.join(AUD, String(i + 1).padStart(2, '0') + '.wav');
-    const body = JSON.stringify({ model_id: 'sonic-latest', transcript: say, voice: { mode: 'id', id: VOICE }, language: 'en', output_format: { container: 'wav', encoding: 'pcm_s16le', sample_rate: 44100 } });
+    // A tutorial may set Parker's delivery: tut.voice = { emotion, speed } → Cartesia's generation_config
+    // (speed 0.6–1.5; an emotion Cartesia does not know is silently ignored, so test a new one first).
+    const gc = tut.voice ? { ...(tut.voice.emotion ? { emotion: tut.voice.emotion } : {}), ...(tut.voice.speed ? { speed: tut.voice.speed } : {}) } : null;
+    const body = JSON.stringify({ model_id: 'sonic-latest', transcript: say, voice: { mode: 'id', id: VOICE }, language: 'en', output_format: { container: 'wav', encoding: 'pcm_s16le', sample_rate: 44100 }, ...(gc ? { generation_config: gc } : {}) });
     const r = spawnSync('curl', ['-sS', '-o', f, '-w', '%{http_code}', '-X', 'POST', 'https://api.cartesia.ai/tts/bytes',
       '-H', 'Cartesia-Version: 2025-04-16', '-H', 'X-API-Key: set-by-proxy', '-H', 'Content-Type: application/json', '--data-binary', '@-'], { input: body });
     const code = r.stdout.toString().trim();
