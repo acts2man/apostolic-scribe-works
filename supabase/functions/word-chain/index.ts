@@ -1,7 +1,7 @@
-import { requireUser } from "../_shared/auth.ts";
 // Word Chain edge function — traces a Greek/Hebrew word through Scripture in
 // canonical order, showing 4-6 key occurrences and how meaning develops.
 // Uses Anthropic Claude Sonnet 4-6.
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

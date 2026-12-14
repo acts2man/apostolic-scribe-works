@@ -1,8 +1,8 @@
-import { requireUser } from "../_shared/auth.ts";
 // Doctrinal Insight edge function — generates DOCTRINAL fields ONLY:
 // doctrinal_insight, theological_meaning, preaching_points, commentary.
 // Topical chains have moved to the dedicated `topical-chains` function so the
 // two run in parallel. Uses Anthropic Claude Sonnet 4-6.
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

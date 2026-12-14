@@ -1,7 +1,7 @@
-import { requireUser } from "../_shared/auth.ts";
 // Doctrine Timeline edge function — traces the doctrine in a verse from its
 // OT seed-form through progressive development to NT fulfillment.
 // Uses Anthropic Claude Sonnet 4-6.
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

@@ -1,7 +1,7 @@
-import { requireUser } from "../_shared/auth.ts";
 // Interpretive Perspectives edge function — shows how a passage has been understood
 // across theological traditions historically, closing with an Apostolic/Oneness analysis.
 // Uses Anthropic Claude Sonnet 4.6 for depth and nuance.
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

@@ -1,7 +1,7 @@
-import { requireUser } from "../_shared/auth.ts";
 // Translation Compare edge function — compares KJV against NKJV, ESV, NASB
 // for a given verse and analyzes meaningful word differences.
 // Uses Anthropic Claude Haiku 4.5 for speed.
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

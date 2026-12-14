@@ -1,4 +1,3 @@
-import { requireUser } from "../_shared/auth.ts";
 // Study Chat — Conversational Bible study assistant powered by Claude.
 // Maintains full conversation history, accepts optional study/verse context,
 // and replies with apostolic-grounded, ministry-grade study insight.
@@ -18,6 +17,7 @@ import { requireUser } from "../_shared/auth.ts";
 // }
 //
 // Response: { reply: string }
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

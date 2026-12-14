@@ -1,6 +1,6 @@
-import { requireUser } from "../_shared/auth.ts";
 // Topical Chains edge function — generates 3-5 doctrinal topical chains for a
 // verse / selected word. Uses Anthropic Claude Haiku 4.5 for speed.
+import { requireUser } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
