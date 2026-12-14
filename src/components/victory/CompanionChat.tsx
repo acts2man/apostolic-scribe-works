@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import { useVictoryWalk } from "@/hooks/useVictoryWalk";
+import { watchDay } from "@/lib/victoryWall";
 
 interface ChatMessage {
   id: string;
@@ -451,9 +452,11 @@ export default function CompanionChat({
           mode: "chat",
           message: trimmed,
           history: historyForApi,
-          // Which Victory section the user is in — forward-compatible; victory-teach
-          // can fold this into its context block in a follow-up.
+          // Which Victory section the user is in.
           ...(section ? { section } : {}),
+          // "Today" on this device's clock, the same watch day the Wall uses, so
+          // Michael can tell which watch is tonight's (the server runs on UTC).
+          today: watchDay(new Date()),
         }, TIMEOUT.INTERACTIVE);
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

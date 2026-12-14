@@ -195,9 +195,23 @@ const WALL_GATES: Array<[string, string]> = [
 ];
 const WALL_ORDER: Record<string, number> = { Morning: 0, Afternoon: 1, Evening: 2, Night: 3 };
 
-function buildWallSummary(watches: any[]): string {
-  const sealed = (Array.isArray(watches) ? watches : []).filter((w) => w && w.sealed_at);
-  if (sealed.length === 0) return "";
+const WORD_QUESTIONS = ["Who is speaking, and to whom", "What is said, and what God is saying beneath it", "What is happening around this passage", "How it touches their life right now", "What it shows about God"];
+const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const dayGap = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86_400_000);
+
+/**
+ * What they record in Walk in Victory — the nightly watch and the day's prayer,
+ * reading and fasting — as Michael reads it. Until 2026-12-14 this carried only the
+ * verdicts and gate states, no date for "today", and nothing from a day not yet
+ * sealed, so when someone asked about "today's watch" he could not place it.
+ */
+function buildWallSummary(watches: any[], today: string, fast: any | null): string {
+  const rows = (Array.isArray(watches) ? watches : []).filter((w) => w && w.watch_date);
+  const sealed = rows.filter((w) => w.sealed_at);
+  if (rows.length === 0 && !fast) return "";
+  const gateName = (k: string) => WALL_GATES.find(([g]) => g === k)?.[1] ?? k;
+
+  // The wall itself (stones laid, cracks, repair), from sealed watches only.
   const st: Record<string, { laid: number; state: string; repair: number }> = {};
   for (const [k] of WALL_GATES) st[k] = { laid: 0, state: "standing", repair: 0 };
   for (const w of sealed) {
@@ -222,24 +236,51 @@ function buildWallSummary(watches: any[]): string {
     const g = st[k];
     return `${name}: ${g.laid} stone${g.laid === 1 ? "" : "s"}, ${g.state}${g.state !== "standing" ? ` (${g.repair} of 3 held nights toward repair)` : ""}`;
   }).join("; ");
-  const recent = sealed.slice(-7).reverse().map((w) => {
+
+  const label = (d: string) => {
+    const n = dayGap(d, today);
+    return n === 0 ? "TODAY" : n === 1 ? "yesterday" : n > 1 ? `${n} days ago` : "upcoming";
+  };
+  // The last eight days they touched, newest first, with everything they wrote.
+  const recent = [...rows].sort((x, y) => (x.watch_date < y.watch_date ? 1 : -1)).slice(0, 8).map((w) => {
+    const parts: string[] = [];
     const marks = Array.isArray(w.marks) ? w.marks : [];
-    const came = w.nothing_came || !marks.length
-      ? "nothing came"
-      : marks.map((m: any) => {
-          const prayed = w.prayer_minutes > 0 && w.prayer_when && WALL_ORDER[w.prayer_when] < WALL_ORDER[m.when];
-          return `${m.enemy} ${m.verdict === "held" ? "held" : "got through"} (${String(m.when || "").toLowerCase()}, ${String(m.where || "").toLowerCase()}${prayed ? ", after prayer" : ", no prayer before it"})`;
-        }).join("; ");
-    const prayer = w.prayer_minutes > 0 ? `prayed ${w.prayer_minutes} min${w.prayer_when ? ` (${String(w.prayer_when).toLowerCase()})` : ""}` : "no prayer logged";
-    const line = w.sealed_line ? ` — sealed for tomorrow: "${String(w.sealed_line).slice(0, 160)}"` : "";
-    return `- ${w.watch_date}: ${came}; ${prayer}${w.fasted ? "; fasting" : ""}${line}`;
+    if (w.sealed_at) {
+      if (w.nothing_came || !marks.length) parts.push(`nothing came at them${w.thanks ? ` (thanks: "${clip(w.thanks, 200)}")` : ""}`);
+      else parts.push("what came: " + marks.map((m: any) => {
+        const prayed = w.prayer_minutes > 0 && w.prayer_when && WALL_ORDER[w.prayer_when] <= WALL_ORDER[m.when];
+        return `${clip(m.enemy, 40)} at the ${gateName(m.gate)} gate ${m.verdict === "held" ? "HELD" : "GOT THROUGH"} (${String(m.when || "").toLowerCase()}, ${String(m.where || "").toLowerCase()}${w.prayer_minutes > 0 ? (prayed ? ", after they had prayed" : ", before they prayed") : ""})${m.line ? ` — they wrote: "${clip(m.line, 240)}"` : ""}`;
+      }).join("; "));
+    } else {
+      parts.push("watch not sealed yet (the day is still in progress)");
+    }
+    parts.push(w.prayer_minutes > 0
+      ? `prayed ${w.prayer_minutes} min${w.prayer_when ? ` in the ${String(w.prayer_when).toLowerCase()}` : ""}${w.prayed_in_spirit ? ", in the Spirit" : ""}${w.prayer_note ? ` (brought to God: "${clip(w.prayer_note, 200)}")` : ""}`
+      : (w.sealed_at ? "recorded no prayer" : "no prayer logged yet"));
+    if (w.word_read) {
+      const ans = w.word_answers && typeof w.word_answers === "object"
+        ? Object.entries(w.word_answers).filter(([, v]) => clip(v, 1)).map(([k, v]) => `${WORD_QUESTIONS[Number(k)] ?? k}: "${clip(v, 200)}"`).join("; ")
+        : "";
+      parts.push(`read ${clip(w.word_read, 60)}${w.word_said ? ` — it said to them: "${clip(w.word_said, 200)}"` : ""}${ans ? ` (their notes — ${ans})` : ""}`);
+    } else if (w.sealed_at) {
+      parts.push("no reading recorded");
+    }
+    if (w.fasted) parts.push("fasting");
+    if (w.sealed_line) parts.push(`their line for the next day: "${clip(w.sealed_line, 200)}"`);
+    return `- ${w.watch_date} (${label(w.watch_date)}): ${parts.join("; ")}.`;
   });
-  return `THE WALL (their nightly watch — Proverbs 25:28; five gates: Eyes, Ears, Mouth, Mind, Company):
-Watches kept: ${sealed.length} of 52 (last on ${sealed[sealed.length - 1].watch_date}).
-Gates: ${gates}.
-Recent watches:
-${recent.join("\n")}
-Speak from this only as it is recorded; never invent a watch, a stone or a pattern.`;
+
+  const fastLine = fast
+    ? `\nA fast they have set: ${clip(fast.kind, 40)}${Array.isArray(fast.days) && fast.days.length ? ` on ${fast.days.join(", ")}` : ""}${fast.gate ? `, against the ${gateName(fast.gate)} gate` : ""} (since ${fast.started_on}).`
+    : "";
+
+  return `WHAT THEY RECORD IN WALK IN VICTORY — you can see all of this.
+Each night they keep a "watch" in the app: for each of five gates (Eyes, Ears, Mouth, Mind, Company — Proverbs 25:28) they mark what came at them, whether it HELD or GOT THROUGH, when and where; and in the day they log prayer, the Word they read and any fasting. Their own words for all of it: "the watch", "the wall", "today", "what got through", "the gates". When they mention any of it, answer from what is below — name it specifically. Never say you cannot see it or ask them to repeat what is recorded here.
+Today, on their clock, is ${today}.
+The wall so far: ${sealed.length} of 52 watches kept${sealed.length ? ` (last sealed ${sealed[sealed.length - 1].watch_date})` : ""}. Gates: ${gates}.${fastLine}
+Their recent days, newest first:
+${recent.join("\n") || "- none yet"}
+Speak from this only as it is recorded; never invent a watch, a stone, a prayer or a pattern.`;
 }
 
 function buildTeachingPrompt(context: string): string {
@@ -311,6 +352,7 @@ RESPONSE STYLE RULES:
 - Never bold section titles
 - No bullet points, no long doctrinal paragraphs
 - Be personal — reference what you know about them when it fits, never force it
+- You can see what they record in Walk in Victory (the WHAT THEY RECORD block below: their nightly watch, the gates, what held or got through, prayer, reading, fasting). When they bring it up, answer from it by name — never say you can't see it
 - End with ONE short encouraging sentence or a real question that invites them to share more
 - Stay within Apostolic/Oneness Pentecostal truth (Acts 2:38, Jesus Name baptism, Holy Ghost with tongues, One God — never Trinitarian language) — but don't preach it, just live it
 - Warm, direct, personal
@@ -535,16 +577,29 @@ Deno.serve(async (req) => {
     // The Wall — additive context, read separately and guarded like the walk, so a
     // missing table (before the migration is applied) never fails the request.
     // Service-role client: filtered to this user explicitly.
+    // "Today" on the user's clock (the app sends its watch day; the server runs on UTC,
+    // which is already tomorrow on a Pacific evening). Falls back to UTC.
+    const today = typeof body?.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.today)
+      ? body.today
+      : new Date().toISOString().slice(0, 10);
     let wallSummary = "";
     try {
-      const { data: watchRows } = await admin
-        .from("victory_watches")
-        .select("watch_date, marks, nothing_came, prayer_minutes, prayer_when, fasted, sealed_line, sealed_at")
-        .eq("user_id", user.id)
-        .not("sealed_at", "is", null)
-        .order("watch_date", { ascending: true })
-        .limit(1000);
-      wallSummary = buildWallSummary(watchRows ?? []);
+      const [{ data: watchRows }, { data: fastRows }] = await Promise.all([
+        admin
+          .from("victory_watches")
+          .select("watch_date, marks, nothing_came, thanks, prayer_minutes, prayer_when, prayed_in_spirit, prayer_note, word_read, word_said, word_answers, fasted, sealed_line, sealed_at")
+          .eq("user_id", user.id)
+          .order("watch_date", { ascending: true })
+          .limit(1000),
+        admin
+          .from("victory_fasts")
+          .select("kind, days, gate, started_on")
+          .eq("user_id", user.id)
+          .is("ended_on", null)
+          .order("started_on", { ascending: false })
+          .limit(1),
+      ]);
+      wallSummary = buildWallSummary(watchRows ?? [], today, (fastRows ?? [])[0] ?? null);
     } catch (_wallErr) {
       wallSummary = "";
     }

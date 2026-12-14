@@ -226,9 +226,14 @@ live one:
 - Screens: `src/pages/victory/*` inside `components/victory/wall/VicShell`; the nightly watch is
   `WatchOverlay`; styles in `src/styles/app/victory.css` (`vic-` prefix). `VictoryDashboard.tsx` is
   no longer routed (file kept).
-- Michael: `victory-teach` appends a summary of the sealed watches (service-role read with an
-  explicit `.eq("user_id", user.id)`, wrapped so a failure only drops the block). Its prompts and
-  guardrails were not touched. Deployed as version 2.
+- Michael: `victory-teach` appends "WHAT THEY RECORD IN WALK IN VICTORY" (`buildWallSummary`): today's
+  date on the user's clock (the chat sends `today` = `watchDay()`; the server runs on UTC, already tomorrow on
+  a US evening), the wall's gate states, and the last eight days in full — each mark with gate, verdict, when,
+  where and the user's own line; prayer, prayer note, in the Spirit; the Word read, what it said and the
+  reading answers; fasting; thanks; the sealed line; and a day still in progress (unsealed). Plus the active
+  fast. Service-role reads with explicit `.eq("user_id", user.id)`, guarded. Until 2026-12-14 (v4) it carried
+  verdicts only, no "today", and nothing unsealed, so Michael could not place "today's watch" when asked.
+  Its doctrinal guardrails were not touched; one non-doctrinal rule line tells him he can see this record.
 
 Still not built: the preview's Appearance screen (choosing accent, panels, background and typefaces).
 
@@ -265,13 +270,14 @@ Highlights and bookmarks are `bible_highlights` / `bible_bookmarks` (owner-only 
 Compare reuses `useBibleReader`'s compare state. Sheets live in `components/bible/ReaderTools.tsx`.
 
 **KJV text repair (2026-12-14).** `verses.text_kjv` and `kjv_strongs.words` (identical text) had lost every
-word after the last Strong's-tagged word in 3,388 verses — Psalm 23:4 ended "they comfort". The endings
-were restored from open-bibles' `eng-kjv.osis.xml` only where the stored words are an exact prefix and the
-stored verse does not already end with a full stop (migration `20261214130000_kjv_restore_verse_endings.sql`;
-originals in `backup.kjv_text_repair_20261214`). That file is not flawless: it repeats a clause in
-1 Chronicles 11:2, which is why the full-stop guard exists. 840 verses differ from it by spelling/edition
-(Beersheba / Beer-sheba, Psalm titles) and were left alone; 78 of them still end without punctuation and
-may also be cut short — check each by hand before touching them.
+word after the last Strong's-tagged word in about 3,450 verses — Psalm 23:4 ended "they comfort". Restored in
+three migrations (`20261214130000…`, `…140000_…pass2`, `…141000_…final_punctuation`) from open-bibles'
+`eng-kjv.osis.xml`; originals of all 3,459 changed verses are in `backup.kjv_text_repair_20261214`. Pass 1 took
+endings only where the stored words are an exact prefix and the verse did not already end with a full stop;
+pass 2 checked 62 more by eye (Psalm titles merged into verse 1, spelling variants) and removed a stray " fn"
+from six epistles; pass 3 added three missing closing marks. That source file is not flawless (it repeats a
+clause in 1 Chronicles 11:2, and runs "see it" together as "seeit" in places), so never bulk-copy from it
+without the guards. Seven verses still end without punctuation and are correct (the sentence runs on).
 
 **Victory knowledge base (My Foundation), fixed 2026-12-14.** The page says it is "what Michael reads
 before he answers you", but `victory-teach` never read `victory_knowledge_base`; entries reached Michael
