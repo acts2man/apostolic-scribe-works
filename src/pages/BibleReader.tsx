@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ALargeSmall, ArrowLeft, ArrowRight, BookOpen, ChevronDown, ChevronLeft, ChevronRight, Clock,
   Bookmark, Columns2, Flame, Languages, Link2, Loader2, Map as MapIcon, PanelRight, PenLine, Search, Sigma, SlidersHorizontal,
@@ -34,6 +34,7 @@ import { InterlinearWordPopup } from "@/components/bible/InterlinearWordPopup";
 import { toast } from "sonner";
 import { loadRedLetter, chapterEntries, redSegments, redTokenFlags } from "@/lib/redLetter";
 import { useBibleMarks, type HighlightColor } from "@/hooks/useBibleMarks";
+import { findRef } from "@/lib/scriptureRef";
 import { useAuth } from "@/contexts/AuthContext";
 import { crossReferenceCounts, type RefVerse } from "@/services/bibleTools";
 import { VerseActionBar, CrossRefsSheet, SearchSheet, ConcordanceSheet, SavedSheet } from "@/components/bible/ReaderTools";
@@ -275,6 +276,24 @@ export default function BibleReader() {
       verseElements[0]?.getAttribute("data-verse")
     );
   }, [verses]);
+
+  // Opened at a reference (/bible?ref=John%203:16 — from a study's verse preview):
+  // go to that chapter, scroll to the verse and select it. Read once, then dropped
+  // from the address so a reload does not keep jumping back.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const raw = searchParams.get("ref");
+    if (!raw) return;
+    const r = findRef(raw);
+    if (r) {
+      if (r.book !== book) setBook(r.book);
+      setChapter(r.chapter);
+      if (r.from) { setPendingScrollVerse(r.from); setSelectedVerseRef(`${r.book} ${r.chapter}:${r.from}`); }
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("ref");
+    setSearchParams(next, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Cross-reference counts for the chapter (the Refs marks and the verse bar's count).
   useEffect(() => {

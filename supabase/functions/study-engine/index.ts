@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { groundStudy } from "../_shared/scripture-grounding.ts";
 
 // ═══════════════════════════════════════════
 // MULTI-ENGINE STUDY SYSTEM — v3
@@ -1790,6 +1791,46 @@ Required keys (all populated): section_title, deeper_analysis (2+ paragraphs), a
 
       const gatedDeepen = await applyDoctrinalIntegrityGate(ANTHROPIC_API_KEY, results, `deepen:${sectionTitle}`);
       return new Response(JSON.stringify({ results: gatedDeepen }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    } else if (action === "guide") {
+      // GUIDED STUDY (2026-12-14): the person studies the passage themselves —
+      // observe, interpret, apply — and this responds to THEIR answer, grounded in
+      // the passage's real text and cross-references. It affirms what is truly in
+      // the text, points to what they missed without handing over the answer, and
+      // runs through the same doctrinal gate as every other answer here.
+      const passage = String(body.passage ?? "").slice(0, 80);
+      const step = String(body.step ?? "observe");
+      const gq = String(body.question ?? "").slice(0, 300);
+      const answer = String(body.answer ?? "").slice(0, 2000);
+      if (!passage || (!answer.trim() && step !== "summary")) throw new Error("A passage and an answer are required");
+      const earlier = Array.isArray(body.earlier) ? body.earlier.slice(-8) : [];
+      const db = SUPABASE_URL && SUPABASE_ANON_KEY ? (supabase ?? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)) : null;
+      let grounding = "";
+      if (db) {
+        try {
+          grounding = await Promise.race([
+            groundStudy(db, passage, "passage"),
+            new Promise<string>((resolve) => setTimeout(() => resolve(""), 12_000)),
+          ]);
+        } catch (_e) { grounding = ""; }
+      }
+      const history = earlier
+        .map((e: any) => `Q: ${String(e?.question ?? "").slice(0, 200)}\nTheir answer: ${String(e?.answer ?? "").slice(0, 600)}`)
+        .join("\n\n");
+      const isSummary = step === "summary";
+      const systemPrompt = `You are a Bible study guide sitting beside someone who is studying ${passage} for themselves, step by step: observe (what the text says), interpret (what it means), apply (what it asks of them). You are teaching them to study, not studying for them.
+${DOCTRINAL_ENGINE}
+${isSummary
+  ? `Write a short summary of THEIR study in their own words: what they observed, what they understood it to mean, and what they will do. Keep their phrasing where you can; add nothing they did not see except, at the end, one sentence naming the central truth of the passage. Under 200 words. Plain paragraphs, no headings, no lists.`
+  : `Respond to their answer to the ${step} question:
+- First, name what they got right, quoting the words in the passage that show it.
+- Then point to ONE thing they missed or could look at more closely — name the verse and ask a short question that sends them back into the text. Do not hand them the full answer.
+- If they said something the passage does not say, say so gently and show them what it does say.
+- KJV only. Under 140 words. Plain sentences, no headings, no lists, no markdown.`}`;
+      const userPrompt = `${grounding ? `${grounding}\n\n` : ""}${history ? `Their study so far:\n${history}\n\n` : ""}${isSummary ? "Summarize their study." : `The question (${step}): ${gq}\nTheir answer: ${answer}`}`;
+      const raw = await callAI(ANTHROPIC_API_KEY, systemPrompt, userPrompt, MODEL_STUDY, isSummary ? 900 : 700);
+      const gated = await applyDoctrinalIntegrityGateText(ANTHROPIC_API_KEY, raw, `guide:${passage}:${step}`);
+      return new Response(JSON.stringify({ response: gated }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     } else if (action === "question") {
       if (!question) throw new Error("Question is required");

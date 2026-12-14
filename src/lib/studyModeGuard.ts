@@ -21,8 +21,8 @@ import type { StudyMode } from "@/hooks/useStudyEngine";
  * suggestion, the UI shows it, and the study still runs if the user proceeds.
  */
 
-const REFERENCE_MODES: StudyMode[] = ["verse", "passage", "context", "chain"];
-const SUBJECT_MODES: StudyMode[] = ["word", "theme", "character"];
+const REFERENCE_MODES: StudyMode[] = ["verse", "passage", "context", "chain", "guided"];
+const SUBJECT_MODES: StudyMode[] = ["word", "theme", "character", "word_journey"];
 
 // Canonical 66 books plus a few common alternates. Longer/multi-word names are
 // listed first so the alternation prefers them (e.g. "Song of Solomon" before

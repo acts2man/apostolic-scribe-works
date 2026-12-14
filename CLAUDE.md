@@ -42,7 +42,7 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 
 ### 1. STUDY — Bible Reader + Study Engine
 - **Bible Reader** (`/bible`): Chat-driven study surface. Verse data from external `bible-api.com` (KJV/ASV). Strong's interlinear from `kjv_strongs` table (31,102 rows, full KJV). StudyChatPanel on right side. Quick-action chips: Cross-References, Greek-Hebrew, Commentary, Context, Smart Insights.
-- **Study Engine** (`/study-engine`): 7 modes (Verse, Word, Passage, Context, Chain, Theme, Character) × 5 output styles (Simple, Deep, Teaching, Preaching, Devotional). 9-step pipeline in `study-engine` edge function (2,178 lines). Companion functions: `study-chat`, `topical-chains`, `word-chain`, `interpretive-perspectives`, `translation-compare`, `doctrinal-insight`, `doctrine-timeline`.
+- **Study Engine** (`/study-engine`): 10 modes (Verse, Word, Passage, Context, Chain, Theme, Character, plus Follow a word, Type & shadow and Guided study since 2026-12-14 — see "Study Engine grounding" below) × 5 output styles (Simple, Deep, Teaching, Preaching, Devotional). 9-step pipeline in `study-engine` edge function (2,178 lines). Companion functions: `study-chat`, `topical-chains`, `word-chain`, `interpretive-perspectives`, `translation-compare`, `doctrinal-insight`, `doctrine-timeline`.
 
 ### 2. PREACH — Sermon/Message Builder
 - **Message Builder** (`/message-builder`): 3 input modes (Natural, Structured, Voice Coach). Currently simplified to `simple-generate` edge function (single Claude call) replacing a 14-layer pipeline that timed out. Troy's own Knowledge Base entries (25 of the table's 171 rows) are the voice/style training corpus. Output sections: scripture, context, tension, revelation, application, prophetic build, altar call, apostolic insight.
@@ -290,6 +290,33 @@ backfills missing embeddings once per visit. `orchestrator` (v2) filters its `vi
 `victory_knowledge_base` reads by user; that deploy also shipped the never-deployed "Kingdom OS" →
 "Ministry OS" prompt rename from commit `781dcb2`.
 
+**Study Engine grounding (2026-12-14).** Production showed the study path never read the reference
+tables: the Cross References and Topical Chains tabs had the model write KJV text from memory, and the
+page showed nothing until all five tabs finished (~78 s). Now:
+
+- `_shared/scripture-grounding.ts` — `groundStudy(db, input, mode)` builds a "VERIFIED SCRIPTURE DATA"
+  block (≤14,000 chars) from the database: the KJV text of a reference, the original words (Strong's +
+  lexicon + KJV renderings), the most-linked cross-references, a concordance for word modes (via the new
+  SQL function `bible_word_strongs`, migration `20261214150000_bible_word_strongs.sql`), or `bible_search`
+  hits for themes and characters. Any failure returns "" and the study runs as before. `job-worker`
+  prefixes it to the prior-analysis prompt and every tab (20 s cap), and runs `correctQuotedVerses` on the
+  `cross_references` and `topical_chains` HTML, replacing each quoted verse (ranges ≤6 verses) with the
+  stored KJV. System prompts and doctrinal guardrails are unchanged. It adds input tokens to every study.
+- New modes: `word_journey` ("Follow a word", up to 110 concordance lines) and `type_shadow` ("Type &
+  shadow") go through the job like the others. `guided` ("Guided study") does not start a job:
+  `GuidedStudy.tsx` shows the passage and eight Observe / Interpret / Apply questions, and each answer is
+  checked by `study-engine` action `guide` (grounded, `DOCTRINAL_ENGINE` + the integrity gate). Saved to
+  `study_entries` with `study_mode: "guided"`, `results.guided`.
+- Progressive results: sections show as each finishes; a "Still writing: …" strip names the rest.
+- Tappable references: `useScriptureLinks` (`ScriptureLinks.tsx`) wraps references inside the HTML-set
+  study containers only (`.mos-study-prose`, `.mos-study-html`) — never React-rendered nodes. A tap opens
+  `ScripturePreview` (KJV from `verses`); "Open in Reader" saves the study to `study_engine_return` and
+  goes to `/bible?ref=…`, which `BibleReader` opens, selects, then removes from the address.
+  `src/lib/scriptureRef.ts` re-exports the parser from the shared file, so client and server read
+  references the same way.
+- Not built (owner's choice): changes to the smart box; Gospel parallels and book overviews were
+  discussed only.
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.
@@ -330,9 +357,12 @@ Two traps:
 **What the public copy may claim — each of these was checked against the code, keep it true:**
 
 - The reference tables (`kjv_strongs`, `lexicon`, `cross_references`) are read by the Bible
-  Reader / Verse Reference (`useInterlinear`, `generate-interlinear`). **The Study Engine does
-  not read them** — it is a multi-pass model pipeline with a doctrinal gate. So "looked up, the
-  same answer every time" is said of the Reader and Verse Reference only.
+  Reader / Verse Reference (`useInterlinear`, `generate-interlinear`). Since 2026-12-14 the
+  **Study Engine also reads them, as grounding** (the KJV text, Strong's/lexicon, cross-references
+  and concordance are handed to the model before it writes), and verse quotes in two of its tabs
+  are corrected to the stored KJV — but the model still WRITES the study, behind a doctrinal gate.
+  So "looked up, the same answer every time" is still said of the Reader and Verse Reference
+  only; of the Study Engine the honest line is "grounded in the KJV text and Strong's data".
 - **The Message Builder drafts a complete manuscript** (`generate-direct` is literally a
   manuscript writer working from the user's own sermons). Never write that it "does not write"
   or that "no AI writes anything". The honest line, and the one the site uses: the user brings

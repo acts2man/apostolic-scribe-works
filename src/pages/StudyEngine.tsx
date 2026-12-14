@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Flame, Menu, PanelLeft, Plus, X,
 } from "lucide-react";
@@ -21,14 +21,17 @@ import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
 import { useSavedStudies } from "@/components/study-engine/useSavedStudies";
+import { GuidedStudy, type GuidedSaved } from "@/components/study-engine/GuidedStudy";
+import { ScripturePreview, useScriptureLinks } from "@/components/study-engine/ScriptureLinks";
 import "@/styles/app/engine.css";
 
 
-const MODES: StudyMode[] = ["verse", "word", "passage", "context", "chain", "theme", "character"];
+const MODES: StudyMode[] = ["verse", "word", "passage", "context", "chain", "theme", "character", "word_journey", "type_shadow", "guided"];
 
 /** The one word on each mode's button. */
 const MODE_SHORT: Record<StudyMode, string> = {
   verse: "Verse", word: "Word", passage: "Passage", context: "Context", chain: "Chain", theme: "Theme", character: "Character",
+  word_journey: "Follow a word", type_shadow: "Type & shadow", guided: "Guided",
 };
 
 const MODE_LABELS: Record<StudyMode, string> = {
@@ -39,6 +42,9 @@ const MODE_LABELS: Record<StudyMode, string> = {
   chain: "Chain study",
   theme: "Theme study",
   character: "Character study",
+  word_journey: "Follow a word",
+  type_shadow: "Type & shadow",
+  guided: "Guided study",
 };
 
 const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
@@ -49,6 +55,9 @@ const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
   chain: "Break down a biblical list or progression step by step.",
   theme: "Trace a theme across the whole of scripture — how it develops from Genesis to Revelation.",
   character: "Study a biblical person's life, calling, failures, growth, and legacy.",
+  word_journey: "Follow one Greek or Hebrew word through every verse it appears in — how its meaning grows from first use to fullest sense.",
+  type_shadow: "Take an Old Testament picture — the Passover lamb, the brazen serpent — and trace it to its fulfilment in Jesus Christ, point by point.",
+  guided: "Study a passage yourself, step by step — observe, interpret, apply. Answer each question and get a response to what you saw.",
 };
 
 /** What each mode takes, shown in the empty box. */
@@ -60,6 +69,9 @@ const EXAMPLES: Record<StudyMode, string> = {
   chain: "2 Peter 1:5-7",
   theme: "Faith",
   character: "Peter",
+  word_journey: "grace (or G5485)",
+  type_shadow: "Exodus 12:1-13 or the Passover lamb",
+  guided: "Psalm 23",
 };
 
 /** The five parts of a study, in the order they are shown while it is being written. */
@@ -86,6 +98,9 @@ const SUGGESTIONS = [
   { text: "Philippians 2:5-11", mode: "chain" as StudyMode },
   { text: "Faith", mode: "theme" as StudyMode },
   { text: "Peter", mode: "character" as StudyMode },
+  { text: "mercy", mode: "word_journey" as StudyMode },
+  { text: "Numbers 21:4-9", mode: "type_shadow" as StudyMode },
+  { text: "Psalm 23", mode: "guided" as StudyMode },
 ];
 
 export default function StudyEngine() {
@@ -118,6 +133,11 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const [noteInput, setNoteInput] = useState<{ show: boolean; text: string; color: HighlightColor }>({ show: false, text: "", color: "gold" });
 
   const contentRef = useRef<HTMLDivElement>(null);
+  // Guided study runs its own screen; a tapped reference opens in a preview sheet.
+  const [guided, setGuided] = useState<{ passage: string; saved: GuidedSaved | null } | null>(null);
+  const [refPreview, setRefPreview] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLElement>(null);
+  const openRefPreview = useCallback((label: string) => setRefPreview(label), []);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const workspace = useWorkspaceSession({
@@ -271,6 +291,9 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     },
   } : null;
 
+  // Every Scripture reference in the study's text becomes a link to the verse.
+  useScriptureLinks(resultsRef, openRefPreview, !!results && !guided);
+
   const { notes, addHighlight, updateNote, deleteNote } = useStudyNotes();
   const { selection, clearSelection } = useTextSelection(contentRef);
 
@@ -280,6 +303,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const handleStudy = async () => {
     if (!input.trim()) return;
     setShowFeatured(false);
+    if (studyMode === "guided") { setGuided({ passage: input.trim(), saved: null }); return; }
     await runStudy(input.trim(), studyMode, FIXED_OUTPUT_STYLE, focus.trim());
   };
 
@@ -320,6 +344,11 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
         .eq("id", study.id)
         .single() as any;
       if (error) throw error;
+      if (data?.results && (data.study_mode || study.study_mode) === "guided") {
+        setShowFeatured(false);
+        setGuided({ passage: data.input_text || study.input_text, saved: (data.results?.guided ?? null) as GuidedSaved | null });
+        return;
+      }
       if (data?.results) {
         setInput(data.input_text || study.input_text);
         setStudyMode((data.study_mode || study.study_mode) as StudyMode);
@@ -545,12 +574,12 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           )}
 
           {/* Study input */}
-          {!results && !isStudying && !showFeatured && (
+          {!results && !isStudying && !showFeatured && !guided && (
             <div className="mx-ecol mx-enter">
               <div>
                 <p className="mx-eyebrow">Study Engine</p>
                 <h1 className="mx-greet">What are you <em>studying</em>?</h1>
-                <p className="mx-lede">Seven ways into the text. Choose one, name the passage, and aim it if you want to.</p>
+                <p className="mx-lede">Ten ways into the text. Choose one, name the passage, and aim it if you want to.</p>
 
                 {/* Featured sits directly under the lede, where it is the
                     first thing offered, rather than below the suggestion
@@ -699,7 +728,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           )}
 
           {/* Featured */}
-          {showFeatured && !results && !isStudying && (
+          {showFeatured && !results && !isStudying && !guided && (
             <div className="mx-epage">
               <button type="button" className="mx-backl" onClick={() => setShowFeatured(false)}>
                 <ArrowLeft /> Back
@@ -709,7 +738,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           )}
 
           {/* Loading: the five parts of the study, each marked as it comes back */}
-          {isStudying && (
+          {isStudying && !results && (
             <div className="mx-ecol mx-enter">
               <div className="mx-runp">
                 <p className="mx-eyebrow" style={{ justifyContent: "center" }}>{MODE_LABELS[studyMode]}</p>
@@ -731,8 +760,22 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           )}
 
           {/* Results */}
-          {results && !isStudying && (
-            <article className="mx-epage">
+          {/* Guided study: the person's own study, step by step */}
+          {guided && (
+            <div className="mx-epage">
+              <GuidedStudy key={guided.passage} passage={guided.passage} saved={guided.saved} onExit={() => setGuided(null)} />
+            </div>
+          )}
+
+          {/* Results — shown as soon as the first section is in; the rest fill in as they finish */}
+          {results && !guided && (
+            <article className="mx-epage" ref={resultsRef}>
+              {isStudying && (
+                <div className="mos-engine-still" role="status">
+                  <span className="mos-engine-dots" aria-hidden="true"><i /><i /><i /></span>
+                  Still writing: {STAGES.filter(([k]) => tabStates[k].status === "loading").map(([, l]) => l).join(", ") || "the last section"}
+                </div>
+              )}
               <StudyResults
                 results={results}
                 studyMode={studyMode}
@@ -802,6 +845,15 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           />
         )}
       </div>
+
+      {/* A tapped Scripture reference: the verse, and a way into the Reader (the study is stashed first) */}
+      <ScripturePreview
+        label={refPreview}
+        onClose={() => setRefPreview(null)}
+        beforeLeave={() => {
+          try { sessionStorage.setItem("study_engine_return", JSON.stringify({ input, studyMode, results })); } catch { /* the link still works */ }
+        }}
+      />
 
       {/* The assistant in a sheet, where there is no room to dock it */}
       <Sheet open={chatSheetOpen} onOpenChange={setChatSheetOpen}>

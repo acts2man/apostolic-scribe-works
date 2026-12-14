@@ -1137,8 +1137,8 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           Written for this study.
           {lookupRef && (
             <>
-              {" "}For {lookupRef} looked up in your reference tables instead — Strong's,
-              lexicon, cross references —{" "}
+              {" "}For the plain lookups on {lookupRef} — Strong's, lexicon,
+              cross references —{" "}
               <button type="button" onClick={openReference}>open Verse Reference</button>.
             </>
           )}

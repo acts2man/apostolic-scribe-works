@@ -8,6 +8,7 @@ import {
 } from "../_shared/doctrinal-voice.ts";
 import { resolveScaffold, parsePass1, PASS3_SYSTEM, parsePass3 } from "../_shared/preaching-styles.ts";
 import { missingSectionLabels, incompleteManuscriptMessage } from "../_shared/manuscript-sections.ts";
+import { groundStudy, correctQuotedVerses } from "../_shared/scripture-grounding.ts";
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
@@ -358,6 +359,21 @@ Additional rules for study output:
 - Context governs meaning — never import theology into a text; let the text speak
 - Original language meanings matter — prioritize what words meant to the original audience`;
 
+  // STEP 0 — Ground the study in the real data for what was typed: the KJV text,
+  // the Strong's numbers and lexicon entries, the cross-reference index, the
+  // verses an original word appears in, or the verses that name a theme/person.
+  // Additive: a lookup that fails or runs long leaves the study ungrounded, never failed.
+  let grounding = "";
+  try {
+    grounding = await Promise.race([
+      groundStudy(supabase, scripture, study_mode),
+      new Promise<string>((resolve) => setTimeout(() => resolve(""), 20_000)),
+    ]);
+  } catch (e) {
+    console.warn(`[job-worker] study job ${jobId}: grounding skipped — ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const groundingPrefix = grounding ? `${grounding}\n\n` : "";
+
   // STEP 1 — Update section to processing
   await updateSection(supabase, jobId, userId, "prior_analysis", "processing");
 
@@ -372,7 +388,7 @@ You analyze scripture — passages, words, themes, or
 biblical characters — and return
 structured analysis in JSON format only.
 No preamble. No explanation. JSON only.`,
-      `Analyze ${subject} for study.
+      `${groundingPrefix}Analyze ${subject} for study.
 Study Mode: ${study_mode}
 ${studyModeFocus(study_mode) ? `Focus for this mode: ${studyModeFocus(study_mode)}\n` : ""}
 Return JSON with these exact fields:
@@ -503,6 +519,12 @@ Return JSON with these exact fields:
       tab.prompt = `${tab.prompt}${focusDirective}`;
     }
   }
+  // Every tab works from the same verified data.
+  if (groundingPrefix) {
+    for (const tab of tabJobs) {
+      tab.prompt = `${groundingPrefix}${tab.prompt}`;
+    }
+  }
 
   const tabResults = await Promise.allSettled(
     tabJobs.map(async (tab): Promise<{ section: string; ok: boolean }> => {
@@ -536,6 +558,16 @@ This is for an Apostolic minister studying scripture.`,
             .replace(/```\s*$/m, "")
             .trim();
           content = { html: clean };
+          // Quotations are never left to memory: each verse the tab quotes is
+          // replaced with the exact KJV text from the database.
+          if (tab.section === "cross_references" || tab.section === "topical_chains") {
+            try {
+              const corrected = await correctQuotedVerses(supabase, clean);
+              content = { html: corrected.html };
+            } catch (e) {
+              console.warn(`[job-worker] study job ${jobId}: quote check skipped — ${e instanceof Error ? e.message : String(e)}`);
+            }
+          }
         } else {
           try {
             const clean = result
@@ -1047,6 +1079,10 @@ function describeStudySubject(
       return { subject: `the biblical theme of "${input}"`, noun: "theme" };
     case "character":
       return { subject: `the biblical character ${input}`, noun: "character study" };
+    case "word_journey":
+      return { subject: `the original word behind "${input}", followed through every place it appears in scripture`, noun: "word" };
+    case "type_shadow":
+      return { subject: `${input}, as an Old Testament type and shadow fulfilled in Jesus Christ`, noun: "type" };
     // verse / passage / context / chain: the input is a scripture reference,
     // so use it as-is.
     default:
@@ -1074,6 +1110,10 @@ function studyModeFocus(studyMode: string): string {
       return "Trace this theme across the whole of scripture — how it is introduced, develops, and culminates from Genesis to Revelation.";
     case "character":
       return "Focus on this person's life: their calling, defining moments, failures, growth, and legacy — and what God formed in and through them.";
+    case "word_journey":
+      return "Follow this one original word through the verses where it appears (listed in the verified data), in Bible order and book by book: where it is first used and what it meant there, how its meaning develops, the different English words the KJV uses for it and why, and where it reaches its fullest sense. Draw every observation from the listed verses.";
+    case "type_shadow":
+      return "Treat this as an Old Testament type or shadow. First let the picture stand in its own setting. Then show, point by point, how each feature corresponds to its fulfilment in Jesus Christ in the New Testament, citing the verses. Then say plainly where the type stops — what it cannot show — so it is never pressed beyond Scripture.";
     default:
       return "";
   }

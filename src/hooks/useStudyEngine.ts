@@ -6,7 +6,10 @@ import { useJobRunner, JobSection } from "@/hooks/useJobRunner";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
 
-export type StudyMode = "verse" | "word" | "passage" | "context" | "chain" | "theme" | "character";
+export type StudyMode = "verse" | "word" | "passage" | "context" | "chain" | "theme" | "character"
+  // 2026-12-14: grounded in the database's concordance / cross-references; "guided" is
+  // the step-by-step study the person does themselves (it does not run the job pipeline).
+  | "word_journey" | "type_shadow" | "guided";
 export type OutputStyle = "simple" | "deep" | "teaching" | "preaching" | "devotional";
 
 export type TabName = "commentary" | "greek_hebrew" | "cross_references" | "doctrinal" | "topical_chains";

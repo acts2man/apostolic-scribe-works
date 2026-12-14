@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BookOpen, Search, Layers, Map, Link2, Palette, User,
-  Clock, Plus, Trash2, FolderOpen, ChevronRight, Zap,
+  Clock, Plus, Trash2, FolderOpen, ChevronRight, Zap, Footprints, Sparkles, PencilLine,
 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -16,6 +16,9 @@ const MODE_ICONS: Record<StudyMode, React.ComponentType<any>> = {
   chain: Link2,
   theme: Palette,
   character: User,
+  word_journey: Footprints,
+  type_shadow: Sparkles,
+  guided: PencilLine,
 };
 
 const MODE_LABELS: Record<StudyMode, string> = {
@@ -26,6 +29,9 @@ const MODE_LABELS: Record<StudyMode, string> = {
   chain: "Chain / List Study",
   theme: "Theme Study",
   character: "Character Study",
+  word_journey: "Follow a Word",
+  type_shadow: "Type & Shadow",
+  guided: "Guided Study",
 };
 
 const MODE_FOLDER_LABELS: Record<StudyMode, string> = {
@@ -36,6 +42,9 @@ const MODE_FOLDER_LABELS: Record<StudyMode, string> = {
   chain: "Chain Studies",
   theme: "Theme Studies",
   character: "Character Studies",
+  word_journey: "Word Journeys",
+  type_shadow: "Types & Shadows",
+  guided: "Guided Studies",
 };
 
 interface StudyEngineSidebarProps {
