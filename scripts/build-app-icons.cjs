@@ -1,7 +1,8 @@
 // Draws the Ministry OS app icon from the site's own flame logo at every size needed.
+// Set CHROME=<path to a Chromium> to use a browser other than Playwright's own download.
 // Run from the repo root with Playwright available: node scripts/build-app-icons.cjs (writes out-*.png and out-favicon.ico into the current folder; copy them into public/ without the out- prefix).
 const { chromium } = require('playwright'); const fs = require('fs');
-const LOGO = 'data:image/webp;base64,' + fs.readFileSync('/home/user/apostolic-scribe-works/src/assets/flame-logo.webp').toString('base64');
+const LOGO = 'data:image/webp;base64,' + fs.readFileSync('src/assets/flame-logo.webp').toString('base64');
 // kind: "tile" = rounded tile on transparent (browser tab); "full" = square edge to edge (iOS, Android "any");
 // "mask" = full bleed with the flame inside the 80% safe circle (Android adaptive icons).
 const JOBS = [
@@ -10,7 +11,7 @@ const JOBS = [
   ['icon-maskable-512.png', 512, 'mask', 0.50], ['preview-1024.png', 1024, 'full', 0.62],
 ];
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage();
+  const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const p = await b.newPage();
   await p.setContent(`<img id="logo" src="${LOGO}">`); await p.waitForFunction(() => document.getElementById('logo').complete);
   for (const [name, size, kind, scale] of JOBS) {
     const data = await p.evaluate(({ size, kind, scale }) => {
@@ -46,6 +47,6 @@ const JOBS = [
      <img src="${f('apple-touch-icon.png')}" width=120 style="border-radius:27px">
      <img src="${f('icon-maskable-512.png')}" width=120 style="border-radius:50%">
      <img src="${f('icon-512.png')}" width=180 style="border-radius:40px"></div>`).join('')}</body>`);
-  await p.waitForTimeout(300); await p.screenshot({ path: 'sheet.png' });
+  await p.waitForTimeout(300); await p.screenshot({ path: 'out-sheet.png' });
   await b.close(); console.log(fs.readdirSync('.').filter((x) => x.startsWith('out-')).map((x) => x + ' ' + fs.statSync(x).size).join('\n'));
 })();
