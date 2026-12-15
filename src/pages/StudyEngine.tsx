@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Flame, Menu, PanelLeft, Plus, X,
 } from "lucide-react";
@@ -175,12 +175,36 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
   const autoCollapsedRef = useRef(false);
   const [showCollapseTooltip, setShowCollapseTooltip] = useState(false);
+
+  // The app's own rail folds away as soon as the Study Engine is used, so only the
+  // study sidebar (modes + library) is left on the left. Any press inside the page
+  // folds it — choosing a mode, typing, a chip, a saved study — not only finished
+  // results. The rail's own button, and the engine's "Expand main sidebar" tab,
+  // still bring it back; the next press inside the page folds it again.
+  // Tablet and wider only: on phones the rail is not drawn.
+  const appSidebarOpenRef = useRef(appSidebarOpen);
+  appSidebarOpenRef.current = appSidebarOpen;
+  const railOpenOnEntryRef = useRef(appSidebarOpen);
+  const foldAppRail = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (typeof window === "undefined" || window.innerWidth < 768) return;
+    if ((e.target as HTMLElement | null)?.closest?.(".mos-engine-rail")) return;
+    if (appSidebarOpenRef.current) setAppSidebarOpen(false);
+  }, [setAppSidebarOpen]);
+  // Leaving the Study Engine gives the rest of the app its rail back as it was.
+  // (setOpen from the sidebar changes identity whenever `open` changes, so it is
+  // read through a ref here; as a dependency it would undo every fold at once.)
+  const setAppSidebarOpenRef = useRef(setAppSidebarOpen);
+  setAppSidebarOpenRef.current = setAppSidebarOpen;
+  useEffect(() => () => { if (railOpenOnEntryRef.current) setAppSidebarOpenRef.current(true); }, []);
+
   useEffect(() => {
     const hasRenderedResults = hasResults && !!resultTitle;
     if (hasRenderedResults && !autoCollapsedRef.current) {
       autoCollapsedRef.current = true;
-      setAppSidebarOpen(false);
-      setShowLeftSidebar(false);
+      if (typeof window !== "undefined" && window.innerWidth >= 768) setAppSidebarOpen(false);
+      // The study sidebar stays beside the results when there is room for it next to
+      // the docked assistant; on narrower screens it folds for reading space.
+      if (typeof window !== "undefined" && window.innerWidth < 1280) setShowLeftSidebar(false);
       setIsChatOpen(true);
 
       const TOOLTIP_KEY = "study-sidebar-collapse-tip-shown";
@@ -192,7 +216,6 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     }
     if (!hasRenderedResults && autoCollapsedRef.current) {
       autoCollapsedRef.current = false;
-      setAppSidebarOpen(true);
       setShowLeftSidebar(true);
       setIsChatOpen(false);
     }
@@ -371,7 +394,6 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     clearResults();
     setStudyMode("verse");
     setShowFeatured(false);
-    setAppSidebarOpen(true);
     setShowLeftSidebar(true);
     autoCollapsedRef.current = false;
     setTimeout(() => {
@@ -485,7 +507,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const recent = studies.slice(0, 6);
 
   return (
-    <div className="mx mos-engine">
+    <div className="mx mos-engine" onPointerDownCapture={foldAppRail}>
       {/* Bring the app's own rail back (when it is folded away) */}
       {!appSidebarOpen && (
         <button
@@ -502,7 +524,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
       {/* One-time tooltip on first auto-collapse */}
       {showCollapseTooltip && (
         <div className="mos-engine-railtip">
-          Sidebars hidden for reading space. Click the arrows on the left to expand.
+          Menu folded for reading space. Click the arrow on the left to bring it back.
         </div>
       )}
 
