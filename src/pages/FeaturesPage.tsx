@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
-import { Final, Head, PageHero, PlanCards, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
-import { BuilderMock, EngineMock, LexiconMock, PulpitMock, ReaderMock, VictoryMock, VoiceMock } from "@/components/site/mockups";
+import { Final, Head, HeroVideo, PageHero, PlanCards, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
+import { BuilderMock, LexiconMock, PulpitMock, VictoryMock, VoiceMock } from "@/components/site/mockups";
 import heroImg from "@/assets/site/tool-engine.jpg";
 
 const ALSO: [typeof NotebookPen, string, string][] = [
@@ -31,7 +31,8 @@ export default function FeaturesPage() {
               <p className="s-body">Tap a verse and five doors open: cross-references, the Greek or Hebrew, commentary, the context of the passage, and a set of insights on what the verse is doing. You never leave the page you are reading.</p>
               <p className="s-body">The reading assistant sits beside the text. It knows which verse you are on. Ask it what a word means, why Paul says “therefore”, or where the Old Testament says the same thing, and it answers from the passage rather than from the air.</p></>}
             points={[["Read without clutter.", "Your size of type, your typeface, and light, dark or sepia pages."], ["Five doors on every verse.", "Cross-references, Greek and Hebrew, commentary, context, insights."], ["A reading assistant.", "Ask your question where it came to you."], ["Mark what matters.", "Highlight a verse, keep a note on it, share it, or send it to the Study Engine."]]}
-            mock={<ReaderMock />} />
+            mock={<HeroVideo src="/video/bible-deep.mp4" poster="/video/bible-deep-poster.jpg" captions="/video/bible-deep.vtt" title="The Bible Reader"
+              note={<><b>Watch: the Bible Reader</b> · 3 min · the Word, the original words, and every reference, with example content</>} />} note={false} />
           <Tool flip num="02 — Greek and Hebrew" id="languages" title={<>What the word was before it was English.</>}
             body={<><p className="s-body">You do not need a seminary to ask what a word meant when it was written. Every word of the King James text in the library carries the number of the Hebrew or Greek word behind it. Tap the word and the lexicon opens: the original, how to say it, its meaning and the other ways it is translated.</p>
               <p className="s-body">Because this is a lookup, the answer does not shift. The entry you read tonight is the entry you will read next year, and the one your class will read when they look for themselves.</p>
@@ -43,7 +44,8 @@ export default function FeaturesPage() {
               <p className="s-body">You choose the depth. Simple gives you a plain explanation you could share with a new believer. Deep gives you the whole excavation. Teaching lays it out as a lesson. Preaching points it toward a pulpit. Devotional brings it to your own heart.</p>
               <p className="s-body">The study comes back in parts you can open one at a time: commentary, Greek and Hebrew, cross-references, a doctrinal view and topical chains. Then you can keep asking. Follow-up questions stay on the study you were given.</p></>}
             points={[["Seven ways in.", "A verse, a word, a passage, its context, a chain of scripture, a theme, a person."], ["Five depths.", "Simple, Deep, Teaching, Preaching, Devotional."], ["Checked before you see it.", "Every study passes a doctrinal check on the way out."], ["Yours to keep.", "Save any study to your notes, or carry it into a message."]]}
-            mock={<EngineMock />} to="/#engineering" toLabel="How the Study Engine is built" />
+            mock={<HeroVideo src="/video/study-deep.mp4" poster="/video/study-deep-poster.jpg" captions="/video/study-deep.vtt" title="The Study Engine"
+              note={<><b>Watch: the Study Engine</b> · 4 min · ten ways into the text, for every believer, with example content</>} />} note={false} to="/#engineering" toLabel="How the Study Engine is built" />
         </div>
       </section>
 

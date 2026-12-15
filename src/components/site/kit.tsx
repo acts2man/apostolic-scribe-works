@@ -177,7 +177,8 @@ export function HeroVideo({ src, poster, captions, title, note }: { src: string;
   );
 }
 
-export function Tool({ num, title, body, points, mock, flip, to, toLabel, id }: { num: string; title: ReactNode; body: ReactNode; points?: [string, string][]; mock: ReactNode; flip?: boolean; to?: string; toLabel?: string; id?: string }) {
+/** `note` replaces the line under the picture; pass `false` for none (a video carries its own caption). */
+export function Tool({ num, title, body, points, mock, flip, to, toLabel, id, note }: { num: string; title: ReactNode; body: ReactNode; points?: [string, string][]; mock: ReactNode; flip?: boolean; to?: string; toLabel?: string; id?: string; note?: ReactNode }) {
   return (
     <div className={`s-tool${flip ? " flip" : ""}`} id={id}>
       <Reveal className="txt">
@@ -187,7 +188,7 @@ export function Tool({ num, title, body, points, mock, flip, to, toLabel, id }: 
         {points && <ul className="pts">{points.map(([b, t]) => <li key={b}><Check /><span><b>{b}</b> {t}</span></li>)}</ul>}
         {to && <div><Link to={to} className="s-link">{toLabel} <ArrowRight /></Link></div>}
       </Reveal>
-      <Reveal delay={0.12}>{mock}<p className="mk-note">Illustration of the screen, with example content.</p></Reveal>
+      <Reveal delay={0.12}>{mock}{note !== false && <p className="mk-note">{note ?? "Illustration of the screen, with example content."}</p>}</Reveal>
     </div>
   );
 }

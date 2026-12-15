@@ -331,6 +331,10 @@ network secret on the cloud environment, never in code); `record.cjs` drives the
 choice) at 1920×1080; `build.cjs` adds title/end cards, captions and a ducked lo-fi music bed from
 `music/library.json`. The owner's music choice: mildly upbeat lo-fi with a beat, a different track per tutorial,
 kept low (bed −37 LUFS, ducked under the voice). See `scripts/tutorials/README.md`.
+On the public site (web copies in `public/video/`, re-encoded CRF 23 + faststart, poster = the title card, captions
+as .vtt, shown with `HeroVideo` from `kit.tsx`, `preload="none"`): How Preach works in the For Ministers hero; the
+Bible Reader and Study Engine videos in place of the mock-ups in those two sections of How it works (`Tool` takes
+`note={false}` there); Walk in Victory beside the opening words of the Victory page, Proverbs 25:28 moved left.
 
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, HandHeart, Lock, MessageCircle } from "lucide-react";
-import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
+import { Final, Head, HeroVideo, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
 import { VictoryMock } from "@/components/site/mockups";
 import hero from "@/assets/site/victory-soldier.jpg";
 
@@ -36,8 +36,11 @@ export default function VictoryAssistantPage() {
               <h2 className="s-h2">Not a habit tracker.<br /><em>A walk.</em></h2>
               <p className="s-lede">This is not a dashboard of spiritual categories and it is not a self-improvement app. It is about one thing: learning to rule your spirit and walk with God.</p>
               <p className="s-body">The whole space is built on grace, not performance. You will have hard days. When you do, you get back up. You are never shamed here, and a rough day never erases your progress. The goal is faithfulness over time, not a perfect record.</p>
+              <blockquote className="s-scripture sm">“He that hath no rule over his own spirit is like a city that is broken down, and without walls.”<cite>Proverbs 25 : 28</cite></blockquote>
             </Reveal>
-            <Reveal delay={0.1}><blockquote className="s-scripture">“He that hath no rule over his own spirit is like a city that is broken down, and without walls.”<cite>Proverbs 25 : 28</cite></blockquote></Reveal>
+            {/* owner, 2026-12-15: the verse joins the words on the left; the Walk in Victory video takes the right */}
+            <Reveal delay={0.1}><HeroVideo src="/video/victory-deep.mp4" poster="/video/victory-deep-poster.jpg" captions="/video/victory-deep.vtt" title="Walk in Victory"
+              note={<><b>Watch: Walk in Victory</b> · 3 min · the five gates, the nightly watch, the wall and Michael, with example content</>} /></Reveal>
           </div>
         </div>
       </section>

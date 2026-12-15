@@ -358,6 +358,8 @@
 .s-hvid video { display: block; width: 100%; height: 100%; object-fit: cover; background: #0c1119; }
 .s-hvid figcaption { font-size: 13.5px; color: var(--on-2); letter-spacing: .01em; }
 .s-hvid figcaption b { color: var(--lamp-2); font-weight: 600; }
+/* on a light band (How it works, Victory) the caption takes the page ink */
+.s-band:not(.ink):not(.ink0) .s-hvid figcaption { color: var(--text-2); } .s-band:not(.ink):not(.ink0) .s-hvid figcaption b { color: var(--gold); }
 
 
 /* ── small parts ── */
@@ -377,6 +379,7 @@
 .s-split .txt { display: grid; gap: 20px; align-content: start; }
 @media (max-width: 900px) { .s-split { grid-template-columns: 1fr; } .s-pic img { aspect-ratio: 16 / 11; } }
 .s-scripture { font-family: var(--read); font-style: italic; font-size: clamp(24px, 3vw, 38px); line-height: 1.3; max-width: 30ch; }
+.s-scripture.sm { font-size: clamp(21px, 2.1vw, 27px); max-width: 34ch; margin-top: 6px; }
 .s-scripture cite { display: block; margin-top: 16px; font-family: var(--sans); font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
 .ink .s-scripture cite, .ink0 .s-scripture cite { color: var(--lamp); }
 
