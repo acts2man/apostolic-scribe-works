@@ -59,9 +59,9 @@ def tighten(a):
             i = j
         else: i += 1
     y = y * gain
-    # 2. cut the tail after the last voiced frame (keep 120 ms, fade 60 ms), and lead-in before the first
+    # 2. cut the tail after the last voiced frame (keep 220 ms, fade 60 ms), and lead-in before the first
     start = max(0, a['first_v'] * HOP - int(0.06 * SR))
-    end = min(len(y), a['last_v'] * HOP + int(0.12 * SR))
+    end = min(len(y), a['last_v'] * HOP + int(0.22 * SR))  # 0.22 s: keeps a final s, ks or ts; a breath starts later
     y = y[start:end].copy()
     fade = int(0.06 * SR); y[-fade:] *= np.linspace(1, 0, fade)
     # 3. shorten long pauses (recomputed on the trimmed clip)

@@ -31,7 +31,7 @@ async function setup(ctx) {
       'analyze-voice': PROFILE,
       'job-dispatcher': () => { readyAt = Date.now() + 8000; return { job_id: 'job-tutorial', success: true }; },
       'sermon-chat': () => new Promise((r) => setTimeout(() => r({ success: true, text: 'Done — the Opening now starts with the question, and it’s shorter. Nothing else was changed.', clarification: null, undo: false,
-        edits: [{ section_id: 'opening', section_label: 'Opening', instruction: 'Make the opening shorter and start with the question.', before: OPENING_BEFORE.slice(0, 160), after: OPENING_AFTER.slice(0, 160), newContent: OPENING_AFTER }] }), 2200)),
+        edits: [{ section_id: 'opening', section_label: 'Opening', instruction: 'Make the opening shorter and start with the question.', before: OPENING_BEFORE.slice(0, 160), after: OPENING_AFTER.slice(0, 160), newContent: OPENING_AFTER }] }), 1200)),
     },
     tables: {
       sermon_results: () => (readyAt && Date.now() > readyAt ? [{ full_manuscript: MANUSCRIPT, title: 'The Vine and the Branches', scripture: 'John 15:1-8', topic: null }] : []),
@@ -84,7 +84,7 @@ const steps = [
   { say: 'And one listens for your cadence: your sentence rhythm, the line you repeat to build pressure, where your emphasis lands, when you slow down, and how you release it.',
     act: async (T) => { await T.click('text="Cadence + Delivery"'); await T.wait(1000); await T.reveal('text="Cadence + Delivery"', 'start', 700); await T.hoverIf('text="Sentence Rhythm"'); await T.wait(1500); await T.hoverIf('text="Repetition Mechanics"'); await T.wait(1200); await T.hoverIf('text="Pressure Curve"'); await T.wait(1200); } },
   { say: 'It reads your tone, too: how direct you are, how much urgency, how much tenderness.',
-    act: async (T) => { await T.click('text="Tone"'); await T.wait(900); await T.reveal('text="Tone"', 'start', 700); await T.hoverIf('text="Directness"'); await T.wait(900); await T.hoverIf('text="Urgency"'); await T.wait(700); await T.hoverIf('text="Tenderness"'); } },
+    act: async (T) => { await T.click('text="Tone"'); await T.wait(600); await T.reveal('text="Tone"', 'start', 650); await T.hoverIf('text="Directness"'); await T.wait(500); await T.hoverIf('text="Urgency"'); await T.wait(400); await T.hoverIf('text="Tenderness"'); } },
   { say: 'Every reading carries a confidence level that rises as it reads more of your preaching. Together, this is the blueprint every message is built from.',
     act: async (T) => { await T.reveal('text=Highly Refined Profile', 'center', 800); await T.hoverIf('text=Highly Refined Profile'); await T.wait(1200); } },
 
@@ -96,7 +96,7 @@ const steps = [
 
   // ── The Message Builder ──
   { say: 'Now the Message Builder. Bring the burden, in your own words. Type it, or speak it.',
-    act: async (T) => { await T.goto('/message-builder', 3200); await T.click('textarea >> nth=0'); await T.type('textarea >> nth=0', 'I have a burden about people working for God without staying connected to Him.', 30); } },
+    act: async (T) => { await T.goto('/message-builder', 2300); await T.click('textarea >> nth=0'); await T.type('textarea >> nth=0', 'I have a burden about people working for God without staying connected to Him.', 17); } },
   { say: 'Add your scripture, choose the kind of message, and how much of your own preaching to draw on: a few messages, several, or all ten.',
     act: async (T) => { await T.click('input[placeholder^="Scripture"]'); await T.type('input[placeholder^="Scripture"]', 'John 15:1-8', 70); await T.hover('role=button[name=/^Message type/]'); await T.wait(1200); await T.hover('role=button[name=/^Voice reference/]'); await T.wait(900); } },
   { say: 'Then it builds the message. It frames your burden, lays out the structure, develops the revelation, writes the full draft from your profile and your own sermons, and runs the doctrinal check.',
@@ -104,13 +104,13 @@ const steps = [
   { say: 'What comes back is a complete manuscript, organised from the opening to the altar call around one governing truth, in your rhythm, your cadence, and reasoning the way you reason!',
     act: async (T) => { await T.wait(5500); await T.clickIf('role=button[name=/Skip animation/]'); await T.wait(500); await T.hover('text=Look at where Jesus is when He says this'); await T.wait(1500); await T.reveal('text=Every man at that table knew what a vine was', 'center', 900); } },
   { say: 'And every line is still yours. Tell the Message Assistant what to change, in your own words, and it changes only that section. Don’t like it? Undo it with a tap.',
-    act: async (T) => { await T.reveal('role=button[name=/Edit Opening with/]', 'center', 600); await T.click('role=button[name=/Edit Opening with/]'); await T.wait(900); await T.click('textarea >> nth=0'); await T.type('textarea >> nth=0', 'Make the opening shorter and start with the question.', 26); await T.click('role=button[name=/Send message/]'); await T.wait(3000); await T.reveal('text=What are you connected to?', 'center', 600); await T.hover('text=What are you connected to?'); } },
+    act: async (T) => { await T.reveal('role=button[name=/Edit Opening with/]', 'center', 600); await T.click('role=button[name=/Edit Opening with/]'); await T.wait(600); await T.click('textarea >> nth=0'); await T.type('textarea >> nth=0', 'Make the opening shorter and start with the question.', 15); await T.click('role=button[name=/Send message/]'); await T.wait(1900); await T.reveal('text=What are you connected to?', 'center', 600); await T.hover('text=What are you connected to?'); } },
   { say: 'Then take it into the Preach editor and make it your own: format it, mark it up, and set the text the way you like to read it. And when it’s time, preach it from Pulpit Mode, with large, clear text that follows along as you speak!',
-    act: async (T) => { await T.click('role=button[name=/^Preach$/] >> nth=0'); await T.wait(1600); await T.hover('.mos-preach button[aria-label="Bold"]'); await T.wait(500); await T.click('.mos-preach button[aria-label="Pulpit Mode"]'); await T.wait(1800); await T.click('button[aria-label="Exit Pulpit Mode"]'); await T.wait(700); await T.click('.mos-preach .mx-bk'); await T.wait(1000); } },
+    act: async (T) => { await T.click('role=button[name=/^Preach$/] >> nth=0'); await T.wait(1200); await T.hover('.mos-preach button[aria-label="Bold"]'); await T.wait(300); await T.click('.mos-preach button[aria-label="Pulpit Mode"]'); await T.wait(2200); await T.click('button[aria-label="Exit Pulpit Mode"]'); await T.wait(400); await T.click('.mos-preach .mx-bk'); await T.wait(500); } },
 
   // ── My sermons ──
   { say: 'Every message is kept in My sermons, from the first idea, to a draft, to ready to preach.',
-    act: async (T) => { await T.goto('/sermons?view=drafts', 3000); await T.hoverIf('text=The Vine and the Branches'); await T.wait(900); await T.hoverIf('text=/Ready to preach/i'); await T.wait(700); } },
+    act: async (T) => { await T.goto('/sermons?view=drafts', 2100); await T.hoverIf('text=The Vine and the Branches'); await T.wait(900); await T.hoverIf('text=/Ready to preach/i'); await T.wait(700); } },
 
   // ── Close ──
   { say: 'So it doesn’t replace prayer, the burden, or the direction God gives you. What it does is take you from a blank page to a complete, organised message, far faster, and in your own voice! You bring the substance, and it brings the structure.',
