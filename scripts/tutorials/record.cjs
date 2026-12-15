@@ -54,6 +54,12 @@ const CURSOR = `(() => {
   const ctx = await context(b, 'd', tut.harness === 'base' ? vp : { ctx: vp });
   await ctx.addInitScript(ZOOM);
   if (tut.setup) await tut.setup(ctx);
+  // Slides (see slides.cjs) are served from the app's own origin, so the zoom, the pointer and the
+  // screencast all carry on across them.
+  if (tut.slides) await ctx.route(/127\.0\.0\.1:8080\/__slide\/([a-z0-9-]+)/, (route) => {
+    const name = /__slide\/([a-z0-9-]+)/.exec(route.request().url())[1]; const html = tut.slides[name];
+    return html ? route.fulfill({ status: 200, contentType: 'text/html', body: html }) : route.fulfill({ status: 404, body: 'no slide ' + name });
+  });
   await ctx.addInitScript(CURSOR);
   const errs = []; const p = await page(ctx, tut.path, 2600, errs);
   let mouse = { x: 960, y: 850 }; await p.mouse.move(mouse.x, mouse.y);
@@ -90,6 +96,11 @@ const CURSOR = `(() => {
       if (clipped) await T.reveal(sel); let bx = await l.boundingBox(); const x = bx.x + Math.min(bx.width / 2, 210), y = bx.y + Math.min(bx.height / 2, 36); await glide(x, y); await p.waitForTimeout(160); },
     click: async (sel) => { await T.hover(sel); await p.mouse.down(); await p.waitForTimeout(70); await p.mouse.up(); await p.waitForTimeout(250); },
     type: async (sel, text, delay = 40) => { await p.keyboard.type(text, { delay }); },
+    // Go to an app screen (or a slide) mid-tutorial; the screencast keeps running.
+    goto: async (to, wait = 2200) => { await p.goto((process.env.BASE || 'http://127.0.0.1:8080') + to, { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(wait); await p.mouse.move(mouse.x, mouse.y); },
+    slide: async (name, wait = 900) => { await T.goto('/__slide/' + name, wait); },
+    at: async (n, wait = 0) => { await p.evaluate((n) => window.__at && window.__at(n), n); if (wait) await p.waitForTimeout(wait); },
+    hoverIf: async (sel) => { if (await loc(sel).isVisible().catch(() => false)) await T.hover(sel); },
     clickIf: async (sel) => { if (await loc(sel).isVisible().catch(() => false)) await T.click(sel); },
     key: async (k) => { await p.keyboard.press(k); await p.waitForTimeout(350); },
     fill: async (sel, text) => { await T.reveal(sel, 'center', 380); const l = loc(sel); const bx = await l.boundingBox(); await glide(bx.x + 80, bx.y + 32); await l.fill(text); },

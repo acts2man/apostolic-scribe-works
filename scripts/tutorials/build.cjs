@@ -13,7 +13,10 @@ const TAG = arg('tag');
 // --music= a file, or a track name from music/library.json; with no --music the tutorial's own `music` is used.
 const lib = JSON.parse(fs.readFileSync(path.join(__dirname, 'music', 'library.json'), 'utf8')).tracks;
 const resolveMusic = (m) => { if (!m) return ''; if (fs.existsSync(m)) return m; const t = lib[m]; if (!t) throw new Error('No track named ' + m + ' in music/library.json');
-  const f = path.join(__dirname, 'music', t.file); if (!fs.existsSync(f)) execFileSync('curl', ['-sSfL', '-o', f, t.url]); return f; };
+  const f = path.join(__dirname, 'music', t.file); if (fs.existsSync(f)) return f;
+  // A mix is two library tracks joined with a crossfade, for a tutorial longer than one track.
+  if (t.mix) { const parts = t.mix.map(resolveMusic); execFileSync('ffmpeg', ['-y', '-v', 'error', '-i', parts[0], '-i', parts[1], '-filter_complex', `[0][1]acrossfade=d=${t.crossfade || 5}:c1=tri:c2=tri`, '-b:a', '192k', f]); return f; }
+  execFileSync('curl', ['-sSfL', '-o', f, t.url]); return f; };
 const MUSIC = resolveMusic(arg('music') || tut.music || '');
 
 // 1. Picture: a concat list holding each frame for as long as it was on screen.
