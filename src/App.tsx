@@ -33,6 +33,7 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminUserDetail from "./pages/admin/AdminUserDetail";
 import AdminCosts from "./pages/admin/AdminCosts";
 import AdminApiKeys from "./pages/admin/AdminApiKeys";
+import AdminErrors from "./pages/admin/AdminErrors";
 import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
 import SettingsPage from "./pages/SettingsPage";
 import MyAccount from "./pages/MyAccount";
@@ -176,6 +177,7 @@ const App = () => {
                 <Route path="/admin/users/:userId" element={<AdminUserDetail />} />
                 <Route path="/admin/costs" element={<AdminCosts />} />
                 <Route path="/admin/keys" element={<AdminApiKeys />} />
+                <Route path="/admin/errors" element={<AdminErrors />} />
                 <Route path="/admin/audit" element={<SystemAuditDashboard />} />
                 <Route path="/admin/content" element={<Admin />} />
                 <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />

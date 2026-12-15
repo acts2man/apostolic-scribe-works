@@ -15,6 +15,7 @@
 // charge them again here.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { fnName, reportServerError } from "./report.ts";
 
 export type Charge =
   | { ok: true; spent: number; refund: () => Promise<void> }
@@ -124,9 +125,16 @@ export function withCredits(
     try {
       const res = await handler(req);
       if (res.status >= 400) await charge.refund();
+      if (res.status >= 500) {
+        // A failure the member saw: record it for the admin Errors page.
+        let detail = "";
+        try { detail = (await res.clone().text()).slice(0, 1000); } catch { /* body not readable */ }
+        await reportServerError(fnName(req), `HTTP ${res.status}: ${detail}`, { feature, action: body?.action ?? null }, userId);
+      }
       return res;
     } catch (err) {
       await charge.refund();
+      await reportServerError(fnName(req), err, { feature, action: body?.action ?? null }, userId);
       throw err;
     }
   };
