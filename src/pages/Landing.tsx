@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { Faq, Films, Final, HAS_FILMS, Head, PlanCards, Reveal, SIGN_UP, Site, Stats } from "@/components/site/kit";
+import { Faq, Films, Final, HAS_FILMS, Head, Pipeline, PlanCards, Rails, Reveal, RoadWithPictures, SIGN_UP, Site, Stats } from "@/components/site/kit";
 import ArcField from "@/components/site/ArcField";
-import { LexiconMock } from "@/components/site/mockups";
 import doorBeliever from "@/assets/site/tool-reader.jpg";
 import doorTeacher from "@/assets/site/door-teacher.jpg";
 import doorMinister from "@/assets/site/tool-builder.jpg";
@@ -17,10 +16,23 @@ import tKnowledge from "@/assets/site/tool-knowledge.jpg";
 import tVictory from "@/assets/site/tool-victory.jpg";
 
 /*
- * The home page is the short version. Each section here says the one thing that
+ * Pictures for the timeline, one per era in order (1455 … 2008, then Today). Leave a slot
+ * undefined and that era shows its year on a plain panel. Prompts: image-prompts.md, section 2.
+ */
+const ROAD_PICTURES: (string | undefined)[] = [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined];
+
+const PRINCIPLES: [string, string][] = [
+  ["Scripture is the authority", "The Bible is the measure of everything Ministry OS produces. The tool answers to the text, never the other way round."],
+  ["Truth must remain clear", "A study that leaves you more confused than the verse did has failed. Depth and plainness are not opposites."],
+  ["Jesus Christ is central", "All scripture leads to Him. A tool for studying it should keep leading there too."],
+  ["Revelation must lead to transformation", "Understanding is not the goal. A changed life is. What you learn should end up in how you live."],
+];
+
+/*
+ * The home page carries the purpose (it absorbed the old Our purpose page in Dec 2026), the
+ * method ("What was built instead") and the timeline. Keep each section tight. Each section here says the one thing that
  * matters and hands off to the page that covers it in full:
- *   the tools → /features, the method and the guardrails → /how-it-works,
- *   the long road → /about, the walk → /victory-assistant. The plan cards stay
+ *   the tools → /features, the full method → /how-it-works, the walk → /victory-assistant. The plan cards stay
  *   here (the owner wants prices on the home page); the detail is on /pricing.
  * Keep it that way: when something needs more than a few lines, it belongs on its page.
  */
@@ -55,7 +67,7 @@ const FAQ: [string, JSX.Element][] = [
     <p>That draft is working material. Every line is yours to rewrite, and it cannot pray, receive a word from God, or decide what He is saying to your church.</p></>],
   ["Do I have to be a minister to use it?", <p>No. Many people will only ever use the Bible Reader, the Study Engine and their notes, and that is a complete use of it. The preaching tools are there for those who need them.</p>],
   ["How is this different from asking a chatbot?", <p>A general chatbot follows a conversation anywhere. Ministry OS works a passage in a fixed order, keeps the King James text as the primary source, and checks every result against a doctrinal framework before you see it. <Link to="/how-it-works">See how it is built</Link>.</p>],
-  ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card, and every new account can try everything for seven days. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Each plan comes with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link>.</p>],
+  ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Both paid plans start with a 7-day free trial and come with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link>.</p>],
 ];
 
 export default function Landing() {
@@ -111,8 +123,20 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* ── why it was built (was the Our purpose page) ── */}
+      <section className="s-band paper" id="purpose">
+        <div className="s-wrap">
+          <Head split eye="Why it was built" title={<>The hunger was never the problem.<br /><em>The hours were.</em></>}
+            lede="Most people who love the Word want to go deeper in it. What stops them is rarely desire. It is time, and not knowing where to start: which book to open, which word matters, how one passage connects to another." />
+          <div className="s-cards two">
+            <Reveal className="s-card"><h3 className="s-h2" style={{ fontSize: 34 }}>For the believer</h3><p>A shelf of reference books, and the training to use them, used to stand between an ordinary reader and the depth of scripture. It no longer has to.</p></Reveal>
+            <Reveal delay={0.08} className="s-card"><h3 className="s-h2" style={{ fontSize: 34 }}>For the minister</h3><p>Preparation competes with visiting, counselling, working a job and raising a family. The hours spent searching and organising are hours not spent in prayer or with people.</p></Reveal>
+          </div>
+        </div>
+      </section>
+
       {/* ── the tools, briefly ── */}
-      <section className="s-band paper" id="tools">
+      <section className="s-band" id="tools">
         <div className="s-wrap">
           <Head split eye="What is inside" title={<>Six tools. <em>One desk.</em></>}
             lede="What you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
@@ -131,18 +155,33 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── one proof: looked up, not made up ── */}
+      {/* ── what was built instead (also on How it works) ── */}
+      <section className="s-band ink0" id="engineering">
+        <div className="s-wrap">
+          <Head split eye="What was built instead" title={<>A fixed method, a primary text,<br /><em>and a check on everything.</em></>}
+            lede="A general assistant follows a conversation anywhere. Ministry OS is engineered for one outcome: study that stays in line with the Word of God. That takes a sequence of separate steps, each with one job, and a gate at the end.">
+            <Link to="/how-it-works" className="s-link">Every step, in detail <ArrowRight /></Link>
+          </Head>
+          <Reveal><Pipeline /></Reveal>
+          <Rails />
+        </div>
+      </section>
+
+      {/* ── the long road ── */}
       <section className="s-band ink">
         <div className="s-wrap">
-          <div className="s-split">
-            <Reveal className="txt">
-              <p className="s-eye">Looked up, not made up</p>
-              <h2 className="s-h2">The original languages,<br /><em>without the years of study.</em></h2>
-              <p className="s-lede">Every word of the King James Bible in the library is tied to the Hebrew or Greek it translates. Tap one and you see the original, what it means and how else it is rendered. It is looked up the way you would look it up in Strong’s, so the answer is the same every time.</p>
-              <Link to="/features#languages" className="s-link">More on the languages <ArrowRight /></Link>
-            </Reveal>
-            <Reveal delay={0.12}><LexiconMock /><p className="mk-note">Illustration of the screen, with example content.</p></Reveal>
-          </div>
+          <Head split eye="Where it stands" title={<>One more tool in<br /><em>a very old line.</em></>}
+            lede="None of these tools changed the Word. Each one put more of it within reach of an ordinary reader. Artificial intelligence is the newest of them, and the one that most needs rails." />
+          <RoadWithPictures pictures={ROAD_PICTURES} />
+        </div>
+      </section>
+
+      {/* ── what we will not move on ── */}
+      <section className="s-band paper">
+        <div className="s-wrap">
+          <Head split eye="What we will not move on" title={<>Four principles.<br /><em>Not for negotiation.</em></>}
+            lede="We do not aim to produce content. We aim to help people grow." />
+          <ul className="s-list">{PRINCIPLES.map(([t, d]) => <Reveal key={t} y={14}><li><strong>{t}</strong><p>{d}</p></li></Reveal>)}</ul>
         </div>
       </section>
 
@@ -174,7 +213,7 @@ export default function Landing() {
       <section className="s-band ink0" id="plans">
         <div className="s-wrap">
           <Head center eye="Plans" title={<>Start free. <em>Go as far as you need.</em></>}
-            lede="Read the Word and keep your notes free for good, and try everything for seven days. Step up to study deeply, or to prepare what you preach in your own voice." />
+            lede="Read the Word and keep your notes free for good. Believer and Minister each start with a 7-day free trial: study deeply, or prepare what you preach in your own voice." />
           <PlanCards action={(p) => p.id === "free"
             ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
             : <Link to="/pricing" className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`}>Choose {p.name} <ArrowRight /></Link>} />

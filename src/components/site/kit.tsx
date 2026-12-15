@@ -47,13 +47,14 @@ export function CountUp({ to }: { to: number }) {
 
 /* ── frame ── */
 const NAV: [string, string, string][] = [
+  ["Home", "/", "What Ministry OS is, and why"],
   ["The platform", "/features", "Every tool, explained"],
   ["How it works", "/how-it-works", "The engineering and the guardrails"],
   ["For ministers", "/for-ministers", "From a burden to the pulpit"],
   ["For believers", "/for-believers", "Read, understand, grow"],
   ["Victory", "/victory-assistant", "A private place for the walk"],
   ["Pricing", "/pricing", "Free to start"],
-  ["Our purpose", "/about", "Why this exists"],
+  ["Contact", "/contact", "Write to us"],
 ];
 
 export function Brand() {
@@ -80,7 +81,7 @@ function Nav() {
         <div className="s-wrap s-nav-in">
           <Brand />
           <nav className="s-nav-links" aria-label="Main">
-            {NAV.map(([name, to]) => <NavLink key={to} to={to}>{name}</NavLink>)}
+            {NAV.map(([name, to]) => <NavLink key={to} to={to} end={to === "/"}>{name}</NavLink>)}
           </nav>
           <div className="s-nav-act">
             <Link to="/auth" className="signin">Sign in</Link>
@@ -93,9 +94,7 @@ function Nav() {
         <div className="s-menu" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="s-menu-top"><Brand /><button className="s-burger" style={{ display: "grid" }} onClick={() => setOpen(false)} aria-label="Close menu"><X /></button></div>
           <nav aria-label="Menu">
-            <Link to="/">Home<small>What Ministry OS is</small></Link>
             {NAV.map(([name, to, sub]) => <Link key={to} to={to}>{name}<small>{sub}</small></Link>)}
-            <Link to="/contact">Contact<small>Write to us</small></Link>
           </nav>
           <Link to={SIGN_UP} className="s-btn lamp wide">Start free <ArrowRight /></Link>
           <Link to="/auth" className="alt">Already have an account? Sign in</Link>
@@ -107,7 +106,7 @@ function Nav() {
 
 const FOOT: [string, [string, string][]][] = [
   ["The platform", [["Every tool", "/features"], ["How it works", "/how-it-works"], ["Victory Assistant", "/victory-assistant"], ["Pricing", "/pricing"]]],
-  ["Who it is for", [["For ministers", "/for-ministers"], ["For believers", "/for-believers"], ["Our purpose", "/about"]]],
+  ["Who it is for", [["For ministers", "/for-ministers"], ["For believers", "/for-believers"], ["Our purpose", "/#purpose"]]],
   ["Begin", [["Start free", SIGN_UP], ["Sign in", "/auth"], ["Contact", "/contact"]]],
 ];
 function Foot() {
@@ -196,21 +195,56 @@ const ROAD: [string, string, string][] = [
   ["1980s", "The Bible on a computer", "Searches that took an evening with a concordance take a second. The shelf of reference books becomes a program."],
   ["2008", "The Bible in your pocket", "Bible apps arrive on the phone. The whole text, and many translations, go wherever you go."],
 ];
-export function Road() {
+export function Road({ onActive, pictures }: { onActive?: (i: number) => void; pictures?: (string | undefined)[] } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 55%"] });
   const scaleY = useSpring(scrollYProgress, { stiffness: 90, damping: 24, mass: 0.4 });
+  // Tell the picture column which era is in the middle of the screen.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !onActive) return;
+    const eras = Array.from(el.querySelectorAll<HTMLElement>("[data-era]"));
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) onActive(Number((e.target as HTMLElement).dataset.era));
+    }, { rootMargin: "-45% 0px -45% 0px" });
+    eras.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }, [onActive]);
   return (
     <div className="s-road" ref={ref}>
       <div className="s-road-line" aria-hidden="true"><motion.i style={{ scaleY: reduce ? 1 : scaleY }} /></div>
       {ROAD.map(([yr, t, d], i) => (
-        <Reveal className="s-era" key={yr} delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><p>{d}</p></div></Reveal>
+        <div data-era={i} key={yr}><Reveal className="s-era" delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><p>{d}</p>{pictures?.[i] && <img className="s-era-pic" src={pictures[i]} alt="" loading="lazy" />}</div></Reveal></div>
       ))}
-      <Reveal className="s-era now" y={18}><span className="yr">Today</span><span className="dot" /><div>
+      <div data-era={ROAD.length}><Reveal className="s-era now" y={18}><span className="yr">Today</span><span className="dot" /><div>
         <h3>Artificial intelligence, put to work as a study instrument.</h3>
         <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step Ministry OS takes, and it takes it carefully.</p>
-      </div></Reveal>
+        {pictures?.[ROAD.length] && <img className="s-era-pic" src={pictures[ROAD.length]} alt="" loading="lazy" />}
+      </div></Reveal></div>
+    </div>
+  );
+}
+
+/**
+ * The timeline with a picture column that changes as each era reaches the middle of the screen.
+ * `pictures[i]` belongs to era i (the last one is "Today"). An era without a picture shows its
+ * year and name on a plain panel until one is added.
+ */
+export const ROAD_ERAS = [...ROAD.map(([yr, t]) => [yr, t] as [string, string]), ["Today", "A study instrument"] as [string, string]];
+export function RoadWithPictures({ pictures }: { pictures: (string | undefined)[] }) {
+  const [active, setActive] = useState(0);
+  return (
+    <div className="s-road-pics">
+      <Road onActive={setActive} pictures={pictures} />
+      <div className="s-road-frame" aria-hidden="true">
+        {ROAD_ERAS.map(([yr, t], i) => (
+          <div key={yr} className={`pic${i === active ? " on" : ""}`}>
+            {pictures[i] ? <img src={pictures[i]} alt="" loading="lazy" /> : <span className="ph"><b>{yr}</b><span>{t}</span></span>}
+            <span className="cap">{yr} · {t}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

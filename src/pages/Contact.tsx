@@ -41,7 +41,7 @@ export default function Contact() {
             <Reveal>
               <h2 className="s-h2" style={{ fontSize: "clamp(30px, 3.4vw, 44px)" }}>How to reach us</h2>
               <p className="s-body" style={{ margin: "18px 0 26px" }}>Use the form, or write to the address below from your own mail. Either way it reaches the same place.</p>
-              <div className="s-addr"><small>Email</small><strong>support@ministryos.app</strong></div>
+              <div className="s-addr"><small>Email</small><strong>support@reputationguardians.net</strong></div>
               <div className="s-addr"><small>Who we serve</small><strong>Ministers and believers, wherever they are</strong></div>
               <div className="s-addr" style={{ borderBottom: "1px solid var(--line)" }}><small>Already a member?</small><span className="s-body">For anything about your plan or billing, open Settings in the app and choose Billing.</span></div>
             </Reveal>
