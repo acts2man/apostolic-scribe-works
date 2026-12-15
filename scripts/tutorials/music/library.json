@@ -75,6 +75,19 @@
    "used_by": [
     "how-preach"
    ]
+  },
+  "mix-06-01": {
+   "file": "mix-lofi-06-01.mp3",
+   "mix": [
+    "lofi-06",
+    "lofi-01"
+   ],
+   "crossfade": 5,
+   "seconds": 266.4,
+   "style": "lofi-06 (Wurlitzer, vibraphone) crossfading into lofi-01 (Rhodes, swung beat)",
+   "used_by": [
+    "bible-deep"
+   ]
   }
  }
 }
