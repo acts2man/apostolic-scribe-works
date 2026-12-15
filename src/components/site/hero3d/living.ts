@@ -28,14 +28,14 @@ const fib = (k: number, out = new THREE.Vector3()) => {
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 const pointVert = `
-uniform float uT, uYaw, uHi, uPR, uSize;
+uniform float uT, uYaw, uHi, uHiAmt, uPR, uSize;
 uniform vec3 uCenter;
 attribute vec3 aStart; attribute vec3 aEnd; attribute float aDelay, aBook, aRand, aTone;
 varying vec3 vColor; varying float vA;
 vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }
 void main(){
-  float p = clamp((uT - aDelay) / 2.6, 0.0, 1.0);
-  float e = p*p*(3.0 - 2.0*p);
+  float p = clamp((uT - aDelay) / 1.7, 0.0, 1.0);
+  float e = p < 0.5 ? 4.0*p*p*p : 1.0 - pow(-2.0*p + 2.0, 3.0) / 2.0;
   vec3 dir = rotY(aEnd, uYaw);
   vec3 end = dir * (1.0 + 0.012 * sin(uT * 1.3 + aRand * 40.0)) + uCenter;
   vec3 pos = mix(aStart, end, e);
@@ -43,27 +43,34 @@ void main(){
   pos.x += sw * 0.45 * sin(aRand * 31.0 + e * 4.0);
   pos.z += sw * 0.45 * cos(aRand * 17.0 + e * 4.0);
   pos.y += sw * 0.25;
-  float hi = (uHi >= 0.0 && abs(aBook - uHi) < 0.5) ? 1.0 : 0.0;
+  float hi = (uHi >= 0.0 && abs(aBook - uHi) < 0.5) ? uHiAmt : 0.0;
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * (0.55 + aRand * 0.9) * (1.0 + hi * 0.9) * mix(0.75, 1.0, e) * uPR / -mv.z;
+  gl_PointSize = uSize * (0.55 + aRand * 0.9) * (1.0 + hi * 0.45) * mix(0.75, 1.0, e) * uPR / -mv.z;
   vec3 ot = vec3(0.79, 0.67, 0.44), nt = vec3(0.59, 0.69, 0.84), cream = vec3(1.0, 0.93, 0.78);
   vColor = mix(mix(ot, nt, aTone), cream, hi * 0.7);
   float facing = (viewMatrix * vec4(normalize(dir), 0.0)).z;
   float depth = mix(1.0, 0.18 + 0.82 * smoothstep(-0.5, 0.8, facing), e);
-  float dim = uHi >= 0.0 ? mix(0.6, 1.0, hi) : 1.0;
+  float dim = uHi >= 0.0 ? mix(1.0 - 0.4 * uHiAmt, 1.0, hi) : 1.0;
   vA = (0.4 + 0.6 * e) * depth * dim * (0.45 + 0.55 * aRand) * (1.0 + hi * 0.5) * 0.42;
 }`;
 const pointFrag = `varying vec3 vColor; varying float vA;
 void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d); if (r > 0.5) discard; float a = 1.0 - r * 2.0; gl_FragColor = vec4(vColor, vA * a * a); }`;
 
-const arcVert = `attribute float along, off, bookA, bookB, kind; uniform float uHi; varying float vA, vOff, vHi, vKind;
-void main(){ vA = along; vOff = off; vKind = kind; vHi = (uHi >= 0.0 && (abs(bookA - uHi) < 0.5 || abs(bookB - uHi) < 0.5)) ? 1.0 : 0.0;
+const arcVert = `attribute float along, off, bookA, bookB, kind; uniform float uHi, uHiAmt; varying float vA, vOff, vHi, vKind, vFace;
+void main(){ vA = along; vOff = off; vKind = kind; vHi = (uHi >= 0.0 && (abs(bookA - uHi) < 0.5 || abs(bookB - uHi) < 0.5)) ? uHiAmt : 0.0;
+  vec3 n = normalize(mat3(modelMatrix) * position);
+  vFace = smoothstep(-0.45, 0.55, (viewMatrix * vec4(n, 0.0)).z);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-const arcFrag = `uniform float uT, uShow; varying float vA, vOff, vHi, vKind;
-void main(){ float head = fract(uT * 0.18 + vOff); float d = vA - head; float pulse = exp(-d * d * 320.0);
+// Each arc draws itself in, then a soft glow travels along it; the ends taper and the far side of the sphere fades.
+const arcFrag = `uniform float uT, uShow; varying float vA, vOff, vHi, vKind, vFace;
+void main(){
+  float drawn = smoothstep(vA - 0.08, vA, uShow * 1.35 - vOff * 0.35);
+  float head = fract(uT * 0.09 + vOff * 7.0); float d = abs(vA - head); d = min(d, 1.0 - d);
+  float glow = exp(-d * d * 90.0);
+  float taper = sin(3.14159 * vA);
   vec3 c = vKind < 0.5 ? vec3(0.79, 0.67, 0.44) : vKind < 1.5 ? vec3(0.94, 0.89, 0.74) : vec3(0.59, 0.69, 0.84);
-  float a = uShow * (0.03 + pulse * 0.55 + vHi * 0.4);
+  float a = drawn * taper * (0.25 + 0.75 * vFace) * (0.06 + glow * 0.5 + vHi * 0.4);
   gl_FragColor = vec4(c, a); }`;
 
 export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
@@ -87,7 +94,7 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
     const u = (nt ? 1 : -1) * (0.1 + col * 0.82), v = -0.88 + (row / ROWS) * 1.76;
     aStart[k * 3] = u * PAGE_W; aStart[k * 3 + 1] = curve(Math.abs(u)) * 0.16 + 0.004; aStart[k * 3 + 2] = v * PAGE_D / 2;
     fib(k, v3).multiplyScalar(R); aEnd[k * 3] = v3.x; aEnd[k * 3 + 1] = v3.y; aEnd[k * 3 + 2] = v3.z;
-    aRand[k] = Math.random(); aDelay[k] = 0.8 + (k / n) * 3.6 + aRand[k] * 0.6; aBook[k] = b; aTone[k] = nt ? 1 : 0;
+    aRand[k] = Math.random(); aDelay[k] = 0.25 + (k / n) * 1.7 + aRand[k] * 0.35; aBook[k] = b; aTone[k] = nt ? 1 : 0;
   }
   const pg = new THREE.BufferGeometry();
   pg.setAttribute("position", new THREE.BufferAttribute(aStart, 3));
@@ -97,23 +104,23 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
   pg.setAttribute("aBook", new THREE.BufferAttribute(aBook, 1));
   pg.setAttribute("aRand", new THREE.BufferAttribute(aRand, 1));
   pg.setAttribute("aTone", new THREE.BufferAttribute(aTone, 1));
-  const pu = { uT: { value: 0 }, uYaw: { value: 0 }, uHi: { value: -1 }, uPR: { value: st.renderer.getPixelRatio() }, uSize: { value: small ? 19 : 16 }, uCenter: { value: CEN } };
+  const pu = { uT: { value: 0 }, uYaw: { value: 0 }, uHi: { value: -1 }, uHiAmt: { value: 0 }, uPR: { value: st.renderer.getPixelRatio() }, uSize: { value: small ? 19 : 16 }, uCenter: { value: CEN } };
   const points = new THREE.Points(pg, new THREE.ShaderMaterial({ vertexShader: pointVert, fragmentShader: pointFrag, uniforms: pu, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   points.frustumCulled = false; scene.add(points);
 
   // ── the strongest cross-reference arcs ──
-  const ARCS = ARC_PAIRS.slice(0, small ? 80 : 130), SEG = 40;
+  const ARCS = ARC_PAIRS.slice(0, small ? 50 : 80), SEG = 72;
   const ap = new Float32Array(ARCS.length * SEG * 2 * 3), al = new Float32Array(ARCS.length * SEG * 2), ao = new Float32Array(al.length), aba = new Float32Array(al.length), abb = new Float32Array(al.length), ak = new Float32Array(al.length);
   const da = new THREE.Vector3(), db = new THREE.Vector3(), q = new THREE.Vector3();
   const vOfChapter = (c: number) => { const b = bookOfChapter(c); return START[b] + ((c - CH_START[b] + 0.5) / BOOK_CHAPTERS[b][1]) * VERSES[b]; };
   ARCS.forEach(([a, b], i) => {
     fib(Math.floor(vOfChapter(a)), da); fib(Math.floor(vOfChapter(b)), db);
-    const ang = da.angleTo(db), off = Math.random(), ba = bookOfChapter(a), bb = bookOfChapter(b);
+    const ang = da.angleTo(db), off = i / ARCS.length, ba = bookOfChapter(a), bb = bookOfChapter(b);
     const kind = bb < 39 ? 0 : ba >= 39 ? 2 : 1;
     const at = (t: number) => {
       const s = Math.sin(ang) || 1;
       q.copy(da).multiplyScalar(Math.sin((1 - t) * ang) / s).addScaledVector(db, Math.sin(t * ang) / s).normalize();
-      return q.multiplyScalar(R * (1.015 + 0.3 * Math.sin(Math.PI * t) * (ang / Math.PI)));
+      return q.multiplyScalar(R * (1.02 + (0.12 + 0.34 * (ang / Math.PI)) * Math.sin(Math.PI * t)));
     };
     for (let j = 0; j < SEG; j++) {
       for (const [e, t] of [[0, j / SEG], [1, (j + 1) / SEG]] as const) {
@@ -126,7 +133,7 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
   const ag = new THREE.BufferGeometry();
   ag.setAttribute("position", new THREE.BufferAttribute(ap, 3)); ag.setAttribute("along", new THREE.BufferAttribute(al, 1)); ag.setAttribute("off", new THREE.BufferAttribute(ao, 1));
   ag.setAttribute("bookA", new THREE.BufferAttribute(aba, 1)); ag.setAttribute("bookB", new THREE.BufferAttribute(abb, 1)); ag.setAttribute("kind", new THREE.BufferAttribute(ak, 1));
-  const au = { uT: { value: 0 }, uShow: { value: 0 }, uHi: { value: -1 } };
+  const au = { uT: { value: 0 }, uShow: { value: 0 }, uHi: { value: -1 }, uHiAmt: pu.uHiAmt };
   const arcs = new THREE.LineSegments(ag, new THREE.ShaderMaterial({ vertexShader: arcVert, fragmentShader: arcFrag, uniforms: au, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   arcs.position.copy(CEN); arcs.frustumCulled = false; scene.add(arcs);
 
@@ -143,7 +150,7 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
   const target = new THREE.Vector3(0, 1.2, 0);
   const ray = new THREE.Raycaster(), sphere = new THREE.Sphere(CEN, R), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
   const anchor = new THREE.Vector3(), right = new THREE.Vector3(), scr = { x: 0, y: 0, behind: false };
-  let hiF = -1;
+  let hiF = -1, tagX = 0, tagY = 0;
 
   const draw = (t: number, dt: number) => {
     orbit.update(t, dt);
@@ -154,15 +161,15 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
     const yaw = t * 0.07;
     pu.uT.value = t; pu.uYaw.value = yaw; au.uT.value = t;
     arcs.rotation.y = yaw;
-    const built = easeOut((t - 5.4) / 2.2);
+    const built = clamp((t - 2.1) / 2.4, 0, 1);
     au.uShow.value = built;
-    (core.material as THREE.SpriteMaterial).opacity = 0.1 + 0.18 * easeOut((t - 2) / 4);
-    (column.material as THREE.SpriteMaterial).opacity = 0.22 * Math.sin(clamp((t - 0.6) / 6.5, 0, 1) * Math.PI);
-    (pane.mesh.material as THREE.MeshBasicMaterial).opacity = 0.8 - 0.45 * easeOut((t - 1) / 5);
+    (core.material as THREE.SpriteMaterial).opacity = 0.1 + 0.18 * easeOut((t - 1) / 2.5);
+    (column.material as THREE.SpriteMaterial).opacity = 0.22 * Math.sin(clamp((t - 0.2) / 3.2, 0, 1) * Math.PI);
+    (pane.mesh.material as THREE.MeshBasicMaterial).opacity = 0.8 - 0.45 * easeOut((t - 0.4) / 2.4);
 
     // which book: the band under the pointer, or a few in turn once the sphere has formed
     let book_ = -1;
-    if (s.inside && built > 0.5) {
+    if (s.inside && built > 0.4) {
       ndc.set(s.px * 2 - 1, -(s.py * 2 - 1)); ray.setFromCamera(ndc, camera);
       if (ray.ray.intersectSphere(sphere, hit)) {
         const y = clamp((hit.y - CEN.y) / R, -1, 1);
@@ -171,12 +178,14 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
       }
     }
     if (book_ < 0 && built > 0.9) {
-      book_ = FEATURED[Math.floor((t - 7.6) / 3.2) % FEATURED.length];
+      book_ = FEATURED[Math.floor((t - 4.5) / 3.4) % FEATURED.length];
       const mid = START[book_] + VERSES[book_] / 2, y = 1 - (2 * mid) / TOTAL;
       right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
       anchor.copy(CEN).addScaledVector(right, Math.sqrt(1 - y * y) * R).setY(CEN.y + y * R);
     }
-    if (book_ !== hiF) { hiF = book_; pu.uHi.value = book_; au.uHi.value = book_; }
+    // a new book fades in: the old one fades out first
+    if (book_ !== hiF) { pu.uHiAmt.value = Math.max(0, pu.uHiAmt.value - (dt || 1) * 6); if (pu.uHiAmt.value === 0) { hiF = book_; pu.uHi.value = book_; au.uHi.value = book_; } }
+    else pu.uHiAmt.value = Math.min(1, pu.uHiAmt.value + (dt || 1) * 2.5);
     if (book_ !== shown) {
       shown = book_;
       if (book_ >= 0) tag.innerHTML = `<b>${BOOK_CHAPTERS[book_][0]}</b><span>${fmt(VERSES[book_])} verses · ${BOOK_CHAPTERS[book_][1]} chapter${BOOK_CHAPTERS[book_][1] > 1 ? "s" : ""}</span>`;
@@ -184,13 +193,16 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
     }
     if (book_ >= 0) {
       st.project(anchor, scr);
-      tag.style.transform = `translate(${clamp(scr.x + 14, 8, st.size.w - 170)}px, ${scr.y}px) translateY(-50%)`;
+      // glide to the new place rather than jump
+      const k = dt ? 1 - Math.exp(-dt * 7) : 1;
+      tagX += (clamp(scr.x + 14, 8, st.size.w - 170) - tagX) * k; tagY += (scr.y - tagY) * k;
+      tag.style.transform = `translate(${tagX}px, ${tagY}px) translateY(-50%)`;
     }
     hint.classList.toggle("off", (orbit.s.idle < 2 && !reduce) || built < 0.5);
     motes.update(t);
     st.renderer.render(scene, camera);
   };
-  const loop = runLoop(el, reduce, 9.5, draw);
+  const loop = runLoop(el, reduce, 6, draw);
   st.onResize(() => { pu.uPR.value = st.renderer.getPixelRatio(); loop.kick(); });
 
   return { dispose() { loop.stop(); orbit.dispose(); tag.remove(); hint.remove(); st.dispose(); } };

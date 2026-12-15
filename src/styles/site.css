@@ -499,7 +499,7 @@
 .s-pack span { color: var(--gold); font-weight: 700; }
 .s-plans-note-dark { color: var(--text-3); }
 
-/* ── Home hero, two columns with a 3D piece on the right (preview of three concepts, 2026-12-15) ── */
+/* ── Home hero, two columns with the Living Word on the right; "Why it was built" with the Scriptorium Lab (2026-12-15) ── */
 .s-hero-split { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(24px, 3vw, 48px); align-items: center; padding-bottom: clamp(24px, 3vw, 44px); }
 .s-hero-split .s-hero-copy { max-width: 600px; }
 .s-hero-split .s-h1 { font-size: clamp(42px, 4.9vw, 76px); }
@@ -526,17 +526,20 @@
 .s-h3d-lab span { grid-column: 2; font-size: 11px; color: var(--on-3); }
 .s-h3d-hud { position: absolute; inset: 6px 6px auto 6px; display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(201, 170, 113, .7); }
 .s-h3d-hud b { color: var(--lamp-2); font-weight: 700; }
-.s-h3d-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
-.s-h3d-pick .lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--on-3); margin-right: 6px; }
-.s-h3d-pick button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 9px; border-radius: 999px; border: 1px solid var(--ink-line-2); color: var(--on-2); font-size: 13px; font-weight: 600; transition: border-color .2s, color .2s, background .2s; }
-.s-h3d-pick button i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 11px; background: rgba(255, 255, 255, .07); }
-.s-h3d-pick button:hover { border-color: var(--lamp); color: var(--lamp-2); }
-.s-h3d-pick button.on { background: rgba(201, 170, 113, .14); border-color: var(--lamp); color: var(--lamp-2); }
-.s-h3d-pick button.on i { background: var(--lamp); color: var(--ink-0); }
-.s-h3d-cap { margin-top: 10px; font-size: 12.5px; line-height: 1.5; color: var(--on-3); max-width: 60ch; }
 @media (max-width: 1023px) {
   .s-hero-split { grid-template-columns: 1fr; }
   .s-hero-split .s-hero-copy { max-width: 720px; }
   .s-h3d { height: clamp(360px, 92vw, 520px); margin-inline: -20px; }
   .s-h3d-lab b { font-size: 15px; } .s-h3d-lab span { display: none; }
+}
+
+.s-why { background: radial-gradient(90% 70% at 80% 40%, #121924 0%, var(--ink-0) 70%); }
+.s-why-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
+.s-why-copy .s-head { margin-bottom: 32px; text-align: left; }
+.s-why-copy .s-cards.two { gap: 14px; }
+.s-why-copy .s-card { padding: 24px 22px; }
+.s-why-3d .s-h3d { height: clamp(460px, 46vw, 660px); }
+@media (max-width: 1023px) {
+  .s-why-grid { grid-template-columns: 1fr; }
+  .s-why-3d .s-h3d { height: clamp(330px, 86vw, 500px); }
 }

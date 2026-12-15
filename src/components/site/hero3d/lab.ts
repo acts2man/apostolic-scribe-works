@@ -92,10 +92,11 @@ const LAYERS: { n: string; title: string; sub: string; draw: (x: CanvasRendering
   } },
 ];
 
-const CYCLE = 15.5;
-const LIFT_AT = (i: number) => 1 + i * 1.7;
-const LIFT_DUR = 1.4;
-const HOLD_END = 12.8, DROP_DUR = 1.8;
+const CYCLE = 19;
+const LIFT_AT = (i: number) => 0.8 + i * 1.9;
+const LIFT_DUR = 2.1;
+const HOLD_END = 15.4, DROP_DUR = 2.8;
+const inOut = (x: number) => { x = clamp(x, 0, 1); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const HEIGHT = (i: number) => 0.5 + i * 0.4;
 
 export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
@@ -133,7 +134,7 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
     l.mesh.renderOrder = 10 + i; book.add(l.group);
     const lab = document.createElement("div"); lab.className = "s-h3d-lab";
     lab.innerHTML = `<em>${L.n}</em><b>${L.title}</b><span>${L.sub}</span>`; overlay.appendChild(lab);
-    return { ...l, lab, y: 0, on: 0 };
+    return { ...l, lab, y: 0, on: 0, lx: 0, ly: 0 };
   });
 
   // ── the scan ──
@@ -162,7 +163,7 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
   hud.innerHTML = `<span>Specimen · John 1:1 · KJV</span><span class="r">Layer <b>00</b> / 05</span>`;
   overlay.appendChild(hud);
   const hudN = hud.querySelector("b")!;
-  let lastN = -1;
+  let lastN = -1, beamA = 0;
 
   const orbit = makeOrbit(el, { yaw: -0.42, pitch: 0.34, yawRange: 0.8, pitchRange: 0.22, sway: 0.16 }, () => loop.kick());
   const target = new THREE.Vector3(small ? 0.75 : 0, 1.08, 0);
@@ -174,26 +175,27 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
     camera.position.set(Math.sin(s.yaw) * Math.cos(s.pitch), Math.sin(s.pitch), Math.cos(s.yaw) * Math.cos(s.pitch)).multiplyScalar(dist).add(target);
     camera.lookAt(target);
 
-    const c = reduce ? 11 : ((t % CYCLE) + CYCLE) % CYCLE;
-    const drop = ease((c - HOLD_END) / DROP_DUR);
+    const c = reduce ? 13 : ((t % CYCLE) + CYCLE) % CYCLE;
+    const drop = inOut((c - HOLD_END) / DROP_DUR);
     let scanY = 0.02, scanA = 0.35, risen = 0;
     layers.forEach((l, i) => {
-      const up = easeOut((c - LIFT_AT(i)) / LIFT_DUR);
+      const up = inOut((c - LIFT_AT(i)) / LIFT_DUR);
       l.y = HEIGHT(i) * up * (1 - drop) + 0.012 * (i + 1);
       l.group.position.y = l.y + 0.015 * Math.sin(t * 0.9 + i);
       l.group.rotation.y = 0.04 * Math.sin(t * 0.3 + i) * up * (1 - drop);
-      if (up > 0.02 && c < LIFT_AT(i) + 1.7) { scanY = l.y + 0.03; scanA = 1; }
+      if (up > 0.02 && c < LIFT_AT(i) + 1.9) { scanY = l.y + 0.03; scanA = 1; }
       if (up > 0.95 && drop < 0.05) risen = i + 1;
-      l.on += ((up > 0.95 && drop < 0.2 ? 1 : 0) - l.on) * (1 - Math.exp(-(dt || 1) * 4));
+      l.on += ((up > 0.9 && drop < 0.15 ? 1 : 0) - l.on) * (1 - Math.exp(-(dt || 1) * 2.4));
     });
-    if (c > LIFT_AT(4) + 1.7 && c < HOLD_END) { const k = (c - (LIFT_AT(4) + 1.7)) / (HOLD_END - LIFT_AT(4) - 1.7); scanY = 0.05 + (HEIGHT(4) + 0.3) * (0.5 + 0.5 * Math.cos(k * Math.PI * 2)); scanA = 0.75; }
+    if (c > LIFT_AT(4) + 1.9 && c < HOLD_END) { const k = (c - (LIFT_AT(4) + 1.9)) / (HOLD_END - LIFT_AT(4) - 1.9); scanY = 0.05 + (HEIGHT(4) + 0.3) * (0.5 + 0.5 * Math.cos(k * Math.PI * 2)); scanA = 0.75; }
     if (c >= HOLD_END) { scanY = 0.02; scanA = 0.35 * drop; }
     if (c < LIFT_AT(0)) scanA = 0.35 * ease(c / 0.8);
-    beam.position.y += (scanY - beam.position.y) * (1 - Math.exp(-(dt || 1) * 9));
-    beam.children.forEach((m) => { const mat = (m as THREE.Mesh).material as THREE.MeshBasicMaterial; mat.opacity = (m === sheet ? 0.07 : m === frame ? 0.7 : 0.85) * scanA; });
+    beam.position.y += (scanY - beam.position.y) * (1 - Math.exp(-(dt || 1) * 3.2));
+    beamA += (scanA - beamA) * (1 - Math.exp(-(dt || 1) * 2.5));
+    beam.children.forEach((m) => { const mat = (m as THREE.Mesh).material as THREE.MeshBasicMaterial; mat.opacity = (m === sheet ? 0.07 : m === frame ? 0.7 : 0.85) * beamA; });
     // a layer glows as the scan passes through it
     layers.forEach((l) => {
-      const near = Math.exp(-Math.pow((beam.position.y - l.y) / 0.12, 2));
+      const near = Math.exp(-Math.pow((beam.position.y - l.y) / 0.2, 2)) * beamA;
       (l.mesh.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.45 * Math.max(l.on, near);
       (l.edge.material as THREE.LineBasicMaterial).opacity = 0.35 + 0.65 * near;
     });
@@ -203,14 +205,16 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
       tip.copy(spreadPoint(1, -0.2)); l.group.localToWorld(tip);
       st.project(tip, scr);
       const x = clamp(scr.x + 16, 0, st.size.w - (small ? 140 : 200));
-      l.lab.style.transform = `translate(${x}px, ${scr.y}px) translateY(-50%)`;
+      const k = dt ? 1 - Math.exp(-dt * 8) : 1;
+      l.lx += (x - l.lx) * k; l.ly += (scr.y - l.ly) * k;
+      l.lab.style.transform = `translate(${l.lx}px, ${l.ly}px) translateY(-50%)`;
       l.lab.style.opacity = String(l.on);
     });
     if (risen !== lastN) { lastN = risen; hudN.textContent = String(risen).padStart(2, "0"); }
     motes.update(t);
     st.renderer.render(scene, camera);
   };
-  const loop = runLoop(el, reduce, 11, draw);
+  const loop = runLoop(el, reduce, 13, draw);
   st.onResize(() => loop.kick());
 
   return { dispose() { loop.stop(); orbit.dispose(); layers.forEach((l) => l.lab.remove()); hud.remove(); st.dispose(); } };
