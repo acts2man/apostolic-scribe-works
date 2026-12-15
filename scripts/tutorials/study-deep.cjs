@@ -118,13 +118,13 @@ const steps = [
     voice: { takes: 6 },  // first pick fell 20+ Hz across the line
     act: async (T) => { await T.click('.mos-schat-prompts .mx-chip >> nth=0'); await T.wait(200); await T.click('.mos-engine-aside textarea'); await T.key('Enter'); await T.wait(1300); await T.hover('.mos-schat-reply >> nth=-1'); await T.click('.mos-engine-aside textarea'); await T.type('.mos-engine-aside textarea', 'How do I live this out this week?', 20); await T.key('Enter'); await T.wait(1300); await T.hover('.mos-schat-reply >> nth=-1'); } },
   { say: 'Mark anything that speaks to you, as revelation, doctrine, application or conviction, and add your own notes as you go.',
-    act: async (T) => { await T.click(tab('Commentary')); await T.wait(500); await T.select('.mos-study-prose p >> nth=2', 300); await T.wait(500); await T.hover('.mos-hl .mx-chip >> text=Doctrine'); await T.wait(300); await T.click('.mos-hl .mx-chip >> text=Revelation'); await T.wait(600); } },
+    act: async (T) => { await T.click(tab('Commentary')); await T.wait(250); await T.select('.mos-study-prose p >> nth=2', 300); await T.wait(350); await T.click('.mos-hl .mx-chip >> text=Revelation'); await T.wait(400); } },
   { say: 'Add it to your notes, save it to your library, and come back to it anytime you like.',
     act: async (T) => { await T.click(eact('Add to notes')); await T.wait(600); await T.click(eact('^Save$')); await T.wait(500); } },
 
   // ── Guided Study ──
   { say: 'Or try Guided Study. Name a passage, and it brings up the King James text, then walks you through it with eight questions in three steps: observe, interpret, and apply.',
-    act: async (T) => { await T.click(eact('New study')); await T.wait(600); await T.click('.mx-mode >> text=Guided'); await T.click('.mx-big'); await T.type('.mx-big', 'Psalm 23', 60); await T.click('role=button[name=/Begin the study/]'); await T.wait(1200); await T.hover('.mos-guided-verses p:nth-child(1)'); await T.wait(600); await T.hover('.mos-guided-step >> nth=0'); } },
+    act: async (T) => { await T.click(eact('New study')); await T.wait(600); await T.click('.mx-mode >> text=Guided'); await T.click('.mx-big'); await T.type('.mx-big', 'Psalm 23', 50); await T.click('role=button[name=/Begin the study/]'); await T.wait(1000); await T.hover('.mos-guided-verses p:nth-child(1)'); await T.wait(300); await T.hover('.mos-guided-step >> nth=0'); } },
   { say: 'Answer in your own words, and it responds to what you actually saw, then gives you one more thing to look at, usually as a question.',
     act: async (T) => { await T.click('#gq-0'); await T.type('#gq-0', 'David is speaking of the LORD as his own shepherd.', 26); await T.click('.mos-guided-q >> nth=0 >> role=button[name=/Check my answer/]'); await T.wait(2000); await T.reveal('.mos-guided-resp >> nth=0'); await T.hover('.mos-guided-resp >> nth=0'); } },
 
