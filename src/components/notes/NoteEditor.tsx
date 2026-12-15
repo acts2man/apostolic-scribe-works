@@ -1,3 +1,4 @@
+import { useAccess } from "@/hooks/useAccess";
 import { useEffect, useState } from "react";
 import { ArrowLeft, BookOpen, Loader2, Save, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ interface NoteEditorProps {
 }
 
 export default function NoteEditor({ note, onClose }: NoteEditorProps) {
+  const { preach: canPreach } = useAccess();
   const { updateNote, deleteNote } = useNotes();
   const navigate = useNavigate();
 
@@ -78,14 +80,14 @@ export default function NoteEditor({ note, onClose }: NoteEditorProps) {
           {dirty && (
             <span className="text-[11px] text-muted-foreground italic mr-1">Unsaved changes</span>
           )}
-          <Button
+          {canPreach && <Button
             variant="outline"
             size="sm"
             onClick={handleConvertToSermon}
             className="border-accent/30 text-accent hover:bg-accent/10"
           >
             <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Use in Message Builder
-          </Button>
+          </Button>}
           <Button
             variant="ghost"
             size="sm"

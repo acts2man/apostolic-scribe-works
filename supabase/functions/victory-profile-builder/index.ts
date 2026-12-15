@@ -1,11 +1,16 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { DOCTRINAL_ENGINE } from "../_shared/doctrinal-voice.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
 };
+
+// Plan check and rate limit, at 0 credits (migration 20261215100000_background_metering.sql).
+const metered = (h: (req: Request) => Response | Promise<Response>) => withCredits(corsHeaders, "victory_learning", h);
+
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -103,7 +108,10 @@ async function extractWithClaude(input: string): Promise<Extraction> {
     throw new Error(`Anthropic error ${res.status}: ${t}`);
   }
   const data = await res.json();
-  const text: string = data?.content?.[0]?.text ?? "{}";
+  // Join every text block: the first block is not always text.
+  const text: string = (Array.isArray(data?.content) ? data.content : [])
+    .filter((b: { type?: string }) => b?.type === "text")
+    .map((b: { text?: string }) => b.text ?? "").join("") || "{}";
   const match = text.match(/\{[\s\S]*\}/);
   const json = match ? match[0] : "{}";
   const parsed = JSON.parse(json);
@@ -118,7 +126,7 @@ async function extractWithClaude(input: string): Promise<Extraction> {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(metered(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -239,4 +247,4 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

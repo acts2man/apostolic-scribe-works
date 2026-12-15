@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect, useCallback } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Flame, Menu, PanelLeft, Plus, X,
 } from "lucide-react";
@@ -8,6 +8,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import MicButton from "@/components/ui/MicButton";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
+import { useAccess } from "@/hooks/useAccess";
 import { getModeMismatch } from "@/lib/studyModeGuard";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
 import StudyResults from "@/components/study-engine/StudyResults";
@@ -104,6 +105,8 @@ const SUGGESTIONS = [
 ];
 
 export default function StudyEngine() {
+  // Believer has the Study Engine but no preaching: no "build a message" ways out of a study.
+  const { preach: canPreach } = useAccess();
   const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
@@ -170,22 +173,43 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   }, [mobileNav.intent]);
 
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
-  // The Study Engine works with its own sidebar: the app's rail folds away while you are here, and comes
-  // back as it was when you leave. (The arrow on the left still brings it back on demand.)
-  const railWasOpenRef = useRef(appSidebarOpen);
-  useEffect(() => {
-    setAppSidebarOpen(false);
-    return () => { if (railWasOpenRef.current) setAppSidebarOpen(true); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
   const autoCollapsedRef = useRef(false);
   const [showCollapseTooltip, setShowCollapseTooltip] = useState(false);
+
+  // The app's own rail folds away as soon as the Study Engine is used, so only the
+  // study sidebar (modes + library) is left on the left. Any press inside the page
+  // folds it — choosing a mode, typing, a chip, a saved study — not only finished
+  // results. The rail's own button, and the engine's "Expand main sidebar" tab,
+  // still bring it back; the next press inside the page folds it again.
+  // Tablet and wider only: on phones the rail is not drawn.
+  const appSidebarOpenRef = useRef(appSidebarOpen);
+  appSidebarOpenRef.current = appSidebarOpen;
+  const railOpenOnEntryRef = useRef(appSidebarOpen);
+  const foldAppRail = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (typeof window === "undefined" || window.innerWidth < 768) return;
+    if ((e.target as HTMLElement | null)?.closest?.(".mos-engine-rail")) return;
+    if (appSidebarOpenRef.current) setAppSidebarOpen(false);
+  }, [setAppSidebarOpen]);
+  // Leaving the Study Engine gives the rest of the app its rail back as it was.
+  // (setOpen from the sidebar changes identity whenever `open` changes, so it is
+  // read through a ref here; as a dependency it would undo every fold at once.)
+  const setAppSidebarOpenRef = useRef(setAppSidebarOpen);
+  setAppSidebarOpenRef.current = setAppSidebarOpen;
+  useEffect(() => () => { if (railOpenOnEntryRef.current) setAppSidebarOpenRef.current(true); }, []);
+  // Opening the Study Engine folds it too (owner, 2026-12-15: "when you open the study engine, collapse the
+  // main sidebar so just the study engine sidebar is there"), without waiting for the first press.
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth >= 768 && appSidebarOpenRef.current) setAppSidebarOpenRef.current(false);
+  }, []);
+
   useEffect(() => {
     const hasRenderedResults = hasResults && !!resultTitle;
     if (hasRenderedResults && !autoCollapsedRef.current) {
       autoCollapsedRef.current = true;
-      setAppSidebarOpen(false);
-      setShowLeftSidebar(false);
+      if (typeof window !== "undefined" && window.innerWidth >= 768) setAppSidebarOpen(false);
+      // The study sidebar stays beside the results when there is room for it next to
+      // the docked assistant; on narrower screens it folds for reading space.
+      if (typeof window !== "undefined" && window.innerWidth < 1280) setShowLeftSidebar(false);
       setIsChatOpen(true);
 
       const TOOLTIP_KEY = "study-sidebar-collapse-tip-shown";
@@ -375,8 +399,9 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     clearResults();
     setStudyMode("verse");
     setShowFeatured(false);
-    // Back to the plain screen: the study sidebar returns, the assistant (which belongs to a finished study) goes.
-    // Resetting autoCollapsedRef here means the results effect never runs its own close, so close it here.
+    // Back to the plain screen: the study sidebar returns and the assistant (which belongs to a finished
+    // study) goes. Resetting autoCollapsedRef here means the results effect never runs its own close, so
+    // the assistant used to stay open on the plain screen and on Guided study.
     setShowLeftSidebar(true);
     setIsChatOpen(false);
     autoCollapsedRef.current = false;
@@ -491,7 +516,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const recent = studies.slice(0, 6);
 
   return (
-    <div className="mx mos-engine">
+    <div className="mx mos-engine" onPointerDownCapture={foldAppRail}>
       {/* Bring the app's own rail back (when it is folded away). While the study sidebar is open this tab
           would sit on its edge, and the rail's own toggle does the same job, so it shows only when both are folded. */}
       {!appSidebarOpen && !showLeftSidebar && (
@@ -509,7 +534,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
       {/* One-time tooltip on first auto-collapse */}
       {showCollapseTooltip && (
         <div className="mos-engine-railtip">
-          Sidebars hidden for reading space. Click the arrows on the left to expand.
+          Menu folded for reading space. Click the arrow on the left to bring it back.
         </div>
       )}
 
@@ -743,7 +768,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
               <button type="button" className="mx-backl" onClick={() => setShowFeatured(false)}>
                 <ArrowLeft /> Back
               </button>
-              <FeaturedStudyView onBuildMessage={() => navigate("/sermons")} />
+              <FeaturedStudyView onBuildMessage={canPreach ? () => navigate("/sermons") : undefined} />
             </div>
           )}
 
@@ -795,7 +820,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                 deepenResult={deepenResult}
                 outputStyle={FIXED_OUTPUT_STYLE}
                 studyInput={input}
-                onBuildMessage={handleBuildFromStudy}
+                onBuildMessage={canPreach ? handleBuildFromStudy : undefined}
                 tabStates={tabStates}
                 onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}
                 onRefreshSections={refreshSections}
@@ -808,7 +833,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                 }}
                 governingTruth={typeof governingTruth === "string" ? governingTruth : undefined}
               >
-                {showNotesToMessage && notes.length > 0 && (
+                {canPreach && showNotesToMessage && notes.length > 0 && (
                   <div className="mos-engine-n2m">
                     <NotesToMessageFlow
                       notes={notes}
@@ -851,7 +876,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
             notes={notes}
             onUpdate={updateNote}
             onDelete={deleteNote}
-            onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
+            onBuildMessage={canPreach ? () => { setNotesOpen(false); setShowNotesToMessage(true); } : undefined}
           />
         )}
       </div>

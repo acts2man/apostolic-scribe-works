@@ -263,7 +263,9 @@ export default function MyAccount() {
 
               <div className="mx-stcard">
                 <h3>Need more?</h3>
-                <p className="mx-hint">Upgrade for a larger monthly allowance, or buy a one-off pack.</p>
+                <p className="mx-hint">{plan === "free"
+                  ? "Credit packs add credits to a plan's tools. Choose Believer or Minister first; each starts with a 7-day free trial."
+                  : "Upgrade for a larger monthly allowance, or buy a one-off pack."}</p>
                 {(plan !== "minister" || packs.length > 0) && (
                   <div className="mx-row">
                     {plan !== "minister" && (
@@ -272,7 +274,7 @@ export default function MyAccount() {
                         See the plans
                       </a>
                     )}
-                    {packs.map((p) => (
+                    {plan !== "free" && packs.map((p) => (
                       <button key={p.id} type="button" className="mx-btn mx-ghost mx-sm" onClick={() => buy({ topup: p.id }, `topup-${p.id}`)} disabled={busy === `topup-${p.id}`}>
                         {busy === `topup-${p.id}` ? <Loader2 className="mos-pages-spin" /> : <Zap />}
                         {p.label}
@@ -280,7 +282,7 @@ export default function MyAccount() {
                     ))}
                   </div>
                 )}
-                {billing && packs.length === 0 && <p className="mx-hint">One-off packs are not on sale at the moment.</p>}
+                {billing && plan !== "free" && packs.length === 0 && <p className="mx-hint">One-off packs are not on sale at the moment.</p>}
               </div>
             </>
           )}

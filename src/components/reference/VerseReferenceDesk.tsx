@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { useVerseReference } from "@/hooks/useVerseReference";
+import { useAccess } from "@/hooks/useAccess";
 import { PanelError, PanelLoading, niceRef } from "./shared";
 import { DoctrinalPanel } from "./DoctrinalPanel";
 import { WordChainPanel } from "./WordChainPanel";
@@ -39,6 +40,10 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
   >("doctrinal");
   const [detailOpen, setDetailOpen] = useState(false);
 
+  // The written tabs (Doctrinal, Topical Chains, Word Chain, Doctrine, Translations,
+  // Perspectives) are AI analyses on Believer and Minister. Free keeps what is looked up:
+  // the Greek/Hebrew words and the cross-references.
+  const { study: ai } = useAccess();
   const {
     data, loading, error, loadVerse,
     activeReference, verseRef, openVerse,
@@ -50,9 +55,10 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
     doctrine, doctrineLoading, doctrineError,
     translations, translationsLoading, translationsError,
     perspectives, perspectivesLoading, perspectivesError,
-    exporting, exportPdf,
+    exporting, exportPdf, ensurePanel, aiContextVersion,
   } = useVerseReference(reference, {
-    onNoInterlinear: () => setActivePanel(prev => (prev === "doctrinal" ? "commentary" : prev)),
+    ai,
+    onNoInterlinear: () => setActivePanel(prev => (prev === "doctrinal" ? (ai ? "commentary" : "cross_refs") : prev)),
     onWordOpened: () => setDetailOpen(true),
   });
 
@@ -61,6 +67,9 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
     if (reference && reference !== activeReference) openVerse(reference);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reference]);
+
+  // Fetch a written analysis only when its tab is open (each one costs a credit).
+  useEffect(() => { void ensurePanel(activePanel); }, [activePanel, aiContextVersion, ensurePanel]);
 
   /** Follow a reference from inside a panel, and tell the parent. */
   const goToVerse = (ref: string) => {
@@ -134,13 +143,13 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
               >
                 Greek / Hebrew
               </TabsTrigger>
-              <TabsTrigger value="commentary">Doctrinal</TabsTrigger>
+              {ai && <TabsTrigger value="commentary">Doctrinal</TabsTrigger>}
               <TabsTrigger value="cross_refs">Cross References</TabsTrigger>
-              <TabsTrigger value="topical">Topical Chains</TabsTrigger>
-              <TabsTrigger value="word_chain">Word Chain</TabsTrigger>
-              <TabsTrigger value="doctrine">Doctrine</TabsTrigger>
-              <TabsTrigger value="translations">Translations</TabsTrigger>
-              <TabsTrigger value="perspectives">Perspectives</TabsTrigger>
+              {ai && <TabsTrigger value="topical">Topical Chains</TabsTrigger>}
+              {ai && <TabsTrigger value="word_chain">Word Chain</TabsTrigger>}
+              {ai && <TabsTrigger value="doctrine">Doctrine</TabsTrigger>}
+              {ai && <TabsTrigger value="translations">Translations</TabsTrigger>}
+              {ai && <TabsTrigger value="perspectives">Perspectives</TabsTrigger>}
             </TabsList>
 
             {/* Greek/Hebrew word cards */}
@@ -151,7 +160,7 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
                 selectedWord={selectedWord}
                 onWordClick={selectWord}
                 lexicon={lexicon}
-                onTraceWord={() => setActivePanel("word_chain")}
+                onTraceWord={ai ? () => setActivePanel("word_chain") : undefined}
                 onOpenWordStudy={() => setDetailOpen(true)}
               />
             </TabsContent>

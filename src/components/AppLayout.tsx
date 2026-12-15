@@ -2,11 +2,12 @@ import { Outlet, useLocation, matchPath, Link } from "react-router-dom";
 import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar, initialsOf } from "./AppSidebar";
 import MobileBottomNav from "./MobileBottomNav";
+import PlanGuard from "./PlanGuard";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useEffect, type CSSProperties } from "react";
+import { Suspense, useEffect, type CSSProperties } from "react";
 import { Flame } from "lucide-react";
 import "@/styles/app/shell.css";
 
@@ -43,7 +44,7 @@ function LayoutShell() {
         <main id="main-content" data-workspace={location.pathname.split("/")[1]}
           className={`mos-app-main ${location.pathname.startsWith("/victory") ? "mos-victory-surface" : ""} ${isViewportLocked ? "is-locked flex-1 min-h-0 overflow-hidden" : "flex-1 overflow-auto md:min-h-0"}`}
           style={isMobile ? { paddingBottom: "calc(90px + env(safe-area-inset-bottom))" } : undefined}>
-          <Outlet />
+          <Suspense fallback={<div aria-busy="true" style={{ minHeight: "60vh" }} />}><PlanGuard><Outlet /></PlanGuard></Suspense>
         </main>
       </div>
       <MobileBottomNav />

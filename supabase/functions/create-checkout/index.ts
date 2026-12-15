@@ -58,6 +58,16 @@ serve(async (req) => {
     if (isTopup && !TOPUP_PRICES[topup]) {
       throw new Error("That credit pack is not available yet.");
     }
+    // Packs only add credits to a plan's own tools (owner's decision, 2026-12-15),
+    // so a member on Free has nothing a pack could pay for: refuse before charging.
+    if (isTopup) {
+      const svc = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+      const { data: sub } = await svc.from("subscriptions").select("plan").eq("user_id", user.id).maybeSingle();
+      const current = String(sub?.plan ?? "free");
+      if (current === "free") {
+        throw new Error("Credit packs add credits to a plan's tools. Choose Believer or Minister first; each starts with a 7-day free trial.");
+      }
+    }
     const planPrice = isTopup ? undefined : priceForPlan(plan);
     if (!isTopup && !planPrice) throw new Error("That plan is not available yet.");
 

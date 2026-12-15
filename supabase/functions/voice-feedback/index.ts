@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { withCredits } from "../_shared/credits.ts";
 
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
@@ -12,6 +13,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+// Plan check and rate limit, at 0 credits (migration 20261215100000_background_metering.sql).
+const metered = (h: (req: Request) => Response | Promise<Response>) => withCredits(corsHeaders, "sermon_learning", h);
+
 
 // ═══════ ONENESS DOCTRINE — NON-NEGOTIABLE ═══════
 const ONENESS_DOCTRINE = `
@@ -92,7 +97,7 @@ const FEEDBACK_LAYER_MAP: Record<string, string[]> = {
   "phrase_not_like_me": ["phrasebook"],
 };
 
-serve(async (req) => {
+serve(metered(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -406,7 +411,7 @@ Return JSON:
       status, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));
 
 function avg(arr: number[]): string {
   if (arr.length === 0) return "N/A";

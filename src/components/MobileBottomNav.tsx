@@ -46,6 +46,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMobileNav, type SectionKey } from "@/contexts/MobileNavContext";
+import { areaOf, useAccess } from "@/hooks/useAccess";
 
 interface TabItem {
   id: string;
@@ -72,6 +73,9 @@ export default function MobileBottomNav() {
   const { user, signOut } = useAuth();
   const nav = useMobileNav();
   const { isAdmin } = useIsAdmin();
+  // Pillars and tools a member's plan does not include are not drawn (see useAccess).
+  const access = useAccess();
+  const allowed = (url?: string) => { const a = url ? areaOf(url) : null; return !a || access[a]; };
 
   // Which menu is up from the dock, if any: one per pillar, plus "more".
   const [sheet, setSheet] = useState<DockKey | null>(null);
@@ -169,7 +173,7 @@ export default function MobileBottomNav() {
     { id: "preach", label: "Preach", icon: PenLine, onClick: () => setSheet(sheet === "preach" ? null : "preach"), active: sheet ? sheet === "preach" : inPreach },
     { id: "walk", label: "Walk", icon: BrickWall, onClick: () => setSheet(sheet === "walk" ? null : "walk"), active: sheet ? sheet === "walk" : inWalk },
     { id: "more", label: "More", icon: Ellipsis, onClick: () => setSheet(sheet === "more" ? null : "more"), active: sheet === "more" },
-  ];
+  ].filter((t) => (t.id === "preach" ? access.preach : t.id === "walk" ? access.victory : true));
 
   const at = (url: string) => { const [path, search] = url.split("?"); return location.pathname === path && (search ? location.search === `?${search}` : !location.search); };
   const to = (url: string, section?: Exclude<SectionKey, null>) => () => { if (section) nav.enterSection(section); navigate(url); };
@@ -519,7 +523,7 @@ export default function MobileBottomNav() {
               <button type="button" className="mx-x" aria-label="Close" onClick={() => setSheet(null)}><X /></button>
             </div>
             <div className="mx-tools">
-              {DOCK[sheet].items.map((it) => (
+              {DOCK[sheet].items.filter((it) => allowed(it.url)).map((it) => (
                 <button key={it.title} type="button" className={`mx-tool${it.danger ? " danger" : ""}`} aria-current={it.url && at(it.url) ? "page" : undefined}
                   onClick={() => { setSheet(null); void it.go(); }}>
                   <span className="mx-ic"><it.icon /></span>

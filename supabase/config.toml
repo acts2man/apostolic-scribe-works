@@ -89,3 +89,6 @@ verify_jwt = true
 
 [functions.stripe-setup]
 verify_jwt = false
+
+[functions.report-error]
+verify_jwt = false

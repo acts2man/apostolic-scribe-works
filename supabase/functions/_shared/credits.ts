@@ -15,6 +15,7 @@
 // charge them again here.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { fnName, reportServerError } from "./report.ts";
 
 export type Charge =
   | { ok: true; spent: number; refund: () => Promise<void> }
@@ -54,7 +55,13 @@ export async function chargeCredits(
     console.error("[credits] spend_credits failed:", error?.message ?? "no data");
     return refuse(503, "Credits could not be checked just now. Please try again in a moment.");
   }
-  const r = data as { ok: boolean; spent?: number; ledger_id?: number | null; reason?: string; message?: string };
+  const r = data as { ok: boolean; spent?: number; ledger_id?: number | null; reason?: string; message?: string; retry_after?: number };
+  if (!r.ok && r.reason === "rate_limited") {
+    // Too many calls in a short time (credit_rate_hit). Nothing was charged.
+    const res = refuse(429, r.message || "Too many requests. Please wait a moment and try again.", { code: "rate_limited", retry_after: r.retry_after ?? 60 });
+    if (!res.ok) res.response.headers.set("Retry-After", String(r.retry_after ?? 60));
+    return res;
+  }
   if (!r.ok) {
     return refuse(402, r.message || "You don't have enough credits for this.", {
       code: r.reason === "locked" ? "plan_locked" : "out_of_credits",
@@ -118,9 +125,16 @@ export function withCredits(
     try {
       const res = await handler(req);
       if (res.status >= 400) await charge.refund();
+      if (res.status >= 500) {
+        // A failure the member saw: record it for the admin Errors page.
+        let detail = "";
+        try { detail = (await res.clone().text()).slice(0, 1000); } catch { /* body not readable */ }
+        await reportServerError(fnName(req), `HTTP ${res.status}: ${detail}`, { feature, action: body?.action ?? null }, userId);
+      }
       return res;
     } catch (err) {
       await charge.refund();
+      await reportServerError(fnName(req), err, { feature, action: body?.action ?? null }, userId);
       throw err;
     }
   };

@@ -27,7 +27,7 @@ export const PLANS: Plan[] = [
     features: [
       "The Bible Reader: Strong's, Greek and Hebrew, cross-references, search",
       "Highlights, bookmarks and notes",
-      "Credit packs work on any tool",
+      "Move to a plan any time, with a 7-day free trial",
     ],
     cta: "Start free", highlight: false,
   },
@@ -57,7 +57,7 @@ export const PLANS: Plan[] = [
 
 export const PLAN_RANK: Record<PlanId, number> = { free: 0, believer: 1, minister: 2 };
 
-/** Credit packs: one-time, any feature, valid 12 months. Keys match create-checkout. */
+/** Credit packs: one-time, add credits to the plan's own tools, valid 12 months. Keys match create-checkout. */
 export const PACKS = [
   { key: "small", credits: 50, price: 9 },
   { key: "medium", credits: 150, price: 24 },

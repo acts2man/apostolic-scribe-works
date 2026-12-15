@@ -59,7 +59,8 @@ const group = async (name, fn) => { try { await fn(); } catch (e) { ok(name + ' 
       ok('running: the assistant waits for the finished study', await p.locator('.mos-engine-aside').count() === 0);
       S.done = true; await p.waitForSelector('.mos-engine-still', { state: 'detached', timeout: 40000 }); await p.waitForTimeout(800);
       ok('finished: the study replaces the wait', await p.locator('.mx-etitle').innerText() === 'John 3:16' && await p.locator('.mx-runp').count() === 0);
-      ok('finished: rail and study sidebar fold, the assistant opens', await p.locator('.mos-engine-side').count() === 0 && await p.locator('.mos-engine-aside .mos-schat').isVisible() && await p.locator('.mos-rail').getAttribute('data-collapsed') === 'true');
+      // #118 (2026-12-15): from 1280px the study sidebar stays beside the results; the app rail folds.
+      ok('finished: rail folds, study sidebar stays (1440px), the assistant opens', await p.locator('.mos-engine-side').count() === 1 && await p.locator('.mos-engine-aside .mos-schat').isVisible() && await p.locator('.mos-rail').getAttribute('data-collapsed') === 'true');
     });
     await group('engine done', async () => {
       for (const [label, probe] of [['Greek / Hebrew', '.word-card'], ['Cross References', '.ref-card'], ['Doctrinal', '.mos-study-prose'], ['Topical Chains', '.chain-verse'], ['Commentary', '.mx-gov']]) {
@@ -93,26 +94,29 @@ const group = async (name, fn) => { try { await fn(); } catch (e) { ok(name + ' 
       await p.locator('.mos-schat-head .mx-x').click(); await p.waitForTimeout(200);
       ok('assistant: closes, and its tab brings it back', await p.locator('.mos-engine-aside').count() === 0 && await p.locator('.mos-engine-chattab').isVisible());
       await p.locator('.mos-engine-chattab').click(); await p.waitForTimeout(200); ok('assistant: reopened', await p.locator('.mos-engine-aside .mos-schat').isVisible());
-      await p.locator('.mos-engine-rail').click(); await p.waitForTimeout(300);
-      ok('rail tab: brings the app rail back', await p.locator('.mos-rail').getAttribute('data-collapsed') === 'false');
+      // With the study sidebar open, the engine's own arrow tab is not drawn (it sat on that sidebar's edge);
+      // the rail's own toggle brings the rail back.
+      ok('rail tab: not drawn over the study sidebar', await p.locator('.mos-engine-rail').count() === 0);
+      await p.locator('.mos-rail-fold').click(); await p.waitForTimeout(300);
+      ok('rail toggle: brings the app rail back', await p.locator('.mos-rail').getAttribute('data-collapsed') === 'false');
       // out to Verse Reference and back
       await p.locator('.mx-eacts').getByRole('button', { name: 'Verse Reference' }).click(); await p.waitForTimeout(2200);
       ok('Verse Reference: opens the verse with a way back', p.url().includes('/study?ref=John%203%3A16&back=study-engine') && await p.locator('.mx-backl').count() === 1, p.url().split('8080')[1]);
       await p.locator('.mx-backl').click(); await p.waitForTimeout(2200);
       ok('Back to your study: the study is still there', new URL(p.url()).pathname === '/study-engine' && await p.locator('.mx-etitle').count() === 1 && await p.locator('.mx-etitle').innerText() === 'John 3:16');
-      await p.getByRole('button', { name: 'New study' }).click(); await p.waitForTimeout(500);
+      await p.locator('.mx-eacts').getByRole('button', { name: 'New study' }).click(); await p.waitForTimeout(500);
       ok('New study: back to an empty box, sidebars return', await p.locator('.mx-askp').count() === 1 && await p.locator('.mx-big').inputValue() === '' && await p.locator('.mos-engine-side').count() === 1 && await p.evaluate(() => document.activeElement && document.activeElement.classList.contains('mx-big')));
     });
     await group('engine library', async () => {
       await p.locator('.mx-mrow', { hasText: 'Peter' }).click(); await p.waitForTimeout(1300);
       ok('recent study row: opens the saved study', await p.locator('.mx-etitle').innerText() === 'Peter' && (await p.locator('.mx-epage .mx-eyebrow').innerText()).toLowerCase() === 'character study');
-      await p.locator('.mos-engine-fold').click(); await p.waitForTimeout(300);
+      if (await p.locator('.mos-engine-side').count() === 0) { await p.locator('.mos-engine-fold').click(); await p.waitForTimeout(300); }
       await p.locator('.mos-eside-it', { hasText: 'Recent Studies' }).click(); await p.waitForTimeout(300);
       ok('library folder opens', await p.locator('.mos-eside-study').count() === 6);
       await p.locator('.mos-eside-study', { hasText: 'John 15:5' }).locator('button').first().click(); await p.waitForTimeout(1300);
       ok('library: opens a saved study', await p.locator('.mx-etitle').innerText() === 'John 15:5');
-      ok('opening a study from the library folds the sidebar again (as before)', await p.locator('.mos-engine-side').count() === 0);
-      await p.locator('.mos-engine-fold').click(); await p.waitForTimeout(300); if (await p.locator('.mos-eside-study').count() === 0) { await p.locator('.mos-eside-it', { hasText: 'Recent Studies' }).click(); await p.waitForTimeout(300); }
+      ok('opening a study from the library: the study sidebar stays beside it (1440px, #118)', await p.locator('.mos-engine-side').count() === 1);
+      if (await p.locator('.mos-engine-side').count() === 0) { await p.locator('.mos-engine-fold').click(); await p.waitForTimeout(300); } if (await p.locator('.mos-eside-study').count() === 0) { await p.locator('.mos-eside-it', { hasText: 'Recent Studies' }).click(); await p.waitForTimeout(300); }
       S.writes.length = 0; const row = p.locator('.mos-eside-study', { hasText: 'Add to your faith' }); await row.hover(); await row.locator('button').last().click(); await p.waitForTimeout(700);
       ok('library: delete removes the study', S.writes.some(w => /^DELETE study_entries/.test(w)) && await p.locator('.mos-eside-study').count() === 5, 'toast: ' + await toast(p));
       await p.locator('.mos-eside-new').click(); await p.waitForTimeout(400); ok('sidebar "New Study": back to the box', await p.locator('.mx-askp').count() === 1);
