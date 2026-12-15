@@ -498,3 +498,45 @@
 .s-pack strong { font-family: var(--serif); font-size: 26px; color: var(--text); }
 .s-pack span { color: var(--gold); font-weight: 700; }
 .s-plans-note-dark { color: var(--text-3); }
+
+/* ── Home hero, two columns with a 3D piece on the right (preview of three concepts, 2026-12-15) ── */
+.s-hero-split { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(24px, 3vw, 48px); align-items: center; padding-bottom: clamp(24px, 3vw, 44px); }
+.s-hero-split .s-hero-copy { max-width: 600px; }
+.s-hero-split .s-h1 { font-size: clamp(42px, 4.9vw, 76px); }
+.s-hero-3d { position: relative; min-width: 0; }
+.s-h3d { position: relative; height: clamp(440px, 44vw, 640px); margin-right: clamp(-40px, -2vw, 0px); }
+.s-h3d::before { content: ""; position: absolute; inset: 8% 6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(201, 170, 113, .10), transparent); pointer-events: none; }
+.s-h3d-gl { position: absolute; inset: 0; cursor: grab; transition: opacity .9s var(--ease); }
+.s-h3d-gl.grab { cursor: grabbing; }
+.s-h3d.loading .s-h3d-gl { opacity: 0; }
+.s-h3d-ov { position: absolute; inset: 0; pointer-events: none; }
+.s-h3d-tag { position: absolute; left: 0; top: 0; display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; max-width: 240px; padding: 9px 13px 10px; border-radius: 12px; background: rgba(9, 12, 17, .78); border: 1px solid rgba(201, 170, 113, .35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; color: var(--on-3); opacity: 0; transition: opacity .35s; white-space: nowrap; }
+.s-h3d-tag.on { opacity: 1; }
+.s-h3d-tag b { font-family: var(--serif); font-size: 18px; font-weight: 600; color: var(--lamp-2); }
+.s-h3d-tag i { font-style: normal; color: var(--lamp); }
+.s-h3d-tag span { flex-basis: 100%; font-size: 11px; letter-spacing: .04em; }
+.s-h3d-tag.book { max-width: none; }
+.s-h3d-hint { position: absolute; right: 6px; bottom: 6px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--on-3); transition: opacity .6s; }
+.s-h3d-hint.off { opacity: 0; }
+.s-h3d-lab { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto auto; column-gap: 9px; align-items: baseline; padding-left: 22px; transition: opacity .3s; opacity: 0; white-space: nowrap; }
+.s-h3d-lab::before { content: ""; position: absolute; left: 0; top: 50%; width: 16px; height: 1px; background: var(--lamp); box-shadow: 0 0 6px var(--lamp); }
+.s-h3d-lab em { grid-row: span 2; font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--lamp); }
+.s-h3d-lab b { font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.1; color: var(--on); }
+.s-h3d-lab b, .s-h3d-lab span { text-shadow: 0 0 6px rgba(9, 12, 17, .95), 0 0 14px rgba(9, 12, 17, .9); }
+.s-h3d-lab span { grid-column: 2; font-size: 11px; color: var(--on-3); }
+.s-h3d-hud { position: absolute; inset: 6px 6px auto 6px; display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: rgba(201, 170, 113, .7); }
+.s-h3d-hud b { color: var(--lamp-2); font-weight: 700; }
+.s-h3d-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.s-h3d-pick .lbl { font-size: 10.5px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--on-3); margin-right: 6px; }
+.s-h3d-pick button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 9px; border-radius: 999px; border: 1px solid var(--ink-line-2); color: var(--on-2); font-size: 13px; font-weight: 600; transition: border-color .2s, color .2s, background .2s; }
+.s-h3d-pick button i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-style: normal; font-size: 11px; background: rgba(255, 255, 255, .07); }
+.s-h3d-pick button:hover { border-color: var(--lamp); color: var(--lamp-2); }
+.s-h3d-pick button.on { background: rgba(201, 170, 113, .14); border-color: var(--lamp); color: var(--lamp-2); }
+.s-h3d-pick button.on i { background: var(--lamp); color: var(--ink-0); }
+.s-h3d-cap { margin-top: 10px; font-size: 12.5px; line-height: 1.5; color: var(--on-3); max-width: 60ch; }
+@media (max-width: 1023px) {
+  .s-hero-split { grid-template-columns: 1fr; }
+  .s-hero-split .s-hero-copy { max-width: 720px; }
+  .s-h3d { height: clamp(360px, 92vw, 520px); margin-inline: -20px; }
+  .s-h3d-lab b { font-size: 15px; } .s-h3d-lab span { display: none; }
+}

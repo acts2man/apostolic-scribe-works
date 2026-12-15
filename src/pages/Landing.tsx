@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Faq, Films, Final, HAS_FILMS, Head, Pipeline, PlanCards, Rails, Reveal, RoadWithPictures, SIGN_UP, Site, Stats } from "@/components/site/kit";
 import ArcField from "@/components/site/ArcField";
+import HeroStage, { HERO_CONCEPTS, type HeroConcept } from "@/components/site/hero3d/HeroStage";
 import doorBeliever from "@/assets/site/tool-reader.jpg";
 import doorTeacher from "@/assets/site/door-teacher.jpg";
 import doorMinister from "@/assets/site/tool-builder.jpg";
@@ -70,12 +72,23 @@ const FAQ: [string, JSX.Element][] = [
   ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Both paid plans start with a 7-day free trial and come with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link>.</p>],
 ];
 
+const pickConcept = (): HeroConcept => {
+  const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("hero");
+  return HERO_CONCEPTS.some((c) => c.id === q) ? (q as HeroConcept) : "codex";
+};
+
 export default function Landing() {
+  const [concept, setConcept] = useState<HeroConcept>(pickConcept);
+  const choose = (c: HeroConcept) => {
+    setConcept(c);
+    const u = new URL(window.location.href); u.searchParams.set("hero", c); window.history.replaceState(null, "", u);
+  };
   return (
     <Site title="Ministry OS — Study deeper. Preach clearer. Walk stronger." description="A Bible study platform for everyone: read the Word, open the Greek and Hebrew, follow every cross-reference, prepare what you teach, and walk it out. Engineered to stay inside scripture.">
       {/* ── opening ── */}
       <section className="s-hero">
         <div className="s-wrap">
+          <div className="s-hero-split">
           <Reveal className="s-hero-copy">
             <p className="s-eye">A Bible. A study. A pulpit. A walk.</p>
             <h1 className="s-h1">Go deeper into the Word<br />than you ever <em>have.</em></h1>
@@ -83,6 +96,20 @@ export default function Landing() {
             <div className="s-row"><Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><a href="#who" className="s-btn ghost">See what it is</a></div>
             <p className="s-hero-note">Free to begin. No card required.</p>
           </Reveal>
+          <div className="s-hero-3d">
+            <HeroStage concept={concept} />
+            {/* PREVIEW ONLY (2026-12-15): lets the owner compare the three concepts. Remove once one is chosen. */}
+            <div className="s-h3d-pick" role="tablist" aria-label="Hero concept (preview)">
+              <span className="lbl">Preview</span>
+              {HERO_CONCEPTS.map((c) => (
+                <button key={c.id} role="tab" aria-selected={concept === c.id} className={concept === c.id ? "on" : ""} onClick={() => choose(c.id)}>
+                  <i>{c.n}</i>{c.name}
+                </button>
+              ))}
+            </div>
+            <p className="s-h3d-cap">{HERO_CONCEPTS.find((c) => c.id === concept)!.caption}</p>
+          </div>
+          </div>
           <ArcField />
           <div className="s-arcs-cap">
             <span><b>Every arc is a real connection.</b> The 1,000 strongest chapter-to-chapter links among the 589,029 cross-references in the Ministry OS library. Move across it to follow a book.</span>
