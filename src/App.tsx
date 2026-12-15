@@ -50,7 +50,6 @@ import VictoryGettingStarted from "./pages/VictoryGettingStarted";
 import VictoryGuideAdmin from "./pages/VictoryGuideAdmin";
 import MessageBuilderGettingStarted from "./pages/MessageBuilderGettingStarted";
 import MessageBuilderGuideAdmin from "./pages/MessageBuilderGuideAdmin";
-import About from "./pages/About";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import FeaturesPage from "./pages/FeaturesPage";
@@ -114,7 +113,7 @@ const App = () => {
           <NavigationHistoryProvider>
           <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/about" element={<About />} />
+            <Route path="/about" element={<Navigate to="/#purpose" replace />} />
             <Route path="/features" element={<FeaturesPage />} />
             <Route path="/for-ministers" element={<ForMinisters />} />
             <Route path="/for-believers" element={<ForBelievers />} />
