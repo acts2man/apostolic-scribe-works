@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useSubscription } from "@/hooks/useSubscription";
+import { areaOf, useAccess } from "@/hooks/useAccess";
 import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
 
 type NavItem = { title: string; url: string; icon: typeof BookOpen; forceNavigate?: boolean };
@@ -24,6 +25,13 @@ export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] =
   { label: "Resources", number: "", items: [
     { title: "Resource Library", url: "/library", icon: Library }, { title: "Topics & Ideas", url: "/topics", icon: Lightbulb }, { title: "Illustrations", url: "/illustrations", icon: Image }] },
 ];
+/** The menu groups and items a member's plan opens. Empty groups are dropped. */
+export function visibleNavGroups(access: ReturnType<typeof useAccess>) {
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => { const a = areaOf(i.url); return !a || access[a]; }) }))
+    .filter((g) => g.items.length > 0)
+    // Number the pillars that remain 01, 02… so a Believer does not see 01 then 03.
+    .map((g, i, all) => (g.number ? { ...g, number: String(all.slice(0, i + 1).filter((x) => x.number).length).padStart(2, "0") } : g));
+}
 export const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "M";
 const ROLE_LABEL: Record<string, string> = { minister: "Minister", general_user: "Member" };
 
@@ -36,6 +44,10 @@ export function AppSidebar() {
   const { isAdmin, isLoading: adminLoading } = useIsAdmin();
   const { plan, isLoading: planLoading } = useSubscription();
   const { canGoBack, previousLabel, goBack } = useNavigationHistory();
+  const access = useAccess();
+  // A plan sees only what it can use: no preaching on Believer or Free, no Study Engine on Free,
+  // no Walk in Victory without the add-on. Nothing gated is drawn while the plan is loading.
+  const visibleGroups = visibleNavGroups(access);
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   // Nothing rather than a guess while the plan is unknown: a wrong label is worse than an absent one.
   const planLabel = planLoading || plan == null ? null : planLabelOf(plan);
@@ -62,7 +74,7 @@ export function AppSidebar() {
         {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={`Back to ${previousLabel}`}><ArrowLeft /><span>Back to {previousLabel}</span></button>}
         {item({ title: "Overview", url: "/dashboard", icon: LayoutGrid })}
         {!adminLoading && isAdmin && item({ title: "Admin", url: "/admin", icon: LayoutDashboard })}
-        {NAV_GROUPS.map((g) => (
+        {visibleGroups.map((g) => (
           <div key={g.label} className="mos-rail-group">
             <p className="mos-rail-grp">{g.number && <i>{g.number}</i>}<span>{g.label}</span></p>
             {g.items.map(item)}

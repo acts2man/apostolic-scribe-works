@@ -63,6 +63,7 @@ import Pricing from "./pages/Pricing";
 import ScrollToTop from "./components/ScrollToTop";
 import SystemAuditDashboard from "./pages/SystemAuditDashboard";
 import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
+import PlanGuard from "./components/PlanGuard";
 import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
@@ -183,7 +184,7 @@ const App = () => {
               </Route>
             </Route>
             <Route path="/welcome" element={<ChooseDestination />} />
-            <Route path="/manuscript" element={<ManuscriptWorkspace />} />
+            <Route path="/manuscript" element={<PlanGuard><ManuscriptWorkspace /></PlanGuard>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           </NavigationHistoryProvider>

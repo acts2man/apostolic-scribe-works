@@ -1,3 +1,4 @@
+import { useAccess } from "@/hooks/useAccess";
 import { lazy, Suspense, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -17,6 +18,7 @@ import { DEFAULT_REFERENCE } from "@/hooks/useVerseReference";
  * parameters the Bible Reader links in with.
  */
 export default function StudyTools() {
+  const { study: canStudy } = useAccess();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const initialRef = searchParams.get("ref")?.trim() || DEFAULT_REFERENCE;
@@ -39,7 +41,7 @@ export default function StudyTools() {
       <div className="mx-main">
         <div className="mx-ecol mx-enter mos-ref-col">
           <div>
-            {cameFromStudy && (
+            {cameFromStudy && canStudy && (
               <button type="button" className="mx-backl" onClick={() => navigate("/study-engine")}>
                 <ArrowLeft /> Back to your study
               </button>
@@ -67,10 +69,10 @@ export default function StudyTools() {
               />
               <button type="submit" className="mx-btn">Open verse</button>
             </form>
-            <p className="mx-vnote">
+            {canStudy && <p className="mx-vnote">
               Looking for a written study rather than one verse?{" "}
               <button type="button" onClick={() => navigate("/study-engine")}>Open the Study Engine</button>
-            </p>
+            </p>}
           </div>
 
           <Suspense fallback={<p className="mx-vnote">Opening the reference desk…</p>}>

@@ -27,6 +27,7 @@ import {
 import { ReadingHistorySheet, type ReadingHistoryEntry } from "@/components/bible/ReadingHistorySheet";
 import { ReaderSheet } from "@/components/bible/ReaderSheet";
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
+import { useAccess } from "@/hooks/useAccess";
 import StudyChatPanel, { type StudyChatContext, type QuickAction } from "@/components/study-engine/StudyChatPanel";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useChapterInterlinear, type ChapterInterlinearWord } from "@/hooks/useChapterInterlinear";
@@ -112,6 +113,9 @@ export default function BibleReader() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const isWide = useWideLayout();
+  // The study assistant writes its answers (study credits), so it is part of Believer and Minister.
+  // Free keeps everything the Reader looks up: text, Greek/Hebrew, cross-references, search, notes.
+  const { study: canAsk } = useAccess();
   const {
     book, chapter, translation, verses, isLoading, error, reloadChapter,
     setBook, setChapter, setTranslation, navigateChapter,
@@ -543,9 +547,9 @@ export default function BibleReader() {
           <button type="button" className="mx-tbtn mx-deskonly" onClick={openNotes} title="Open notes & workspace">
             <PenLine /> <span>Notes</span>
           </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setStudyOn(o => !o)} aria-pressed={studyOn} title={studyOn ? "Hide the study assistant" : "Show the study assistant"}>
+          {canAsk && <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setStudyOn(o => !o)} aria-pressed={studyOn} title={studyOn ? "Hide the study assistant" : "Show the study assistant"}>
             <PanelRight /> <span>Study</span>
-          </button>
+          </button>}
 
           {/* Phones: the original-language switch, and the rest behind one button */}
           {/* Greek / Hebrew on phones is the dock's Greek tab. */}
@@ -560,7 +564,7 @@ export default function BibleReader() {
         ref={scrollRef}
         id="bible-scroll-container"
         data-bible-scroll="true"
-        data-study={isWide && studyOn}
+        data-study={isWide && studyOn && canAsk}
         className="bible-text-container mx-rwrap mos-reader-wrap mos-reader-rise"
       >
         <article ref={proseRef} className="mx-page" data-read={settings.theme}>
@@ -755,7 +759,7 @@ export default function BibleReader() {
         </article>
 
         {/* ─── DOCKED STUDY ASSISTANT (wide screens; the Study button folds it away) ─── */}
-        {isWide && (
+        {isWide && canAsk && (
           <aside className="mx-study mos-reader-study" aria-label="Study assistant">
             <StudyChatPanel
               variant="desktop"
@@ -768,7 +772,7 @@ export default function BibleReader() {
       </div>
 
       {/* ─── ASK BAR (phones and narrow windows): opens the assistant ─── */}
-      {!isWide && (
+      {!isWide && canAsk && (
         <div className="mx-peek">
           <button type="button" className="mx-askb" onClick={() => openAssistant()}>
             <Flame /> <span>Ask about {place}…</span>
@@ -939,7 +943,7 @@ export default function BibleReader() {
       </ReaderSheet>
 
       {/* Study assistant — a sheet on phones and narrow windows (wide screens dock it above) */}
-      {chatOpen && !isWide && createPortal(
+      {chatOpen && canAsk && !isWide && createPortal(
         // In a portal so it rises over the dock, which lives outside this page.
         <div className="mx mos-reader-layer">
           <div className="mx-scrim mx-enter" onClick={() => setChatOpen(false)} />

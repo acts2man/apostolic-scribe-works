@@ -1,6 +1,7 @@
+import { areaOf, useAccess } from "@/hooks/useAccess";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Brain, BrickWall, ChevronRight, FileText, Mic, Plus, Zap } from "lucide-react";
+import { ArrowRight, Brain, BrickWall, ChevronRight, Compass, FileText, Mic, Plus, Zap } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSermons } from "@/hooks/useSermons";
 import LoadFailed from "@/components/LoadFailed";
@@ -57,11 +58,18 @@ const TOOLS = [
   { to: "/knowledge?tab=report", icon: Mic, title: "Voice report", sub: "How the system reads the way you preach" },
   { to: "/knowledge", icon: Brain, title: "Knowledge Base", sub: "Your sermons, notes, and source material" },
   { to: "/notes", icon: FileText, title: "Notes & Workspace", sub: "Keep the thoughts worth coming back to" },
+  { to: "/study", icon: Compass, title: "Verse Reference", sub: "Cross-references, translations, word chains" },
   { to: "/victory", icon: BrickWall, title: "Walk in Victory", sub: "Tell Michael how your spirit is today" },
 ];
 
 export default function Dashboard() {
   const { user } = useAuth();
+  // Each plan sees its own pillars: Free the Reader and notes, Believer + study, Minister + preaching,
+  // Walk in Victory with the add-on. Wait for the plan rather than flash tools that are not theirs.
+  const access = useAccess();
+  const allowed = (to: string) => { const a = areaOf(to); return !a || access[a]; };
+  const doors = DOORS.filter((d) => allowed(d.to)).map((d, i) => ({ ...d, n: String(i + 1).padStart(2, "0") }));
+  const tools = TOOLS.filter((t) => allowed(t.to));
   const navigate = useNavigate();
   const { sermons, isLoading: sermonsLoading, error: sermonsError, refetch: refetchSermons } = useSermons();
   const { entries, error: entriesError, refetch: refetchEntries } = useKnowledgeBase();
@@ -69,7 +77,7 @@ export default function Dashboard() {
   const { profile: voiceProfile } = useVoiceProfile();
 
   // Wait for the reads the first screen depends on, then let it rise in once.
-  const isDataReady = !sermonsLoading && !profileLoading;
+  const isDataReady = !sermonsLoading && !profileLoading && !access.loading;
   const [show, setShow] = useState(false);
   useEffect(() => { if (isDataReady) { const t = setTimeout(() => setShow(true), 80); return () => clearTimeout(t); } }, [isDataReady]);
 
@@ -108,7 +116,14 @@ export default function Dashboard() {
           <p className="mx-lede">Where would you like to begin today?</p>
         </div>
         <div className="mx-desk"><Dial />
-          {first ? (
+          {!access.preach ? (
+            <>
+              <p className="mx-label">On your desk</p>
+              <h3>Open the Word where you left off.</h3>
+              <div className="mx-meta">{access.study ? "Read, then take any verse, word or theme deeper." : "Read, look up the Greek and Hebrew, and keep your notes."}</div>
+              <div className="mx-actions"><Link to="/bible" className="mx-btn mx-lamp">Open the Bible <ArrowRight /></Link>{access.study ? <Link to="/study-engine" className="mx-btn mx-onink"><Plus /> New study</Link> : <Link to="/notes" className="mx-btn mx-onink">My notes</Link>}</div>
+            </>
+          ) : first ? (
             <>
               <p className="mx-label">On your desk · touched {when(first.updated_at)}</p>
               <h3>{first.title || "Untitled message"}</h3>
@@ -127,13 +142,13 @@ export default function Dashboard() {
       </section>
 
       <div className="mx-doors">
-        {DOORS.map((d) => (
+        {doors.map((d) => (
           <Link key={d.k} to={d.to} className="mx-door"><span className="mx-n">{d.n}</span><span className="mx-pill">{d.pill}</span><strong>{d.title}</strong><p>{d.sub}</p><span className="mx-go"><ArrowRight /></span>{ART[d.k]}</Link>
         ))}
       </div>
 
-      <div className="mx-lower">
-        <section>
+      <div className="mx-lower" style={access.preach ? undefined : { gridTemplateColumns: "1fr" }}>
+        {access.preach && <section>
           <div className="mx-sechead"><h2 className="mx-sec">Your recent messages</h2>{sermons.length > 0 && <Link to="/sermons?view=drafts" className="mx-link">View all <ArrowRight /></Link>}</div>
           {rest.length > 0 ? (
             <div className="mx-rows">
@@ -144,9 +159,9 @@ export default function Dashboard() {
           ) : (
             <p className="mos-ov-none">{first ? "Your other messages will gather here as you write them." : "Your messages will gather here as you write them."}</p>
           )}
-        </section>
+        </section>}
         <div>
-          <section>
+          {access.preach && <section>
             <div className="mx-sechead"><h2 className="mx-sec">Your voice</h2><Link to="/knowledge?tab=report" className="mx-link">Voice report <ArrowRight /></Link></div>
             <div className="mx-voice">
               <div><b>{sermons.length}</b><span>Total sermons</span></div>
@@ -154,11 +169,11 @@ export default function Dashboard() {
               <div><b>{confidence}<sup>%</sup></b><span>Voice confidence</span><div className="mx-pips" role="img" aria-label={`${confidenceLabel.label}, ${pips} of 5`}>{[0, 1, 2, 3, 4].map((i) => <i key={i} className={i < pips ? "mx-on" : undefined} />)}</div></div>
               <div><b>{totalUploads}</b><span>Sermons analysed</span></div>
             </div>
-          </section>
+          </section>}
           <section>
             <div className="mx-sechead"><h2 className="mx-sec">Within reach</h2><span className="mx-label">Your tools</span></div>
             <div className="mx-tools">
-              {TOOLS.map((t) => <Link key={t.title} to={t.to} className="mx-tool"><span className="mx-ic"><t.icon /></span><div><strong>{t.title}</strong><small>{t.sub}</small></div><ChevronRight /></Link>)}
+              {tools.map((t) => <Link key={t.title} to={t.to} className="mx-tool"><span className="mx-ic"><t.icon /></span><div><strong>{t.title}</strong><small>{t.sub}</small></div><ChevronRight /></Link>)}
             </div>
           </section>
         </div>
