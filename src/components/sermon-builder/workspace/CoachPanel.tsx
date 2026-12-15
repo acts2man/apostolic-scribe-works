@@ -72,6 +72,8 @@ interface Props {
   initialScripture?: string;
   /** Start screen: a build was refused because the period's limit is used up. */
   limitHit?: boolean;
+  /** Credits a new draft uses at the current settings, shown on Generate. */
+  creditCost?: number;
   /** Change this number to open the quick actions (the phone's "Quick actions" button). */
   quickSignal?: number;
   /** Change this number to put the caret in the ask box. */
@@ -135,7 +137,7 @@ export default function CoachPanel({
   sermon, sermonId, onRegenerateSection, onRegenerateSermon,
   isRegenerating, regenProgressLabel, onSendToSection, draftSections, onInitialBuild, isGenerating,
   onConvertToDraft, onApplyEdit, onSnapshotForUndo, onUndo, canUndo, onAutoCollapse, pendingAutoPrompt,
-  variant = "panel", initialScripture, limitHit = false, quickSignal, focusSignal,
+  variant = "panel", initialScripture, limitHit = false, creditCost, quickSignal, focusSignal,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -801,6 +803,7 @@ export default function CoachPanel({
         mic={mic}
         listening={isListening}
         limitHit={limitHit}
+        creditCost={creditCost}
         busy={!!isGenerating}
         burdenRef={textareaRef}
         onBurdenKeyDown={(e) => {

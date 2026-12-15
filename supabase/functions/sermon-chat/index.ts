@@ -23,6 +23,7 @@ import {
   buildVoiceSummary,
   type VoiceProfile,
 } from "../_shared/doctrinal-voice.ts";
+import { withCredits } from "../_shared/credits.ts";
 import {
   callAnthropicCached,
   loadCorpusBundle,
@@ -252,7 +253,7 @@ Return the full section with ONLY the identified region changed and everything e
 
 // ─── MAIN HANDLER ────────────────────────────────────────────────────────────
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, "sermon_chat", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -463,4 +464,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

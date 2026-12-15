@@ -281,7 +281,8 @@ export function useJobRunner() {
         // a fabricated "Dispatcher error 500" when it sent nothing at all.
         throw new Error(
           displayError(
-            err.error ? { message: err.error } : null,
+            // Plan limits arrive as "Failed to create job: <message>" (ai_jobs trigger).
+            err.error ? { message: String(err.error).replace(/^Failed to create job:\s*/, "") } : null,
             "The generator could not be reached. Please try again.",
           ),
         );

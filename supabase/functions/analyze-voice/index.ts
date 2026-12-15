@@ -6,6 +6,7 @@ const ANTHROPIC_VERSION = "2023-06-01";
 const MODEL_DEEP = "claude-sonnet-5-5";
 const MODEL_LIGHT = "claude-haiku-5-5";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { paidHeader, withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -383,7 +384,12 @@ function triggerPhrasebookV2Extraction(supabaseUrl: string, serviceKey: string, 
   }
 }
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, (b) => {
+  const a = String(b?.action ?? "");
+  if (a === "analyze" || a === "recalibrate") return "voice_analysis";
+  if (a === "preview" || a === "analyze_tone") return "voice_coach";
+  return null; // get_profile and other reads are free
+}, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -1090,6 +1096,7 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
       const previewResp = await fetch(`${SUPABASE_URL_ENV}/functions/v1/generate-sermon`, {
         method: "POST",
         headers: {
+          ...paidHeader(),
           Authorization: authHeader,
           "Content-Type": "application/json",
           apikey: SUPABASE_ANON_KEY!,
@@ -1139,4 +1146,4 @@ CRITICAL: If only 1-3 sermons, keep confidence_score under 40. Map THIS preacher
       diagnostics: { stage: "analyze_voice_handler" },
     });
   }
-});
+}));

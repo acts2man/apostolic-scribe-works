@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { groundStudy } from "../_shared/scripture-grounding.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 // ═══════════════════════════════════════════
 // MULTI-ENGINE STUDY SYSTEM — v3
@@ -1458,7 +1459,13 @@ Return ONLY valid JSON:
 // MAIN HANDLER
 // ═══════════════════════════════════════════
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, (b) => {
+  const a = String(b?.action ?? "");
+  if (a === "study") return "study";
+  if (a === "guide") return "study_guide";
+  if (a === "deepen" || a === "question" || a === "verse-insight") return "study_tool";
+  return null; // store-correction and other bookkeeping are free
+}, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -2216,4 +2223,4 @@ Return ONLY valid JSON:
     console.error("Study engine error:", e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error", ok: false }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
-});
+}));

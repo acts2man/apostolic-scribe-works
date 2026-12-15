@@ -51,6 +51,8 @@ import VictoryGuideAdmin from "./pages/VictoryGuideAdmin";
 import MessageBuilderGettingStarted from "./pages/MessageBuilderGettingStarted";
 import MessageBuilderGuideAdmin from "./pages/MessageBuilderGuideAdmin";
 import About from "./pages/About";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 import FeaturesPage from "./pages/FeaturesPage";
 import ForMinisters from "./pages/ForMinisters";
 import ForBelievers from "./pages/ForBelievers";
@@ -118,6 +120,8 @@ const App = () => {
             <Route path="/for-believers" element={<ForBelievers />} />
             <Route path="/victory-assistant" element={<VictoryAssistantPage />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
             <Route path="/how-it-works" element={<HowItWorksPage />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/auth" element={<Auth />} />

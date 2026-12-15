@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Menu, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import flameLogo from "@/assets/flame-logo.webp";
-import { PLANS, type Plan } from "@/data/plans";
+import { PLANS, VICTORY_ADDON, money, type Plan } from "@/data/plans";
 import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
 import "@/styles/site.css";
 
@@ -118,7 +118,7 @@ function Foot() {
           <div><Brand /><p>A place to read the Word, study it to the root, prepare what you will teach, and walk it out.</p></div>
           {FOOT.map(([title, links]) => <div key={title}><h4>{title}</h4>{links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}</div>)}
         </div>
-        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved.</span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
+        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
       </div>
     </footer>
   );
@@ -303,20 +303,25 @@ export function Films() {
 }
 
 /* ── plans ── */
-export function PlanCards({ action, current }: { action: (p: Plan) => ReactNode; current?: string | null }) {
+export function PlanCards({ action, current, victory = true }: { action: (p: Plan) => ReactNode; current?: string | null; victory?: boolean }) {
   return (
     <div className="s-plans">
-      {PLANS.map((p, i) => (
-        <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
-          {p.highlight && <span className="tag">Most chosen</span>}
-          {current === p.id && <span className="tag you">Your plan</span>}
-          <h3>{p.name}</h3>
-          <div className="price"><strong>{p.price}</strong><span>{p.period}</span></div>
-          <p className="for">{p.description}</p>
-          <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
-          {action(p)}
-        </Reveal>
-      ))}
+      {PLANS.map((p, i) => {
+        const paid = p.price > 0;
+        const price = paid && victory ? p.price + VICTORY_ADDON.price : p.price;
+        const credits = paid && victory ? p.credits + VICTORY_ADDON.credits : p.credits;
+        return (
+          <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
+            {p.highlight && <span className="tag">Most chosen</span>}
+            {current === p.id && <span className="tag you">Your plan</span>}
+            <h3>{p.name}</h3>
+            <div className="price"><strong>{money(price)}</strong><span>{paid ? "/month" : "forever"}</span></div>
+            <p className="for">{p.description}{paid && <><br /><small>{credits} credits a month{victory ? ", Walk in Victory included" : ""}</small></>}</p>
+            <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
+            {action(p)}
+          </Reveal>
+        );
+      })}
     </div>
   );
 }
