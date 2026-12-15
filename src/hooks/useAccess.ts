@@ -12,11 +12,11 @@ import { normalizePlan, type PlanId } from "@/data/plans";
  *   Walk in Victory: the add-on, on Believer or Minister
  *
  * Owner and admins are exempt on the server and see everything here too.
- * Credit packs: the server lets live pack credits pay for any tool (approved
- * 2026-12-14), so a member holding pack credits sees study and preaching here too.
- * PACKS_OPEN_EVERY_TOOL must stay in step with spend_credits.
+ * Credit packs only add credits; they never open a tool the plan does not include
+ * (owner's decision, 2026-12-15). PACKS_OPEN_EVERY_TOOL must stay in step with
+ * spend_credits.
  */
-export const PACKS_OPEN_EVERY_TOOL = true;
+export const PACKS_OPEN_EVERY_TOOL = false;
 
 export type Area = "study" | "preach" | "victory";
 
