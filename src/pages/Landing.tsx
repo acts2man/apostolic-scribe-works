@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { Faq, Films, Final, HAS_FILMS, Head, Reveal, SIGN_UP, Site, Stats } from "@/components/site/kit";
+import { Faq, Films, Final, HAS_FILMS, Head, PlanCards, Reveal, SIGN_UP, Site, Stats } from "@/components/site/kit";
 import ArcField from "@/components/site/ArcField";
 import { LexiconMock } from "@/components/site/mockups";
 import doorBeliever from "@/assets/site/tool-reader.jpg";
@@ -20,7 +20,8 @@ import tVictory from "@/assets/site/tool-victory.jpg";
  * The home page is the short version. Each section here says the one thing that
  * matters and hands off to the page that covers it in full:
  *   the tools → /features, the method and the guardrails → /how-it-works,
- *   the long road → /about, plans → /pricing, the walk → /victory-assistant.
+ *   the long road → /about, the walk → /victory-assistant. The plan cards stay
+ *   here (the owner wants prices on the home page); the detail is on /pricing.
  * Keep it that way: when something needs more than a few lines, it belongs on its page.
  */
 
@@ -54,7 +55,7 @@ const FAQ: [string, JSX.Element][] = [
     <p>That draft is working material. Every line is yours to rewrite, and it cannot pray, receive a word from God, or decide what He is saying to your church.</p></>],
   ["Do I have to be a minister to use it?", <p>No. Many people will only ever use the Bible Reader, the Study Engine and their notes, and that is a complete use of it. The preaching tools are there for those who need them.</p>],
   ["How is this different from asking a chatbot?", <p>A general chatbot follows a conversation anywhere. Ministry OS works a passage in a fixed order, keeps the King James text as the primary source, and checks every result against a doctrinal framework before you see it. <Link to="/how-it-works">See how it is built</Link>.</p>],
-  ["What does it cost?", <p>You can start free, without a card, and change or cancel a paid plan from your account at any time. <Link to="/pricing">See the plans</Link>.</p>],
+  ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card, and every new account can try everything for seven days. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Each plan comes with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link>.</p>],
 ];
 
 export default function Landing() {
@@ -168,6 +169,18 @@ export default function Landing() {
           </div>
         </section>
       )}
+
+      {/* ── plans ── */}
+      <section className="s-band ink0" id="plans">
+        <div className="s-wrap">
+          <Head center eye="Plans" title={<>Start free. <em>Go as far as you need.</em></>}
+            lede="Read the Word and keep your notes free for good, and try everything for seven days. Step up to study deeply, or to prepare what you preach in your own voice." />
+          <PlanCards action={(p) => p.id === "free"
+            ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
+            : <Link to="/pricing" className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`}>Choose {p.name} <ArrowRight /></Link>} />
+          <p className="s-plans-note">Change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link></p>
+        </div>
+      </section>
 
       {/* ── questions ── */}
       <section className="s-band">

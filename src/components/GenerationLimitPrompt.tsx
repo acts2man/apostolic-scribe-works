@@ -18,16 +18,16 @@ export default function GenerationLimitPrompt({ remaining, onClose }: Props) {
       </div>
       <div>
         <h3 className="font-display text-lg font-semibold text-foreground">
-          Monthly Limit Reached
+          Out of credits
         </h3>
         <p className="text-sm text-muted-foreground mt-1.5">
-          You've used all your free sermon generations this month.
-          Upgrade to Pro for unlimited access.
+          You've used this month's credits. A credit pack or a bigger plan
+          lets you keep going.
         </p>
       </div>
       <Link to="/pricing">
         <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
-          Upgrade Now <ArrowRight className="h-4 w-4" />
+          See plans and packs <ArrowRight className="h-4 w-4" />
         </Button>
       </Link>
     </div>

@@ -59,6 +59,8 @@ interface MobileSermonBuilderProps {
   starterSlot?: ReactNode;
   /** Message type and Voice reference, as the two rows under the burden card. */
   styleSlot?: ReactNode;
+  /** Credits a new draft uses at the current settings, shown on Generate. */
+  creditCost?: number;
   /** The same two pickers, as pills for the workspace bar. */
   barSlot?: ReactNode;
   /** The build card (progress, or the failure with its two ways out). */
@@ -109,7 +111,7 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
     onApplyEdit, onSnapshotForUndo, onUndo, canUndo, onInitialBuild, isRegenerating,
     regenProgressLabel, pendingCoachPrompt,
     assistantOpen, onAssistant, onMore,
-    intro, starterSlot, styleSlot, barSlot, buildSlot, draftSlot,
+    intro, starterSlot, styleSlot, creditCost, barSlot, buildSlot, draftSlot,
   } = props;
 
   // Start screen form state
@@ -173,6 +175,7 @@ export default function MobileSermonBuilder(props: MobileSermonBuilderProps) {
             onSubmit={handleGenerate}
             busy={isGenerating}
             limitHit={limitHit}
+            creditCost={creditCost}
             mic={
               <button type="button" className="mx-mic" onClick={handleVoiceBurden} aria-pressed={recording}>
                 <Mic /><span>{recording ? "Listening…" : "Speak"}</span>

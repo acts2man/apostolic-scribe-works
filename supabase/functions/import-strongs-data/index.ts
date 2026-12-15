@@ -2,15 +2,19 @@
 // per-book JSON files using the format `text[H1234] more text[G5678]`),
 // parses it into per-verse word arrays, and upserts into `kjv_strongs`.
 //
-// Safe to re-run — uses upsert on (book, chapter, verse).
+// Uses upsert on (book, chapter, verse). NOT safe to re-run any more: it would
+// undo the 2026-12-14 KJV text repair (see CLAUDE.md).
 // Insert in batches of 500 to avoid timeouts.
 //
-// Trigger from the dashboard (no auth required for this admin import):
-//   curl -X POST https://<project>.functions.supabase.co/import-strongs-data
+// Admin only: the caller must send the service-role key (or be a signed-in
+// owner/admin).
+//   curl -X POST -H "Authorization: Bearer <service-role key>" \
+//     https://<project>.functions.supabase.co/import-strongs-data
 //
 // Optional body: { "books": ["John", "Genesis"] } to import a subset.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { requireAdminOrService } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -146,6 +150,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireAdminOrService(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     let booksFilter: string[] | null = null;

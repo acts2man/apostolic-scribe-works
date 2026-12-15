@@ -1,5 +1,6 @@
 // Imports Strong's Hebrew + Greek lexicon from openscriptures/strongs (public domain).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminOrService } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,6 +21,10 @@ function parseDictionary(js: string): Record<string, any> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireAdminOrService(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const supabase = createClient(

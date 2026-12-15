@@ -1,6 +1,7 @@
 // Imports Treasury of Scripture Knowledge cross-references for KJV.
 // Source: CrossReferences-org/bible-cross-references (CC BY-SA 4.0)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireAdminOrService } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -85,6 +86,10 @@ function expandReference(token: string, lastBook: string): { verses: string[]; b
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireAdminOrService(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};

@@ -1,3 +1,4 @@
+import { planLabel as planLabelOf } from "@/data/plans";
 import { useState, useRef } from "react";
 import { Camera, ExternalLink, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,7 +24,7 @@ export default function SettingsPage() {
   const [name, setName] = useState("");
   const [tab, setTab] = useState<Tab>("profile");
 
-  const planLabel = plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
+  const planLabel = planLabelOf(plan);
   const displayName = profile?.display_name || "Minister";
   const avatarUrl = profile?.avatar_url;
 

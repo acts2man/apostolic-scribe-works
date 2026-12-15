@@ -5,13 +5,13 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   feature: string;
-  requiredPlan: "pro" | "minister_plus";
+  requiredPlan: "believer" | "minister";
   className?: string;
 }
 
 const planLabels: Record<string, string> = {
-  pro: "Pro",
-  minister_plus: "Minister+",
+  believer: "Believer",
+  minister: "Minister",
 };
 
 export default function UpgradePrompt({ feature, requiredPlan, className }: Props) {

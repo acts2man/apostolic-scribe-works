@@ -17,6 +17,8 @@
 // }
 //
 // Response: { reply: string }
+import { requireUser } from "../_shared/auth.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -128,8 +130,12 @@ function buildContextBlock(ctx?: StudyContext): string | null {
   return `STUDY CONTEXT (use only if relevant to the user's question):\n${lines.join("\n")}`;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCredits(corsHeaders, "study_chat", async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
@@ -217,4 +223,4 @@ Deno.serve(async (req) => {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

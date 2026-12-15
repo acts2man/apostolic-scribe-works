@@ -451,3 +451,23 @@
 @media (prefers-reduced-motion: reduce) {
   .site *, .site *::before, .site *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── legal pages (Privacy, Terms) ── */
+.s-legal { display: grid; gap: 16px; font-size: 16.5px; color: var(--text-2); }
+.s-legal h2 { font-family: var(--serif); font-size: clamp(26px, 3vw, 32px); font-weight: 600; color: var(--text); margin-top: 26px; letter-spacing: -.01em; }
+.s-legal ul { display: grid; gap: 10px; padding-left: 20px; list-style: disc; }
+.s-legal b { color: var(--text); font-weight: 600; }
+.s-legal a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.s-legal-meta { font-size: 14px; color: var(--text-3); }
+
+/* ── pricing: Victory switch, credit costs, packs ── */
+.s-victory-toggle { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 36px; cursor: pointer; }
+.s-victory-toggle input { width: 18px; height: 18px; accent-color: var(--lamp); }
+.s-costs { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 16px; }
+.s-costs td { padding: 14px 4px; border-bottom: 1px solid var(--line); color: var(--text-2); }
+.s-costs td:last-child { text-align: right; color: var(--text); font-weight: 600; }
+.s-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 34px; }
+.s-pack { display: grid; gap: 4px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--stone); text-align: center; }
+.s-pack strong { font-family: var(--serif); font-size: 26px; color: var(--text); }
+.s-pack span { color: var(--gold); font-weight: 700; }
+.s-plans-note-dark { color: var(--text-3); }
