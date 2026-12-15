@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
 import { Final, Head, HeroVideo, PageHero, PlanCards, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
-import { BuilderMock, LexiconMock, PulpitMock, VictoryMock, VoiceMock } from "@/components/site/mockups";
+import { BuilderMock, LexiconMock, PulpitMock, VoiceMock } from "@/components/site/mockups";
 import heroImg from "@/assets/site/tool-engine.jpg";
 
 const ALSO: [typeof NotebookPen, string, string][] = [
@@ -82,7 +82,8 @@ export default function FeaturesPage() {
               <p className="s-body">Michael is your companion there. He is on every screen, he knows your story because you told him, and when you tell him how the week went, that is your check-in. There is no form to fill in.</p>
               <p className="s-body">It is built on grace. You will have hard days. A hard day is met honestly, never shamed, and it never erases what you have built.</p></>}
             points={[["Victory Home.", "Today’s verse, today’s practice and what you are standing against."], ["My Walk.", "How the last weeks really went, across five areas."], ["My Foundation.", "What you have told Michael about your story, so his help is not general."], ["Its own PIN.", "Separate from your login. It locks when you leave."]]}
-            mock={<VictoryMock />} to="/victory-assistant" toLabel="More on the Victory Assistant" />
+            mock={<HeroVideo src="/video/victory-deep.mp4" poster="/video/victory-deep-poster.jpg" captions="/video/victory-deep.vtt" title="Walk in Victory"
+              note={<><b>Watch: Walk in Victory</b> · 3 min · the five gates, the nightly watch, the wall and Michael, with example content</>} />} note={false} to="/victory-assistant" toLabel="More on the Victory Assistant" />
         </div>
       </section>
 
