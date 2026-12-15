@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
   BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle,
 } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { cn } from "@/lib/utils";
 
 type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean };
@@ -131,7 +131,7 @@ export default function AdminShell() {
           <span className="font-serif text-accent">Admin</span>
         </header>
         <main className="flex-1 min-w-0 px-5 py-6 md:px-8 md:py-8">
-          <Outlet />
+          <Suspense fallback={null}><Outlet /></Suspense>
         </main>
       </div>
     </div>

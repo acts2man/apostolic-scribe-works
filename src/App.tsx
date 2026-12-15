@@ -1,106 +1,79 @@
-import { useEffect } from "react";
+import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import AppErrorBoundary from "@/components/AppErrorBoundary";
 import Landing from "./pages/Landing";
-import Auth from "./pages/Auth";
-import ResetPassword from "./pages/ResetPassword";
+const Auth = lazy(() => import("./pages/Auth"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 import RecoveryRedirect from "@/components/RecoveryRedirect";
-import AppLayout from "./components/AppLayout";
-import Dashboard from "./pages/Dashboard";
-import Onboarding from "./pages/Onboarding";
-import BibleReader from "./pages/BibleReader";
-import SermonBuilder from "./pages/SermonBuilder";
-import StudyTools from "./pages/StudyTools";
-import StudyEngine from "./pages/StudyEngine";
-import KnowledgeBase from "./pages/KnowledgeBase";
-import ApostolicLibrary from "./pages/ApostolicLibrary";
-import TopicsIdeas from "./pages/TopicsIdeas";
-import Illustrations from "./pages/Illustrations";
-import NotesWorkspace from "./pages/NotesWorkspace";
-import Admin from "./pages/Admin";
-import AdminGuard from "./components/AdminGuard";
-import ChooseDestination from "./pages/ChooseDestination";
-import AdminShell from "./components/admin/AdminShell";
-import AdminOverview from "./pages/admin/AdminOverview";
-import AdminAnalytics from "./pages/admin/AdminAnalytics";
-import AdminUsers from "./pages/admin/AdminUsers";
-import AdminUserDetail from "./pages/admin/AdminUserDetail";
-import AdminCosts from "./pages/admin/AdminCosts";
-import AdminApiKeys from "./pages/admin/AdminApiKeys";
-import AdminErrors from "./pages/admin/AdminErrors";
-import AreaTeachingsAdmin from "./pages/AreaTeachingsAdmin";
-import SettingsPage from "./pages/SettingsPage";
-import MyAccount from "./pages/MyAccount";
-import VictoryToday from "./pages/victory/VictoryToday";
-import VictoryWall from "./pages/victory/VictoryWall";
-import VictoryArmory from "./pages/victory/VictoryArmory";
-import VictoryRide from "./pages/victory/VictoryRide";
-import VictoryAssembly from "./pages/victory/VictoryAssembly";
-import VicShell from "./components/victory/wall/VicShell";
-import MyWalk from "./pages/MyWalk";
-import MyFoundation from "./pages/MyFoundation";
-import VictoryGate from "./components/victory/VictoryGate";
-import VictoryCompanionLayout from "./components/victory/companion/VictoryCompanion";
-import VictoryGettingStarted from "./pages/VictoryGettingStarted";
-import VictoryGuideAdmin from "./pages/VictoryGuideAdmin";
-import MessageBuilderGettingStarted from "./pages/MessageBuilderGettingStarted";
-import MessageBuilderGuideAdmin from "./pages/MessageBuilderGuideAdmin";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import FeaturesPage from "./pages/FeaturesPage";
-import ForMinisters from "./pages/ForMinisters";
-import ForBelievers from "./pages/ForBelievers";
-import VictoryAssistantPage from "./pages/VictoryAssistantPage";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import HowItWorksPage from "./pages/HowItWorksPage";
-import Pricing from "./pages/Pricing";
+const AppLayout = lazy(() => import("./components/AppLayout"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const BibleReader = lazy(() => import("./pages/BibleReader"));
+const SermonBuilder = lazy(() => import("./pages/SermonBuilder"));
+const StudyTools = lazy(() => import("./pages/StudyTools"));
+const StudyEngine = lazy(() => import("./pages/StudyEngine"));
+const KnowledgeBase = lazy(() => import("./pages/KnowledgeBase"));
+const ApostolicLibrary = lazy(() => import("./pages/ApostolicLibrary"));
+const TopicsIdeas = lazy(() => import("./pages/TopicsIdeas"));
+const Illustrations = lazy(() => import("./pages/Illustrations"));
+const NotesWorkspace = lazy(() => import("./pages/NotesWorkspace"));
+const Admin = lazy(() => import("./pages/Admin"));
+const AdminGuard = lazy(() => import("./components/AdminGuard"));
+const ChooseDestination = lazy(() => import("./pages/ChooseDestination"));
+const AdminShell = lazy(() => import("./components/admin/AdminShell"));
+const AdminOverview = lazy(() => import("./pages/admin/AdminOverview"));
+const AdminAnalytics = lazy(() => import("./pages/admin/AdminAnalytics"));
+const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
+const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
+const AdminCosts = lazy(() => import("./pages/admin/AdminCosts"));
+const AdminApiKeys = lazy(() => import("./pages/admin/AdminApiKeys"));
+const AdminErrors = lazy(() => import("./pages/admin/AdminErrors"));
+const AreaTeachingsAdmin = lazy(() => import("./pages/AreaTeachingsAdmin"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const MyAccount = lazy(() => import("./pages/MyAccount"));
+const VictoryToday = lazy(() => import("./pages/victory/VictoryToday"));
+const VictoryWall = lazy(() => import("./pages/victory/VictoryWall"));
+const VictoryArmory = lazy(() => import("./pages/victory/VictoryArmory"));
+const VictoryRide = lazy(() => import("./pages/victory/VictoryRide"));
+const VictoryAssembly = lazy(() => import("./pages/victory/VictoryAssembly"));
+const VicShell = lazy(() => import("./components/victory/wall/VicShell"));
+const MyWalk = lazy(() => import("./pages/MyWalk"));
+const MyFoundation = lazy(() => import("./pages/MyFoundation"));
+const VictoryGate = lazy(() => import("./components/victory/VictoryGate"));
+const VictoryCompanionLayout = lazy(() => import("./components/victory/companion/VictoryCompanion"));
+const VictoryGettingStarted = lazy(() => import("./pages/VictoryGettingStarted"));
+const VictoryGuideAdmin = lazy(() => import("./pages/VictoryGuideAdmin"));
+const MessageBuilderGettingStarted = lazy(() => import("./pages/MessageBuilderGettingStarted"));
+const MessageBuilderGuideAdmin = lazy(() => import("./pages/MessageBuilderGuideAdmin"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Terms = lazy(() => import("./pages/Terms"));
+const FeaturesPage = lazy(() => import("./pages/FeaturesPage"));
+const ForMinisters = lazy(() => import("./pages/ForMinisters"));
+const ForBelievers = lazy(() => import("./pages/ForBelievers"));
+const VictoryAssistantPage = lazy(() => import("./pages/VictoryAssistantPage"));
+const Contact = lazy(() => import("./pages/Contact"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const HowItWorksPage = lazy(() => import("./pages/HowItWorksPage"));
+const Pricing = lazy(() => import("./pages/Pricing"));
 import ScrollToTop from "./components/ScrollToTop";
-import SystemAuditDashboard from "./pages/SystemAuditDashboard";
-import ManuscriptWorkspace from "./pages/ManuscriptWorkspace";
+const SystemAuditDashboard = lazy(() => import("./pages/SystemAuditDashboard"));
+const ManuscriptWorkspace = lazy(() => import("./pages/ManuscriptWorkspace"));
 import PlanGuard from "./components/PlanGuard";
 import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
-import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 
 const queryClient = new QueryClient();
 
+/** Shown for the moment a page's code is downloading (each page is its own file). */
+function RouteLoading() {
+  return <div aria-busy="true" style={{ minHeight: "60vh" }} />;
+}
+
 const App = () => {
-  useEffect(() => {
-    // One-shot: ensure the KJV Strong's dataset is loaded.
-    (async () => {
-      try {
-        const { count, error } = await supabase
-          .from("kjv_strongs")
-          .select("*", { count: "exact", head: true });
-        if (error) {
-          console.warn("[strongs-bootstrap] count check failed:", error.message);
-          return;
-        }
-        if ((count ?? 0) > 0) return;
-        console.log("[strongs-bootstrap] table empty, triggering import…");
-        const { data, error: invokeErr } = await invokeEdgeFunction<any>(
-          "import-strongs-data",
-          {},
-          TIMEOUT.GENERATION,
-        );
-        if (invokeErr) {
-          console.warn("[strongs-bootstrap] import failed:", invokeErr.message);
-          return;
-        }
-        console.log(
-          `[strongs-bootstrap] import complete — ${data?.totalVersesUpserted ?? 0} verses loaded`,
-        );
-      } catch (e) {
-        console.warn("[strongs-bootstrap] unexpected error", e);
-      }
-    })();
-  }, []);
 
   return (
   <QueryClientProvider client={queryClient}>
@@ -113,6 +86,7 @@ const App = () => {
           <ScrollToTop />
           <RecoveryRedirect />
           <NavigationHistoryProvider>
+          <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<Navigate to="/#purpose" replace />} />
@@ -189,6 +163,7 @@ const App = () => {
             <Route path="/manuscript" element={<PlanGuard><ManuscriptWorkspace /></PlanGuard>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
           </NavigationHistoryProvider>
         </BrowserRouter>
       </TooltipProvider>
