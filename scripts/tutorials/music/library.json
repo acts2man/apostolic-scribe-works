@@ -1,0 +1,67 @@
+{
+ "note": "Background music for the Ministry OS tutorials. Original, royalty-free tracks made with vidIQ (Lyria). Style the owner chose on 2026-12-14: mildly upbeat lo-fi with a beat and a melody. Use a different track for each tutorial.",
+ "tracks": {
+  "lofi-01": {
+   "file": "6-lofi.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/e66b570c-11c0-40d2-a2ee-a596b89e06a0.mp3",
+   "seconds": 96.6,
+   "style": "relaxed swung beat, warm Rhodes, mellow bass, ~90 BPM",
+   "used_by": [
+    "study-engine-guided"
+   ]
+  },
+  "lofi-02": {
+   "file": "lofi-02.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/8d776ff0-a3c5-4ec2-9e10-54ef5e7b8712.mp3",
+   "seconds": 178.8,
+   "style": "swung beat, Rhodes melody, mellow bass, ~88 BPM",
+   "used_by": [
+    "bible-reader"
+   ]
+  },
+  "lofi-03": {
+   "file": "lofi-03.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/9cbc3732-c6df-42e7-bd6a-827fdfb9e403.mp3",
+   "seconds": 180.8,
+   "style": "jazzy chillhop, boom-bap drums, jazz guitar, soft lead, ~92 BPM",
+   "used_by": [
+    "message-builder"
+   ]
+  },
+  "lofi-04": {
+   "file": "lofi-04.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/9e13ce3c-c78e-4a82-923a-5992e7ecf4a9.mp3",
+   "seconds": 171.4,
+   "style": "felt piano hook, swung drums with shaker, deep bass, ~85 BPM",
+   "used_by": []
+  },
+  "lofi-05": {
+   "file": "lofi-05.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/b8edffd4-8c4d-45d2-9480-37cd88c08bbb.mp3",
+   "seconds": 171.3,
+   "style": "bright chillhop, plucked guitar melody, bouncy bass, ~95 BPM",
+   "used_by": []
+  },
+  "lofi-06": {
+   "file": "lofi-06.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/df81cc91-8e9c-44ad-bf0c-058133b0d871.mp3",
+   "seconds": 174.8,
+   "style": "dusty swung drums, Wurlitzer melody, vibraphone, ~90 BPM",
+   "used_by": []
+  },
+  "upbeat-tech": {
+   "file": "4-tech-groove.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/3c402413-a62a-4ca4-89fc-2084bd83c598.mp3",
+   "seconds": 98.4,
+   "style": "light tech groove, electric piano, plucked synth, ~105 BPM",
+   "used_by": []
+  },
+  "upbeat-acoustic": {
+   "file": "5-acoustic-pop.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/722ba537-35d3-49de-a0df-369e927dfde3.mp3",
+   "seconds": 93.6,
+   "style": "acoustic pop, strummed guitar, claps, brushed drums, ~110 BPM",
+   "used_by": []
+  }
+ }
+}

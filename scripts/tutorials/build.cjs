@@ -1,0 +1,65 @@
+// Puts a recorded tutorial together: node build.cjs guided
+// Title card, the screen recording, end card; Parker's clips laid at each step's start;
+// captions as a separate .srt and as a soft track. With no audio yet it makes a silent
+// draft with the narration burned in as captions, to check pacing.
+const fs = require('fs'); const path = require('path'); const { execFileSync } = require('child_process');
+const tut = require('./' + (process.argv[2] || 'guided') + '.cjs');
+const OUT = path.join(__dirname, 'out', tut.name); const AUD = path.join(__dirname, 'audio', tut.name);
+const { end, timeline, frames } = JSON.parse(fs.readFileSync(path.join(OUT, 'timeline.json'), 'utf8'));
+const INTRO = 3.2, OUTRO = 3.8, FADE = 0.5;
+// Optional music bed: node build.cjs guided --music=track.mp3 --tag=piano
+const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
+const TAG = arg('tag');
+// --music= a file, or a track name from music/library.json; with no --music the tutorial's own `music` is used.
+const lib = JSON.parse(fs.readFileSync(path.join(__dirname, 'music', 'library.json'), 'utf8')).tracks;
+const resolveMusic = (m) => { if (!m) return ''; if (fs.existsSync(m)) return m; const t = lib[m]; if (!t) throw new Error('No track named ' + m + ' in music/library.json');
+  const f = path.join(__dirname, 'music', t.file); if (!fs.existsSync(f)) execFileSync('curl', ['-sSfL', '-o', f, t.url]); return f; };
+const MUSIC = resolveMusic(arg('music') || tut.music || '');
+
+// 1. Picture: a concat list holding each frame for as long as it was on screen.
+const lines = ['ffconcat version 1.0'];
+const add = (f, d) => { lines.push(`file '${f}'`, `duration ${d.toFixed(4)}`); };
+add(path.join(OUT, 'card-start.jpg'), INTRO);
+const first = frames[0].t;
+frames.forEach((f, i) => { const next = i + 1 < frames.length ? frames[i + 1].t : end; const d = Math.max(0.001, next - f.t); add(path.join(OUT, 'frames', f.file), i === 0 ? d + first : d); });
+add(path.join(OUT, 'card-end.jpg'), OUTRO); lines.push(`file '${path.join(OUT, 'card-end.jpg')}'`);
+fs.writeFileSync(path.join(OUT, 'frames.ffconcat'), lines.join('\n'));
+const total = INTRO + end + OUTRO;
+
+// 2. Captions, timed to each step's narration.
+const ts = (s) => { const ms = Math.round(s * 1000); const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60; return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; };
+const said = timeline.filter((s) => s.say);
+const srt = said.map((s, i) => `${i + 1}\n${ts(INTRO + s.start)} --> ${ts(INTRO + s.start + s.dur)}\n${s.say}\n`).join('\n');
+const srtFile = path.join(OUT, tut.name + '.srt'); fs.writeFileSync(srtFile, srt);
+
+const clips = said.map((s) => path.join(AUD, String(s.i + 1).padStart(2, '0') + '.wav'));
+const haveAudio = clips.every((f) => fs.existsSync(f));
+const vf = `fps=30,format=yuv420p,fade=t=in:st=0:d=${FADE},fade=t=out:st=${(total - FADE).toFixed(3)}:d=${FADE}`;
+const args = ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', path.join(OUT, 'frames.ffconcat')];
+let out;
+if (haveAudio) {
+  clips.forEach((c) => args.push('-i', c));
+  args.push('-i', srtFile);
+  if (MUSIC) args.push('-stream_loop', '-1', '-i', MUSIC); // loops if the tutorial outruns the track
+  const parts = said.map((s, i) => { const ms = Math.round((INTRO + s.start) * 1000); return `[${i + 1}:a]aresample=48000,adelay=${ms}|${ms}[a${i}]`; });
+  const vox = `${said.map((_, i) => `[a${i}]`).join('')}amix=inputs=${said.length}:normalize=0,apad,atrim=0:${total.toFixed(3)},aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11`;
+  let mix;
+  if (MUSIC) {
+    // The bed is levelled well under the voice, and pulled down further while Parker speaks.
+    const m = said.length + 2; // input index of the music (after the clips and the captions)
+    mix = `${parts.join(';')};${vox},asplit[v1][v2];` +
+      `[${m}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-37:TP=-9:LRA=7,atrim=0:${total.toFixed(3)},afade=t=in:st=0:d=2,afade=t=out:st=${(total - 3.5).toFixed(3)}:d=3.5[mus];` +
+      `[mus][v2]sidechaincompress=threshold=0.012:ratio=12:attack=40:release=900:makeup=1[bed];` +
+      `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false[aout]`;
+  } else mix = `${parts.join(';')};${vox}[aout]`;
+  out = path.join(OUT, tut.name + (TAG ? '-' + TAG : '') + '.mp4');
+  args.push('-filter_complex', `[0:v]${vf}[v];${mix}`, '-map', '[v]', '-map', '[aout]', '-map', `${said.length + 1}:s`,
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng',
+    '-t', total.toFixed(3), '-movflags', '+faststart', out);
+} else {
+  const style = 'FontName=Inter,FontSize=13,PrimaryColour=&H00F3EDE2,BackColour=&H99221A12,BorderStyle=4,Outline=0,Shadow=0,MarginV=22';
+  out = path.join(OUT, tut.name + '-draft-silent.mp4');
+  args.push('-vf', `${vf},subtitles=${srtFile}:force_style='${style}'`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-t', total.toFixed(3), '-movflags', '+faststart', out);
+}
+execFileSync('ffmpeg', args, { stdio: 'inherit' });
+console.log(`${out}\n${total.toFixed(1)} s, ${haveAudio ? 'with narration' : 'silent draft (no audio yet)'}`);
