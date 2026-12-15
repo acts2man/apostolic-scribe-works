@@ -12,7 +12,8 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `mbuilder.cjs` | The Message Builder | in the app | lofi-03 |
 | `how-preach.cjs` | How Preach works (4:18) | public, For Ministers hero | mix-04-05 |
 | `bible-deep.cjs` | The Bible Reader, in depth (3:05) | public | mix-06-01 |
-| `study-deep.cjs` | The Study Engine, in depth (3:27) | public | mix-07-08 |
+| `study-deep.cjs` | The Study Engine, in depth (3:44) | public | mix-07-08 |
+| `victory-deep.cjs` | Walk in Victory, in depth (3:15) | public | mix-09-10 |
 
 The public videos use an upbeat delivery (`voice: { emotion: 'excited', speed: 1.1, takes: 3 }`) and
 open with designed slides (`slides.cjs`). Each script's header lists the claims it makes and where in

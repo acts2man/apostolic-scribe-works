@@ -115,6 +115,33 @@
    "used_by": [
     "study-deep"
    ]
+  },
+  "lofi-09": {
+   "file": "lofi-09.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/de14e7dc-d239-48e4-95f7-65280f8a0c99.mp3",
+   "seconds": 176.4,
+   "style": "hopeful, resolute lo-fi, electric piano chords, synth-bell melody, swung boom-bap, ~88 BPM",
+   "used_by": []
+  },
+  "lofi-10": {
+   "file": "lofi-10.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/9dc10a40-700a-46b4-a181-2558275b5ac7.mp3",
+   "seconds": 174.5,
+   "style": "calm, triumphant chillhop, nylon guitar melody, Rhodes, laid-back drums, ~90 BPM",
+   "used_by": []
+  },
+  "mix-09-10": {
+   "file": "mix-lofi-09-10.mp3",
+   "mix": [
+    "lofi-09",
+    "lofi-10"
+   ],
+   "crossfade": 5,
+   "seconds": 345.9,
+   "style": "lofi-09 (synth bells) crossfading into lofi-10 (nylon guitar)",
+   "used_by": [
+    "victory-deep"
+   ]
   }
  }
 }
