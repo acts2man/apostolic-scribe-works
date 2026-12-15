@@ -108,7 +108,10 @@ async function extractWithClaude(input: string): Promise<Extraction> {
     throw new Error(`Anthropic error ${res.status}: ${t}`);
   }
   const data = await res.json();
-  const text: string = data?.content?.[0]?.text ?? "{}";
+  // Join every text block: the first block is not always text.
+  const text: string = (Array.isArray(data?.content) ? data.content : [])
+    .filter((b: { type?: string }) => b?.type === "text")
+    .map((b: { text?: string }) => b.text ?? "").join("") || "{}";
   const match = text.match(/\{[\s\S]*\}/);
   const json = match ? match[0] : "{}";
   const parsed = JSON.parse(json);
