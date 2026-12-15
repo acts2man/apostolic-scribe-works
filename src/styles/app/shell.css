@@ -53,6 +53,9 @@
 
 /* ── Phone top bar ── */
 .mos-mtop { position: sticky; top: 0; z-index: 30; height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px)); background: color-mix(in srgb, var(--mx-bg) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--mx-line); font-family: var(--mx-display); }
+/* The phone bar is phone-only on its own terms (2026-12-15). Since AppLayout became a lazy chunk (#117),
+   this file loads after Tailwind, so the rule above beat the header's md:hidden and the bar showed on desktop. */
+@media (min-width: 768px) { .mos-mtop { display: none; } }
 .mos-mtop-brand { display: flex; align-items: center; gap: 10px; color: var(--mx-ink); }
 .mos-mtop-brand b { font-weight: 700; letter-spacing: -.035em; font-size: 16px; }
 .mos-mtop .mos-rail-glyph { background: linear-gradient(150deg, var(--mx-inkp-a), var(--mx-inkp-b)); border-color: transparent; }
