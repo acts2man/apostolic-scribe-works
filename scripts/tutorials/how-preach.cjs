@@ -53,15 +53,15 @@ const slides = {
 
 const steps = [
   // ── Connection and the concerns ──
-  { say: 'If you preach, you’ve probably got real questions about letting AI anywhere near your message. You should. So let’s start with them.',
+  { say: 'If you preach, you’ve probably got real questions about letting AI anywhere near your message. And you should! So let’s start right there.',
     act: async (T) => { await T.wait(1500); } },
   { say: 'Will it sound like me, or like everybody else? Will it drift from sound doctrine? Will it take the place of prayer, or the burden God gave me? And in the end, is it even my message?',
     act: async (T) => { await T.slide('concerns', 700); await T.at(1, 2300); await T.at(2, 2200); await T.at(3, 3000); await T.at(4, 1500); } },
-  { say: 'Here’s the honest answer. It can’t pray. It can’t receive revelation, and it can’t tell you what God is saying. The burden, the direction, the time in His presence — those stay yours.',
+  { say: 'Here’s the honest answer: it can’t pray, it can’t receive revelation, and it can’t tell you what God is saying. The burden, the direction, and your time in His presence stay yours.',
     act: async (T) => { await T.slide('honest', 900); } },
-  { say: 'What it can do is take the burden you already carry and help you build it into a complete, organised message, in your own voice. You bring the substance. It brings the structure.',
+  { say: 'What it can do is take the burden you already carry and help you build it into a complete, organised message, in your own voice. You bring the substance, and it brings the structure!',
     act: async (T) => { await T.slide('substance', 900); } },
-  { say: 'And this isn’t generic AI. Generic AI writes for everybody, and sounds like nobody. The team at Ministry OS has put hundreds of hours into engineering this to do one thing: study one preacher — you — and build in your voice. Here’s how.',
+  { say: 'And this isn’t generic AI. Generic AI writes for everybody, and sounds like nobody. The team at Ministry OS has put hundreds of hours into engineering this to do one thing: study one preacher, you, and build in your voice. Here’s how it works!',
     act: async (T) => { await T.slide('engineered', 900); } },
 
   // ── The Knowledge Base ──
@@ -79,7 +79,7 @@ const steps = [
     act: async (T) => { await T.click('text="Report"'); await T.wait(1600); await T.hoverIf('text=How you'); await T.wait(900); } },
   { say: 'The first passes map the shape of your preaching: how you open, how the burden comes in, how you handle the text, how you move between sections, how you apply truth, and how you bring people to the altar.',
     act: async (T) => { await T.click('text="Message Pattern"'); await T.wait(1000); await T.reveal('text="Message Pattern"', 'start', 700); await T.hoverIf('text="Entry Pattern"'); await T.wait(1800); await T.hoverIf('text="Revelation Style"'); await T.wait(1500); } },
-  { say: 'Another studies how you think: how you enter a message, how revelation unfolds, how long you stay inside one idea, and the laws you reason with — seed and harvest, root and fruit.',
+  { say: 'Another studies how you think: how you enter a message, how revelation unfolds, how long you stay inside one idea, and the laws you reason with, like seed and harvest, and root and fruit.',
     act: async (T) => { await T.click('text="Preaching Mind"'); await T.wait(1000); await T.reveal('text="Preaching Mind"', 'start', 700); await T.hoverIf('text="Concept Entry"'); await T.wait(1500); await T.hoverIf('text="Revelation Development"'); await T.wait(1300); await T.hoverIf('text="Concept Expansion"'); await T.wait(1000); await T.hoverIf('text="Governing Frameworks"'); await T.wait(1200); } },
   { say: 'And one listens for your cadence: your sentence rhythm, the line you repeat to build pressure, where your emphasis lands, when you slow down, and how you release it.',
     act: async (T) => { await T.click('text="Cadence + Delivery"'); await T.wait(1000); await T.reveal('text="Cadence + Delivery"', 'start', 700); await T.hoverIf('text="Sentence Rhythm"'); await T.wait(1500); await T.hoverIf('text="Repetition Mechanics"'); await T.wait(1200); await T.hoverIf('text="Pressure Curve"'); await T.wait(1200); } },
@@ -101,11 +101,11 @@ const steps = [
     act: async (T) => { await T.click('input[placeholder^="Scripture"]'); await T.type('input[placeholder^="Scripture"]', 'John 15:1-8', 70); await T.hover('role=button[name=/^Message type/]'); await T.wait(1200); await T.hover('role=button[name=/^Voice reference/]'); await T.wait(900); } },
   { say: 'Then it builds the message. It frames your burden, lays out the structure, develops the revelation, writes the full draft from your profile and your own sermons, and runs the doctrinal check.',
     act: async (T) => { await T.click('role=button[name=/Generate message/]'); await T.wait(4000); } },
-  { say: 'What comes back is a complete manuscript, organised from the opening to the altar call, around one governing truth — in your rhythm and cadence, reasoning the way you reason.',
+  { say: 'What comes back is a complete manuscript, organised from the opening to the altar call around one governing truth, in your rhythm, your cadence, and reasoning the way you reason!',
     act: async (T) => { await T.wait(5500); await T.clickIf('role=button[name=/Skip animation/]'); await T.wait(500); await T.hover('text=Look at where Jesus is when He says this'); await T.wait(1500); await T.reveal('text=Every man at that table knew what a vine was', 'center', 900); } },
-  { say: 'And every line is still yours. Tell the Message Assistant what to change, in your own words. It changes only that section — and if you don’t like it, you can undo it with a tap.',
+  { say: 'And every line is still yours. Tell the Message Assistant what to change, in your own words, and it changes only that section. Don’t like it? Undo it with a tap.',
     act: async (T) => { await T.reveal('role=button[name=/Edit Opening with/]', 'center', 600); await T.click('role=button[name=/Edit Opening with/]'); await T.wait(900); await T.click('textarea >> nth=0'); await T.type('textarea >> nth=0', 'Make the opening shorter and start with the question.', 26); await T.click('role=button[name=/Send message/]'); await T.wait(3000); await T.reveal('text=What are you connected to?', 'center', 600); await T.hover('text=What are you connected to?'); } },
-  { say: 'Then take it into the Preach editor and make it your own: format it, mark it up, and set the text the way you like to read it. And when it’s time, preach it from Pulpit Mode — large, clear text that can follow along as you speak.',
+  { say: 'Then take it into the Preach editor and make it your own: format it, mark it up, and set the text the way you like to read it. And when it’s time, preach it from Pulpit Mode, with large, clear text that follows along as you speak!',
     act: async (T) => { await T.click('role=button[name=/^Preach$/] >> nth=0'); await T.wait(1600); await T.hover('.mos-preach button[aria-label="Bold"]'); await T.wait(500); await T.click('.mos-preach button[aria-label="Pulpit Mode"]'); await T.wait(1800); await T.click('button[aria-label="Exit Pulpit Mode"]'); await T.wait(700); await T.click('.mos-preach .mx-bk'); await T.wait(1000); } },
 
   // ── My sermons ──
@@ -113,14 +113,16 @@ const steps = [
     act: async (T) => { await T.goto('/sermons?view=drafts', 3000); await T.hoverIf('text=The Vine and the Branches'); await T.wait(900); await T.hoverIf('text=/Ready to preach/i'); await T.wait(700); } },
 
   // ── Close ──
-  { say: 'So it doesn’t replace prayer. It doesn’t replace the burden, or the direction God gives you. What it does is take you from a blank page to a complete, organised message far faster, in your own voice. You bring the substance. It brings the structure.',
+  { say: 'So it doesn’t replace prayer, the burden, or the direction God gives you. What it does is take you from a blank page to a complete, organised message, far faster, and in your own voice! You bring the substance, and it brings the structure.',
     act: async (T) => { await T.slide('close', 900); } },
 ];
 
 module.exports = {
   name: 'how-preach', path: '/__slide/open', harness: 'base', music: 'mix-04-05',
   // The owner's choice (2026-12-14, sample D): confident, matter-of-fact and encouraging.
-  voice: { emotion: 'confident', speed: 1.1 },
+  // Then (same day) "upbeat all the way through, like we're promoting it": excited, three takes a
+  // line with the most upbeat kept, pauses trimmed and breathy tails cut (pick-takes.py).
+  voice: { emotion: 'excited', speed: 1.1, takes: 3 },
   title: { eyebrow: 'Ministry OS · Preach', title: 'How Preach works', sub: 'Your burden. Your voice. A complete message.' },
   end: { eyebrow: 'Ministry OS', title: 'Bring the burden.', sub: 'Start with your Knowledge Base — at getministryos.com' },
   setup, slides, steps,
