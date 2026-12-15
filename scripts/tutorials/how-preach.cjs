@@ -54,6 +54,7 @@ const slides = {
 const steps = [
   // ── Connection and the concerns ──
   { say: 'If you preach, you’ve probably got real questions about letting AI anywhere near your message. And you should! So let’s start right there.',
+    voice: { takes: 6 },  // the first take kept started with a breathy hiss (2026-12-15)
     act: async (T) => { await T.wait(1500); } },
   // Four worried questions read as worried even in an upbeat voice, so they are framed as a confident
   // setup and given their own brighter delivery and more takes (owner: "he sounds depressed", 2026-12-15).

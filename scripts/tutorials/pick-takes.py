@@ -43,7 +43,10 @@ def analyse(path):
     inner = [r for r in runs] or [0]
     audible = np.where(rms >= loud - 50)[0]
     tail = ((audible[-1] - last_v) * HOP / SR) if len(audible) else 0.0   # sound after the last voiced frame: a breath or sigh
-    return dict(tail=max(0.0, tail), y=y, rms=rms, loud=loud, voiced=voiced, silent=silent, rise=rise,
+    # A noisy start: sound before the voice begins (a breathy, whispered onset — the owner heard it at
+    # the top of line 1 as "a weird sound").
+    onset = ((first_v - audible[0]) * HOP / SR) if len(audible) else 0.0
+    return dict(onset=max(0.0, onset), tail=max(0.0, tail), y=y, rms=rms, loud=loud, voiced=voiced, silent=silent, rise=rise,
                 maxpause=max(inner) * HOP / SR, energy=float(np.mean(rms[~silent])) if (~silent).any() else -99,
                 first_v=first_v, last_v=last_v)
 
@@ -71,11 +74,13 @@ def main(folder):
             order = sorted(cand, key=lambda c: c[1][key], reverse=rev)
             return {c[0]: i for i, c in enumerate(order)}
         r1, r2, r3, r4 = rank('rise', True), rank('maxpause', False), rank('energy', True), rank('tail', False)
-        best = min(cand, key=lambda c: (r1[c[0]] + r2[c[0]] + r3[c[0]] + r4[c[0]], -c[1]['rise']))
+        # A breathy start over 0.12 s is disqualifying when a cleaner take exists.
+        clean = [c for c in cand if c[1]['onset'] <= 0.12] or cand
+        best = min(clean, key=lambda c: (r1[c[0]] + r2[c[0]] + r3[c[0]] + r4[c[0]], -c[1]['rise']))
         y = tighten(best[1])
         sf.write(os.path.join(folder, ln + '.wav'), y, SR, subtype='PCM_16')
         b = best[1]
-        print(f"{ln}: kept {os.path.basename(best[0])}  rise {b['rise']:+.1f} Hz, longest pause {b['maxpause']:.2f}s, tail {b['tail']:.2f}s -> {len(y)/SR:.2f}s")
+        print(f"{ln}: kept {os.path.basename(best[0])}  start {b['onset']:.2f}s, rise {b['rise']:+.1f} Hz, longest pause {b['maxpause']:.2f}s, tail {b['tail']:.2f}s -> {len(y)/SR:.2f}s")
 
 if __name__ == '__main__':
     main(sys.argv[1])
