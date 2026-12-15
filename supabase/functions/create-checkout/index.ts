@@ -76,6 +76,19 @@ serve(async (req) => {
       customerId = customers.data[0].id;
     }
 
+    // Believer and Minister start with a 7-day free trial, once per person
+    // (credit_settings.trial_days; had_plan_trial counts earlier trials and paid plans).
+    let trialDays = 0;
+    if (!isTopup) {
+      const svc = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+      const [{ data: had, error: hadErr }, { data: setting }] = await Promise.all([
+        svc.rpc("had_plan_trial", { p_user_id: user.id }),
+        svc.from("credit_settings").select("value").eq("key", "trial_days").maybeSingle(),
+      ]);
+      if (hadErr) logStep("had_plan_trial failed; no trial offered", { message: hadErr.message });
+      if (!hadErr && had === false) trialDays = Number(setting?.value ?? 7) || 0;
+    }
+
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
@@ -84,7 +97,12 @@ serve(async (req) => {
       // Lets the stripe-webhook function tie the payment to this account.
       client_reference_id: user.id,
       metadata: { user_id: user.id, ...(isTopup ? { topup } : { plan, victory: String(withVictory) }) },
-      ...(isTopup ? {} : { subscription_data: { metadata: { user_id: user.id, plan } } }),
+      ...(isTopup ? {} : {
+        subscription_data: {
+          metadata: { user_id: user.id, plan },
+          ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
+        },
+      }),
       success_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=success" : "/pricing?checkout=success"}`,
       cancel_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=cancelled" : "/pricing?checkout=cancelled"}`,
     });
