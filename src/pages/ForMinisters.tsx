@@ -39,7 +39,7 @@ export default function ForMinisters() {
             body={<><p className="s-body">Before a message can be built it has to be found, and it is found in the text. The Study Engine works a passage the way you were taught to: context first, then the language, then the scriptures that answer it.</p>
               <p className="s-body">Ask for it at Preaching depth and the study leans toward the pulpit. Ask at Teaching depth and it becomes a lesson. Then send it to your notes, or straight into a message.</p></>}
             points={[["The question behind the question.", "Not only what a verse says, but what it is doing where it stands."], ["Greek and Hebrew", "for every word, without leaving the passage."], ["Into the builder.", "A finished study can become the ground of a message."]]}
-            mock={<EngineMock />} to="/features#engine" toLabel="More on the Study Engine" />
+            mock={<EngineMock />} to="/how-it-works#engine" toLabel="More on the Study Engine" />
           <Tool flip num="Build" title={<>Structure that serves the message.</>}
             body={<><p className="s-body">The Message Builder does not hand you a sermon and wish you well. It works from what you brought. You name the burden and the scripture and choose how you mean to preach it. It lays out a working manuscript through seven movements, with an outline beside it.</p>
               <p className="s-body">From there it is an editor and an assistant. Rewrite a paragraph. Move the tension earlier. Ask the Message Assistant to deepen the revelation or find the cross-reference you half remember. Undo anything.</p></>}
@@ -78,7 +78,7 @@ export default function ForMinisters() {
               <p className="s-eye">Where the line is</p>
               <h2 className="s-h2">It helps you build<br />with <em>what you received.</em></h2>
               <p className="s-lede">Ministry OS is not a replacement for prayer, for study, for revelation or for preaching. It will lay out a working draft; it cannot give you a message. What you bring to it is what comes back, in better order.</p>
-              <div><Link to="/how-it-works" className="s-link">How it is built, and what guards it <ArrowRight /></Link></div>
+              <div><Link to="/#engineering" className="s-link">How it is built, and what guards it <ArrowRight /></Link></div>
             </Reveal>
             <Reveal delay={0.1}><blockquote className="s-scripture">“Study to shew thyself approved unto God, a workman that needeth not to be ashamed, rightly dividing the word of truth.”<cite>2 Timothy 2 : 15</cite></blockquote></Reveal>
           </div>

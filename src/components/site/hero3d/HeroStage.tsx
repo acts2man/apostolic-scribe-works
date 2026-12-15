@@ -2,21 +2,22 @@ import { useEffect, useRef, useState } from "react";
 
 /*
  * A 3D piece on the home page (owner's choice, 2026-12-15): "living" beside the hero, "lab" beside
- * "Why it was built". three.js loads only here, in its own chunk, once the piece is near the screen.
+ * "Why it was built", "codex" (the Exploded Codex) in the timeline's Today panel. three.js loads only here, in its own chunk, once the piece is near the screen.
  */
 
-export type HeroConcept = "lab" | "living";
+export type HeroConcept = "lab" | "living" | "codex";
 
 const LOAD = {
   lab: () => import("./lab"),
   living: () => import("./living"),
+  codex: () => import("./codex"),
 } as const;
 
 function webgl() {
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
 }
 
-export default function HeroStage({ concept, label }: { concept: HeroConcept; label: string }) {
+export default function HeroStage({ concept, label, className = "" }: { concept: HeroConcept; label: string; className?: string }) {
   const gl = useRef<HTMLDivElement>(null), ov = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "none">("loading");
 
@@ -44,7 +45,7 @@ export default function HeroStage({ concept, label }: { concept: HeroConcept; la
   }, [concept]);
 
   return (
-    <div className={`s-h3d ${state}`} data-concept={concept} role="img" aria-label={label}>
+    <div className={`s-h3d ${state} ${className}`} data-concept={concept} role="img" aria-label={label}>
       <div className="s-h3d-gl" ref={gl} />
       <div className="s-h3d-ov" ref={ov} />
     </div>
