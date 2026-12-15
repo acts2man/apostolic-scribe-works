@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { DoesNever, Final, Head, PageHero, Pipeline, Rails, Reveal, SIGN_UP, Site, Stats } from "@/components/site/kit";
+import heroImg from "@/assets/site/tool-languages.jpg";
 
 const PASSES: [string, string][] = [
   ["The passage is settled first", "Whatever you typed, a verse, a word, a theme, is tied to the scripture it belongs to before anything else happens."],
@@ -25,7 +26,7 @@ const MESSAGE: [string, string][] = [
 export default function HowItWorksPage() {
   return (
     <Site title="How it works — Ministry OS" description="How Ministry OS is engineered: a fixed method of study, scripture as the primary text, and a doctrinal check on everything before it reaches you.">
-      <PageHero eye="How it works" title={<>Engineered to stay<br /><em>inside the Word.</em></>}
+      <PageHero image={heroImg} eye="How it works" title={<>Engineered to stay<br /><em>inside the Word.</em></>}
         lede="Anyone can connect a chat window to an artificial intelligence and call it a Bible tool. This page explains what was built instead, in plain language, so you can decide for yourself whether to trust it.">
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/features" className="s-btn ghost">See every tool</Link>
       </PageHero>

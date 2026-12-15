@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
 import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
 import { BuilderMock, EngineMock, LexiconMock, PulpitMock, ReaderMock, VictoryMock, VoiceMock } from "@/components/site/mockups";
+import heroImg from "@/assets/site/tool-engine.jpg";
 
 const ALSO: [typeof NotebookPen, string, string][] = [
   [NotebookPen, "Notes and workspace", "A proper notebook beside your Bible. Write freely, keep a note on a verse, and send a study straight into your notes with one touch."],
@@ -15,7 +16,7 @@ const ALSO: [typeof NotebookPen, string, string][] = [
 export default function FeaturesPage() {
   return (
     <Site title="The platform — Ministry OS" description="Every tool in Ministry OS, explained: the Bible Reader and reading assistant, Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base and the Victory Assistant.">
-      <PageHero eye="The platform" title={<>Every tool, <em>and what it is for.</em></>}
+      <PageHero image={heroImg} eye="The platform" title={<>Every tool, <em>and what it is for.</em></>}
         lede="Ministry OS is six tools on one desk. Each stands on its own. Used together, what you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/how-it-works" className="s-btn ghost">How it is built</Link>
       </PageHero>

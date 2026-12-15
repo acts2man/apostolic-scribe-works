@@ -151,10 +151,10 @@ export function Head({ eye, title, lede, center, split, children }: { eye?: stri
   );
 }
 
-export function PageHero({ eye, title, lede, image, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; children?: ReactNode }) {
+export function PageHero({ eye, title, lede, image, mirror, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; mirror?: boolean; children?: ReactNode }) {
   return (
     <section className={`s-phero${image ? " pic" : ""}`}>
-      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" /></div>}
+      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" style={mirror ? { transform: "scaleX(-1)" } : undefined} /></div>}
       <div className="s-wrap"><Reveal className="in"><p className="s-eye">{eye}</p><h1 className="s-h1">{title}</h1><p className="s-lede">{lede}</p>{children && <div className="s-row" style={{ marginTop: 6 }}>{children}</div>}</Reveal></div>
     </section>
   );
@@ -332,9 +332,9 @@ export function Faq({ items }: { items: [string, ReactNode][] }) {
 }
 
 /* ── closing ── */
-export function Final({ eye = "Begin where you are", title, lede, cta = "Start free", note = "Free to begin. No card required." }: { eye?: string; title: ReactNode; lede: ReactNode; cta?: string; note?: string }) {
+export function Final({ eye = "Begin where you are", title, lede, cta = "Start free", note = "Free to begin. No card required.", image }: { eye?: string; title: ReactNode; lede: ReactNode; cta?: string; note?: string; image?: string }) {
   return (
-    <section className="s-final"><div className="s-wrap"><Reveal className="in">
+    <section className={`s-final${image ? " pic" : ""}`}>{image && <div className="bg" aria-hidden="true"><img src={image} alt="" loading="lazy" /></div>}<div className="s-wrap"><Reveal className="in">
       <p className="s-eye bare">{eye}</p><h2 className="s-h2" style={{ fontSize: "clamp(42px, 6.4vw, 92px)", maxWidth: "14ch" }}>{title}</h2><p className="s-lede">{lede}</p>
       <div className="s-row" style={{ justifyContent: "center" }}><Link to={SIGN_UP} className="s-btn lamp">{cta} <ArrowRight /></Link><Link to="/features" className="s-btn ghost">See every tool</Link></div>
       <p className="s-hero-note">{note}</p>
