@@ -170,6 +170,14 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   }, [mobileNav.intent]);
 
   const { setOpen: setAppSidebarOpen, open: appSidebarOpen } = useSidebar();
+  // The Study Engine works with its own sidebar: the app's rail folds away while you are here, and comes
+  // back as it was when you leave. (The arrow on the left still brings it back on demand.)
+  const railWasOpenRef = useRef(appSidebarOpen);
+  useEffect(() => {
+    setAppSidebarOpen(false);
+    return () => { if (railWasOpenRef.current) setAppSidebarOpen(true); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const autoCollapsedRef = useRef(false);
   const [showCollapseTooltip, setShowCollapseTooltip] = useState(false);
   useEffect(() => {
@@ -189,7 +197,6 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     }
     if (!hasRenderedResults && autoCollapsedRef.current) {
       autoCollapsedRef.current = false;
-      setAppSidebarOpen(true);
       setShowLeftSidebar(true);
       setIsChatOpen(false);
     }
@@ -368,8 +375,10 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     clearResults();
     setStudyMode("verse");
     setShowFeatured(false);
-    setAppSidebarOpen(true);
+    // Back to the plain screen: the study sidebar returns, the assistant (which belongs to a finished study) goes.
+    // Resetting autoCollapsedRef here means the results effect never runs its own close, so close it here.
     setShowLeftSidebar(true);
+    setIsChatOpen(false);
     autoCollapsedRef.current = false;
     setTimeout(() => {
       const el = document.querySelector<HTMLTextAreaElement>('#center-pane textarea');
@@ -483,8 +492,9 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
 
   return (
     <div className="mx mos-engine">
-      {/* Bring the app's own rail back (when it is folded away) */}
-      {!appSidebarOpen && (
+      {/* Bring the app's own rail back (when it is folded away). While the study sidebar is open this tab
+          would sit on its edge, and the rail's own toggle does the same job, so it shows only when both are folded. */}
+      {!appSidebarOpen && !showLeftSidebar && (
         <button
           type="button"
           onClick={() => setAppSidebarOpen(true)}

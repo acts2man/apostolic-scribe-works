@@ -316,6 +316,12 @@ page showed nothing until all five tabs finished (~78 s). Now:
   references the same way.
 - Not built (owner's choice): changes to the smart box; Gospel parallels and book overviews were
   discussed only.
+- Layout (owner, 2026-12-15): entering the Study Engine folds the app's rail (restored as it was on leaving),
+  so only the study sidebar shows; results fold the study sidebar and slide the assistant in; **New study**
+  closes the assistant (it used to stay open on the plain screen and on Guided study — the results effect's
+  own close never ran because `handleNewStudy` reset `autoCollapsedRef` first). The "expand main sidebar"
+  arrow shows only while the study sidebar is folded too (the rail's own toggle does the job otherwise).
+- Who it is for: the Study Engine is in the Believer plan (`data/plans.ts`); the Message Builder is Minister.
 
 **Tutorial videos (2026-12-14).** `scripts/tutorials/` makes narrated walkthrough videos of the app (not part of
 the live app). Steps are scripted per tutorial (`guided.cjs` = Study Engine · Guided Study); `voice.cjs` makes the

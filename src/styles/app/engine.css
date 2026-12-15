@@ -98,6 +98,9 @@
 @media (min-width: 1024px) {
   .mos-engine-side { display: flex; width: 236px; flex-shrink: 0; min-height: 0; border-right: 1px solid var(--mx-line); }
   .mos-engine-aside { display: flex; flex-shrink: 0; min-height: 0; padding: 20px 20px 20px 0; }
+  /* the assistant slides in from the right when a study is ready */
+  .mos-engine-aside { animation: mos-aside-in .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes mos-aside-in { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
   .mos-engine-aside .mos-schat-docked { border: 1px solid var(--mx-line); border-radius: 24px; overflow: hidden; box-shadow: var(--mx-shadow); }
 }
 
@@ -402,7 +405,7 @@
 .mos-ref-word .mx-xr .mx-q { font-size: 16.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mos-ref-word .mos-e-wait { justify-content: flex-start; padding: 18px 0 0; }
 
-@media (prefers-reduced-motion: reduce) { .mos-engine-skel i, .mos-schat-mic[aria-pressed="true"] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mos-engine-skel i, .mos-schat-mic[aria-pressed="true"], .mos-engine-aside { animation: none; } }
 
 /* ═════ 2026-12-14: tappable references, sections arriving, Guided study ═════ */
 
