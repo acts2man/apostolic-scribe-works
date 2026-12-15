@@ -54,7 +54,13 @@ export async function chargeCredits(
     console.error("[credits] spend_credits failed:", error?.message ?? "no data");
     return refuse(503, "Credits could not be checked just now. Please try again in a moment.");
   }
-  const r = data as { ok: boolean; spent?: number; ledger_id?: number | null; reason?: string; message?: string };
+  const r = data as { ok: boolean; spent?: number; ledger_id?: number | null; reason?: string; message?: string; retry_after?: number };
+  if (!r.ok && r.reason === "rate_limited") {
+    // Too many calls in a short time (credit_rate_hit). Nothing was charged.
+    const res = refuse(429, r.message || "Too many requests. Please wait a moment and try again.", { code: "rate_limited", retry_after: r.retry_after ?? 60 });
+    if (!res.ok) res.response.headers.set("Retry-After", String(r.retry_after ?? 60));
+    return res;
+  }
   if (!r.ok) {
     return refuse(402, r.message || "You don't have enough credits for this.", {
       code: r.reason === "locked" ? "plan_locked" : "out_of_credits",
