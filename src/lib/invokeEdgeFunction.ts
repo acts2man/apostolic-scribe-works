@@ -4,6 +4,7 @@
 // keeps the connection alive with a configurable AbortController timeout.
 import { supabase } from "@/integrations/supabase/client";
 import { displayError } from "@/lib/edgeFunctionError";
+import { reportError } from "@/lib/reportError";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -114,6 +115,9 @@ export async function invokeEdgeFunction<T = any>(
         bodyPreview: text?.slice(0, 500),
         timestamp: new Date().toISOString(),
       });
+      // Server failures (5xx) are worth a report; 4xx are the member's plan,
+      // credits or input, which the server already explained to them.
+      if (response.status >= 500) reportError(`${functionName} answered ${response.status}`, { fn: functionName, action: (body as any)?.action ?? null, status: response.status, body: text?.slice(0, 500) });
       return { data: null, error: { message: msg } };
     }
 
@@ -127,6 +131,7 @@ export async function invokeEdgeFunction<T = any>(
       message: e?.message,
       timestamp: new Date().toISOString(),
     });
+    reportError(`${functionName}: ${e?.name === "AbortError" ? `timed out after ${Math.round(timeoutMs / 1000)}s` : e?.message || "network error"}`, { fn: functionName, action: (body as any)?.action ?? null });
     if (e?.name === "AbortError") {
       return { data: null, error: { message: `Request timed out after ${Math.round(timeoutMs / 1000)}s` } };
     }

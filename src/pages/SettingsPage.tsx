@@ -1,3 +1,4 @@
+import { useAccess } from "@/hooks/useAccess";
 import { planLabel as planLabelOf } from "@/data/plans";
 import { useState, useRef } from "react";
 import { Camera, ExternalLink, Loader2 } from "lucide-react";
@@ -23,6 +24,8 @@ export default function SettingsPage() {
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
   const [tab, setTab] = useState<Tab>("profile");
+  // The Ministry tab is how messages are built: Minister only.
+  const { preach: canPreach } = useAccess();
 
   const planLabel = planLabelOf(plan);
   const displayName = profile?.display_name || "Minister";
@@ -84,7 +87,7 @@ export default function SettingsPage() {
           <p className="mx-eyebrow">Make it yours</p>
           <h1 className="mx-v">Settings</h1>
           <div className="mx-etabs" role="group" aria-label="Settings">
-            {TABS.map(([k, label]) => (
+            {TABS.filter(([k]) => k !== "ministry" || canPreach).map(([k, label]) => (
               <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{label}</button>
             ))}
           </div>
@@ -129,7 +132,7 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {tab === "ministry" && (
+          {tab === "ministry" && canPreach && (
             <div className="mx-stcard">
               <div className="mx-kform" style={{ marginTop: 0 }}>
                 <div className="mx-kf">

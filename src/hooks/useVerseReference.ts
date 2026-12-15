@@ -43,10 +43,13 @@ interface Options {
   onNoInterlinear?: () => void;
   /** Fired when a word is selected and the detail sheet should open. */
   onWordOpened?: () => void;
+  /** Whether the member's plan includes the written analyses (Believer and Minister). */
+  ai?: boolean;
 }
 
 export function useVerseReference(initialRef: string, opts: Options = {}) {
   const { onNoInterlinear, onWordOpened } = opts;
+  const aiEnabled = opts.ai !== false;
   const { user } = useAuth();
   const [activeReference, setActiveReference] = useState(initialRef);
   const { data, loading, error, loadVerse } = useInterlinear(initialRef);
@@ -108,23 +111,34 @@ export function useVerseReference(initialRef: string, opts: Options = {}) {
     setPerspectivesError(null);
   };
 
-  // Fire all 6 AI tabs in parallel via Promise.allSettled.
-  // None waits for another to start.
-  const fetchAllAi = useCallback(async (
+  // The six written analyses are fetched one at a time, when their tab is opened.
+  // Each is an AI call that costs the member a credit, so opening a verse or tapping
+  // a word must not run all six. fetchAllAi now only records what to analyse; the
+  // desk calls ensurePanel(tab) for the tab that is showing.
+  type AiPanel = "commentary" | "topical" | "word_chain" | "doctrine" | "translations" | "perspectives";
+  const aiCtxRef = useRef<{ verse: { id: string; ref: string; text: string }; word: InterlinearWord | null; lex: LexiconEntry | null; related: RelatedVerseRow[]; xrefs: { target_verse: string }[] } | null>(null);
+  const aiStartedRef = useRef<Set<AiPanel>>(new Set());
+  const [aiContextVersion, setAiContextVersion] = useState(0);
+
+  const fetchAllAi = useCallback((
     verse: { id: string; ref: string; text: string },
     word: InterlinearWord | null,
     lex: LexiconEntry | null,
     related: RelatedVerseRow[],
     xrefs: { target_verse: string }[],
   ) => {
-    const reqId = ++aiReqIdRef.current;
-    setDoctrinalLoading(true); setDoctrinalError(null);
-    setTopicalLoading(true); setTopicalError(null);
-    setWordChainLoading(true); setWordChainError(null);
-    setDoctrineLoading(true); setDoctrineError(null);
-    setTranslationsLoading(true); setTranslationsError(null);
-    setPerspectivesLoading(true); setPerspectivesError(null);
+    ++aiReqIdRef.current;
+    aiCtxRef.current = { verse, word, lex, related, xrefs };
+    aiStartedRef.current = new Set();
+    resetAiState();
+    setAiContextVersion((v) => v + 1);
+  }, []);
 
+  const ensurePanel = useCallback(async (panel: string) => {
+    const ctx = aiCtxRef.current;
+    if (!ctx || !aiEnabled) return;
+    const key = panel as AiPanel;
+    const { verse, word, lex, related, xrefs } = ctx;
     const wordPayload = word ? {
       english: word.english_word ?? "",
       greek: word.greek_word ?? undefined,
@@ -133,155 +147,33 @@ export function useVerseReference(initialRef: string, opts: Options = {}) {
       definition: lex?.definition ?? undefined,
       extended_definition: lex?.extended_definition ?? undefined,
     } : undefined;
-
-    const doctrinalCall = invokeEdgeFunction("doctrinal-insight", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-        related_verses: related.slice(0, 6).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
-        cross_references: xrefs.slice(0, 12).map(x => x.target_verse),
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const topicalCall = invokeEdgeFunction("topical-chains", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const wordChainCall = invokeEdgeFunction("word-chain", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-        related_verses: related.slice(0, 12).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })),
-        total_occurrences: related.length || undefined,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const doctrineCall = invokeEdgeFunction("doctrine-timeline", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const translationsCall = invokeEdgeFunction("translation-compare", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const perspectivesCall = invokeEdgeFunction("interpretive-perspectives", {
-        verse_reference: verse.ref,
-        verse_text: verse.text,
-        selected_word: wordPayload,
-      },
-      TIMEOUT.ANALYSIS,
-    );
-
-    const [doctrinalRes, topicalRes, wordChainRes, doctrineRes, translationsRes, perspectivesRes] = await Promise.allSettled([
-      doctrinalCall, topicalCall, wordChainCall, doctrineCall, translationsCall, perspectivesCall,
-    ]);
-
-    if (reqId !== aiReqIdRef.current) return;
-
-    // Doctrinal result
-    if (doctrinalRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = doctrinalRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setDoctrinalError(displayError(invokeErr, "Failed to load doctrinal study"));
-      } else if (resp?.error) {
-        setDoctrinalError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setDoctrinal(resp as DoctrinalPayload);
-      }
-    } else {
-      setDoctrinalError(doctrinalRes.reason instanceof Error ? doctrinalRes.reason.message : "Failed to load doctrinal study");
+    const base = { verse_reference: verse.ref, verse_text: verse.text, selected_word: wordPayload };
+    const SPECS = {
+      commentary: { fn: "doctrinal-insight", body: { ...base, related_verses: related.slice(0, 6).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })), cross_references: xrefs.slice(0, 12).map(x => x.target_verse) }, fail: "Failed to load doctrinal study", set: setDoctrinal, setErr: setDoctrinalError, setLoading: setDoctrinalLoading },
+      topical: { fn: "topical-chains", body: base, fail: "Failed to load topical chains", set: setTopical, setErr: setTopicalError, setLoading: setTopicalLoading },
+      word_chain: { fn: "word-chain", body: { ...base, related_verses: related.slice(0, 12).map(r => ({ verse_id: r.verse_id, text: r.text ?? undefined })), total_occurrences: related.length || undefined }, fail: "Failed to load word chain", set: setWordChain, setErr: setWordChainError, setLoading: setWordChainLoading },
+      doctrine: { fn: "doctrine-timeline", body: base, fail: "Failed to load doctrine timeline", set: setDoctrine, setErr: setDoctrineError, setLoading: setDoctrineLoading },
+      translations: { fn: "translation-compare", body: base, fail: "Failed to load translations", set: setTranslations, setErr: setTranslationsError, setLoading: setTranslationsLoading },
+      perspectives: { fn: "interpretive-perspectives", body: base, fail: "Failed to load perspectives", set: setPerspectives, setErr: setPerspectivesError, setLoading: setPerspectivesLoading },
+    } as const;
+    const s = (SPECS as Record<string, (typeof SPECS)[AiPanel]>)[key];
+    if (!s || aiStartedRef.current.has(key)) return;
+    aiStartedRef.current.add(key);
+    const reqId = aiReqIdRef.current;
+    s.setLoading(true); s.setErr(null);
+    try {
+      const { data: resp, error: invokeErr } = await invokeEdgeFunction(s.fn, s.body, TIMEOUT.ANALYSIS) as { data: any; error: any };
+      if (reqId !== aiReqIdRef.current) return;
+      if (invokeErr) s.setErr(displayError(invokeErr, s.fail));
+      else if (resp?.error) s.setErr(displayError({ message: resp.error }, "That part of the study could not be produced."));
+      else s.set(resp);
+    } catch (e) {
+      if (reqId !== aiReqIdRef.current) return;
+      s.setErr(e instanceof Error ? e.message : s.fail);
+    } finally {
+      if (reqId === aiReqIdRef.current) s.setLoading(false);
     }
-    setDoctrinalLoading(false);
-
-    // Topical result
-    if (topicalRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = topicalRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setTopicalError(displayError(invokeErr, "Failed to load topical chains"));
-      } else if (resp?.error) {
-        setTopicalError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setTopical(resp as TopicalChainsPayload);
-      }
-    } else {
-      setTopicalError(topicalRes.reason instanceof Error ? topicalRes.reason.message : "Failed to load topical chains");
-    }
-    setTopicalLoading(false);
-
-    // Word chain result
-    if (wordChainRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = wordChainRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setWordChainError(displayError(invokeErr, "Failed to load word chain"));
-      } else if (resp?.error) {
-        setWordChainError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setWordChain(resp as WordChainPayload);
-      }
-    } else {
-      setWordChainError(wordChainRes.reason instanceof Error ? wordChainRes.reason.message : "Failed to load word chain");
-    }
-    setWordChainLoading(false);
-
-    // Doctrine timeline result
-    if (doctrineRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = doctrineRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setDoctrineError(displayError(invokeErr, "Failed to load doctrine timeline"));
-      } else if (resp?.error) {
-        setDoctrineError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setDoctrine(resp as DoctrineTimelinePayload);
-      }
-    } else {
-      setDoctrineError(doctrineRes.reason instanceof Error ? doctrineRes.reason.message : "Failed to load doctrine timeline");
-    }
-    setDoctrineLoading(false);
-
-    // Translations result
-    if (translationsRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = translationsRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setTranslationsError(displayError(invokeErr, "Failed to load translations"));
-      } else if (resp?.error) {
-        setTranslationsError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setTranslations(resp as TranslationComparePayload);
-      }
-    } else {
-      setTranslationsError(translationsRes.reason instanceof Error ? translationsRes.reason.message : "Failed to load translations");
-    }
-    setTranslationsLoading(false);
-
-    // Perspectives result
-    if (perspectivesRes.status === "fulfilled") {
-      const { data: resp, error: invokeErr } = perspectivesRes.value as { data: any; error: any };
-      if (invokeErr) {
-        setPerspectivesError(displayError(invokeErr, "Failed to load perspectives"));
-      } else if (resp?.error) {
-        setPerspectivesError(displayError({ message: resp.error }, "That part of the study could not be produced."));
-      } else {
-        setPerspectives(resp as PerspectivesPayload);
-      }
-    } else {
-      setPerspectivesError(perspectivesRes.reason instanceof Error ? perspectivesRes.reason.message : "Failed to load perspectives");
-    }
-    setPerspectivesLoading(false);
-  }, []);
+  }, [aiEnabled]);
 
 
   const handleWordClick = useCallback(async (word: InterlinearWord, openDetail = true) => {
@@ -601,5 +493,6 @@ export function useVerseReference(initialRef: string, opts: Options = {}) {
     translations, translationsLoading, translationsError,
     perspectives, perspectivesLoading, perspectivesError,
     exporting, exportPdf: handleExportPdf,
+    ensurePanel, aiContextVersion,
   };
 }

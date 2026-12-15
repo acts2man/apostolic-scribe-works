@@ -4,6 +4,7 @@ import { Check, Clock, Search } from "lucide-react";
 import { MESSAGE_GUIDE_SECTIONS } from "@/lib/messageBuilderGuideContent";
 import { GUIDE_SECTIONS } from "@/lib/victoryGuideContent";
 import "@/styles/app/resources.css";
+import { areaOf, useAccess } from "@/hooks/useAccess";
 
 /**
  * The Resource Library.
@@ -65,19 +66,22 @@ function CardBody({ r }: { r: Resource }) {
 }
 
 export default function ApostolicLibrary() {
+  // A guide to a tool the member's plan does not include is left off the shelf.
+  const access = useAccess();
+  const shelf = resources.filter((r) => { const a = r.to ? areaOf(r.to) : null; return !a || access[a]; });
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
 
   const q = searchQuery.trim().toLowerCase();
-  const filtered = resources.filter((r) =>
+  const filtered = shelf.filter((r) =>
     (activeCategory === "All" || r.category === activeCategory) &&
     (!q || r.title.toLowerCase().includes(q) || r.description.toLowerCase().includes(q) || r.type.toLowerCase().includes(q)));
   const ready = filtered.filter((r) => r.to);
   const soon = filtered.filter((r) => !r.to);
 
   // The ledger counts the whole shelf, not what the search has narrowed it to.
-  const total = resources.length;
-  const readyCount = resources.filter((r) => r.to).length;
+  const total = shelf.length;
+  const readyCount = shelf.filter((r) => r.to).length;
 
   return (
     <div className="mx mx-main">

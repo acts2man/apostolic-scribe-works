@@ -88,7 +88,7 @@ export default function Pricing() {
       <section className="s-band paper">
         <div className="s-wrap narrow">
           <Head eye="Credits" title={<>What each tool <em>costs.</em></>}
-            lede="Monthly credits reset each month. Credit packs work on any tool, on any plan, and last twelve months." />
+            lede="Monthly credits reset each month. Credit packs add credits to the tools your plan includes, and last twelve months." />
           <table className="s-costs">
             <tbody>{CREDIT_COSTS.map(([what, cost]) => <tr key={what}><td>{what}</td><td>{cost}</td></tr>)}</tbody>
           </table>

@@ -417,7 +417,14 @@ async function callClaude(
     throw new Error(`Anthropic error ${res.status}: ${t}`);
   }
   const data = await res.json();
-  return data?.content?.[0]?.text ?? "";
+  // Join every text block (the first block is not always text), and never pass an
+  // empty answer off as a reply: throwing refunds the credit and reports the error.
+  const blocks: Array<{ type?: string; text?: string }> = Array.isArray(data?.content) ? data.content : [];
+  const text = blocks.filter((b) => b?.type === "text").map((b) => b.text ?? "").join("").trim();
+  if (!text) {
+    throw new Error(`Empty reply (stop_reason ${data?.stop_reason ?? "?"}; blocks ${blocks.map((b) => b?.type).join(",") || "none"})`);
+  }
+  return text;
 }
 
 function parseTeaching(raw: string) {

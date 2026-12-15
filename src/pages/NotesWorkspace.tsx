@@ -1,3 +1,4 @@
+import { useAccess } from "@/hooks/useAccess";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
@@ -66,6 +67,7 @@ function Meta({ card }: { card: NoteCard }) {
 }
 
 export default function NotesWorkspace() {
+  const access = useAccess();
   const { user } = useAuth();
   const navigate = useNavigate();
   const { notes: studyNotes, isLoading: notesLoading, error: notesError, refetch, deleteNote } = useStudyNotesV2();
@@ -150,7 +152,7 @@ export default function NotesWorkspace() {
             <p>Highlight something in the Bible Reader or the Study Engine, or write a fresh note here.</p>
             <div className="mx-row">
               <button type="button" className="mx-btn mx-ghost" onClick={() => navigate("/bible")}>Open Bible Reader</button>
-              <button type="button" className="mx-btn mx-ghost" onClick={() => navigate("/study-engine")}>Open Study Engine</button>
+              {access.study && <button type="button" className="mx-btn mx-ghost" onClick={() => navigate("/study-engine")}>Open Study Engine</button>}
               {newNoteButton}
             </div>
           </div>

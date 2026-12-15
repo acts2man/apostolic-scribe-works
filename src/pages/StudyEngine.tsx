@@ -8,6 +8,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import MicButton from "@/components/ui/MicButton";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { useStudyEngine, StudyMode, OutputStyle } from "@/hooks/useStudyEngine";
+import { useAccess } from "@/hooks/useAccess";
 import { getModeMismatch } from "@/lib/studyModeGuard";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
 import StudyResults from "@/components/study-engine/StudyResults";
@@ -104,6 +105,8 @@ const SUGGESTIONS = [
 ];
 
 export default function StudyEngine() {
+  // Believer has the Study Engine but no preaching: no "build a message" ways out of a study.
+  const { preach: canPreach } = useAccess();
   const navigate = useNavigate();
   const [input, setInput] = useState("");
   const [studyMode, setStudyMode] = useState<StudyMode>("verse");
@@ -733,7 +736,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
               <button type="button" className="mx-backl" onClick={() => setShowFeatured(false)}>
                 <ArrowLeft /> Back
               </button>
-              <FeaturedStudyView onBuildMessage={() => navigate("/sermons")} />
+              <FeaturedStudyView onBuildMessage={canPreach ? () => navigate("/sermons") : undefined} />
             </div>
           )}
 
@@ -785,7 +788,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                 deepenResult={deepenResult}
                 outputStyle={FIXED_OUTPUT_STYLE}
                 studyInput={input}
-                onBuildMessage={handleBuildFromStudy}
+                onBuildMessage={canPreach ? handleBuildFromStudy : undefined}
                 tabStates={tabStates}
                 onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}
                 onRefreshSections={refreshSections}
@@ -798,7 +801,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                 }}
                 governingTruth={typeof governingTruth === "string" ? governingTruth : undefined}
               >
-                {showNotesToMessage && notes.length > 0 && (
+                {canPreach && showNotesToMessage && notes.length > 0 && (
                   <div className="mos-engine-n2m">
                     <NotesToMessageFlow
                       notes={notes}
@@ -841,7 +844,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
             notes={notes}
             onUpdate={updateNote}
             onDelete={deleteNote}
-            onBuildMessage={() => { setNotesOpen(false); setShowNotesToMessage(true); }}
+            onBuildMessage={canPreach ? () => { setNotesOpen(false); setShowNotesToMessage(true); } : undefined}
           />
         )}
       </div>

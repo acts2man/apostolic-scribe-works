@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
+import { reportError } from "@/lib/reportError";
 
 type Props = { children: ReactNode };
 type State = { error: Error | null };
@@ -18,6 +19,7 @@ export default class AppErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("Render error caught by AppErrorBoundary:", error, info.componentStack);
+    reportError(error, { kind: "render", componentStack: info.componentStack?.slice(0, 2000) ?? null });
   }
 
   render() {
