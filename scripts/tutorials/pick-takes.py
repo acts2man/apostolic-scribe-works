@@ -20,6 +20,7 @@ MAX_PAUSE = 0.26                 # seconds of silence kept at most between phras
 SILENT_DB = 40                   # below the line's loud level by this much = silence
 BREATH_DB = 24                   # unvoiced and this far below = a possible breath
 BREATH_MIN = 0.18                # only stretches this long (consonants are shorter)
+BREATH_GAP = 0.10                # and only after this much true silence (inside a pause, not after a word)
 
 def analyse(path):
     y, _ = librosa.load(path, sr=SR, mono=True)
@@ -47,11 +48,15 @@ def analyse(path):
 def tighten(a):
     y, rms, loud, voiced, silent = a['y'], a['rms'], a['loud'], a['voiced'], a['silent']
     n = len(rms)
-    # 1. turn down breaths: unvoiced, quiet, long enough, not part of a word
+    # 1. turn down breaths: unvoiced, quiet, long enough, AND sitting inside a pause — at least
+    #    BREATH_GAP of true silence just before it. A consonant inside or after a word ("s", "st",
+    #    "f", "th") follows speech, not silence; an earlier version without this rule muffled
+    #    about 85 of them and the owner heard words being cut off (2026-12-15).
     gain = np.ones(len(y))
+    gap = int(BREATH_GAP * SR / HOP)
     i = 0
     while i < n:
-        if not voiced[i] and loud - SILENT_DB <= rms[i] < loud - BREATH_DB:
+        if not voiced[i] and loud - SILENT_DB <= rms[i] < loud - BREATH_DB and i >= gap and silent[i - gap:i].all():
             j = i
             while j < n and not voiced[j] and rms[j] < loud - BREATH_DB: j += 1
             if (j - i) * HOP / SR >= BREATH_MIN:
@@ -60,7 +65,10 @@ def tighten(a):
         else: i += 1
     y = y * gain
     # 2. cut the tail after the last voiced frame (keep 220 ms, fade 60 ms), and lead-in before the first
-    start = max(0, a['first_v'] * HOP - int(0.06 * SR))
+    # The start: cut only true silence (an earlier version cut to the first VOICED sound and took
+    # 80–200 ms of the first word's opening consonant off six lines).
+    audible = rms >= loud - SILENT_DB
+    start = max(0, int(np.argmax(audible)) * HOP - int(0.03 * SR)) if audible.any() else 0
     end = min(len(y), a['last_v'] * HOP + int(0.22 * SR))  # 0.22 s: keeps a final s, ks or ts; a breath starts later
     y = y[start:end].copy()
     fade = int(0.06 * SR); y[-fade:] *= np.linspace(1, 0, fade)
