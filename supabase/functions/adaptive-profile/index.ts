@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { withCredits } from "../_shared/credits.ts";
 
 // ═══════════════════════════════════════════════════════════════
 //  KINGDOM OS — ADAPTIVE USER PROFILE ENGINE
@@ -22,6 +23,10 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+// Plan check and rate limit, at 0 credits (migration 20261215100000_background_metering.sql).
+const metered = (h: (req: Request) => Response | Promise<Response>) => withCredits(corsHeaders, "sermon_learning", h);
+
 
 // ─── Starter Templates ───
 const STARTER_TEMPLATES: Record<string, any> = {
@@ -152,7 +157,7 @@ function mergeProfileDomain(existing: any, updates: any, weight: number): any {
 // MAIN HANDLER
 // ═══════════════════════════════════════════════════════════════
 
-serve(async (req) => {
+serve(metered(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -712,4 +717,4 @@ Return JSON:
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));
