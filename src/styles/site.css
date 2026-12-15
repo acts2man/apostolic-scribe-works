@@ -347,6 +347,18 @@
 .s-phero.pic { display: grid; } .s-phero.pic .bg { position: absolute; inset: 0; } .s-phero.pic .bg img { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; opacity: .62; filter: saturate(.85); }
 .s-phero.pic .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(9, 12, 17, .94) 10%, rgba(9, 12, 17, .55) 52%, rgba(9, 12, 17, .12) 100%), linear-gradient(0deg, var(--ink-0), transparent 34%); }
 @media (max-width: 720px) { .s-phero.pic .bg img { opacity: .42; } }
+/* a hero with a second column (2026-12-15): the words on the left, a video on the right */
+.s-phero.split .s-wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(32px, 4.5vw, 72px); align-items: center; }
+.s-phero.split .in { max-width: none; }
+.s-phero.split .s-h1 { font-size: clamp(40px, 4.6vw, 70px); }
+.s-phero.split .s-lede { font-size: clamp(16px, 1.25vw, 18px); }
+@media (max-width: 960px) { .s-phero.split .s-wrap { grid-template-columns: 1fr; } }
+.s-hvid { margin: 0; display: grid; gap: 12px; }
+.s-hvid .frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #0c1119; border: 1px solid rgba(201, 170, 113, .3); box-shadow: 0 40px 90px -34px rgba(0, 0, 0, .8), 0 0 0 6px rgba(201, 170, 113, .05); }
+.s-hvid video { display: block; width: 100%; height: 100%; object-fit: cover; background: #0c1119; }
+.s-hvid figcaption { font-size: 13.5px; color: var(--on-2); letter-spacing: .01em; }
+.s-hvid figcaption b { color: var(--lamp-2); font-weight: 600; }
+
 
 /* ── small parts ── */
 .s-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }

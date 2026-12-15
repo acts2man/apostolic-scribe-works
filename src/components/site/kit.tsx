@@ -150,12 +150,31 @@ export function Head({ eye, title, lede, center, split, children }: { eye?: stri
   );
 }
 
-export function PageHero({ eye, title, lede, image, mirror, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; mirror?: boolean; children?: ReactNode }) {
+export function PageHero({ eye, title, lede, image, mirror, children, aside }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; mirror?: boolean; children?: ReactNode; aside?: ReactNode }) {
   return (
-    <section className={`s-phero${image ? " pic" : ""}`}>
+    <section className={`s-phero${image ? " pic" : ""}${aside ? " split" : ""}`}>
       {image && <div className="bg" aria-hidden="true"><img src={image} alt="" style={mirror ? { transform: "scaleX(-1)" } : undefined} /></div>}
-      <div className="s-wrap"><Reveal className="in"><p className="s-eye">{eye}</p><h1 className="s-h1">{title}</h1><p className="s-lede">{lede}</p>{children && <div className="s-row" style={{ marginTop: 6 }}>{children}</div>}</Reveal></div>
+      <div className="s-wrap">
+        <Reveal className="in"><p className="s-eye">{eye}</p><h1 className="s-h1">{title}</h1><p className="s-lede">{lede}</p>{children && <div className="s-row" style={{ marginTop: 6 }}>{children}</div>}</Reveal>
+        {aside && <Reveal delay={0.12} className="aside">{aside}</Reveal>}
+      </div>
     </section>
+  );
+}
+
+/** A video in a page hero (2026-12-15). It loads only when played (preload none, with a poster), so the page
+ *  stays fast; captions are offered as a track. Files live in public/video/. */
+export function HeroVideo({ src, poster, captions, title, note }: { src: string; poster: string; captions?: string; title: string; note?: ReactNode }) {
+  return (
+    <figure className="s-hvid">
+      <div className="frame">
+        <video controls playsInline preload="none" poster={poster} aria-label={title}>
+          <source src={src} type="video/mp4" />
+          {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
+        </video>
+      </div>
+      {note && <figcaption>{note}</figcaption>}
+    </figure>
   );
 }
 
