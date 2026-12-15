@@ -14,12 +14,20 @@ import tEngine from "@/assets/site/tool-engine.jpg";
 import tBuilder from "@/assets/site/door-minister.jpg";
 import tKnowledge from "@/assets/site/tool-knowledge.jpg";
 import tVictory from "@/assets/site/tool-victory.jpg";
+import tl1455 from "@/assets/site/timeline-1455.jpg";
+import tl1611 from "@/assets/site/timeline-1611.jpg";
+import tl1737 from "@/assets/site/timeline-1737.jpg";
+import tl1890 from "@/assets/site/timeline-1890.jpg";
+import tl1908 from "@/assets/site/timeline-1908.jpg";
+import tl1980s from "@/assets/site/timeline-1980s.jpg";
+import tl2008 from "@/assets/site/timeline-2008.jpg";
+import tlToday from "@/assets/site/timeline-today.jpg";
 
 /*
  * Pictures for the timeline, one per era in order (1455 … 2008, then Today). Leave a slot
  * undefined and that era shows its year on a plain panel. Prompts: image-prompts.md, section 2.
  */
-const ROAD_PICTURES: (string | undefined)[] = [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined];
+const ROAD_PICTURES: (string | undefined)[] = [tl1455, tl1611, tl1737, tl1890, tl1908, tl1980s, tl2008, tlToday];
 
 const PRINCIPLES: [string, string][] = [
   ["Scripture is the authority", "The Bible is the measure of everything Ministry OS produces. The tool answers to the text, never the other way round."],
