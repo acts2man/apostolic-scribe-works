@@ -1,6 +1,6 @@
 import { Suspense, lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -58,9 +58,14 @@ const ForBelievers = lazy(() => import("./pages/ForBelievers"));
 const VictoryAssistantPage = lazy(() => import("./pages/VictoryAssistantPage"));
 const Contact = lazy(() => import("./pages/Contact"));
 const NotFound = lazy(() => import("./pages/NotFound"));
-const HowItWorksPage = lazy(() => import("./pages/HowItWorksPage"));
 const Pricing = lazy(() => import("./pages/Pricing"));
 import ScrollToTop from "./components/ScrollToTop";
+
+/** A moved page: send old links on, keeping any #section (e.g. /features#engine). */
+function KeepHash({ to }: { to: string }) {
+  const { hash } = useLocation();
+  return <Navigate to={to + hash} replace />;
+}
 const SystemAuditDashboard = lazy(() => import("./pages/SystemAuditDashboard"));
 const ManuscriptWorkspace = lazy(() => import("./pages/ManuscriptWorkspace"));
 import PlanGuard from "./components/PlanGuard";
@@ -90,14 +95,14 @@ const App = () => {
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/about" element={<Navigate to="/#purpose" replace />} />
-            <Route path="/features" element={<FeaturesPage />} />
+            <Route path="/features" element={<KeepHash to="/how-it-works" />} />
             <Route path="/for-ministers" element={<ForMinisters />} />
             <Route path="/for-believers" element={<ForBelievers />} />
             <Route path="/victory-assistant" element={<VictoryAssistantPage />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
-            <Route path="/how-it-works" element={<HowItWorksPage />} />
+            <Route path="/how-it-works" element={<FeaturesPage />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />

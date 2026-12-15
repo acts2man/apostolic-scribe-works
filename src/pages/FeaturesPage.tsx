@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
-import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
+import { Final, Head, PageHero, PlanCards, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
 import { BuilderMock, EngineMock, LexiconMock, PulpitMock, ReaderMock, VictoryMock, VoiceMock } from "@/components/site/mockups";
 import heroImg from "@/assets/site/tool-engine.jpg";
 
@@ -15,10 +15,10 @@ const ALSO: [typeof NotebookPen, string, string][] = [
 
 export default function FeaturesPage() {
   return (
-    <Site title="The platform — Ministry OS" description="Every tool in Ministry OS, explained: the Bible Reader and reading assistant, Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base and the Victory Assistant.">
-      <PageHero image={heroImg} eye="The platform" title={<>Every tool, <em>and what it is for.</em></>}
+    <Site title="How it works — Ministry OS" description="Every tool in Ministry OS, explained: the Bible Reader and reading assistant, Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base and the Victory Assistant.">
+      <PageHero image={heroImg} eye="How it works" title={<>Every tool, <em>and what it is for.</em></>}
         lede="Ministry OS is six tools on one desk. Each stands on its own. Used together, what you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
-        <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/how-it-works" className="s-btn ghost">How it is built</Link>
+        <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><a href="#plans" className="s-btn ghost">See the plans</a>
       </PageHero>
       <section className="s-band ink0 tight" style={{ paddingTop: 0 }}><div className="s-wrap"><Stats /></div></section>
 
@@ -43,7 +43,7 @@ export default function FeaturesPage() {
               <p className="s-body">You choose the depth. Simple gives you a plain explanation you could share with a new believer. Deep gives you the whole excavation. Teaching lays it out as a lesson. Preaching points it toward a pulpit. Devotional brings it to your own heart.</p>
               <p className="s-body">The study comes back in parts you can open one at a time: commentary, Greek and Hebrew, cross-references, a doctrinal view and topical chains. Then you can keep asking. Follow-up questions stay on the study you were given.</p></>}
             points={[["Seven ways in.", "A verse, a word, a passage, its context, a chain of scripture, a theme, a person."], ["Five depths.", "Simple, Deep, Teaching, Preaching, Devotional."], ["Checked before you see it.", "Every study passes a doctrinal check on the way out."], ["Yours to keep.", "Save any study to your notes, or carry it into a message."]]}
-            mock={<EngineMock />} to="/how-it-works" toLabel="How the Study Engine is built" />
+            mock={<EngineMock />} to="/#engineering" toLabel="How the Study Engine is built" />
         </div>
       </section>
 
@@ -88,6 +88,18 @@ export default function FeaturesPage() {
         <div className="s-wrap">
           <Head eye="Also on the desk" title={<>The smaller things <em>that save the hour.</em></>} />
           <div className="s-cards">{ALSO.map(([Icon, t, d], i) => <Reveal key={t} delay={0.05 * i} className="s-card"><Icon className="ic" /><h3>{t}</h3><p>{d}</p></Reveal>)}</div>
+        </div>
+      </section>
+
+      {/* ── plans (owner, 2026-12-15: the prices sit at the foot of this page too) ── */}
+      <section className="s-band ink0" id="plans">
+        <div className="s-wrap">
+          <Head center eye="Plans" title={<>Start free. <em>Go as far as you need.</em></>}
+            lede="Read the Word and keep your notes free for good. Believer and Minister each start with a 7-day free trial: study deeply, or prepare what you preach in your own voice." />
+          <PlanCards action={(p) => p.id === "free"
+            ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
+            : <Link to="/pricing" className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`}>Choose {p.name} <ArrowRight /></Link>} />
+          <p className="s-plans-note">Change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link></p>
         </div>
       </section>
 

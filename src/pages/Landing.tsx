@@ -1,10 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { Faq, Films, Final, HAS_FILMS, Head, Pipeline, PlanCards, Rails, Reveal, RoadWithPictures, SIGN_UP, Site, Stats } from "@/components/site/kit";
+import { Faq, Films, Final, HAS_FILMS, Head, Pipeline, PlanCards, Rails, Reveal, RoadWithPictures, SIGN_UP, Site, Stats, type RoadPicture } from "@/components/site/kit";
 import HeroStage from "@/components/site/hero3d/HeroStage";
-import doorBeliever from "@/assets/site/tool-reader.jpg";
-import doorTeacher from "@/assets/site/door-teacher.jpg";
-import doorMinister from "@/assets/site/tool-builder.jpg";
 import soldier from "@/assets/site/victory-soldier.jpg";
 import openWord from "@/assets/site/open-word.jpg";
 import finalPulpit from "@/assets/site/final-pulpit.jpg";
@@ -21,13 +18,14 @@ import tl1890 from "@/assets/site/timeline-1890.jpg";
 import tl1908 from "@/assets/site/timeline-1908.jpg";
 import tl1980s from "@/assets/site/timeline-1980s.jpg";
 import tl2008 from "@/assets/site/timeline-2008.jpg";
-import tlToday from "@/assets/site/timeline-today.jpg";
 
 /*
  * Pictures for the timeline, one per era in order (1455 … 2008, then Today). Leave a slot
  * undefined and that era shows its year on a plain panel. Prompts: image-prompts.md, section 2.
+ * Today is the live Exploded Codex (owner's choice, 2026-12-15); timeline-today.jpg stays on disk.
  */
-const ROAD_PICTURES: (string | undefined)[] = [tl1455, tl1611, tl1737, tl1890, tl1908, tl1980s, tl2008, tlToday];
+const ROAD_PICTURES: RoadPicture[] = [tl1455, tl1611, tl1737, tl1890, tl1908, tl1980s, tl2008,
+  <HeroStage key="codex" concept="codex" className="in-frame" label="An open Bible coming apart into see-through layers, with threads of light between passages the cross-reference library links" />];
 
 const PRINCIPLES: [string, string][] = [
   ["Scripture is the authority", "The Bible is the measure of everything Ministry OS produces. The tool answers to the text, never the other way round."],
@@ -40,32 +38,32 @@ const PRINCIPLES: [string, string][] = [
  * The home page carries the purpose (it absorbed the old Our purpose page in Dec 2026), the
  * method ("What was built instead") and the timeline. Keep each section tight. Each section here says the one thing that
  * matters and hands off to the page that covers it in full:
- *   the tools → /features, the full method → /how-it-works, the walk → /victory-assistant. The plan cards stay
+ *   the tools → /how-it-works (the old /features page, renamed), the walk → /victory-assistant. The plan cards stay
  *   here (the owner wants prices on the home page); the detail is on /pricing.
  * Keep it that way: when something needs more than a few lines, it belongs on its page.
  */
 
-const DOORS: { img: string; alt: string; who: string; title: string; body: string; to: string; link: string }[] = [
-  { img: doorBeliever, alt: "A woman reading her Bible at the kitchen table in the morning",
-    who: "If you want to go deeper", title: "Open it and read.",
-    body: "A clean, quiet Bible. Tap any verse for the Greek or Hebrew, the cross-references and the setting of the passage.",
-    to: "/for-believers", link: "For believers" },
-  { img: doorTeacher, alt: "A small group studying the Bible around a table",
-    who: "If you teach a class", title: "Study it to the root.",
-    body: "Give the Study Engine a verse, a word or a theme. It works the question in order and hands you a study at the depth you need.",
-    to: "/features#engine", link: "The Study Engine" },
-  { img: doorMinister, alt: "A pastor writing his sermon by lamplight",
-    who: "If you preach", title: "Prepare the message you were given.",
-    body: "Bring the burden and the scripture. Shape it through seven movements, in the way you preach, and take it to the pulpit.",
-    to: "/for-ministers", link: "For ministers" },
+/* The old tools and the new one, for "What is Ministry OS" (owner's own account, 2026-12-15). */
+const SHELF: [string, string][] = [
+  ["The Bible", "The Word itself"],
+  ["The dictionary", "What a word means"],
+  ["The concordance", "Where else it is written"],
+  ["The study Bible", "Notes in the margin"],
+  ["The internet", "A search bar and a thousand opinions"],
+  ["Ministry OS", "All of it, working together"],
+];
+const GAINS: [string, string][] = [
+  ["A few questions, not a library.", "Where you once needed a shelf of books to cross-reference and research, you now ask a few clear questions."],
+  ["Weeks become hours.", "Study that used to take weeks of digging now takes hours, and none of the depth is lost along the way."],
+  ["The whole Word, as one.", "Understanding has never been clearer: every passage seen in the totality and the unity of scripture."],
 ];
 
 const TOOLS: { img: string; title: string; line: string; to: string }[] = [
-  { img: tReader, title: "The Bible Reader", line: "The King James Bible, with a reading assistant that stays on your verse.", to: "/features#reader" },
-  { img: tLanguages, title: "Greek and Hebrew", line: "Every word tied to its original, looked up from Strong’s, never made up.", to: "/features#languages" },
-  { img: tEngine, title: "The Study Engine", line: "One question in, a whole study out, at five depths.", to: "/features#engine" },
-  { img: tBuilder, title: "The Message Builder", line: "From the burden on your heart to a manuscript and Pulpit Mode.", to: "/features#builder" },
-  { img: tKnowledge, title: "The Knowledge Base", line: "Learns how you preach from messages you have already preached.", to: "/features#knowledge" },
+  { img: tReader, title: "The Bible Reader", line: "The King James Bible, with a reading assistant that stays on your verse.", to: "/how-it-works#reader" },
+  { img: tLanguages, title: "Greek and Hebrew", line: "Every word tied to its original, looked up from Strong’s, never made up.", to: "/how-it-works#languages" },
+  { img: tEngine, title: "The Study Engine", line: "One question in, a whole study out, at five depths.", to: "/how-it-works#engine" },
+  { img: tBuilder, title: "The Message Builder", line: "From the burden on your heart to a manuscript and Pulpit Mode.", to: "/how-it-works#builder" },
+  { img: tKnowledge, title: "The Knowledge Base", line: "Learns how you preach from messages you have already preached.", to: "/how-it-works#knowledge" },
   { img: tVictory, title: "The Victory Assistant", line: "A private, PIN-locked place to walk out what you study.", to: "/victory-assistant" },
 ];
 
@@ -74,7 +72,7 @@ const FAQ: [string, JSX.Element][] = [
     <p>It will lay out a full working manuscript, so it is worth being exact. You bring the burden, the scripture and the direction. The Message Builder researches the passage, gives your thought a structure and drafts it in the way you preach.</p>
     <p>That draft is working material. Every line is yours to rewrite, and it cannot pray, receive a word from God, or decide what He is saying to your church.</p></>],
   ["Do I have to be a minister to use it?", <p>No. Many people will only ever use the Bible Reader, the Study Engine and their notes, and that is a complete use of it. The preaching tools are there for those who need them.</p>],
-  ["How is this different from asking a chatbot?", <p>A general chatbot follows a conversation anywhere. Ministry OS works a passage in a fixed order, keeps the King James text as the primary source, and checks every result against a doctrinal framework before you see it. <Link to="/how-it-works">See how it is built</Link>.</p>],
+  ["How is this different from asking a chatbot?", <p>A general chatbot follows a conversation anywhere. Ministry OS works a passage in a fixed order, keeps the King James text as the primary source, and checks every result against a doctrinal framework before you see it. <a href="#engineering">See how it is built</a>.</p>],
   ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Both paid plans start with a 7-day free trial and come with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link>.</p>],
 ];
 
@@ -89,7 +87,7 @@ export default function Landing() {
             <p className="s-eye">A Bible. A study. A pulpit. A walk.</p>
             <h1 className="s-h1">Go deeper into the Word<br />than you ever <em>have.</em></h1>
             <p className="s-lede">One place to read the scripture, study it down to the Hebrew and the Greek, prepare what you will teach or preach, and live it out.</p>
-            <div className="s-row"><Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><a href="#who" className="s-btn ghost">See what it is</a></div>
+            <div className="s-row"><Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><a href="#what-is" className="s-btn ghost">See what it is</a></div>
             <p className="s-hero-note">Free to begin. No card required.</p>
           </Reveal>
           <div className="s-hero-3d">
@@ -100,29 +98,27 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── who it is for ── */}
-      <section className="s-band" id="who">
+      {/* ── what is Ministry OS (owner's introduction, 2026-12-15) ── */}
+      <section className="s-band s-intro" id="what-is">
         <div className="s-wrap">
-          <Head split eye="Who it is for" title={<>One place for the Word.<br /><em>Whoever you are.</em></>}
-            lede="A concordance, a commentary, a notebook and a search bar, on one desk and working together. How far you go with it is up to you." />
-          <div className="s-pdoors">
-            {DOORS.map((d, i) => (
-              <Reveal key={d.title} delay={0.08 * i}>
-                <Link to={d.to} className="s-pdoor">
-                  <span className="ph"><img src={d.img} alt={d.alt} loading="lazy" /></span>
-                  <span className="tx"><span className="who">{d.who}</span><h3>{d.title}</h3><p>{d.body}</p><span className="s-link">{d.link} <ArrowRight /></span></span>
-                </Link>
-              </Reveal>
-            ))}
+          <div className="s-intro-grid">
+            <Reveal className="s-intro-copy">
+              <p className="s-eye">What is Ministry OS</p>
+              <h2 className="s-h2">Every generation reached<br />for a tool <em>to open the Word.</em></h2>
+              <p className="s-lede">For years, believers have studied the scripture with whatever tools they had: the Bible itself, a dictionary, a concordance, a study Bible, and in time the internet and a search bar. None of them were made to replace the Word or the hours spent in it. They were made to draw out revelation and understanding more completely, and more clearly.</p>
+              <p className="s-body">Ministry OS is the next tool on that desk. The mind behind it is artificial intelligence, engineered for one purpose: the highest fidelity to sound scripture. Hundreds of hours of engineering went into keeping it there.</p>
+            </Reveal>
+            <Reveal className="s-intro-shelf" delay={0.1}>
+              <ol>{SHELF.map(([t, d], i) => <li key={t} className={i === SHELF.length - 1 ? "now" : undefined}><b>{t}</b><span>{d}</span></li>)}</ol>
+            </Reveal>
           </div>
-          <Reveal className="s-vband">
-            <img src={soldier} alt="A soldier kneeling in prayer at dawn, his sword planted before him" loading="lazy" />
-            <div className="tx">
-              <p className="s-eye">And for the part no one sees</p>
-              <h3>A private place<br /><em>to walk it out.</em></h3>
-              <p>Knowing the Word and living it are two different labours. The Victory Assistant is a separate, PIN-locked space for the second: prayer, the Word, and telling the truth about how it is going.</p>
-              <Link to="/victory-assistant" className="s-link">The Victory Assistant <ArrowRight /></Link>
-            </div>
+          <div className="s-intro-gains">
+            {GAINS.map(([t, d], i) => <Reveal key={t} delay={0.06 * i} className="s-intro-gain"><span className="n">0{i + 1}</span><h3>{t}</h3><p>{d}</p></Reveal>)}
+          </div>
+          <Reveal className="s-intro-close">
+            <p className="s-intro-not"><span>It is one tool of many.</span><span>It does not replace prayer.</span><span>It does not replace your walk with God.</span><span>It does not think for you.</span></p>
+            <p className="s-body">It is built to do digitally what the other tools did by hand: quicker, clearer, and with greater depth. Great scrutiny went into every part of it.</p>
+            <p className="s-intro-sign">With great pride, we present to you <em>Ministry OS.</em></p>
           </Reveal>
         </div>
       </section>
@@ -149,7 +145,7 @@ export default function Landing() {
         <div className="s-wrap">
           <Head split eye="What is inside" title={<>Six tools. <em>One desk.</em></>}
             lede="What you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
-            <Link to="/features" className="s-link">See every tool in full <ArrowRight /></Link>
+            <Link to="/how-it-works" className="s-link">See every tool in full <ArrowRight /></Link>
           </Head>
           <div className="s-tiles">
             {TOOLS.map((t, i) => (
@@ -161,15 +157,23 @@ export default function Landing() {
               </Reveal>
             ))}
           </div>
+          <Reveal className="s-vband after-tiles">
+            <img src={soldier} alt="A soldier kneeling in prayer at dawn, his sword planted before him" loading="lazy" />
+            <div className="tx">
+              <p className="s-eye">And for the part no one sees</p>
+              <h3>A private place<br /><em>to walk it out.</em></h3>
+              <p>Knowing the Word and living it are two different labours. The Victory Assistant is a separate, PIN-locked space for the second: prayer, the Word, and telling the truth about how it is going.</p>
+              <Link to="/victory-assistant" className="s-link">The Victory Assistant <ArrowRight /></Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* ── what was built instead (also on How it works) ── */}
+      {/* ── what was built instead ── */}
       <section className="s-band ink0" id="engineering">
         <div className="s-wrap">
           <Head split eye="What was built instead" title={<>A fixed method, a primary text,<br /><em>and a check on everything.</em></>}
             lede="A general assistant follows a conversation anywhere. Ministry OS is engineered for one outcome: study that stays in line with the Word of God. That takes a sequence of separate steps, each with one job, and a gate at the end.">
-            <Link to="/how-it-works" className="s-link">Every step, in detail <ArrowRight /></Link>
           </Head>
           <Reveal><Pipeline /></Reveal>
           <Rails />
@@ -203,7 +207,7 @@ export default function Landing() {
             <h2 className="s-h2">A tool for research.<br /><em>Never a substitute.</em></h2>
             <p className="s-lede">It searches, gathers and sets in order. It does not pray, it does not receive revelation, and it does not decide what God is saying. Every result is checked against a fixed doctrinal framework before it reaches you.</p>
             <p className="s-creed"><span>The tool assists.</span><span>You seek God.</span><span className="dim">You preach the Word.</span><span><em>God moves.</em></span></p>
-            <div className="s-row"><Link to="/how-it-works" className="s-link">How it is built, and the line it does not cross <ArrowRight /></Link></div>
+            <div className="s-row"><a href="#engineering" className="s-link">How it is built, and the line it does not cross <ArrowRight /></a></div>
           </Reveal>
         </div>
       </section>

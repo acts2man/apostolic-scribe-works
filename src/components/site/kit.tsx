@@ -2,7 +2,7 @@
  * The parts the public pages are built from. Everything renders inside <Site>,
  * which carries the .site class that site.css is scoped to.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Menu, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
@@ -48,8 +48,7 @@ export function CountUp({ to }: { to: number }) {
 /* ── frame ── */
 const NAV: [string, string, string][] = [
   ["Home", "/", "What Ministry OS is, and why"],
-  ["The platform", "/features", "Every tool, explained"],
-  ["How it works", "/how-it-works", "The engineering and the guardrails"],
+  ["How it works", "/how-it-works", "Every tool, and what it is for"],
   ["For ministers", "/for-ministers", "From a burden to the pulpit"],
   ["For believers", "/for-believers", "Read, understand, grow"],
   ["Victory", "/victory-assistant", "A private place for the walk"],
@@ -105,7 +104,7 @@ function Nav() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ["The platform", [["Every tool", "/features"], ["How it works", "/how-it-works"], ["Victory Assistant", "/victory-assistant"], ["Pricing", "/pricing"]]],
+  ["The platform", [["How it works", "/how-it-works"], ["How it is built", "/#engineering"], ["Victory Assistant", "/victory-assistant"], ["Pricing", "/pricing"]]],
   ["Who it is for", [["For ministers", "/for-ministers"], ["For believers", "/for-believers"], ["Our purpose", "/#purpose"]]],
   ["Begin", [["Start free", SIGN_UP], ["Sign in", "/auth"], ["Contact", "/contact"]]],
 ];
@@ -214,7 +213,13 @@ const ROAD: [string, string, string][] = [
   ["1980s", "The Bible on a computer", "Searches that took an evening with a concordance take a second. The shelf of reference books becomes a program."],
   ["2008", "The Bible in your pocket", "Bible apps arrive on the phone. The whole text, and many translations, go wherever you go."],
 ];
-export function Road({ onActive, pictures }: { onActive?: (i: number) => void; pictures?: (string | undefined)[] } = {}) {
+/** A timeline picture: an image URL, or a live piece (the Today panel holds the Exploded Codex). */
+export type RoadPicture = string | ReactNode | undefined;
+function EraPic({ pic }: { pic: RoadPicture }) {
+  if (!pic) return null;
+  return typeof pic === "string" ? <img className="s-era-pic" src={pic} alt="" loading="lazy" /> : <div className="s-era-pic live">{pic}</div>;
+}
+export function Road({ onActive, pictures }: { onActive?: (i: number) => void; pictures?: RoadPicture[] } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end 55%"] });
@@ -234,12 +239,12 @@ export function Road({ onActive, pictures }: { onActive?: (i: number) => void; p
     <div className="s-road" ref={ref}>
       <div className="s-road-line" aria-hidden="true"><motion.i style={{ scaleY: reduce ? 1 : scaleY }} /></div>
       {ROAD.map(([yr, t, d], i) => (
-        <div data-era={i} key={yr}><Reveal className="s-era" delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><p>{d}</p>{pictures?.[i] && <img className="s-era-pic" src={pictures[i]} alt="" loading="lazy" />}</div></Reveal></div>
+        <div data-era={i} key={yr}><Reveal className="s-era" delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><p>{d}</p><EraPic pic={pictures?.[i]} /></div></Reveal></div>
       ))}
       <div data-era={ROAD.length}><Reveal className="s-era now" y={18}><span className="yr">Today</span><span className="dot" /><div>
         <h3>Artificial intelligence, put to work as a study instrument.</h3>
         <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step Ministry OS takes, and it takes it carefully.</p>
-        {pictures?.[ROAD.length] && <img className="s-era-pic" src={pictures[ROAD.length]} alt="" loading="lazy" />}
+        <EraPic pic={pictures?.[ROAD.length]} />
       </div></Reveal></div>
     </div>
   );
@@ -251,18 +256,24 @@ export function Road({ onActive, pictures }: { onActive?: (i: number) => void; p
  * year and name on a plain panel until one is added.
  */
 export const ROAD_ERAS = [...ROAD.map(([yr, t]) => [yr, t] as [string, string]), ["Today", "A study instrument"] as [string, string]];
-export function RoadWithPictures({ pictures }: { pictures: (string | undefined)[] }) {
+export function RoadWithPictures({ pictures }: { pictures: RoadPicture[] }) {
   const [active, setActive] = useState(0);
+  // a live piece is mounted only once its era has come up, so the 3D chunk loads when it is needed
+  const [reached, setReached] = useState(0);
+  const onActive = useCallback((i: number) => { setActive(i); setReached((r) => Math.max(r, i)); }, []);
   return (
     <div className="s-road-pics">
-      <Road onActive={setActive} pictures={pictures} />
-      <div className="s-road-frame" aria-hidden="true">
-        {ROAD_ERAS.map(([yr, t], i) => (
-          <div key={yr} className={`pic${i === active ? " on" : ""}`}>
-            {pictures[i] ? <img src={pictures[i]} alt="" loading="lazy" /> : <span className="ph"><b>{yr}</b><span>{t}</span></span>}
+      <Road onActive={onActive} pictures={pictures} />
+      <div className="s-road-frame">
+        {ROAD_ERAS.map(([yr, t], i) => {
+          const pic = pictures[i];
+          return (
+          <div key={yr} className={`pic${i === active ? " on" : ""}${typeof pic === "string" || !pic ? "" : " live"}`} aria-hidden={i === active ? undefined : true}>
+            {typeof pic === "string" ? <img src={pic} alt="" loading="lazy" /> : pic ? (reached >= i - 1 ? pic : null) : <span className="ph"><b>{yr}</b><span>{t}</span></span>}
             <span className="cap">{yr} · {t}</span>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
@@ -389,7 +400,7 @@ export function Final({ eye = "Begin where you are", title, lede, cta = "Start f
   return (
     <section className={`s-final${image ? " pic" : ""}`}>{image && <div className="bg" aria-hidden="true"><img src={image} alt="" loading="lazy" /></div>}<div className="s-wrap"><Reveal className="in">
       <p className="s-eye bare">{eye}</p><h2 className="s-h2" style={{ fontSize: "clamp(42px, 6.4vw, 92px)", maxWidth: "14ch" }}>{title}</h2><p className="s-lede">{lede}</p>
-      <div className="s-row" style={{ justifyContent: "center" }}><Link to={SIGN_UP} className="s-btn lamp">{cta} <ArrowRight /></Link><Link to="/features" className="s-btn ghost">See every tool</Link></div>
+      <div className="s-row" style={{ justifyContent: "center" }}><Link to={SIGN_UP} className="s-btn lamp">{cta} <ArrowRight /></Link><Link to="/how-it-works" className="s-btn ghost">See every tool</Link></div>
       <p className="s-hero-note">{note}</p>
     </Reveal></div></section>
   );
