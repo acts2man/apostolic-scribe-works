@@ -9,7 +9,7 @@ import { Faq, Head, PageHero, PlanCards, SIGN_UP, Site } from "@/components/site
 
 const FAQ: [string, JSX.Element][] = [
   ["What is a credit?", <p>Tools that write or answer for you use credits; reading the Bible, looking things up and keeping notes never do. A full study is 6 credits, a message to the study assistant or Michael is 1, and a sermon draft is 4 to 16 depending on the complexity and how much of your own preaching it reads first. The table above lists them all.</p>],
-  ["Can I use Ministry OS without paying?", <p>Yes. The Free plan has no time limit and does not ask for a card. It includes the Bible Reader and your notes, and every new account gets a {TRIAL.days}-day trial of everything with {TRIAL.credits} credits.</p>],
+  ["Can I use Ministry OS without paying?", <p>Yes. The Free plan has no time limit and does not ask for a card. It includes the Bible Reader and your notes. Free has no trial; Believer and Minister each start with a {TRIAL.days}-day free trial.</p>],
   ["What happens when I run out?", <p>The tools that use credits pause until your next month starts. You can buy a credit pack at any time; pack credits last twelve months and are used after your monthly credits. Monthly credits do not roll over.</p>],
   ["What is Walk in Victory?", <p>A private place for prayer, fasting and the nightly watch, with Michael as a companion. It is a ${VICTORY_ADDON.price} add-on to either plan, adds {VICTORY_ADDON.credits} credits a month, and is ticked by default. Untick it above if you do not want it.</p>],
   ["Can I change or cancel my plan?", <p>Yes, at any time, from My account. A cancelled plan stays active until the end of the month you have paid for.</p>],
@@ -61,9 +61,9 @@ export default function Pricing() {
   };
 
   return (
-    <Site title="Pricing — Ministry OS" description="Read free for good. Try everything for seven days. Choose Believer to study deeply, or Minister to prepare what you preach.">
+    <Site title="Pricing — Ministry OS" description="Read free for good. Believer and Minister each start with a 7-day free trial. Choose Believer to study deeply, or Minister to prepare what you preach.">
       <PageHero eye="Pricing" title={<>Start free.<br /><em>Go as far as you need.</em></>}
-        lede={`Read the Word and keep your notes free for good. Every new account can try everything for ${TRIAL.days} days. Then choose the plan that fits how you use it.`} />
+        lede={`Read the Word and keep your notes free for good. Believer and Minister each start with a ${TRIAL.days}-day free trial, so you can see which fits how you use it.`} />
       <section className="s-band ink0" style={{ paddingTop: 0 }}>
         <div className="s-wrap">
           {subscription.subscribed && subscription.subscriptionEnd && mine && (

@@ -27,7 +27,6 @@ export const PLANS: Plan[] = [
     features: [
       "The Bible Reader: Strong's, Greek and Hebrew, cross-references, search",
       "Highlights, bookmarks and notes",
-      "A 7-day trial of everything, with 75 credits",
       "Credit packs work on any tool",
     ],
     cta: "Start free", highlight: false,
@@ -35,6 +34,7 @@ export const PLANS: Plan[] = [
   {
     id: "believer", name: "Believer", price: 14.99, credits: 150, description: "For studying the Word deeply",
     features: [
+      "7-day free trial",
       "Everything in Free",
       "The Study Engine: every mode and style",
       "The study assistant and Reader tools",
@@ -45,6 +45,7 @@ export const PLANS: Plan[] = [
   {
     id: "minister", name: "Minister", price: 34.99, credits: 350, description: "For preparing what you preach",
     features: [
+      "7-day free trial",
       "Everything in Believer",
       "The Message Builder, drafted in your own voice",
       "Your Knowledge Base and voice profile",
