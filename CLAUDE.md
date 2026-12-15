@@ -355,6 +355,11 @@ design system, separate from the app's:
 - `src/components/site/ArcField.tsx` + `src/data/crossRefArcs.ts` — the homepage motion
   graphic. The arcs are REAL: the 1,000 strongest chapter-to-chapter links in
   `cross_references`, queried from production. Do not replace them with generated numbers.
+- `src/components/site/hero3d/` (2026-12-15, owner's choice) — three.js pieces, loaded lazily via `HeroStage`:
+  `living` (31,102 verse points forming a sphere, arcs from `crossRefArcs`) beside the home hero, and `lab`
+  (the Scriptorium: a John 1:1 study lifting off in five labelled layers) beside "Why it was built". The arc
+  chart (`ArcField`) is no longer on the home page. Their verses, Greek, Strong's, G3056 text, cross-reference
+  pairs and per-book verse counts were checked against production; keep them that way.
 - `src/components/site/mockups.tsx` — illustrated screens, each captioned as an illustration.
 - `src/data/plans.ts` — the one list of plans and prices, used by `/pricing` and the homepage.
 - `src/data/testimonials.ts` — the three video slots. `null` shows "Video coming soon".

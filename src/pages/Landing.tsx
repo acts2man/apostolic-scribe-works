@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Faq, Films, Final, HAS_FILMS, Head, Pipeline, PlanCards, Rails, Reveal, RoadWithPictures, SIGN_UP, Site, Stats } from "@/components/site/kit";
-import ArcField from "@/components/site/ArcField";
+import HeroStage from "@/components/site/hero3d/HeroStage";
 import doorBeliever from "@/assets/site/tool-reader.jpg";
 import doorTeacher from "@/assets/site/door-teacher.jpg";
 import doorMinister from "@/assets/site/tool-builder.jpg";
@@ -76,6 +76,7 @@ export default function Landing() {
       {/* ── opening ── */}
       <section className="s-hero">
         <div className="s-wrap">
+          <div className="s-hero-split">
           <Reveal className="s-hero-copy">
             <p className="s-eye">A Bible. A study. A pulpit. A walk.</p>
             <h1 className="s-h1">Go deeper into the Word<br />than you ever <em>have.</em></h1>
@@ -83,14 +84,9 @@ export default function Landing() {
             <div className="s-row"><Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><a href="#who" className="s-btn ghost">See what it is</a></div>
             <p className="s-hero-note">Free to begin. No card required.</p>
           </Reveal>
-          <ArcField />
-          <div className="s-arcs-cap">
-            <span><b>Every arc is a real connection.</b> The 1,000 strongest chapter-to-chapter links among the 589,029 cross-references in the Ministry OS library. Move across it to follow a book.</span>
-            <span className="s-arcs-key">
-              <span><i style={{ background: "#c9aa71" }} />Within the Old Testament</span>
-              <span><i style={{ background: "#f0e2bc" }} />Old to New</span>
-              <span><i style={{ background: "#96afd6" }} />Within the New Testament</span>
-            </span>
+          <div className="s-hero-3d">
+            <HeroStage concept="living" label="The Bible as 31,102 points of light, one for every verse, gathered into a turning sphere and linked by its strongest cross-references" />
+          </div>
           </div>
           <Stats />
         </div>
@@ -124,13 +120,18 @@ export default function Landing() {
       </section>
 
       {/* ── why it was built (was the Our purpose page) ── */}
-      <section className="s-band paper" id="purpose">
-        <div className="s-wrap">
-          <Head split eye="Why it was built" title={<>The hunger was never the problem.<br /><em>The hours were.</em></>}
-            lede="Most people who love the Word want to go deeper in it. What stops them is rarely desire. It is time, and not knowing where to start: which book to open, which word matters, how one passage connects to another." />
-          <div className="s-cards two">
-            <Reveal className="s-card"><h3 className="s-h2" style={{ fontSize: 34 }}>For the believer</h3><p>A shelf of reference books, and the training to use them, used to stand between an ordinary reader and the depth of scripture. It no longer has to.</p></Reveal>
-            <Reveal delay={0.08} className="s-card"><h3 className="s-h2" style={{ fontSize: 34 }}>For the minister</h3><p>Preparation competes with visiting, counselling, working a job and raising a family. The hours spent searching and organising are hours not spent in prayer or with people.</p></Reveal>
+      <section className="s-band ink0 s-why" id="purpose">
+        <div className="s-wrap s-why-grid">
+          <div className="s-why-copy">
+            <Head eye="Why it was built" title={<>The hunger was never the problem.<br /><em>The hours were.</em></>}
+              lede="Most people who love the Word want to go deeper in it. What stops them is rarely desire. It is time, and not knowing where to start: which book to open, which word matters, how one passage connects to another." />
+            <div className="s-cards two">
+              <Reveal className="s-card"><h3 className="s-h2" style={{ fontSize: 30 }}>For the believer</h3><p>A shelf of reference books, and the training to use them, used to stand between an ordinary reader and the depth of scripture. It no longer has to.</p></Reveal>
+              <Reveal delay={0.08} className="s-card"><h3 className="s-h2" style={{ fontSize: 30 }}>For the minister</h3><p>Preparation competes with visiting, counselling, working a job and raising a family. The hours spent searching and organising are hours not spent in prayer or with people.</p></Reveal>
+            </div>
+          </div>
+          <div className="s-why-3d">
+            <HeroStage concept="lab" label="A study of John 1:1 lifting off the page in layers: the King James text, the Greek, the cross-references, notes and a message outline" />
           </div>
         </div>
       </section>
