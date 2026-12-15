@@ -55,7 +55,10 @@ const steps = [
   // ── Connection and the concerns ──
   { say: 'If you preach, you’ve probably got real questions about letting AI anywhere near your message. And you should! So let’s start right there.',
     act: async (T) => { await T.wait(1500); } },
-  { say: 'Will it sound like me, or like everybody else? Will it drift from sound doctrine? Will it take the place of prayer, or the burden God gave me? And in the end, is it even my message?',
+  // Four worried questions read as worried even in an upbeat voice, so they are framed as a confident
+  // setup and given their own brighter delivery and more takes (owner: "he sounds depressed", 2026-12-15).
+  { say: 'Maybe you’re wondering: will it sound like me, or like everybody else? Will it stay true to sound doctrine? Will it replace prayer, or the burden God gave me? And is it really my message? Those are great questions!',
+    voice: { emotion: 'enthusiastic', speed: 1.12, takes: 5 },
     act: async (T) => { await T.slide('concerns', 700); await T.at(1, 2300); await T.at(2, 2200); await T.at(3, 3000); await T.at(4, 1500); } },
   { say: 'Here’s the honest answer: it can’t pray, it can’t receive revelation, and it can’t tell you what God is saying. The burden, the direction, and your time in His presence stay yours.',
     act: async (T) => { await T.slide('honest', 900); } },

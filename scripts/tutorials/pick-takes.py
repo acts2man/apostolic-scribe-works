@@ -6,9 +6,9 @@
 voice.cjs writes takes as audio/<name>/takes/NN-tK.wav when a tutorial asks for several. For each
 line this scores every take — pitch that rises rather than falls across the line, the longest pause,
 and overall energy (each ranked; the lowest rank sum wins) — then writes NN.wav from the winner:
-  - the breathy tail after the last spoken word is cut (the "sigh" the owner heard), with a short fade;
-  - any pause longer than MAX_PAUSE is shortened to it;
-  - a quiet, unvoiced stretch inside a pause (a breath) is turned down.
+  - only true silence at the very start and end is trimmed, with short fades; nothing inside the
+    line is edited (splicing pauses caused clicks; cutting at the last voiced sound cut words off).
+  - a take with a long sound after its last spoken word (a sigh) ranks lower.
 Why: the owner wants Parker "confident, positive, upbeat all through", with no slowing down and no
 heavy breathing. Cartesia's emotion setting helps; picking and tightening takes does the rest.
 """
@@ -16,7 +16,7 @@ import glob, os, sys
 import numpy as np, librosa, soundfile as sf
 
 SR = 44100; HOP = 441            # 10 ms frames
-MAX_PAUSE = 0.26                 # seconds of silence kept at most between phrases
+TRIM_DB = 50                     # start/end trimmed only where quieter than this below the line's loud level
 SILENT_DB = 40                   # below the line's loud level by this much = silence
 BREATH_DB = 24                   # unvoiced and this far below = a possible breath
 BREATH_MIN = 0.18                # only stretches this long (consonants are shorter)
@@ -41,55 +41,26 @@ def analyse(path):
     first_v = int(np.argmax(voiced)) if voiced.any() else 0
     last_v = n - 1 - int(np.argmax(voiced[::-1])) if voiced.any() else n - 1
     inner = [r for r in runs] or [0]
-    return dict(y=y, rms=rms, loud=loud, voiced=voiced, silent=silent, rise=rise,
+    audible = np.where(rms >= loud - 50)[0]
+    tail = ((audible[-1] - last_v) * HOP / SR) if len(audible) else 0.0   # sound after the last voiced frame: a breath or sigh
+    return dict(tail=max(0.0, tail), y=y, rms=rms, loud=loud, voiced=voiced, silent=silent, rise=rise,
                 maxpause=max(inner) * HOP / SR, energy=float(np.mean(rms[~silent])) if (~silent).any() else -99,
                 first_v=first_v, last_v=last_v)
 
 def tighten(a):
-    y, rms, loud, voiced, silent = a['y'], a['rms'], a['loud'], a['voiced'], a['silent']
-    n = len(rms)
-    # 1. turn down breaths: unvoiced, quiet, long enough, AND sitting inside a pause — at least
-    #    BREATH_GAP of true silence just before it. A consonant inside or after a word ("s", "st",
-    #    "f", "th") follows speech, not silence; an earlier version without this rule muffled
-    #    about 85 of them and the owner heard words being cut off (2026-12-15).
-    gain = np.ones(len(y))
-    gap = int(BREATH_GAP * SR / HOP)
-    i = 0
-    while i < n:
-        if not voiced[i] and loud - SILENT_DB <= rms[i] < loud - BREATH_DB and i >= gap and silent[i - gap:i].all():
-            j = i
-            while j < n and not voiced[j] and rms[j] < loud - BREATH_DB: j += 1
-            if (j - i) * HOP / SR >= BREATH_MIN:
-                gain[i * HOP:j * HOP] = 10 ** (-18 / 20)
-            i = j
-        else: i += 1
-    y = y * gain
-    # 2. cut the tail after the last voiced frame (keep 220 ms, fade 60 ms), and lead-in before the first
-    # The start: cut only true silence (an earlier version cut to the first VOICED sound and took
-    # 80–200 ms of the first word's opening consonant off six lines).
-    audible = rms >= loud - SILENT_DB
-    start = max(0, int(np.argmax(audible)) * HOP - int(0.03 * SR)) if audible.any() else 0
-    end = min(len(y), a['last_v'] * HOP + int(0.22 * SR))  # 0.22 s: keeps a final s, ks or ts; a breath starts later
+    """Trim only true silence at the very start and end, with short fades. Nothing inside the line is
+    touched. (Until 2026-12-15 this also shortened pauses by splicing, softened "breaths" and cut the
+    end at the last VOICED sound; the owner heard clicks at the splices and words cut off, so all of
+    that was removed. Pauses and sighs are now handled by choosing the take, not by editing it.)"""
+    y, rms, loud = a['y'], a['rms'], a['loud']
+    audible = np.where(rms >= loud - TRIM_DB)[0]
+    if not len(audible): return y
+    start = max(0, audible[0] * HOP - int(0.02 * SR))
+    end = min(len(y), (audible[-1] + 1) * HOP + int(0.10 * SR))
     y = y[start:end].copy()
-    fade = int(0.06 * SR); y[-fade:] *= np.linspace(1, 0, fade)
-    # 3. shorten long pauses (recomputed on the trimmed clip)
-    rms2 = 20 * np.log10(librosa.feature.rms(y=y, frame_length=2 * HOP, hop_length=HOP)[0] + 1e-9)
-    sil = rms2 < loud - SILENT_DB; keep = int(MAX_PAUSE * SR / HOP)
-    out, i = [], 0
-    while i < len(sil):
-        if sil[i]:
-            j = i
-            while j < len(sil) and sil[j]: j += 1
-            if j - i > keep:
-                half = keep // 2
-                out.append(y[i * HOP:(i + half) * HOP]); out.append(y[(j - (keep - half)) * HOP:j * HOP])
-            else: out.append(y[i * HOP:j * HOP])
-            i = j
-        else:
-            j = i
-            while j < len(sil) and not sil[j]: j += 1
-            out.append(y[i * HOP:j * HOP]); i = j
-    return np.concatenate(out) if out else y
+    fi, fo = int(0.015 * SR), int(0.05 * SR)
+    y[:fi] *= np.linspace(0, 1, fi); y[-fo:] *= np.linspace(1, 0, fo)
+    return y
 
 def main(folder):
     takes = sorted(glob.glob(os.path.join(folder, 'takes', '*-t*.wav')))
@@ -99,12 +70,12 @@ def main(folder):
         def rank(key, rev):
             order = sorted(cand, key=lambda c: c[1][key], reverse=rev)
             return {c[0]: i for i, c in enumerate(order)}
-        r1, r2, r3 = rank('rise', True), rank('maxpause', False), rank('energy', True)
-        best = min(cand, key=lambda c: (r1[c[0]] + r2[c[0]] + r3[c[0]], -c[1]['rise']))
+        r1, r2, r3, r4 = rank('rise', True), rank('maxpause', False), rank('energy', True), rank('tail', False)
+        best = min(cand, key=lambda c: (r1[c[0]] + r2[c[0]] + r3[c[0]] + r4[c[0]], -c[1]['rise']))
         y = tighten(best[1])
         sf.write(os.path.join(folder, ln + '.wav'), y, SR, subtype='PCM_16')
         b = best[1]
-        print(f"{ln}: kept {os.path.basename(best[0])}  rise {b['rise']:+.1f} Hz, longest pause {b['maxpause']:.2f}s -> {len(y)/SR:.2f}s")
+        print(f"{ln}: kept {os.path.basename(best[0])}  rise {b['rise']:+.1f} Hz, longest pause {b['maxpause']:.2f}s, tail {b['tail']:.2f}s -> {len(y)/SR:.2f}s")
 
 if __name__ == '__main__':
     main(sys.argv[1])

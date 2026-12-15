@@ -45,19 +45,19 @@ if (haveAudio) {
   args.push('-i', srtFile);
   if (MUSIC) args.push('-stream_loop', '-1', '-i', MUSIC); // loops if the tutorial outruns the track
   const parts = said.map((s, i) => { const ms = Math.round((INTRO + s.start) * 1000); return `[${i + 1}:a]aresample=48000,adelay=${ms}|${ms}[a${i}]`; });
-  const vox = `${said.map((_, i) => `[a${i}]`).join('')}amix=inputs=${said.length}:normalize=0,apad,atrim=0:${total.toFixed(3)},aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11`;
+  const vox = `${said.map((_, i) => `[a${i}]`).join('')}amix=inputs=${said.length}:normalize=0,apad,atrim=0:${total.toFixed(3)},aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000`;  // loudnorm runs at 192 kHz; bring it back to 48 kHz
   let mix;
   if (MUSIC) {
     // The bed is levelled well under the voice, and pulled down further while Parker speaks.
     const m = said.length + 2; // input index of the music (after the clips and the captions)
     mix = `${parts.join(';')};${vox},asplit[v1][v2];` +
-      `[${m}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-37:TP=-9:LRA=7,atrim=0:${total.toFixed(3)},afade=t=in:st=0:d=2,afade=t=out:st=${(total - 3.5).toFixed(3)}:d=3.5[mus];` +
+      `[${m}:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-37:TP=-9:LRA=7,aresample=48000,atrim=0:${total.toFixed(3)},afade=t=in:st=0:d=2,afade=t=out:st=${(total - 3.5).toFixed(3)}:d=3.5[mus];` +
       `[mus][v2]sidechaincompress=threshold=0.012:ratio=12:attack=40:release=900:makeup=1[bed];` +
-      `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false[aout]`;
+      `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false,aresample=48000[aout]`;
   } else mix = `${parts.join(';')};${vox}[aout]`;
   out = path.join(OUT, tut.name + (TAG ? '-' + TAG : '') + '.mp4');
   args.push('-filter_complex', `[0:v]${vf}[v];${mix}`, '-map', '[v]', '-map', '[aout]', '-map', `${said.length + 1}:s`,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng',
     '-t', total.toFixed(3), '-movflags', '+faststart', out);
 } else {
   const style = 'FontName=Inter,FontSize=13,PrimaryColour=&H00F3EDE2,BackColour=&H99221A12,BorderStyle=4,Outline=0,Shadow=0,MarginV=22';
