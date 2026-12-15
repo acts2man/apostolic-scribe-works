@@ -119,6 +119,8 @@ const steps = [
 
 module.exports = {
   name: 'how-preach', path: '/__slide/open', harness: 'base', music: 'mix-04-05',
+  // The owner's choice (2026-12-14, sample D): confident, matter-of-fact and encouraging.
+  voice: { emotion: 'confident', speed: 1.1 },
   title: { eyebrow: 'Ministry OS · Preach', title: 'How Preach works', sub: 'Your burden. Your voice. A complete message.' },
   end: { eyebrow: 'Ministry OS', title: 'Bring the burden.', sub: 'Start with your Knowledge Base — at getministryos.com' },
   setup, slides, steps,
