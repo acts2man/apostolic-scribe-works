@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { withCredits } from "../_shared/credits.ts";
+import { sermonCredits } from "../_shared/writing-complexity.ts";
 
 // ═══════ MODEL ROUTING — ANTHROPIC API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
@@ -3227,7 +3229,12 @@ CONTEXT:
 // MAIN HANDLER
 // ═══════════════════════════════════════════════════════════
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, (b) => {
+  const a = String(b?.action ?? "generate");
+  if (a === "enhance" || a === "generate-topics" || a === "analyze-burden") return "sermon_edit";
+  if (a === "apostolic-insight") return "study_tool";
+  return { feature: "sermon", units: sermonCredits(null, null) };
+}, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -3477,4 +3484,4 @@ Return JSON array: [{"title":"...","direction":"...","scripture":"..."},...]`;
     const msg = e instanceof Error ? e.message : "Unknown error";
     return new Response(JSON.stringify({ ok: false, error: msg }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
-});
+}));

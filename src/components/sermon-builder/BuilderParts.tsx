@@ -73,11 +73,13 @@ interface BurdenCardProps {
   busy?: boolean;
   onBurdenKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
   burdenRef?: Ref<HTMLTextAreaElement>;
+  /** Credits this draft will use at the current settings, shown on the button before it is pressed. */
+  creditCost?: number;
 }
 
 /** The dark card on the start screen: the burden, a scripture, Speak and Generate. */
 export function BurdenCard({
-  burden, onBurdenChange, scripture, onScriptureChange, onSubmit, mic, listening = false, limitHit = false, busy = false, onBurdenKeyDown, burdenRef,
+  burden, onBurdenChange, scripture, onScriptureChange, onSubmit, mic, listening = false, limitHit = false, busy = false, onBurdenKeyDown, burdenRef, creditCost,
 }: BurdenCardProps) {
   return (
     <form className="mx-askp mx-bform" onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
@@ -110,7 +112,7 @@ export function BurdenCard({
       <div className="mx-acts">
         {mic}
         <button className="mx-btn mx-lamp" type="submit" disabled={busy}>
-          {busy ? <><Loader2 className="mos-builder-spin" /> Generating…</> : <>Generate message <ArrowRight strokeWidth={2} /></>}
+          {busy ? <><Loader2 className="mos-builder-spin" /> Generating…</> : <>Generate message{typeof creditCost === "number" && <span className="mos-builder-cost"> · {creditCost} credits</span>} <ArrowRight strokeWidth={2} /></>}
         </button>
       </div>
     </form>

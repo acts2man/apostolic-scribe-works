@@ -193,3 +193,8 @@
 @media (prefers-reduced-motion: reduce) {
   .mos-builder-wait i, .mos-builder-spin, .mos-builder .mx-bcol.mos-builder-raised, .mos-builder .mos-builder-midscrim { animation: none; }
 }
+
+/* Credits a draft will use, on the Generate button (set by Complexity + Voice reference). */
+.mos-builder-cost { font-weight: 500; opacity: 0.8; white-space: nowrap; }
+/* Three settings (style, complexity, voice reference) in a two-column row: the third spans both. */
+.mos-builder .mx-bsets > :last-child:nth-child(odd) { grid-column: 1 / -1; }

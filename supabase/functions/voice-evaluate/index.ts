@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { withCredits } from "../_shared/credits.ts";
 
 // ═══════ MODEL ROUTING — OPENAI API (DIRECT) ═══════
 const ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages";
@@ -76,7 +77,7 @@ async function callAI(apiKey: string, system: string, user: string, model = MODE
 
 
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, "voice_coach", async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -439,4 +440,4 @@ Return ONLY valid JSON:
     console.error("voice-evaluate error:", e);
     return jsonResponse({ error: e instanceof Error ? e.message : "Unknown error" }, 500);
   }
-});
+}));

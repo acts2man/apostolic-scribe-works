@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { sermonCredits } from "../_shared/writing-complexity.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -115,6 +116,28 @@ serve(async (req) => {
       console.error("[job-dispatcher] reaper sweep errored:", e instanceof Error ? e.message : String(e));
     }
 
+    // Credits: the ai_jobs insert trigger charges the job's price times
+    // `credit_units`. A sermon's units come from its complexity and voice
+    // reference, resolved the way generate-direct resolves them (request, then
+    // the saved profile, then the default). Only this server sets the field; a
+    // value the client sent is overwritten.
+    const payload: Record<string, unknown> = { ...(input_payload ?? {}) };
+    delete payload.credit_units;
+    if (job_type === "sermon") {
+      let complexity = typeof payload.writing_complexity === "string" ? payload.writing_complexity : null;
+      let tier = typeof payload.context_tier === "string" ? payload.context_tier : null;
+      if (!complexity || !tier) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        complexity = complexity || ((prof as any)?.writing_complexity ?? null);
+        tier = tier || ((prof as any)?.context_tier ?? null);
+      }
+      payload.credit_units = sermonCredits(complexity, tier);
+    }
+
     // Create the job record instantly
     const { data: job, error: jobError } = await supabase
       .from("ai_jobs")
@@ -122,7 +145,7 @@ serve(async (req) => {
         user_id: user.id,
         job_type,
         status: "pending",
-        input_payload: input_payload ?? {},
+        input_payload: payload,
       })
       .select()
       .single();

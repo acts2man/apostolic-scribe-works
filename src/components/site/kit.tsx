@@ -7,7 +7,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Menu, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import flameLogo from "@/assets/flame-logo.webp";
-import { PLANS, type Plan } from "@/data/plans";
+import { PLANS, VICTORY_ADDON, money, type Plan } from "@/data/plans";
 import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
 import "@/styles/site.css";
 
@@ -118,7 +118,7 @@ function Foot() {
           <div><Brand /><p>A place to read the Word, study it to the root, prepare what you will teach, and walk it out.</p></div>
           {FOOT.map(([title, links]) => <div key={title}><h4>{title}</h4>{links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}</div>)}
         </div>
-        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved.</span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
+        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
       </div>
     </footer>
   );
@@ -151,10 +151,10 @@ export function Head({ eye, title, lede, center, split, children }: { eye?: stri
   );
 }
 
-export function PageHero({ eye, title, lede, image, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; children?: ReactNode }) {
+export function PageHero({ eye, title, lede, image, mirror, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; mirror?: boolean; children?: ReactNode }) {
   return (
     <section className={`s-phero${image ? " pic" : ""}`}>
-      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" /></div>}
+      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" style={mirror ? { transform: "scaleX(-1)" } : undefined} /></div>}
       <div className="s-wrap"><Reveal className="in"><p className="s-eye">{eye}</p><h1 className="s-h1">{title}</h1><p className="s-lede">{lede}</p>{children && <div className="s-row" style={{ marginTop: 6 }}>{children}</div>}</Reveal></div>
     </section>
   );
@@ -303,20 +303,25 @@ export function Films() {
 }
 
 /* ── plans ── */
-export function PlanCards({ action, current }: { action: (p: Plan) => ReactNode; current?: string | null }) {
+export function PlanCards({ action, current, victory = true }: { action: (p: Plan) => ReactNode; current?: string | null; victory?: boolean }) {
   return (
     <div className="s-plans">
-      {PLANS.map((p, i) => (
-        <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
-          {p.highlight && <span className="tag">Most chosen</span>}
-          {current === p.id && <span className="tag you">Your plan</span>}
-          <h3>{p.name}</h3>
-          <div className="price"><strong>{p.price}</strong><span>{p.period}</span></div>
-          <p className="for">{p.description}</p>
-          <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
-          {action(p)}
-        </Reveal>
-      ))}
+      {PLANS.map((p, i) => {
+        const paid = p.price > 0;
+        const price = paid && victory ? p.price + VICTORY_ADDON.price : p.price;
+        const credits = paid && victory ? p.credits + VICTORY_ADDON.credits : p.credits;
+        return (
+          <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
+            {p.highlight && <span className="tag">Most chosen</span>}
+            {current === p.id && <span className="tag you">Your plan</span>}
+            <h3>{p.name}</h3>
+            <div className="price"><strong>{money(price)}</strong><span>{paid ? "/month" : "forever"}</span></div>
+            <p className="for">{p.description}{paid && <><br /><small>{credits} credits a month{victory ? ", Walk in Victory included" : ""}</small></>}</p>
+            <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
+            {action(p)}
+          </Reveal>
+        );
+      })}
     </div>
   );
 }
@@ -327,9 +332,9 @@ export function Faq({ items }: { items: [string, ReactNode][] }) {
 }
 
 /* ── closing ── */
-export function Final({ eye = "Begin where you are", title, lede, cta = "Start free", note = "Free to begin. No card required." }: { eye?: string; title: ReactNode; lede: ReactNode; cta?: string; note?: string }) {
+export function Final({ eye = "Begin where you are", title, lede, cta = "Start free", note = "Free to begin. No card required.", image }: { eye?: string; title: ReactNode; lede: ReactNode; cta?: string; note?: string; image?: string }) {
   return (
-    <section className="s-final"><div className="s-wrap"><Reveal className="in">
+    <section className={`s-final${image ? " pic" : ""}`}>{image && <div className="bg" aria-hidden="true"><img src={image} alt="" loading="lazy" /></div>}<div className="s-wrap"><Reveal className="in">
       <p className="s-eye bare">{eye}</p><h2 className="s-h2" style={{ fontSize: "clamp(42px, 6.4vw, 92px)", maxWidth: "14ch" }}>{title}</h2><p className="s-lede">{lede}</p>
       <div className="s-row" style={{ justifyContent: "center" }}><Link to={SIGN_UP} className="s-btn lamp">{cta} <ArrowRight /></Link><Link to="/features" className="s-btn ghost">See every tool</Link></div>
       <p className="s-hero-note">{note}</p>

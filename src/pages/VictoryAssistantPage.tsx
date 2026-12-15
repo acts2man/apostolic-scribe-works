@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, HandHeart, Lock, MessageCircle } from "lucide-react";
 import { Final, Head, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
 import { VictoryMock } from "@/components/site/mockups";
-import hero from "@/assets/img-prayer.jpg";
+import hero from "@/assets/site/victory-soldier.jpg";
 
 const AREAS: [string, string][] = [
   ["Ruling Your Spirit", "The keystone. A daily reflection across five gates: your eyes, your ears, your mouth, your mind and the company you keep. This is the wall around everything else."],
@@ -23,7 +23,7 @@ const WEEK: [string, string][] = [
 export default function VictoryAssistantPage() {
   return (
     <Site title="Victory Assistant — Ministry OS" description="A private, PIN-locked space for the daily work of ruling your spirit: prayer, the Word, and an honest account of how it is going. Built on grace, not performance.">
-      <PageHero image={hero} eye="The Victory Assistant" title={<>Walk in <em>victory.</em></>}
+      <PageHero image={hero} mirror eye="The Victory Assistant" title={<>Walk in <em>victory.</em></>}
         lede="“He that hath no rule over his own spirit is like a city that is broken down, and without walls.” The Victory Assistant is a private place to build those walls, one honest day at a time.">
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/for-believers" className="s-btn ghost">For believers</Link>
       </PageHero>

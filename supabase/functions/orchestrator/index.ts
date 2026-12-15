@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { paidHeader, withCredits } from "../_shared/credits.ts";
+import { sermonCredits } from "../_shared/writing-complexity.ts";
 
 // ═══════════════════════════════════════════════════════════════
 //  KINGDOM OS — CENTRAL AI ORCHESTRATOR
@@ -2226,6 +2228,7 @@ async function flowSermon(
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-sermon`, {
     method: "POST",
     headers: {
+      ...paidHeader(),
       Authorization: authHeader,
       "Content-Type": "application/json",
       apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
@@ -2357,6 +2360,7 @@ async function flowStudy(
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/study-engine`, {
     method: "POST",
     headers: {
+      ...paidHeader(),
       Authorization: authHeader,
       "Content-Type": "application/json",
       apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
@@ -2650,6 +2654,7 @@ async function flowRefinement(
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-sermon`, {
     method: "POST",
     headers: {
+      ...paidHeader(),
       Authorization: authHeader,
       "Content-Type": "application/json",
       apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
@@ -2682,7 +2687,17 @@ async function flowRefinement(
 // MAIN HANDLER
 // ═══════════════════════════════════════════════════════════════
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, (b) => {
+  const a = String(b?.action ?? "");
+  const f = String(b?.source_feature ?? b?.feature ?? "");
+  if (a === "build") return "notes_build";
+  if (a === "interpret" || a === "structure") return "notes_step";
+  if (["victory-assist", "victory-response", "generate-prayer", "scripture-search", "detect-patterns"].includes(a) || b?.struggle || b?.battleCategory || f === "victory") return "victory_chat";
+  if (a === "enhance" || a === "rewrite" || a === "refine") return "sermon_edit";
+  if (a === "study" || b?.studyMode || f === "study-engine") return "study";
+  if (["generate", "quick-generate", "burden-preview", "regenerate", "regenerate-section"].includes(a)) return { feature: "sermon", units: sermonCredits(null, null) };
+  return "study_tool";
+}, async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   const startedAt = Date.now();
@@ -2877,4 +2892,4 @@ serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

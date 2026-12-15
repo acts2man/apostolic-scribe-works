@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { requireUser } from "../_shared/auth.ts";
+import { withCredits } from "../_shared/credits.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,10 +39,14 @@ function cleanForSpeech(input: string): string {
     .trim();
 }
 
-serve(async (req) => {
+serve(withCredits(corsHeaders, "read_aloud", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+
+  // The gateway accepts the public anon key, so check the caller here (see _shared/auth.ts).
+  const caller = await requireUser(req, corsHeaders);
+  if (!caller.ok) return caller.response;
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -117,4 +123,4 @@ serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

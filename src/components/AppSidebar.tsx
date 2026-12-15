@@ -1,3 +1,4 @@
+import { planLabel as planLabelOf } from "@/data/plans";
 import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
@@ -37,7 +38,7 @@ export function AppSidebar() {
   const { canGoBack, previousLabel, goBack } = useNavigationHistory();
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   // Nothing rather than a guess while the plan is unknown: a wrong label is worse than an absent one.
-  const planLabel = planLoading || plan == null ? null : plan === "minister_plus" ? "Minister+" : plan === "pro" ? "Pro" : "Free";
+  const planLabel = planLoading || plan == null ? null : planLabelOf(plan);
   // The builder answers at several addresses; the rail lights Message Builder for all of them.
   const BUILDER_ALIASES = ["/message-builder", "/messages", "/sermon-builder"];
   const isActive = (url: string) => {
