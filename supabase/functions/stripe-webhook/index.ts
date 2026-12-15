@@ -155,6 +155,19 @@ async function syncSubscription(stripe: Stripe, db: ReturnType<typeof admin>, su
     const { error: endErr } = await db.rpc("end_plan_credits", { p_user_id: userId });
     if (endErr) throw new Error(`end_plan_credits failed: ${endErr.message}`);
   }
+
+  // Believer and Minister start with a 7-day free trial (create-checkout sets it).
+  // While Stripe says "trialing", the trial allowance (credit_settings.trial_credits)
+  // runs until the trial ends. Idempotent per subscription id.
+  if (sub.status === "trialing" && sub.trial_end) {
+    const { data: tr, error: trErr } = await db.rpc("grant_trial_credits", {
+      p_user_id: userId,
+      p_ends_at: toIso(sub.trial_end),
+      p_ref: sub.id,
+    });
+    if (trErr) throw new Error(`grant_trial_credits failed: ${trErr.message}`);
+    log("trial credits", { user: userId, result: tr });
+  }
   log("subscription synced", { user: userId, plan: ent.plan, victory: ent.victory, status: sub.status });
   return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, periodEnd };
 }
@@ -180,6 +193,9 @@ async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admin>, inv
   const sub = await stripe.subscriptions.retrieve(subId);
   const synced = await syncSubscription(stripe, db, sub);
   if (!synced.matched || !("plan" in synced) || !synced.plan || synced.plan === "free" || !synced.periodEnd) return;
+  // The $0 invoice that opens a free trial grants nothing here: the trial credits
+  // come from syncSubscription. The first paid invoice after the trial grants the plan.
+  if (sub.status === "trialing") return;
 
   const allowance = await allowanceFor(db, synced.plan, !!synced.victory);
   const mode = invoice.billing_reason === "subscription_update" ? "topup" : "reset";
