@@ -151,10 +151,10 @@ export function Head({ eye, title, lede, center, split, children }: { eye?: stri
   );
 }
 
-export function PageHero({ eye, title, lede, image, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; children?: ReactNode }) {
+export function PageHero({ eye, title, lede, image, mirror, children }: { eye: string; title: ReactNode; lede: ReactNode; image?: string; mirror?: boolean; children?: ReactNode }) {
   return (
     <section className={`s-phero${image ? " pic" : ""}`}>
-      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" /></div>}
+      {image && <div className="bg" aria-hidden="true"><img src={image} alt="" style={mirror ? { transform: "scaleX(-1)" } : undefined} /></div>}
       <div className="s-wrap"><Reveal className="in"><p className="s-eye">{eye}</p><h1 className="s-h1">{title}</h1><p className="s-lede">{lede}</p>{children && <div className="s-row" style={{ marginTop: 6 }}>{children}</div>}</Reveal></div>
     </section>
   );
