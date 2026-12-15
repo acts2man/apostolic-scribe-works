@@ -5,6 +5,20 @@ here is imported by `src/` or deployed.
 
 Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.cjs`).
 
+| Script | Video | Where | Music |
+|---|---|---|---|
+| `guided.cjs` | Study Engine · Guided Study | in the app | lofi-01 |
+| `bible.cjs` | The Bible Reader | in the app | lofi-02 |
+| `mbuilder.cjs` | The Message Builder | in the app | lofi-03 |
+| `how-preach.cjs` | How Preach works (4:18) | public, For Ministers hero | mix-04-05 |
+| `bible-deep.cjs` | The Bible Reader, in depth (3:05) | public | mix-06-01 |
+| `study-deep.cjs` | The Study Engine, in depth (3:27) | public | mix-07-08 |
+
+The public videos use an upbeat delivery (`voice: { emotion: 'excited', speed: 1.1, takes: 3 }`) and
+open with designed slides (`slides.cjs`). Each script's header lists the claims it makes and where in
+the code each was checked; keep them true. Lines that start on a soft "Th", "S" or "H" tend to come
+out breathy, so reword those to start on a voiced sound.
+
 ## What makes a video
 
 1. **`<tutorial>.cjs`** — the script. A list of steps; each has `say` (Parker's line, or `null` for a

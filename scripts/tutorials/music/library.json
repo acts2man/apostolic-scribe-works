@@ -88,6 +88,33 @@
    "used_by": [
     "bible-deep"
    ]
+  },
+  "lofi-07": {
+   "file": "lofi-07.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/949f2332-f11a-4ed8-ab02-3913bcc18a02.mp3",
+   "seconds": 177.4,
+   "style": "warm hopeful lo-fi, bright Rhodes hook, muted guitar plucks, swung boom-bap drums, ~92 BPM",
+   "used_by": []
+  },
+  "lofi-08": {
+   "file": "lofi-08.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/57f76020-6477-411b-8a67-e94467b36769.mp3",
+   "seconds": 176.6,
+   "style": "focused chillhop, kalimba and celesta melody, warm piano chords, brushed swung drums, ~90 BPM",
+   "used_by": []
+  },
+  "mix-07-08": {
+   "file": "mix-lofi-07-08.mp3",
+   "mix": [
+    "lofi-07",
+    "lofi-08"
+   ],
+   "crossfade": 5,
+   "seconds": 349.0,
+   "style": "lofi-07 (Rhodes hook) crossfading into lofi-08 (kalimba, celesta)",
+   "used_by": [
+    "study-deep"
+   ]
   }
  }
 }

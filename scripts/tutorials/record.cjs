@@ -102,6 +102,10 @@ const CURSOR = `(() => {
     at: async (n, wait = 0) => { await p.evaluate((n) => window.__at && window.__at(n), n); if (wait) await p.waitForTimeout(wait); },
     hoverIf: async (sel) => { if (await loc(sel).isVisible().catch(() => false)) await T.hover(sel); },
     clickIf: async (sel) => { if (await loc(sel).isVisible().catch(() => false)) await T.click(sel); },
+    // Drag across the start of an element's text to select it (the pointer is drawn the whole way).
+    select: async (sel, width = 260) => { await T.hover(sel); const bx = await loc(sel).boundingBox(); await glide(bx.x + 4, bx.y + 12); await p.mouse.down();
+      const n = 22; for (let i = 1; i <= n; i++) { await p.mouse.move(bx.x + 4 + (width * i) / n, bx.y + 12); await p.waitForTimeout(16); } mouse = { x: bx.x + 4 + width, y: bx.y + 12 }; await p.mouse.up(); await p.waitForTimeout(300); },
+    gone: async (sel, timeout = 15000) => { await loc(sel).waitFor({ state: 'detached', timeout }); },
     key: async (k) => { await p.keyboard.press(k); await p.waitForTimeout(350); },
     fill: async (sel, text) => { await T.reveal(sel, 'center', 380); const l = loc(sel); const bx = await l.boundingBox(); await glide(bx.x + 80, bx.y + 32); await l.fill(text); },
   };
