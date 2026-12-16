@@ -23,7 +23,7 @@ const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.
 export const VIEW_AS_KEY = "mos.viewAs";
 /** A saved session is restored after a reload only if it was active this recently. */
 export const MAX_VIEW_AS_AGE_MS = 30 * 60 * 1000;
-export const VIEW_ONLY_MESSAGE = "Not while viewing as a member: assistant tools, credits, payments, uploads and Walk in Victory stay closed. Exit View As to do this.";
+export const VIEW_ONLY_MESSAGE = "You can see this member's credits, usage, plan and billing, but member actions are closed while viewing: spending credits, paying, changing a plan, saving a key, uploads and anything in Walk in Victory. Exit View As to do those from your own account.";
 
 /** Tables an admin may read but never change while viewing (the server refuses them too). */
 const NO_EDIT_TABLE = /^(victory_.*|victory_pin_credentials|byo_plans|user_roles|credit_balances|credit_ledger|subscriptions|ai_usage_events|ai_jobs|ai_job_sections|app_errors|support_.*|impersonation_.*)$/;
@@ -39,6 +39,10 @@ const READ_RPCS = new Set([
 ]);
 /** Edge functions that only look things up (no credits, nothing saved for the member). */
 const READ_FUNCTIONS = new Set(["generate-interlinear"]);
+/** Functions that show a member's billing and plan status. They get the View As header and the SERVER allows
+ *  only their read actions (manage-plan: status; account-billing never writes), so an admin sees the member's
+ *  figures but cannot change or pay anything. */
+const VIEW_READ_FUNCTIONS = new Set(["account-billing", "manage-plan"]);
 
 let activeLogId: string | null = null;
 
@@ -95,6 +99,7 @@ export function decideViewAs(url: string, method: string, base = SUPABASE_URL): 
   if (path.startsWith("/functions/v1/")) {
     const name = path.slice("/functions/v1/".length).split("/")[0];
     if (READ_FUNCTIONS.has(name)) return { kind: "pass" };
+    if (VIEW_READ_FUNCTIONS.has(name)) return { kind: "header" };
     return { kind: "block", quiet: name === "report-error" };
   }
   if (path.startsWith("/storage/v1/")) {

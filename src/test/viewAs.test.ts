@@ -25,9 +25,13 @@ describe("View As request guard", () => {
     expect(d("/rest/v1/rpc/admin_set_byo", "POST")).toBe("block");
   });
   it("blocks edge functions except plain look-ups", () => {
-    for (const f of ["study-engine", "job-dispatcher", "create-checkout", "manage-plan", "byo-key", "victory-pin", "tts"])
+    for (const f of ["study-engine", "job-dispatcher", "create-checkout", "byo-key", "victory-pin", "tts"])
       expect(d(`/functions/v1/${f}`, "POST")).toBe("block");
     expect(d("/functions/v1/generate-interlinear", "POST")).toBe("pass");
+  });
+  it("shows a member's billing and plan status (the server allows only reads there)", () => {
+    expect(d("/functions/v1/account-billing", "POST")).toBe("header");
+    expect(d("/functions/v1/manage-plan", "POST")).toBe("header");
   });
   it("blocks uploads and account changes, keeps the sign-in alive", () => {
     expect(d("/storage/v1/object/avatars/x.png", "POST")).toBe("block");

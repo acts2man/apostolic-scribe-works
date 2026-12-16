@@ -4,12 +4,13 @@
 // configured. Strictly self-scoped: the Stripe customer is resolved from the
 // caller's own verified email, never from anything the client sends.
 
+import { viewAsTarget } from "../_shared/viewas.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-view-as",
 };
 
 // Optional one-time credit packs. Each is a Stripe PRICE id set as a secret.
@@ -38,8 +39,15 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
     );
     const { data: userData, error: userErr } = await supa.auth.getUser(token);
-    const user = userData?.user;
+    let user = userData?.user;
     if (userErr || !user?.email) return json({ error: "Invalid session" }, 401);
+    // An admin viewing a member sees that member's billing history (read-only; this function never writes).
+    const target = await viewAsTarget(req);
+    if (target) {
+      const { data: t } = await supa.auth.admin.getUserById(target);
+      if (!t?.user?.email) return json({ error: "That member has no email address." }, 404);
+      user = t.user;
+    }
 
     const packs = TOPUP_PACKS.filter((p) => !!Deno.env.get(p.env)).map((p) => ({
       id: p.id,

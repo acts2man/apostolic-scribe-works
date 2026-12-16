@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { X, Zap } from "lucide-react";
 import { CREDITS_CHANGED, CREDITS_OUT } from "@/lib/creditEvents";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCreditStatus } from "@/hooks/useCreditStatus";
 import { supabase } from "@/integrations/supabase/client";
 import { TopUpDialog, BEFORE_KEY } from "./TopUpDialog";
@@ -60,7 +61,9 @@ export default function CreditWatcher() {
   }, [location.pathname, location.search, navigate, qc]);
 
   const level = s.visible ? s.level : "ok";
-  const show = level !== "ok" && dismissed !== level;
+  const { isViewingAs } = useAuth();
+  // An admin viewing a member sees the balance, but is not nagged to top it up on their behalf.
+  const show = level !== "ok" && dismissed !== level && !isViewingAs;
   if (!s.visible) return <TopUpDialog open={open} onOpenChange={setOpen} />;
   return (
     <>
