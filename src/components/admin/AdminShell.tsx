@@ -1,13 +1,14 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import {
   LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
-  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, Eye,
+  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, LifeBuoy, Bot, Eye,
 } from "lucide-react";
+import { useAdminSupportUnread } from "@/hooks/useAiDeveloper";
 import { Suspense, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ViewAsPicker } from "@/components/viewas/ViewAs";
 
-type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean };
+type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean; badge?: "support" };
 
 const SECTIONS: { heading: string; items: NavItem[] }[] = [
   {
@@ -15,6 +16,13 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
     items: [
       { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    heading: "Support",
+    items: [
+      { to: "/admin/support", label: "Support", icon: LifeBuoy, badge: "support" },
+      { to: "/admin/ai-developer", label: "AI Developer", icon: Bot },
     ],
   },
   {
@@ -40,6 +48,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const { data: supportUnread } = useAdminSupportUnread();
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
       {SECTIONS.map((section) => (
@@ -48,7 +57,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             {section.heading}
           </p>
           <div className="space-y-0.5">
-            {section.items.map(({ to, label, icon: Icon, end }) => (
+            {section.items.map(({ to, label, icon: Icon, end, badge }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -65,6 +74,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="truncate">{label}</span>
+                {badge === "support" && !!supportUnread && (
+                  <span className="ml-auto rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{supportUnread}</span>
+                )}
               </NavLink>
             ))}
           </div>

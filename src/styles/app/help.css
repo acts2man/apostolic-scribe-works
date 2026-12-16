@@ -1,0 +1,37 @@
+/* Help (/help): the member's help desk. Built on the settings page's cards (settings.css). */
+.mos-help .mos-help-h { font-size: clamp(24px, 5.4vw, 34px); }
+.mos-help .mx-hint svg { width: 14px; height: 14px; vertical-align: -2px; }
+.mos-help .mx-stcard h3 { margin: 0 0 4px; }
+.mos-help-form { display: grid; gap: 18px; margin-top: 18px; }
+.mos-help-cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.mos-help-files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.mos-help-files .mx-kc { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 12px; }
+.mos-help-files .mx-kc button { display: inline-flex; margin-left: 2px; color: var(--mx-ink-3); }
+
+.mos-help-list { list-style: none; margin: 12px 0 0; padding: 0; }
+.mos-help-list li + li { border-top: 1px solid var(--mx-line-2); }
+.mos-help-list a { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 14px 2px; color: var(--mx-ink); }
+.mos-help-list a:hover strong { color: var(--mx-gold); }
+.mos-help-li-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mos-help-li-top strong { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mos-help-li-meta { grid-column: 1; font-size: 12.5px; color: var(--mx-ink-3); }
+.mos-help-list .mos-help-st { grid-column: 2; grid-row: 1 / span 2; }
+.mos-help-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mx-gold); flex-shrink: 0; }
+
+.mos-help-st-waiting_on_user { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold); }
+.mos-help-st-resolved, .mos-help-st-closed { color: #4f7a55; border-color: #cfe0cf; }
+
+.mos-help-thread { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 14px; }
+.mos-help-msg { padding: 16px 18px; border-radius: 18px; border: 1px solid var(--mx-line); background: var(--mx-panel); max-width: 92%; }
+.mos-help-msg.is-me { justify-self: end; background: var(--mx-well); }
+.mos-help-msg.is-them { justify-self: start; border-color: var(--mx-gold-line); }
+.mos-help-msg.is-res { background: var(--mx-gold-wash); }
+.mos-help-who { font-size: 12px; font-weight: 700; color: var(--mx-ink-2); margin-bottom: 6px; display: flex; gap: 8px; align-items: baseline; }
+.mos-help-who span { font-weight: 500; color: var(--mx-ink-3); }
+.mos-help-body { white-space: pre-wrap; font-size: 15px; line-height: 1.6; color: var(--mx-ink); overflow-wrap: anywhere; }
+.mos-help-atts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mos-help-shot img { display: block; max-width: 220px; max-height: 160px; border-radius: 10px; border: 1px solid var(--mx-line); object-fit: cover; }
+.mos-help-wait { margin-top: 16px; }
+
+/* The "new reply" dot in the rail and the phone menu. */
+.mos-rail-it .mos-help-badge, .mos-help-badge { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--mx-lamp, #d5bb89); margin-left: auto; flex-shrink: 0; }

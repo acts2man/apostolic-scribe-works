@@ -27,6 +27,7 @@ const READ_RPCS = new Set([
   "my_credits", "my_byo", "voice_corpus_overview",
   "bible_search", "bible_cross_references", "bible_cross_reference_counts", "bible_concordance",
   "bible_book_order", "bible_word_strongs", "strongs_of",
+  "my_support_unread", "admin_support_unread", "search_app_knowledge",
   "_can_impersonate", "list_impersonation_candidates", "get_impersonation_context",
   "start_impersonation", "stop_impersonation", "log_impersonation_page_view",
 ]);
