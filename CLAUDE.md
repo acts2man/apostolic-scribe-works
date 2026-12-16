@@ -335,7 +335,8 @@ On the public site (web copies in `public/video/`, re-encoded CRF 23 + faststart
 as .vtt, shown with `HeroVideo` from `kit.tsx`, `preload="none"`): How Preach works in the For Ministers hero; the
 Bible Reader, Study Engine, Message Builder, Knowledge Base, Pulpit Mode and Walk in Victory videos in place of the
 mock-ups in those six sections of How it works (`Tool` takes `note={false}` there); Walk in Victory also beside the
-opening words of the Victory page, Proverbs 25:28 moved left. Pulpit Mode's video runs the real voice-follow engine:
+opening words of the Victory page, Proverbs 25:28 moved left. "For every believer" (Reader, Study Engine, the study assistant in both,
+Walk in Victory) sits in the For Believers hero. Pulpit Mode's video runs the real voice-follow engine:
 Chromium gets a fake microphone (`launch` in the tutorial) and the stand-in answers `transcribe-audio` with the
 manuscript's own words.
 

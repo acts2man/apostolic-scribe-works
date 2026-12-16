@@ -169,6 +169,15 @@
    "used_by": [
     "mbuilder-deep"
    ]
+  },
+  "lofi-14": {
+   "file": "lofi-14.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/5febcb77-8a64-42e5-aa8d-61c9be24e33e.mp3",
+   "seconds": 174.6,
+   "style": "warm, hopeful, inviting lo-fi, acoustic guitar chords, glockenspiel melody, swung boom-bap, ~88 BPM",
+   "used_by": [
+    "believer-deep"
+   ]
   }
  }
 }

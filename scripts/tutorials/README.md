@@ -17,6 +17,7 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `mbuilder-deep.cjs` | The Message Builder, in depth (2:25) | public, How it works · The Message Builder | lofi-13 |
 | `kb-deep.cjs` | The Knowledge Base, in depth (2:17) | public, How it works · The Knowledge Base | lofi-12 |
 | `pulpit-deep.cjs` | Pulpit Mode, in depth (1:40) | public, How it works · Pulpit Mode | lofi-11 |
+| `believer-deep.cjs` | For every believer (3:47) | public, For Believers hero | lofi-14 |
 
 The public videos use an upbeat delivery (`voice: { emotion: 'excited', speed: 1.1, takes: 3 }`) and
 open with designed slides (`slides.cjs`). Each script's header lists the claims it makes and where in
@@ -50,6 +51,10 @@ node scripts/tutorials/build.cjs guided
 ```
 
 The dev server must be running first: `npx vite --host 127.0.0.1 --port 8080`.
+Run it with the production project's settings in the environment. Lovable's bot rewrites the committed `.env` to the
+retired Lovable Cloud project, and then the app shows a red "not production" banner and looks for its sign-in under
+the wrong project, so the stand-in's fake session is not found and signed-in screens come up empty. The production
+values are in `git show 5028b5a:.env`; export them before `npx vite` (shell variables win over `.env` files).
 
 ## What is on screen: the stand-in app (sample data)
 
