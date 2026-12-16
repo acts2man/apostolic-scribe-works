@@ -9,6 +9,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
 import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 import { useCredits } from "@/hooks/useCredits";
+import { useCreditUsage, usageLabel } from "@/hooks/useCreditUsage";
 import { normalizePlan, VICTORY_ADDON } from "@/data/plans";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import "@/styles/app/settings.css";
@@ -93,35 +94,30 @@ export default function MyAccount() {
     : credits.exempt ? "owner account: not charged"
     : [credits.trial > 0 ? `${num(credits.trial)} trial` : null, credits.plan_credits > 0 ? `${num(credits.plan_credits)} this month` : null, credits.pack > 0 ? `${num(credits.pack)} from packs` : null].filter(Boolean).join(" · ") || "none left";
 
+  // Credit usage: what the credits went to, from the member's own ledger. A refunded spend
+  // (a failed job) is not counted, because those credits came back.
+  const { data: ledger } = useCreditUsage();
+  const [range, setRange] = useState<7 | 30 | 0>(30);
   const usage = useMemo(() => {
-    const events = data?.usage ?? [];
-    const byFeature = new Map<string, { calls: number; tokens: number }>();
-    const FRIENDLY: Record<string, string> = {
-      "generate-direct": "Message Builder",
-      "job-worker": "Study Engine",
-      "study-chat": "Study chat",
-      "victory-teach": "Victory teaching",
-      "simple-generate": "Message Builder",
-      "sermon-chat": "Sermon chat",
-      "extract-phrasebook-v2": "Voice analysis",
-      "victory-profile-builder": "Victory profile",
-    };
-    let tokens = 0;
-    for (const e of events) {
-      const key = FRIENDLY[e.function_name ?? ""] ?? e.function_name ?? "Other";
-      const row = byFeature.get(key) ?? { calls: 0, tokens: 0 };
-      const t = (e.input_tokens ?? 0) + (e.output_tokens ?? 0);
-      row.calls += 1;
-      row.tokens += t;
-      tokens += t;
-      byFeature.set(key, row);
+    const since = range ? Date.now() - range * 86400000 : 0;
+    const rows = (ledger?.rows ?? []).filter((r) => new Date(r.created_at).getTime() >= since);
+    const live = rows.filter((r) => !r.refunded_at);
+    const by = new Map<string, { credits: number; runs: number }>();
+    let total = 0;
+    for (const r of live) {
+      const name = usageLabel(r.feature, ledger?.labels ?? {});
+      const row = by.get(name) ?? { credits: 0, runs: 0 };
+      const c = Math.max(0, -r.delta);
+      row.credits += c; row.runs += 1; total += c;
+      by.set(name, row);
     }
     return {
-      calls: events.length,
-      tokens,
-      byFeature: [...byFeature.entries()].sort((a, b) => b[1].calls - a[1].calls),
+      total,
+      runs: live.length,
+      byFeature: [...by.entries()].sort((a, b) => b[1].credits - a[1].credits),
+      recent: rows.slice(0, 20),
     };
-  }, [data]);
+  }, [ledger, range]);
 
   async function openPortal() {
     setBusy("portal");
@@ -240,27 +236,55 @@ export default function MyAccount() {
           {tab === "usage" && (
             <>
               <div className="mx-stcard">
-                <h3>Where your usage went</h3>
-                <p className="mx-hint">Counted from when usage tracking was switched on, so earlier work is not included.</p>
-                {usage.calls === 0 ? (
-                  <p className="mos-pages-acct-text">Nothing recorded yet. Generate a message or run a study and it will appear here.</p>
+                <div className="mos-pages-acct-period">
+                  <h3>Where your credits went</h3>
+                  <div className="mos-pages-acct-range" role="group" aria-label="Time range">
+                    {([[7, "7 days"], [30, "30 days"], [0, "All time"]] as const).map(([d, label]) => (
+                      <button key={d} type="button" aria-pressed={range === d} onClick={() => setRange(d)}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+                {usage.runs === 0 ? (
+                  <p className="mos-pages-acct-text">
+                    {credits?.exempt ? "Your owner account is not charged credits."
+                      : "Nothing used in this time. Run a study or build a message and it will appear here."}
+                  </p>
                 ) : (
-                  <div className="mos-pages-acct-uses">
-                    {usage.byFeature.map(([name, r]) => {
-                      const max = Math.max(...usage.byFeature.map(([, x]) => x.calls), 1);
-                      return (
+                  <>
+                    <p className="mos-pages-acct-lead">
+                      <b>{num(usage.total)}</b> {usage.total === 1 ? "credit" : "credits"} across {num(usage.runs)} {usage.runs === 1 ? "use" : "uses"}.
+                      {usage.byFeature[0] && usage.total > 0 && <> Most went to <b>{usage.byFeature[0][0]}</b> ({Math.round((usage.byFeature[0][1].credits / usage.total) * 100)}%).</>}
+                    </p>
+                    <div className="mos-pages-acct-uses">
+                      {usage.byFeature.map(([name, r]) => (
                         <div key={name}>
                           <div className="mos-pages-acct-use">
                             <b>{name}</b>
-                            <span>{num(r.calls)} {r.calls === 1 ? "run" : "runs"} · {num(r.tokens)} tokens</span>
+                            <span>{num(r.credits)} {r.credits === 1 ? "credit" : "credits"} · {num(r.runs)} {r.runs === 1 ? "use" : "uses"}{usage.total > 0 ? ` · ${Math.round((r.credits / usage.total) * 100)}%` : ""}</span>
                           </div>
-                          <div className="mos-pages-acct-bar mos-pages-thin"><i style={{ width: `${Math.max(2, (r.calls / max) * 100)}%` }} /></div>
+                          <div className="mos-pages-acct-bar mos-pages-thin"><i style={{ width: `${Math.max(2, usage.total > 0 ? (r.credits / usage.total) * 100 : 0)}%` }} /></div>
                         </div>
-                      );
-                    })}
-                  </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
+
+              {usage.recent.length > 0 && (
+                <div className="mx-stcard">
+                  <h3>Recent activity</h3>
+                  <ul className="mos-pages-acct-recent">
+                    {usage.recent.map((r) => (
+                      <li key={r.id}>
+                        <span>{usageLabel(r.feature, ledger?.labels ?? {})}</span>
+                        <time>{new Date(r.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time>
+                        <b data-refunded={!!r.refunded_at}>{r.refunded_at ? "Refunded" : `−${num(Math.max(0, -r.delta))}`}</b>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mx-hint">Credits from a job that failed are returned and shown as refunded.</p>
+                </div>
+              )}
 
               <div className="mx-stcard">
                 <h3>Need more?</h3>
