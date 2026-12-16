@@ -91,15 +91,40 @@
 .s-nav-links a:hover, .s-nav-links a[aria-current="page"] { color: var(--on); background: rgba(255, 255, 255, .06); }
 .s-nav-act { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .s-nav-act .signin { padding: 9px 14px; font-size: 14px; font-weight: 600; color: var(--on-2); } .s-nav-act .signin:hover { color: var(--on); }
-.s-burger { display: none; width: 44px; height: 44px; border-radius: 50%; place-items: center; border: 1px solid var(--ink-line-2); color: var(--on); }
-.s-burger svg { width: 19px; height: 19px; }
+.s-burger { display: none; width: 44px; height: 44px; margin-right: -6px; border-radius: 10px; place-items: center; color: var(--on); transition: background .2s; }
+.s-burger:hover { background: rgba(255, 255, 255, .06); }
+.s-burger:focus-visible, .s-drawer-x:focus-visible, .s-drawer a:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+.s-burger-bars { width: 32px; height: 32px; display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 6px; }
+.s-burger-bars i { display: block; width: 32px; height: 2px; border-radius: 999px; background: currentColor; transition: width .3s var(--ease), background .2s; }
+@media (hover: hover) { .s-burger:hover .s-burger-bars i:nth-child(2) { width: 22px; background: var(--lamp-2); } }
 @media (max-width: 1180px) { .s-nav-links { display: none; } .s-burger { display: grid; } .s-nav-act .signin { display: none; } .s-nav-in { height: 64px; } }
 @media (max-width: 480px) { .s-nav-act .s-btn { display: none; } }
-.s-menu { position: fixed; inset: 0; z-index: 80; background: var(--ink-0); color: var(--on); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 12px) max(20px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 24px) max(20px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
-.s-menu-top { display: flex; align-items: center; justify-content: space-between; height: 52px; margin-bottom: 18px; }
-.s-menu nav a { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 17px 2px; border-bottom: 1px solid var(--ink-line); font-family: var(--serif); font-size: 30px; line-height: 1.1; }
-.s-menu nav a small { font-family: var(--sans); font-size: 12.5px; color: var(--on-3); text-align: right; }
-.s-menu .s-btn { margin-top: 26px; } .s-menu .alt { text-align: center; padding: 16px; color: var(--on-2); font-size: 14.5px; }
+/* The phone menu: an off-canvas panel from the right. Ink head (the brand), paper body
+   (the reading), ink foot; gold only on the one thing that is active or pressed. */
+.s-drawer-root { position: fixed; inset: 0; z-index: 80; }
+.s-scrim { position: absolute; inset: 0; background: rgba(6, 8, 12, .62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.s-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 384px; display: flex; flex-direction: column; background: var(--paper); color: var(--text); box-shadow: -30px 0 80px -20px rgba(0, 0, 0, .55); overflow-y: auto; overscroll-behavior: contain; }
+.s-drawer-head { position: relative; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px 24px; background: radial-gradient(120% 140% at 50% 0%, var(--ink-3) 0%, var(--ink-1) 60%, var(--ink-0) 100%); border-bottom: 1px solid rgba(201, 170, 113, .35); }
+.s-drawer .s-drawer-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--on); font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
+.s-drawer-logo img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 10px 30px -10px rgba(201, 170, 113, .55); }
+.s-drawer-logo b { color: var(--lamp-2); }
+.s-drawer .s-drawer-x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--on); transition: background .2s, color .2s; }
+.s-drawer-x:hover { background: rgba(255, 255, 255, .08); color: var(--lamp-2); }
+.s-drawer-x svg { width: 22px; height: 22px; }
+.s-drawer-nav { display: flex; flex-direction: column; padding: 8px 0; }
+.s-drawer .s-drawer-nav a { position: relative; display: flex; align-items: center; min-height: 60px; padding: 16px 24px; border-bottom: 1px solid var(--line); font-size: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--text); transition: color .2s, background .2s; }
+.s-drawer-nav a:hover { color: var(--gold); background: var(--gold-wash); }
+.s-drawer-nav a[aria-current="page"] { color: var(--gold); }
+.s-drawer-nav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--lamp); }
+.s-drawer-cta { padding: 26px 24px 22px; display: grid; gap: 6px; }
+.s-drawer .s-drawer-signin { text-align: center; padding: 12px; font-size: 14.5px; color: var(--text-2); transition: color .2s; }
+.s-drawer-signin b { color: var(--text); } .s-drawer-signin:hover b { color: var(--gold); }
+.s-drawer-foot { margin-top: auto; padding: 22px 24px calc(env(safe-area-inset-bottom, 0px) + 22px); background: var(--ink-1); color: var(--on-3); display: grid; justify-items: center; gap: 12px; text-align: center; }
+.s-drawer-social { display: flex; gap: 10px; }
+.s-drawer .s-drawer-social a { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--ink-line-2); color: var(--on-2); transition: color .2s, border-color .2s, background .2s; }
+.s-drawer-social a:hover { color: var(--lamp-2); border-color: var(--lamp); background: rgba(201, 170, 113, .08); }
+.s-drawer-social svg { width: 18px; height: 18px; }
+.s-drawer-foot p { margin: 0; font-family: var(--serif); font-style: italic; font-size: 15.5px; color: var(--on-2); }
 
 /* ── hero ── */
 .s-hero { position: relative; background: radial-gradient(120% 80% at 50% 0%, #1a2230 0%, var(--ink-1) 46%, var(--ink-0) 100%); color: var(--on); padding-top: calc(env(safe-area-inset-top, 0px) + clamp(104px, 10.5vw, 150px)); overflow: hidden; }
