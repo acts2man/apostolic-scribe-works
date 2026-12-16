@@ -118,7 +118,7 @@ async function writeRow(row: Record<string, unknown>, orig: typeof fetch) {
 }
 
 /** Anthropic answers either one JSON body or a stream of events; both carry the usage. */
-async function readAnthropic(res: Response): Promise<{ model: string | null; usage: TokenUsage | null }> {
+export async function readAnthropic(res: Response): Promise<{ model: string | null; usage: TokenUsage | null }> {
   const type = res.headers.get("content-type") ?? "";
   if (!type.includes("text/event-stream")) {
     const j = await res.json();
