@@ -653,10 +653,6 @@ export type Database = {
           tone: string | null
           updated_at: string
           user_id: string
-          voice_extract: string | null
-          voice_extract_at: string | null
-          voice_extract_tokens: number | null
-          voice_rank: number | null
         }
         ComputedFields: never
         Insert: {
@@ -672,10 +668,6 @@ export type Database = {
           tone?: string | null
           updated_at?: string
           user_id: string
-          voice_extract?: string | null
-          voice_extract_at?: string | null
-          voice_extract_tokens?: number | null
-          voice_rank?: number | null
         }
         Update: {
           content?: string | null
@@ -690,10 +682,6 @@ export type Database = {
           tone?: string | null
           updated_at?: string
           user_id?: string
-          voice_extract?: string | null
-          voice_extract_at?: string | null
-          voice_extract_tokens?: number | null
-          voice_rank?: number | null
         }
         Relationships: []
       }
@@ -957,14 +945,11 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          context_tier: string
-          writing_complexity: string
           created_at: string
           display_name: string | null
           experience_level: string | null
           id: string
           intent: string
-          kb_entry_limit: number | null
           onboarding_completed: boolean
           preaching_style: string | null
           role: string
@@ -975,14 +960,11 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
-          context_tier?: string
-          writing_complexity?: string
           created_at?: string
           display_name?: string | null
           experience_level?: string | null
           id?: string
           intent?: string
-          kb_entry_limit?: number | null
           onboarding_completed?: boolean
           preaching_style?: string | null
           role?: string
@@ -992,14 +974,11 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
-          context_tier?: string
-          writing_complexity?: string
           created_at?: string
           display_name?: string | null
           experience_level?: string | null
           id?: string
           intent?: string
-          kb_entry_limit?: number | null
           onboarding_completed?: boolean
           preaching_style?: string | null
           role?: string
@@ -1719,49 +1698,6 @@ export type Database = {
         }
         Relationships: []
       }
-      victory_assemblies: {
-        Row: {
-          closed_at: string | null
-          created_at: string
-          fruit: string | null
-          id: string
-          month: string
-          serving: string | null
-          to_authority: string | null
-          to_body: string | null
-          to_god: string | null
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          closed_at?: string | null
-          created_at?: string
-          fruit?: string | null
-          id?: string
-          month: string
-          serving?: string | null
-          to_authority?: string | null
-          to_body?: string | null
-          to_god?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          closed_at?: string | null
-          created_at?: string
-          fruit?: string | null
-          id?: string
-          month?: string
-          serving?: string | null
-          to_authority?: string | null
-          to_body?: string | null
-          to_god?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       victory_battles: {
         Row: {
           battle_area: string | null
@@ -1872,40 +1808,6 @@ export type Database = {
         }
         Relationships: []
       }
-      victory_drill_progress: {
-        Row: {
-          created_at: string
-          enemy: string
-          id: string
-          last_said_at: string | null
-          times_said: number
-          updated_at: string
-          user_id: string
-          verse_ref: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          enemy: string
-          id?: string
-          last_said_at?: string | null
-          times_said?: number
-          updated_at?: string
-          user_id: string
-          verse_ref: string
-        }
-        Update: {
-          created_at?: string
-          enemy?: string
-          id?: string
-          last_said_at?: string | null
-          times_said?: number
-          updated_at?: string
-          user_id?: string
-          verse_ref?: string
-        }
-        Relationships: []
-      }
       victory_entries: {
         Row: {
           ai_response: string | null
@@ -1943,86 +1845,6 @@ export type Database = {
           scriptures_given?: NonNullable<Json>
           sentiment?: string | null
           user_id?: string
-        }
-        Relationships: []
-      }
-      victory_fasts: {
-        Row: {
-          created_at: string
-          days: string[]
-          ended_on: string | null
-          gate: string | null
-          id: string
-          kind: string
-          started_on: string
-          updated_at: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          days?: string[]
-          ended_on?: string | null
-          gate?: string | null
-          id?: string
-          kind: string
-          started_on?: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          days?: string[]
-          ended_on?: string | null
-          gate?: string | null
-          id?: string
-          kind?: string
-          started_on?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      victory_field_manuals: {
-        Row: {
-          created_at: string
-          display_order: number
-          enemy: string
-          gate: string
-          id: string
-          is_published: boolean
-          is_written: boolean
-          lie: string | null
-          practice: string | null
-          updated_at: string
-          verses: NonNullable<Json>
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          display_order?: number
-          enemy: string
-          gate: string
-          id?: string
-          is_published?: boolean
-          is_written?: boolean
-          lie?: string | null
-          practice?: string | null
-          updated_at?: string
-          verses?: NonNullable<Json>
-        }
-        Update: {
-          created_at?: string
-          display_order?: number
-          enemy?: string
-          gate?: string
-          id?: string
-          is_published?: boolean
-          is_written?: boolean
-          lie?: string | null
-          practice?: string | null
-          updated_at?: string
-          verses?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -2382,70 +2204,6 @@ export type Database = {
           teaching_area?: string | null
           trigger_phrase?: string | null
           user_id?: string
-        }
-        Relationships: []
-      }
-      victory_watches: {
-        Row: {
-          created_at: string
-          fasted: boolean
-          id: string
-          marks: NonNullable<Json>
-          nothing_came: boolean
-          prayed_in_spirit: boolean
-          prayer_minutes: number | null
-          prayer_note: string | null
-          prayer_when: string | null
-          sealed_at: string | null
-          sealed_line: string | null
-          thanks: string | null
-          updated_at: string
-          user_id: string
-          watch_date: string
-          word_answers: NonNullable<Json>
-          word_read: string | null
-          word_said: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          fasted?: boolean
-          id?: string
-          marks?: NonNullable<Json>
-          nothing_came?: boolean
-          prayed_in_spirit?: boolean
-          prayer_minutes?: number | null
-          prayer_note?: string | null
-          prayer_when?: string | null
-          sealed_at?: string | null
-          sealed_line?: string | null
-          thanks?: string | null
-          updated_at?: string
-          user_id: string
-          watch_date: string
-          word_answers?: NonNullable<Json>
-          word_read?: string | null
-          word_said?: string | null
-        }
-        Update: {
-          created_at?: string
-          fasted?: boolean
-          id?: string
-          marks?: NonNullable<Json>
-          nothing_came?: boolean
-          prayed_in_spirit?: boolean
-          prayer_minutes?: number | null
-          prayer_note?: string | null
-          prayer_when?: string | null
-          sealed_at?: string | null
-          sealed_line?: string | null
-          thanks?: string | null
-          updated_at?: string
-          user_id?: string
-          watch_date?: string
-          word_answers?: NonNullable<Json>
-          word_read?: string | null
-          word_said?: string | null
         }
         Relationships: []
       }
