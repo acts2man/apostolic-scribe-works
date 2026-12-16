@@ -50,7 +50,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { data: supportUnread } = useAdminSupportUnread();
   return (
-    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+    <nav className="px-3 py-4 space-y-6">
       {SECTIONS.map((section) => (
         <div key={section.heading}>
           <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
@@ -100,13 +100,15 @@ export default function AdminShell() {
   return (
     <div className="dark flex min-h-screen bg-background text-foreground">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card">
+      {/* Sticky and screen-high, so the menu (and the two buttons right under its last item) stays put
+          however long the page is. It used to stretch with the page, which pushed the buttons to its foot. */}
+      <aside className="hidden md:flex sticky top-0 h-screen self-start w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-card">
         <div className="px-5 py-5 border-b border-border">
           <p className="font-serif text-lg text-accent leading-tight">Admin</p>
           <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
         </div>
         <NavLinks />
-        <div className="border-t border-border p-3">
+        <div className="border-t border-border mx-3 pt-3 pb-4">
           {viewAsButton}
           <Link
             to="/dashboard"
@@ -122,7 +124,7 @@ export default function AdminShell() {
       {mobileOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex">
           <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-64 flex flex-col border-r border-border bg-card">
+          <aside className="relative w-64 flex flex-col overflow-y-auto border-r border-border bg-card">
             <div className="flex items-center justify-between px-5 py-5 border-b border-border">
               <div>
                 <p className="font-serif text-lg text-accent leading-tight">Admin</p>
@@ -133,7 +135,7 @@ export default function AdminShell() {
               </button>
             </div>
             <NavLinks onNavigate={() => setMobileOpen(false)} />
-            <div className="border-t border-border p-3">
+            <div className="border-t border-border mx-3 pt-3 pb-4">
               {viewAsButton}
               <Link
                 to="/dashboard"
