@@ -76,7 +76,7 @@ export function ViewAsPicker({ open, onOpenChange }: { open: boolean; onOpenChan
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle className="flex items-center gap-2"><Eye className="h-4 w-4" /> View as a member</DialogTitle>
-          <DialogDescription>See the app exactly as they see it. Nothing can be changed while you view, and every visit is logged.</DialogDescription>
+          <DialogDescription>See the app exactly as they see it. You can fix things in their account; every page you open and every change you make is logged. Assistant tools, credits, payments and Walk in Victory stay closed.</DialogDescription>
         </DialogHeader>
         <div className="px-5 pb-3">
           <label className="va-search"><Search className="h-4 w-4" />
@@ -123,7 +123,7 @@ export function ViewAsBanner() {
         <Eye className="va-eye" />
         <span className="va-text">
           <span>Viewing as <strong>{viewAsTarget.full_name}</strong>{viewAsTarget.plan ? <> · {planLabel(viewAsTarget.plan)}</> : null}</span>
-          <small>Signed in as {actualUser?.email} · View-only</small>
+          <small>Signed in as {actualUser?.email} · Your changes are logged</small>
         </span>
         <button type="button" onClick={() => setPicker(true)} title="View as someone else"><Users /> <span>Switch</span></button>
         <button type="button" className="va-exit" onClick={() => exit()}><LogOut /> <span>Exit</span></button>

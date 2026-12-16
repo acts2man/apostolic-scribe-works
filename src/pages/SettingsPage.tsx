@@ -8,6 +8,8 @@ import { useTours } from "@/hooks/useTours";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { TitleField, cleanTitle } from "@/components/profile/TitleField";
+import { displayError } from "@/lib/edgeFunctionError";
 import { BackPill } from "@/components/resources/BackPill";
 import "@/styles/app/settings.css";
 
@@ -24,7 +26,8 @@ export default function SettingsPage() {
   const { plan, subscription, isLoading } = useSubscription();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [name, setName] = useState("");
+  const [name, setName] = useState<string | null>(null);
+  const [title, setTitle] = useState<string | null | undefined>(undefined);
   const [tab, setTab] = useState<Tab>("profile");
   // The Ministry tab is how messages are built: Minister only.
   const { preach: canPreach } = useAccess();
@@ -55,12 +58,17 @@ export default function SettingsPage() {
   };
 
   const handleSaveProfile = async () => {
-    if (!name.trim()) return;
+    const fullName = (name ?? profile?.display_name ?? "").trim();
+    if (!fullName) { toast.error("Please enter your full name."); return; }
     try {
-      await updateProfile.mutateAsync({ display_name: name.trim() });
+      await updateProfile.mutateAsync({
+        display_name: fullName,
+        ministerial_title: cleanTitle(title === undefined ? profile?.ministerial_title : title),
+      });
+      setName(null); setTitle(undefined);
       toast.success("Profile updated");
-    } catch {
-      toast.error("Failed to update profile");
+    } catch (e) {
+      toast.error(displayError(e, "Could not update the profile."));
     }
   };
 
@@ -117,7 +125,11 @@ export default function SettingsPage() {
                 <div className="mx-g2">
                   <div className="mx-kf">
                     <label htmlFor="st-name">Full Name</label>
-                    <input className="mx-field" id="st-name" defaultValue={profile?.display_name || ""} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="off" />
+                    <input className="mx-field" id="st-name" value={name ?? profile?.display_name ?? ""} onChange={(e) => setName(e.target.value)} placeholder="First and last name" autoComplete="name" />
+                  </div>
+                  <div className="mx-kf">
+                    <label htmlFor="st-title">Ministerial title</label>
+                    <TitleField id="st-title" value={title === undefined ? profile?.ministerial_title ?? null : title} onChange={setTitle} selectClassName="mx-field" inputClassName="mx-field mt-2" />
                   </div>
                   <div className="mx-kf">
                     <label htmlFor="st-email">Email</label>

@@ -1,4 +1,5 @@
 import { areaOf, useAccess } from "@/hooks/useAccess";
+import { greetingName } from "@/lib/ministerName";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Brain, BrickWall, ChevronRight, Compass, FileText, Mic, Plus, Zap } from "lucide-react";
@@ -96,7 +97,8 @@ export default function Dashboard() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  const firstName = (userProfile?.display_name || user?.user_metadata?.display_name || "").split(" ")[0];
+  // "Pastor Johnson" when they have a ministerial title, else their first name.
+  const firstName = greetingName(userProfile?.display_name || user?.user_metadata?.display_name, userProfile?.ministerial_title);
 
   // Each plan is its own space (owner, 2026-12-16): its own name on the Overview, and
   // one quiet next step toward what it does not have yet.

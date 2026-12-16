@@ -9,8 +9,14 @@ describe("View As request guard", () => {
     expect(d("/rest/v1/sermons?select=*")).toBe("header");
     expect(d("/rest/v1/sermons?select=*", "HEAD")).toBe("header");
   });
-  it("blocks every database write", () => {
-    for (const m of ["POST", "PATCH", "PUT", "DELETE"]) expect(d("/rest/v1/notes", m)).toBe("block");
+  it("lets the admin edit the member's own records, with the header", () => {
+    for (const m of ["POST", "PATCH", "DELETE"]) expect(d("/rest/v1/notes", m)).toBe("header");
+    expect(d("/rest/v1/profiles?on_conflict=user_id", "POST")).toBe("header");
+  });
+  it("keeps Victory, PIN, roles, credits, billing and help desk closed", () => {
+    for (const t of ["victory_watches", "victory_pin_credentials", "byo_plans", "user_roles", "credit_ledger", "subscriptions", "ai_jobs", "support_tickets"])
+      expect(d(`/rest/v1/${t}`, "PATCH")).toBe("block");
+    expect(d("/rest/v1/victory_watches?select=*")).toBe("header");
   });
   it("lets read-only RPCs through with the header and blocks the rest", () => {
     expect(d("/rest/v1/rpc/my_credits", "POST")).toBe("header");

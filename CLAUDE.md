@@ -699,30 +699,43 @@ When writing prompts for Lovable deployment:
 - Test one system at a time — don't combine unrelated changes
 - Always verify doctrinal guardrails are preserved after any AI-touching change
 
-**Admin View As (2026-12-16, owner).** An admin or owner can see the app exactly as one member sees it, read-only,
-with every session logged. Start from Admin → "View as a member" (picker) or a member's page → "View as this member";
-the gold-framed banner at the bottom has Switch and Exit; `/debug/clear-impersonation` clears a stuck session.
+**Admin View As (2026-12-16, owner).** An admin or owner can see the app exactly as one member sees it and edit
+that member's records (owner, 2026-12-16: "update anything in anyone's account, aside from the Victory PIN"), with
+every session and every change logged. Start from Admin → "View as a member" (picker) or a member's page → "View as
+this member"; the gold-framed banner at the bottom has Switch and Exit; `/debug/clear-impersonation` clears a stuck session.
 - The JWT never changes. `AuthContext` keeps two identities: `user` is the EFFECTIVE one (the viewed member, a
   User-shaped stand-in), `actualUser` the real login. `useIsAdmin`, `AdminGuard`, `canViewAs` and the audit read
   `actualUser`; every data read keys on `user`. Onboarding redirect and first-visit tours are skipped while viewing.
 - `src/lib/viewAs.ts` wraps `window.fetch` (installed in `main.tsx`; the Supabase client resolves fetch at call
   time, see `integrations/supabase/client.ts`). While viewing it adds `x-view-as: <impersonation_log.id>` to
-  database requests and answers 403 `view_only` to every write: non-GET REST calls except the read RPCs it lists,
-  every edge function except `generate-interlinear`, uploads, account changes. A new read-only RPC must be added
-  to `READ_RPCS` or it is blocked while viewing.
-- Server (migration `20261216200000_admin_view_as.sql`): `impersonation_log` (writes only via the RPCs
-  `start_/stop_impersonation`, `log_impersonation_page_view`; also `list_impersonation_candidates`,
-  `get_impersonation_context`), `_can_impersonate()` (admin or owner), `view_as_target()` (header → member, only
-  for this admin's open session < 12 h), `effective_uid()`. Every public RLS table got restrictive policies
-  "View As: viewed member only, read-only" and "View As: no deletes", and user-owned tables a permissive
-  "View As: read the viewed member". **A new user-owned table needs the same three policies** (copy the loop).
-  `my_credits`, `my_byo`, `voice_corpus_overview` read `effective_uid()`.
-- Sealed (owner's choice): Walk in Victory (`victory_*`) stays closed behind the member's PIN; `byo_plans` and
-  `victory_pin_credentials` are never readable. `user_roles` is left out so the admin's own role checks work.
+  database requests. REST writes go through (with the header) except to the tables in `NO_EDIT_TABLE`; it answers
+  403 `view_only` to RPCs not in `READ_RPCS`, every edge function except `generate-interlinear` (so no assistant
+  tools, credit spending, Stripe checkout or plan changes), uploads and account (email/password) changes.
+- Server: migration `20261216200000_admin_view_as.sql` (`impersonation_log`, RPCs `start_/stop_impersonation`,
+  `log_impersonation_page_view`, `list_impersonation_candidates`, `get_impersonation_context`; `_can_impersonate()`,
+  `view_as_target()` = header → member only for this admin's open session < 12 h, `effective_uid()`), then
+  `20261216220000_view_as_admin_edits.sql`, which rebuilt the policies. Every public RLS table has restrictive
+  "View As: only the viewed member" and "View As: deletes only the viewed member"; readable user-owned tables a
+  permissive "View As: read the viewed member"; writable ones also "View As: admin edits the viewed member" (FOR ALL)
+  and the AFTER trigger `view_as_log_edit` → `log_view_as_edit()`, which writes each change (field from → to,
+  skipping timestamps, embeddings, hashes, ciphers) to `impersonation_edits`. The real admin is re-checked on every
+  statement through `view_as_target()`. **A new user-owned table needs the same four policies and the trigger**
+  (copy the loop in the 220000 migration), or add it to the read-only list there and to `NO_EDIT_TABLE`.
+- Read-only while viewing: `user_roles` (not even readable as the member, so the admin's own role checks work),
+  `credit_balances`, `credit_ledger`, `subscriptions`, `ai_usage_events`, `ai_jobs`, `ai_job_sections`,
+  `app_errors`, `support_*`. Sealed (owner's choice): Walk in Victory (`victory_*`) stays closed behind the member's
+  PIN; `byo_plans` and `victory_pin_credentials` are never readable; the trigger `view_as_guard_profiles` refuses
+  any change to `profiles.victory_pin_hash` while viewing.
 - Reads that go through an edge function (e.g. the voice report via `analyze-voice get_profile`) do not show
   while viewing: functions run as the caller, so they are blocked rather than shown the admin's data.
-- Admin → View As log (`/admin/view-as`) lists sessions, duration and pages (paths only). A saved session is
-  restored after a reload only if used within 30 minutes and the caller is still an admin.
+- Admin → View As log (`/admin/view-as`) lists sessions, duration, pages (paths only) and "Changes made". A saved
+  session is restored after a reload only if used within 30 minutes and the caller is still an admin.
+
+**Name and ministerial title (2026-12-16, owner).** `profiles.display_name` is the full name and
+`profiles.ministerial_title` the title (Pastor, Bishop, Elder, Evangelist… or free text via "Other"; list in
+`src/lib/ministerName.ts`, picker `components/profile/TitleField.tsx`). Set in onboarding (the "name" step, every
+role), Settings → Profile and My account. The Overview greets with `greetingName()`: title + last name ("Good
+afternoon, Pastor Johnson"), else the first name. The migration filled the title from a leading title word in the name.
 
 **First-visit section tours (2026-12-16).** `src/components/tour/` (`tours.ts` defines each tour, `SectionTour.tsx` runs it, mounted in `AppLayout`; styles `styles/app/tour.css`). A tour starts the first time a member opens its section (Overview, Reader, Study Engine, Message Builder, Knowledge Base, Notes, Walk in Victory), spotlights real elements, and can be skipped (Skip tour / Esc). Seen state is `profiles.tours_seen` (jsonb, migration `20261216120000`) plus localStorage; Settings → Profile has "Show the guided tours again". To add one, add an entry to `TOURS` with a path, an `anchor()` that exists once the page is ready, and steps with `target()`. Steps whose target is hidden (phone) are skipped. The Victory tour's selectors came from reading source, not a live run (PIN gate).
 
