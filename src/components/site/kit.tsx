@@ -433,22 +433,38 @@ export function Films() {
 }
 
 /* ── plans ── */
-export function PlanCards({ action, current, victory = true }: { action: (p: Plan) => ReactNode; current?: string | null; victory?: boolean }) {
+/**
+ * The three plans. Each paid card carries its own Walk in Victory switch (owner,
+ * 2026-12-16): on by default, the price and credits include the $5 add-on, and
+ * turning it off takes them out. `action` gets the card's switch, so the choice
+ * goes on into checkout.
+ */
+export function PlanCards({ action, current }: { action: (p: Plan, victory: boolean) => ReactNode; current?: string | null; victory?: boolean }) {
+  const [withVictory, setWithVictory] = useState<Record<string, boolean>>({ believer: true, minister: true });
   return (
     <div className="s-plans">
       {PLANS.map((p, i) => {
         const paid = p.price > 0;
-        const price = paid && victory ? p.price + VICTORY_ADDON.price : p.price;
-        const credits = paid && victory ? p.credits + VICTORY_ADDON.credits : p.credits;
+        const victory = paid && withVictory[p.id] !== false;
+        const price = victory ? p.price + VICTORY_ADDON.price : p.price;
+        const credits = victory ? p.credits + VICTORY_ADDON.credits : p.credits;
         return (
           <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
             {p.highlight && <span className="tag">Most chosen</span>}
             {current === p.id && <span className="tag you">Your plan</span>}
             <h3>{p.name}</h3>
             <div className="price"><strong>{money(price)}</strong><span>{paid ? "/month" : "forever"}</span></div>
-            <p className="for">{p.description}{paid && <><br /><small>{credits} credits a month{victory ? ", Walk in Victory included" : ""}</small></>}</p>
+            <p className="for">{p.description}{paid && <><br /><small>{credits} credits a month</small></>}</p>
+            {paid && (
+              <label className="s-vswitch">
+                <input type="checkbox" role="switch" checked={victory} aria-checked={victory}
+                  onChange={(e) => setWithVictory((m) => ({ ...m, [p.id]: e.target.checked }))} />
+                <span className="track" aria-hidden="true"><i /></span>
+                <span className="txt"><b>Walk in Victory</b><small>{victory ? `Included · +$${VICTORY_ADDON.price}/month, +${VICTORY_ADDON.credits} credits` : `Add for $${VICTORY_ADDON.price}/month`}</small></span>
+              </label>
+            )}
             <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
-            {action(p)}
+            {action(p, victory)}
           </Reveal>
         );
       })}

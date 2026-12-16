@@ -36,6 +36,7 @@ const AdminErrors = lazy(() => import("./pages/admin/AdminErrors"));
 const AreaTeachingsAdmin = lazy(() => import("./pages/AreaTeachingsAdmin"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
+const PlanPage = lazy(() => import("./pages/PlanPage"));
 const VictoryToday = lazy(() => import("./pages/victory/VictoryToday"));
 const VictoryWall = lazy(() => import("./pages/victory/VictoryWall"));
 const VictoryArmory = lazy(() => import("./pages/victory/VictoryArmory"));
@@ -125,6 +126,7 @@ const App = () => {
               <Route path="/illustrations" element={<Illustrations />} />
               <Route path="/notes" element={<NotesWorkspace />} />
               <Route path="/account" element={<MyAccount />} />
+              <Route path="/account/plan" element={<PlanPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>

@@ -42,11 +42,11 @@ const ITEMS: Item[] = [
     description: "Walk in Victory and Michael. Adds 50 credits a month.",
     amount: 500, recurring: true, metadata: { addon: "victory" } },
   { secret: "STRIPE_TOPUP_PRICE_SMALL", lookup_key: "mos_pack_50", product: "Ministry OS credits: 50",
-    description: "50 credits for any tool, valid 12 months.", amount: 900, recurring: false, metadata: { credits: "50" } },
+    description: "50 credits for the tools in your plan, valid 12 months.", amount: 900, recurring: false, metadata: { credits: "50" } },
   { secret: "STRIPE_TOPUP_PRICE_MEDIUM", lookup_key: "mos_pack_150", product: "Ministry OS credits: 150",
-    description: "150 credits for any tool, valid 12 months.", amount: 2400, recurring: false, metadata: { credits: "150" } },
+    description: "150 credits for the tools in your plan, valid 12 months.", amount: 2400, recurring: false, metadata: { credits: "150" } },
   { secret: "STRIPE_TOPUP_PRICE_LARGE", lookup_key: "mos_pack_500", product: "Ministry OS credits: 500",
-    description: "500 credits for any tool, valid 12 months.", amount: 6900, recurring: false, metadata: { credits: "500" } },
+    description: "500 credits for the tools in your plan, valid 12 months.", amount: 6900, recurring: false, metadata: { credits: "500" } },
 ];
 
 const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
@@ -104,7 +104,31 @@ Deno.serve(async (req) => {
       webhook = { id: ep.id, created: true };
     }
 
-    return json({ livemode: key.startsWith("sk_live") || key.startsWith("rk_live"), created, secrets, webhook });
+    // The billing page Stripe hosts (card, invoices, cancel). Plan changes happen in
+    // the app (manage-plan), so switching plans there is left off. Reused if present.
+    let portal: Record<string, unknown>;
+    const portals = await stripe.billingPortal.configurations.list({ limit: 100 });
+    const ours = portals.data.find((c: Stripe.BillingPortal.Configuration) => c.metadata?.app === "ministry-os");
+    const portalSettings = {
+      business_profile: { headline: "Ministry OS billing" },
+      features: {
+        payment_method_update: { enabled: true },
+        invoice_history: { enabled: true },
+        customer_update: { enabled: true, allowed_updates: ["email", "address", "name"] as Stripe.BillingPortal.ConfigurationCreateParams.Features.CustomerUpdate.AllowedUpdate[] },
+        subscription_cancel: { enabled: true, mode: "at_period_end" as const },
+      },
+      metadata: { app: "ministry-os" },
+    };
+    if (ours) {
+      await stripe.billingPortal.configurations.update(ours.id, portalSettings);
+      portal = { id: ours.id, reused: true };
+    } else {
+      const c = await stripe.billingPortal.configurations.create({ ...portalSettings, default_return_url: `${Deno.env.get("SITE_URL") ?? "https://getministryos.com"}/account/plan` });
+      portal = { id: c.id, created: true };
+    }
+    secrets["STRIPE_PORTAL_CONFIGURATION"] = String(portal.id);
+
+    return json({ portal, livemode: key.startsWith("sk_live") || key.startsWith("rk_live"), created, secrets, webhook });
   } catch (err) {
     console.error("[stripe-setup] failed:", err instanceof Error ? err.message : err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

@@ -11,7 +11,8 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as strin
 
 export interface InvokeResult<T> {
   data: T | null;
-  error: { message: string } | null;
+  /** code and status come from the function's own reply, when it sent them. */
+  error: { message: string; code?: string; status?: number } | null;
 }
 
 /**
@@ -117,8 +118,9 @@ export async function invokeEdgeFunction<T = any>(
       });
       // Server failures (5xx) are worth a report; 4xx are the member's plan,
       // credits or input, which the server already explained to them.
-      if (response.status >= 500) reportError(`${functionName} answered ${response.status}`, { fn: functionName, action: (body as any)?.action ?? null, status: response.status, body: text?.slice(0, 500) });
-      return { data: null, error: { message: msg } };
+      // A deliberate "not switched on yet" (e.g. payments before Stripe is connected) is not a failure.
+      if (response.status >= 500 && data?.code !== "payments_not_ready") reportError(`${functionName} answered ${response.status}`, { fn: functionName, action: (body as any)?.action ?? null, status: response.status, body: text?.slice(0, 500) });
+      return { data: null, error: { message: msg, code: typeof data?.code === "string" ? data.code : undefined, status: response.status } };
     }
 
     return { data: data as T, error: null };

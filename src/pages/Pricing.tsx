@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, ExternalLink, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useAuth } from "@/contexts/AuthContext";
+import { useBillingReady } from "@/hooks/usePlanBilling";
+import { ChoosePlan } from "@/components/site/ChoosePlan";
 import { CREDIT_COSTS, PACKS, PLAN_RANK, TRIAL, VICTORY_ADDON, planLabel, type Plan } from "@/data/plans";
 import { Faq, Head, PageHero, PlanCards, SIGN_UP, Site } from "@/components/site/kit";
 
@@ -11,53 +11,33 @@ const FAQ: [string, JSX.Element][] = [
   ["What is a credit?", <p>Tools that write or answer for you use credits; reading the Bible, looking things up and keeping notes never do. A full study is 6 credits, a message to the study assistant or Michael is 1, and a sermon draft is 4 to 16 depending on the complexity and how much of your own preaching it reads first. The table above lists them all.</p>],
   ["Can I use Ministry OS without paying?", <p>Yes. The Free plan has no time limit and does not ask for a card. It includes the Bible Reader and your notes. Free has no trial; Believer and Minister each start with a {TRIAL.days}-day free trial.</p>],
   ["What happens when I run out?", <p>The tools that use credits pause until your next month starts. You can buy a credit pack at any time; pack credits last twelve months and are used after your monthly credits. Monthly credits do not roll over.</p>],
-  ["What is Walk in Victory?", <p>A private place for prayer, fasting and the nightly watch, with Michael as a companion. It is a ${VICTORY_ADDON.price} add-on to either plan, adds {VICTORY_ADDON.credits} credits a month, and is ticked by default. Untick it above if you do not want it.</p>],
-  ["Can I change or cancel my plan?", <p>Yes, at any time, from My account. A cancelled plan stays active until the end of the month you have paid for.</p>],
+  ["What is Walk in Victory?", <p>A private place for prayer, fasting and the nightly watch, with Michael as a companion. It is a ${VICTORY_ADDON.price} add-on to either plan and adds {VICTORY_ADDON.credits} credits a month. Each plan card has a Walk in Victory switch, on by default; turn it off and the price drops by ${VICTORY_ADDON.price}. You can add or remove it later from Your plan.</p>],
+  ["Can I change or cancel my plan?", <p>Yes, at any time, from Your plan in the app. Moving up from Believer to Minister happens straight away and you pay only the difference for the days left this month. A cancelled plan stays active until the end of the month you have paid for.</p>],
   ["How is payment handled?", <p>Checkout and billing are handled by Stripe. Ministry OS does not see or store your card number.</p>],
 ];
 
 export default function Pricing() {
   const { user } = useAuth();
-  const { plan: currentPlan, startCheckout, openPortal, subscription, refreshSubscription, isOwner } = useSubscription();
-  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
-  const [victory, setVictory] = useState(true);
-  const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const checkout = searchParams.get("checkout");
-    if (checkout === "success") { toast.success("Thank you. Your plan is being set up."); void refreshSubscription(); }
-    else if (checkout === "cancelled") toast.info("Checkout cancelled");
-  }, [searchParams, refreshSubscription]);
-
-  const handleUpgrade = async (planId: "believer" | "minister") => {
-    if (!user) { navigate("/auth", { state: { returnTo: "/pricing", plan: planId } }); return; }
-    setLoadingPlan(planId);
-    await startCheckout(planId, victory);
-    setLoadingPlan(null);
-  };
+  const { plan: currentPlan, subscription, isOwner } = useSubscription();
+  const { data: ready } = useBillingReady();
+  const paymentsOpen = !!ready?.payments_ready;
 
   const mine = user ? currentPlan : null;       // the signed-in member's plan, once known
-  const action = (p: Plan) => {
+  const action = (p: Plan, victory: boolean) => {
     const lampOrDark = p.highlight ? "dark" : "lamp";
-    const paidId = p.id as "believer" | "minister";
+    const quiet = `s-btn wide ${p.highlight ? "line" : "ghost"}`;
     if (!user) {
       return p.id === "free"
         ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
-        : <button className={`s-btn wide ${lampOrDark}`} onClick={() => handleUpgrade(paidId)}>Sign up and choose {p.name} <ArrowRight /></button>;
+        : <ChoosePlan plan={p} victory={victory} className={`s-btn wide ${lampOrDark}`}>Start the {TRIAL.days}-day free trial <ArrowRight /></ChoosePlan>;
     }
     if (!mine) return <button className="s-btn ghost wide" disabled><Loader2 className="animate-spin" /> Checking your plan</button>;
-    if (p.id === mine) return <button className={`s-btn wide ${p.highlight ? "line" : "ghost"}`} disabled>Your current plan</button>;
-    if (isOwner) return <button className={`s-btn wide ${p.highlight ? "line" : "ghost"}`} disabled>Included in your plan</button>;
+    if (isOwner) return <button className={quiet} disabled>Included in your plan</button>;
+    if (p.id === mine) return <Link to="/account/plan" className={quiet}>Your current plan · Manage</Link>;
     if (p.id === "free") return <button className="s-btn ghost wide" disabled>Included</button>;
-    // A member who already pays changes plans in Stripe's billing page, so the
-    // charge is prorated against the subscription they have.
-    if (mine !== "free") {
-      return <button className={`s-btn wide ${p.highlight ? "line" : "ghost"}`} onClick={() => openPortal()}>Move to {p.name} <ExternalLink /></button>;
-    }
     const isUpgrade = PLAN_RANK[p.id] > PLAN_RANK[mine];
-    return <button className={`s-btn wide ${isUpgrade ? lampOrDark : "ghost"}`} disabled={!!loadingPlan} onClick={() => handleUpgrade(paidId)}>
-      {loadingPlan === p.id ? <Loader2 className="animate-spin" /> : <>{p.cta} <ArrowRight /></>}</button>;
+    const label = mine === "free" ? p.cta : `Move to ${p.name}`;
+    return <ChoosePlan plan={p} victory={victory} className={`s-btn wide ${isUpgrade ? lampOrDark : "ghost"}`}>{label} <ArrowRight /></ChoosePlan>;
   };
 
   return (
@@ -70,17 +50,18 @@ export default function Pricing() {
             <p className="s-plans-note" style={{ margin: "0 0 44px" }}>
               Your {planLabel(mine)} plan renews on{" "}
               {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.{" "}
-              <button onClick={openPortal}>Manage billing</button>
+              <Link to="/account/plan">Manage your plan</Link>
             </p>
           )}
-          <label className="s-plans-note s-victory-toggle">
-            <input type="checkbox" checked={victory} onChange={(e) => setVictory(e.target.checked)} />
-            <span>Include Walk in Victory (+${VICTORY_ADDON.price} a month, +{VICTORY_ADDON.credits} credits)</span>
-          </label>
-          <PlanCards action={action} current={mine} victory={victory} />
+          {ready && !paymentsOpen && (
+            <p className="s-plans-note" style={{ margin: "0 0 40px" }}>
+              Paid plans open very soon. Start free today, and the plan you pick here is kept for you.
+            </p>
+          )}
+          <PlanCards action={action} current={mine} />
           <p className="s-plans-note">
             {subscription.subscribed
-              ? <><button onClick={openPortal}>Cancel or change your subscription</button> · <Link to="/dashboard">Back to your dashboard</Link></>
+              ? <><Link to="/account/plan">Change or cancel your plan</Link> · <Link to="/dashboard">Back to your dashboard</Link></>
               : user ? <Link to="/dashboard">Back to your dashboard</Link> : <>Already have an account? <Link to="/auth">Sign in</Link></>}
           </p>
         </div>

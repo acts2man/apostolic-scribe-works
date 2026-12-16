@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Loader2, Zap, Mic, FileText, Upload, ExternalLink, AlertTriangle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { displayError, messageFromFunctionError } from "@/lib/edgeFunctionError";
 import { useAuth } from "@/contexts/AuthContext";
@@ -269,10 +270,10 @@ export default function MyAccount() {
                 {(plan !== "minister" || packs.length > 0) && (
                   <div className="mx-row">
                     {plan !== "minister" && (
-                      <a className="mx-btn mx-sm" href="/pricing">
+                      <Link className="mx-btn mx-sm" to="/account/plan">
                         <Sparkles />
-                        See the plans
-                      </a>
+                        {plan === "free" ? "Choose a plan" : "Move up a plan"}
+                      </Link>
                     )}
                     {plan !== "free" && packs.map((p) => (
                       <button key={p.id} type="button" className="mx-btn mx-ghost mx-sm" onClick={() => buy({ topup: p.id }, `topup-${p.id}`)} disabled={busy === `topup-${p.id}`}>
@@ -335,14 +336,14 @@ export default function MyAccount() {
                   } />
                 </div>
                 <div className="mx-row">
+                  <Link className="mx-btn mx-lamp mx-sm" to="/account/plan"><Sparkles /> Change, add Walk in Victory or cancel</Link>
                   <button type="button" className="mx-btn mx-ghost mx-sm" onClick={openPortal} disabled={busy === "portal"}>
                     {busy === "portal" ? <Loader2 className="mos-pages-spin" /> : <ExternalLink />}
-                    Manage or cancel subscription
+                    Card and invoices
                   </button>
                 </div>
                 <p className="mx-hint">
-                  Cancelling is handled by Stripe, our payment provider. You keep access until the end
-                  of the period you have already paid for.
+                  Plans are changed under Your plan. A cancelled plan stays active until the end of the month you have paid for.
                 </p>
               </div>
 

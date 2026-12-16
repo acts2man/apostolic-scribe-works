@@ -19,7 +19,7 @@ const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) =
 export default function SettingsPage() {
   const { user } = useAuth();
   const { profile, uploadAvatar, updateProfile } = useProfile();
-  const { plan, subscription, isLoading, openPortal } = useSubscription();
+  const { plan, subscription, isLoading } = useSubscription();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [name, setName] = useState("");
@@ -185,10 +185,8 @@ export default function SettingsPage() {
                     <p>Free tier — upgrade to unlock more features</p>
                   )}
                   <div className="mx-row">
-                    {subscription.subscribed && (
-                      <button type="button" className="mx-btn mx-lamp" onClick={openPortal}>Manage Subscription <ExternalLink /></button>
-                    )}
-                    <Link to="/pricing" className={`mx-btn ${subscription.subscribed ? "mx-onink" : "mx-lamp"}`}>View Plans</Link>
+                    <Link to="/account/plan" className="mx-btn mx-lamp">{subscription.subscribed ? "Manage your plan" : "Choose a plan"}</Link>
+                    <Link to="/pricing" className="mx-btn mx-onink">Compare plans</Link>
                   </div>
                 </>
               )}
