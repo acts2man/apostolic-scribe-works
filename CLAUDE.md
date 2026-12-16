@@ -333,8 +333,26 @@ choice) at 1920×1080; `build.cjs` adds title/end cards, captions and a ducked l
 kept low (bed −37 LUFS, ducked under the voice). See `scripts/tutorials/README.md`.
 On the public site (web copies in `public/video/`, re-encoded CRF 23 + faststart, poster = the title card, captions
 as .vtt, shown with `HeroVideo` from `kit.tsx`, `preload="none"`): How Preach works in the For Ministers hero; the
-Bible Reader and Study Engine videos in place of the mock-ups in those two sections of How it works (`Tool` takes
-`note={false}` there); Walk in Victory beside the opening words of the Victory page, Proverbs 25:28 moved left.
+Bible Reader, Study Engine, Message Builder, Knowledge Base, Pulpit Mode and Walk in Victory videos in place of the
+mock-ups in those six sections of How it works (`Tool` takes `note={false}` there); Walk in Victory also beside the
+opening words of the Victory page, Proverbs 25:28 moved left. Pulpit Mode's video runs the real voice-follow engine:
+Chromium gets a fake microphone (`launch` in the tutorial) and the stand-in answers `transcribe-audio` with the
+manuscript's own words.
+
+**The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
+Tailwind, so `.mos-mtop { display: flex }` beat the header's `md:hidden` and the 56px phone bar showed above every
+signed-in screen on tablet and desktop. `shell.css` now hides it from 768px itself. Any other lazily loaded stylesheet
+that sets `display` on an element which also relies on a Tailwind responsive class has the same trap.
+
+**Which writer the Message Builder uses (owner's decision, 2026-12-15).** `job-worker` (v4) sends every account to
+`generate-direct` unless `voice_profiles.use_direct_generation` is explicitly false; the column defaults to true and
+every row is true (migration `20261215180000_direct_generation_default.sql`). Before this only the owner's account
+was on it; everyone else got the Pass 1/2/3 pipeline, which used the 8 longest of the 20 newest uploads and never
+read the ten chosen messages, the standing rules (`voice_preferences`) or the voice-reference depth, although the
+Knowledge Base says the builder reads all three. `generate-direct` with no uploads returns success:false and the job
+falls back to the pipeline. It does not read the voice report (`voice_profiles`), so public copy must not call the
+report what messages are built from. The builder's "Remember this going forward" (`PromotePanel`) is only in the
+unrouted `SermonOutput`/`LiveVoiceCoach`, so do not claim it either; standing rules are typed in the Knowledge Base.
 
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's

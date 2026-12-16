@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
 import { Final, Head, HeroVideo, PageHero, PlanCards, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
-import { BuilderMock, LexiconMock, PulpitMock, VoiceMock } from "@/components/site/mockups";
+import { LexiconMock } from "@/components/site/mockups";
 import heroImg from "@/assets/site/tool-engine.jpg";
 
 const ALSO: [typeof NotebookPen, string, string][] = [
@@ -58,18 +58,21 @@ export default function FeaturesPage() {
               <p className="s-body">The builder then works with you through seven movements: Opening, Context, Tension, Revelation, Application, Prophetic Build and Altar Call. It lays out a working manuscript and an outline. A Message Assistant sits beside the draft to deepen a section, tighten one, find a cross-reference or answer a question about the text.</p>
               <p className="s-body">Nothing in that draft is finished until you say so. Every line can be rewritten, every section moved, removed or restored.</p></>}
             points={[["Start how you think.", "Write it, speak it, or bring it in from your notes."], ["Six styles.", "Revelatory, Topical, Story-Driven, Teaching, Prophetic, Evangelistic."], ["A full editor.", "Headings, emphasis, scripture blocks, undo, and versions of your work."], ["Guarded.", "Each message is checked for doctrinal soundness before it is shown."]]}
-            mock={<BuilderMock />} to="/for-ministers" toLabel="The whole path for ministers" />
+            mock={<HeroVideo src="/video/mbuilder-deep.mp4" poster="/video/mbuilder-deep-poster.jpg" captions="/video/mbuilder-deep.vtt" title="The Message Builder"
+              note={<><b>Watch: the Message Builder</b> · 3 min · from the burden to the altar call, with example content</>} />} note={false} to="/for-ministers" toLabel="The whole path for ministers" />
           <Tool flip num="05 — The Knowledge Base" id="knowledge" title={<>Taught by your own messages.</>}
-            body={<><p className="s-body">Help that sounds like someone else is no help. The Knowledge Base is where Ministry OS learns you. Upload messages you have preached, as text or as a recording that is written out for you. Mark the ones that are most truly yours.</p>
-              <p className="s-body">It studies more than your phrases. It looks at how you enter a text, how long you stay inside one idea, whether you diagnose before you encourage, and how you bring people to a decision. You can read what it concluded, in a voice report, and correct it.</p>
+            body={<><p className="s-body">Help that sounds like someone else is no help. The Knowledge Base is where Ministry OS learns you. Upload messages you have preached: a Word document, a PDF, a text file, or pasted text. Then choose the ten that are most truly yours; those ten are what the Message Builder writes from.</p>
+              <p className="s-body">It studies more than your phrases. It looks at how you enter a text, how long you stay inside one idea, whether you diagnose before you encourage, and how you bring people to a decision. You can read what it concluded, in a voice report, and have it read your messages again whenever you change your ten.</p>
               <p className="s-body">Standing rules are your last word. Write them in plain language and they are applied to every message it helps you with.</p></>}
             points={[["Your messages.", "Up to ten of your own shape how it helps you."], ["A voice report.", "What it has learned, set out where you can read it."], ["Standing rules.", "Always do this. Never do that. In your words."]]}
-            mock={<VoiceMock />} />
+            mock={<HeroVideo src="/video/kb-deep.mp4" poster="/video/kb-deep-poster.jpg" captions="/video/kb-deep.vtt" title="The Knowledge Base"
+              note={<><b>Watch: the Knowledge Base</b> · 3 min · your ten messages, your phrases and your standing rules, with example content</>} />} note={false} />
           <Tool num="Pulpit Mode" id="pulpit" title={<>And then it goes with you.</>}
             body={<><p className="s-body">When the message is ready, open it in Pulpit Mode on a phone or a tablet. The type is large and calm. As you preach, it listens and moves down the page with you, so you are never hunting for your place.</p>
               <p className="s-body">If you leave the manuscript, as every preacher does, it waits. When you come back it finds you.</p></>}
             points={[["Follows your voice.", "Or move it by hand with a tap or a key."], ["Made for the pulpit.", "Dark and sepia settings, your size of type, a mirrored view for a teleprompter."]]}
-            mock={<PulpitMock />} />
+            mock={<HeroVideo src="/video/pulpit-deep.mp4" poster="/video/pulpit-deep-poster.jpg" captions="/video/pulpit-deep.vtt" title="Pulpit Mode"
+              note={<><b>Watch: Pulpit Mode</b> · 2 min · the page follows your voice, with example content</>} />} note={false} />
         </div>
       </section>
 
