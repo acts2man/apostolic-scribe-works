@@ -11,7 +11,7 @@ import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 import { useCredits } from "@/hooks/useCredits";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useCreditUsage, usageLabel } from "@/hooks/useCreditUsage";
-import { normalizePlan, VICTORY_ADDON } from "@/data/plans";
+import { normalizePlan, VICTORY_ADDON, planMonthly, money as usd } from "@/data/plans";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import "@/styles/app/settings.css";
 
@@ -187,7 +187,7 @@ export default function MyAccount() {
 
   const planName = PLAN_LABELS[plan] ?? plan;
   const victoryOn = !!(credits?.victory_addon ?? liveSub.victoryAddon ?? (sub as any)?.victory_addon);
-  const planPrice = PLAN_PRICES[plan] ? `$${(PLAN_PRICES[plan] + (victoryOn ? VICTORY_ADDON.price : 0)).toFixed(2)} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
+  const planPrice = planMonthly(plan, victoryOn) > 0 ? `${usd(planMonthly(plan, victoryOn))} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
   const shownName = profile?.display_name || "Minister";
 
   return (
@@ -201,7 +201,7 @@ export default function MyAccount() {
           <div className="mx-sledger">
             <div className="mx-fs">
               {/* On the free plan the price would only repeat the plan's name. */}
-              <Figure label="Plan" value={planName} sub={PLAN_PRICES[plan] ? planPrice : undefined} />
+              <Figure label="Plan" value={planName} sub={planMonthly(plan, victoryOn) > 0 ? planPrice : undefined} />
               <Figure
                 label="Credits left"
                 value={!credits ? "…" : credits.exempt ? "∞" : num(credits.total)}

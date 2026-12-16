@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { PLANS, planLabel, planMonthly, type PlanId } from "@/data/plans";
 
 export type UsageEvent = {
   id: string;
@@ -158,22 +159,17 @@ export function useAdminUsers() {
   });
 }
 
+// Derived from src/data/plans.ts so a price or a name is only ever edited in one place.
+// Old names (before 2026-12-14) still arrive from old rows.
+const OLD_NAMES: Record<string, PlanId> = { pro: "believer", minister_plus: "minister" };
 export const PLAN_LABELS: Record<string, string> = {
-  free: "Free",
-  believer: "Believer",
-  minister: "Minister",
-  // Names before 2026-12-14, for old rows.
-  pro: "Believer",
-  minister_plus: "Minister",
+  ...Object.fromEntries(PLANS.map((p) => [p.id, p.name])),
+  ...Object.fromEntries(Object.entries(OLD_NAMES).map(([k, v]) => [k, planLabel(v)])),
 };
-
-/** Monthly price in USD without the Walk in Victory add-on, mirroring src/data/plans.ts. */
+/** Monthly price in USD without the Walk in Victory add-on. */
 export const PLAN_PRICES: Record<string, number> = {
-  free: 0,
-  believer: 14.99,
-  minister: 34.99,
-  pro: 14.99,
-  minister_plus: 34.99,
+  ...Object.fromEntries(PLANS.map((p) => [p.id, p.price])),
+  ...Object.fromEntries(Object.entries(OLD_NAMES).map(([k, v]) => [k, planMonthly(v, false)])),
 };
 
 export type Subscription = {
