@@ -104,15 +104,15 @@
 .s-drawer-root { position: fixed; inset: 0; z-index: 80; }
 .s-scrim { position: absolute; inset: 0; background: rgba(6, 8, 12, .62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .s-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 384px; display: flex; flex-direction: column; background: var(--paper); color: var(--text); box-shadow: -30px 0 80px -20px rgba(0, 0, 0, .55); overflow-y: auto; overscroll-behavior: contain; }
-.s-drawer-head { position: relative; display: flex; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px 24px; background: radial-gradient(120% 140% at 50% 0%, var(--ink-3) 0%, var(--ink-1) 60%, var(--ink-0) 100%); border-bottom: 1px solid rgba(201, 170, 113, .35); }
-.s-drawer .s-drawer-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--on); font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
-.s-drawer-logo img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 10px 30px -10px rgba(201, 170, 113, .55); }
+.s-drawer-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px 16px 24px; background: radial-gradient(120% 140% at 50% 0%, var(--ink-3) 0%, var(--ink-1) 60%, var(--ink-0) 100%); border-bottom: 1px solid rgba(201, 170, 113, .35); }
+.s-drawer .s-drawer-logo { display: flex; flex-direction: row; align-items: center; gap: 12px; color: var(--on); font-weight: 700; font-size: 20px; letter-spacing: -.02em; }
+.s-drawer-logo img { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 10px 30px -10px rgba(201, 170, 113, .55); }
 .s-drawer-logo b { color: var(--lamp-2); }
-.s-drawer .s-drawer-x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: 14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--on); transition: background .2s, color .2s; }
+.s-drawer .s-drawer-x { flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--on); transition: background .2s, color .2s; }
 .s-drawer-x:hover { background: rgba(255, 255, 255, .08); color: var(--lamp-2); }
 .s-drawer-x svg { width: 22px; height: 22px; }
-.s-drawer-nav { display: flex; flex-direction: column; padding: 8px 0; }
-.s-drawer .s-drawer-nav a { position: relative; display: flex; align-items: center; min-height: 60px; padding: 16px 24px; border-bottom: 1px solid var(--line); font-size: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--text); transition: color .2s, background .2s; }
+.s-drawer-nav { display: flex; flex-direction: column; padding: 0; }
+.s-drawer .s-drawer-nav a { position: relative; display: flex; align-items: center; min-height: 56px; padding: 14px 24px; border-bottom: 1px solid var(--line); font-size: 22px; font-weight: 600; letter-spacing: -.015em; color: var(--text); transition: color .2s, background .2s; }
 .s-drawer-nav a:hover { color: var(--gold); background: var(--gold-wash); }
 .s-drawer-nav a[aria-current="page"] { color: var(--gold); }
 .s-drawer-nav a[aria-current="page"]::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--lamp); }

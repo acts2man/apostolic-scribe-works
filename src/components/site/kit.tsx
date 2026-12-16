@@ -101,7 +101,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
             initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={t}>
             <div className="s-drawer-head">
               <Link to="/" className="s-drawer-logo" onClick={onClose} aria-label="Ministry OS home">
-                <img src={flameLogo} alt="" width={64} height={64} />
+                <img src={flameLogo} alt="" width={44} height={44} />
                 <span>Ministry <b>OS</b></span>
               </Link>
               <button ref={closeRef} className="s-drawer-x" onClick={onClose}><X aria-hidden="true" /><span className="sr-only">Close menu</span></button>
