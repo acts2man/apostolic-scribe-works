@@ -87,3 +87,9 @@ export function normalizePlan(p: string | null | undefined): PlanId {
 
 export const planLabel = (p: string | null | undefined): string =>
   PLANS.find((x) => x.id === normalizePlan(p))?.name ?? "Free";
+
+/** The one place a member's monthly price is worked out: plan price plus the Walk in Victory add-on. */
+export const planMonthly = (p: string | null | undefined, victory: boolean): number => {
+  const plan = PLANS.find((x) => x.id === normalizePlan(p));
+  return plan && plan.price > 0 ? plan.price + (victory ? VICTORY_ADDON.price : 0) : 0;
+};
