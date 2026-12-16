@@ -30,7 +30,7 @@ export default function VictoryAssistantPage() {
 
       <section className="s-band">
         <div className="s-wrap">
-          <div className="s-split">
+          <div className="s-split mfold">
             <Reveal className="txt">
               <p className="s-eye">What it is</p>
               <h2 className="s-h2">Not a habit tracker.<br /><em>A walk.</em></h2>
@@ -78,7 +78,7 @@ export default function VictoryAssistantPage() {
 
       <section className="s-band ink0">
         <div className="s-wrap">
-          <div className="s-split">
+          <div className="s-split mfold">
             <Reveal className="txt">
               <p className="s-eye">Private by design</p>
               <h2 className="s-h2">Between you<br /><em>and God.</em></h2>

@@ -431,7 +431,7 @@
 .site .s-h3d.in-frame { position: absolute; inset: 0; height: auto; margin: 0; }
 .s-era-pic.live { position: relative; overflow: hidden; background: var(--ink-2); }
 .site .s-era-pic.live .s-h3d { position: absolute; inset: 0; height: auto; margin: 0; }
-@media (max-width: 960px) { .s-road-pics { grid-template-columns: 1fr; } .s-road-frame { display: none; } .site .s-era-pic { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 16px; margin-top: 14px; } }
+@media (max-width: 960px) { .s-road-pics { grid-template-columns: 1fr; } .s-road-frame { display: none; } .site .s-era-pic { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 16px; margin: 14px 0 12px; } }
 @media (max-width: 960px) { .site .s-era-pic.live { aspect-ratio: 1 / 1; } }
 
 /* ── pictures (home page and section pages) ── */
@@ -587,3 +587,50 @@
   .s-intro-gains { grid-template-columns: 1fr; }
 }
 .site .s-h3d.in-frame .s-h3d-hint { top: 14px; bottom: auto; right: 18px; }
+
+/* ── Mobile image placement (Troy, 2026-12-16) ──
+   Where a section sets a picture, video or 3D piece beside its words, a phone shows
+   heading → picture → words, never the picture at the top or bottom of the section.
+   The words' wrapper dissolves (display: contents) and the picture is ordered straight
+   after the heading, so each picture, video and 3D canvas still renders only once.
+   Every rule sits inside the breakpoint where that section already goes to one column,
+   so desktop is untouched. Order 0 = eyebrow + heading, 1 = the picture, 2 = the rest. */
+@media (max-width: 1023px) {
+  /* home hero: the Living Word */
+  .s-hero-split { row-gap: 22px; }
+  .s-hero-split > .s-hero-copy { display: contents; }
+  .s-hero-split > .s-hero-copy > * { order: 2; }
+  .s-hero-split > .s-hero-copy > :is(.s-eye, .s-h1) { order: 0; }
+  .s-hero-split > .s-hero-3d { order: 1; }
+  /* home, Why it was built: the Scriptorium Lab */
+  .s-why-grid { row-gap: 22px; }
+  .s-why-copy, .s-why-copy > .s-head { display: contents; }
+  .s-why-copy > *, .s-why-copy > .s-head > * { order: 2; }
+  .s-why-copy > .s-head > :first-child { order: 0; }
+  .s-why-copy > .s-cards { margin-top: 10px; }
+  .s-why-grid > .s-why-3d { order: 1; }
+}
+@media (max-width: 960px) {
+  /* page hero with a video beside it (For ministers) */
+  .s-phero.split .s-wrap { row-gap: 24px; }
+  .s-phero.split .s-wrap > .in { display: contents; }
+  .s-phero.split .s-wrap > .in > * { order: 2; }
+  .s-phero.split .s-wrap > .in > :is(.s-eye, .s-h1) { order: 0; }
+  .s-phero.split .s-wrap > .aside { order: 1; margin-block: 6px; }
+}
+@media (max-width: 940px) {
+  /* every Tool row: screen illustrations and the tutorial videos */
+  .s-tool { row-gap: 18px; }
+  .s-tool > .txt { display: contents; }
+  .s-tool > .txt > * { order: 2; }
+  .s-tool > .txt > :is(.num, h3) { order: 0; }
+  .s-tool > :not(.txt) { order: 1; margin-block: 6px; }
+}
+@media (max-width: 900px) {
+  /* a split with a picture or video in its second column (opt in with .mfold; a scripture quote does not) */
+  .s-split.mfold { row-gap: 20px; }
+  .s-split.mfold > .txt { display: contents; }
+  .s-split.mfold > .txt > * { order: 2; }
+  .s-split.mfold > .txt > :is(.s-eye, .s-h2) { order: 0; }
+  .s-split.mfold > :not(.txt) { order: 1; margin-block: 6px; }
+}
