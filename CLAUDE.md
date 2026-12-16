@@ -355,6 +355,18 @@ falls back to the pipeline. It does not read the voice report (`voice_profiles`)
 report what messages are built from. The builder's "Remember this going forward" (`PromotePanel`) is only in the
 unrouted `SermonOutput`/`LiveVoiceCoach`, so do not claim it either; standing rules are typed in the Knowledge Base.
 
+**Plans and billing (2026-12-16).** Each plan is its own space: `useAccess` decides menus, guards and the
+Overview (its name: reading room / study / ministry desk, plus one "next step" card). Buying and changing:
+- New plan or credit pack: `create-checkout` (Stripe Checkout; one subscription per member, 409 if one is active).
+- Every later change: `manage-plan` (`ready`, `status`, `preview`, `change`, `cancel`, `resume`) on the existing
+  subscription. Moving up bills the prorated difference now (`always_invoice` + `pending_if_incomplete`) and tops up
+  credits at once; moving down credits the next bill. Screen: `/account/plan` (`PlanPage.tsx`, `usePlanBilling.ts`).
+- `_shared/stripe-sync.ts` holds the sync used by both `stripe-webhook` and `manage-plan` (grants idempotent per invoice).
+- Until `STRIPE_SECRET_KEY` and both plan prices are set, all of them answer 503 `payments_not_ready` and the app
+  shows "coming soon". Run `stripe-setup` once the key is set (prices, webhook, billing-portal configuration).
+- Every paid plan card (public pages and `/account/plan`) has its own Walk in Victory switch, on by default; a choice
+  made signed out is kept in localStorage (`lib/planChoice.ts`) and offered again after sign-up.
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.

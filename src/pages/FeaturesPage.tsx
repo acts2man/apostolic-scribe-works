@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookMarked, Lightbulb, Link2, NotebookPen, PenLine, Quote } from "lucide-react";
+import { ChoosePlan } from "@/components/site/ChoosePlan";
 import { Final, Head, HeroVideo, PageHero, PlanCards, Reveal, SIGN_UP, Site, Stats, Tool } from "@/components/site/kit";
 import { LexiconMock } from "@/components/site/mockups";
 import heroImg from "@/assets/site/tool-engine.jpg";
@@ -102,9 +103,9 @@ export default function FeaturesPage() {
         <div className="s-wrap">
           <Head center eye="Plans" title={<>Start free. <em>Go as far as you need.</em></>}
             lede="Read the Word and keep your notes free for good. Believer and Minister each start with a 7-day free trial: study deeply, or prepare what you preach in your own voice." />
-          <PlanCards action={(p) => p.id === "free"
+          <PlanCards action={(p, victory) => p.id === "free"
             ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
-            : <Link to="/pricing" className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`}>Choose {p.name} <ArrowRight /></Link>} />
+            : <ChoosePlan plan={p} victory={victory} className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`} />} />
           <p className="s-plans-note">Change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link></p>
         </div>
       </section>

@@ -1,68 +1,54 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+// Opens Stripe's billing page for the signed-in member: card, invoices, cancel.
+// Plan changes are made in the app (manage-plan). Until Stripe is connected this
+// answers 503 payments_not_ready.
+
+import { requireUser } from "../_shared/auth.ts";
+import { reportServerError } from "../_shared/report.ts";
+import { admin, paymentsReady, stripeClient } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-const logStep = (step: string, details?: any) => {
-  console.log(`[CUSTOMER-PORTAL] ${step}${details ? ` - ${JSON.stringify(details)}` : ''}`);
-};
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  let userId: string | null = null;
   try {
-    logStep("Function started");
+    const caller = await requireUser(req, corsHeaders);
+    if (!caller.ok) return caller.response;
+    userId = caller.userId as string;
 
-    const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
-    if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
-
-    const supabaseClient = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-      { auth: { persistSession: false } }
-    );
-
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("No authorization header provided");
-
-    const token = authHeader.replace("Bearer ", "");
-    const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
-    if (userError) throw new Error(`Authentication error: ${userError.message}`);
-    const user = userData.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { email: user.email });
-
-    const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    if (customers.data.length === 0) {
-      throw new Error("No billing account found. Please subscribe first.");
+    if (!paymentsReady()) {
+      return json({ ok: false, code: "payments_not_ready", error: "Payments are not switched on yet, so there is no billing page to open." }, 503);
     }
 
-    const customerId = customers.data[0].id;
-    const origin = req.headers.get("origin") || "http://localhost:3000";
-    const portalSession = await stripe.billingPortal.sessions.create({
+    const db = admin();
+    const { data: row } = await db.from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
+    const stripe = stripeClient();
+    let customerId: string | undefined = row?.stripe_customer_id ?? undefined;
+    if (!customerId) {
+      const { data: u } = await db.auth.admin.getUserById(userId);
+      const email = u?.user?.email;
+      if (email) customerId = (await stripe.customers.list({ email, limit: 1 })).data[0]?.id;
+    }
+    if (!customerId) {
+      return json({ ok: false, code: "no_billing_account", error: "There is no billing account yet. Choose a plan first." }, 404);
+    }
+
+    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+    const configuration = Deno.env.get("STRIPE_PORTAL_CONFIGURATION") || undefined;
+    const portal = await stripe.billingPortal.sessions.create({
       customer: customerId,
-      return_url: `${origin}/pricing`,
+      return_url: `${origin}/account/plan`,
+      ...(configuration ? { configuration } : {}),
     });
-
-    logStep("Portal session created", { url: portalSession.url });
-
-    return new Response(JSON.stringify({ url: portalSession.url }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 200,
-    });
+    return json({ ok: true, url: portal.url });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    console.error("[customer-portal] failed:", error instanceof Error ? error.message : error);
+    await reportServerError("customer-portal", error, {}, userId);
+    return json({ ok: false, code: "failed", error: "The billing page could not be opened. Please try again." }, 500);
   }
 });

@@ -8,6 +8,8 @@ import LoadFailed from "@/components/LoadFailed";
 import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
+import { readPlanChoice } from "@/lib/planChoice";
+import { planLabel, VICTORY_ADDON } from "@/data/plans";
 import "@/styles/app/overview.css";
 
 /** A message's status, drawn in form rather than colour. Statuses the list does not know read as a draft. */
@@ -95,6 +97,19 @@ export default function Dashboard() {
   const date = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const firstName = (userProfile?.display_name || user?.user_metadata?.display_name || "").split(" ")[0];
 
+  // Each plan is its own space (owner, 2026-12-16): its own name on the Overview, and
+  // one quiet next step toward what it does not have yet.
+  const space = access.preach ? { name: "Your ministry desk", lede: "Study the Word and prepare what you preach." }
+    : access.study ? { name: "Your study", lede: "Read, then take any verse, word or theme deeper." }
+    : { name: "Your reading room", lede: "Open the Word, look up the Greek and Hebrew, and keep your notes." };
+  const picked = access.plan === "free" ? readPlanChoice() : null;
+  const next = access.loading || !access.plan ? null
+    : picked ? { eye: "You picked a plan", title: `Finish starting ${planLabel(picked.plan)}${picked.victory ? " with Walk in Victory" : ""}`, sub: "Your choice was kept for you. It starts with a 7-day free trial.", to: `/account/plan?plan=${picked.plan}&victory=${picked.victory ? 1 : 0}` }
+    : access.plan === "free" ? { eye: "Go deeper", title: "Study every verse, word and theme with Believer", sub: "The Study Engine and the study assistant, with a 7-day free trial.", to: "/account/plan?plan=believer&victory=1" }
+    : access.plan === "believer" ? { eye: "Preach what you study", title: "Prepare your messages with Minister", sub: "The Message Builder drafts in your own voice. Move up any time; you pay only the difference this month.", to: "/account/plan?plan=minister&victory=" + (access.victory ? 1 : 0) }
+    : !access.victory ? { eye: "Walk in Victory", title: "Add Walk in Victory to your plan", sub: `Prayer, fasting and the nightly watch, with Michael. $${VICTORY_ADDON.price} a month, +${VICTORY_ADDON.credits} credits.`, to: `/account/plan?plan=${access.plan}&victory=1` }
+    : null;
+
   if (!show) {
     return <div className="mx mx-main" aria-busy="true"><div className="mos-ov-wait"><i /><i /><i /></div></div>;
   }
@@ -111,9 +126,9 @@ export default function Dashboard() {
 
       <section className="mx-hero">
         <div>
-          <p className="mx-eyebrow">{date}</p>
+          <p className="mx-eyebrow">{date} · {space.name}</p>
           <h1 className="mx-greet">{firstName ? <>{greeting}, <em>{firstName}</em>.</> : <>Make space for <em>the work</em>.</>}</h1>
-          <p className="mx-lede">Where would you like to begin today?</p>
+          <p className="mx-lede">{space.lede} Where would you like to begin today?</p>
         </div>
         <div className="mx-desk"><Dial />
           {!access.preach ? (
@@ -178,6 +193,10 @@ export default function Dashboard() {
           </section>
         </div>
       </div>
+
+      {next && (
+        <Link to={next.to} className="mos-ov-next"><div><p className="mx-label">{next.eye}</p><strong>{next.title}</strong><small>{next.sub}</small></div><ArrowRight /></Link>
+      )}
 
       {!user && (
         <div className="mos-ov-signin"><div><h2 className="mx-sec">A workspace that grows with you.</h2><p className="mx-lede">Sign in to save your messages, build your voice profile, and continue your journey.</p></div><Link to="/auth" className="mx-btn">Sign in <ArrowRight /></Link></div>

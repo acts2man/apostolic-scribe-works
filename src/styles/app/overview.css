@@ -9,3 +9,11 @@
 .mx a.mx-door, .mx a.mx-mrow, .mx a.mx-tool, .mx a.mx-btn, .mx a.mx-link { text-decoration: none; }
 .mx a.mx-door, .mx a.mx-mrow, .mx a.mx-tool { color: inherit; text-align: left; }
 @media (prefers-reduced-motion: reduce) { .mos-ov-wait i { animation: none; } }
+
+/* One quiet next step on the Overview, toward what the plan does not have yet. */
+.mos-ov-next { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 34px; padding: 20px 22px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--mx-lamp) 60%, transparent); background: color-mix(in srgb, var(--mx-lamp) 12%, var(--mx-panel)); color: var(--mx-ink); text-decoration: none; transition: transform .15s; }
+.mos-ov-next:hover { transform: translateY(-1px); }
+.mos-ov-next > div { display: grid; gap: 4px; }
+.mos-ov-next strong { font-size: 17px; }
+.mos-ov-next small { font-size: 13.5px; color: var(--mx-ink-2); line-height: 1.45; }
+.mos-ov-next > svg { flex: none; width: 18px; height: 18px; }

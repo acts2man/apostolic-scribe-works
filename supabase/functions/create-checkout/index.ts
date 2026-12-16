@@ -1,134 +1,131 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+// Starts a Stripe Checkout: a new Believer or Minister subscription (with or
+// without Walk in Victory), or a one-time credit pack.
+//
+// A member who already has a paid plan changes it with manage-plan instead, on the
+// subscription they have, so they are never billed twice. Until Stripe is
+// connected (no secret key or plan prices) this answers 503 payments_not_ready
+// and the app shows "coming soon" rather than an error.
+//
+// Price ids come from edge-function secrets: STRIPE_PRICE_BELIEVER,
+// STRIPE_PRICE_MINISTER, STRIPE_PRICE_VICTORY, STRIPE_TOPUP_PRICE_SMALL/MEDIUM/LARGE
+// (stripe-setup creates them and returns the ids).
+
+import { requireUser } from "../_shared/auth.ts";
+import { reportServerError } from "../_shared/report.ts";
+import { ACTIVE_STATES, admin, log, paymentsReady, planPriceId, stripeClient, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const refuse = (status: number, code: string, error: string) => json({ ok: false, code, error }, status);
 
-// Each plan's Stripe PRICE id comes from an edge-function secret named
-// STRIPE_PRICE_<PLAN> (STRIPE_PRICE_BELIEVER, STRIPE_PRICE_MINISTER); the Walk
-// in Victory add-on is STRIPE_PRICE_VICTORY and is added unless the buyer
-// turned it off (`victory: false`),
-// so plans and prices can change in Stripe without a code change. A plan with
-// no secret set cannot be bought. These used to be hard-coded here.
-function priceForPlan(plan: unknown): string | undefined {
-  if (typeof plan !== "string" || !/^[a-z][a-z0-9_]{0,39}$/.test(plan)) return undefined;
-  return Deno.env.get(`STRIPE_PRICE_${plan.toUpperCase()}`) || undefined;
-}
-
-const logStep = (step: string, details?: any) => {
-  console.log(`[CREATE-CHECKOUT] ${step}${details ? ` - ${JSON.stringify(details)}` : ''}`);
+const TOPUP_PRICES: Record<string, string | undefined> = {
+  small: Deno.env.get("STRIPE_TOPUP_PRICE_SMALL"),
+  medium: Deno.env.get("STRIPE_TOPUP_PRICE_MEDIUM"),
+  large: Deno.env.get("STRIPE_TOPUP_PRICE_LARGE"),
 };
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  const supabaseClient = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_ANON_KEY") ?? ""
-  );
-
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  let userId: string | null = null;
   try {
-    logStep("Function started");
+    const caller = await requireUser(req, corsHeaders);
+    if (!caller.ok) return caller.response;
+    userId = caller.userId as string;
 
-    const authHeader = req.headers.get("Authorization")!;
-    const token = authHeader.replace("Bearer ", "");
-    const { data } = await supabaseClient.auth.getUser(token);
-    const user = data.user;
-    if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { email: user.email });
-
-    const { plan, topup, victory } = await req.json();
+    const { plan, topup, victory } = await req.json().catch(() => ({}));
+    const isTopup = typeof topup === "string" && topup.length > 0;
     const withVictory = victory !== false;
 
-    // One-time credit packs. Each pack's Stripe PRICE id comes from a secret,
-    // so packs can be added in Stripe without changing this function. A pack
-    // with no secret set is simply not purchasable.
-    const TOPUP_PRICES: Record<string, string | undefined> = {
-      small: Deno.env.get("STRIPE_TOPUP_PRICE_SMALL"),
-      medium: Deno.env.get("STRIPE_TOPUP_PRICE_MEDIUM"),
-      large: Deno.env.get("STRIPE_TOPUP_PRICE_LARGE"),
-    };
-
-    const isTopup = typeof topup === "string" && topup.length > 0;
-    if (isTopup && !TOPUP_PRICES[topup]) {
-      throw new Error("That credit pack is not available yet.");
-    }
-    // Packs only add credits to a plan's own tools (owner's decision, 2026-12-15),
-    // so a member on Free has nothing a pack could pay for: refuse before charging.
-    if (isTopup) {
-      const svc = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
-      const { data: sub } = await svc.from("subscriptions").select("plan").eq("user_id", user.id).maybeSingle();
-      const current = String(sub?.plan ?? "free");
-      if (current === "free") {
-        throw new Error("Credit packs add credits to a plan's tools. Choose Believer or Minister first; each starts with a 7-day free trial.");
-      }
-    }
-    const planPrice = isTopup ? undefined : priceForPlan(plan);
-    if (!isTopup && !planPrice) throw new Error("That plan is not available yet.");
-
-    const priceId = isTopup ? (TOPUP_PRICES[topup] as string) : (planPrice as string);
-    const victoryPrice = Deno.env.get("STRIPE_PRICE_VICTORY") || undefined;
-    if (!isTopup && withVictory && !victoryPrice) throw new Error("Walk in Victory is not available to add yet.");
-    const lineItems = [{ price: priceId, quantity: 1 }];
-    if (!isTopup && withVictory) lineItems.push({ price: victoryPrice as string, quantity: 1 });
-    const mode: "payment" | "subscription" = isTopup ? "payment" : "subscription";
-
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
-
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    let customerId;
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
+    if (!paymentsReady()) {
+      return refuse(503, "payments_not_ready", "Payments are not switched on yet. You can choose a plan here as soon as they are.");
     }
 
-    // Believer and Minister start with a 7-day free trial, once per person
-    // (credit_settings.trial_days; had_plan_trial counts earlier trials and paid plans).
+    const db = admin();
+    const { data: authUser } = await db.auth.admin.getUserById(userId);
+    const email = authUser?.user?.email;
+    if (!email) return refuse(400, "no_email", "Your account has no email address, so a receipt can't be sent. Please contact support.");
+
+    const { data: row } = await db.from("subscriptions")
+      .select("plan, stripe_customer_id, stripe_subscription_id").eq("user_id", userId).maybeSingle();
+    const currentPlan = String(row?.plan ?? "free");
+
+    const stripe = stripeClient();
+
+    // Reuse the member's Stripe customer: the stored one first, then by email.
+    let customerId: string | undefined = row?.stripe_customer_id ?? undefined;
+    if (!customerId) {
+      const found = await stripe.customers.list({ email, limit: 1 });
+      customerId = found.data[0]?.id;
+    }
+
+    let lineItems: { price: string; quantity: number }[];
     let trialDays = 0;
-    if (!isTopup) {
-      const svc = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    if (isTopup) {
+      const price = TOPUP_PRICES[topup];
+      if (!price) return refuse(503, "pack_not_ready", "That credit pack is not available yet.");
+      // Packs only add credits to a plan's own tools (owner's decision, 2026-12-15).
+      if (currentPlan === "free") {
+        return refuse(409, "needs_plan", "Credit packs add credits to a plan's tools. Choose Believer or Minister first; each starts with a 7-day free trial.");
+      }
+      lineItems = [{ price, quantity: 1 }];
+    } else {
+      if (plan !== "believer" && plan !== "minister") return refuse(400, "bad_plan", "Choose Believer or Minister.");
+      // One subscription per member: someone already paying moves plans in the app.
+      if (row?.stripe_subscription_id) {
+        try {
+          const existing = await stripe.subscriptions.retrieve(row.stripe_subscription_id);
+          if (ACTIVE_STATES.has(existing.status)) {
+            return refuse(409, "already_subscribed", "You already have a plan. Change it from Your plan instead, and the price is adjusted for the days left.");
+          }
+        } catch { /* the stored subscription is gone: carry on with a new one */ }
+      }
+      const planPrice = planPriceId(plan) as string;
+      lineItems = [{ price: planPrice, quantity: 1 }];
+      if (withVictory) {
+        const v = victoryPriceId();
+        if (!v) return refuse(503, "victory_not_ready", "Walk in Victory can't be added yet. Untick it to continue.");
+        lineItems.push({ price: v, quantity: 1 });
+      }
+      // Believer and Minister start with a 7-day free trial, once per person.
       const [{ data: had, error: hadErr }, { data: setting }] = await Promise.all([
-        svc.rpc("had_plan_trial", { p_user_id: user.id }),
-        svc.from("credit_settings").select("value").eq("key", "trial_days").maybeSingle(),
+        db.rpc("had_plan_trial", { p_user_id: userId }),
+        db.from("credit_settings").select("value").eq("key", "trial_days").maybeSingle(),
       ]);
-      if (hadErr) logStep("had_plan_trial failed; no trial offered", { message: hadErr.message });
+      if (hadErr) log("had_plan_trial failed; no trial offered", { message: hadErr.message });
       if (!hadErr && had === false) trialDays = Number(setting?.value ?? 7) || 0;
     }
 
+    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+    const back = isTopup ? "/account" : "/account/plan";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
-      customer_email: customerId ? undefined : user.email,
+      customer_email: customerId ? undefined : email,
       line_items: lineItems,
-      mode,
-      // Lets the stripe-webhook function tie the payment to this account.
-      client_reference_id: user.id,
-      metadata: { user_id: user.id, ...(isTopup ? { topup } : { plan, victory: String(withVictory) }) },
+      mode: isTopup ? "payment" : "subscription",
+      allow_promotion_codes: !isTopup,
+      // Lets stripe-webhook tie the payment to this account.
+      client_reference_id: userId,
+      metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, victory: String(withVictory) }) },
       ...(isTopup ? {} : {
         subscription_data: {
-          metadata: { user_id: user.id, plan },
+          metadata: { user_id: userId, plan },
           ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         },
       }),
-      success_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=success" : "/pricing?checkout=success"}`,
-      cancel_url: `${req.headers.get("origin")}${isTopup ? "/account?checkout=cancelled" : "/pricing?checkout=cancelled"}`,
+      success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}`}`,
+      cancel_url: `${origin}${back}?checkout=cancelled`,
     });
 
-    logStep("Checkout session created", { sessionId: session.id });
-
-    return new Response(JSON.stringify({ url: session.url }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 200,
-    });
+    log("checkout session created", { user: userId, session: session.id, topup: isTopup ? topup : undefined, plan, trialDays });
+    return json({ ok: true, url: session.url });
   } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    logStep("ERROR", { message: errorMessage });
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-      status: 500,
-    });
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[create-checkout] failed:", message);
+    await reportServerError("create-checkout", error, {}, userId);
+    return refuse(500, "failed", "Checkout could not be started. Nothing was charged. Please try again.");
   }
 });
