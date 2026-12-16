@@ -732,7 +732,10 @@ async function processSermonJob(
     // try/catch so it is not swallowed by the fallback catch — an incomplete direct
     // result must fail the job, not silently switch engines.
     let directIncompleteError: string | null = null;
-    if (profile?.use_direct_generation === true) {
+    // Owner, 2026-12-15: the direct path is the default for every account. Only an explicit
+    // `false` keeps the older pipeline; a missing voice profile no longer does. With no
+    // uploads, generate-direct returns success:false and this falls through to the pipeline.
+    if (profile?.use_direct_generation !== false) {
       try {
         const direct = await invokeGenerateDirect(userId, {
           scripture,

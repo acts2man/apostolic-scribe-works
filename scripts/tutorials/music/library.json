@@ -142,6 +142,33 @@
    "used_by": [
     "victory-deep"
    ]
+  },
+  "lofi-11": {
+   "file": "lofi-11.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/3a968e5e-86a2-4510-b180-e7d7b250dcc5.mp3",
+   "seconds": 173.7,
+   "style": "warm, confident lo-fi, electric piano chords, marimba hook, swung boom-bap, ~90 BPM",
+   "used_by": [
+    "pulpit-deep"
+   ]
+  },
+  "lofi-12": {
+   "file": "lofi-12.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/89f14c44-16b4-4768-9a18-7cdc736c6850.mp3",
+   "seconds": 172.7,
+   "style": "hopeful, focused chillhop, felt piano chords, gentle flute melody, swung drums with shaker, ~92 BPM",
+   "used_by": [
+    "kb-deep"
+   ]
+  },
+  "lofi-13": {
+   "file": "lofi-13.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/8d16915d-d6af-43dd-8f42-98810f72c35c.mp3",
+   "seconds": 173.6,
+   "style": "bright, assured lo-fi, Rhodes chords, clean electric guitar melody, laid-back boom-bap, ~88 BPM",
+   "used_by": [
+    "mbuilder-deep"
+   ]
   }
  }
 }

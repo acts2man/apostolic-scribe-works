@@ -6,11 +6,11 @@
 //     Cadence + Delivery sections, each with a confidence level;
 //   - the ten messages that teach the voice ("Choose my 10 for me" = rank_voice_corpus), the phrases
 //     pulled from them, standing rules (correction_memory, saved only when the preacher chooses
-//     "Remember this going forward");
+//     "Remember this going forward") — that offer is not in the current builder (2026-12-15), so the video no longer claims it;
 //   - Voice reference Quick / Standard / Full Depth = a few / several / all ten messages;
 //   - both build paths end in a separate doctrine check that changes only what doctrine requires
 //     (job-worker PASS 3, generate-direct Call B), KJV primary; incomplete drafts are refused;
-//   - uploads: paste, .docx / .pdf, or a recording that is transcribed.
+//   - uploads: paste, or a .txt / .md / .doc / .docx / .pdf file (no recording route since 2026-12-12).
 // The owner on the team: "a minimum of 2 people … hundreds of hours is accurate" — so "the team at
 // Ministry OS" and "hundreds of hours", and nothing about its size.
 const B = require('./standin/builder.cjs');
@@ -47,7 +47,7 @@ const slides = {
   substance: slide({ eyebrow: 'What it does do', title: 'You bring the substance. <em>It brings the structure.</em>', sub: 'A complete, organised message — in your own voice.' }),
   engineered: slide({ eyebrow: 'The team at Ministry OS', title: 'This isn’t <em>generic AI.</em>', sub: 'Hundreds of hours of engineering, so it studies one preacher: you.' }),
   doctrine: slide({ eyebrow: 'Doctrine is not left to chance', title: 'Sound doctrine, <em>checked every time</em>', cols: [['A fixed framework', 'Every message is written inside a fixed doctrinal framework.'], ['The King James', 'Scripture is quoted from the King James Version.'], ['A separate check', 'A second pass reads every draft for doctrinal error before you see it — and changes only what doctrine requires.']] }),
-  learns: slide({ eyebrow: 'It learns from you', title: 'Correct it once. <em>It remembers.</em>', sub: 'When a correction is really a standing preference, it offers to keep it — and every message after follows it.' }),
+  learns: slide({ eyebrow: 'You set the rules', title: 'Say it once. <em>It remembers.</em>', sub: 'Standing rules go into every message, and outrank anything it picks up on its own.' }),
   close: slide({ eyebrow: 'Ministry OS · Preach', title: 'You bring the substance. <em>It brings the structure.</em>', sub: 'It doesn’t replace prayer, the burden, or the direction God gives you.<br>It takes you from a blank page to a complete message — in your own voice.' }),
 };
 
@@ -71,8 +71,9 @@ const steps = [
   // ── The Knowledge Base ──
   { say: 'It starts in your Knowledge Base. This is where your own preaching lives: your sermons, your outlines, your notes.',
     act: async (T) => { await T.goto('/knowledge', 3000); await T.hover('text=Knowledge Base >> nth=0'); await T.wait(900); await T.hover('text=Can These Bones Live?'); } },
-  { say: 'Paste in a manuscript, upload a Word document or a PDF, or record yourself preaching, and it’s transcribed for you.',
-    act: async (T) => { await T.click('text="Upload"'); await T.wait(1400); await T.hoverIf('text=/Paste/'); await T.wait(900); await T.hoverIf('text=/Record/'); await T.wait(700); } },
+  // 2026-12-15: there is no recording route into the Knowledge Base (removed 2026-12-12); the line said there was.
+  { say: 'Paste in a manuscript, or upload a Word document, a PDF, or a plain text file. Whatever you’ve got, it reads it.',
+    act: async (T) => { await T.click('text="Upload"'); await T.wait(1200); await T.hover('.mx-kdrop'); await T.wait(1200); await T.hover('#kf-content'); await T.wait(500); } },
   { say: 'Then choose the ten messages that sound most like you, or let it choose them for you. Those ten teach the system your voice.',
     act: async (T) => { await T.click('text="My Library"'); await T.wait(1200); await T.hover('text=teaching your voice >> nth=0'); await T.wait(1200); await T.hover('text=Choose my 10 for me'); await T.wait(800); } },
   { say: 'From them, it pulls the phrases you actually use, and it keeps the standing rules you’ve given it.',
@@ -89,13 +90,15 @@ const steps = [
     act: async (T) => { await T.click('text="Cadence + Delivery"'); await T.wait(1000); await T.reveal('text="Cadence + Delivery"', 'start', 700); await T.hoverIf('text="Sentence Rhythm"'); await T.wait(1500); await T.hoverIf('text="Repetition Mechanics"'); await T.wait(1200); await T.hoverIf('text="Pressure Curve"'); await T.wait(1200); } },
   { say: 'It reads your tone, too: how direct you are, how much urgency, how much tenderness.',
     act: async (T) => { await T.click('text="Tone"'); await T.wait(600); await T.reveal('text="Tone"', 'start', 650); await T.hoverIf('text="Directness"'); await T.wait(500); await T.hoverIf('text="Urgency"'); await T.wait(400); await T.hoverIf('text="Tenderness"'); } },
-  { say: 'Every reading carries a confidence level that rises as it reads more of your preaching. Together, this is the blueprint every message is built from.',
+  // 2026-12-15: the writer (generate-direct, every account's path now) does not read the report, so it is no longer called the blueprint.
+  { say: 'Every reading carries a confidence level that rises as it reads more of your preaching. Together, it’s a clear picture of how you preach, and you can read every word of it.',
     act: async (T) => { await T.reveal('text=Highly Refined Profile', 'center', 800); await T.hoverIf('text=Highly Refined Profile'); await T.wait(1200); } },
 
   // ── Doctrine and learning ──
   { say: 'Doctrine isn’t left to chance. Every message is written inside a fixed doctrinal framework, with scripture from the King James. Then a separate check reads the whole draft for doctrinal error before you ever see it, and corrects only what doctrine requires, leaving your wording alone.',
     act: async (T) => { await T.slide('doctrine', 800); await T.at(1, 3500); await T.at(2, 3000); await T.at(3, 1500); } },
-  { say: 'And it learns from you. When you correct something that’s really a standing preference, it offers to remember it going forward. Choose that, and every message after follows it.',
+  // 2026-12-15: the builder's "Remember this going forward" offer is not wired into the current Message Assistant; standing rules are.
+  { say: 'And you set the rules. Write a standing rule once, always do this, or never do that, and every message after follows it.',
     act: async (T) => { await T.slide('learns', 900); } },
 
   // ── The Message Builder ──
@@ -103,7 +106,7 @@ const steps = [
     act: async (T) => { await T.goto('/message-builder', 2300); await T.click('textarea >> nth=0'); await T.type('textarea >> nth=0', 'I have a burden about people working for God without staying connected to Him.', 17); } },
   { say: 'Add your scripture, choose the kind of message, and how much of your own preaching to draw on: a few messages, several, or all ten.',
     act: async (T) => { await T.click('input[placeholder^="Scripture"]'); await T.type('input[placeholder^="Scripture"]', 'John 15:1-8', 70); await T.hover('role=button[name=/^Message type/]'); await T.wait(1200); await T.hover('role=button[name=/^Voice reference/]'); await T.wait(900); } },
-  { say: 'Then it builds the message. It frames your burden, lays out the structure, develops the revelation, writes the full draft from your profile and your own sermons, and runs the doctrinal check.',
+  { say: 'Then it builds the message. It frames your burden, lays out the structure, develops the revelation, writes the full draft from your own sermons, your phrases, and your standing rules, and runs the doctrinal check.',
     act: async (T) => { await T.click('role=button[name=/Generate message/]'); await T.wait(4000); } },
   { say: 'What comes back is a complete manuscript, organised from the opening to the altar call around one governing truth, in your rhythm, your cadence, and reasoning the way you reason!',
     act: async (T) => { await T.wait(5500); await T.clickIf('role=button[name=/Skip animation/]'); await T.wait(500); await T.hover('text=Look at where Jesus is when He says this'); await T.wait(1500); await T.reveal('text=Every man at that table knew what a vine was', 'center', 900); } },

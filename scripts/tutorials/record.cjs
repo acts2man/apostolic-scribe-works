@@ -46,7 +46,8 @@ const CURSOR = `(() => {
 })();`;
 
 (async () => {
-  const b = await chromium.launch();
+  // A tutorial may pass browser flags (Pulpit Mode: a fake microphone, so voice-follow can run).
+  const b = await chromium.launch(tut.launch || {});
   // Chrome's screencast ignores device pixel ratio, so the window is a true 1920x1080 and the page
   // is zoomed by 4/3: the same layout as a 1440x810 screen, drawn at full HD. Zoom does not
   // shrink vh units, so every vh/dvh in the page's stylesheets is scaled back by 3/4.
@@ -77,6 +78,7 @@ const CURSOR = `(() => {
   const glide = async (x, y) => { const sx = mouse.x, sy = mouse.y; const dist = Math.hypot(x - sx, y - sy); const n = Math.max(12, Math.min(45, Math.round(dist / 18))); for (let i = 1; i <= n; i++) { const k = ease(i / n); await p.mouse.move(sx + (x - sx) * k, sy + (y - sy) * k); await p.waitForTimeout(14); } mouse = { x, y }; };
   const loc = (sel) => p.locator(sel).first();
   const T = {
+    page: p,  // for a tutorial that must read the screen (Pulpit Mode reads its own words)
     wait: (ms) => p.waitForTimeout(ms),
     // Smooth scrollIntoView overshoots inside scrolling panels under the page zoom, so: jump there
     // instantly to learn where every scroller should end, put them back, then glide there.
