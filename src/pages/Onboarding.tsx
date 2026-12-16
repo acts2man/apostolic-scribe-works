@@ -15,7 +15,13 @@ import OnboardingExplainer from "@/components/onboarding/OnboardingExplainer";
 import { Brand } from "@/components/site/kit";
 import { displayError } from "@/lib/edgeFunctionError";
 
-const TOTAL_STEPS = 6;
+// The steps, in order. Preaching style and voice are only asked of ministers: a student,
+// teacher or believer is not a preacher, and "How do you preach?" read as unintelligent.
+type StepId = "welcome" | "role" | "style" | "intent" | "voice" | "explainer";
+const stepsFor = (role: string): StepId[] =>
+  role === "minister"
+    ? ["welcome", "role", "style", "intent", "voice", "explainer"]
+    : ["welcome", "role", "intent", "explainer"];
 
 const intentToRoute: Record<string, string> = {
   sermons: "/sermons",
@@ -34,22 +40,27 @@ export default function Onboarding() {
   const [intent, setIntent] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const steps = stepsFor(role);
+  const current = steps[step];
+  const total = steps.length;
   const next = () => setStep((s) => s + 1);
 
   const handleFinish = async () => {
     if (!user) return;
+    // They may have picked "Build a message" before going back and changing their role.
+    const finalIntent = role !== "minister" && intent === "sermons" ? "explore" : intent;
     setSaving(true);
     try {
       const { error } = await supabase.from("profiles").update({
         role,
-        intent,
-        preaching_style: style || null,
+        intent: finalIntent,
+        preaching_style: role === "minister" ? style || null : null,
         onboarding_completed: true,
       }).eq("user_id", user.id);
 
       if (error) throw error;
       toast.success("Welcome! Your experience has been personalized.");
-      navigate(intentToRoute[intent] || "/dashboard");
+      navigate(intentToRoute[finalIntent] || "/dashboard");
     } catch (err: any) {
       toast.error(displayError(err, "Could not save preferences"));
     } finally {
@@ -68,21 +79,21 @@ export default function Onboarding() {
       <div className="s-onb-card space-y-8">
         {/* Progress */}
         {step > 0 && (
-          <OnboardingProgress current={step} total={TOTAL_STEPS} />
+          <OnboardingProgress current={step} total={total} />
         )}
 
         {/* Steps */}
         <AnimatePresence mode="wait">
-          {step === 0 && <OnboardingWelcome key="welcome" onNext={next} />}
-          {step === 1 && <OnboardingRole key="role" selected={role} onChange={setRole} onNext={next} />}
-          {step === 2 && <OnboardingStyle key="style" selected={style} onChange={setStyle} onNext={next} />}
-          {step === 3 && <OnboardingIntent key="intent" selected={intent} onChange={setIntent} onNext={next} />}
-          {step === 4 && <OnboardingVoice key="voice" onYes={handleVoiceYes} onSkip={next} />}
-          {step === 5 && <OnboardingExplainer key="explainer" onFinish={handleFinish} saving={saving} />}
+          {current === "welcome" && <OnboardingWelcome key="welcome" onNext={next} />}
+          {current === "role" && <OnboardingRole key="role" selected={role} onChange={setRole} onNext={next} />}
+          {current === "style" && <OnboardingStyle key="style" selected={style} onChange={setStyle} onNext={next} />}
+          {current === "intent" && <OnboardingIntent key="intent" role={role} selected={intent} onChange={setIntent} onNext={next} />}
+          {current === "voice" && <OnboardingVoice key="voice" onYes={handleVoiceYes} onSkip={next} />}
+          {current === "explainer" && <OnboardingExplainer key="explainer" onFinish={handleFinish} saving={saving} />}
         </AnimatePresence>
 
         {/* Back link */}
-        {step > 0 && step < TOTAL_STEPS && (
+        {step > 0 && step < total && (
           <button
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             className="text-sm text-muted-foreground/50 hover:text-muted-foreground transition-colors mx-auto block"
