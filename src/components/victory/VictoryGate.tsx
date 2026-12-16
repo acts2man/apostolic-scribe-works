@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import "@/styles/app/victory.css";
+import { ViewOnlyNotice } from "@/components/viewas/ViewAs";
 
 // Whole-Victory-section PIN gate. Unlock state lives ONLY in memory here — it is
 // never persisted, so a refresh/reopen, navigating out of Victory (this layout
@@ -26,6 +27,14 @@ async function callPin(action: string, extra: Record<string, unknown> = {}) {
 }
 
 export default function VictoryGate() {
+  const { isViewingAs } = useAuth();
+  // Owner's decision (2026-12-16): Walk in Victory stays sealed behind the member's own
+  // PIN during View As. The server hides every victory_* row while viewing as well.
+  if (isViewingAs) return <ViewOnlyNotice what="Walk in Victory is private">This member keeps Walk in Victory behind their own PIN. It stays sealed while you view as them.</ViewOnlyNotice>;
+  return <VictoryGateInner />;
+}
+
+function VictoryGateInner() {
   const { user } = useAuth();
   const [unlocked, setUnlocked] = useState(false);
   const [mode, setMode] = useState<Mode>("loading");

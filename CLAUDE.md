@@ -699,6 +699,31 @@ When writing prompts for Lovable deployment:
 - Test one system at a time — don't combine unrelated changes
 - Always verify doctrinal guardrails are preserved after any AI-touching change
 
+**Admin View As (2026-12-16, owner).** An admin or owner can see the app exactly as one member sees it, read-only,
+with every session logged. Start from Admin → "View as a member" (picker) or a member's page → "View as this member";
+the gold-framed banner at the bottom has Switch and Exit; `/debug/clear-impersonation` clears a stuck session.
+- The JWT never changes. `AuthContext` keeps two identities: `user` is the EFFECTIVE one (the viewed member, a
+  User-shaped stand-in), `actualUser` the real login. `useIsAdmin`, `AdminGuard`, `canViewAs` and the audit read
+  `actualUser`; every data read keys on `user`. Onboarding redirect and first-visit tours are skipped while viewing.
+- `src/lib/viewAs.ts` wraps `window.fetch` (installed in `main.tsx`; the Supabase client resolves fetch at call
+  time, see `integrations/supabase/client.ts`). While viewing it adds `x-view-as: <impersonation_log.id>` to
+  database requests and answers 403 `view_only` to every write: non-GET REST calls except the read RPCs it lists,
+  every edge function except `generate-interlinear`, uploads, account changes. A new read-only RPC must be added
+  to `READ_RPCS` or it is blocked while viewing.
+- Server (migration `20261216200000_admin_view_as.sql`): `impersonation_log` (writes only via the RPCs
+  `start_/stop_impersonation`, `log_impersonation_page_view`; also `list_impersonation_candidates`,
+  `get_impersonation_context`), `_can_impersonate()` (admin or owner), `view_as_target()` (header → member, only
+  for this admin's open session < 12 h), `effective_uid()`. Every public RLS table got restrictive policies
+  "View As: viewed member only, read-only" and "View As: no deletes", and user-owned tables a permissive
+  "View As: read the viewed member". **A new user-owned table needs the same three policies** (copy the loop).
+  `my_credits`, `my_byo`, `voice_corpus_overview` read `effective_uid()`.
+- Sealed (owner's choice): Walk in Victory (`victory_*`) stays closed behind the member's PIN; `byo_plans` and
+  `victory_pin_credentials` are never readable. `user_roles` is left out so the admin's own role checks work.
+- Reads that go through an edge function (e.g. the voice report via `analyze-voice get_profile`) do not show
+  while viewing: functions run as the caller, so they are blocked rather than shown the admin's data.
+- Admin → View As log (`/admin/view-as`) lists sessions, duration and pages (paths only). A saved session is
+  restored after a reload only if used within 30 minutes and the caller is still an admin.
+
 **First-visit section tours (2026-12-16).** `src/components/tour/` (`tours.ts` defines each tour, `SectionTour.tsx` runs it, mounted in `AppLayout`; styles `styles/app/tour.css`). A tour starts the first time a member opens its section (Overview, Reader, Study Engine, Message Builder, Knowledge Base, Notes, Walk in Victory), spotlights real elements, and can be skipped (Skip tour / Esc). Seen state is `profiles.tours_seen` (jsonb, migration `20261216120000`) plus localStorage; Settings → Profile has "Show the guided tours again". To add one, add an entry to `TOURS` with a path, an `anchor()` that exists once the page is ready, and steps with `target()`. Steps whose target is hidden (phone) are skipped. The Victory tour's selectors came from reading source, not a live run (PIN gate).
 
 **API metering (2026-12-16).** Every call to Anthropic or OpenAI is recorded on `ai_usage_events` (user, function, feature,

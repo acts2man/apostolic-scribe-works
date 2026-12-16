@@ -1,10 +1,11 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import {
   LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
-  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle,
+  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, Eye,
 } from "lucide-react";
 import { Suspense, useState } from "react";
 import { cn } from "@/lib/utils";
+import { ViewAsPicker } from "@/components/viewas/ViewAs";
 
 type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean };
 
@@ -24,6 +25,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
       { to: "/admin/keys", label: "API Keys", icon: KeyRound },
       { to: "/admin/audit", label: "System Audit", icon: ShieldCheck },
       { to: "/admin/errors", label: "Errors", icon: AlertTriangle },
+      { to: "/admin/view-as", label: "View As log", icon: Eye },
     ],
   },
   {
@@ -74,6 +76,14 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function AdminShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const viewAsButton = (
+    <button type="button" onClick={() => { setMobileOpen(false); setPicker(true); }}
+      className="w-full flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted hover:text-foreground transition-colors">
+      <Eye className="h-4 w-4 shrink-0" />
+      View as a member
+    </button>
+  );
 
   return (
     <div className="dark flex min-h-screen bg-background text-foreground">
@@ -81,10 +91,11 @@ export default function AdminShell() {
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card">
         <div className="px-5 py-5 border-b border-border">
           <p className="font-serif text-lg text-accent leading-tight">Admin</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Apostolic Scribe Works</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
         </div>
         <NavLinks />
         <div className="border-t border-border p-3">
+          {viewAsButton}
           <Link
             to="/dashboard"
             className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
@@ -103,7 +114,7 @@ export default function AdminShell() {
             <div className="flex items-center justify-between px-5 py-5 border-b border-border">
               <div>
                 <p className="font-serif text-lg text-accent leading-tight">Admin</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Apostolic Scribe Works</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
               </div>
               <button onClick={() => setMobileOpen(false)} aria-label="Close menu">
                 <X className="h-5 w-5 text-muted-foreground" />
@@ -111,6 +122,7 @@ export default function AdminShell() {
             </div>
             <NavLinks onNavigate={() => setMobileOpen(false)} />
             <div className="border-t border-border p-3">
+              {viewAsButton}
               <Link
                 to="/dashboard"
                 className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted"
@@ -134,6 +146,7 @@ export default function AdminShell() {
           <Suspense fallback={null}><Outlet /></Suspense>
         </main>
       </div>
+      <ViewAsPicker open={picker} onOpenChange={setPicker} />
     </div>
   );
 }

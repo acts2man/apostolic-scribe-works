@@ -3,8 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
 // Reads the caller's own admin role from user_roles (RLS allows reading own roles).
+// Always the person actually signed in, never the member being viewed with View As:
+// admin gates follow the real login (user_roles is left out of the View As filter).
 export function useIsAdmin() {
-  const { user } = useAuth();
+  const { actualUser: user } = useAuth();
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["is-admin", user?.id],

@@ -6,6 +6,7 @@ import PlanGuard from "./PlanGuard";
 import SectionTour from "./tour/SectionTour";
 import { CreditPill } from "./credits/CreditPill";
 import CreditWatcher from "./credits/CreditWatcher";
+import { ViewAsBanner } from "./viewas/ViewAs";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
@@ -28,7 +29,7 @@ function MobileRouteSync() {
  * Phone: a light top bar with the brand and your account, the page, and the dock.
  */
 function LayoutShell() {
-  const { user } = useAuth(); const { profile } = useProfile();
+  const { user, isViewingAs } = useAuth(); const { profile } = useProfile();
   const isMobile = useIsMobile(); const location = useLocation();
   const isViewportLocked = !isMobile && ["/bible", "/bible-reader", "/study", "/study-engine"].some((p) => matchPath({ path: p, end: false }, location.pathname)) && !location.pathname.endsWith("/getting-started");
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
@@ -52,8 +53,10 @@ function LayoutShell() {
         </main>
       </div>
       <MobileBottomNav />
-      <SectionTour />
+      {/* No first-visit tours while an admin views as a member: they would save as seen for them. */}
+      {!isViewingAs && <SectionTour />}
       <CreditWatcher />
+      <ViewAsBanner />
     </div>
   );
 }
