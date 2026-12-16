@@ -1,5 +1,5 @@
 import { planLabel as planLabelOf } from "@/data/plans";
-import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, Sparkles, UserCircle } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, Sparkles, UserCircle, LifeBuoy } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +9,8 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { areaOf, useAccess } from "@/hooks/useAccess";
 import { CreditPill } from "@/components/credits/CreditPill";
 import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
+import { useMyUnreadSupport } from "@/hooks/useSupport";
+import "@/styles/app/help.css";
 
 type NavItem = { title: string; url: string; icon: typeof BookOpen; forceNavigate?: boolean };
 export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] = [
@@ -47,6 +49,7 @@ export function AppSidebar() {
   const { plan, isLoading: planLoading } = useSubscription();
   const { canGoBack, previousLabel, goBack } = useNavigationHistory();
   const access = useAccess();
+  const { data: helpUnread } = useMyUnreadSupport();
   // A plan sees only what it can use: no preaching on Believer or Free, no Study Engine on Free,
   // no Walk in Victory without the add-on. Nothing gated is drawn while the plan is loading.
   const visibleGroups = visibleNavGroups(access);
@@ -85,6 +88,9 @@ export function AppSidebar() {
         <div className="mos-rail-group">
           {item({ title: "Your plan", url: "/account/plan", icon: Sparkles })}
           {item({ title: "My account", url: "/account", icon: UserCircle })}
+          <Link to="/help" className="mos-rail-it" title={collapsed ? "Help" : undefined} aria-current={location.pathname.startsWith("/help") ? "page" : undefined}>
+            <LifeBuoy /><span>Help</span>{!!helpUnread && <i className="mos-help-badge" aria-label={`${helpUnread} new ${helpUnread === 1 ? "reply" : "replies"}`} />}
+          </Link>
         </div>
       </nav>
       <CreditPill variant="rail" />

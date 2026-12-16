@@ -12,11 +12,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Suspense, useEffect, type CSSProperties } from "react";
 import { Flame } from "lucide-react";
+import { noteRoute } from "@/lib/supportContext";
 import "@/styles/app/shell.css";
 
 function MobileRouteSync() {
   const { isMobile, setOpenMobile } = useSidebar(); const location = useLocation();
   useEffect(() => { if (isMobile) setOpenMobile(false); }, [location.pathname, location.search, isMobile, setOpenMobile]);
+  // A help request filed from /help still records the screen the member came from.
+  useEffect(() => { noteRoute(location.pathname); }, [location.pathname]);
   return null;
 }
 

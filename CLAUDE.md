@@ -715,3 +715,23 @@ trial member made are backfilled as marked estimates.
 **Credit balance (2026-12-16).** `CreditPill` (`components/credits/`) shows the balance in the rail (above the account row) and the phone top bar, linking to `/account` (Usage tab); hidden on Free and for the owner (`useCreditStatus`: low = 20% of the base allowance, min 5; empty = 0). `CreditWatcher` (in `AppLayout`) refreshes `my_credits` after every successful `invokeEdgeFunction`, opens `TopUpDialog` on any 402 `out_of_credits` (events in `lib/creditEvents.ts`), shows a dismissible low/empty prompt, and polls after a Stripe return (`/account?checkout=success`) until the pack credits land. Top-up = `create-checkout {topup}` → webhook `grant_pack_credits`; the server (`withCredits`) is the real stop. The Usage tab lists "What each action costs" from `credit_prices`, filtered by plan.
 
 **Own-key plan (2026-12-16, invite-only).** `byo_plans` (RLS on, no policy; the browser sees only `my_byo()`: eligible, has_key, last4, active) holds an Anthropic key encrypted by `byo-key` (AES-GCM, `_shared/byo.ts`; secret `BYO_KEY_SECRET`, else derived from the service-role key). Admin → a member's page → "Own-key plan" invites them (`admin_set_byo`); Pastor Zotzman is invited. They then get My account → "Own key": fee (half price: Believer $7.49, Minister $17.49; `BYO` in `data/plans.ts`), rough savings (`byoEstimate`), save/remove key, Start my subscription (`byo-key` action `checkout`; fee price looked up by `mos_byo_<plan>_monthly`, created on first use). Until `byo_plans.active` (set by `syncSubscription` from the price metadata `byo=1`) nothing changes for them. Once active and a key is saved: `meter.ts` swaps their key into every Anthropic call (cost to us recorded as 0, real figure in `byo_cost_usd`), `spend_credits` takes no credits for writing tools (`byo_covers`; read aloud and transcription still use the 25-credit monthly allowance, `credit_settings.byo_credits`), and `manage-plan` refuses plan changes. A bad or exhausted key of theirs fails the call; it never falls back to our key.
+
+**Help desk + AI Developer (2026-12-16, owner).** Every member has Help (`/help`, `HelpPage.tsx`; rail under My account,
+phone More menu, gold dot on a new reply). Tables `support_tickets` (MOS-00001 numbers), `support_messages` (internal
+notes hidden from members by RLS), `support_attachments` (private bucket `support-attachments`, flat under the member's
+folder so delete-account removes them), `support_ticket_seen` (badges: `my_support_unread`, `admin_support_unread`).
+Triggers stamp identity from `auth.uid()` (a member cannot set status, priority or someone else's user_id), a member's
+reply reopens the ticket and re-queues it for the AI Developer, and only a PUBLIC staff/AI reply sets first_response_at.
+Emails go through `support-notify` (pg_net from the triggers; owner on new tickets/replies, member on support replies;
+never to @example.com/.test/.invalid). Admin → Support (`AdminSupport`, `AdminSupportTicket`).
+Admin → AI Developer (`AdminAiDeveloper`, function `ai-developer`, migration `20261216213000`): pg_cron every 2 min
+calls `sweep` only while `ai_dev_config.enabled` and a ticket has `ai_state = 'new'`; cron and pg_net authenticate with
+the Vault secret `ai_dev_scheduler_token` (`ai_dev_scheduler_token_ok`). It researches with tools bound in code to the
+ticket's reporter (never another member), writes `ai_dev_assessments` (classification, recommendation, draft reply,
+proposed fix + Claude Code prompt), and sends a reply on its own only when `auto_reply` is on, the recommendation is
+answer/ask_reporter and confidence clears the bar. It never changes code, data, credits or billing; approving a fix opens
+a GitHub issue if the secret `AI_DEV_GITHUB_TOKEN` is set (also enables its code search/read), else gives the prompt.
+Metered as feature `ai_developer` with user_id null (owner cost). All switches ship OFF.
+**The knowledge base it reads** is `app_knowledge` (search: `search_app_knowledge`). Rebuild it after any change that
+alters behaviour: edit `docs/app-knowledge/*.md` or this file, then `NODE_USE_ENV_PROXY=1 node scripts/sync-app-knowledge.mjs`.
+The sync owns sources repo/engineering/code_index only; admin-written and approved "learned" entries are kept.

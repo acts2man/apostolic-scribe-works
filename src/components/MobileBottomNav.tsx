@@ -42,7 +42,9 @@ import {
   Languages,
   Flame,
   Map as MapIcon,
+  LifeBuoy,
 } from "lucide-react";
+import { useMyUnreadSupport } from "@/hooks/useSupport";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMobileNav, type SectionKey } from "@/contexts/MobileNavContext";
@@ -73,6 +75,7 @@ export default function MobileBottomNav() {
   const { user, signOut } = useAuth();
   const nav = useMobileNav();
   const { isAdmin } = useIsAdmin();
+  const { data: helpUnread } = useMyUnreadSupport();
   // Pillars and tools a member's plan does not include are not drawn (see useAccess).
   const access = useAccess();
   const allowed = (url?: string) => { const a = url ? areaOf(url) : null; return !a || access[a]; };
@@ -206,6 +209,7 @@ export default function MobileBottomNav() {
       { icon: Sparkles, title: "Your plan", sub: "Move up, add Walk in Victory, billing", url: "/account/plan", go: to("/account/plan") },
       { icon: UserCircle, title: "My Account", sub: "Credits and your usage", url: "/account", go: to("/account") },
       { icon: Settings, title: "Settings", sub: "Your profile and how you preach", url: "/settings", go: to("/settings") },
+      { icon: LifeBuoy, title: "Help", sub: helpUnread ? "You have a new reply" : "Ask a question or report a problem", url: "/help", go: to("/help") },
       user
         ? { icon: LogOut, title: "Sign out", sub: user.email ?? "", danger: true, go: async () => { await signOut(); navigate("/"); } }
         : { icon: LogIn, title: "Sign in", sub: "Open your workspace", url: "/auth", go: to("/auth") },

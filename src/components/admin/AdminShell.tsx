@@ -1,12 +1,13 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import {
   LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
-  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle,
+  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, LifeBuoy, Bot,
 } from "lucide-react";
+import { useAdminSupportUnread } from "@/hooks/useAiDeveloper";
 import { Suspense, useState } from "react";
 import { cn } from "@/lib/utils";
 
-type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean };
+type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean; badge?: "support" };
 
 const SECTIONS: { heading: string; items: NavItem[] }[] = [
   {
@@ -14,6 +15,13 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
     items: [
       { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
       { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    heading: "Support",
+    items: [
+      { to: "/admin/support", label: "Support", icon: LifeBuoy, badge: "support" },
+      { to: "/admin/ai-developer", label: "AI Developer", icon: Bot },
     ],
   },
   {
@@ -38,6 +46,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const { data: supportUnread } = useAdminSupportUnread();
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
       {SECTIONS.map((section) => (
@@ -46,7 +55,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             {section.heading}
           </p>
           <div className="space-y-0.5">
-            {section.items.map(({ to, label, icon: Icon, end }) => (
+            {section.items.map(({ to, label, icon: Icon, end, badge }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -63,6 +72,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               >
                 <Icon className="h-4 w-4 shrink-0" />
                 <span className="truncate">{label}</span>
+                {badge === "support" && !!supportUnread && (
+                  <span className="ml-auto rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground">{supportUnread}</span>
+                )}
               </NavLink>
             ))}
           </div>
@@ -81,7 +93,7 @@ export default function AdminShell() {
       <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-border bg-card">
         <div className="px-5 py-5 border-b border-border">
           <p className="font-serif text-lg text-accent leading-tight">Admin</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Apostolic Scribe Works</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
         </div>
         <NavLinks />
         <div className="border-t border-border p-3">
@@ -103,7 +115,7 @@ export default function AdminShell() {
             <div className="flex items-center justify-between px-5 py-5 border-b border-border">
               <div>
                 <p className="font-serif text-lg text-accent leading-tight">Admin</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Apostolic Scribe Works</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
               </div>
               <button onClick={() => setMobileOpen(false)} aria-label="Close menu">
                 <X className="h-5 w-5 text-muted-foreground" />

@@ -92,3 +92,13 @@ verify_jwt = false
 
 [functions.report-error]
 verify_jwt = false
+
+# Help desk + AI Developer. Both are called by the database (pg_cron / pg_net)
+# with a Vault token, and ai-developer also by admins; each checks its caller in
+# code (token, or requireAdminOrService), so the gateway JWT check is off.
+[functions.ai-developer]
+verify_jwt = false
+execution_timeout_ms = 300000
+
+[functions.support-notify]
+verify_jwt = false

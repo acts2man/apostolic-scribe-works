@@ -36,6 +36,10 @@ const AdminErrors = lazy(() => import("./pages/admin/AdminErrors"));
 const AreaTeachingsAdmin = lazy(() => import("./pages/AreaTeachingsAdmin"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
+const HelpPage = lazy(() => import("./pages/HelpPage"));
+const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
+const AdminSupportTicket = lazy(() => import("./pages/admin/AdminSupportTicket"));
+const AdminAiDeveloper = lazy(() => import("./pages/admin/AdminAiDeveloper"));
 const PlanPage = lazy(() => import("./pages/PlanPage"));
 const VictoryToday = lazy(() => import("./pages/victory/VictoryToday"));
 const VictoryWall = lazy(() => import("./pages/victory/VictoryWall"));
@@ -132,6 +136,8 @@ const App = () => {
               <Route path="/illustrations" element={<Illustrations />} />
               <Route path="/notes" element={<NotesWorkspace />} />
               <Route path="/account" element={<MyAccount />} />
+              <Route path="/help" element={<HelpPage />} />
+              <Route path="/help/:ticketId" element={<HelpPage />} />
               <Route path="/account/plan" element={<PlanPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
@@ -165,6 +171,9 @@ const App = () => {
                 <Route path="/admin/costs" element={<AdminCosts />} />
                 <Route path="/admin/keys" element={<AdminApiKeys />} />
                 <Route path="/admin/errors" element={<AdminErrors />} />
+                <Route path="/admin/support" element={<AdminSupport />} />
+                <Route path="/admin/support/:ticketId" element={<AdminSupportTicket />} />
+                <Route path="/admin/ai-developer" element={<AdminAiDeveloper />} />
                 <Route path="/admin/audit" element={<SystemAuditDashboard />} />
                 <Route path="/admin/content" element={<Admin />} />
                 <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
