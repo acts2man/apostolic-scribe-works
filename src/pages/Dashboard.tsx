@@ -65,7 +65,7 @@ const TOOLS = [
 ];
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, isViewingAs } = useAuth();
   // Each plan sees its own pillars: Free the Reader and notes, Believer + study, Minister + preaching,
   // Walk in Victory with the add-on. Wait for the plan rather than flash tools that are not theirs.
   const access = useAccess();
@@ -84,8 +84,9 @@ export default function Dashboard() {
   useEffect(() => { if (isDataReady) { const t = setTimeout(() => setShow(true), 80); return () => clearTimeout(t); } }, [isDataReady]);
 
   useEffect(() => {
-    if (user && !profileLoading && userProfile && !userProfile.onboarding_completed) navigate("/onboarding");
-  }, [user, userProfile, profileLoading, navigate]);
+    // Not while an admin views as a member: onboarding would write to their profile.
+    if (user && !isViewingAs && !profileLoading && userProfile && !userProfile.onboarding_completed) navigate("/onboarding");
+  }, [user, isViewingAs, userProfile, profileLoading, navigate]);
 
   const confidence = voiceProfile?.overall_confidence ?? 0;
   const confidenceLabel = getConfidenceLabel(voiceProfile?.confidence_stage ?? "insufficient_evidence");

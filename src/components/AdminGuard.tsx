@@ -2,10 +2,13 @@ import { Outlet, Navigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import LoadFailed from "@/components/LoadFailed";
+import { useAuth } from "@/contexts/AuthContext";
+import { ViewOnlyNotice } from "@/components/viewas/ViewAs";
 
 // Layout-route guard for /admin/*. Non-admins are redirected to the dashboard.
 export default function AdminGuard() {
   const { isAdmin, isLoading, error, refetch } = useIsAdmin();
+  const { isViewingAs } = useAuth();
 
   if (isLoading) {
     return (
@@ -31,5 +34,8 @@ export default function AdminGuard() {
   }
 
   if (!isAdmin) return <Navigate to="/dashboard" replace />;
+  // The gate reads the real login, so an admin is never locked out. The admin pages
+  // themselves work on the admin's own account, so they wait until View As is closed.
+  if (isViewingAs) return <ViewOnlyNotice what="Admin is paused while you view as a member">Exit View As to use the admin pages again.</ViewOnlyNotice>;
   return <Outlet />;
 }

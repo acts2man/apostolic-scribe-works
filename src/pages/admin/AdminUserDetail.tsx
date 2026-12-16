@@ -6,8 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   ArrowLeft, Loader2, ShieldCheck, CreditCard, DollarSign, Mic, FileText,
-  AlertTriangle, ExternalLink, Save,
+  AlertTriangle, ExternalLink, Save, Eye,
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useStartViewAs } from "@/components/viewas/ViewAs";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserDetail, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
@@ -37,6 +39,8 @@ export default function AdminUserDetail() {
   const qc = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [pendingPlan, setPendingPlan] = useState<string | null>(null);
+  const { actualUser, canViewAs } = useAuth();
+  const { start: startViewAs, busyId: viewAsBusy } = useStartViewAs();
 
   const spend = useMemo(() => {
     const events = data?.usage ?? [];
@@ -117,6 +121,12 @@ export default function AdminUserDetail() {
         <Badge variant="outline" className="text-muted-foreground">
           {PLAN_LABELS[plan] ?? plan}
         </Badge>
+        {canViewAs && p.user_id !== actualUser?.id && (
+          <Button size="sm" variant="outline" className="ml-auto gap-2" disabled={!!viewAsBusy}
+            onClick={() => startViewAs(p.user_id)} title="See the app exactly as this member sees it, read-only. The visit is logged.">
+            {viewAsBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />} View as this member
+          </Button>
+        )}
       </div>
       <p className="font-mono text-xs text-muted-foreground -mt-4">{p.user_id}</p>
 

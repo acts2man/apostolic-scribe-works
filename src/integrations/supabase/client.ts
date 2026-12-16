@@ -14,5 +14,8 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     storage: brokeredPreviewStorage(),
     persistSession: true,
     autoRefreshToken: true,
-  }
+  },
+  // Resolve fetch at call time, so the admin View As guard (src/lib/viewAs.ts),
+  // which wraps window.fetch, sees every request this client makes.
+  global: { fetch: (...args: Parameters<typeof fetch>) => fetch(...args) },
 });
