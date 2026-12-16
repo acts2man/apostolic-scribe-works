@@ -98,7 +98,7 @@ export default function MyAccount() {
   const { data: credits } = useCredits();
   const status = useCreditStatus();
   const { data: byo } = useByo();
-  const TABS: readonly (readonly [Tab, string])[] = byo?.eligible && !isViewingAs ? [BASE_TABS[0], ["byo", "Own key"], ...BASE_TABS.slice(1)] : BASE_TABS;
+  const TABS: readonly (readonly [Tab, string])[] = byo?.eligible ? [BASE_TABS[0], ["byo", "Own key"], ...BASE_TABS.slice(1)] : BASE_TABS;
   const [topUp, setTopUp] = useState(false);
   const renews = credits ? (credits.trial > 0 ? credits.trial_ends_at : credits.plan_period_end) : null;
   const limit = credits && !credits.exempt ? credits.plan_allowance : 0;

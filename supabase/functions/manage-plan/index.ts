@@ -19,6 +19,7 @@
 // arriving afterwards changes nothing.
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
+import { viewAsTarget } from "../_shared/viewas.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import {
@@ -28,7 +29,7 @@ import {
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-view-as, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
@@ -82,6 +83,13 @@ Deno.serve(async (req) => {
     if (!caller.ok) return caller.response;
     userId = caller.userId as string;
 
+    // An admin viewing a member may read that member's plan status, and nothing else.
+    const viewed = await viewAsTarget(req);
+    if (viewed) {
+      if (action !== "status") return refuse(403, "view_only", "You are viewing this member's account, so changing the plan is closed. Exit View As to do it from your own.");
+      userId = viewed;
+    }
+
     const db = admin();
     const readRow = async () => (await db.from("subscriptions")
       .select("plan, victory_addon, stripe_customer_id, stripe_subscription_id, current_period_end")
@@ -104,7 +112,7 @@ Deno.serve(async (req) => {
     // Someone who paid at /checkout and then signed up the ordinary way (instead of finishing
     // at /checkout/complete) has a subscription under their email that no account owns yet.
     // Attach it, but only to an account whose email is confirmed.
-    if (!row?.stripe_subscription_id && action === "status") {
+    if (!viewed && !row?.stripe_subscription_id && action === "status") {
       try {
         const { data: who } = await db.auth.admin.getUserById(userId);
         const email = who?.user?.email;

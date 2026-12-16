@@ -721,6 +721,10 @@ this member"; the gold-framed banner at the bottom has Switch and Exit; `/debug/
   skipping timestamps, embeddings, hashes, ciphers) to `impersonation_edits`. The real admin is re-checked on every
   statement through `view_as_target()`. **A new user-owned table needs the same four policies and the trigger**
   (copy the loop in the 220000 migration), or add it to the read-only list there and to `NO_EDIT_TABLE`.
+- Billing and plan status while viewing (2026-12-16): `account-billing` and `manage-plan` get the `x-view-as` header
+  (`VIEW_READ_FUNCTIONS`); `_shared/viewas.ts` asks `view_as_target()` who is viewed. account-billing shows that member's
+  invoices; manage-plan answers only `status` (anything else is 403 `view_only`). The Own key tab shows for an invited
+  member while viewing, with save/remove/subscribe disabled; the low-credit prompt is not shown to the viewing admin.
 - Read-only while viewing: `user_roles` (not even readable as the member, so the admin's own role checks work),
   `credit_balances`, `credit_ledger`, `subscriptions`, `ai_usage_events`, `ai_jobs`, `ai_job_sections`,
   `app_errors`, `support_*`. Sealed (owner's choice): Walk in Victory (`victory_*`) stays closed behind the member's

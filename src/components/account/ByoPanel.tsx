@@ -11,7 +11,7 @@ import { messageFromFunctionError } from "@/lib/edgeFunctionError";
 
 /** Account → Own key. Shown only to members an admin has invited. */
 export function ByoPanel() {
-  const { user } = useAuth();
+  const { user, isViewingAs } = useAuth();
   const qc = useQueryClient();
   const { data: byo } = useByo();
   const { plan: livePlan } = useSubscription();
@@ -42,6 +42,7 @@ export function ByoPanel() {
 
   return (
     <>
+      {isViewingAs && <div className="mx-stcard"><p className="mos-pages-acct-lead">You are viewing this member. Saving a key and paying are theirs to do, so those buttons are off.</p></div>}
       <div className="mx-stcard">
         <h3>Your own-key plan</h3>
         <p className="mos-pages-acct-lead">
@@ -81,12 +82,12 @@ export function ByoPanel() {
           <p className="mx-hint">Create a key at console.anthropic.com (API keys), then paste it here. It is checked with Anthropic, then stored encrypted. It is never shown again and only used for your own work.</p>
         )}
         <div className="mx-row">
-          <input type="password" autoComplete="off" spellCheck={false} placeholder={byo.has_key ? "Paste a new key to replace it" : "sk-ant-…"} value={key} onChange={(e) => setKey(e.target.value)} style={{ flex: 1, minWidth: 220 }} className="mx-field" aria-label="Anthropic key" />
-          <button type="button" className="mx-btn mx-sm" disabled={!key.trim() || busy === "save"} onClick={async () => { if (await call("save", { key })) { setKey(""); toast.success("Key saved."); } }}>
+          <input type="password" autoComplete="off" spellCheck={false} placeholder={byo.has_key ? "Paste a new key to replace it" : "sk-ant-…"} value={key} disabled={isViewingAs} onChange={(e) => setKey(e.target.value)} style={{ flex: 1, minWidth: 220 }} className="mx-field" aria-label="Anthropic key" />
+          <button type="button" className="mx-btn mx-sm" disabled={isViewingAs || !key.trim() || busy === "save"} onClick={async () => { if (await call("save", { key })) { setKey(""); toast.success("Key saved."); } }}>
             {busy === "save" ? <Loader2 className="mos-pages-spin" /> : <KeyRound />}{byo.has_key ? "Replace key" : "Save key"}
           </button>
           {byo.has_key && (
-            <button type="button" className="mx-btn mx-ghost mx-sm" disabled={busy === "remove"} onClick={async () => { if (await call("remove")) toast.success("Key removed."); }}>Remove key</button>
+            <button type="button" className="mx-btn mx-ghost mx-sm" disabled={isViewingAs || busy === "remove"} onClick={async () => { if (await call("remove")) toast.success("Key removed."); }}>Remove key</button>
           )}
         </div>
       </div>
@@ -98,7 +99,7 @@ export function ByoPanel() {
           <label className="mx-hint" style={{ display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }}>
             <input type="checkbox" checked={victory} onChange={(e) => setVictory(e.target.checked)} /> Add Walk in Victory (+{money(VICTORY_ADDON.price)}/mo)
           </label>
-          <button type="button" className="mx-btn mx-sm" disabled={busy === "checkout"}
+          <button type="button" className="mx-btn mx-sm" disabled={isViewingAs || busy === "checkout"}
             onClick={async () => { const d = await call("checkout", { victory }); if (d?.url) window.location.href = d.url; }}>
             {busy === "checkout" ? <Loader2 className="mos-pages-spin" /> : null}Start my subscription · {money(fee + (victory ? VICTORY_ADDON.price : 0))}/mo
           </button>
