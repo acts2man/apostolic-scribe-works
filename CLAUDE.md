@@ -700,3 +700,14 @@ When writing prompts for Lovable deployment:
 - Always verify doctrinal guardrails are preserved after any AI-touching change
 
 **First-visit section tours (2026-12-16).** `src/components/tour/` (`tours.ts` defines each tour, `SectionTour.tsx` runs it, mounted in `AppLayout`; styles `styles/app/tour.css`). A tour starts the first time a member opens its section (Overview, Reader, Study Engine, Message Builder, Knowledge Base, Notes, Walk in Victory), spotlights real elements, and can be skipped (Skip tour / Esc). Seen state is `profiles.tours_seen` (jsonb, migration `20261216120000`) plus localStorage; Settings → Profile has "Show the guided tours again". To add one, add an entry to `TOURS` with a path, an `anchor()` that exists once the page is ready, and steps with `target()`. Steps whose target is hidden (phone) are skipped. The Victory tour's selectors came from reading source, not a live run (PIN gate).
+
+**API metering (2026-12-16).** Every call to Anthropic or OpenAI is recorded on `ai_usage_events` (user, function, feature,
+provider, model, tokens or audio seconds or characters, real cost). `_shared/meter.ts` wraps the global `fetch` once; the
+user and feature come from an AsyncLocalStorage context that `withCredits()` (and `withMeter()` for functions without
+credits) sets per request, and the request id is also the `credit_ledger.ref`, so a charge can be set against its cost.
+A new function that calls a model must be served through `withCredits` or `withMeter`; `src/test/metering.test.ts` fails
+otherwise. `job-worker` and `_shared/corpus.ts` record their own labelled rows via `recordUsage`, inside `unmetered()` so
+nothing is counted twice. Prices: `MODEL_PRICING` and `computeOpenAiCostUsd` in `_shared/usage.ts`. Admin → Users shows
+cost, credits and margin per member (`admin_api_usage_by_user`); the member page breaks it down by feature, model, function
+and call (`admin_user_api_breakdown`). Calls before 2026-12-16 were not metered, except jobs; the two study chats the first
+trial member made are backfilled as marked estimates.

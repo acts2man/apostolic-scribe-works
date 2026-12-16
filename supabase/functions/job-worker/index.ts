@@ -1,4 +1,5 @@
 import { recordUsage } from "../_shared/usage.ts";
+import { withMeter, unmetered, annotateMeter } from "../_shared/meter.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -69,8 +70,9 @@ async function callClaudeFull(
     messages: [{ role: "user", content: user }],
   };
 
+  // recordUsage below records this call (with its label); the metering wrapper stays out.
   const send = (withEffort: boolean) =>
-    fetch(ANTHROPIC_API_URL, {
+    unmetered(() => fetch(ANTHROPIC_API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -80,7 +82,7 @@ async function callClaudeFull(
       body: JSON.stringify(
         withEffort ? { ...baseBody, output_config: { effort } } : baseBody,
       ),
-    });
+    }));
 
   let response = await send(true);
 
@@ -170,7 +172,7 @@ function userFacingFailure(raw: string): string {
   return "This could not be completed. Please try again.";
 }
 
-serve(async (req) => {
+serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -190,6 +192,7 @@ serve(async (req) => {
     const payload = await req.json();
     const { job_id, job_type, user_id, input_payload } = payload;
     parsedJobId = job_id ?? null;
+    annotateMeter({ fn: "job-worker", userId: user_id ?? null, jobId: job_id ?? null, feature: job_type ?? null });
 
     // ── AUTH ──────────────────────────────────────────────────────────────
     // job-worker runs with verify_jwt = false (config.toml) because
@@ -318,7 +321,7 @@ serve(async (req) => {
       }
     }
   }
-});
+}));
 
 // ─────────────────────────────────────────
 // STUDY JOB PROCESSOR

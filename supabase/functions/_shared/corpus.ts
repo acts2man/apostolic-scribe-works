@@ -1,4 +1,5 @@
 import { recordUsage } from "./usage.ts";
+import { unmetered } from "./meter.ts";
 // _shared/corpus.ts
 //
 // Shared corpus + phrasebook loading, token-budget selection, prompt-block
@@ -177,8 +178,9 @@ export async function callAnthropicCached(opts: {
     if (tools) body.tools = tools;
     if (toolChoice) body.tool_choice = toolChoice;
 
+    // recordUsage below records this call; the metering wrapper stays out.
     const send = (withEffort: boolean) =>
-      fetch(ANTHROPIC_API_URL, {
+      unmetered(() => fetch(ANTHROPIC_API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -189,7 +191,7 @@ export async function callAnthropicCached(opts: {
           withEffort && effort ? { ...body, output_config: { effort } } : body,
         ),
         signal: controller.signal,
-      });
+      }));
 
     let resp = await send(true);
 

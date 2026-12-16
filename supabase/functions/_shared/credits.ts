@@ -16,6 +16,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { fnName, reportServerError } from "./report.ts";
+import { annotateMeter, newMeterContext, runWithMeter } from "./meter.ts";
 
 export type Charge =
   | { ok: true; spent: number; refund: () => Promise<void> }
@@ -95,7 +96,13 @@ export function withCredits(
   featureFor: FeatureFor,
   handler: (req: Request) => Response | Promise<Response>,
 ): (req: Request) => Promise<Response> {
-  return async (req: Request) => {
+  return (req: Request) => {
+    // Every call to a model made while this request runs is recorded against this member and feature.
+    const ctx = newMeterContext(req);
+    return runWithMeter(ctx, () => run(req, ctx));
+  };
+
+  async function run(req: Request, ctx: ReturnType<typeof newMeterContext>): Promise<Response> {
     if (req.method === "OPTIONS") return handler(req);
     // Another of our functions already charged for this request (it forwards the
     // user's token and proves it is the server with the service key).
@@ -107,6 +114,7 @@ export function withCredits(
     if (!picked) return handler(req);
     const feature = typeof picked === "string" ? picked : picked.feature;
     const units = typeof picked === "string" ? 1 : picked.units ?? 1;
+    ctx.feature = feature;
 
     // The server's own calls (service key) were charged where the work began.
     if (isServiceCall(req)) return handler(req);
@@ -120,7 +128,9 @@ export function withCredits(
       });
     }
 
-    const charge = await chargeCredits(userId, feature, cors, units);
+    ctx.userId = userId;
+    // The ledger row and the usage rows share this id, so a charge can be set against what it cost.
+    const charge = await chargeCredits(userId, feature, cors, units, ctx.requestId);
     if (!charge.ok) return charge.response;
     try {
       const res = await handler(req);
@@ -137,7 +147,7 @@ export function withCredits(
       await reportServerError(fnName(req), err, { feature, action: body?.action ?? null }, userId);
       throw err;
     }
-  };
+  }
 }
 
 /** Header a function adds when it calls another function for work it already charged. */

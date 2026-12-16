@@ -8,6 +8,7 @@
 // Caller must hold the 'admin' role; this is checked against user_roles using
 // the caller's own JWT, not a client-supplied id.
 
+import { withMeter } from "../_shared/meter.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const CORS = {
@@ -90,7 +91,7 @@ function probeOptional(name: string, provider: string, powers: string): Probe {
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   const json = (body: unknown, status = 200) =>
@@ -143,4 +144,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return json({ error: String(e).slice(0, 300) }, 500);
   }
-});
+}));

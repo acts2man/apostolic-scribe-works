@@ -53,6 +53,8 @@ serve(withCredits(corsHeaders, (b) => {
     formData.append("file", new Blob([binaryData], { type: mimeType || "audio/webm" }), `audio.${ext}`);
     formData.append("model", "whisper-1");
     formData.append("language", "en");
+    // verbose_json adds the audio length, which is what Whisper is billed on (the text field is unchanged).
+    formData.append("response_format", "verbose_json");
 
     const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
       method: "POST",

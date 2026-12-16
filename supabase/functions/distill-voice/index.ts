@@ -25,6 +25,7 @@
 // never overwritten, never deleted. Drop the columns and nothing is lost.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { withMeter } from "../_shared/meter.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
@@ -108,7 +109,7 @@ async function extractOne(apiKey: string, row: KbRow): Promise<string | null> {
   return text.length > 0 ? text : null;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
@@ -229,4 +230,4 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));
