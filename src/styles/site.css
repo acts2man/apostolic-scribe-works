@@ -565,6 +565,8 @@
   .s-hero-split { grid-template-columns: 1fr; }
   .s-hero-split .s-hero-copy { max-width: 720px; }
   .s-h3d { height: clamp(360px, 92vw, 520px); margin-inline: -20px; }
+  /* home hero on a phone: a little shorter, so the words and buttons come up sooner (Troy, 2026-12-16) */
+  .s-hero-3d .s-h3d { height: clamp(330px, 84vw, 480px); }
   .s-h3d-lab b { font-size: 15px; } .s-h3d-lab span { display: none; }
 }
 

@@ -145,6 +145,13 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
   const tag = document.createElement("div"); tag.className = "s-h3d-tag book"; overlay.appendChild(tag);
   const hint = document.createElement("div"); hint.className = "s-h3d-hint"; hint.textContent = small ? "Tap a band to find a book" : "Point at a band of light to find a book"; overlay.appendChild(hint);
   let shown = -1;
+  // keep the label on the screen: on a phone the stage runs past the screen's edges (negative margins),
+  // so the room on each side is measured, not assumed. Measured on resize and when the book changes.
+  let padL = 8, padR = 8, tagW = 0;
+  const measure = () => {
+    const r = overlay.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+    padL = Math.max(8, 8 - r.left); padR = Math.max(8, r.right - vw + 8); tagW = tag.offsetWidth;
+  };
 
   const orbit = makeOrbit(el, { yaw: 0, pitch: 0.2, yawRange: 0.7, pitchRange: 0.2, sway: 0.18 }, () => loop.kick());
   const target = new THREE.Vector3(0, 1.2, 0);
@@ -190,12 +197,16 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
       shown = book_;
       if (book_ >= 0) tag.innerHTML = `<b>${BOOK_CHAPTERS[book_][0]}</b><span>${fmt(VERSES[book_])} verses · ${BOOK_CHAPTERS[book_][1]} chapter${BOOK_CHAPTERS[book_][1] > 1 ? "s" : ""}</span>`;
       tag.classList.toggle("on", book_ >= 0);
+      measure();
     }
     if (book_ >= 0) {
       st.project(anchor, scr);
       // glide to the new place rather than jump
       const k = dt ? 1 - Math.exp(-dt * 7) : 1;
-      tagX += (clamp(scr.x + 14, 8, st.size.w - 170) - tagX) * k; tagY += (scr.y - tagY) * k;
+      // right of the band if it fits, else left of it, and never past either edge of the screen
+      const room = st.size.w - padR - tagW;
+      const want = scr.x + 14 <= room ? scr.x + 14 : scr.x - 14 - tagW;
+      tagX += (clamp(want, padL, Math.max(padL, room)) - tagX) * k; tagY += (scr.y - tagY) * k;
       tag.style.transform = `translate(${tagX}px, ${tagY}px) translateY(-50%)`;
     }
     hint.classList.toggle("off", (orbit.s.idle < 2 && !reduce) || built < 0.5);
@@ -203,7 +214,7 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
     st.renderer.render(scene, camera);
   };
   const loop = runLoop(el, reduce, 6, draw);
-  st.onResize(() => { pu.uPR.value = st.renderer.getPixelRatio(); loop.kick(); });
+  st.onResize(() => { pu.uPR.value = st.renderer.getPixelRatio(); measure(); loop.kick(); });
 
   return { dispose() { loop.stop(); orbit.dispose(); tag.remove(); hint.remove(); st.dispose(); } };
 }
