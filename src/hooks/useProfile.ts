@@ -39,7 +39,7 @@ export function useProfile() {
         .eq("user_id", user.id)
         .maybeSingle();
       if (error) throw error;
-      return data as Profile | null;
+      return data as unknown as Profile | null;
     },
     enabled: !!user,
   });
@@ -48,21 +48,17 @@ export function useProfile() {
     mutationFn: async (updates: ProfileUpdates) => {
       if (!user) throw new Error("Not authenticated");
 
+      const payload = { user_id: user.id, ...updates } as any;
+
       const { data, error } = await supabase
         .from("profiles")
-        .upsert(
-          {
-            user_id: user.id,
-            ...updates,
-          },
-          { onConflict: "user_id" }
-        )
+        .upsert(payload, { onConflict: "user_id" })
         .select("*")
         .single();
 
       if (error) throw error;
 
-      return data as Profile;
+      return data as unknown as Profile;
     },
     onSuccess: (savedProfile) => {
       queryClient.setQueryData(["profile", user?.id], savedProfile);

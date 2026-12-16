@@ -1,7 +1,17 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase as _supabase } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/**
+ * The Victory Wall tables exist in the production database but are not in the
+ * auto-generated Supabase types (src/integrations/supabase/types.ts is machine-owned
+ * and the backend it is generated from has no such tables). Casting the client once
+ * keeps these calls type-checking without hand-editing generated code — the same
+ * convention already used in src/hooks/useProfile.ts.
+ */
+const supabase = _supabase as unknown as SupabaseClient<any>;
 import { useAuth } from "@/contexts/AuthContext";
 import { displayError } from "@/lib/edgeFunctionError";
 import { toManual, toWatch, type Drill, type GateKey, type Manual, type Mark, type Watch, type When } from "@/lib/victoryWall";
