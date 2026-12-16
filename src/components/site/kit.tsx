@@ -2,10 +2,10 @@
  * The parts the public pages are built from. Everything renders inside <Site>,
  * which carries the .site class that site.css is scoped to.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
-import { ArrowRight, BookOpen, Check, Menu, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
+import { ArrowRight, BookOpen, Check, Mail, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import flameLogo from "@/assets/flame-logo.webp";
 import { PLANS, VICTORY_ADDON, money, type Plan } from "@/data/plans";
 import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
@@ -60,19 +60,93 @@ export function Brand() {
   return <Link to="/" className="s-brand" aria-label="Ministry OS home"><img src={flameLogo} alt="" width={30} height={30} /><span>Ministry <b>OS</b></span></Link>;
 }
 
+/** Social accounts for the phone menu's foot. Empty until Ministry OS has real ones: add
+ *  [label, url, icon] rows here and they appear. Never put a placeholder URL in this list. */
+const SOCIAL: [string, string, typeof Mail][] = [];
+
+/** Three plain bars: the trigger for the phone menu. */
+function Burger({ onClick, open, btnRef }: { onClick: () => void; open: boolean; btnRef: Ref<HTMLButtonElement> }) {
+  return (
+    <button ref={btnRef} className="s-burger" onClick={onClick} aria-expanded={open} aria-controls="s-drawer" aria-haspopup="dialog">
+      <span className="s-burger-bars" aria-hidden="true"><i /><i /><i /></span>
+      <span className="sr-only">Open menu</span>
+    </button>
+  );
+}
+
+/** The phone menu: a panel that slides in from the right over a dimmed page. */
+function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const reduce = useReducedMotion();
+  const { pathname } = useLocation();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) closeRef.current?.focus(); }, [open]);
+  // Keep Tab inside the panel while it is open.
+  const trap = (e: ReactKeyboardEvent) => {
+    if (e.key !== "Tab" || !panelRef.current) return;
+    const f = panelRef.current.querySelectorAll<HTMLElement>("a[href], button");
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  const t = reduce ? { duration: 0 } : { duration: 0.32, ease: [0.22, 1, 0.36, 1] };
+  return (
+    <AnimatePresence>
+      {open && (
+        <div className="s-drawer-root">
+          <motion.div className="s-scrim" onClick={onClose} aria-hidden="true"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.28 }} />
+          <motion.div id="s-drawer" ref={panelRef} className="s-drawer" role="dialog" aria-modal="true" aria-label="Menu" onKeyDown={trap}
+            initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={t}>
+            <div className="s-drawer-head">
+              <Link to="/" className="s-drawer-logo" onClick={onClose} aria-label="Ministry OS home">
+                <img src={flameLogo} alt="" width={64} height={64} />
+                <span>Ministry <b>OS</b></span>
+              </Link>
+              <button ref={closeRef} className="s-drawer-x" onClick={onClose}><X aria-hidden="true" /><span className="sr-only">Close menu</span></button>
+            </div>
+            <nav className="s-drawer-nav" aria-label="Menu">
+              {NAV.map(([name, to]) => {
+                const here = to === "/" ? pathname === "/" : pathname.startsWith(to);
+                return <Link key={to} to={to} onClick={onClose} aria-current={here ? "page" : undefined}>{name}</Link>;
+              })}
+            </nav>
+            <div className="s-drawer-cta">
+              <Link to={SIGN_UP} onClick={onClose} className="s-btn lamp wide">Start free <ArrowRight /></Link>
+              <Link to="/auth" onClick={onClose} className="s-drawer-signin">Already have an account? <b>Sign in</b></Link>
+            </div>
+            <div className="s-drawer-foot">
+              <div className="s-drawer-social">
+                {SOCIAL.map(([label, url, Icon]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon /></a>)}
+                <Link to="/contact" onClick={onClose} aria-label="Contact Ministry OS"><Mail /></Link>
+              </div>
+              <p>Study deeply. Preach clearly. Walk in victory.</p>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 function Nav() {
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
   useEffect(() => { const f = () => setSolid(window.scrollY > 24); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
-    if (!open) return;
+    if (!open) { if (wasOpen.current) burgerRef.current?.focus(); wasOpen.current = false; return; }
+    wasOpen.current = true;
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
     window.addEventListener("keydown", esc);
     return () => { document.body.style.overflow = prev; window.removeEventListener("keydown", esc); };
   }, [open]);
+  const close = useCallback(() => setOpen(false), []);
   return (
     <>
       <a href="#main-content" className="sr-only focus:not-sr-only fixed top-3 left-3 z-[100] rounded-lg bg-white px-5 py-3 text-black">Skip to content</a>
@@ -85,20 +159,11 @@ function Nav() {
           <div className="s-nav-act">
             <Link to="/auth" className="signin">Sign in</Link>
             <Link to={SIGN_UP} className="s-btn lamp sm">Start free <ArrowRight /></Link>
-            <button className="s-burger" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open}><Menu /></button>
+            <Burger onClick={() => setOpen(true)} open={open} btnRef={burgerRef} />
           </div>
         </div>
       </header>
-      {open && (
-        <div className="s-menu" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="s-menu-top"><Brand /><button className="s-burger" style={{ display: "grid" }} onClick={() => setOpen(false)} aria-label="Close menu"><X /></button></div>
-          <nav aria-label="Menu">
-            {NAV.map(([name, to, sub]) => <Link key={to} to={to}>{name}<small>{sub}</small></Link>)}
-          </nav>
-          <Link to={SIGN_UP} className="s-btn lamp wide">Start free <ArrowRight /></Link>
-          <Link to="/auth" className="alt">Already have an account? Sign in</Link>
-        </div>
-      )}
+      <Drawer open={open} onClose={close} />
     </>
   );
 }

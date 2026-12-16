@@ -382,6 +382,7 @@ design system, separate from the app's:
   (the Scriptorium: a John 1:1 study lifting off in five labelled layers) beside "Why it was built". The arc
   chart (`ArcField`) is no longer on the home page. Their verses, Greek, Strong's, G3056 text, cross-reference
   pairs and per-book verse counts were checked against production; keep them that way.
+- The phone menu (below 1180px) is an off-canvas panel from the right (`Burger` + `Drawer` in `kit.tsx`, `.s-drawer*` in `site.css`): ink head with the logo, paper body with lined links, Start free + Sign in, ink foot. Its social row reads `SOCIAL` in `kit.tsx`, empty until real accounts exist; never add a placeholder URL. It is built by hand, not shadcn `Sheet`, because a Sheet portals outside `.site` and loses its tokens.
 - `src/components/site/mockups.tsx` — illustrated screens, each captioned as an illustration.
 - `src/data/plans.ts` — the one list of plans and prices, used by `/pricing` and the homepage.
 - `src/data/testimonials.ts` — the three video slots. `null` shows "Video coming soon".
