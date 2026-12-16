@@ -1,11 +1,12 @@
 import { NavLink, Outlet, Link } from "react-router-dom";
 import {
   LayoutDashboard, Users, BarChart3, DollarSign, KeyRound,
-  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, LifeBuoy, Bot,
+  BookOpen, ShieldCheck, FileText, Mic, ArrowLeft, Menu, X, AlertTriangle, LifeBuoy, Bot, Eye,
 } from "lucide-react";
 import { useAdminSupportUnread } from "@/hooks/useAiDeveloper";
 import { Suspense, useState } from "react";
 import { cn } from "@/lib/utils";
+import { ViewAsPicker } from "@/components/viewas/ViewAs";
 
 type NavItem = { to: string; label: string; icon: React.ElementType; end?: boolean; badge?: "support" };
 
@@ -32,6 +33,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
       { to: "/admin/keys", label: "API Keys", icon: KeyRound },
       { to: "/admin/audit", label: "System Audit", icon: ShieldCheck },
       { to: "/admin/errors", label: "Errors", icon: AlertTriangle },
+      { to: "/admin/view-as", label: "View As log", icon: Eye },
     ],
   },
   {
@@ -86,6 +88,14 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export default function AdminShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [picker, setPicker] = useState(false);
+  const viewAsButton = (
+    <button type="button" onClick={() => { setMobileOpen(false); setPicker(true); }}
+      className="w-full flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted hover:text-foreground transition-colors">
+      <Eye className="h-4 w-4 shrink-0" />
+      View as a member
+    </button>
+  );
 
   return (
     <div className="dark flex min-h-screen bg-background text-foreground">
@@ -97,6 +107,7 @@ export default function AdminShell() {
         </div>
         <NavLinks />
         <div className="border-t border-border p-3">
+          {viewAsButton}
           <Link
             to="/dashboard"
             className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted hover:text-foreground transition-colors"
@@ -123,6 +134,7 @@ export default function AdminShell() {
             </div>
             <NavLinks onNavigate={() => setMobileOpen(false)} />
             <div className="border-t border-border p-3">
+              {viewAsButton}
               <Link
                 to="/dashboard"
                 className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-foreground/70 hover:bg-muted"
@@ -146,6 +158,7 @@ export default function AdminShell() {
           <Suspense fallback={null}><Outlet /></Suspense>
         </main>
       </div>
+      <ViewAsPicker open={picker} onOpenChange={setPicker} />
     </div>
   );
 }

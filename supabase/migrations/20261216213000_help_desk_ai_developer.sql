@@ -717,3 +717,20 @@ begin
   on conflict (ticket_id, user_id) do update set last_seen_at = excluded.last_seen_at;
 end;
 $$;
+
+-- While viewing as a member, the member badge counts that member's unread replies.
+create or replace function public.my_support_unread()
+returns int
+language sql stable security definer
+set search_path = public, pg_temp
+as $$
+  select count(*)::int from public.support_tickets t
+   where t.user_id = coalesce(public.view_as_target(), (select auth.uid()))
+     and t.last_staff_message_at is not null
+     and t.last_staff_message_at > coalesce(
+       (select s.last_seen_at from public.support_ticket_seen s
+         where s.ticket_id = t.id and s.user_id = coalesce(public.view_as_target(), (select auth.uid()))),
+       '-infinity'::timestamptz);
+$$;
+revoke all on function public.my_support_unread() from public, anon;
+grant execute on function public.my_support_unread() to authenticated, service_role;

@@ -33,6 +33,9 @@ const AdminUserDetail = lazy(() => import("./pages/admin/AdminUserDetail"));
 const AdminCosts = lazy(() => import("./pages/admin/AdminCosts"));
 const AdminApiKeys = lazy(() => import("./pages/admin/AdminApiKeys"));
 const AdminErrors = lazy(() => import("./pages/admin/AdminErrors"));
+const AdminViewAsLog = lazy(() => import("./pages/admin/AdminViewAsLog"));
+const ClearViewAs = lazy(() => import("./components/viewas/ViewAs").then((m) => ({ default: m.ClearViewAs })));
+const ViewAsRouteLogger = lazy(() => import("./components/viewas/ViewAs").then((m) => ({ default: m.ViewAsRouteLogger })));
 const AreaTeachingsAdmin = lazy(() => import("./pages/AreaTeachingsAdmin"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
@@ -98,6 +101,7 @@ const App = () => {
         <BrowserRouter>
           <ScrollToTop />
           <RecoveryRedirect />
+          <Suspense fallback={null}><ViewAsRouteLogger /></Suspense>
           <NavigationHistoryProvider>
           <Suspense fallback={<RouteLoading />}>
           <Routes>
@@ -174,6 +178,7 @@ const App = () => {
                 <Route path="/admin/support" element={<AdminSupport />} />
                 <Route path="/admin/support/:ticketId" element={<AdminSupportTicket />} />
                 <Route path="/admin/ai-developer" element={<AdminAiDeveloper />} />
+                <Route path="/admin/view-as" element={<AdminViewAsLog />} />
                 <Route path="/admin/audit" element={<SystemAuditDashboard />} />
                 <Route path="/admin/content" element={<Admin />} />
                 <Route path="/admin/area-teachings" element={<AreaTeachingsAdmin />} />
@@ -181,6 +186,8 @@ const App = () => {
                 <Route path="/admin/message-guide" element={<MessageBuilderGuideAdmin />} />
               </Route>
             </Route>
+            {/* Admin View As escape hatch: clears a stuck session and goes home. */}
+            <Route path="/debug/clear-impersonation" element={<ClearViewAs />} />
             <Route path="/welcome" element={<ChooseDestination />} />
             <Route path="/manuscript" element={<PlanGuard><ManuscriptWorkspace /></PlanGuard>} />
             <Route path="*" element={<NotFound />} />
