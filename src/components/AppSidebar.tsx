@@ -75,6 +75,7 @@ export function AppSidebar() {
         <Link to="/dashboard" className="mos-rail-mark" aria-label="Ministry OS overview"><span className="mos-rail-glyph"><Flame /></span><b>Ministry OS</b></Link>
         <button type="button" className="mos-rail-fold" onClick={toggleSidebar} aria-label={collapsed ? "Show the menu" : "Hide the menu"} title={collapsed ? "Show the menu" : "Hide the menu"}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</button>
       </div>
+      <CreditPill variant="rail" />
       <nav>
         {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={`Back to ${previousLabel}`}><ArrowLeft /><span>Back to {previousLabel}</span></button>}
         {item({ title: "Overview", url: "/dashboard", icon: LayoutGrid })}
@@ -93,7 +94,6 @@ export function AppSidebar() {
           </Link>
         </div>
       </nav>
-      <CreditPill variant="rail" />
       <div className="mos-rail-me">
         {user ? (
           <>

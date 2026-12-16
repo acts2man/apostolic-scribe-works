@@ -8,9 +8,9 @@
 .mos-credit-meter u { display: block; height: 100%; border-radius: 4px; background: var(--mx-lamp, #c9952b); text-decoration: none; }
 
 /* In the dark rail, above the account row */
-.mos-credit-rail { margin: 10px 8px 0; padding: 9px 12px; color: var(--mx-on-ink); background: #ffffff0d; border: 1px solid var(--mx-inkp-line); }
+.mos-credit-rail { margin: 0 8px 12px; padding: 9px 12px; color: var(--mx-on-ink); background: #ffffff0d; border: 1px solid var(--mx-inkp-line); }
 .mos-credit-rail:hover { background: #ffffff16; }
-.mos-rail[data-collapsed="true"] .mos-credit-rail { flex-direction: column; gap: 4px; margin: 10px 6px 0; padding: 8px 4px; }
+.mos-rail[data-collapsed="true"] .mos-credit-rail { flex-direction: column; gap: 4px; margin: 0 6px 12px; padding: 8px 4px; }
 .mos-rail[data-collapsed="true"] .mos-credit-n small, .mos-rail[data-collapsed="true"] .mos-credit-meter { display: none; }
 
 /* In the phone's top bar */
