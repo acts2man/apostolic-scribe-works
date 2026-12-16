@@ -13,6 +13,8 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useCreditUsage, usageLabel } from "@/hooks/useCreditUsage";
 import { normalizePlan, VICTORY_ADDON, planMonthly, money as usd } from "@/data/plans";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { TopUpDialog } from "@/components/credits/TopUpDialog";
+import { useCreditStatus } from "@/hooks/useCreditStatus";
 import "@/styles/app/settings.css";
 
 const money = (cents: number, ccy = "usd") =>
@@ -90,6 +92,9 @@ export default function MyAccount() {
   const plan = normalizePlan(livePlan ?? sub?.plan);
   // Credits, as the server counts them. The monthly bar is the plan's allowance.
   const { data: credits } = useCredits();
+  const status = useCreditStatus();
+  const [topUp, setTopUp] = useState(false);
+  const renews = credits ? (credits.trial > 0 ? credits.trial_ends_at : credits.plan_period_end) : null;
   const limit = credits && !credits.exempt ? credits.plan_allowance : 0;
   const used = credits ? Math.max(0, credits.plan_allowance - credits.plan_credits) : 0;
   const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
@@ -239,6 +244,9 @@ export default function MyAccount() {
           {tab === "usage" && (
             <>
               <div className="mx-stcard">
+                {credits && !credits.exempt && status.visible && (
+                  <p className="mos-pages-acct-lead"><b>{num(status.total)}</b> {status.total === 1 ? "credit" : "credits"} left{renews ? <>, {credits.trial > 0 ? "trial ends" : "renews"} {date(renews)}</> : null}.</p>
+                )}
                 <div className="mos-pages-acct-period">
                   <h3>Where your credits went</h3>
                   <div className="mos-pages-acct-range" role="group" aria-label="Time range">
@@ -273,6 +281,22 @@ export default function MyAccount() {
                 )}
               </div>
 
+              {!credits?.exempt && (ledger?.catalog?.length ?? 0) > 0 && (() => {
+                const open = (g: string) => g === "any" || (g === "study" && plan !== "free") || (g === "sermon" && plan === "minister") || (g === "victory" && !!credits?.victory_addon);
+                const rows = ledger!.catalog.filter((c) => open(c.grp) && c.credits > 0);
+                return rows.length === 0 ? null : (
+                  <div className="mx-stcard">
+                    <h3>What each action costs</h3>
+                    <ul className="mos-pages-acct-recent">
+                      {rows.map((c) => (
+                        <li key={c.feature}><span>{c.label}</span><b>{num(c.credits)} {c.credits === 1 ? "credit" : "credits"}</b></li>
+                      ))}
+                    </ul>
+                    <p className="mx-hint">Looking up verses, reading, and your notes never cost credits. A credit is about five cents of the work behind it.</p>
+                  </div>
+                );
+              })()}
+
               {usage.recent.length > 0 && (
                 <div className="mx-stcard">
                   <h3>Recent activity</h3>
@@ -289,8 +313,9 @@ export default function MyAccount() {
                 </div>
               )}
 
-              <div className="mx-stcard">
+              <div className="mx-stcard" id="top-up">
                 <h3>Need more?</h3>
+                {status.visible && status.level !== "ok" && <p className="mos-pages-acct-lead"><b>{status.level === "empty" ? "You are out of credits." : `Only ${num(status.total)} credits left.`}</b> A top-up pack restores spending right away.</p>}
                 <p className="mx-hint">{plan === "free"
                   ? "Credit packs add credits to a plan's tools. Choose Believer or Minister first; each starts with a 7-day free trial."
                   : "Upgrade for a larger monthly allowance, or buy a one-off pack."}</p>
@@ -302,6 +327,7 @@ export default function MyAccount() {
                         {plan === "free" ? "Choose a plan" : "Move up a plan"}
                       </Link>
                     )}
+                    {plan !== "free" && status.visible && <button type="button" className="mx-btn mx-sm" onClick={() => setTopUp(true)}><Zap />Top up credits</button>}
                     {plan !== "free" && packs.map((p) => (
                       <button key={p.id} type="button" className="mx-btn mx-ghost mx-sm" onClick={() => buy({ topup: p.id }, `topup-${p.id}`)} disabled={busy === `topup-${p.id}`}>
                         {busy === `topup-${p.id}` ? <Loader2 className="mos-pages-spin" /> : <Zap />}
@@ -498,6 +524,7 @@ export default function MyAccount() {
           )}
         </div>
       </div>
+      <TopUpDialog open={topUp} onOpenChange={setTopUp} />
     </div>
   );
 }

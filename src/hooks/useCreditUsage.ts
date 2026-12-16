@@ -12,6 +12,9 @@ export interface LedgerRow {
   created_at: string;
 }
 
+/** One row of the public price list: what an action costs, and which plan group it belongs to. */
+export interface PriceRow { feature: string; label: string; credits: number; grp: "any" | "study" | "sermon" | "victory" }
+
 /** What each tool is called to the member. The server's credit_prices.label is the fallback. */
 const FRIENDLY: Record<string, string> = {
   sermon: "Sermon drafts",
@@ -53,12 +56,13 @@ export function useCreditUsage() {
           .eq("kind", "spend")
           .order("created_at", { ascending: false })
           .limit(1000),
-        supabase.from("credit_prices" as any).select("feature, label"),
+        supabase.from("credit_prices" as any).select("feature, label, credits, grp"),
       ]);
       if (ledger.error) throw ledger.error;
       const labels: Record<string, string> = {};
-      for (const p of ((prices.data ?? []) as unknown as { feature: string; label: string }[])) labels[p.feature] = p.label;
-      return { rows: ((ledger.data ?? []) as unknown as LedgerRow[]), labels };
+      for (const p of ((prices.data ?? []) as unknown as PriceRow[])) labels[p.feature] = p.label;
+      const catalog = ((prices.data ?? []) as unknown as PriceRow[]).map((p) => ({ ...p, credits: Number(p.credits) }));
+      return { rows: ((ledger.data ?? []) as unknown as LedgerRow[]), labels, catalog };
     },
   });
 }

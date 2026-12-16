@@ -5,6 +5,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { displayError } from "@/lib/edgeFunctionError";
 import { reportError } from "@/lib/reportError";
+import { emitCreditsChanged, emitOutOfCredits } from "@/lib/creditEvents";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
@@ -120,9 +121,13 @@ export async function invokeEdgeFunction<T = any>(
       // credits or input, which the server already explained to them.
       // A deliberate "not switched on yet" (e.g. payments before Stripe is connected) is not a failure.
       if (response.status >= 500 && data?.code !== "payments_not_ready") reportError(`${functionName} answered ${response.status}`, { fn: functionName, action: (body as any)?.action ?? null, status: response.status, body: text?.slice(0, 500) });
+      // Out of credits: the whole app can offer a top-up, whichever screen made the call.
+      if (response.status === 402 && data?.code === "out_of_credits") emitOutOfCredits();
       return { data: null, error: { message: msg, code: typeof data?.code === "string" ? data.code : undefined, status: response.status } };
     }
 
+    // A call that worked may have spent credits: refresh the balance.
+    emitCreditsChanged();
     return { data: data as T, error: null };
   } catch (e: any) {
     clearTimeout(timeoutId);
