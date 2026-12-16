@@ -143,7 +143,6 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
 
   // ── label ──
   const tag = document.createElement("div"); tag.className = "s-h3d-tag book"; overlay.appendChild(tag);
-  const hint = document.createElement("div"); hint.className = "s-h3d-hint"; hint.textContent = small ? "Tap a band to find a book" : "Point at a band of light to find a book"; overlay.appendChild(hint);
   let shown = -1;
   // keep the label on the screen: on a phone the stage runs past the screen's edges (negative margins),
   // so the room on each side is measured, not assumed. Measured on resize and when the book changes.
@@ -209,12 +208,11 @@ export function mount({ el, overlay, reduce, small }: MountOpts): Mounted {
       tagX += (clamp(want, padL, Math.max(padL, room)) - tagX) * k; tagY += (scr.y - tagY) * k;
       tag.style.transform = `translate(${tagX}px, ${tagY}px) translateY(-50%)`;
     }
-    hint.classList.toggle("off", (orbit.s.idle < 2 && !reduce) || built < 0.5);
     motes.update(t);
     st.renderer.render(scene, camera);
   };
   const loop = runLoop(el, reduce, 6, draw);
   st.onResize(() => { pu.uPR.value = st.renderer.getPixelRatio(); measure(); loop.kick(); });
 
-  return { dispose() { loop.stop(); orbit.dispose(); tag.remove(); hint.remove(); st.dispose(); } };
+  return { dispose() { loop.stop(); orbit.dispose(); tag.remove(); st.dispose(); } };
 }
