@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 import { reportError } from "@/lib/reportError";
+import { isChunkLoadError, reloadForNewVersion } from "@/lib/chunkReload";
 
 type Props = { children: ReactNode };
 type State = { error: Error | null };
@@ -18,6 +19,8 @@ export default class AppErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // A page file from before the latest release is gone: fetch the new version instead of erroring.
+    if (isChunkLoadError(error) && reloadForNewVersion()) return;
     console.error("Render error caught by AppErrorBoundary:", error, info.componentStack);
     reportError(error, { kind: "render", componentStack: info.componentStack?.slice(0, 2000) ?? null });
   }
@@ -25,6 +28,26 @@ export default class AppErrorBoundary extends Component<Props, State> {
   render() {
     const { error } = this.state;
     if (!error) return this.props.children;
+
+    if (isChunkLoadError(error)) {
+      // Reached when the automatic reload already happened once and the file still won't load.
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-background px-5 py-12">
+          <div className="w-full max-w-lg text-center">
+            <h1 className="font-serif text-2xl mb-2">Ministry OS was just updated</h1>
+            <p className="text-sm text-muted-foreground mb-6">
+              This page needs the newest version. Check your connection, then reload.
+            </p>
+            <button
+              onClick={() => window.location.reload()}
+              className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2 text-sm text-accent-foreground hover:opacity-90"
+            >
+              <RefreshCw className="h-4 w-4" /> Reload
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="min-h-screen flex items-center justify-center bg-background px-5 py-12">
