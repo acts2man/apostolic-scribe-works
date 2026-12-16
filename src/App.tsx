@@ -50,6 +50,7 @@ const VictoryCompanionLayout = lazy(() => import("./components/victory/companion
 const VictoryGettingStarted = lazy(() => import("./pages/VictoryGettingStarted"));
 const VictoryGuideAdmin = lazy(() => import("./pages/VictoryGuideAdmin"));
 const MessageBuilderGettingStarted = lazy(() => import("./pages/MessageBuilderGettingStarted"));
+const StudyGettingStarted = lazy(() => import("./pages/StudyGettingStarted"));
 const MessageBuilderGuideAdmin = lazy(() => import("./pages/MessageBuilderGuideAdmin"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
@@ -119,6 +120,7 @@ const App = () => {
               <Route path="/message-builder" element={<SermonBuilder />} />
               <Route path="/sermons/getting-started" element={<MessageBuilderGettingStarted />} />
               <Route path="/study" element={<StudyTools />} />
+              <Route path="/study/getting-started" element={<StudyGettingStarted />} />
               <Route path="/study-engine" element={<StudyEngine />} />
               <Route path="/knowledge" element={<KnowledgeBase />} />
               {/* Voice Profile was folded into the Knowledge Base on 2026-12-12.

@@ -174,7 +174,7 @@ async function callAI(apiKey, system, user, model, maxRetries, maxTokens) {
   - `/pricing` was restored on 2026-12-13. Commit `e4c9a73` had dropped the route, so the three in-app links to it (UpgradePrompt, GenerationLimitPrompt, Settings → View Plans) were landing on the 404 page.
 - App (wrapped in `AppLayout` + `AuthProvider`):
   - `/dashboard`, `/journey`
-  - `/bible`, `/study`, `/study-engine`
+  - `/bible`, `/study`, `/study-engine`, `/study/getting-started` (Study → Getting started, open to every plan)
   - `/sermons`, `/message-builder`, `/sermon-builder`, `/messages` (all → `SermonBuilder`)
   - `/voice-profile`, `/knowledge`, `/notes`
   - `/victory`, `/victory/wall`, `/victory/armory`, `/victory/ride`, `/victory/foundation`, `/victory/assembly`, `/victory/walk`, `/victory/getting-started` (all inside `VictoryGate`)
@@ -236,6 +236,12 @@ live one:
   Its doctrinal guardrails were not touched; one non-doctrinal rule line tells him he can see this record.
 
 Still not built: the preview's Appearance screen (choosing accent, panels, background and typefaces).
+
+**Study → Getting started (2026-12-16, owner).** `src/pages/StudyGettingStarted.tsx`, first in the Study group of
+the rail and the phone's Study menu. It uses `GuidePage`, whose steps may now carry a `video` (shown where screenshots
+go, `preload="none"`): the Bible Reader video (`bible-deep`) and the in-app cut of the Study Engine video
+(`study-deep-app`, the public video with its one "AI" line reworded, since in-app wording never says it), plus steps
+on the study assistant and on keeping what you find. Its text is fixed in the file, not admin-editable.
 
 **Getting started pictures.** Both guides show the approved preview's own snapshots, bundled from
 `src/assets/guide/` (`<name>-wide.jpg` / `<name>-phone.jpg`, chosen below 640px) and mapped to steps in

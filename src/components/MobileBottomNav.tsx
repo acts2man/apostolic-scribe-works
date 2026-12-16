@@ -179,6 +179,7 @@ export default function MobileBottomNav() {
   const to = (url: string, section?: Exclude<SectionKey, null>) => () => { if (section) nav.enterSection(section); navigate(url); };
   const DOCK: Record<DockKey, { n: string; name: string; items: DockItem[] }> = {
     study: { n: "01", name: "Study", items: [
+      { icon: Compass, title: "Getting started", sub: "Two short videos, and how to study here", url: "/study/getting-started", go: to("/study/getting-started") },
       { icon: BookOpen, title: "Bible Reader", sub: "Read, with the map and the Greek beside you", url: "/bible", go: to("/bible", "bible") },
       { icon: Zap, title: "Study Engine", sub: "Follow a verse, a word or a theme all the way down", url: "/study-engine", go: to("/study-engine", "study") },
       { icon: Compass, title: "Verse Reference", sub: "Cross-references, translations, word chains", url: "/study", go: to("/study") },

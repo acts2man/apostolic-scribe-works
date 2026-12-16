@@ -28,6 +28,10 @@
 .mos-pages-guide .mx-gfig .mx-missing svg { width: 24px; height: 24px; stroke-width: 1.3; }
 .mos-pages-guide a.mx-btn { text-decoration: none; }
 
+/* a tutorial video in a step (Study → Getting started) */
+.mos-guide-vframe { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; border: 1px solid var(--mx-line); box-shadow: var(--mx-shadow); background: #0c1119; }
+.mos-guide-vframe video { display: block; width: 100%; height: 100%; object-fit: cover; background: #0c1119; }
+
 /* the enlarged screenshot */
 .mos-pages-sheet .mos-pages-zoomtitle { font-size: 17px; }
 

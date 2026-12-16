@@ -12,6 +12,7 @@ import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
 type NavItem = { title: string; url: string; icon: typeof BookOpen; forceNavigate?: boolean };
 export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] = [
   { label: "Study", number: "01", items: [
+    { title: "Getting started", url: "/study/getting-started", icon: Compass },
     { title: "Bible Reader", url: "/bible", icon: BookOpen }, { title: "Study Engine", url: "/study-engine", icon: Zap },
     { title: "Verse Reference", url: "/study", icon: Compass }, { title: "Notes & Workspace", url: "/notes", icon: FileText }] },
   { label: "Preach", number: "02", items: [

@@ -22,7 +22,24 @@ function useNarrow() {
 }
 
 const srcOf = (img: GuideFigure, narrow: boolean) => (narrow && img.phone ? img.phone : img.src);
-export type GuideStep = { key: string; title: string; html: string; figures?: GuideFigure[] };
+/** A tutorial video in a step, shown where its screenshots would be (Study → Getting started, 2026-12-16).
+ *  It loads only when played (preload none, with the title card as poster); captions are offered as a track. */
+export type GuideVideo = { src: string; poster: string; captions?: string; title: string; note?: string };
+export type GuideStep = { key: string; title: string; html: string; figures?: GuideFigure[]; video?: GuideVideo };
+
+function Video({ v }: { v: GuideVideo }) {
+  return (
+    <figure className="mx-gfig mos-guide-vid">
+      <div className="mos-guide-vframe">
+        <video controls playsInline preload="none" poster={v.poster} aria-label={v.title}>
+          <source src={v.src} type="video/mp4" />
+          {v.captions && <track kind="captions" src={v.captions} srcLang="en" label="English" />}
+        </video>
+      </div>
+      {v.note && <figcaption>{v.note}</figcaption>}
+    </figure>
+  );
+}
 
 // Figures. The snapshots are bundled from src/assets/guide/ (see
 // src/lib/guideFigures.ts). If one ever fails to load, it falls back to a
@@ -81,14 +98,16 @@ export function GuidePage({ eyebrow, title, lede, stats, steps, endLine, endLabe
         <div>
           {steps.map((step, i) => {
             const figures = step.figures ?? [];
+            const media = figures.length > 0 || !!step.video;
             return (
-              <section key={step.key} id={`g-${step.key}`} className={`mx-gstep${figures.length ? "" : " mx-solo"}`}>
+              <section key={step.key} id={`g-${step.key}`} className={`mx-gstep${media ? "" : " mx-solo"}`}>
                 <div>
                   <div className="mx-gstep-h"><span className="mx-n">{String(i + 1).padStart(2, "0")}</span><h2>{step.title}</h2></div>
                   <div className="mx-gprose" dangerouslySetInnerHTML={{ __html: step.html }} />
                 </div>
-                {figures.length > 0 && (
+                {media && (
                   <div className="mx-gfigs">
+                    {step.video && <Video v={step.video} />}
                     {figures.map((img) => <Figure key={img.src} img={img} narrow={narrow} onOpen={() => setZoomed(img)} />)}
                   </div>
                 )}
