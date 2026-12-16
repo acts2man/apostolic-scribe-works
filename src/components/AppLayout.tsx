@@ -3,6 +3,7 @@ import { SidebarProvider, useSidebar } from "@/components/ui/sidebar";
 import { AppSidebar, initialsOf } from "./AppSidebar";
 import MobileBottomNav from "./MobileBottomNav";
 import PlanGuard from "./PlanGuard";
+import SectionTour from "./tour/SectionTour";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
@@ -48,6 +49,7 @@ function LayoutShell() {
         </main>
       </div>
       <MobileBottomNav />
+      <SectionTour />
     </div>
   );
 }

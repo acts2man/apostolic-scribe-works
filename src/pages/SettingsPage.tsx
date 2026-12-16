@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { Camera, ExternalLink, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useProfile";
+import { useTours } from "@/hooks/useTours";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -19,6 +20,7 @@ const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) =
 export default function SettingsPage() {
   const { user } = useAuth();
   const { profile, uploadAvatar, updateProfile } = useProfile();
+  const tours = useTours();
   const { plan, subscription, isLoading } = useSubscription();
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -127,6 +129,15 @@ export default function SettingsPage() {
                     {updateProfile.isPending ? <Loader2 className="mos-pages-spin" /> : null}
                     Save changes
                   </button>
+                </div>
+                <div className="mx-kf">
+                  <label>Guided tours</label>
+                  <p className="mx-hint">Each section shows a short tour the first time you open it. Want to see them again?</p>
+                  <div>
+                    <button type="button" className="mx-btn mx-ghost" onClick={async () => { await tours.reset(); toast.success("The tours will show again as you open each section."); }}>
+                      Show the guided tours again
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

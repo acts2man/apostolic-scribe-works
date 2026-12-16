@@ -692,3 +692,5 @@ When writing prompts for Lovable deployment:
 - Specify what should NOT change alongside what should
 - Test one system at a time — don't combine unrelated changes
 - Always verify doctrinal guardrails are preserved after any AI-touching change
+
+**First-visit section tours (2026-12-16).** `src/components/tour/` (`tours.ts` defines each tour, `SectionTour.tsx` runs it, mounted in `AppLayout`; styles `styles/app/tour.css`). A tour starts the first time a member opens its section (Overview, Reader, Study Engine, Message Builder, Knowledge Base, Notes, Walk in Victory), spotlights real elements, and can be skipped (Skip tour / Esc). Seen state is `profiles.tours_seen` (jsonb, migration `20261216120000`) plus localStorage; Settings → Profile has "Show the guided tours again". To add one, add an entry to `TOURS` with a path, an `anchor()` that exists once the page is ready, and steps with `target()`. Steps whose target is hidden (phone) are skipped. The Victory tour's selectors came from reading source, not a live run (PIN gate).

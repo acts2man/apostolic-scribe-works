@@ -1,0 +1,30 @@
+/* The first-visit section tour (components/tour/SectionTour.tsx). Lives in a portal, outside .mx. */
+.mos-tour { position: fixed; inset: 0; z-index: 10000; pointer-events: none; font-family: "Manrope", "Inter", system-ui, sans-serif; }
+.mos-tour-dim { position: fixed; inset: 0; background: rgba(8, 12, 18, .62); }
+.mos-tour-hole {
+  position: fixed; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 0 100vmax rgba(8, 12, 18, .62), 0 0 0 2px rgba(201, 170, 113, .95), 0 0 28px 4px rgba(201, 170, 113, .45);
+  transition: left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+}
+.mos-tour-card {
+  position: fixed; pointer-events: auto; box-sizing: border-box; padding: 18px 20px 16px; border-radius: 18px;
+  background: #0e131a; color: #f5f0e6; border: 1px solid rgba(201, 170, 113, .45);
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .8); display: grid; gap: 8px;
+  animation: mos-tour-in .22s ease both;
+}
+@keyframes mos-tour-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.mos-tour-card h3 { margin: 0; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: 26px; line-height: 1.1; color: #f5f0e6; }
+.mos-tour-card p { margin: 0; font-size: 14.5px; line-height: 1.55; color: #b7bbc4; }
+.mos-tour-card .mos-tour-count { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #c9aa71; }
+.mos-tour-dots { display: flex; gap: 5px; margin-top: 4px; }
+.mos-tour-dots i { width: 18px; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .16); }
+.mos-tour-dots i[data-on="true"] { background: #c9aa71; }
+.mos-tour-actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.mos-tour-actions span { flex: 1; }
+.mos-tour-actions button { font: inherit; font-size: 14px; font-weight: 700; border-radius: 999px; cursor: pointer; padding: 9px 16px; border: 1px solid transparent; }
+.mos-tour-next { background: linear-gradient(180deg, #e6cf9c, #c9aa71); color: #17130b; }
+.mos-tour-back { background: transparent; color: #f5f0e6; border-color: rgba(255, 255, 255, .25) !important; }
+.mos-tour-skip { background: transparent; color: #878d98; padding-left: 0 !important; font-weight: 600 !important; }
+.mos-tour-skip:hover { color: #f5f0e6; }
+.mos-tour-actions button:focus-visible { outline: 2px solid #e6cf9c; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .mos-tour-card { animation: none; } .mos-tour-hole { transition: none; } }
