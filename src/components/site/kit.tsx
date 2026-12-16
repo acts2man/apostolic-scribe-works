@@ -305,12 +305,12 @@ export function Road({ onActive, pictures }: { onActive?: (i: number) => void; p
     <div className="s-road" ref={ref}>
       <div className="s-road-line" aria-hidden="true"><motion.i style={{ scaleY: reduce ? 1 : scaleY }} /></div>
       {ROAD.map(([yr, t, d], i) => (
-        <div data-era={i} key={yr}><Reveal className="s-era" delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><p>{d}</p><EraPic pic={pictures?.[i]} /></div></Reveal></div>
+        <div data-era={i} key={yr}><Reveal className="s-era" delay={0.03 * i} y={18}><span className="yr">{yr}</span><span className="dot" /><div><h3>{t}</h3><EraPic pic={pictures?.[i]} /><p>{d}</p></div></Reveal></div>
       ))}
       <div data-era={ROAD.length}><Reveal className="s-era now" y={18}><span className="yr">Today</span><span className="dot" /><div>
         <h3>Artificial intelligence, put to work as a study instrument.</h3>
-        <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step Ministry OS takes, and it takes it carefully.</p>
         <EraPic pic={pictures?.[ROAD.length]} />
+        <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step Ministry OS takes, and it takes it carefully.</p>
       </div></Reveal></div>
     </div>
   );

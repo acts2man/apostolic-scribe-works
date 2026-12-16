@@ -388,6 +388,14 @@ design system, separate from the app's:
 - `src/data/testimonials.ts` — the three video slots. `null` shows "Video coming soon".
   Only real people who agreed to appear go here. Never invent a name or a quote.
 
+**Mobile picture placement (owner's rule, 2026-12-16).** Wherever a section sets a picture, video or 3D
+piece beside its words, a phone shows eyebrow + heading → picture → the rest, never the picture at a section's
+top or bottom. Done in CSS at the end of `site.css`: the words' wrapper gets `display: contents` and the media is
+ordered after the heading, so a video or three.js canvas renders once (no hidden duplicate). Covered: `Tool`, the
+`PageHero` with an `aside`, the home hero and "Why it was built", the timeline's per-era pictures (`EraPic` sits
+between the era's title and text), and any `.s-split` given `mfold`. A split whose second column is a scripture
+quote stays as it is. A new two-column picture section must follow the same rule.
+
 Two traps:
 
 1. `.site` resets `button` (no background, no border). **Do not put shadcn `<Button>` inside
