@@ -7,6 +7,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useSubscription } from "@/hooks/useSubscription";
 import { areaOf, useAccess } from "@/hooks/useAccess";
+import { CreditPill } from "@/components/credits/CreditPill";
 import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
 
 type NavItem = { title: string; url: string; icon: typeof BookOpen; forceNavigate?: boolean };
@@ -86,6 +87,7 @@ export function AppSidebar() {
           {item({ title: "My account", url: "/account", icon: UserCircle })}
         </div>
       </nav>
+      <CreditPill variant="rail" />
       <div className="mos-rail-me">
         {user ? (
           <>

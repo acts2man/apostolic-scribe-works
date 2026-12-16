@@ -4,6 +4,8 @@ import { AppSidebar, initialsOf } from "./AppSidebar";
 import MobileBottomNav from "./MobileBottomNav";
 import PlanGuard from "./PlanGuard";
 import SectionTour from "./tour/SectionTour";
+import { CreditPill } from "./credits/CreditPill";
+import CreditWatcher from "./credits/CreditWatcher";
 import { MobileNavProvider } from "@/contexts/MobileNavContext";
 import { useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/contexts/AuthContext";
@@ -40,6 +42,7 @@ function LayoutShell() {
       <div className="flex-1 flex flex-col min-w-0 md:h-dvh md:overflow-hidden">
         {!noTop && <header className="mos-mtop md:hidden">
           <Link to="/dashboard" className="mos-mtop-brand" aria-label="Ministry OS overview"><span className="mos-rail-glyph"><Flame /></span><b>Ministry OS</b></Link>
+          <CreditPill variant="bar" />
           <Link to="/account" className="mos-mtop-avatar" aria-label="Your account">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : initialsOf(displayName)}</Link>
         </header>}
         <main id="main-content" data-workspace={location.pathname.split("/")[1]}
@@ -50,6 +53,7 @@ function LayoutShell() {
       </div>
       <MobileBottomNav />
       <SectionTour />
+      <CreditWatcher />
     </div>
   );
 }

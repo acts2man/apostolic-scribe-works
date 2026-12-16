@@ -9,6 +9,8 @@
  * being told they have no billing account yet.
  */
 
+import { emitOutOfCredits } from "@/lib/creditEvents";
+
 /** Messages that are true but meant for us, not for the person using the app. */
 const INTERNAL = [
   /API[_ ]?KEY/i,
@@ -62,6 +64,7 @@ export async function messageFromFunctionError(
   if (context && typeof context.json === "function") {
     try {
       const body = await context.json();
+      if (context.status === 402 && body?.code === "out_of_credits") emitOutOfCredits();
       const candidate = body?.error ?? body?.message;
       if (usable(candidate)) return candidate;
     } catch {
