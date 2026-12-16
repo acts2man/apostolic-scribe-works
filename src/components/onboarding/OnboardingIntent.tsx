@@ -11,12 +11,15 @@ const intents = [
 ];
 
 interface Props {
+  role?: string;
   selected: string;
   onChange: (v: string) => void;
   onNext: () => void;
 }
 
-export default function OnboardingIntent({ selected, onChange, onNext }: Props) {
+export default function OnboardingIntent({ role, selected, onChange, onNext }: Props) {
+  // Building a message is the preacher's tool; offer it to ministers only.
+  const shown = role === "minister" ? intents : intents.filter((i) => i.value !== "sermons");
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -30,7 +33,7 @@ export default function OnboardingIntent({ selected, onChange, onNext }: Props) 
       </div>
 
       <div className="space-y-3">
-        {intents.map((item, i) => (
+        {shown.map((item, i) => (
           <motion.button
             key={item.value}
             initial={{ opacity: 0, y: 10 }}
