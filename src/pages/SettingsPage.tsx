@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { BackPill } from "@/components/resources/BackPill";
 import "@/styles/app/settings.css";
 
-const TABS = [["profile", "Profile"], ["ministry", "Ministry"], ["billing", "Billing"]] as const;
+const TABS = [["profile", "Profile"], ["ministry", "Ministry"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 /** Up to two initials, for the photo's place when there is no photo. */
@@ -174,33 +174,6 @@ export default function SettingsPage() {
                   </button>
                 </div>
               </div>
-            </div>
-          )}
-
-          {tab === "billing" && (
-            <div className="mx-stplan">
-              {isLoading ? (
-                <div className="mos-pages-wait" role="status" aria-label="Checking your plan"><Loader2 className="mos-pages-spin" /></div>
-              ) : (
-                <>
-                  <p className="mx-label">Your plan</p>
-                  <h3>{planLabel} Plan</h3>
-                  {subscription.subscribed ? (
-                    // An entitlement with no renewal date (the owner's, for one) is still a paid plan, not the free tier.
-                    <p>
-                      {subscription.subscriptionEnd
-                        ? `Renews on ${new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`
-                        : "Your plan is active."}
-                    </p>
-                  ) : (
-                    <p>Free tier — upgrade to unlock more features</p>
-                  )}
-                  <div className="mx-row">
-                    <Link to="/account/plan" className="mx-btn mx-lamp">{subscription.subscribed ? "Manage your plan" : "Choose a plan"}</Link>
-                    <Link to="/pricing" className="mx-btn mx-onink">Compare plans</Link>
-                  </div>
-                </>
-              )}
             </div>
           )}
         </div>

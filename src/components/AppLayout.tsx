@@ -28,7 +28,7 @@ function MobileRouteSync() {
 function LayoutShell() {
   const { user } = useAuth(); const { profile } = useProfile();
   const isMobile = useIsMobile(); const location = useLocation();
-  const isViewportLocked = !isMobile && ["/bible", "/bible-reader", "/study", "/study-engine"].some((p) => matchPath({ path: p, end: false }, location.pathname));
+  const isViewportLocked = !isMobile && ["/bible", "/bible-reader", "/study", "/study-engine"].some((p) => matchPath({ path: p, end: false }, location.pathname)) && !location.pathname.endsWith("/getting-started");
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
   // In the Bible on a phone the Reader takes the whole screen: its own bar (back,
   // place, translation, settings) sits at the top and the brand bar is not drawn.
