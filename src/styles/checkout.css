@@ -1,6 +1,7 @@
 /* The checkout pages (/checkout/:plan, /checkout/complete). Public site tokens from site.css. */
 .site .s-co-top { padding-top: clamp(112px, 12vw, 160px); }
-.site .s-co-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.site .s-co-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); grid-template-areas: "intro card" "sell card"; grid-template-rows: auto 1fr; column-gap: clamp(32px, 5vw, 80px); row-gap: 34px; align-items: start; }
+.site .s-co-intro { grid-area: intro; } .site .s-co-sell { grid-area: sell; } .site .s-co-card { grid-area: card; }
 .site .s-co-intro { display: grid; gap: 22px; align-content: start; padding-top: 8px; }
 .site .s-co-back { font-size: 14px; color: var(--on-3); width: max-content; }
 .site .s-co-back:hover { color: var(--lamp-2); }
@@ -90,3 +91,23 @@
   .site .s-co-group { padding: 22px; }
 }
 .site .s-co-never { margin-top: 22px; color: var(--text-2); font-family: var(--read); font-style: italic; font-size: 18px; }
+
+.site .s-co-price { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.site .s-co-price b { font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 5vw, 56px); line-height: 1; color: var(--lamp-2); }
+.site .s-co-price span { color: var(--on-2); font-size: 15px; }
+.site .s-co-sell { display: grid; gap: 18px; padding-top: 26px; border-top: 1px solid var(--ink-line); }
+.site .s-co-sell-h { font-size: 12px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--lamp); }
+.site .s-co-sell-list { display: grid; gap: 18px; }
+.site .s-co-sell-list li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 14px; }
+.site .s-co-sell-list svg { width: 20px; height: 20px; color: var(--lamp); margin-top: 2px; }
+.site .s-co-sell-list div { display: grid; gap: 3px; }
+.site .s-co-sell-list b { font-size: 17px; font-weight: 700; color: var(--on); }
+.site .s-co-sell-list b small { font-size: 12px; font-weight: 700; color: var(--lamp-2); border: 1px solid var(--ink-line-2); border-radius: 999px; padding: 2px 9px; margin-left: 8px; vertical-align: 2px; }
+.site .s-co-sell-list span { color: var(--on-2); font-size: 15.5px; line-height: 1.55; }
+.site .s-co-terms { display: grid; gap: 4px; border: 1px solid var(--ink-line-2); border-radius: 16px; padding: 16px 18px; color: var(--on-2); font-size: 14.5px; line-height: 1.55; }
+.site .s-co-terms b { color: var(--on); font-size: 15px; }
+@media (max-width: 960px) {
+  .site .s-co-grid { grid-template-columns: 1fr; grid-template-areas: "intro" "card" "sell"; grid-template-rows: none; row-gap: 28px; }
+}
+.site .s-co-trialline { font-size: 14px; line-height: 1.5; color: var(--text-2); background: var(--gold-wash); border: 1px solid var(--gold-line); border-radius: 14px; padding: 12px 14px; }
+.site .s-co-trialline b { color: var(--text); }

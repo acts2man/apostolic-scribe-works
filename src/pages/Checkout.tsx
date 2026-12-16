@@ -84,11 +84,23 @@ export default function Checkout() {
             <span className="s-eye">The {plan.name} plan</span>
             <h1 className="s-h2">{detail.tagline.replace(/\.$/, "")}<em>.</em></h1>
             <p className="s-lede">{detail.forWho}</p>
-            <ul className="s-co-high">
-              <li><Check /> {TRIAL.days} days free, then {money(monthly)} a month</li>
-              <li><Check /> {credits} credits every month{victory ? ", Walk in Victory included" : ""}</li>
-              <li><Check /> Cancel any time from Your plan</li>
+            <div className="s-co-price">
+              <b>{money(monthly)}</b><span>/ month after {TRIAL.days} days free</span>
+            </div>
+          </div>
+
+          <div className="s-co-sell">
+            <h2 className="s-co-sell-h">What you get</h2>
+            <ul className="s-co-sell-list">
+              {detail.sell.map(([t, d]) => <li key={t}><Check /><div><b>{t}</b><span>{d}</span></div></li>)}
+              {victory && (
+                <li className="vic"><Check /><div><b>Walk in Victory <small>+{money(VICTORY_ADDON.price)}/mo</small></b><span>The nightly watch, the Wall and Michael, a private place to rebuild, with {VICTORY_ADDON.credits} more credits a month.</span></div></li>
+              )}
             </ul>
+            <div className="s-co-terms">
+              <b>How the free trial works</b>
+              <span>Nothing is charged today. Your {plan.name} plan carries on from {trialEnds} at {money(monthly)} a month, and if you cancel before then you pay nothing. Cancel any time from Your plan.</span>
+            </div>
           </div>
 
           <form className="s-co-card" onSubmit={submit} noValidate>
@@ -113,11 +125,7 @@ export default function Checkout() {
               <div className="then"><dt>From {trialEnds}</dt><dd>{money(monthly)}/mo</dd></div>
             </dl>
 
-            <ol className="s-co-steps" aria-label="How the free trial works">
-              <li><b>Today</b><span>Your card is saved and the trial starts. Nothing is charged.</span></li>
-              <li><b>Days 1 to {TRIAL.days}</b><span>Use every {plan.name} tool with {TRIAL.credits} trial credits.</span></li>
-              <li><b>{trialEnds}</b><span>Your plan continues without a break and {money(monthly)} is charged. Cancel before then and you pay nothing.</span></li>
-            </ol>
+            <p className="s-co-trialline"><b>{TRIAL.days} days free.</b> Your card is saved today and nothing is charged. {money(monthly)} starts {trialEnds}; cancel before then and you pay nothing.</p>
 
             {user ? (
               <p className="s-co-who">Signed in as <b>{user.email}</b>. This plan will be added to your account.</p>
