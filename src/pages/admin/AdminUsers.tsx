@@ -5,11 +5,17 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Search, ShieldCheck } from "lucide-react";
 import { useAdminUsers, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
+import { useApiUsageByUser, type ApiUsageDays } from "@/hooks/useApiUsage";
+
+const usd = (n: number) => (Math.abs(n) >= 1 ? `$${n.toFixed(2)}` : n !== 0 ? `$${n.toFixed(4)}` : "$0.00");
 
 export default function AdminUsers() {
   const { data, isLoading, error } = useAdminUsers();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
+  const [days, setDays] = useState<ApiUsageDays>(30);
+  const { data: usage } = useApiUsageByUser(days);
+  const usageOf = useMemo(() => new Map((usage ?? []).map((u) => [u.user_id, u])), [usage]);
 
   const rows = useMemo(() => {
     const list = data ?? [];
@@ -18,9 +24,10 @@ export default function AdminUsers() {
     return list.filter(
       (u) =>
         (u.display_name ?? "").toLowerCase().includes(needle) ||
-        u.user_id.toLowerCase().includes(needle)
+        u.user_id.toLowerCase().includes(needle) ||
+        (usageOf.get(u.user_id)?.email ?? "").toLowerCase().includes(needle)
     );
-  }, [data, q]);
+  }, [data, q, usageOf]);
 
   return (
     <div className="space-y-6">
@@ -31,7 +38,8 @@ export default function AdminUsers() {
         </p>
       </div>
 
-      <div className="relative max-w-sm">
+      <div className="flex flex-wrap items-center gap-3">
+      <div className="relative w-full max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           value={q}
@@ -39,6 +47,12 @@ export default function AdminUsers() {
           placeholder="Search name or id…"
           className="pl-9"
         />
+      </div>
+        <label className="text-xs text-muted-foreground flex items-center gap-2">API usage over
+          <select value={days} onChange={(e) => setDays(Number(e.target.value) as ApiUsageDays)} className="border border-border rounded-md bg-background px-2 py-1 text-sm">
+            <option value={7}>7 days</option><option value={30}>30 days</option><option value={90}>90 days</option><option value={365}>a year</option>
+          </select>
+        </label>
       </div>
 
       {isLoading && (
@@ -56,8 +70,7 @@ export default function AdminUsers() {
       {!isLoading && !error && (
         <>
           <p className="text-xs text-muted-foreground">
-            Showing {rows.length} of {data?.length ?? 0}. Email addresses live in Supabase Auth,
-            which the browser cannot read — accounts are identified by name and id. Click any row for full detail.
+            Showing {rows.length} of {data?.length ?? 0}. API cost is what the calls really cost; credits are what the member was charged. Click any row for the full breakdown.
           </p>
           <Card className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -69,6 +82,9 @@ export default function AdminUsers() {
                   <th className="px-4 py-3 font-medium text-right">Sermons</th>
                   <th className="px-4 py-3 font-medium text-right">KB entries</th>
                   <th className="px-4 py-3 font-medium text-right">Voice</th>
+                  <th className="px-4 py-3 font-medium text-right">API cost</th>
+                  <th className="px-4 py-3 font-medium text-right">Credits</th>
+                  <th className="px-4 py-3 font-medium text-right">Margin</th>
                 </tr>
               </thead>
               <tbody>
@@ -94,6 +110,7 @@ export default function AdminUsers() {
                           </Badge>
                         )}
                       </div>
+                      <span className="block text-xs text-muted-foreground">{usageOf.get(u.user_id)?.email ?? ""}</span>
                       <span className="font-mono text-[11px] text-muted-foreground">
                         {u.user_id}
                       </span>
@@ -127,11 +144,16 @@ export default function AdminUsers() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
+                    {(() => { const a = usageOf.get(u.user_id); return (<>
+                      <td className="px-4 py-3 text-right tabular-nums">{a ? usd(a.cost_usd) : "$0.00"}<span className="block text-[11px] text-muted-foreground">{a ? `${a.calls} calls` : "no calls"}</span></td>
+                      <td className="px-4 py-3 text-right tabular-nums">{a ? Math.round(a.credits_spent) : 0}</td>
+                      <td className={`px-4 py-3 text-right tabular-nums ${a && a.margin_usd < 0 ? "text-destructive" : ""}`}>{a ? usd(a.margin_usd) : "$0.00"}</td>
+                    </>); })()}
                   </tr>
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                    <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
                       No users match that search.
                     </td>
                   </tr>

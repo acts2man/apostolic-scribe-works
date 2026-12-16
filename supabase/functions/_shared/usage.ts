@@ -82,6 +82,28 @@ export function computeCostUsd(model: string, usage: TokenUsage): number {
   return Math.round(cost * 1_000_000) / 1_000_000; // 6dp, matches numeric(12,6)
 }
 
+/** OpenAI list prices (USD): embeddings per 1M tokens, Whisper per minute, speech per 1M characters. */
+const OPENAI_PRICING: Record<string, { perMTokens?: number; perMinute?: number; perMChars?: number }> = {
+  "text-embedding-3-small": { perMTokens: 0.02 },
+  "text-embedding-3-large": { perMTokens: 0.13 },
+  "text-embedding-ada-002": { perMTokens: 0.10 },
+  "whisper-1": { perMinute: 0.006 },
+  "tts-1": { perMChars: 15 },
+  "tts-1-hd": { perMChars: 30 },
+};
+
+/** Cost in USD of one OpenAI call. 0 for a model not in the table rather than a guess. */
+export function computeOpenAiCostUsd(model: string, u: { tokens?: number; seconds?: number; chars?: number }): number {
+  const key = OPENAI_PRICING[model] ? model : Object.keys(OPENAI_PRICING).find((k) => model.startsWith(k + "-"));
+  const p = key ? OPENAI_PRICING[key] : null;
+  if (!p) return 0;
+  const cost =
+    ((u.tokens ?? 0) / 1_000_000) * (p.perMTokens ?? 0) +
+    ((u.seconds ?? 0) / 60) * (p.perMinute ?? 0) +
+    ((u.chars ?? 0) / 1_000_000) * (p.perMChars ?? 0);
+  return Math.round(cost * 1_000_000) / 1_000_000;
+}
+
 export interface RecordUsageArgs {
   supabaseUrl: string;
   serviceKey: string;

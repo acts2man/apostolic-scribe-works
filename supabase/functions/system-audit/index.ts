@@ -1,3 +1,4 @@
+import { withMeter } from "../_shared/meter.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -140,7 +141,7 @@ Return valid JSON with this exact shape:
   "verdict": { "fidelity_score": N, "voice_similarity": N, "structural_accuracy": N, "depth_accuracy": N, "cadence_authenticity": N }
 }`;
 
-serve(async (req) => {
+serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -223,4 +224,4 @@ Perform the full 10-category audit now. Be strict. Do not be generous.`;
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserDetail, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 import { displayError } from "@/lib/edgeFunctionError";
+import { UserApiBreakdown } from "@/components/admin/UserApiBreakdown";
 
 const PLANS = ["free", "believer", "minister"] as const;
 
@@ -314,62 +315,8 @@ export default function AdminUserDetail() {
         </Card>
       </div>
 
-      {/* Usage */}
-      <Card className="p-5">
-        <h3 className="font-serif text-lg mb-3">API usage</h3>
-        {spend.calls === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No tracked calls for this account yet. Usage is recorded from the moment the
-            instrumented functions were deployed, so earlier activity does not appear here.
-          </p>
-        ) : (
-          <>
-            <div className="space-y-2 mb-5">
-              {spend.byModel.map(([model, cost]) => (
-                <div key={model} className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="font-mono text-xs">{model}</span>
-                  <span className="tabular-nums">{usd(cost)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="py-2 pr-4 font-medium">When</th>
-                    <th className="py-2 pr-4 font-medium">Function</th>
-                    <th className="py-2 pr-4 font-medium">Step</th>
-                    <th className="py-2 pr-4 font-medium text-right">Tokens</th>
-                    <th className="py-2 font-medium text-right">Cost</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.usage.slice(0, 40).map((e) => (
-                    <tr key={e.id} className="border-b border-border/50 last:border-0">
-                      <td className="py-2 pr-4 text-muted-foreground whitespace-nowrap text-xs">
-                        {new Date(e.created_at).toLocaleString()}
-                      </td>
-                      <td className="py-2 pr-4 font-mono text-xs">{e.function_name ?? "—"}</td>
-                      <td className="py-2 pr-4 font-mono text-xs text-muted-foreground">
-                        {e.label ?? "—"}
-                      </td>
-                      <td className="py-2 pr-4 text-right tabular-nums text-xs">
-                        {num((e.input_tokens ?? 0) + (e.output_tokens ?? 0))}
-                      </td>
-                      <td className="py-2 text-right tabular-nums">{usd(Number(e.cost_usd ?? 0))}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {data.usage.length > 40 && (
-              <p className="text-xs text-muted-foreground mt-3">
-                Showing the 40 most recent of {num(data.usage.length)} calls.
-              </p>
-            )}
-          </>
-        )}
-      </Card>
+      {/* Usage: every call, by feature, model and function, with credits against real cost */}
+      {userId && <UserApiBreakdown userId={userId} />}
     </div>
   );
 }

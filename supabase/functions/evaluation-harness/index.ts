@@ -1,3 +1,4 @@
+import { withMeter } from "../_shared/meter.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { requireAdminOrService } from "../_shared/auth.ts";
@@ -414,7 +415,7 @@ async function runTestCase(
 // MAIN HANDLER
 // ═══════════════════════════════════════════════════════════════
 
-serve(async (req) => {
+serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -535,4 +536,4 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}));

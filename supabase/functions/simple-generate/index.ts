@@ -1,3 +1,4 @@
+import { withMeter } from "../_shared/meter.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -245,7 +246,7 @@ The sermon is built ON TOP OF the actual study — not just from a topic descrip
 
 // ─── main handler ─────────────────────────────────────────────────────────────
 
-serve(async (req) => {
+serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -588,4 +589,4 @@ Return only the section text. No title, no explanation, no bullets.`;
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
-});
+}));
