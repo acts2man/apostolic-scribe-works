@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import { byoKeyFor } from "./byo.ts";
 import { computeCostUsd, computeOpenAiCostUsd, type TokenUsage } from "./usage.ts";
 
 export interface MeterContext {
@@ -162,7 +163,7 @@ const requestJson = (init?: RequestInit): Record<string, unknown> | null => {
   }
 };
 
-async function track(target: Exclude<Target, null>, init: RequestInit | undefined, res: Response, started: number, ctx: MeterContext | undefined, orig: typeof fetch) {
+async function track(target: Exclude<Target, null>, init: RequestInit | undefined, res: Response, started: number, ctx: MeterContext | undefined, orig: typeof fetch, byo = false) {
   if (!res.ok || ctx?.skip) return;
   const base = {
     user_id: ctx?.userId ?? null,
@@ -184,7 +185,9 @@ async function track(target: Exclude<Target, null>, init: RequestInit | undefine
       ...base, provider: "anthropic", operation: "messages", model,
       input_tokens: usage.input_tokens ?? 0, output_tokens: usage.output_tokens ?? 0,
       cache_read_tokens: usage.cache_read_input_tokens ?? 0, cache_write_tokens: usage.cache_creation_input_tokens ?? 0,
-      cost_usd: computeCostUsd(model, usage),
+      // A member on their own key costs us nothing: the real figure is kept beside it.
+      cost_usd: byo ? 0 : computeCostUsd(model, usage),
+      ...(byo ? { byo: true, byo_cost_usd: computeCostUsd(model, usage) } : {}),
     }, orig);
     return;
   }
@@ -246,6 +249,17 @@ if (!g[INSTALLED]) {
     const target = targetOf(url);
     if (!target) return orig(input, init);
     const started = Date.now();
+    // A member on the bring-your-own-key plan: their own Anthropic key makes the call.
+    let byo = false;
+    if (target === "anthropic") {
+      const own = await byoKeyFor(store.getStore()?.userId);
+      if (own) {
+        const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+        h.set("x-api-key", own);
+        init = { ...(init ?? {}), headers: h };
+        byo = true;
+      }
+    }
     const res = await orig(input, init);
     try {
       const ctx = store.getStore();
@@ -253,7 +267,7 @@ if (!g[INSTALLED]) {
         // Read a copy: the caller gets the original response, untouched and unread.
         // (Speech audio is never read, so it is not copied.)
         const copy = target === "openai-tts" ? res : res.clone();
-        keepAlive(track(target, init, copy, started, ctx, orig).catch((e) =>
+        keepAlive(track(target, init, copy, started, ctx, orig, byo).catch((e) =>
           console.warn("[meter] track failed:", e instanceof Error ? e.message : String(e))));
       }
     } catch (e) {

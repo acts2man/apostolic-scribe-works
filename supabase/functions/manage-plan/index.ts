@@ -152,6 +152,11 @@ Deno.serve(async (req) => {
 
     if (action !== "preview" && action !== "change") return refuse(400, "bad_action", "That is not something this page can do.");
 
+    {
+      const { data: byo } = await db.from("byo_plans").select("active").eq("user_id", userId).maybeSingle();
+      if (byo?.active) return refuse(409, "byo_plan", "Your own-key plan is changed by contacting support, so the price stays right.");
+    }
+
     if (sub.status === "past_due") {
       return refuse(409, "past_due", "Your last payment did not go through. Update your card under Billing first, then change your plan.");
     }

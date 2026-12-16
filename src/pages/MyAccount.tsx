@@ -13,6 +13,8 @@ import { useSubscription } from "@/hooks/useSubscription";
 import { useCreditUsage, usageLabel } from "@/hooks/useCreditUsage";
 import { normalizePlan, VICTORY_ADDON, planMonthly, money as usd } from "@/data/plans";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { ByoPanel } from "@/components/account/ByoPanel";
+import { useByo } from "@/hooks/useByo";
 import { TopUpDialog } from "@/components/credits/TopUpDialog";
 import { useCreditStatus } from "@/hooks/useCreditStatus";
 import "@/styles/app/settings.css";
@@ -25,8 +27,8 @@ const num = (n: number) => n.toLocaleString();
 const date = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
 
-const TABS = [["usage", "Usage"], ["content", "My content"], ["billing", "Billing"], ["profile", "Profile"]] as const;
-type Tab = (typeof TABS)[number][0];
+const BASE_TABS = [["usage", "Usage"], ["content", "My content"], ["billing", "Billing"], ["profile", "Profile"]] as const;
+type Tab = (typeof BASE_TABS)[number][0] | "byo";
 
 /** Up to two initials, for the photo's place when there is no photo. */
 const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -93,6 +95,8 @@ export default function MyAccount() {
   // Credits, as the server counts them. The monthly bar is the plan's allowance.
   const { data: credits } = useCredits();
   const status = useCreditStatus();
+  const { data: byo } = useByo();
+  const TABS: readonly (readonly [Tab, string])[] = byo?.eligible ? [BASE_TABS[0], ["byo", "Own key"], ...BASE_TABS.slice(1)] : BASE_TABS;
   const [topUp, setTopUp] = useState(false);
   const renews = credits ? (credits.trial > 0 ? credits.trial_ends_at : credits.plan_period_end) : null;
   const limit = credits && !credits.exempt ? credits.plan_allowance : 0;
@@ -340,6 +344,9 @@ export default function MyAccount() {
               </div>
             </>
           )}
+
+          {/* OWN KEY (invite-only) */}
+          {tab === "byo" && <ByoPanel />}
 
           {/* CONTENT */}
           {tab === "content" && (

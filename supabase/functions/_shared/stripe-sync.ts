@@ -63,15 +63,17 @@ export async function priceMeta(stripe: Stripe, price: Stripe.Price | null | und
 }
 
 /** The app plan and add-ons a subscription carries, read from Stripe metadata. */
-export async function entitlementsFor(stripe: Stripe, sub: Stripe.Subscription): Promise<{ plan: string | null; victory: boolean }> {
+export async function entitlementsFor(stripe: Stripe, sub: Stripe.Subscription): Promise<{ plan: string | null; victory: boolean; byo: boolean }> {
   let plan: string | null = null;
   let victory = false;
+  let byo = false;
   for (const item of sub.items?.data ?? []) {
     const meta = await priceMeta(stripe, item.price);
     if (meta.plan && !plan) plan = meta.plan;
     if (meta.addon === "victory") victory = true;
+    if (meta.byo === "1") byo = true;
   }
-  return { plan: plan || sub.metadata?.plan || null, victory };
+  return { plan: plan || sub.metadata?.plan || null, victory, byo };
 }
 
 /** Find the app user for a subscription: metadata first, then the stored customer id, then email. */
@@ -117,7 +119,7 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   }
 
   const active = ACTIVE_STATES.has(sub.status);
-  const ent = active ? await entitlementsFor(stripe, sub) : { plan: "free", victory: false };
+  const ent = active ? await entitlementsFor(stripe, sub) : { plan: "free", victory: false, byo: false };
   if (active && !ent.plan) {
     log("NO PLAN METADATA on the price/product — set metadata.plan in Stripe", { subscription: sub.id });
     return { matched: true as const, userId, updated: false };
@@ -144,6 +146,18 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   const { error } = await db.from("subscriptions").upsert(row, { onConflict: "user_id" });
   if (error) throw new Error(`subscriptions upsert failed: ${error.message}`);
 
+  // Bring-your-own-key plan: live while its platform-fee subscription is. (Only a member an admin has
+  // flagged gets the flag; the row is never created here for anyone else.)
+  {
+    const { data: byoRow } = await db.from("byo_plans").select("user_id, eligible").eq("user_id", userId).maybeSingle();
+    if (byoRow?.eligible) {
+      const { error: byoErr } = await db.from("byo_plans")
+        .update({ active: active && ent.byo, stripe_subscription_id: active && ent.byo ? sub.id : null, updated_at: new Date().toISOString() })
+        .eq("user_id", userId);
+      if (byoErr) throw new Error(`byo_plans update failed: ${byoErr.message}`);
+    }
+  }
+
   if (!active) {
     const { error: endErr } = await db.rpc("end_plan_credits", { p_user_id: userId });
     if (endErr) throw new Error(`end_plan_credits failed: ${endErr.message}`);
@@ -162,7 +176,7 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
     log("trial credits", { user: userId, result: tr });
   }
   log("subscription synced", { user: userId, plan: ent.plan, victory: ent.victory, status: sub.status });
-  return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, periodEnd };
+  return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, byo: ent.byo, periodEnd };
 }
 
 /** The monthly allowance for a plan (+ the Victory add-on), from the database. */
@@ -190,7 +204,14 @@ export async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admi
   // come from syncSubscription. The first paid invoice after the trial grants the plan.
   if (sub.status === "trialing") return;
 
-  const allowance = await allowanceFor(db, synced.plan, !!synced.victory);
+  // The bring-your-own-key plan gets a small allowance (for the features that stay on our keys).
+  let allowance: number;
+  if ("byo" in synced && synced.byo) {
+    const { data: s } = await db.from("credit_settings").select("value").eq("key", "byo_credits").maybeSingle();
+    allowance = Number(s?.value ?? 25) || 0;
+  } else {
+    allowance = await allowanceFor(db, synced.plan, !!synced.victory);
+  }
   const mode = invoice.billing_reason === "subscription_update" ? "topup" : "reset";
   const { data, error } = await db.rpc("grant_plan_credits", {
     p_user_id: synced.userId,

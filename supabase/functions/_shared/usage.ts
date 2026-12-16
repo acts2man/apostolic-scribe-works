@@ -7,6 +7,8 @@
 // failure is swallowed and logged.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { byoKeyFor } from "./byo.ts";
+
 /** USD per 1,000,000 tokens. */
 export interface ModelPrice {
   input: number;
@@ -125,6 +127,9 @@ export async function recordUsage(args: RecordUsageArgs): Promise<void> {
     const { supabaseUrl, serviceKey, functionName, model, usage } = args;
     if (!supabaseUrl || !serviceKey || !usage) return;
 
+    // A member on their own key costs us nothing; keep the real figure beside it.
+    const realCost = computeCostUsd(model, usage);
+    const own = args.userId ? await byoKeyFor(args.userId) : null;
     const row = {
       user_id: args.userId ?? null,
       job_id: args.jobId ?? null,
@@ -135,7 +140,8 @@ export async function recordUsage(args: RecordUsageArgs): Promise<void> {
       output_tokens: usage.output_tokens ?? 0,
       cache_read_tokens: usage.cache_read_input_tokens ?? 0,
       cache_write_tokens: usage.cache_creation_input_tokens ?? 0,
-      cost_usd: computeCostUsd(model, usage),
+      cost_usd: own ? 0 : realCost,
+      ...(own ? { byo: true, byo_cost_usd: realCost } : {}),
       duration_ms: args.durationMs ?? null,
     };
 

@@ -93,3 +93,26 @@ export const planMonthly = (p: string | null | undefined, victory: boolean): num
   const plan = PLANS.find((x) => x.id === normalizePlan(p));
   return plan && plan.price > 0 ? plan.price + (victory ? VICTORY_ADDON.price : 0) : 0;
 };
+
+/**
+ * The bring-your-own-key plan (invite-only): the platform fee alone, half the standard price. The member's
+ * own Anthropic account pays for the writing; a small allowance covers read-aloud and transcription.
+ * Keep in step with the Stripe prices made by stripe-setup (STRIPE_PRICE_BYO_*) and credit_settings.byo_credits.
+ */
+export const BYO = { fee: { believer: 7.49, minister: 17.49 }, credits: 25, perCreditUsd: 0.035 };
+
+/** The pack that is cheapest per credit is the one a heavy user would buy, so the estimate uses the 150 pack. */
+const PACK_PER_CREDIT = 24 / 150;
+
+/**
+ * A rough monthly comparison for `credits` worth of work (a credit is about 3.5 cents of the AI behind it):
+ * the standard plan (its price plus packs beyond its allowance) against the own-key plan (the fee plus what
+ * Anthropic bills the member). Walk in Victory costs the same either way, so it is left out of both.
+ */
+export function byoEstimate(plan: string | null | undefined, credits: number) {
+  const id = normalizePlan(plan) === "believer" ? "believer" : "minister";
+  const std = PLANS.find((p) => p.id === id)!;
+  const standard = std.price + Math.max(0, credits - std.credits) * PACK_PER_CREDIT;
+  const own = BYO.fee[id] + credits * BYO.perCreditUsd;
+  return { standard, own, saves: standard - own };
+}
