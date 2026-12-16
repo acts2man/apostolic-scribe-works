@@ -8,6 +8,9 @@ import { toast } from "sonner";
 import OnboardingProgress from "@/components/onboarding/OnboardingProgress";
 import OnboardingWelcome from "@/components/onboarding/OnboardingWelcome";
 import OnboardingRole from "@/components/onboarding/OnboardingRole";
+import OnboardingName from "@/components/onboarding/OnboardingName";
+import { cleanTitle } from "@/components/profile/TitleField";
+import { useProfile } from "@/hooks/useProfile";
 import OnboardingStyle from "@/components/onboarding/OnboardingStyle";
 import OnboardingIntent from "@/components/onboarding/OnboardingIntent";
 import OnboardingVoice from "@/components/onboarding/OnboardingVoice";
@@ -17,11 +20,11 @@ import { displayError } from "@/lib/edgeFunctionError";
 
 // The steps, in order. Preaching style and voice are only asked of ministers: a student,
 // teacher or believer is not a preacher, and "How do you preach?" read as unintelligent.
-type StepId = "welcome" | "role" | "style" | "intent" | "voice" | "explainer";
+type StepId = "welcome" | "role" | "name" | "style" | "intent" | "voice" | "explainer";
 const stepsFor = (role: string): StepId[] =>
   role === "minister"
-    ? ["welcome", "role", "style", "intent", "voice", "explainer"]
-    : ["welcome", "role", "intent", "explainer"];
+    ? ["welcome", "role", "name", "style", "intent", "voice", "explainer"]
+    : ["welcome", "role", "name", "intent", "explainer"];
 
 const intentToRoute: Record<string, string> = {
   sermons: "/sermons",
@@ -39,6 +42,12 @@ export default function Onboarding() {
   const [style, setStyle] = useState("");
   const [intent, setIntent] = useState("");
   const [saving, setSaving] = useState(false);
+  const { profile } = useProfile();
+  // Full name and title; prefilled from what they gave at sign-up or checkout.
+  const [name, setName] = useState<string | null>(null);
+  const [title, setTitle] = useState<string | null | undefined>(undefined);
+  const fullName = name ?? profile?.display_name ?? (user?.user_metadata?.display_name as string | undefined) ?? "";
+  const shownTitle = title === undefined ? profile?.ministerial_title ?? null : title;
 
   const steps = stepsFor(role);
   const current = steps[step];
@@ -54,6 +63,8 @@ export default function Onboarding() {
       const { error } = await supabase.from("profiles").update({
         role,
         intent: finalIntent,
+        display_name: fullName.trim() || null,
+        ministerial_title: cleanTitle(shownTitle),
         preaching_style: role === "minister" ? style || null : null,
         onboarding_completed: true,
       }).eq("user_id", user.id);
@@ -86,6 +97,7 @@ export default function Onboarding() {
         <AnimatePresence mode="wait">
           {current === "welcome" && <OnboardingWelcome key="welcome" onNext={next} />}
           {current === "role" && <OnboardingRole key="role" selected={role} onChange={setRole} onNext={next} />}
+          {current === "name" && <OnboardingName key="name" name={fullName} title={shownTitle} onName={setName} onTitle={setTitle} onNext={next} />}
           {current === "style" && <OnboardingStyle key="style" selected={style} onChange={setStyle} onNext={next} />}
           {current === "intent" && <OnboardingIntent key="intent" role={role} selected={intent} onChange={setIntent} onNext={next} />}
           {current === "voice" && <OnboardingVoice key="voice" onYes={handleVoiceYes} onSkip={next} />}

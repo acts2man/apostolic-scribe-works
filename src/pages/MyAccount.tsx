@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { displayError, messageFromFunctionError } from "@/lib/edgeFunctionError";
 import { useAuth } from "@/contexts/AuthContext";
+import { TitleField, cleanTitle } from "@/components/profile/TitleField";
 import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
 import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
@@ -62,6 +63,7 @@ export default function MyAccount() {
   const [uploading, setUploading] = useState(false);
   const [savingName, setSavingName] = useState(false);
   const [displayName, setDisplayName] = useState<string | null>(null);
+  const [title, setTitle] = useState<string | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("usage");
   const [deleteText, setDeleteText] = useState("");
@@ -174,12 +176,18 @@ export default function MyAccount() {
   }
 
   async function saveName() {
-    if (displayName === null) return;
+    if (displayName === null && title === undefined) return;
+    const fullName = (displayName ?? profile?.display_name ?? "").trim();
+    if (!fullName) { toast.error("Please enter your full name."); return; }
     setSavingName(true);
     try {
-      await updateProfile.mutateAsync({ display_name: displayName });
+      await updateProfile.mutateAsync({
+        display_name: fullName,
+        ministerial_title: cleanTitle(title === undefined ? profile?.ministerial_title : title),
+      });
       toast.success("Name updated.");
       setDisplayName(null);
+      setTitle(undefined);
     } catch (e: any) {
       toast.error(displayError(e, "Could not save your name."));
     } finally {
@@ -471,17 +479,21 @@ export default function MyAccount() {
                 </div>
 
                 <div className="mx-kf">
-                  <label htmlFor="acct-name">Display name</label>
+                  <label htmlFor="acct-name">Full name</label>
+                  <input
+                    className="mx-field"
+                    id="acct-name"
+                    value={displayName ?? profile?.display_name ?? ""}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="First and last name"
+                    autoComplete="name"
+                  />
+                </div>
+                <div className="mx-kf">
+                  <label htmlFor="acct-title">Ministerial title</label>
                   <div className="mx-with">
-                    <input
-                      className="mx-field"
-                      id="acct-name"
-                      value={displayName ?? profile?.display_name ?? ""}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="How your name appears in the app"
-                      autoComplete="off"
-                    />
-                    <button type="button" className="mx-btn" onClick={saveName} disabled={displayName === null || savingName}>
+                    <TitleField id="acct-title" value={title === undefined ? profile?.ministerial_title ?? null : title} onChange={setTitle} selectClassName="mx-field" inputClassName="mx-field" />
+                    <button type="button" className="mx-btn" onClick={saveName} disabled={(displayName === null && title === undefined) || savingName}>
                       {savingName ? <Loader2 className="mos-pages-spin" /> : "Save"}
                     </button>
                   </div>

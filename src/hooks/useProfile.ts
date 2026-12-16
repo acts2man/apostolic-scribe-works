@@ -6,7 +6,10 @@ import { toast } from "sonner";
 export interface Profile {
   id: string;
   user_id: string;
+  /** The member's full name. */
   display_name: string | null;
+  /** Pastor, Bishop, Evangelist… (null = none). The Overview greets them by title + last name. */
+  ministerial_title: string | null;
   avatar_url: string | null;
   role: string;
   intent: string;
@@ -23,7 +26,7 @@ export interface Profile {
   updated_at: string;
 }
 
-type ProfileUpdates = Partial<Pick<Profile, "display_name" | "avatar_url" | "role" | "preaching_style" | "context_tier" | "writing_complexity">>;
+type ProfileUpdates = Partial<Pick<Profile, "display_name" | "ministerial_title" | "avatar_url" | "role" | "preaching_style" | "context_tier" | "writing_complexity">>;
 
 export function useProfile() {
   const { user } = useAuth();

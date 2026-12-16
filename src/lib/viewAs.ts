@@ -4,10 +4,13 @@
  * The admin's sign-in never changes. While viewing, this module:
  *   1. adds `x-view-as: <impersonation_log id>` to every database request, which the
  *      server turns into the viewed member's id (public.view_as_target()) and uses to
- *      show only that member's rows and refuse every insert, update and delete;
- *   2. stops every other write before it leaves the browser: database writes and RPCs
- *      that are not on the read list, every edge function (AI, credits, Stripe, PIN,
- *      own key…) except plain look-ups, storage uploads and account changes. A stopped
+ *      show only that member's rows. Since 2026-12-16 (owner) the admin may also edit
+ *      that member's own records; the server allows it only on their rows, re-checks
+ *      the admin on every statement and logs each change (impersonation_edits);
+ *   2. stops what must stay closed before it leaves the browser: tables that stay
+ *      read-only or sealed (Walk in Victory, PIN, roles, credits, billing, jobs, help
+ *      desk), RPCs not on the list, every edge function (AI, credits, Stripe, PIN, own
+ *      key…) except plain look-ups, storage uploads and account changes. A stopped
  *      request answers 403 `view_only`, so each screen shows its normal error.
  *
  * The guard wraps window.fetch once (installViewAsGuard, called from main.tsx). The
@@ -20,7 +23,10 @@ const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.
 export const VIEW_AS_KEY = "mos.viewAs";
 /** A saved session is restored after a reload only if it was active this recently. */
 export const MAX_VIEW_AS_AGE_MS = 30 * 60 * 1000;
-export const VIEW_ONLY_MESSAGE = "View-only: exit View As to make changes.";
+export const VIEW_ONLY_MESSAGE = "Not while viewing as a member: assistant tools, credits, payments, uploads and Walk in Victory stay closed. Exit View As to do this.";
+
+/** Tables an admin may read but never change while viewing (the server refuses them too). */
+const NO_EDIT_TABLE = /^(victory_.*|victory_pin_credentials|byo_plans|user_roles|credit_balances|credit_ledger|subscriptions|ai_usage_events|ai_jobs|ai_job_sections|app_errors|support_.*|impersonation_.*)$/;
 
 /** Database functions that only read, and the View As functions themselves. */
 const READ_RPCS = new Set([
@@ -82,8 +88,9 @@ export function decideViewAs(url: string, method: string, base = SUPABASE_URL): 
   if (path.startsWith("/rest/v1/")) {
     if (read) return { kind: "header" };
     const rpc = path.match(/^\/rest\/v1\/rpc\/([^/]+)$/);
-    if (rpc && READ_RPCS.has(decodeURIComponent(rpc[1]))) return { kind: "header" };
-    return { kind: "block" };
+    if (rpc) return READ_RPCS.has(decodeURIComponent(rpc[1])) ? { kind: "header" } : { kind: "block" };
+    const table = decodeURIComponent(path.slice("/rest/v1/".length).split("/")[0]);
+    return NO_EDIT_TABLE.test(table) ? { kind: "block" } : { kind: "header" };
   }
   if (path.startsWith("/functions/v1/")) {
     const name = path.slice("/functions/v1/".length).split("/")[0];
