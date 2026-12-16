@@ -9,6 +9,7 @@ import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
 import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 import { useCredits } from "@/hooks/useCredits";
+import { useSubscription } from "@/hooks/useSubscription";
 import { useCreditUsage, usageLabel } from "@/hooks/useCreditUsage";
 import { normalizePlan, VICTORY_ADDON } from "@/data/plans";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
@@ -84,7 +85,9 @@ export default function MyAccount() {
   const invoices = billing?.invoices ?? [];
 
   const sub = data?.subscription;
-  const plan = normalizePlan(sub?.plan);
+  // Plan, add-on and credits come from the same sources as the rail, Settings and the plan page.
+  const { plan: livePlan, subscription: liveSub } = useSubscription();
+  const plan = normalizePlan(livePlan ?? sub?.plan);
   // Credits, as the server counts them. The monthly bar is the plan's allowance.
   const { data: credits } = useCredits();
   const limit = credits && !credits.exempt ? credits.plan_allowance : 0;
@@ -183,7 +186,7 @@ export default function MyAccount() {
     );
 
   const planName = PLAN_LABELS[plan] ?? plan;
-  const victoryOn = !!(sub as any)?.victory_addon;
+  const victoryOn = !!(credits?.victory_addon ?? liveSub.victoryAddon ?? (sub as any)?.victory_addon);
   const planPrice = PLAN_PRICES[plan] ? `$${(PLAN_PRICES[plan] + (victoryOn ? VICTORY_ADDON.price : 0)).toFixed(2)} / month${victoryOn ? ", with Walk in Victory" : ""}` : "Free";
   const shownName = profile?.display_name || "Minister";
 
