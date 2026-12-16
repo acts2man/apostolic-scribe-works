@@ -1,0 +1,87 @@
+// Checkout first, account second (owner, 2026-12-16).
+//
+// Someone without an account picks Believer or Minister on the checkout page,
+// gives their name and email, and goes straight to Stripe Checkout. A card is
+// always taken, also for the 7-day trial, so billing carries on without a break
+// when the trial ends (a trial that somehow ends with no card is cancelled, not
+// left unpaid). After paying they come back to /checkout/complete and set a
+// password (finish-signup), which creates the account and ties the subscription
+// to it.
+//
+// Signed-in members use create-checkout instead. Called with the public key, so
+// it trusts nothing from the body beyond the plan, the add-on and the contact
+// details, and Stripe Checkout itself collects and checks the card.
+
+import { reportServerError } from "../_shared/report.ts";
+import {
+  admin, emailHadSubscription, findUserIdByEmail, log, paymentsReady, planPriceId,
+  stripeClient, trialCheckoutSettings, trialDays, victoryPriceId,
+} from "../_shared/stripe-sync.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const refuse = (status: number, code: string, error: string) => json({ ok: false, code, error }, status);
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return refuse(405, "method", "Not allowed.");
+  try {
+    const body = await req.json().catch(() => ({}));
+    const plan = String(body?.plan ?? "");
+    const victory = body?.victory !== false;
+    const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
+    const name = String(body?.name ?? "").trim().slice(0, 120);
+
+    if (!paymentsReady()) return refuse(503, "payments_not_ready", "Payments are not switched on yet. Please check back very soon.");
+    if (plan !== "believer" && plan !== "minister") return refuse(400, "bad_plan", "Choose Believer or Minister.");
+    if (!EMAIL.test(email)) return refuse(400, "bad_email", "Please enter a valid email address.");
+    if (!name) return refuse(400, "bad_name", "Please enter your name.");
+
+    const db = admin();
+    if (await findUserIdByEmail(db, email)) {
+      return refuse(409, "account_exists", "There is already an account with this email. Sign in, and choose your plan from there.");
+    }
+
+    const stripe = stripeClient();
+    const lineItems = [{ price: planPriceId(plan) as string, quantity: 1 }];
+    if (victory) {
+      const v = victoryPriceId();
+      if (!v) return refuse(503, "victory_not_ready", "Walk in Victory can't be added yet. Turn it off to continue.");
+      lineItems.push({ price: v, quantity: 1 });
+    }
+
+    // One Stripe customer per email; the trial is once per person.
+    const found = await stripe.customers.list({ email, limit: 1 });
+    const customer = found.data[0] ?? await stripe.customers.create({ email, name, metadata: { app: "ministry-os" } });
+    const days = (await emailHadSubscription(stripe, email)) ? 0 : await trialDays(db);
+    const t = trialCheckoutSettings(days);
+
+    const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      customer: customer.id,
+      line_items: lineItems,
+      payment_method_collection: t.payment_method_collection,
+      allow_promotion_codes: true,
+      billing_address_collection: "auto",
+      metadata: { flow: "checkout_first", plan, victory: String(victory), name },
+      subscription_data: { metadata: { flow: "checkout_first", plan }, ...t.subscription },
+      custom_text: { submit: { message: t.submitMessage } },
+      success_url: `${origin}/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/checkout/${plan}?victory=${victory ? 1 : 0}&cancelled=1`,
+    });
+
+    log("checkout-first session", { session: session.id, plan, victory, trialDays: days });
+    return json({ ok: true, url: session.url });
+  } catch (err) {
+    console.error("[start-checkout] failed:", err instanceof Error ? err.message : err);
+    await reportServerError("start-checkout", err, {});
+    return refuse(500, "failed", "Checkout could not be started. Nothing was charged. Please try again.");
+  }
+});

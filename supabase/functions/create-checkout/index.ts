@@ -12,7 +12,7 @@
 
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
-import { ACTIVE_STATES, admin, log, paymentsReady, planPriceId, stripeClient, victoryPriceId } from "../_shared/stripe-sync.ts";
+import { ACTIVE_STATES, admin, log, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -101,6 +101,10 @@ Deno.serve(async (req) => {
 
     const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
     const back = isTopup ? "/account" : "/account/plan";
+    // A card is always taken, trial or not, so the plan carries on without a break when the
+    // trial ends. If the card is somehow missing at that point, Stripe cancels instead of
+    // leaving an unpaid subscription.
+    const trial = trialCheckoutSettings(trialDays);
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : email,
@@ -111,10 +115,9 @@ Deno.serve(async (req) => {
       client_reference_id: userId,
       metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, victory: String(withVictory) }) },
       ...(isTopup ? {} : {
-        subscription_data: {
-          metadata: { user_id: userId, plan },
-          ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
-        },
+        payment_method_collection: trial.payment_method_collection,
+        subscription_data: { metadata: { user_id: userId, plan }, ...trial.subscription },
+        custom_text: { submit: { message: trial.submitMessage } },
       }),
       success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}`}`,
       cancel_url: `${origin}${back}?checkout=cancelled`,

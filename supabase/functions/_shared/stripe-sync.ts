@@ -203,3 +203,85 @@ export async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admi
   log("plan credits granted", { user: synced.userId, allowance, mode, result: data });
 }
 
+
+/** The auth user with this email, if any (small user base: a paged scan). */
+export async function findUserIdByEmail(db: ReturnType<typeof admin>, email: string): Promise<string | null> {
+  const wanted = email.trim().toLowerCase();
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error || !data) return null;
+    const hit = data.users.find((u) => (u.email ?? "").toLowerCase() === wanted);
+    if (hit) return hit.id;
+    if (data.users.length < 1000) return null;
+  }
+  return null;
+}
+
+/** The 7-day trial is once per person: no trial if this email ever had a subscription in Stripe. */
+export async function emailHadSubscription(stripe: Stripe, email: string): Promise<boolean> {
+  const customers = await stripe.customers.list({ email: email.trim().toLowerCase(), limit: 10 });
+  for (const c of customers.data) {
+    const subs = await stripe.subscriptions.list({ customer: c.id, status: "all", limit: 1 });
+    if (subs.data.length > 0) return true;
+  }
+  return false;
+}
+
+/** Trial length in days from credit_settings (7 unless changed there). */
+export async function trialDays(db: ReturnType<typeof admin>): Promise<number> {
+  const { data } = await db.from("credit_settings").select("value").eq("key", "trial_days").maybeSingle();
+  return Number(data?.value ?? 7) || 0;
+}
+
+/**
+ * Checkout comes before the account (owner, 2026-12-16). If someone paid and then
+ * signed up the ordinary way, or left before setting a password, their
+ * subscription has no user yet. This finds a live one under their email that
+ * belongs to nobody else and ties it to them. Returns true when it attached one.
+ */
+export async function claimByEmail(stripe: Stripe, db: ReturnType<typeof admin>, userId: string, email: string): Promise<boolean> {
+  const customers = await stripe.customers.list({ email: email.trim().toLowerCase(), limit: 10 });
+  for (const c of customers.data) {
+    const subs = await stripe.subscriptions.list({ customer: c.id, status: "all", limit: 10 });
+    for (const sub of subs.data) {
+      if (!ACTIVE_STATES.has(sub.status)) continue;
+      const owner = sub.metadata?.user_id;
+      if (owner && owner !== userId) continue;
+      if (!owner) {
+        await stripe.subscriptions.update(sub.id, { metadata: { ...sub.metadata, user_id: userId } });
+        sub.metadata = { ...sub.metadata, user_id: userId };
+      }
+      if (!c.metadata?.user_id) await stripe.customers.update(c.id, { metadata: { ...c.metadata, user_id: userId } });
+      await syncSubscription(stripe, db, sub);
+      await grantLatestPaid(stripe, db, sub);
+      log("claimed subscription by email", { user: userId, subscription: sub.id });
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Shared Checkout settings for a plan: a card is always taken, even for the free trial. */
+export function trialCheckoutSettings(days: number) {
+  const ends = new Date(Date.now() + days * 86400000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return {
+    payment_method_collection: "always" as const,
+    subscription: days > 0
+      ? { trial_period_days: days, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } }
+      : {},
+    submitMessage: days > 0
+      ? `Your ${days}-day free trial starts today. You won't be charged until ${ends}. Cancel any time before then from Your plan and you pay nothing.`
+      : "Your plan starts today and renews monthly. Cancel any time from Your plan.",
+  };
+}
+
+// A subscription paid before its account existed: the webhook's invoice.paid found no owner and
+// granted nothing. Grant that invoice now (idempotent per invoice, so a repeat does nothing).
+export async function grantLatestPaid(stripe: Stripe, db: ReturnType<typeof admin>, sub: Stripe.Subscription) {
+  if (sub.status === "trialing") return; // trial credits come from syncSubscription
+  const ref = sub.latest_invoice;
+  const id = typeof ref === "string" ? ref : ref?.id;
+  if (!id) return;
+  const inv = await stripe.invoices.retrieve(id);
+  if (inv.status === "paid") await grantForInvoice(stripe, db, inv);
+}
