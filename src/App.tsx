@@ -60,6 +60,8 @@ const VictoryAssistantPage = lazy(() => import("./pages/VictoryAssistantPage"));
 const Contact = lazy(() => import("./pages/Contact"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const Pricing = lazy(() => import("./pages/Pricing"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const CheckoutComplete = lazy(() => import("./pages/CheckoutComplete"));
 import ScrollToTop from "./components/ScrollToTop";
 
 /** A moved page: send old links on, keeping any #section (e.g. /features#engine). */
@@ -105,6 +107,8 @@ const App = () => {
             <Route path="/terms" element={<Terms />} />
             <Route path="/how-it-works" element={<FeaturesPage />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/checkout/complete" element={<CheckoutComplete />} />
+            <Route path="/checkout/:plan" element={<Checkout />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<Onboarding />} />

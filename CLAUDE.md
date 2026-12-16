@@ -364,6 +364,13 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
 - `_shared/stripe-sync.ts` holds the sync used by both `stripe-webhook` and `manage-plan` (grants idempotent per invoice).
 - Until `STRIPE_SECRET_KEY` and both plan prices are set, all of them answer 503 `payments_not_ready` and the app
   shows "coming soon". Run `stripe-setup` once the key is set (prices, webhook, billing-portal configuration).
+- **Checkout first, account after (owner, 2026-12-16).** Signed out, a paid plan button goes to `/checkout/:plan`
+  (`Checkout.tsx`, copy in `data/planDetails.ts`): name + email → `start-checkout` (public; 409 if the email has an
+  account) → Stripe → `/checkout/complete?session_id=` (`CheckoutComplete.tsx`) → `finish-signup` (`lookup`, then
+  `create`: makes the confirmed account, attaches the subscription, grants credits) → sign in → `/onboarding`.
+  Signed in, the same page calls `create-checkout`. Every subscription checkout takes a card
+  (`payment_method_collection: always`; trial ends with no card → cancel) via `trialCheckoutSettings`. A paid
+  subscription nobody claimed is attached on `manage-plan` status to a confirmed account with the same email.
 - Every paid plan card (public pages and `/account/plan`) has its own Walk in Victory switch, on by default; a choice
   made signed out is kept in localStorage (`lib/planChoice.ts`) and offered again after sign-up.
 

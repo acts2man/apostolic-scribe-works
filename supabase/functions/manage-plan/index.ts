@@ -22,7 +22,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import {
-  ACTIVE_STATES, admin, grantForInvoice, log, paymentsReady, planPriceId, priceMeta,
+  ACTIVE_STATES, admin, claimByEmail, grantForInvoice, log, paymentsReady, planPriceId, priceMeta,
   stripeClient, syncSubscription, toIso, victoryPriceId,
 } from "../_shared/stripe-sync.ts";
 
@@ -83,10 +83,11 @@ Deno.serve(async (req) => {
     userId = caller.userId as string;
 
     const db = admin();
-    const { data: row } = await db.from("subscriptions")
+    const readRow = async () => (await db.from("subscriptions")
       .select("plan, victory_addon, stripe_customer_id, stripe_subscription_id, current_period_end")
-      .eq("user_id", userId).maybeSingle();
-    const dbPlan = String(row?.plan ?? "free");
+      .eq("user_id", userId).maybeSingle()).data;
+    let row = await readRow();
+    let dbPlan = String(row?.plan ?? "free");
 
     if (!paymentsReady()) {
       if (action === "status") {
@@ -100,6 +101,21 @@ Deno.serve(async (req) => {
     }
 
     const stripe = stripeClient();
+    // Someone who paid at /checkout and then signed up the ordinary way (instead of finishing
+    // at /checkout/complete) has a subscription under their email that no account owns yet.
+    // Attach it, but only to an account whose email is confirmed.
+    if (!row?.stripe_subscription_id && action === "status") {
+      try {
+        const { data: who } = await db.auth.admin.getUserById(userId);
+        const email = who?.user?.email;
+        if (email && who?.user?.email_confirmed_at && await claimByEmail(stripe, db, userId, email)) {
+          row = await readRow();
+          dbPlan = String(row?.plan ?? "free");
+        }
+      } catch (e) {
+        log("claim by email failed", { user: userId, message: e instanceof Error ? e.message : String(e) });
+      }
+    }
     let sub: Stripe.Subscription | null = null;
     if (row?.stripe_subscription_id) {
       try {
