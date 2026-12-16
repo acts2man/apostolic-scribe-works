@@ -38,6 +38,13 @@ const ITEMS: Item[] = [
   { secret: "STRIPE_PRICE_MINISTER", lookup_key: "mos_minister_monthly", product: "Ministry OS Minister",
     description: "Everything in Believer, plus the Message Builder and voice profile. 350 credits a month.",
     amount: 3499, recurring: true, metadata: { plan: "minister" } },
+  // Bring-your-own-key plans (invite-only): the platform fee alone, half the standard price.
+  { secret: "STRIPE_PRICE_BYO_BELIEVER", lookup_key: "mos_byo_believer_monthly", product: "Ministry OS Believer, own key",
+    description: "Platform fee for Believer when you bring your own Anthropic key.",
+    amount: 749, recurring: true, metadata: { plan: "believer", byo: "1" } },
+  { secret: "STRIPE_PRICE_BYO_MINISTER", lookup_key: "mos_byo_minister_monthly", product: "Ministry OS Minister, own key",
+    description: "Platform fee for Minister when you bring your own Anthropic key.",
+    amount: 1749, recurring: true, metadata: { plan: "minister", byo: "1" } },
   { secret: "STRIPE_PRICE_VICTORY", lookup_key: "mos_victory_monthly", product: "Walk in Victory add-on",
     description: "Walk in Victory and Michael. Adds 50 credits a month.",
     amount: 500, recurring: true, metadata: { addon: "victory" } },
