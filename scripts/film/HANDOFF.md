@@ -94,7 +94,7 @@ They are slide + screen-recording videos, not Remotion. The flagship is the firs
 
 ### This folder (`scripts/film/`): BUILT (2026-12-17)
 
-The film is made and on the home page (`public/video/what-is-ministryos.{mp4,vtt}` + `-poster.jpg`, 7:23).
+The film is made and on the home page (`public/video/what-is-ministryos.{mp4,vtt}` + `-poster.jpg`, 7:14).
 How it is put together, so a change can be made and re-rendered:
 
 - **Narration:** `scripts/tutorials/film.cjs` holds the 30 lines (`say` = captions, `speak` = what Parker is
@@ -112,20 +112,28 @@ How it is put together, so a change can be made and re-rendered:
 - **Render:** `node stills.mjs [ids…]` (one still per scene at `AT`=0.7 of it, into `out/stills/`), then
   `node render.mjs Film out/film.mp4` (~1 h on 4 cores), then `node finish.cjs`: the music under the voice
   (−16 LUFS), sentence-level captions, the web copy (CRF 23, faststart) and the poster into `public/video/`.
-- **Music (owner, 2026-12-17, second round):** a calm track (`lofi-15`) under the opening only; from the "surface"
-  scene on, upbeat lo-fi with a beat in the style of the owner's reference (`lofi-04`: felt piano hook, swung drums
-  and shaker, deep bass): `groove-23` → `groove-21` → `groove-22`; from the rapid-fire close, `finale-24`, whose
-  resolved ending is lined up with the film's end. Beds at −26 LUFS with light ducking (ratio 2.5), so under the voice the music sits about 15 dB below it, because the
-  first cut ducked so hard the music could hardly be heard. When Parker finishes, the music comes up about 6 dB
-  as the logo lands, then fades out.
+- **Music (owner, 2026-12-17, third round; supersedes the second):** a *simple drums-and-bass bed with nothing
+  melodic on top* ("no whistling or high-pitched melody, it takes away from the narration"), a different bed for each
+  section, changing where the section changes (`SECTIONS` in `finish.cjs`): opening `open-a`, the long road `road-b`,
+  the Study Engine `demo-b`, the rest of Scripture and the desk `link-b`, how it is built `built-a`, the close
+  `close-a` (an inspiring build). **No ducking** (owner: "I didn't ask for you to duck it under Parker, just keep it and
+  lower the music"): every bed sits at one steady −33 LUFS, about 17 dB under the voice. When Parker finishes, the music
+  rises about 9 dB as the logo lands, then fades. Before using a new track, measure it for high melody
+  (`tonal>1k` and `peaks` in the session's melody check: the track with the whistle scored 85% peaks; the chosen
+  beds score 1–14%).
 - **Look (second round):** one navy ground under the whole film (`Ground` in `kit.tsx`); scenes slide in and out
   over it with a coloured streak (`Film.tsx`), except within the road of eras and between consecutive app scenes.
   Cards use the palette `P` in `theme.ts` (light faces, dark ink), never the background's navy. `Tile` is the card.
   Owner's rules: no dead or static screens (a new beat with every sentence), colour on every card, and the logo
   only at the very end.
-- **Parker (second round):** the opening in `happy` (matter-of-fact, not downbeat), the rapid-fire in `happy`
-  (positive, encouraging), the close in `excited`. The close now reads "Well… with great care, and with great joy,
-  we welcome you to MinistryOS." after the rapid-fire's questions.
+- **Parker (third round):** lines with `parts` in `film.cjs` are voiced a sentence at a time by
+  `scripts/tutorials/voice-parts.cjs` (each sentence in two or three deliveries, three or four takes each; the
+  liveliest kept by `pick-parts.py`, joined with a short gap). Owner: the opening must start at once and be upbeat; the
+  rapid-fire must sound *inspiring* (an "And so…" lead-in came out as a sigh: never start a line on a trailing "And
+  so…" or an ellipsis). The opening now names the concern about AI and answers it (no "elephant in the room": that was
+  the owner's shorthand, not a line). The old questions line is kept in `film.cjs` with `cut: true` so the audio file
+  numbers stay put; `prep.cjs` skips it. The close: "Well, with great care, and with great joy, we welcome you to
+  MinistryOS!"
 
 ### Pieces ready to use
 

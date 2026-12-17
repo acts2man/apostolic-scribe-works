@@ -24,9 +24,10 @@ if (!fs.existsSync(clip) || process.argv.includes('--clip')) {
 }
 
 // the scenes
-const LEAD = { open: 1.6 }, TAIL = { present: 8.5, rapid: 0.4, era2008: 0.4 };
+const LEAD = { open: 0.4 }, TAIL = { present: 8.5, rapid: 0.4, era2008: 0.4 };
 let appI = 0; let at = 0; const scenes = [];
 film.lines.forEach((l, i) => {
+  if (l.cut) return;  // a line cut from the film keeps its number, so the audio files keep theirs
   const n = String(i + 1).padStart(2, '0'); fs.copyFileSync(path.join(T, 'audio', 'film', n + '.wav'), path.join(__dirname, 'public', 'voice', n + '.wav'));
   const v = dur(path.join(T, 'audio', 'film', n + '.wav'));
   let lead, len, clipFrom;

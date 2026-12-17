@@ -15,15 +15,21 @@ const L = (id, kind, say, extra = {}) => ({ id, kind, say, ...extra });
 
 const lines = [
   // ── Welcome and the fear ──
-  L('open', 'mg', 'Welcome. Before we show you anything, we want to sit down with you, and talk honestly about something. A lot of believers are uneasy about artificial intelligence. And we understand why.',
-    { voice: { emotion: 'happy', takes: 4 } }),  // owner 2026-12-17: matter-of-fact, not down
-  L('questions', 'mg', 'Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.',
-    { voice: { emotion: 'content', takes: 4 } }),
-  L('surface', 'mg', 'And here’s what we’ve found. Most people have only ever used AI at the surface: a quick question, and a quick answer. Very few have ever seen what it can do when it’s engineered, carefully, for one purpose. So in the next few minutes, we want to show you two things: that there’s nothing here to fear, and how a tool like this can transform your study, your ministry, and your walk with God.',
-    { speak: 'And here’s what we’ve found. Most people have only ever used A.I. at the surface: a quick question, and a quick answer. Very few have ever seen what it can do when it’s engineered, carefully, for one purpose. So in the next few minutes, we want to show you two things: that there’s nothing here to fear, and how a tool like this can transform your study, your ministry, and your walk with God.' }),
+  // Owner, 2026-12-17 (third round): open straight on "Welcome to this overview", name the real concern about AI and
+  // answer it with confidence, then go below the surface. Lines with `parts` are voiced one sentence at a time
+  // (voice-parts.cjs), so the energy holds across the line; the liveliest take of each sentence is kept.
+  L('open', 'mg', `Welcome to this overview of ${M}. Let’s talk honestly about artificial intelligence. Many believers worry that it will drift from Scripture, put words in their mouth, or replace the work God called them to do. But the truth is this: ${M} was engineered to stay inside Scripture. It’s grounded in the King James text, it’s built to bring no opinions of its own, and it will never take your place. What it will do is take you deeper into the Word than you’ve ever gone, and faster than you thought possible.`,
+    { parts: [`Welcome to this overview of ${MS}`, 'Let’s talk honestly about artificial intelligence.', 'Many believers worry that it will drift from Scripture, put words in their mouth, or replace the work God called them to do.',
+      `But the truth is this: ${MS} was engineered to stay inside Scripture.`, 'It’s grounded in the King James text, it’s built to bring no opinions of its own, and it will never take your place.',
+      'What it will do is take you deeper into the Word than you’ve ever gone, and faster than you thought possible!'], partVoice: [{ emotion: 'happy', speed: 1.1 }, { emotion: 'excited', speed: 1.1 }] }),
+  // cut in the third round (owner: the opening was too slow); kept here so the audio file numbers stay as they are
+  L('questions', 'mg', 'Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.', { cut: true }),
+  L('surface', 'mg', 'Most people have only ever seen AI at the surface: a quick question, and a quick answer. But engineered carefully, for one purpose, it goes below the surface: into the text, the original words, the context, and the whole counsel of Scripture.',
+    { parts: ['Most people have only ever seen A.I. at the surface: a quick question, and a quick answer.', 'But engineered carefully, for one purpose, it goes below the surface: into the text, the original words, the context, and the whole counsel of Scripture.'], partVoice: [{ emotion: 'happy', speed: 1.08 }, { emotion: 'confident', speed: 1.08 }] }),
 
   // ── The long road ──
-  L('notfirst', 'mg', 'And let’s start with this: this isn’t the first time believers have reached for a tool to open the Word. Every serious student of Scripture, in every generation, has.'),
+  L('notfirst', 'mg', 'And this isn’t the first time believers have reached for a tool to open the Word. Every serious student of Scripture, in every generation, has.',
+    { parts: ['And this isn’t the first time believers have reached for a tool to open the Word.', 'Every serious student of Scripture, in every generation, has.'], partVoice: [{ emotion: 'happy', speed: 1.08 }, { emotion: 'confident', speed: 1.08 }] }),
   L('era1455', 'mg', 'Around fourteen fifty-five, the printing press put the Bible into the hands of ordinary people, and Scripture began to move from the lectern into the home.'),
   L('era1611', 'mg', 'In sixteen eleven came the King James Version: a Bible in the common tongue, made to be read aloud. Four centuries later, a great many pulpits still stand on it.'),
   L('era1737', 'mg', 'And then came the concordances. In seventeen thirty-seven, one man, Alexander Cruden, indexed the words of the English Bible by hand, so a reader could find every place a word appears.'),
@@ -65,10 +71,11 @@ const lines = [
 
   // ── The invitation ──
   // owner 2026-12-17: the close turns positive and encouraging (not over-excited), and asks; then "Well…", no "And then".
-  L('rapid', 'mg', 'And so… do you want change? Do you want to come prepared, with a depth you’ve never brought before? Have you carried questions about Scripture for years, and are you ready for answers? Do you want your study richer, your teaching stronger, and your walk with God clearer?',
-    { voice: { emotion: 'happy', speed: 1.08, takes: 4 } }),
-  L('present', 'mg', `Well… with great care, and with great joy, we welcome you to ${M}.`,
-    { speak: `Well… with great care, and with great joy, we welcome you to ${MS}`, voice: { emotion: 'excited', takes: 6 } }),
+  L('rapid', 'mg', 'Do you want change? Do you want to come prepared, with a depth you’ve never brought before? Are there questions about Scripture you’ve carried for years, and are you ready for answers? Do you want your study richer, your teaching stronger, and your walk with God clearer?',
+    { parts: ['Do you want change?', 'Do you want to come prepared, with a depth you’ve never brought before?', 'Are there questions about Scripture you’ve carried for years, and are you ready for answers?', 'Do you want your study richer, your teaching stronger, and your walk with God clearer?'],
+      partVoice: [{ emotion: 'excited', speed: 1.1 }, { emotion: 'enthusiastic', speed: 1.1 }, { emotion: 'triumphant', speed: 1.1 }], gap: 0.28 }),
+  L('present', 'mg', `Well, with great care, and with great joy, we welcome you to ${M}!`,
+    { parts: [`Well, with great care, and with great joy, we welcome you to ${MS}!`], partVoice: [{ emotion: 'excited', speed: 1.05 }, { emotion: 'enthusiastic', speed: 1.05 }] }),
 ];
 
 module.exports = {
