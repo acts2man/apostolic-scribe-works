@@ -184,9 +184,7 @@
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/d4fd7906-0ddd-426c-9a57-d4ac21f612d8.mp3",
    "seconds": 177.1,
    "style": "cinematic lo-fi, reverent and hopeful, felt piano over pads, brushed boom-bap, strings later, ~80 BPM",
-   "used_by": [
-    "film (opening only)"
-   ]
+   "used_by": []
   },
   "lofi-16": {
    "file": "lofi-16.mp3",
@@ -251,36 +249,117 @@
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/037d8075-60ed-48a0-b8e7-1b9ea2cb945e.mp3",
    "seconds": 175.5,
    "style": "in the style of lofi-04 (owner's reference): felt piano hook, swung boom-bap, shaker, deep bass, ~86 BPM",
-   "used_by": [
-    "film"
-   ]
+   "used_by": []
   },
   "groove-22": {
    "file": "groove-22.mp3",
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/70c37d84-5b98-46d7-954f-7e14d353d16e.mp3",
    "seconds": 175.5,
    "style": "felt piano riff and Rhodes, swung drums, rimshot, deep bass, vibraphone, ~87 BPM",
-   "used_by": [
-    "film"
-   ]
+   "used_by": []
   },
   "groove-23": {
    "file": "groove-23.mp3",
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/59ca7a9f-1df6-42ec-bb01-0ff70c3f4cfd.mp3",
    "seconds": 146.9,
    "style": "felt piano hook, swung boom-bap, shaker, deep bass, guitar plucks, soft whistle synth, ~86 BPM (quiet first 18 s)",
-   "used_by": [
-    "film"
-   ]
+   "used_by": []
   },
   "finale-24": {
    "file": "finale-24.mp3",
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/568a9e99-ca70-4834-95f0-8371734aa7e3.mp3",
    "seconds": 70.7,
    "style": "the same warm lo-fi groove lifting into rising strings and brighter piano, resolved ending",
+   "used_by": []
+  },
+  "open-a": {
+   "file": "open-a.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/3c17630a-34a7-409b-a5de-83e72df96b16.mp3",
+   "seconds": 69.7,
+   "style": "minimal beat: crisp drums, warm bass, low piano chords far back, 92 BPM",
+   "used_by": [
+    "film (opening)"
+   ]
+  },
+  "open-b": {
+   "file": "open-b.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/3983219c-7e6a-435b-af8a-9a2ef4119ffb.mp3",
+   "seconds": 60.7,
+   "style": "minimal beat: punchy kick, snare, shaker, round bass, 94 BPM",
+   "used_by": []
+  },
+  "road-a": {
+   "file": "road-a.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/19b8ff89-c51b-438f-b7b4-adf0afca4cd7.mp3",
+   "seconds": 145.9,
+   "style": "minimal lo-fi: dusty swung drums, warm bass, low organ, 86 BPM",
+   "used_by": []
+  },
+  "road-b": {
+   "file": "road-b.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/4ee7cc52-2beb-4cf7-aa1c-ccf980283ace.mp3",
+   "seconds": 145,
+   "style": "minimal hip-hop: vinyl-warm swung drums, rim clicks, deep bass, quiet low Rhodes, 85 BPM (quiet first 24 s)",
+   "used_by": [
+    "film (the long road)"
+   ]
+  },
+  "demo-a": {
+   "file": "demo-a.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/e3121f1b-cd16-4a63-bb09-698a025dafd8.mp3",
+   "seconds": 147.2,
+   "style": "minimal groove: punchy drums, side-stick, synth bass, low pad, 96 BPM (a high melody comes through)",
+   "used_by": []
+  },
+  "demo-b": {
+   "file": "demo-b.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/6990f226-941b-48c1-a193-dcd31ab121b8.mp3",
+   "seconds": 146.7,
+   "style": "minimal groove: modern drums, soft claps, pulsing bass, low chords, 96 BPM",
+   "used_by": [
+    "film (the Study Engine)"
+   ]
+  },
+  "link-b": {
+   "file": "link-b.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/23003942-22b4-4ea0-ac37-97d3244d1988.mp3",
+   "seconds": 88.2,
+   "style": "minimal groove: brushed swung drums, walking bass, quiet low guitar chords, 88 BPM",
+   "used_by": [
+    "film (the rest of Scripture, the desk)"
+   ]
+  },
+  "built-a": {
+   "file": "built-a.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/7c12bbbf-4f9f-4473-8660-186d15b5184d.mp3",
+   "seconds": 78.7,
+   "style": "minimal beat: tight drums, sub bass pulse, low pad, 88 BPM",
+   "used_by": [
+    "film (how it is built)"
+   ]
+  },
+  "built-b": {
+   "file": "built-b.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/6250c63c-99ec-4ba4-a66f-dbabf9acede0.mp3",
+   "seconds": 86.9,
+   "style": "minimal beat: firm kick and snare, deep bass, low organ, 90 BPM",
+   "used_by": []
+  },
+  "close-a": {
+   "file": "close-a.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/b3df2318-0430-47e5-ac11-6aac4ef4b614.mp3",
+   "seconds": 58.7,
+   "style": "inspiring build: driving drums with claps, bass, pads and low strings swelling, 100 BPM",
    "used_by": [
     "film (the close)"
    ]
+  },
+  "close-b": {
+   "file": "close-b.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/75a2f757-38c9-4a02-97f7-9477dc154a78.mp3",
+   "seconds": 58.4,
+   "style": "uplifting finale: drums with claps, bouncing bass, bright pads, rising strings, 102 BPM",
+   "used_by": []
   }
  }
 }

@@ -1,46 +1,36 @@
 {
  "fps": 30,
- "total": 13282,
+ "total": 13016,
  "scenes": [
   {
    "id": "open",
    "kind": "mg",
-   "say": "Welcome. Before we show you anything, we want to sit down with you, and talk honestly about something. A lot of believers are uneasy about artificial intelligence. And we understand why.",
+   "say": "Welcome to this overview of MinistryOS. Let’s talk honestly about artificial intelligence. Many believers worry that it will drift from Scripture, put words in their mouth, or replace the work God called them to do. But the truth is this: MinistryOS was engineered to stay inside Scripture. It’s grounded in the King James text, it’s built to bring no opinions of its own, and it will never take your place. What it will do is take you deeper into the Word than you’ve ever gone, and faster than you thought possible.",
    "voiceFile": "voice/01.wav",
-   "lead": 48,
-   "voice": 350,
-   "dur": 420,
+   "lead": 12,
+   "voice": 902,
+   "dur": 937,
    "from": 0
-  },
-  {
-   "id": "questions",
-   "kind": "mg",
-   "say": "Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.",
-   "voiceFile": "voice/02.wav",
-   "lead": 14,
-   "voice": 408,
-   "dur": 444,
-   "from": 420
   },
   {
    "id": "surface",
    "kind": "mg",
-   "say": "And here’s what we’ve found. Most people have only ever used AI at the surface: a quick question, and a quick answer. Very few have ever seen what it can do when it’s engineered, carefully, for one purpose. So in the next few minutes, we want to show you two things: that there’s nothing here to fear, and how a tool like this can transform your study, your ministry, and your walk with God.",
+   "say": "Most people have only ever seen AI at the surface: a quick question, and a quick answer. But engineered carefully, for one purpose, it goes below the surface: into the text, the original words, the context, and the whole counsel of Scripture.",
    "voiceFile": "voice/03.wav",
    "lead": 14,
-   "voice": 675,
-   "dur": 711,
-   "from": 864
+   "voice": 444,
+   "dur": 480,
+   "from": 937
   },
   {
    "id": "notfirst",
    "kind": "mg",
-   "say": "And let’s start with this: this isn’t the first time believers have reached for a tool to open the Word. Every serious student of Scripture, in every generation, has.",
+   "say": "And this isn’t the first time believers have reached for a tool to open the Word. Every serious student of Scripture, in every generation, has.",
    "voiceFile": "voice/04.wav",
    "lead": 14,
-   "voice": 276,
-   "dur": 312,
-   "from": 1575
+   "voice": 240,
+   "dur": 276,
+   "from": 1417
   },
   {
    "id": "era1455",
@@ -50,7 +40,7 @@
    "lead": 14,
    "voice": 252,
    "dur": 288,
-   "from": 1887
+   "from": 1693
   },
   {
    "id": "era1611",
@@ -60,7 +50,7 @@
    "lead": 14,
    "voice": 294,
    "dur": 330,
-   "from": 2175
+   "from": 1981
   },
   {
    "id": "era1737",
@@ -70,7 +60,7 @@
    "lead": 14,
    "voice": 343,
    "dur": 379,
-   "from": 2505
+   "from": 2311
   },
   {
    "id": "era1890",
@@ -80,7 +70,7 @@
    "lead": 14,
    "voice": 439,
    "dur": 475,
-   "from": 2884
+   "from": 2690
   },
   {
    "id": "era1908",
@@ -90,7 +80,7 @@
    "lead": 14,
    "voice": 324,
    "dur": 360,
-   "from": 3359
+   "from": 3165
   },
   {
    "id": "era1980",
@@ -100,7 +90,7 @@
    "lead": 14,
    "voice": 302,
    "dur": 338,
-   "from": 3719
+   "from": 3525
   },
   {
    "id": "era2008",
@@ -110,7 +100,7 @@
    "lead": 14,
    "voice": 168,
    "dur": 194,
-   "from": 4057
+   "from": 3863
   },
   {
    "id": "point",
@@ -120,7 +110,7 @@
    "lead": 14,
    "voice": 340,
    "dur": 376,
-   "from": 4251
+   "from": 4057
   },
   {
    "id": "today",
@@ -130,7 +120,7 @@
    "lead": 14,
    "voice": 359,
    "dur": 394,
-   "from": 4627
+   "from": 4433
   },
   {
    "id": "allinone",
@@ -140,7 +130,7 @@
    "lead": 14,
    "voice": 352,
    "dur": 388,
-   "from": 5021
+   "from": 4827
   },
   {
    "id": "engine",
@@ -150,7 +140,7 @@
    "lead": 0,
    "voice": 467,
    "dur": 485,
-   "from": 5409,
+   "from": 5215,
    "clipFrom": 0.706
   },
   {
@@ -161,7 +151,7 @@
    "lead": 0,
    "voice": 295,
    "dur": 313,
-   "from": 5894,
+   "from": 5700,
    "clipFrom": 16.867
   },
   {
@@ -172,7 +162,7 @@
    "lead": 0,
    "voice": 520,
    "dur": 538,
-   "from": 6207,
+   "from": 6013,
    "clipFrom": 27.308
   },
   {
@@ -183,7 +173,7 @@
    "lead": 0,
    "voice": 549,
    "dur": 567,
-   "from": 6745,
+   "from": 6551,
    "clipFrom": 45.244
   },
   {
@@ -194,7 +184,7 @@
    "lead": 14,
    "voice": 559,
    "dur": 595,
-   "from": 7312
+   "from": 7118
   },
   {
    "id": "words",
@@ -204,7 +194,7 @@
    "lead": 0,
    "voice": 443,
    "dur": 461,
-   "from": 7907,
+   "from": 7713,
    "clipFrom": 64.146
   },
   {
@@ -215,7 +205,7 @@
    "lead": 0,
    "voice": 391,
    "dur": 409,
-   "from": 8368,
+   "from": 8174,
    "clipFrom": 79.518
   },
   {
@@ -226,7 +216,7 @@
    "lead": 14,
    "voice": 425,
    "dur": 461,
-   "from": 8777
+   "from": 8583
   },
   {
    "id": "weeks",
@@ -236,7 +226,7 @@
    "lead": 14,
    "voice": 382,
    "dur": 418,
-   "from": 9238
+   "from": 9044
   },
   {
    "id": "desk",
@@ -246,7 +236,7 @@
    "lead": 0,
    "voice": 610,
    "dur": 628,
-   "from": 9656,
+   "from": 9462,
    "clipFrom": 93.16
   },
   {
@@ -257,7 +247,7 @@
    "lead": 14,
    "voice": 371,
    "dur": 407,
-   "from": 10284
+   "from": 10090
   },
   {
    "id": "flow",
@@ -267,7 +257,7 @@
    "lead": 14,
    "voice": 695,
    "dur": 731,
-   "from": 10691
+   "from": 10497
   },
   {
    "id": "cannot",
@@ -277,7 +267,7 @@
    "lead": 14,
    "voice": 389,
    "dur": 425,
-   "from": 11422
+   "from": 11228
   },
   {
    "id": "better",
@@ -287,27 +277,27 @@
    "lead": 14,
    "voice": 433,
    "dur": 469,
-   "from": 11847
+   "from": 11653
   },
   {
    "id": "rapid",
    "kind": "mg",
-   "say": "And so… do you want change? Do you want to come prepared, with a depth you’ve never brought before? Have you carried questions about Scripture for years, and are you ready for answers? Do you want your study richer, your teaching stronger, and your walk with God clearer?",
+   "say": "Do you want change? Do you want to come prepared, with a depth you’ve never brought before? Are there questions about Scripture you’ve carried for years, and are you ready for answers? Do you want your study richer, your teaching stronger, and your walk with God clearer?",
    "voiceFile": "voice/29.wav",
    "lead": 14,
-   "voice": 511,
-   "dur": 536,
-   "from": 12316
+   "voice": 440,
+   "dur": 465,
+   "from": 12122
   },
   {
    "id": "present",
    "kind": "mg",
-   "say": "Well… with great care, and with great joy, we welcome you to MinistryOS.",
+   "say": "Well, with great care, and with great joy, we welcome you to MinistryOS!",
    "voiceFile": "voice/30.wav",
    "lead": 14,
-   "voice": 161,
-   "dur": 430,
-   "from": 12852
+   "voice": 160,
+   "dur": 429,
+   "from": 12587
   }
  ]
 }
