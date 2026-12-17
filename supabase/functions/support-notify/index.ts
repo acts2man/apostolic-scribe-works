@@ -13,10 +13,11 @@
 // Calls no model; nothing to meter.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { badge, BRAND, button, emailLayout, heading, messageBlock, NOT_MONITORED_NOTE, paragraph, SENDER, textFooter } from "../_shared/email-templates.ts";
+import { sendViaResend } from "../_shared/resend.ts";
 
-const FROM_ADDRESS = "MinistryOS <admin@getministryos.com>";
 const OWNER_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "revtjohnson83@gmail.com";
-const SITE = "https://getministryos.com";
+const SITE = BRAND.site;
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
@@ -24,32 +25,30 @@ const json = (b: unknown, status = 200) =>
 const isTestAddress = (e: string | null | undefined) =>
   !e || /@(example\.(com|org|net)|[^@]+\.(test|invalid|example|localhost))$/i.test(e.trim());
 
-const esc = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+type Audience = "owner" | "member";
 
-function page(heading: string, intro: string, quote: string, cta: string, href: string): string {
-  return `<!doctype html><html><body style="margin:0;background:#f5f1e8;font-family:Georgia,serif;">
-<table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;"><tr><td align="center">
-<table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6dcc6;">
-<tr><td style="background:#1a2332;padding:22px 28px;color:#c9952b;font-size:20px;">MinistryOS</td></tr>
-<tr><td style="padding:28px;color:#1a2332;font-size:15px;line-height:1.6;">
-<p style="font-size:19px;margin:0 0 12px;">${esc(heading)}</p>
-<p style="margin:0 0 18px;color:#3d4a5c;">${esc(intro)}</p>
-<div style="border-left:3px solid #c9952b;padding:4px 0 4px 14px;color:#3d4a5c;white-space:pre-wrap;">${esc(quote)}</div>
-<p style="margin:26px 0 0;"><a href="${href}" style="display:inline-block;background:#1a2332;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:8px;font-family:Arial,sans-serif;font-size:13px;font-weight:bold;letter-spacing:.5px;">${esc(cta)}</a></p>
-</td></tr></table></td></tr></table></body></html>`;
+/** One help-desk email in the shared MinistryOS layout. */
+function page(audience: Audience, label: string, title: string, intro: string, quote: string, cta: string, href: string): string {
+  return emailLayout({
+    preview: `${title}: ${quote.replace(/\s+/g, " ").slice(0, 100)}`,
+    footerNote: audience === "member"
+      ? `The quickest way to answer is in the conversation itself. ${NOT_MONITORED_NOTE}`
+      : "Answer in the ticket so the member sees it in MinistryOS.",
+    bodyHtml: [badge(label), heading(title), paragraph(intro, { muted: true }), messageBlock(quote), button(href, cta)].join(""),
+  });
 }
 
-async function send(to: string, subject: string, html: string, text: string): Promise<string> {
-  const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) return "no RESEND_API_KEY";
+async function send(audience: Audience, to: string, subject: string, html: string, text: string, idem: string): Promise<string> {
   if (isTestAddress(to)) return "test address, not sent";
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM_ADDRESS, to: [to], subject, html, text }),
-  });
-  return res.ok ? "sent" : `resend ${res.status}: ${(await res.text()).slice(0, 200)}`;
+  const r = await sendViaResend({
+    from: SENDER.from,
+    to: [to],
+    subject,
+    html,
+    text: text + textFooter(audience === "member" ? NOT_MONITORED_NOTE : ""),
+    ...(audience === "member" ? { reply_to: SENDER.replyTo } : {}),
+  }, idem);
+  return r.ok ? "sent" : `resend ${r.status}: ${(r.error ?? "").slice(0, 200)}`;
 }
 
 const clip = (s: string, n = 900) => (s.length > n ? s.slice(0, n).trimEnd() + " …" : s);
@@ -82,10 +81,12 @@ Deno.serve(async (req) => {
     if (!emailOwner || isTestAddress(t.reporter_email)) return json({ skipped: "owner emails off or test account" });
     const href = `${SITE}/admin/support/${t.id}`;
     const status = await send(
+      "owner",
       OWNER_EMAIL,
       `New help request ${t.ticket_number}: ${t.subject}`,
-      page(`${t.reporter_name ?? "A member"} asked for help`, `${t.ticket_number} · ${t.category}`, clip(t.description), "Open the ticket", href),
+      page("owner", "New help request", `${t.reporter_name ?? "A member"} asked for help`, `${t.ticket_number} · ${t.category} · ${t.subject}`, clip(t.description), "Open the ticket", href),
       `${t.reporter_name ?? "A member"} asked for help (${t.ticket_number}).\n\n${t.subject}\n\n${clip(t.description)}\n\n${href}`,
+      `support-ticket/${t.id}`,
     );
     return json({ status });
   }
@@ -104,22 +105,26 @@ Deno.serve(async (req) => {
     if (!emailOwner || isTestAddress(t.reporter_email)) return json({ skipped: "owner emails off or test account" });
     const href = `${SITE}/admin/support/${t.id}`;
     const status = await send(
+      "owner",
       OWNER_EMAIL,
       `Reply on ${t.ticket_number}: ${t.subject}`,
-      page(`${t.reporter_name ?? "The member"} replied`, `${t.ticket_number} · ${t.subject}`, clip(m.body), "Open the ticket", href),
+      page("owner", "Member reply", `${t.reporter_name ?? "The member"} replied`, `${t.ticket_number} · ${t.subject}`, clip(m.body), "Open the ticket", href),
       `${t.reporter_name ?? "The member"} replied on ${t.ticket_number}.\n\n${clip(m.body)}\n\n${href}`,
+      `support-message/${m.id}`,
     );
     return json({ status });
   }
 
   if (!emailMembers) return json({ skipped: "member emails off" });
   const href = `${SITE}/help/${t.id}`;
-  const heading = m.kind === "resolution" ? "Your request has been resolved" : "You have a reply from MinistryOS Support";
+  const title = m.kind === "resolution" ? "Your request has been resolved" : "You have a reply from MinistryOS Support";
   const status = await send(
+    "member",
     t.reporter_email ?? "",
     `${m.kind === "resolution" ? "Resolved" : "Reply"}: ${t.subject} (${t.ticket_number})`,
-    page(heading, `About “${t.subject}” (${t.ticket_number})`, clip(m.body), "Open the conversation", href),
-    `${heading}\n\nAbout "${t.subject}" (${t.ticket_number})\n\n${clip(m.body)}\n\nOpen the conversation: ${href}`,
+    page("member", m.kind === "resolution" ? "Resolved" : "Support reply", title, `About “${t.subject}” (${t.ticket_number})`, clip(m.body), "Open the conversation", href),
+    `${title}\n\nAbout "${t.subject}" (${t.ticket_number})\n\n${clip(m.body)}\n\nOpen the conversation: ${href}`,
+    `support-message/${m.id}`,
   );
   return json({ status });
 });
