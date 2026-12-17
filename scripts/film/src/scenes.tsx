@@ -436,6 +436,9 @@ const Weeks: React.FC = () => {
         </div>
         <div style={{ position: "absolute", top: 150, fontFamily: sans, fontWeight: 700, fontSize: 26, letterSpacing: "0.3em", color: C.muted, opacity: useInOut(cue("weeks"), merge + 10, 16) }}>WEEKS OF STUDY</div>
         <div style={{ position: "absolute", width: 900 * m, height: 2, background: C.gold2, boxShadow: `0 0 30px ${C.gold}`, top: 560 }} />
+        <div style={{ position: "absolute", opacity: interpolate(f, [cue("the lexicon", -14), cue("the lexicon", 0)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+          <Words center at={4} step={5} size={84} text="What would that take / *with a shelf of books?*" />
+        </div>
       </AbsoluteFill>
       <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 170 }}>
         <Words center at={merge + 10} size={80} text="And it all comes back / *to the text.*" />
@@ -451,7 +454,7 @@ const Desk: React.FC = () => {
   const v = interpolate(f, [wv - 6, wv + 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AppBg>
-      <AppFrame scale={0.78} />
+      <AppFrame scale={0.78} skip={1.2} />{/* the Reader is still loading for the first second of its clip */}
       <LowerThird title="The Bible Reader" sub="Hebrew and Greek under the English" at={10} out={mb - 6} />
       <LowerThird title="The Message Builder" sub="Your burden, built into a message, in your own voice" at={mb} out={wv - 4} />
       <AbsoluteFill style={{ opacity: v }}><Photo src="victory-soldier.jpg" side="left" dark={0.75} from={1.1} to={1.18} /></AbsoluteFill>
@@ -467,6 +470,9 @@ const Built: React.FC = () => {
   const ring = interpolate(f, [h, h + 70], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
   return (
     <Backdrop glow={[70, 50]}>
+      <AbsoluteFill style={{ opacity: interpolate(f, [cue("The team", -14), cue("The team", 0)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+        <Pad y={40}><Words at={cue("this is where the fear", -4)} step={5} size={84} text="This is where / *the fear usually lives.*" /></Pad>
+      </AbsoluteFill>
       <Pad y={-20}>
         <Eyebrow at={4}>How it’s built</Eyebrow>
         <Words at={cue("hundreds of hours")} step={5} size={92} text="Hundreds of hours / *of engineering.*" />
@@ -583,10 +589,15 @@ const Present: React.FC = () => {
     <Backdrop glow={[50, 50]} motes={60}>
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
         <div style={{ position: "absolute", width: 1100, height: 1100, borderRadius: "50%", background: `radial-gradient(circle, ${C.gold}40 0%, transparent 60%)`, opacity: s, transform: `scale(${0.7 + 0.3 * s})` }} />
+        <div style={{ position: "absolute", top: 0, bottom: 0, display: "grid", placeItems: "center", opacity: interpolate(f, [cue("we proudly present", -16), cue("we proudly present", -2)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+          <Words center at={cue("with great care", -4)} step={6} size={76} text="With great care, / *and with great joy.*" />
+        </div>
         <div style={{ position: "absolute", top: 330 }}><Eyebrow center at={cue("we proudly present", -6)}>We proudly present</Eyebrow></div>
         <div style={{ position: "relative", fontFamily: sans, fontWeight: 600, fontSize: 200, letterSpacing: "-0.05em", color: C.cream, opacity: Math.min(1, s * 1.3), transform: `scale(${0.88 + 0.12 * s})`, filter: `blur(${(1 - Math.min(1, s)) * 10}px)` }}>
           Ministry<b style={{ fontWeight: 800, color: C.gold2 }}>OS</b>
-          <div style={{ position: "absolute", inset: 0, background: `linear-gradient(100deg, transparent ${sweep - 12}%, rgba(255,240,210,.55) ${sweep}%, transparent ${sweep + 12}%)`, mixBlendMode: "overlay" }} />
+          {/* the light sweep, clipped to the letters */}
+          <div aria-hidden style={{ position: "absolute", inset: 0, color: "transparent", WebkitBackgroundClip: "text", backgroundClip: "text",
+            backgroundImage: `linear-gradient(100deg, transparent ${sweep - 10}%, rgba(255,246,225,.75) ${sweep}%, transparent ${sweep + 10}%)` }}>Ministry<b style={{ fontWeight: 800 }}>OS</b></div>
         </div>
         <div style={{ position: "absolute", top: 700 }}><Line center at={mark + 40} size={34} color={C.muted}>Read it. Understand it. Live it.</Line></div>
         <div style={{ position: "absolute", top: 780 }}><Line center at={mark + 70} size={26} color={C.gold2}>getministryos.com</Line></div>

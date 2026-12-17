@@ -151,7 +151,7 @@ export const Callout: React.FC<{ at: number; out?: number; x: number; y: number;
 /* ── the app, in a floating frame ───────────────────────────────────────────────────────────────────── */
 /** The recording of the app (public/clips/app.mp4), from `clipFrom` seconds, in a frame that eases in and
  *  slowly pushes closer. `focus` moves the frame's centre (in % of the frame) to look at part of the screen. */
-export const AppFrame: React.FC<{ scale?: number; focus?: [number, number][]; zoom?: [number, number][] }> = ({ scale = 0.8, focus, zoom }) => {
+export const AppFrame: React.FC<{ scale?: number; focus?: [number, number][]; zoom?: [number, number][]; skip?: number }> = ({ scale = 0.8, focus, zoom, skip = 0 }) => {
   const f = useCurrentFrame(); const { durationInFrames, fps } = useVideoConfig(); const s = useScene();
   const enter = spring({ frame: f, fps, config: { damping: 20, mass: 0.9 } });
   const z = zoom ? interpolate(f, zoom.map((k) => k[0]), zoom.map((k) => k[1]), { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease }) : 1 + 0.035 * (f / durationInFrames);
@@ -162,7 +162,7 @@ export const AppFrame: React.FC<{ scale?: number; focus?: [number, number][]; zo
         boxShadow: `0 60px 140px -40px rgba(0,0,0,.95), 0 0 0 10px rgba(217,180,106,.05), 0 0 120px -50px ${C.gold}`,
         transform: `translateY(${(1 - enter) * 60}px) rotateX(${(1 - enter) * 10}deg) scale(${0.94 + 0.06 * enter})`, opacity: enter, background: "#f3f1ec" }}>
         <div style={{ width: "100%", height: "100%", transform: `scale(${z}) translateY(${fx}%)`, transformOrigin: "50% 30%" }}>
-          <OffthreadVideo src={staticFile("clips/app.mp4")} startFrom={Math.round((s.clipFrom ?? 0) * 30)} muted style={{ width: "100%", height: "100%" }} />
+          <OffthreadVideo src={staticFile("clips/app.mp4")} startFrom={Math.round(((s.clipFrom ?? 0) + skip) * 30)} muted style={{ width: "100%", height: "100%" }} />
         </div>
       </div>
     </AbsoluteFill>

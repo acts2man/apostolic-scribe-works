@@ -10,6 +10,6 @@ const browserExecutable = process.env.REMOTION_CHROME || (fs.existsSync(CLOUD_CH
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts"), publicDir: path.resolve("public") });
 const composition = await selectComposition({ serveUrl, id, browserExecutable });
 let last = -1;
-await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: out, browserExecutable, concurrency: Number(process.env.CONC || 4), crf: 18,
+await renderMedia({ composition, serveUrl, codec: "h264", outputLocation: out, browserExecutable, concurrency: Number(process.env.CONC || 4), crf: 18, frameRange: process.env.FRAMES ? process.env.FRAMES.split("-").map(Number) : null,
   onProgress: ({ progress }) => { const p = Math.floor(progress * 20); if (p !== last) { last = p; process.stdout.write(`${p * 5}% `); } } });
 console.log("\n" + out);
