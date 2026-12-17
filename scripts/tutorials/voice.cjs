@@ -1,6 +1,7 @@
 // Makes Parker's narration, one clip per step: node voice.cjs guided [--only 3,7]
 // Cartesia's key is added to each request by the session's network proxy (a saved network
-// secret for api.cartesia.ai), so it never appears here; the header below is a placeholder.
+// secret for api.cartesia.ai), so it never appears here; the header below is a placeholder. On your own
+// computer, set CARTESIA_API_KEY in the environment instead (never in a file in the repo).
 const fs = require('fs'); const path = require('path'); const { spawnSync } = require('child_process');
 const tut = require('./' + (process.argv[2] || 'guided') + '.cjs');
 const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean).map(Number);
@@ -24,7 +25,7 @@ const AUD = path.join(__dirname, 'audio', tut.name); fs.mkdirSync(AUD, { recursi
     const gc = (V.emotion || V.speed) ? { ...(V.emotion ? { emotion: V.emotion } : {}), ...(V.speed ? { speed: V.speed } : {}) } : null;
     const body = JSON.stringify({ model_id: 'sonic-latest', transcript: say, voice: { mode: 'id', id: VOICE }, language: 'en', output_format: { container: 'wav', encoding: 'pcm_s16le', sample_rate: 44100 }, ...(gc ? { generation_config: gc } : {}) });
     const r = spawnSync('curl', ['-sS', '-o', f, '-w', '%{http_code}', '-X', 'POST', 'https://api.cartesia.ai/tts/bytes',
-      '-H', 'Cartesia-Version: 2025-04-16', '-H', 'X-API-Key: set-by-proxy', '-H', 'Content-Type: application/json', '--data-binary', '@-'], { input: body });
+      '-H', 'Cartesia-Version: 2025-04-16', '-H', `X-API-Key: ${process.env.CARTESIA_API_KEY || 'set-by-proxy'}`, '-H', 'Content-Type: application/json', '--data-binary', '@-'], { input: body });
     const code = r.stdout.toString().trim();
     if (code !== '200') { console.error(`step ${i + 1}: HTTP ${code} ${fs.existsSync(f) ? fs.readFileSync(f, 'utf8').slice(0, 300) : r.stderr.toString()}`); fs.rmSync(f, { force: true }); process.exit(1); }
     console.log(`step ${i + 1}: ${f}`);

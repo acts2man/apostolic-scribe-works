@@ -351,6 +351,11 @@ Walk in Victory) sits in the For Believers hero. Pulpit Mode's video runs the re
 Chromium gets a fake microphone (`launch` in the tutorial) and the stand-in answers `transcribe-audio` with the
 manuscript's own words.
 
+**The flagship film (in progress, 2026-12-17).** A 5+ minute Remotion film, "What is MinistryOS", for the home page
+under "Every generation reached for a tool to open the Word." Everything about it (the brief in the owner's words, the
+script draft, Parker's delivery, music, assets, claim rules, setup, order of work) is in `scripts/film/HANDOFF.md`;
+read that first. No Lovable tools or Lovable Cloud (owner, 2026-12-17).
+
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
 Tailwind, so `.mos-mtop { display: flex }` beat the header's `md:hidden` and the 56px phone bar showed above every
 signed-in screen on tablet and desktop. `shell.css` now hides it from 768px itself. Any other lazily loaded stylesheet
