@@ -30,6 +30,7 @@ import { useState, useCallback, useRef } from "react";
 import { SelectionNotePopup, useContainerSelection } from "@/components/notes/SelectionNotePopup";
 import { ChevronDown, ChevronUp, Loader2, MessageCircleQuestion, ArrowRight, RefreshCw, Flame, StickyNote, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { toastSavedToNotes } from "@/lib/savedToNotes";
 import { useStudyNotesV2 } from "@/hooks/useStudyNotesV2";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,6 +60,11 @@ interface StudyResultsProps {
   governingTruth?: string;
   /** Rendered between the heading and the tab row. */
   children?: React.ReactNode;
+  /**
+   * Show the floating "Add to Notes" pill on a selection. The Study Engine turns it
+   * off because its own highlight bar carries Add to Notes (two bars overlapped).
+   */
+  selectionPill?: boolean;
 }
 
 export interface StudyHead {
@@ -69,6 +75,9 @@ export interface StudyHead {
   onNewStudy: () => void;
   /** Open the study assistant (shown where it is not already docked beside the study). */
   onAsk?: () => void;
+  /** Open My highlights, the panel of marked lines. */
+  onHighlights?: () => void;
+  highlightCount?: number;
 }
 
 interface SectionProps {
@@ -937,7 +946,7 @@ const LEGACY_SECTION_ORDER: Record<string, string[]> = {
   character: ["meaning_of_name", "key_references", "life_overview", "key_traits", "failures_and_struggles", "growth_and_development", "relationship_with_god", "doctrinal_significance", "practical_lessons", "governing_truth", "deepest_tension", "formation_goal", "deeper_insight", "suggested_message_directions"],
 };
 
-export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, studyInput, tabStates, onRetryTab, onRefreshSections, head, governingTruth, children }: StudyResultsProps) {
+export default function StudyResults({ results, studyMode, onDeepen, isDeepening, deepeningSection, deepenResult, outputStyle, onBuildMessage, studyInput, tabStates, onRetryTab, onRefreshSections, head, governingTruth, children, selectionPill = true }: StudyResultsProps) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("commentary");
@@ -997,15 +1006,15 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
       );
       if (existing) {
         await appendToNote.mutateAsync({ id: existing.id, additionalContent: body });
-        toast.success(`${tab.label} added to your study note.`);
+        toastSavedToNotes(navigate, { id: existing.id, title: existing.title, headline: `${tab.label} added to Notes` });
       } else {
-        await createNote.mutateAsync({
+        const created = await createNote.mutateAsync({
           title,
           content: body,
           source_type: "study_engine",
           source_reference: studyReference || undefined,
         });
-        toast.success("Study note started.");
+        toastSavedToNotes(navigate, { id: created?.id, title, headline: `${tab.label} added to Notes` });
       }
     } finally {
       setAddingNote(false);
@@ -1053,6 +1062,16 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           </button>
         )}
         {noteAction}
+        {head.onHighlights && (
+          <button
+            type="button"
+            className="mx-btn mx-ghost"
+            onClick={head.onHighlights}
+            title="Lines you marked Revelation, Doctrine, Application or Conviction"
+          >
+            My highlights{head.highlightCount ? ` · ${head.highlightCount}` : ""}
+          </button>
+        )}
         <button type="button" className="mx-btn mx-ghost" onClick={head.onSave}>Save</button>
         {hasTabs && lookupRef && (
           <button type="button" className="mx-btn mx-ghost" onClick={openReference}>Verse Reference</button>
@@ -1081,7 +1100,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
 
     return (
       <div className="mos-engine-results" ref={selectionContainerRef}>
-        {selection && (
+        {selectionPill && selection && (
           <SelectionNotePopup
             selectedText={selection.text}
             position={selection.position}
@@ -1101,7 +1120,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             className="mx-btn mx-ghost"
             onClick={() => addSectionToNote(TAB_CONFIG.find(t => t.id === activeTab))}
             disabled={addingNote}
-            title="Add the open section to this study's note"
+            title="Add the open section to this study's note on your Notes page"
           >
             {addingNote
               ? <><Loader2 className="animate-spin" /> Adding…</>
@@ -1203,7 +1222,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
 
   return (
     <div className="mos-engine-results" ref={selectionContainerRef}>
-      {selection && (
+      {selectionPill && selection && (
         <SelectionNotePopup
           selectedText={selection.text}
           position={selection.position}

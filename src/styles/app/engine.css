@@ -453,3 +453,17 @@
   .mos-guided-text { position: sticky; top: 20px; }
   .mos-guided-verses { max-height: calc(100vh - 160px); }
 }
+
+/* Highlight popup: what each mark means, and the two places a selection can go (2026-12-17). */
+.mos-hl-box .mos-hl-hint, .mos-hl-note .mos-hl-hint { margin: 8px 4px 0; font-size: 12.5px; line-height: 1.45; color: var(--mx-ink-3); max-width: 380px; }
+.mos-hl-note .mos-hl-hint { margin: 0; }
+.mos-hl-box .mos-hl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.mos-hl-box .mos-hl-row .mx-quiet { margin-top: 0; }
+.mos-hl-tonotes { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 999px; font: 600 13px/1 var(--mx-display); white-space: nowrap; color: var(--mx-on-ink); background: linear-gradient(155deg, var(--mx-inkp-a), var(--mx-inkp-b)); border: 1px solid var(--mx-inkp-line); }
+.mos-hl-tonotes svg { width: 14px; height: 14px; color: var(--mx-lamp); }
+.mos-hl-tonotes:focus-visible { outline: 2px solid var(--mx-gold); outline-offset: 2px; }
+.mos-enotes-intro { margin: 0 18px 10px; font-size: 12.5px; line-height: 1.5; color: var(--mx-ink-3); }
+.mos-enotes .mx-markbar { margin: 0 16px 6px; }
+@media (max-width: 767px) {
+  .mos-enotes { position: fixed; top: var(--mx-top, 0); right: 0; bottom: 0; height: auto; width: min(92vw, 360px); z-index: 70; box-shadow: -18px 0 44px -18px #0b0f1466; }
+}
