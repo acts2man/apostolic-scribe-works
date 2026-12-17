@@ -28,10 +28,9 @@ jobs:
         run: npm run build
 
   edge-functions:
-    # Informational for now: the functions were never type-checked as a set, so this
-    # shows what is there without blocking a merge. Make it required once it is green.
+    # Every function type-checks (first green 2026-12-17). Remote imports come from
+    # esm.sh / deno.land, so a run can fail on their outage; re-run before digging.
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2

@@ -81,7 +81,8 @@ Deno.serve(async (req) => {
       limit: 24,
     });
 
-    const invoices = list.data.map((inv) => ({
+    // deno-lint-ignore no-explicit-any
+    const invoices = list.data.map((inv: any) => ({
       id: inv.id,
       number: inv.number,
       created: inv.created,
@@ -92,12 +93,13 @@ Deno.serve(async (req) => {
       pdf: inv.invoice_pdf ?? null,
       url: inv.hosted_invoice_url ?? null,
       description:
-        inv.lines?.data?.[0]?.description ?? inv.status_transitions?.paid_at ? "Subscription" : null,
+        // Parenthesised: without them `??` bound first and every invoice read "Subscription" or nothing.
+        inv.lines?.data?.[0]?.description ?? (inv.status_transitions?.paid_at ? "Subscription" : null),
     }));
 
     const total_paid = invoices
-      .filter((i) => i.status === "paid")
-      .reduce((a, i) => a + (i.amount_paid ?? 0), 0);
+      .filter((i: { status: string | null }) => i.status === "paid")
+      .reduce((a: number, i: { amount_paid: number | null }) => a + (i.amount_paid ?? 0), 0);
 
     return json({ billing_configured: true, invoices, total_paid, packs });
   } catch (e) {
