@@ -37,7 +37,7 @@ const ins = [], parts = [];
 segs.forEach(([k, start, off, L, fi, fo], i) => {
   ins.push('-stream_loop', '-1', '-i', M(k));
   parts.push(`[${i + 1}:a]atrim=${off.toFixed(3)}:${(off + L).toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,` +
-    `loudnorm=I=${LEVEL}:TP=-12:LRA=7,aresample=48000` + (fi ? `,afade=t=in:d=${fi}` : '') + (fo ? `,afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo}` : '') +
+    `loudnorm=I=${LEVEL}:TP=-9:LRA=7,aresample=48000` + (fi ? `,afade=t=in:d=${fi}` : '') + (fo ? `,afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo}` : '') +
     `,adelay=${Math.round(start * 1000)}|${Math.round(start * 1000)}[m${i}]`);
 });
 const T = dur.toFixed(3);

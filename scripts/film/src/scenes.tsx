@@ -753,10 +753,10 @@ const Present: React.FC = () => {
     <Backdrop glow={[50, 50]} motes={60}>
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
         <div style={{ position: "absolute", width: 1100, height: 1100, borderRadius: "50%", background: `radial-gradient(circle, ${C.gold}40 0%, transparent 60%)`, opacity: s, transform: `scale(${0.7 + 0.3 * s})` }} />
-        <div style={{ position: "absolute", top: 0, bottom: 0, display: "grid", placeItems: "center", opacity: interpolate(f, [cue("we welcome you", -16), cue("we welcome you", -2)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
-          <Words center at={cue("with great care", -4)} step={6} size={76} text="With great care, / *and with great joy.*" />
+        <div style={{ position: "absolute", top: 0, bottom: 0, display: "grid", placeItems: "center", opacity: interpolate(f, [mark - 10, mark], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+          <Words center at={cue("Well,")} step={5} size={84} text="With great care, / *and with great joy.*" />
         </div>
-        <div style={{ position: "absolute", top: 330 }}><Eyebrow center at={cue("we welcome you", -6)}>We welcome you to</Eyebrow></div>
+        <div style={{ position: "absolute", top: 230, opacity: interpolate(f, [mark - 4, mark + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}><Words center at={mark - 4} step={4} size={64} text="We welcome you *to*" /></div>
         <div style={{ position: "relative", fontFamily: sans, fontWeight: 600, fontSize: 200, letterSpacing: "-0.05em", color: C.cream, opacity: Math.min(1, s * 1.3), transform: `scale(${0.88 + 0.12 * s})`, filter: `blur(${(1 - Math.min(1, s)) * 10}px)` }}>
           Ministry<b style={{ fontWeight: 800, color: C.gold2 }}>OS</b>
           {/* the light sweep, clipped to the letters */}
