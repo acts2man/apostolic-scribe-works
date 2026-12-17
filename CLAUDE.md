@@ -776,6 +776,16 @@ this member"; the gold-framed banner at the bottom has Switch and Exit; `/debug/
 role), Settings → Profile and My account. The Overview greets with `greetingName()`: title + last name ("Good
 afternoon, Pastor Johnson"), else the first name. The migration filled the title from a leading title word in the name.
 
+**Transactional emails (2026-12-17, owner).** Every email the app sends itself (not Supabase Auth's) is built from
+`supabase/functions/_shared/email-templates.ts` (brand tokens at the top, `emailLayout`, badge/table/message/button/steps
+blocks, `renderAdminEmail` / `renderConfirmationEmail`; pure, no network) and sent by `_shared/resend.ts` (Resend, with an
+Idempotency-Key). From `MinistryOS <noreply@mailappsender.com>` (owner's rule for his projects; getministryos.com is also
+verified in Resend); anything sent to a member has Reply-To revtjohnson83@gmail.com and the "not monitored" footer note.
+The contact form (`send-contact-email`) saves each submission in `contact_submissions` (unique `request_id` from the form, so
+a retry never saves or emails twice; owner/confirmation delivery status per row; admins read, nobody else) before emailing,
+keeps the `contact_sends` limits, and answers saved / notified / confirmation honestly. `support-notify` uses the same layout.
+Test: `src/test/emailTemplates.test.ts`.
+
 **First-visit section tours (2026-12-16).** `src/components/tour/` (`tours.ts` defines each tour, `SectionTour.tsx` runs it, mounted in `AppLayout`; styles `styles/app/tour.css`). A tour starts the first time a member opens its section (Overview, Reader, Study Engine, Message Builder, Knowledge Base, Notes, Walk in Victory), spotlights real elements, and can be skipped (Skip tour / Esc). Seen state is `profiles.tours_seen` (jsonb, migration `20261216120000`) plus localStorage; Settings → Profile has "Show the guided tours again". To add one, add an entry to `TOURS` with a path, an `anchor()` that exists once the page is ready, and steps with `target()`. Steps whose target is hidden (phone) are skipped. The Victory tour's selectors came from reading source, not a live run (PIN gate).
 
 **API metering (2026-12-16).** Every call to Anthropic or OpenAI is recorded on `ai_usage_events` (user, function, feature,
