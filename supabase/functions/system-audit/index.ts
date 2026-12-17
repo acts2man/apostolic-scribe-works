@@ -1,4 +1,5 @@
 import { withMeter } from "../_shared/meter.ts";
+import { onlyFromOurServer } from "../_shared/credits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -160,6 +161,14 @@ serve(withMeter(async (req) => {
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("Not authenticated");
+    // The orchestrator's background audit (already paid for), or an admin running one
+    // from Admin -> Audit. Anyone else calling directly would run the model for free.
+    if (onlyFromOurServer(req, corsHeaders)) {
+      const { data: staff } = await supabase.from("user_roles").select("role").eq("user_id", user.id).in("role", ["admin", "owner"]);
+      if (!staff?.length) {
+        return new Response(JSON.stringify({ ok: false, error: "Not authorized" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+    }
 
     const body = await req.json();
     const { output, output_type, output_id, pipeline_metadata } = body;

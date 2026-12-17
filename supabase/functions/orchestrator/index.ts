@@ -2432,6 +2432,7 @@ async function flowNotesToMessage(
     method: "POST",
     headers: {
       Authorization: authHeader,
+      ...paidHeader(),
       "Content-Type": "application/json",
       apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
     },
@@ -2582,6 +2583,7 @@ async function flowVictory(
     method: "POST",
     headers: {
       Authorization: authHeader,
+      ...paidHeader(),
       "Content-Type": "application/json",
       apikey: Deno.env.get("SUPABASE_ANON_KEY") || "",
     },
@@ -2818,6 +2820,7 @@ serve(withCredits(corsHeaders, (b) => {
         method: "POST",
         headers: {
           Authorization: authHeader,
+          ...paidHeader(),
           "Content-Type": "application/json",
           apikey: SUPABASE_ANON_KEY || "",
         },

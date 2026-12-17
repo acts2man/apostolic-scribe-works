@@ -166,7 +166,7 @@ export function useVoiceProfile() {
     setIsAnalyzing(true);
     try {
       toast.info("Running deep voice analysis — this may take a minute...");
-      const response = await invokeEdgeFunction("analyze-voice", { action: "analyze" }, TIMEOUT.GENERATION);
+      const response = await invokeEdgeFunction("analyze-voice", { action: "analyze" }, TIMEOUT.LONG_ANALYSIS);
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 
@@ -189,7 +189,7 @@ export function useVoiceProfile() {
     setIsAnalyzing(true);
     try {
       toast.info("Recalibrating voice from your Knowledge Base — this may take a minute...");
-      const response = await invokeEdgeFunction("analyze-voice", { action: "recalibrate" }, TIMEOUT.GENERATION);
+      const response = await invokeEdgeFunction("analyze-voice", { action: "recalibrate" }, TIMEOUT.LONG_ANALYSIS);
 
       const data = unwrapVoiceResponse(response.data as any, response.error);
 

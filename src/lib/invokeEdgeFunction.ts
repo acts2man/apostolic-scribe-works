@@ -47,6 +47,14 @@ export const TIMEOUT = {
    * very long one: that needs chunked upload, not a bigger client timeout.
    */
   TRANSCRIPTION: 180_000,
+  /**
+   * A whole-library pass (voice analysis / recalibration over every upload).
+   * Measured 2026-12-17: an analysis of ten uploads finished on the server after
+   * about four minutes (the paid plan's ceiling is ~400s, not 150s). At 180s the
+   * browser gave up first, told the member it had failed, and the work still
+   * completed and was charged. This outlives the server.
+   */
+  LONG_ANALYSIS: 420_000,
 } as const;
 
 export async function invokeEdgeFunction<T = any>(

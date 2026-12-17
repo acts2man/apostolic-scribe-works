@@ -732,12 +732,10 @@ serve(withMeter(async (req) => {
       }
       userId = requested;
     } else {
-      const { data: userData, error: userError } = await adminSupabase.auth.getUser(token);
-      if (userError || !userData.user) {
-        logError(userId, `Could not resolve a user from the supplied token: ${userError ? getErrorMessage(userError) : "no user"}`);
-        return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate" } });
-      }
-      userId = userData.user.id;
+      // Service key only. Nothing in the app calls this with a member's token, and each
+      // run costs real money (about $0.19) with no credit charge, so a member's token is refused.
+      logError(userId, "Refused a call without the service key");
+      return respond(false, { error: "Unauthorized", diagnostics: { stage: "authenticate" } });
     }
 
     logInfo(userId, `Received extraction request for user ${userId} at ${new Date(startedAt).toISOString()}`);
