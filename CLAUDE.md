@@ -86,7 +86,7 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 | `kjv_strongs` | 31,102 | Full KJV with Strong's tags, all 66 books |
 | `correction_memory` | 83 | Active learning corpus for generation improvement |
 | `benchmark_library` | 35 | Gold-standard examples for evaluation |
-| `knowledge_base_entries` | **171** | Voice-training corpus — but only **25 are Troy's**; 146 belong to the second user. Embeddings present on 147 of 171. The "Troy's 27 sermons" figure repeated elsewhere in this file was wrong. |
+| `knowledge_base_entries` | **20** (2026-12-17) | Voice-training corpus. Was 171 (25 Troy's, 146 Pastor Zotzman's) on 2026-12-10; on 2026-12-17 it held 10 each, Pastor Zotzman's all re-uploaded that night. Who removed the rest was not established; the 171 are still in Lovable Cloud and the daily backups. |
 | `ai_jobs` / `ai_job_sections` | 25+ | Async job system for background generation |
 | `ai_usage_events` | 0 | Cost tracking table + `_shared/usage.ts` are wired, but NO row has ever been recorded. Every cost figure on the admin dashboard is an estimate until one generation runs. |
 | `sermons` / `sermon_results` | **96** / 129 | Generated sermons and parsed sections. 35 of the 96 sermons are Troy's, 61 the second user's. |
@@ -542,13 +542,17 @@ The system must capture HOW Troy thinks, not just how he sounds:
 ### Security
 - FIXED (2026-12-10): `match_*` functions returned every user's rows when
   `p_user_id` was omitted. Now scoped with `user_id = COALESCE(auth.uid(), p_user_id)`.
+  FIXED AGAIN (2026-12-17): that COALESCE still let a visitor with the public key pass
+  any `p_user_id` (anon has no `auth.uid()`), and the avatars bucket listed every
+  member's id, so anyone could read a member's knowledge base. Now
+  `COALESCE(auth.uid(), CASE WHEN auth.role() = 'service_role' THEN p_user_id END)`.
   Do NOT "fix" these by revoking EXECUTE from `anon`/`authenticated` — they are also
   granted to PUBLIC, and `generate-sermon` / `context-interpreter` call them as
   `authenticated`, so revoking silently degrades sermon generation and the Victory
   companion (both treat a failed search as "no matches").
 - FIXED (2026-12-10): "Users can update their own subscription" let any user set
   their own plan to `minister_plus`. Policy dropped.
-- OPEN: `avatars` bucket has public listing enabled — should lock down.
+- FIXED (2026-12-17): `avatars` listing closed (own-folder SELECT only; public URLs still serve), 5 MB images only.
 - OPEN: 41 "multiple permissive policies" advisor warnings. Deliberately not merged —
   separate named user and admin policies are easier to audit than one compound
   expression. Cosmetic to the advisor only.
@@ -805,6 +809,20 @@ proposed fix + Claude Code prompt), and sends a reply on its own only when `auto
 answer/ask_reporter and confidence clears the bar. It never changes code, data, credits or billing; approving a fix opens
 a GitHub issue if the secret `AI_DEV_GITHUB_TOKEN` is set (also enables its code search/read), else gives the prompt.
 Metered as feature `ai_developer` with user_id null (owner cost). All switches ship OFF.
+**Pre-launch test sweep (2026-12-17).** `scripts/smoke/` (README there): `public-site.cjs`, `server-guards.cjs`
+and `db-tests.mjs` (credits + privacy as rolled-back DO blocks), all safe on production. GitHub runs CI
+(`ci.yml`: app type-check, vitest, build; edge `deno check` informational) and `synthetic-monitor.yml` (guards
+every 2 h, public pages daily). Rules that came out of it:
+- A function that only another of ours calls after charging (notes-to-message, victory-assist) starts with
+  `onlyFromOurServer(req, cors)` (`_shared/credits.ts`) and the caller sends `paidHeader()`. Before this,
+  notes-to-message ran Claude for anyone holding the public key.
+- Deleting an auth user any way (dashboard, admin API) now runs `delete_user_data` (BEFORE DELETE trigger
+  `on_auth_user_deleted_cleanup`); 39 user tables have no foreign key to `auth.users`.
+- The contact form is limited (3/IP/hour, 2/address/day, 100/day; table `contact_sends`).
+- Long voice analyses use `TIMEOUT.LONG_ANALYSIS` (420 s): the paid edge ceiling is ~400 s, not 150 s.
+- Auth email: no custom SMTP is set, so Supabase's own mailer (2 emails an hour) sends sign-up confirmations and
+  password resets. Set Resend SMTP in Supabase Auth before launch.
+
 **The knowledge base it reads** is `app_knowledge` (search: `search_app_knowledge`). Rebuild it after any change that
 alters behaviour: edit `docs/app-knowledge/*.md` or this file, then `NODE_USE_ENV_PROXY=1 node scripts/sync-app-knowledge.mjs`.
 The sync owns sources repo/engineering/code_index only; admin-written and approved "learned" entries are kept.

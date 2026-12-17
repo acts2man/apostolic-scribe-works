@@ -1,0 +1,42 @@
+name: CI
+
+# Every pull request and every push to main: type-check, unit tests and a
+# production build. Netlify deploys main whatever this says, so a red run here is
+# the early warning, not a gate. (`npx tsc --noEmit` alone checks nothing on this
+# project; see CLAUDE.md, "Verifying a change".)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Type-check the app
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Unit tests
+        run: npx vitest run
+      - name: Production build
+        run: npm run build
+
+  edge-functions:
+    # Informational for now: the functions were never type-checked as a set, so this
+    # shows what is there without blocking a merge. Make it required once it is green.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: deno check every function
+        working-directory: supabase/functions
+        run: deno check --no-lock */index.ts

@@ -1,4 +1,5 @@
 import { withMeter } from "../_shared/meter.ts";
+import { onlyFromOurServer } from "../_shared/credits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -234,6 +235,10 @@ serve(withMeter(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  // Only the orchestrator calls this, after charging the member's credits.
+  // Called directly (anon key or a member's token) it would run the model for free.
+  const refused = onlyFromOurServer(req, corsHeaders);
+  if (refused) return refused;
 
   try {
     const authHeader = req.headers.get("Authorization");
