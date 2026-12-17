@@ -40,6 +40,9 @@ const AreaTeachingsAdmin = lazy(() => import("./pages/AreaTeachingsAdmin"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
 const MyAccount = lazy(() => import("./pages/MyAccount"));
 const HelpPage = lazy(() => import("./pages/HelpPage"));
+const ReferralLanding = lazy(() => import("./pages/ReferralLanding"));
+const ReferralsPage = lazy(() => import("./pages/ReferralsPage"));
+const AdminReferrals = lazy(() => import("./pages/admin/AdminReferrals"));
 const AdminSupport = lazy(() => import("./pages/admin/AdminSupport"));
 const AdminSupportTicket = lazy(() => import("./pages/admin/AdminSupportTicket"));
 const AdminAiDeveloper = lazy(() => import("./pages/admin/AdminAiDeveloper"));
@@ -118,6 +121,7 @@ const App = () => {
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/checkout/complete" element={<CheckoutComplete />} />
             <Route path="/checkout/:plan" element={<Checkout />} />
+            <Route path="/r/:code" element={<ReferralLanding />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<Onboarding />} />
@@ -143,6 +147,7 @@ const App = () => {
               <Route path="/help" element={<HelpPage />} />
               <Route path="/help/:ticketId" element={<HelpPage />} />
               <Route path="/account/plan" element={<PlanPage />} />
+              <Route path="/account/referrals" element={<ReferralsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}
               <Route element={<VictoryGate />}>
@@ -175,6 +180,7 @@ const App = () => {
                 <Route path="/admin/costs" element={<AdminCosts />} />
                 <Route path="/admin/keys" element={<AdminApiKeys />} />
                 <Route path="/admin/errors" element={<AdminErrors />} />
+                <Route path="/admin/referrals" element={<AdminReferrals />} />
                 <Route path="/admin/support" element={<AdminSupport />} />
                 <Route path="/admin/support/:ticketId" element={<AdminSupportTicket />} />
                 <Route path="/admin/ai-developer" element={<AdminAiDeveloper />} />

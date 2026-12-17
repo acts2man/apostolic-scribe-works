@@ -26,11 +26,11 @@ export const MAX_VIEW_AS_AGE_MS = 30 * 60 * 1000;
 export const VIEW_ONLY_MESSAGE = "You can see this member's credits, usage, plan and billing, but member actions are closed while viewing: spending credits, paying, changing a plan, saving a key, uploads and anything in Walk in Victory. Exit View As to do those from your own account.";
 
 /** Tables an admin may read but never change while viewing (the server refuses them too). */
-const NO_EDIT_TABLE = /^(victory_.*|victory_pin_credentials|byo_plans|user_roles|credit_balances|credit_ledger|subscriptions|ai_usage_events|ai_jobs|ai_job_sections|app_errors|support_.*|impersonation_.*)$/;
+const NO_EDIT_TABLE = /^(referral_.*|referrals|victory_.*|victory_pin_credentials|byo_plans|user_roles|credit_balances|credit_ledger|subscriptions|ai_usage_events|ai_jobs|ai_job_sections|app_errors|support_.*|impersonation_.*)$/;
 
 /** Database functions that only read, and the View As functions themselves. */
 const READ_RPCS = new Set([
-  "my_credits", "my_byo", "voice_corpus_overview",
+  "my_credits", "my_byo", "voice_corpus_overview", "my_referrals", "referral_lookup",
   "bible_search", "bible_cross_references", "bible_cross_reference_counts", "bible_concordance",
   "bible_book_order", "bible_word_strongs", "strongs_of",
   "my_support_unread", "admin_support_unread", "search_app_knowledge",

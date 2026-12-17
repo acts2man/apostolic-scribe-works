@@ -8,6 +8,8 @@ import { savePlanChoice } from "@/lib/planChoice";
 import { PLANS, TRIAL, VICTORY_ADDON, money } from "@/data/plans";
 import { PLAN_DETAILS, VICTORY_DETAIL, type DetailGroup } from "@/data/planDetails";
 import { Faq, Head, Site } from "@/components/site/kit";
+import { ReferralBox } from "@/components/site/ReferralBits";
+import { referralCheckoutFields } from "@/lib/referral";
 import "@/styles/checkout.css";
 
 type Paid = "believer" | "minister";
@@ -59,7 +61,7 @@ export default function Checkout() {
     if (!EMAIL.test(email.trim())) return setError({ code: "bad_email", message: "Please enter a valid email address." });
     setBusy(true);
     const { data, error: err } = await invokeEdgeFunction<{ url: string }>("start-checkout",
-      { plan: id, victory, name: name.trim(), email: email.trim() }, TIMEOUT.QUICK);
+      { plan: id, victory, name: name.trim(), email: email.trim(), ...referralCheckoutFields() }, TIMEOUT.QUICK);
     if (data?.url) { window.location.href = data.url; return; }
     setBusy(false);
     setError({ code: err?.code, message: err?.message ?? "Checkout could not be started. Nothing was charged. Please try again." });
@@ -140,6 +142,8 @@ export default function Checkout() {
                 <p className="s-co-fine">You'll create your password right after checkout.</p>
               </div>
             )}
+
+            <ReferralBox />
 
             {cancelled && !error && <p className="s-co-note">Checkout was cancelled. Nothing was charged.</p>}
             {error && (

@@ -13,6 +13,7 @@
 // details, and Stripe Checkout itself collects and checks the card.
 
 import { reportServerError } from "../_shared/report.ts";
+import { normalizeReferralCode } from "../_shared/referral-math.ts";
 import {
   admin, emailHadSubscription, findUserIdByEmail, log, paymentsReady, planPriceId,
   stripeClient, trialCheckoutSettings, trialDays, victoryPriceId,
@@ -37,6 +38,10 @@ Deno.serve(async (req) => {
     const victory = body?.victory !== false;
     const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
     const name = String(body?.name ?? "").trim().slice(0, 120);
+    // Referral program: the code from a referral link or the code box (checked by the webhook).
+    const referral = normalizeReferralCode(body?.referral_code);
+    const referralMeta: Record<string, string> = referral
+      ? { referral_code: referral, referral_source: body?.referral_source === "code" ? "code" : "link" } : {};
 
     if (!paymentsReady()) return refuse(503, "payments_not_ready", "Payments are not switched on yet. Please check back very soon.");
     if (plan !== "believer" && plan !== "minister") return refuse(400, "bad_plan", "Choose Believer or Minister.");
@@ -70,8 +75,8 @@ Deno.serve(async (req) => {
       payment_method_collection: t.payment_method_collection,
       allow_promotion_codes: true,
       billing_address_collection: "auto",
-      metadata: { flow: "checkout_first", plan, victory: String(victory), name },
-      subscription_data: { metadata: { flow: "checkout_first", plan }, ...t.subscription },
+      metadata: { flow: "checkout_first", plan, victory: String(victory), name, ...referralMeta },
+      subscription_data: { metadata: { flow: "checkout_first", plan, ...referralMeta }, ...t.subscription },
       custom_text: { submit: { message: t.submitMessage } },
       success_url: `${origin}/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout/${plan}?victory=${victory ? 1 : 0}&cancelled=1`,

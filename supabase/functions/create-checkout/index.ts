@@ -12,6 +12,7 @@
 
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
+import { normalizeReferralCode } from "../_shared/referral-math.ts";
 import { ACTIVE_STATES, admin, log, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
@@ -36,7 +37,11 @@ Deno.serve(async (req) => {
     if (!caller.ok) return caller.response;
     userId = caller.userId as string;
 
-    const { plan, topup, victory } = await req.json().catch(() => ({}));
+    const { plan, topup, victory, referral_code, referral_source } = await req.json().catch(() => ({}));
+    // Referral program: a code from a referral link or the code box (checked by the webhook).
+    const referral = normalizeReferralCode(referral_code);
+    const referralMeta: Record<string, string> = referral
+      ? { referral_code: referral, referral_source: referral_source === "code" ? "code" : "link" } : {};
     const isTopup = typeof topup === "string" && topup.length > 0;
     const withVictory = victory !== false;
 
@@ -113,10 +118,10 @@ Deno.serve(async (req) => {
       allow_promotion_codes: !isTopup,
       // Lets stripe-webhook tie the payment to this account.
       client_reference_id: userId,
-      metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, victory: String(withVictory) }) },
+      metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, victory: String(withVictory), ...referralMeta }) },
       ...(isTopup ? {} : {
         payment_method_collection: trial.payment_method_collection,
-        subscription_data: { metadata: { user_id: userId, plan }, ...trial.subscription },
+        subscription_data: { metadata: { user_id: userId, plan, ...referralMeta }, ...trial.subscription },
         custom_text: { submit: { message: trial.submitMessage } },
       }),
       success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}`}`,

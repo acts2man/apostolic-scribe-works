@@ -6,6 +6,7 @@
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { linkReferralUser, recordReferralInvoice, referralStatusSync } from "./referrals.ts";
 
 export const log = (step: string, details?: unknown) =>
   console.log(`[stripe] ${step}${details ? ` ${JSON.stringify(details)}` : ""}`);
@@ -146,6 +147,11 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   const { error } = await db.from("subscriptions").upsert(row, { onConflict: "user_id" });
   if (error) throw new Error(`subscriptions upsert failed: ${error.message}`);
 
+  // Referral program: tie a referral made at checkout to this account, and follow trial / end.
+  // Best-effort (never throws).
+  await linkReferralUser(db, sub, userId);
+  await referralStatusSync(db, sub, active);
+
   // Bring-your-own-key plan: live while its platform-fee subscription is. (Only a member an admin has
   // flagged gets the flag; the row is never created here for anyone else.)
   {
@@ -222,6 +228,10 @@ export async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admi
   });
   if (error) throw new Error(`grant_plan_credits failed: ${error.message}`);
   log("plan credits granted", { user: synced.userId, allowance, mode, result: data });
+
+  // Referral program: the referrer's reward for this invoice, and the invited member's gift.
+  // Best-effort (never throws); idempotent per invoice.
+  await recordReferralInvoice(stripe, db, invoice, sub, synced.userId);
 }
 
 

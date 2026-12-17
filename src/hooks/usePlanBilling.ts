@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { referralCheckoutFields } from "@/lib/referral";
 
 /**
  * Buying and changing a plan. New plans start in Stripe Checkout (create-checkout);
@@ -86,7 +87,7 @@ export function usePlanActions() {
   }, [qc]);
 
   const checkout = useCallback(async (plan: "believer" | "minister", victory: boolean) => {
-    const r = await call<{ url: string }>("create-checkout", { plan, victory });
+    const r = await call<{ url: string }>("create-checkout", { plan, victory, ...referralCheckoutFields() });
     if (r.ok && r.data?.url) window.location.href = r.data.url;
     return r;
   }, []);
