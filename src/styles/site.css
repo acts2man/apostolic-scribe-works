@@ -619,20 +619,18 @@
   .s-intro-film .s-hvid figcaption { padding: 0 20px; }
   .s-intro-film .s-hvid-sound .t span, .s-intro-film .s-hvid-sound .t { font-size: 12px; }
 }
-.s-intro-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
-.s-intro-copy { display: grid; gap: 22px; }
+/* One centred column (owner, 2026-12-17): the film is 25% wider than it was in the old two-column layout
+   (~635px → 800px) and the text below runs the film's width. */
+.s-intro-copy { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; text-align: center; }
 .s-intro-copy .s-eye { margin: 0; }
-.s-intro-shelf ol { position: relative; display: grid; gap: 0; padding-left: 26px; }
-.s-intro-shelf ol::before { content: ""; position: absolute; left: 5px; top: 14px; bottom: 14px; width: 1px; background: linear-gradient(180deg, var(--line-2), var(--lamp)); }
-.s-intro-shelf li { position: relative; display: grid; gap: 2px; padding: 13px 0 13px 18px; border-bottom: 1px solid var(--line); }
-.s-intro-shelf li:last-child { border-bottom: 0; }
-.s-intro-shelf li::before { content: ""; position: absolute; left: -26px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: var(--stone); border: 1px solid var(--line-2); }
-.s-intro-shelf li b { font-family: var(--serif); font-size: clamp(22px, 2vw, 27px); font-weight: 500; line-height: 1.1; color: var(--text); }
-.s-intro-shelf li span { font-size: 14px; color: var(--text-3); }
-.s-intro-shelf li.now { margin-top: 10px; padding: 18px 20px; border-radius: 18px; background: var(--ink-0); border: 1px solid rgba(201, 170, 113, .35); box-shadow: 0 18px 40px -24px rgba(9, 12, 17, .55); }
-.s-intro-shelf li.now::before { background: var(--lamp); border-color: var(--lamp); box-shadow: 0 0 0 5px rgba(201, 170, 113, .22), 0 0 16px var(--lamp); }
-.s-intro-shelf li.now b { color: var(--lamp-2); font-size: clamp(26px, 2.4vw, 32px); }
-.s-intro-shelf li.now span { color: var(--on-2); }
+.s-intro-copy .s-eye::before { display: none; }
+.s-intro-film, .s-intro-copy .s-lede, .s-intro-copy .s-body { width: 100%; max-width: 800px; }
+.s-intro-copy .s-body { margin-top: -8px; }
+@media (max-width: 640px) { .s-intro-film { width: calc(100% + 40px); max-width: none; } }
+/* The heading on one line wherever it fits at a readable size; it wraps on phones. */
+@media (min-width: 720px) {
+  .s-intro-copy .s-h2 { white-space: nowrap; font-size: min(64px, calc((min(100vw, 1240px) - 48px) / 19.6)); }
+}
 .s-intro-gains { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: clamp(48px, 6vw, 80px); }
 .s-intro-gain { display: grid; align-content: start; gap: 10px; padding: 26px 26px 28px; border-radius: 20px; background: var(--paper); border: 1px solid var(--line); }
 .s-intro-gain .n { font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--gold); }
@@ -647,7 +645,6 @@
 .s-intro-sign em { color: var(--gold); }
 .s-vband.after-tiles { margin-top: 26px; }
 @media (max-width: 960px) {
-  .s-intro-grid { grid-template-columns: 1fr; }
   .s-intro-gains { grid-template-columns: 1fr; }
 }
 .site .s-h3d.in-frame .s-h3d-hint { top: 14px; bottom: auto; right: 18px; }
