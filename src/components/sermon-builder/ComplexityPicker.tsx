@@ -3,6 +3,8 @@ import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import BuilderSheet from "./BuilderSheet";
 import type { WritingComplexity } from "@/lib/sermonCredits";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 // Which writer drafts the message. `value` matches the CHECK constraint on
 // profiles.writing_complexity and the keys in
@@ -42,17 +44,19 @@ export default function ComplexityPicker({ value, onChange, creditsFor, variant 
           <ChevronRight strokeWidth={2} />
         </button>
       ) : (
-        <button
-          type="button"
-          className={cn("mx-bpick", className)}
-          aria-haspopup="dialog"
-          title={selected ? `Complexity: ${selected.label} — ${selected.short}` : "Complexity"}
-          onClick={() => setOpen(true)}
-        >
-          <small>Complexity</small>
-          <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
-          <ChevronDown strokeWidth={2} />
-        </button>
+        <Hint {...HINTS.builderComplexity} side="top">
+          <button
+            type="button"
+            className={cn("mx-bpick", className)}
+            aria-haspopup="dialog"
+            aria-label={selected ? `Complexity: ${selected.label}` : "Complexity"}
+            onClick={() => setOpen(true)}
+          >
+            <small>Complexity</small>
+            <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
+            <ChevronDown strokeWidth={2} />
+          </button>
+        </Hint>
       )}
 
       <BuilderSheet open={open} onClose={() => setOpen(false)} label="Complexity" eyebrow="Complexity" title="How deeply the message is developed">

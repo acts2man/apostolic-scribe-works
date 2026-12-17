@@ -4,6 +4,8 @@
  */
 import { ArrowRight, Loader2 } from "lucide-react";
 import type { InterlinearWord, LexiconEntry } from "@/hooks/useInterlinear";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 interface Props {
   words: InterlinearWord[];
@@ -29,7 +31,10 @@ export function InterlinearPanel({ words, isFromDatabase, selectedWord, onWordCl
           Doctrinal, commentary, and topical insights are still active in the other tabs.
         </p>
       )}
-      <p className="mx-vnote">Every word, in the order the King James gives it. Tap one to open it.</p>
+      <p className="mx-vnote">
+        Every word, in the order the King James gives it. Tap one to open it. The small code under a word is its{" "}
+        <Hint {...HINTS.strongs}><span className="mos-hint-term">Strong’s number</span></Hint>.
+      </p>
       <div className="mx-il">
         {words.map((w) => {
           const hasStrongs = !!w.strongs_number;
@@ -53,7 +58,7 @@ export function InterlinearPanel({ words, isFromDatabase, selectedWord, onWordCl
 
       {selectedWord && (
         <div className="mx-wcard">
-          <p className="mx-label">The word behind it</p>
+          <Hint {...HINTS.lexicon} align="start"><p className="mx-label">The word behind it</p></Hint>
           {original && <p className="mx-lex-word">{original}</p>}
           {selectedWord.transliteration && <p className="mx-lex-tr">{selectedWord.transliteration}</p>}
           <p className="mos-ref-en">“{selectedWord.english_word}”</p>
@@ -66,7 +71,7 @@ export function InterlinearPanel({ words, isFromDatabase, selectedWord, onWordCl
           )}
           {strongs && (
             <div className="mx-lex-meta">
-              <span className="mx-tagp">Strong’s {strongs}</span>
+              <Hint {...HINTS.strongs}><span className="mx-tagp">Strong’s {strongs}</span></Hint>
               {/^[GH]/i.test(strongs) && <span className="mx-tagp mx-q">{/^G/i.test(strongs) ? "Greek" : "Hebrew"}</span>}
             </div>
           )}

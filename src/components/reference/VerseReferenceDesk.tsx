@@ -12,6 +12,8 @@ import { WordChainPanel } from "./WordChainPanel";
 import { DoctrineTimelinePanel } from "./DoctrineTimelinePanel";
 import { TranslationsPanel } from "./TranslationsPanel";
 import { PerspectivesPanel } from "./PerspectivesPanel";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 import { InterlinearPanel } from "./InterlinearPanel";
 import { CrossRefsPanel } from "./CrossRefsPanel";
 import { TopicalChainsPanel } from "./TopicalChainsPanel";
@@ -111,24 +113,26 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
             <div className="mx-vmeta">
               {data.isFromDatabase ? (
                 <>
-                  <span className="mx-vtag mx-on"><Check /> Interlinear loaded</span>
-                  <span className="mx-vtag">From your reference tables</span>
+                  <Hint {...HINTS.interlinearLoaded}><span className="mx-vtag mx-on"><Check /> Interlinear loaded</span></Hint>
+                  <Hint {...HINTS.referenceTables}><span className="mx-vtag">From your reference tables</span></Hint>
                 </>
               ) : (
-                <span className="mx-vtag"><Cloud /> Bible API · no interlinear data yet</span>
+                <Hint {...HINTS.bibleApiOnly}><span className="mx-vtag"><Cloud /> Bible API · no interlinear data yet</span></Hint>
               )}
               {showExport && (
-                <button
-                  type="button"
-                  className="mx-vtag"
-                  onClick={exportPdf}
-                  disabled={exporting}
-                  title="Export the loaded study tabs as a PDF"
-                >
-                  {exporting
-                    ? <><Loader2 className="animate-spin" /> Preparing…</>
-                    : <><Share /> Export</>}
-                </button>
+                <Hint {...HINTS.exportPdf}>
+                  <button
+                    type="button"
+                    className="mx-vtag"
+                    onClick={exportPdf}
+                    disabled={exporting}
+                    aria-label="Export the loaded study tabs as a PDF"
+                  >
+                    {exporting
+                      ? <><Loader2 className="animate-spin" /> Preparing…</>
+                      : <><Share /> Export</>}
+                  </button>
+                </Hint>
               )}
             </div>
           </section>
@@ -136,20 +140,18 @@ export default function VerseReferenceDesk({ reference, onVerseChange, showExpor
           {/* Study panels — Greek/Hebrew first */}
           <Tabs value={activePanel} onValueChange={(v) => setActivePanel(v as typeof activePanel)}>
             <TabsList className="mos-ref-tabs" aria-label="Reference tabs">
-              <TabsTrigger
-                value="doctrinal"
-                disabled={!data.isFromDatabase}
-                title={!data.isFromDatabase ? "Interlinear data not available for this passage" : undefined}
-              >
-                Greek / Hebrew
-              </TabsTrigger>
-              {ai && <TabsTrigger value="commentary">Doctrinal</TabsTrigger>}
-              <TabsTrigger value="cross_refs">Cross References</TabsTrigger>
-              {ai && <TabsTrigger value="topical">Topical Chains</TabsTrigger>}
-              {ai && <TabsTrigger value="word_chain">Word Chain</TabsTrigger>}
-              {ai && <TabsTrigger value="doctrine">Doctrine</TabsTrigger>}
-              {ai && <TabsTrigger value="translations">Translations</TabsTrigger>}
-              {ai && <TabsTrigger value="perspectives">Perspectives</TabsTrigger>}
+              <Hint {...(data.isFromDatabase ? HINTS.tabGreekHebrew : HINTS.bibleApiOnly)} side="bottom">
+                <TabsTrigger value="doctrinal" disabled={!data.isFromDatabase}>
+                  Greek / Hebrew
+                </TabsTrigger>
+              </Hint>
+              {ai && <Hint {...HINTS.tabDoctrinal} side="bottom"><TabsTrigger value="commentary">Doctrinal</TabsTrigger></Hint>}
+              <Hint {...HINTS.tabCrossRefs} side="bottom"><TabsTrigger value="cross_refs">Cross References</TabsTrigger></Hint>
+              {ai && <Hint {...HINTS.tabTopical} side="bottom"><TabsTrigger value="topical">Topical Chains</TabsTrigger></Hint>}
+              {ai && <Hint {...HINTS.tabWordChain} side="bottom"><TabsTrigger value="word_chain">Word Chain</TabsTrigger></Hint>}
+              {ai && <Hint {...HINTS.tabDoctrine} side="bottom"><TabsTrigger value="doctrine">Doctrine</TabsTrigger></Hint>}
+              {ai && <Hint {...HINTS.tabTranslations} side="bottom"><TabsTrigger value="translations">Translations</TabsTrigger></Hint>}
+              {ai && <Hint {...HINTS.tabPerspectives} side="bottom"><TabsTrigger value="perspectives">Perspectives</TabsTrigger></Hint>}
             </TabsList>
 
             {/* Greek/Hebrew word cards */}
