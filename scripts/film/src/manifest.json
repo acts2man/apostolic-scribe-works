@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "total": 13234,
+ "total": 13282,
  "scenes": [
   {
    "id": "open",
@@ -8,8 +8,8 @@
    "say": "Welcome. Before we show you anything, we want to sit down with you, and talk honestly about something. A lot of believers are uneasy about artificial intelligence. And we understand why.",
    "voiceFile": "voice/01.wav",
    "lead": 48,
-   "voice": 362,
-   "dur": 433,
+   "voice": 350,
+   "dur": 420,
    "from": 0
   },
   {
@@ -18,9 +18,9 @@
    "say": "Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.",
    "voiceFile": "voice/02.wav",
    "lead": 14,
-   "voice": 416,
-   "dur": 451,
-   "from": 433
+   "voice": 408,
+   "dur": 444,
+   "from": 420
   },
   {
    "id": "surface",
@@ -30,7 +30,7 @@
    "lead": 14,
    "voice": 675,
    "dur": 711,
-   "from": 884
+   "from": 864
   },
   {
    "id": "notfirst",
@@ -40,7 +40,7 @@
    "lead": 14,
    "voice": 276,
    "dur": 312,
-   "from": 1595
+   "from": 1575
   },
   {
    "id": "era1455",
@@ -50,7 +50,7 @@
    "lead": 14,
    "voice": 252,
    "dur": 288,
-   "from": 1907
+   "from": 1887
   },
   {
    "id": "era1611",
@@ -60,7 +60,7 @@
    "lead": 14,
    "voice": 294,
    "dur": 330,
-   "from": 2195
+   "from": 2175
   },
   {
    "id": "era1737",
@@ -70,7 +70,7 @@
    "lead": 14,
    "voice": 343,
    "dur": 379,
-   "from": 2525
+   "from": 2505
   },
   {
    "id": "era1890",
@@ -80,7 +80,7 @@
    "lead": 14,
    "voice": 439,
    "dur": 475,
-   "from": 2904
+   "from": 2884
   },
   {
    "id": "era1908",
@@ -90,7 +90,7 @@
    "lead": 14,
    "voice": 324,
    "dur": 360,
-   "from": 3379
+   "from": 3359
   },
   {
    "id": "era1980",
@@ -100,7 +100,7 @@
    "lead": 14,
    "voice": 302,
    "dur": 338,
-   "from": 3739
+   "from": 3719
   },
   {
    "id": "era2008",
@@ -110,7 +110,7 @@
    "lead": 14,
    "voice": 168,
    "dur": 194,
-   "from": 4077
+   "from": 4057
   },
   {
    "id": "point",
@@ -120,7 +120,7 @@
    "lead": 14,
    "voice": 340,
    "dur": 376,
-   "from": 4271
+   "from": 4251
   },
   {
    "id": "today",
@@ -130,7 +130,7 @@
    "lead": 14,
    "voice": 359,
    "dur": 394,
-   "from": 4647
+   "from": 4627
   },
   {
    "id": "allinone",
@@ -140,7 +140,7 @@
    "lead": 14,
    "voice": 352,
    "dur": 388,
-   "from": 5041
+   "from": 5021
   },
   {
    "id": "engine",
@@ -150,7 +150,7 @@
    "lead": 0,
    "voice": 467,
    "dur": 485,
-   "from": 5429,
+   "from": 5409,
    "clipFrom": 0.706
   },
   {
@@ -161,7 +161,7 @@
    "lead": 0,
    "voice": 295,
    "dur": 313,
-   "from": 5914,
+   "from": 5894,
    "clipFrom": 16.867
   },
   {
@@ -172,7 +172,7 @@
    "lead": 0,
    "voice": 520,
    "dur": 538,
-   "from": 6227,
+   "from": 6207,
    "clipFrom": 27.308
   },
   {
@@ -183,7 +183,7 @@
    "lead": 0,
    "voice": 549,
    "dur": 567,
-   "from": 6765,
+   "from": 6745,
    "clipFrom": 45.244
   },
   {
@@ -194,7 +194,7 @@
    "lead": 14,
    "voice": 559,
    "dur": 595,
-   "from": 7332
+   "from": 7312
   },
   {
    "id": "words",
@@ -204,7 +204,7 @@
    "lead": 0,
    "voice": 443,
    "dur": 461,
-   "from": 7927,
+   "from": 7907,
    "clipFrom": 64.146
   },
   {
@@ -215,7 +215,7 @@
    "lead": 0,
    "voice": 391,
    "dur": 409,
-   "from": 8388,
+   "from": 8368,
    "clipFrom": 79.518
   },
   {
@@ -226,7 +226,7 @@
    "lead": 14,
    "voice": 425,
    "dur": 461,
-   "from": 8797
+   "from": 8777
   },
   {
    "id": "weeks",
@@ -236,7 +236,7 @@
    "lead": 14,
    "voice": 382,
    "dur": 418,
-   "from": 9258
+   "from": 9238
   },
   {
    "id": "desk",
@@ -246,7 +246,7 @@
    "lead": 0,
    "voice": 610,
    "dur": 628,
-   "from": 9676,
+   "from": 9656,
    "clipFrom": 93.16
   },
   {
@@ -257,7 +257,7 @@
    "lead": 14,
    "voice": 371,
    "dur": 407,
-   "from": 10304
+   "from": 10284
   },
   {
    "id": "flow",
@@ -267,7 +267,7 @@
    "lead": 14,
    "voice": 695,
    "dur": 731,
-   "from": 10711
+   "from": 10691
   },
   {
    "id": "cannot",
@@ -277,7 +277,7 @@
    "lead": 14,
    "voice": 389,
    "dur": 425,
-   "from": 11442
+   "from": 11422
   },
   {
    "id": "better",
@@ -287,27 +287,27 @@
    "lead": 14,
    "voice": 433,
    "dur": 469,
-   "from": 11867
+   "from": 11847
   },
   {
    "id": "rapid",
    "kind": "mg",
-   "say": "And so, if you want change. If you want to come prepared, with a depth you’ve never brought before. If you’ve carried questions about Scripture for years, and you’re ready for answers. If you want your study richer, your teaching stronger, and your walk with God clearer…",
+   "say": "And so… do you want change? Do you want to come prepared, with a depth you’ve never brought before? Have you carried questions about Scripture for years, and are you ready for answers? Do you want your study richer, your teaching stronger, and your walk with God clearer?",
    "voiceFile": "voice/29.wav",
    "lead": 14,
-   "voice": 468,
-   "dur": 494,
-   "from": 12336
+   "voice": 511,
+   "dur": 536,
+   "from": 12316
   },
   {
    "id": "present",
    "kind": "mg",
-   "say": "And then, with great care, and with great joy, we proudly present to you: MinistryOS.",
+   "say": "Well… with great care, and with great joy, we welcome you to MinistryOS.",
    "voiceFile": "voice/30.wav",
    "lead": 14,
-   "voice": 196,
-   "dur": 404,
-   "from": 12830
+   "voice": 161,
+   "dur": 430,
+   "from": 12852
   }
  ]
 }

@@ -2,7 +2,7 @@
 // cue clock that lets a scene time its animation to the words Parker is saying.
 import React, { createContext, useContext } from "react";
 import { AbsoluteFill, Easing, Img, OffthreadVideo, interpolate, random, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { C, sans, serif } from "./theme";
+import { C, P, sans, serif, type Hue } from "./theme";
 
 /* ── the cue clock ──────────────────────────────────────────────────────────────────────────────────── */
 export type SceneInfo = { id: string; say: string; lead: number; voice: number; dur: number; clipFrom?: number };
@@ -38,17 +38,28 @@ export function useSpring(at: number, damping = 18) {
 }
 
 /* ── backgrounds ────────────────────────────────────────────────────────────────────────────────────── */
-/** Deep navy with a slow lamp glow, drifting gold motes and a film grain. */
+/** The scene's own lamp glow and drifting gold motes. The navy itself is one continuous layer under the whole
+ *  film (`Ground`), so scenes can slide over it (2026-12-17). */
 export const Backdrop: React.FC<{ glow?: [number, number]; motes?: number; children?: React.ReactNode }> = ({ glow = [50, 40], motes = 36, children }) => {
   const f = useCurrentFrame();
   const gx = glow[0] + Math.sin(f / 140) * 4, gy = glow[1] + Math.cos(f / 170) * 3;
   return (
-    <AbsoluteFill style={{ background: `radial-gradient(ellipse at ${gx}% ${gy}%, #2a3a55 0%, ${C.navy} 42%, ${C.ink} 100%)` }}>
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse at ${gx}% ${gy}%, rgba(52,72,105,.55) 0%, rgba(26,35,50,0) 55%)` }}>
       {Array.from({ length: motes }, (_, i) => {
         const x = random(`x${i}`) * 100, y0 = random(`y${i}`) * 110, sp = 0.02 + random(`s${i}`) * 0.05, r = 1.5 + random(`r${i}`) * 3.5;
         const y = (y0 - f * sp + 220) % 110 - 5; const tw = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(f / (20 + i) + i));
         return <div key={i} style={{ position: "absolute", left: `${x}%`, top: `${y}%`, width: r, height: r, borderRadius: r, background: C.gold2, opacity: tw * 0.55, filter: "blur(0.6px)", boxShadow: `0 0 ${r * 4}px ${C.gold}` }} />;
       })}
+      {children}
+    </AbsoluteFill>
+  );
+};
+/** The one navy ground under the whole film, with a slowly wandering light and the film grain. */
+export const Ground: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
+  const f = useCurrentFrame();
+  const gx = 50 + Math.sin(f / 300) * 14, gy = 45 + Math.cos(f / 380) * 10;
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(ellipse at ${gx}% ${gy}%, #2a3a55 0%, ${C.navy} 45%, ${C.ink} 100%)` }}>
       {children}
       <Grain />
     </AbsoluteFill>
@@ -175,3 +186,21 @@ export const DrawLine: React.FC<{ x1: number; y1: number; x2: number; y2: number
   const L = Math.hypot(x2 - x1, y2 - y1);
   return <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={w} strokeDasharray={dash ? "6 10" : `${L} ${L}`} strokeDashoffset={dash ? 0 : L * (1 - p)} opacity={dash ? p : 1} strokeLinecap="round" />;
 };
+
+/* ── coloured cards (2026-12-17) ────────────────────────────────────────────────────────────────────── */
+/** A card in one of the palette colours (`P`), springing in from a side. Light face, dark ink: it stands off the navy. */
+export const Tile: React.FC<{ hue?: Hue; at: number; out?: number; from?: "left" | "right" | "up" | "down" | "zoom"; style?: React.CSSProperties; children: React.ReactNode; glow?: boolean }> = ({ hue = "paper", at, out, from = "right", style, children, glow }) => {
+  const f = useCurrentFrame(); const { fps } = useVideoConfig();
+  const s = spring({ frame: f - at, fps, config: { damping: 14, mass: 0.8 } });
+  const o = out != null ? interpolate(f, [out - 10, out], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  const d = 1 - s;
+  const tr = from === "left" ? `translateX(${-d * 260}px)` : from === "right" ? `translateX(${d * 260}px)` : from === "up" ? `translateY(${-d * 160}px)` : from === "down" ? `translateY(${d * 160}px)` : `scale(${0.5 + 0.5 * s})`;
+  const c = P[hue];
+  return (
+    <div style={{ position: "absolute", opacity: Math.min(1, s * 1.6) * o, transform: `${tr} rotate(${d * (from === "left" ? -4 : 4)}deg)`, background: `linear-gradient(160deg, ${c.face}, ${c.face}e6)`, color: c.ink,
+      borderRadius: 18, border: `2px solid ${c.edge}`, boxShadow: `0 26px 60px -24px rgba(0,0,0,.85)${glow ? `, 0 0 70px -10px ${c.face}` : ""}`, ...style }}>
+      {children}
+    </div>
+  );
+};
+export const hueOf = (h: Hue) => P[h];

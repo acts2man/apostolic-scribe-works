@@ -2,8 +2,8 @@
 // to the words with useCue(phrase). Facts and quotations: see the header of film.cjs.
 import React from "react";
 import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { C, read, sans, serif } from "./theme";
-import { AppFrame, Backdrop, Callout, DrawLine, Eyebrow, Line, LowerThird, Photo, Vignette, Words, ease, useCue, useIn, useInOut, useSpring } from "./kit";
+import { C, P, read, sans, serif, type Hue } from "./theme";
+import { AppFrame, Backdrop, Callout, DrawLine, Eyebrow, Line, LowerThird, Photo, Tile, Vignette, Words, ease, useCue, useIn, useInOut, useSpring } from "./kit";
 
 const Pad: React.FC<{ children: React.ReactNode; x?: number; y?: number; center?: boolean; w?: number }> = ({ children, x = 150, y = 0, center, w = 1100 }) => (
   <AbsoluteFill style={{ justifyContent: "center", alignItems: center ? "center" : "flex-start", padding: center ? 0 : `0 0 0 ${x}px`, transform: `translateY(${y}px)` }}>
@@ -64,35 +64,88 @@ const Questions: React.FC = () => {
   );
 };
 
-/* ── 3 · the surface ──────────────────────────────────────────────────────────────────────────────────── */
+/* ── 3 · the surface (rebuilt 2026-12-17: a new beat with every sentence, nothing left standing still) ── */
+/** Holds part of a scene on screen from `a` to `b` (frames), sliding in from `dir` and out the other way. */
+const Stage: React.FC<{ a: number; b?: number; dir?: number; children: React.ReactNode; style?: React.CSSProperties }> = ({ a, b, dir = 1, children, style }) => {
+  const f = useCurrentFrame();
+  const i = interpolate(f, [a, a + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
+  const o = b == null ? 0 : interpolate(f, [b - 12, b], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
+  if (f < a - 1 || (b != null && f > b + 1)) return null;
+  return <AbsoluteFill style={{ opacity: Math.min(i, 1 - o), transform: `translateX(${(1 - i) * dir * 140 - o * dir * 160}px)`, ...style }}>{children}</AbsoluteFill>;
+};
+const typed = (text: string, f: number, at: number, cps = 1.6) => text.slice(0, Math.max(0, Math.floor((f - at) * cps)));
 const Surface: React.FC = () => {
-  const cue = useCue(); const f = useCurrentFrame(); const { durationInFrames } = useVideoConfig();
-  const sink = interpolate(f, [cue("Very few"), cue("Very few") + 90], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
-  const two = cue("two things");
-  const layers = ["The text", "The original words", "The context", "The whole counsel of Scripture"];
+  const cue = useCue(); const f = useCurrentFrame();
+  const most = cue("Most people"), q = cue("a quick question"), ans = cue("a quick answer"), few = cue("Very few"), eng = cue("engineered"),
+    next = cue("So in the next"), two = cue("two things"), fear = cue("nothing here to fear"), how = cue("how a tool like this");
+  const Q = "What does John 3:16 mean?", A = "It’s about God’s love for the world.";
+  const layers: [string, Hue][] = [["The text", "amber"], ["The original words", "teal"], ["The context", "sky"], ["The whole counsel of Scripture", "violet"]];
+  const depth = interpolate(f, [eng, next - 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
   return (
-    <Backdrop glow={[50, 20]} motes={20}>
-      <AbsoluteFill style={{ transform: `translateY(${-sink * 170}px)` }}>
-        <div style={{ position: "absolute", top: 390, left: 0, right: 0, height: 2, background: `linear-gradient(90deg, transparent, ${C.gold2}, transparent)`, opacity: useIn(6, 30) }} />
-        <div style={{ position: "absolute", top: 250, left: 0, right: 0, textAlign: "center" }}>
-          <Eyebrow center at={cue("at the surface")}>The surface</Eyebrow>
-          <div style={{ marginTop: 24 }}><Line center at={cue("a quick question")} size={34} color={C.cream}>A quick question. A quick answer.</Line></div>
+    <Backdrop glow={[50, 40]} motes={24}>
+      {/* found */}
+      <Stage a={0} b={most + 2}>
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}><Words center at={2} step={4} size={110} text="Here’s what *we’ve found.*" /></AbsoluteFill>
+      </Stage>
+      {/* the surface: a quick question, a quick answer */}
+      <Stage a={most} b={few + 8}>
+        <div style={{ position: "absolute", left: 150, top: 300, width: 760, display: "grid", gap: 26 }}>
+          <Eyebrow at={most + 4}>The surface</Eyebrow>
+          <Words at={most + 4} step={4} size={80} text="Most people have only / *seen the surface.*" />
+          <Line at={q} size={32} color={C.cream}>A quick question. A quick answer.</Line>
         </div>
-        {layers.map((l, i) => {
-          const p = useIn(cue("engineered") + i * 10, 24);
-          return <div key={l} style={{ position: "absolute", top: 470 + i * 120, left: 360 + i * 40, right: 360 + i * 40, height: 92, borderRadius: 18, opacity: p * (0.9 - i * 0.12),
-            background: `linear-gradient(90deg, rgba(36,49,73,${0.6 + i * 0.08}), rgba(20,28,42,${0.8 + i * 0.04}))`, border: `1px solid ${C.line}`, display: "grid", placeItems: "center",
-            fontFamily: serif, fontSize: 38, color: C.cream, transform: `translateY(${(1 - p) * 30}px)` }}>{l}</div>;
-        })}
-      </AbsoluteFill>
-      <AbsoluteFill style={{ justifyContent: "flex-end", alignItems: "center", paddingBottom: 110, gap: 18 }}>
-        <div style={{ display: "flex", gap: 26 }}>
-          {["Nothing here to fear", "Your study, your ministry, your walk with God"].map((t, i) => {
-            const p = useInOut(two + 8 + i * 26, durationInFrames, 18);
-            return <div key={t} style={{ opacity: p, transform: `translateY(${(1 - p) * 20}px)`, padding: "18px 30px", borderRadius: 999, border: `1px solid ${C.gold}`, background: "rgba(12,17,26,.85)", fontFamily: sans, fontWeight: 600, fontSize: 28, color: C.cream }}>{t}</div>;
+        <Tile hue="paper" at={cue("at the surface", -12)} style={{ left: 1040, top: 220, width: 720, padding: "26px 30px 30px" }}>
+          <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 20, letterSpacing: ".18em", color: P.paper.sub }}>ASK ANYTHING</div>
+          <div style={{ marginTop: 20, marginLeft: 120, padding: "18px 24px", borderRadius: "22px 22px 6px 22px", background: P.teal.face, color: P.teal.ink, fontFamily: sans, fontWeight: 600, fontSize: 30, minHeight: 44, opacity: f >= q - 6 ? 1 : 0 }}>{typed(Q, f, q - 6)}</div>
+          <div style={{ marginTop: 18, marginRight: 80, padding: "18px 24px", borderRadius: "22px 22px 22px 6px", background: "#fff", border: `2px solid ${P.paper.edge}`, color: P.paper.ink, fontFamily: sans, fontSize: 30, minHeight: 44, opacity: f >= ans ? 1 : 0 }}>{typed(A, f, ans, 2.4)}</div>
+          <div style={{ marginTop: 14, fontFamily: sans, fontSize: 20, color: P.paper.sub, opacity: useIn(ans + 20, 10) }}>Answered in one second. Nothing underneath it.</div>
+        </Tile>
+        <svg width={1920} height={1080} style={{ position: "absolute", inset: 0 }}>
+          {[0, 1, 2].map((k) => {
+            const y = 790 + k * 26; const pts = Array.from({ length: 49 }, (_, i) => `${i * 40},${y + Math.sin(i / 3 + f / 9 + k) * (10 - k * 2)}`).join(" ");
+            return <polyline key={k} points={pts} fill="none" stroke={[P.teal.face, P.sky.face, P.violet.face][k]} strokeWidth={3 - k * 0.6} opacity={(0.8 - k * 0.2) * useIn(most, 20)} />;
           })}
+        </svg>
+      </Stage>
+      {/* below the surface: engineered for one purpose */}
+      <Stage a={few} b={next + 6} dir={-1}>
+        <div style={{ position: "absolute", left: 150, top: 330, width: 760, display: "grid", gap: 26 }}>
+          <Eyebrow at={few + 2}>Below the surface</Eyebrow>
+          <Words at={few + 4} step={4} size={70} text="Very few have seen / *what’s underneath.*" />
+          <Line at={eng - 4} size={40} color={C.cream} font={serif}>Engineered, carefully, for one purpose.</Line>
         </div>
-      </AbsoluteFill>
+        {layers.map(([t, h], i) => (
+          <Tile key={t} hue={h} at={few + 10 + i * 14} from={i % 2 ? "left" : "right"} style={{ left: 1000 + i * 34, top: 200 + i * 170, width: 700 - i * 68, padding: "26px 30px" }}>
+            <div style={{ fontFamily: serif, fontWeight: 600, fontSize: 44 }}>{t}</div>
+          </Tile>
+        ))}
+        <div style={{ position: "absolute", right: 70, top: 200, height: 680, width: 4, borderRadius: 4, background: "rgba(255,255,255,.12)" }}>
+          <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: `${depth * 100}%`, borderRadius: 4, background: `linear-gradient(${P.amber.face}, ${P.violet.face})` }} />
+          <div style={{ position: "absolute", left: -16, top: `calc(${depth * 100}% - 18px)`, width: 36, height: 36, borderRadius: 36, background: P.violet.face, boxShadow: `0 0 26px ${P.violet.face}` }} />
+          <div style={{ position: "absolute", top: -46, left: -40, fontFamily: sans, fontWeight: 700, fontSize: 18, letterSpacing: ".3em", color: C.muted }}>DEPTH</div>
+        </div>
+      </Stage>
+      {/* two things */}
+      <Stage a={next} dir={1}>
+        <div style={{ position: "absolute", top: 150, left: 0, right: 0, display: "grid", justifyItems: "center", gap: 18 }}>
+          <Eyebrow center at={next}>In the next few minutes</Eyebrow>
+          <Words center at={next + 8} step={4} size={96} text="Two *things.*" />
+        </div>
+        <Tile hue="teal" at={next + 18} from="left" glow style={{ left: 170, top: 470, width: 700, height: 330, padding: "36px 40px" }}>
+          <div style={{ width: 74, height: 74, borderRadius: 74, background: P.teal.ink, color: P.teal.face, display: "grid", placeItems: "center", fontFamily: sans, fontWeight: 800, fontSize: 40 }}>1</div>
+          <div style={{ fontFamily: serif, fontWeight: 600, fontSize: 64, marginTop: 24, lineHeight: 1.02, opacity: useIn(fear - 6, 14) }}>Nothing here to fear</div>
+        </Tile>
+        <Tile hue="amber" at={next + 26} from="right" glow style={{ left: 1010, top: 470, width: 780, height: 330, padding: "36px 40px" }}>
+          <div style={{ width: 74, height: 74, borderRadius: 74, background: P.amber.ink, color: P.amber.face, display: "grid", placeItems: "center", fontFamily: sans, fontWeight: 800, fontSize: 40 }}>2</div>
+          <div style={{ fontFamily: serif, fontWeight: 600, fontSize: 52, marginTop: 20, lineHeight: 1.02, opacity: useIn(how - 6, 14) }}>What it can do for</div>
+          <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
+            {([["your study", "Your study", "sky"], ["your ministry", "Your ministry", "violet"], ["walk with God", "Your walk with God", "coral"]] as [string, string, Hue][]).map(([k, t, h]) => {
+              const sp = useSpring(cue(k, -4), 12);
+              return <div key={t} style={{ padding: "9px 16px", borderRadius: 999, whiteSpace: "nowrap", background: P[h].face, color: P[h].ink, border: `2px solid ${P[h].edge}`, fontFamily: sans, fontWeight: 700, fontSize: 22, opacity: Math.min(1, sp * 1.5), transform: `scale(${0.6 + 0.4 * sp})` }}>{t}</div>;
+            })}
+          </div>
+        </Tile>
+      </Stage>
       <Vignette />
     </Backdrop>
   );
@@ -125,14 +178,41 @@ const RoadStrip: React.FC<{ active: number; at?: number }> = ({ active, at = 0 }
     </div>
   );
 };
+const ERA_HUE: Hue[] = ["amber", "coral", "teal", "violet", "green", "sky", "amber"];
+/** Two columns of the road's pictures, drifting past in opposite directions (2026-12-17: keep it moving). */
+const Reel: React.FC<{ at: number }> = ({ at }) => {
+  const f = useCurrentFrame(); const p = useIn(at, 24);
+  const col = (k: number) => {
+    const items = k ? [...ERAS].reverse() : ERAS; const step = 330;
+    const off = (f * (k ? 3.2 : 4.2)) % (step * items.length);
+    return (
+      <div key={k} style={{ position: "absolute", left: 1010 + k * 470, top: 0, width: 430, height: 1080, overflow: "visible" }}>
+        {[...items, ...items, ...items].map((e, i) => {
+          const y = k ? -step * items.length + i * step + off - 200 : i * step - off - 80;
+          if (y < -360 || y > 1120) return null;
+          const h = ERA_HUE[ERAS.indexOf(e)];
+          return (
+            <div key={i} style={{ position: "absolute", top: y, left: 0, width: 430, height: 290, borderRadius: 16, overflow: "hidden", border: `3px solid ${P[h].face}`, boxShadow: "0 30px 60px -24px rgba(0,0,0,.9)" }}>
+              <Img src={staticFile(`img/${e.img}`)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              <div style={{ position: "absolute", left: 14, bottom: 14, padding: "6px 14px", borderRadius: 999, background: P[h].face, color: P[h].ink, fontFamily: sans, fontWeight: 800, fontSize: 22 }}>{e.year}</div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+  return <AbsoluteFill style={{ opacity: p, transform: `perspective(1600px) rotateY(-14deg) translateX(${(1 - p) * 200}px)` }}>{col(0)}{col(1)}</AbsoluteFill>;
+};
 const NotFirst: React.FC = () => {
   const cue = useCue();
   return (
     <Backdrop glow={[30, 45]}>
-      <Pad y={-60}>
+      <Reel at={0} />
+      <AbsoluteFill style={{ background: "linear-gradient(90deg, rgba(11,16,24,.92) 0%, rgba(11,16,24,.75) 45%, rgba(11,16,24,0) 62%)" }} />
+      <Pad y={-60} w={900}>
         <Eyebrow at={4}>The long road</Eyebrow>
-        <Words at={12} step={5} size={96} text="This isn’t the first tool. / *It’s the next one.*" />
-        <Line at={cue("Every serious student")} size={32} maxW={820}>Every serious student of Scripture, in every generation, has reached for one.</Line>
+        <Words at={12} step={5} size={84} text="This isn’t the first tool. / *It’s the next one.*" />
+        <Line at={cue("Every serious student")} size={32} maxW={760}>Every serious student of Scripture, in every generation, has reached for one.</Line>
       </Pad>
       <RoadStrip active={0} at={cue("Every serious")} />
     </Backdrop>
@@ -185,9 +265,10 @@ const Today: React.FC = () => {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 22, marginTop: 10, width: 980 }}>
           {[[a, "Every tool before it", "A fixed reference. A book that waits for you to look something up."], [b, "Engineered intelligence", "It researches on your behalf."]].map(([at, t, d], i) => {
             const p = useIn(at as number, 20);
-            return <div key={i} style={{ opacity: p, transform: `translateY(${(1 - p) * 20}px)`, padding: "26px 28px", borderRadius: 18, border: `1px solid ${i ? C.gold : "rgba(255,255,255,.14)"}`, background: i ? "rgba(201,149,43,.12)" : "rgba(12,17,26,.6)" }}>
-              <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 28, color: i ? C.gold2 : C.cream }}>{t as string}</div>
-              <div style={{ fontFamily: sans, fontSize: 24, color: "#d6cfc2", marginTop: 8, lineHeight: 1.45 }}>{d as string}</div>
+            const c = i ? P.amber : P.paper;
+            return <div key={i} style={{ opacity: p, transform: `translateX(${(1 - p) * (i ? 120 : -120)}px)`, padding: "26px 28px", borderRadius: 18, border: `2px solid ${c.edge}`, background: c.face, boxShadow: i ? `0 0 70px -10px ${P.amber.face}` : "0 20px 50px -20px rgba(0,0,0,.8)" }}>
+              <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 28, color: c.ink }}>{t as string}</div>
+              <div style={{ fontFamily: sans, fontWeight: 500, fontSize: 24, color: c.sub, marginTop: 8, lineHeight: 1.45 }}>{d as string}</div>
             </div>;
           })}
         </div>
@@ -197,37 +278,72 @@ const Today: React.FC = () => {
   );
 };
 
-/* ── 14 · all in one ──────────────────────────────────────────────────────────────────────────────────── */
-const TOOLS: [string, string, string][] = [
-  ["dictionary", "The dictionary", "What a word means"],
-  ["concordance", "The concordance", "Where else it is written"],
-  ["study Bible", "The study Bible", "Notes in the margin"],
-  ["Greek and the Hebrew", "Greek & Hebrew", "The word before it was English"],
-  ["cross-references", "The cross-references", "Scripture speaking to Scripture"],
+/* ── 14 · all in one (rebuilt 2026-12-17: colour, motion, and no logo until the very end) ────────────────── */
+/** A point on the cubic Bézier from p0 to p3 (for the pulses that travel along a drawn line). */
+const bez = (t: number, p0: number[], p1: number[], p2: number[], p3: number[]) => [0, 1].map((k) => (1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * p1[k] + 3 * (1 - t) * t ** 2 * p2[k] + t ** 3 * p3[k]);
+const TOOLS: { k: string; t: string; d: string; g: string; hue: Hue; x: number; y: number; from: "left" | "right" | "up" | "down" }[] = [
+  { k: "the dictionary", t: "The dictionary", d: "What a word means", g: "Aa", hue: "amber", x: 110, y: 110, from: "left" },
+  { k: "the concordance", t: "The concordance", d: "Where else it is written", g: "≡", hue: "teal", x: 1430, y: 110, from: "right" },
+  { k: "the study Bible", t: "The study Bible", d: "Notes in the margin", g: "✎", hue: "coral", x: 110, y: 640, from: "left" },
+  { k: "Greek and the Hebrew", t: "Greek & Hebrew", d: "The word before it was English", g: "αβ", hue: "violet", x: 1430, y: 640, from: "right" },
+  { k: "cross-references", t: "Cross-references", d: "Scripture speaking to Scripture", g: "⇄", hue: "sky", x: 770, y: 830, from: "down" },
 ];
 const AllInOne: React.FC = () => {
   const cue = useCue(); const f = useCurrentFrame();
-  const join = cue("all working together");
-  const conv = interpolate(f, [join, join + 40], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
-  const core = useSpring(join + 20, 14);
+  const join = cue("all working together"), once = cue("at once"), clar = cue("with a clarity");
+  const lines = useIn(join, 26);
+  const lit = (at: number) => interpolate(f, [at, at + 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const card = { x: 560, y: 310, w: 800, h: 390 };
+  const anchor = (t: (typeof TOOLS)[number]) => [t.x + 190, t.y + 70];
+  const W = (w: string, hue: Hue, at: number) => <span style={{ boxShadow: `inset 0 -${Math.round(lit(at) * 12)}px 0 ${P[hue].face}`, borderRadius: 3 }}>{w}</span>;
   return (
     <Backdrop glow={[50, 50]}>
-      <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-        {TOOLS.map(([k, t, d], i) => {
-          const at = cue(k, -6); const p = useIn(at, 18);
-          const ang = (i / TOOLS.length) * Math.PI * 2 - Math.PI / 2 + f / 600;
-          const R = 380 * (1 - conv * 0.78);
-          return <div key={t} style={{ position: "absolute", left: 960 + Math.cos(ang) * R * 1.45 - 170, top: 540 + Math.sin(ang) * R - 56, width: 340, opacity: p * (1 - conv * 0.85),
-            transform: `scale(${(0.9 + 0.1 * p) * (1 - conv * 0.4)})`, padding: "18px 22px", borderRadius: 18, border: `1px solid ${C.line}`, background: "rgba(14,20,30,.92)", textAlign: "center" }}>
-            <div style={{ fontFamily: serif, fontSize: 36, color: C.cream }}>{t}</div>
-            <div style={{ fontFamily: sans, fontSize: 19, color: C.muted, marginTop: 2 }}>{d}</div>
-          </div>;
+      <svg width={1920} height={1080} style={{ position: "absolute", inset: 0 }}>
+        {TOOLS.map((t, i) => {
+          const a = anchor(t), b = [card.x + card.w / 2 + (a[0] < 960 ? -230 : a[0] > 1100 ? 230 : 0), a[1] < 500 ? card.y : card.y + card.h];
+          const c1 = [a[0], (a[1] + b[1]) / 2], c2 = [b[0], (a[1] + b[1]) / 2];
+          const d = `M ${a[0]} ${a[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${b[0]} ${b[1]}`;
+          const pulse = ((f - join) / 40 + i * 0.2) % 1;
+          const pt = bez(pulse, a, c1, c2, b);
+          return <g key={t.t}>
+            <path d={d} fill="none" stroke={P[t.hue].face} strokeWidth={3} strokeDasharray="1400" strokeDashoffset={1400 * (1 - lines)} opacity={0.9} />
+            {f > join + 20 && <circle cx={pt[0]} cy={pt[1]} r={9} fill={P[t.hue].face} style={{ filter: `drop-shadow(0 0 10px ${P[t.hue].face})` }} />}
+          </g>;
         })}
-        <div style={{ position: "absolute", width: 520, height: 520, borderRadius: "50%", background: `radial-gradient(circle, ${C.gold}55 0%, transparent 65%)`, opacity: core, transform: `scale(${0.6 + 0.4 * core})` }} />
-        <div style={{ position: "absolute", fontFamily: sans, fontWeight: 600, fontSize: 96, letterSpacing: "-0.045em", color: C.cream, opacity: core, transform: `scale(${0.85 + 0.15 * core})` }}>Ministry<b style={{ fontWeight: 800, color: C.gold2 }}>OS</b></div>
-        <div style={{ position: "absolute", top: 640, fontFamily: sans, fontSize: 28, color: C.muted, opacity: useIn(cue("with a clarity"), 20) }}>All of it, working together, on the passage in front of you.</div>
-      </AbsoluteFill>
-      <Vignette />
+      </svg>
+      <Tile hue="paper" at={2} from="zoom" glow style={{ left: card.x, top: card.y, width: card.w, height: card.h, padding: "34px 44px" }}>
+        <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 20, letterSpacing: ".22em", color: P.paper.sub }}>THE PASSAGE IN FRONT OF YOU · JOHN 1:1</div>
+        <div style={{ fontFamily: read, fontSize: 46, lineHeight: 1.35, marginTop: 18 }}>
+          In the {W("beginning", "amber", once)} was the {W("Word", "violet", once + 6)}, and the {W("Word", "teal", once + 12)} was with God, and the {W("Word", "teal", once + 18)} was God.
+        </div>
+        <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
+          {([["ἀρχή · archē", "amber", 0], ["λόγος · logos · G3056", "violet", 6], ["“Word” × 3 in one verse", "teal", 12], ["⇄ Genesis 1:1", "sky", 18]] as [string, Hue, number][]).map(([t, h, d]) => {
+            const sp = useSpring(once + 10 + d, 12);
+            return <div key={t} style={{ padding: "6px 14px", borderRadius: 999, background: P[h].face, color: P[h].ink, fontFamily: sans, fontWeight: 700, fontSize: 21, opacity: Math.min(1, sp * 1.5), transform: `translateY(${(1 - sp) * 16}px)` }}>{t}</div>;
+          })}
+        </div>
+      </Tile>
+      {TOOLS.map((t, i) => {
+        const at = i === 0 ? Math.min(cue(t.k, -6), 4) : cue(t.k, -6);
+        const pulse = f > join ? 1 + 0.04 * Math.sin((f - join) / 6 + i) : 1;
+        return (
+          <Tile key={t.t} hue={t.hue} at={at} from={t.from} glow={f > join} style={{ left: t.x, top: t.y, width: 380, padding: "20px 24px", scale: String(pulse) }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+              <div style={{ width: 62, height: 62, borderRadius: 14, background: P[t.hue].ink, color: P[t.hue].face, display: "grid", placeItems: "center", fontFamily: serif, fontWeight: 700, fontSize: 34 }}>{t.g}</div>
+              <div>
+                <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 28, letterSpacing: "-0.02em" }}>{t.t}</div>
+                <div style={{ fontFamily: sans, fontSize: 19, color: P[t.hue].sub, marginTop: 2 }}>{t.d}</div>
+              </div>
+            </div>
+          </Tile>
+        );
+      })}
+      <div style={{ position: "absolute", top: 40, left: 0, right: 0, display: "grid", justifyItems: "center" }}>
+        <Eyebrow center at={join}>All working together, at once</Eyebrow>
+      </div>
+      <div style={{ position: "absolute", bottom: 26, left: 0, right: 0, display: "grid", justifyItems: "center", opacity: useIn(clar, 16) }}>
+        <div style={{ fontFamily: serif, fontStyle: "italic", fontSize: 40, color: C.gold2 }}>With a clarity that used to take weeks.</div>
+      </div>
     </Backdrop>
   );
 };
@@ -309,6 +425,7 @@ const CHAIN: [string, string, string][] = [
   ["faith", "Faith", "pistis"], ["virtue;", "Virtue", "aretē"], ["virtue knowledge", "Knowledge", "gnōsis"], ["temperance", "Temperance", "enkrateia"],
   ["patience", "Patience", "hypomonē"], ["godliness", "Godliness", "eusebeia"], ["brotherly kindness", "Brotherly kindness", "philadelphia"], ["charity", "Charity", "agapē"],
 ];
+const STONE = ["#e9dcc0", "#e4d2b0", "#ecd9b5", "#e0cba4", "#e8d4ad", "#e3cfa8", "#ead8b8", "#fff"];
 const Chain: React.FC = () => {
   const cue = useCue(); const f = useCurrentFrame();
   const arch = cue("architecture"), miss = cue("when one is missing");
@@ -336,11 +453,11 @@ const Chain: React.FC = () => {
         const cap = i === CHAIN.length - 1, isGone = i === 4 ? gone : 0;
         return (
           <div key={name} style={{ position: "absolute", left: x, top: y - (1 - s) * 160, width: w, height: h, opacity: Math.min(1, s * 1.4) * (1 - isGone * 0.85), borderRadius: 10,
-            background: cap ? `linear-gradient(135deg, ${C.gold2}, ${C.gold})` : `linear-gradient(135deg, #2c3a52, #1c2638)`, border: `1px solid ${cap ? C.gold2 : C.line}`,
+            background: cap ? `linear-gradient(135deg, #ffd98a, ${C.gold})` : `linear-gradient(135deg, ${STONE[i]}, ${STONE[i]}d0)`, border: `2px solid ${cap ? "#fff3cf" : "#b89a6a"}`,
             boxShadow: cap ? `0 0 60px -10px ${C.gold}` : "0 18px 40px -20px rgba(0,0,0,.9)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 30px",
             transform: `translateX(${isGone * 40}px) rotate(${isGone * 3}deg)` }}>
-            <span style={{ fontFamily: serif, fontSize: 40, color: cap ? C.ink : C.cream, fontWeight: 600 }}>{name}</span>
-            <span style={{ fontFamily: serif, fontStyle: "italic", fontSize: 28, color: cap ? C.navy : C.gold2 }}>{gk}</span>
+            <span style={{ fontFamily: serif, fontSize: 40, color: C.ink, fontWeight: 700 }}>{name}</span>
+            <span style={{ fontFamily: serif, fontStyle: "italic", fontSize: 28, color: cap ? C.navy : "#6b4a1c", fontWeight: 600 }}>{gk}</span>
           </div>
         );
       })}
@@ -382,41 +499,47 @@ const Promise: React.FC = () => {
 };
 
 /* ── 22 · the arcs ────────────────────────────────────────────────────────────────────────────────────── */
-const REFS: [string, string, string][] = [
-  ["Galatians five", "Galatians 5:22–23", "The fruit of the Spirit"],
-  ["James one", "James 1:2–4", "Patience perfected through trials"],
-  ["Romans five", "Romans 5:3–5", "Another chain: patience, experience, hope"],
-  ["John seventeen", "John 17:3", "“This is life eternal, that they might know thee”"],
+const REFS: [string, string, string, Hue][] = [
+  ["Galatians five", "Galatians 5:22–23", "The fruit of the Spirit", "green"],
+  ["James one", "James 1:2–4", "Patience perfected through trials", "sky"],
+  ["Romans five", "Romans 5:3–5", "Another chain: patience, experience, hope", "coral"],
+  ["John seventeen", "John 17:3", "“This is life eternal, that they might know thee”", "violet"],
 ];
 const Arcs: React.FC = () => {
-  const cue = useCue();
-  const ox = 520, oy = 540;
+  const cue = useCue(); const f = useCurrentFrame();
+  const ox = 700, oy = 540;
   return (
     <Backdrop glow={[30, 50]}>
       <svg width={1920} height={1080} style={{ position: "absolute", inset: 0 }}>
-        {REFS.map(([k], i) => {
-          const at = cue(k, -8); const p = useIn(at, 34);
-          const tx = 1180, ty = 210 + i * 220;
-          const path = `M ${ox} ${oy} C ${ox + 260} ${oy - 40}, ${tx - 300} ${ty}, ${tx - 20} ${ty}`;
-          return <path key={k} d={path} fill="none" stroke={C.gold2} strokeWidth={2.5} strokeDasharray="1400" strokeDashoffset={1400 * (1 - p)} opacity={0.85} style={{ filter: `drop-shadow(0 0 6px ${C.gold})` }} />;
+        {REFS.map(([k, , , h], i) => {
+          const at = cue(k, -8); const p = useIn(at, 30);
+          const tx = 1160, ty = 190 + i * 230;
+          const p0 = [ox, oy], c1 = [ox + 220, oy], c2 = [tx - 240, ty], p3 = [tx, ty];
+          const d = `M ${p0[0]} ${p0[1]} C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${p3[0]} ${p3[1]}`;
+          const t = ((f - at) / 34) % 1; const pt = bez(t, p0, c1, c2, p3);
+          return <g key={k}>
+            <path d={d} fill="none" stroke={P[h].face} strokeWidth={4} strokeDasharray="1400" strokeDashoffset={1400 * (1 - p)} style={{ filter: `drop-shadow(0 0 8px ${P[h].face})` }} />
+            {f > at + 24 && <circle cx={pt[0]} cy={pt[1]} r={10} fill="#fff" style={{ filter: `drop-shadow(0 0 12px ${P[h].face})` }} />}
+          </g>;
         })}
       </svg>
-      <div style={{ position: "absolute", left: ox - 210, top: oy - 90, width: 420, textAlign: "center", padding: "30px 0", borderRadius: 24, border: `1px solid ${C.gold}`, background: "rgba(14,20,30,.95)", boxShadow: `0 0 80px -20px ${C.gold}`, opacity: useIn(0, 16) }}>
-        <div style={{ fontFamily: serif, fontSize: 56, color: C.cream }}>2 Peter 1</div>
-        <div style={{ fontFamily: sans, fontSize: 22, color: C.gold2, marginTop: 4 }}>The rest of Scripture speaks</div>
-      </div>
-      {REFS.map(([k, ref, d], i) => {
-        const at = cue(k, -8); const p = useIn(at + 18, 20);
-        return <div key={ref} style={{ position: "absolute", left: 1180, top: 210 + i * 220 - 55, width: 600, opacity: p, transform: `translateX(${(1 - p) * 30}px)`, padding: "20px 26px", borderRadius: 18, border: `1px solid ${C.line}`, background: "rgba(14,20,30,.92)" }}>
-          <div style={{ fontFamily: serif, fontSize: 40, color: C.cream }}>{ref}</div>
-          <div style={{ fontFamily: i === 3 ? read : sans, fontStyle: i === 3 ? "italic" : "normal", fontSize: 24, color: C.muted, marginTop: 2 }}>{d}</div>
-        </div>;
-      })}
+      <Tile hue="amber" at={0} from="left" glow style={{ left: ox - 520, top: oy - 110, width: 520, padding: "34px 36px", textAlign: "center" }}>
+        <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 19, letterSpacing: ".22em", color: P.amber.sub }}>THE PASSAGE</div>
+        <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 70, lineHeight: 1 }}>2 Peter 1</div>
+        <div style={{ fontFamily: sans, fontWeight: 600, fontSize: 23, marginTop: 8, color: P.amber.sub }}>…and the rest of Scripture speaks</div>
+      </Tile>
+      {REFS.map(([k, ref, d, h], i) => (
+        <Tile key={ref} hue={h} at={cue(k, -8) + 14} from="right" style={{ left: 1160, top: 190 + i * 230 - 72, width: 660, padding: "22px 28px" }}>
+          <div style={{ fontFamily: serif, fontWeight: 700, fontSize: 46, lineHeight: 1.05 }}>{ref}</div>
+          <div style={{ fontFamily: i === 3 ? read : sans, fontStyle: i === 3 ? "italic" : "normal", fontWeight: i === 3 ? 500 : 600, fontSize: 25, color: P[h].sub, marginTop: 4 }}>{d}</div>
+        </Tile>
+      ))}
     </Backdrop>
   );
 };
 
 /* ── 23 · weeks ───────────────────────────────────────────────────────────────────────────────────────── */
+const LEATHER = ["#8e2f2a", "#2f6a45", "#2d5590", "#8a5a1f", "#5e3480"];
 const Weeks: React.FC = () => {
   const cue = useCue(); const f = useCurrentFrame();
   const books = ["Lexicon", "Concordance", "Commentaries", "Cross-references", "Bible dictionary"];
@@ -429,7 +552,7 @@ const Weeks: React.FC = () => {
           {books.map((b, i) => {
             const p = useIn(cue(b === "Bible dictionary" ? "cross-references" : b.toLowerCase().split(" ")[0], -6) , 18);
             return <div key={b} style={{ width: 120 * (1 - m * 0.75), height: 380 + (i % 3) * 50, borderRadius: 8, opacity: p * (1 - m * 0.6), transform: `translateY(${(1 - p) * 60}px)`,
-              background: `linear-gradient(90deg, #3a2a1c, #5a412a 40%, #3a2a1c)`, border: "1px solid rgba(217,180,106,.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              background: `linear-gradient(90deg, ${LEATHER[i]}, ${LEATHER[i]}cc 40%, ${LEATHER[i]})`, border: "2px solid rgba(240,210,150,.55)", boxShadow: "0 30px 60px -24px rgba(0,0,0,.9)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", fontFamily: serif, fontSize: 34, color: C.gold2, opacity: 1 - m }}>{b}</span>
             </div>;
           })}
@@ -491,35 +614,38 @@ const Built: React.FC = () => {
   );
 };
 const Flow: React.FC = () => {
-  const cue = useCue();
+  const cue = useCue(); const f = useCurrentFrame();
   const hand = cue("it’s handed"), chk = cue("are checked"), drift = cue("built not to drift"), fw = cue("fixed doctrinal framework");
-  const Node: React.FC<{ at: number; x: number; y: number; w?: number; t: string; d?: string; gold?: boolean }> = ({ at, x, y, w = 300, t, d, gold }) => {
-    const s = useSpring(at, 16);
-    return <div style={{ position: "absolute", left: x, top: y, width: w, opacity: Math.min(1, s * 1.3), transform: `scale(${0.9 + 0.1 * s})`, padding: "18px 20px", borderRadius: 18, textAlign: "center",
-      border: `1px solid ${gold ? C.gold : C.line}`, background: gold ? "rgba(201,149,43,.16)" : "rgba(14,20,30,.94)", boxShadow: gold ? `0 0 70px -20px ${C.gold}` : "none" }}>
-      <div style={{ fontFamily: sans, fontWeight: 700, fontSize: 27, color: gold ? C.gold2 : C.cream }}>{t}</div>
-      {d && <div style={{ fontFamily: sans, fontSize: 19, color: C.muted, marginTop: 4 }}>{d}</div>}
-    </div>;
-  };
+  const Node: React.FC<{ at: number; x: number; y: number; w?: number; t: string; d?: string; hue: Hue; from?: "left" | "right" | "up" | "down" | "zoom" }> = ({ at, x, y, w = 300, t, d, hue, from = "zoom" }) => (
+    <Tile hue={hue} at={at} from={from} glow={hue === "amber"} style={{ left: x, top: y, width: w, padding: "18px 20px", textAlign: "center" }}>
+      <div style={{ fontFamily: sans, fontWeight: 800, fontSize: 27, letterSpacing: "-0.01em" }}>{t}</div>
+      {d && <div style={{ fontFamily: sans, fontWeight: 600, fontSize: 19, color: P[hue].sub, marginTop: 4 }}>{d}</div>}
+    </Tile>
+  );
   const rails = useIn(drift, 30);
   return (
     <Backdrop glow={[50, 50]} motes={16}>
       <div style={{ position: "absolute", top: 90, left: 0, right: 0, textAlign: "center" }}><Eyebrow center at={4}>Before it writes a single word</Eyebrow></div>
       <svg width={1920} height={1080} style={{ position: "absolute", inset: 0 }}>
-        <DrawLine x1={330} y1={540} x2={520} y2={540} at={hand} />
-        {[400, 540, 680].map((y, i) => <DrawLine key={y} x1={820} y1={y} x2={950} y2={540} at={hand + 20 + i * 8} />)}
-        <DrawLine x1={1230} y1={540} x2={1330} y2={540} at={chk - 10} />
-        <DrawLine x1={1630} y1={540} x2={1700} y2={540} at={chk + 20} />
+        <DrawLine x1={330} y1={540} x2={520} y2={540} at={hand} color={P.paper.face} w={4} />
+        {[400, 540, 680].map((y, i) => <DrawLine key={y} x1={820} y1={y} x2={950} y2={540} at={hand + 20 + i * 8} color={[P.coral.face, P.violet.face, P.sky.face][i]} w={4} />)}
+        <DrawLine x1={1230} y1={540} x2={1330} y2={540} at={chk - 10} color={P.amber.face} w={4} />
+        <DrawLine x1={1630} y1={540} x2={1700} y2={540} at={chk + 20} color={P.teal.face} w={4} />
+        {/* pulses carrying the material along */}
+        {([[330, 540, 520, 540, hand + 20, P.paper.face], [820, 400, 950, 540, hand + 40, P.coral.face], [820, 540, 950, 540, hand + 44, P.violet.face], [820, 680, 950, 540, hand + 48, P.sky.face], [1230, 540, 1330, 540, chk + 10, P.amber.face], [1630, 540, 1700, 540, chk + 36, P.teal.face]] as [number, number, number, number, number, string][]).map(([x1, y1, x2, y2, at, c], i) => {
+          if (f < at) return null; const t = ((f - at) / 26) % 1;
+          return <circle key={i} cx={x1 + (x2 - x1) * t} cy={y1 + (y2 - y1) * t} r={8} fill="#fff" style={{ filter: `drop-shadow(0 0 10px ${c})` }} />;
+        })}
         <line x1={120} y1={250} x2={1800} y2={250} stroke={C.gold} strokeWidth={3} opacity={rails} strokeDasharray="1680" strokeDashoffset={1680 * (1 - rails)} />
         <line x1={120} y1={830} x2={1800} y2={830} stroke={C.gold} strokeWidth={3} opacity={rails} strokeDasharray="1680" strokeDashoffset={1680 * (1 - rails)} />
       </svg>
-      <Node at={6} x={80} y={490} w={250} t="Your passage" />
-      <Node at={hand + 10} x={520} y={350} t="The King James text" />
-      <Node at={cue("the original Hebrew", -4)} x={520} y={490} t="Hebrew & Greek" d="Strong’s and the lexicon" />
-      <Node at={cue("cross-references most", -4)} x={520} y={630} t="Cross-references" d="the most linked" />
-      <Node at={hand + 30} x={950} y={470} w={280} t="The Study Engine" d="writes your study" gold />
-      <Node at={chk} x={1330} y={480} t="Quote check" d="against the King James" />
-      <Node at={chk + 26} x={1700} y={490} w={170} t="You" />
+      <Node at={6} x={80} y={490} w={250} t="Your passage" hue="paper" from="left" />
+      <Node at={hand + 10} x={520} y={340} t="The King James text" hue="coral" from="up" />
+      <Node at={cue("the original Hebrew", -4)} x={520} y={482} t="Hebrew & Greek" d="Strong’s and the lexicon" hue="violet" from="left" />
+      <Node at={cue("cross-references most", -4)} x={520} y={630} t="Cross-references" d="the most linked" hue="sky" from="down" />
+      <Node at={hand + 30} x={950} y={466} w={280} t="The Study Engine" d="writes your study" hue="amber" />
+      <Node at={chk} x={1330} y={476} t="Quote check" d="against the King James" hue="teal" from="right" />
+      <Node at={chk + 26} x={1700} y={486} w={170} t="You" hue="paper" from="right" />
       <div style={{ position: "absolute", top: 205, left: 0, right: 0, textAlign: "center", fontFamily: sans, fontWeight: 600, fontSize: 24, letterSpacing: "0.2em", color: C.gold2, opacity: rails }}>BUILT NOT TO DRIFT</div>
       <div style={{ position: "absolute", top: 845, left: 0, right: 0, textAlign: "center", fontFamily: sans, fontWeight: 600, fontSize: 24, letterSpacing: "0.2em", color: C.gold2, opacity: useIn(cue("not to bring opinions"), 20) }}>NO OPINIONS OF ITS OWN</div>
       <div style={{ position: "absolute", bottom: 90, left: 0, right: 0, textAlign: "center" }}><Line center at={fw} size={34} color={C.cream} maxW={1500}>A fixed doctrinal framework. Always anchored in Scripture.</Line></div>
@@ -552,7 +678,7 @@ const Better: React.FC = () => {
       <Pad center>
         <Words center at={6} step={4} size={64} text="It shows you what’s *already in the text.*" />
         <div style={{ display: "flex", gap: 60, justifyContent: "center", margin: "20px 0" }}>
-          {three.map(([k, w]) => { const s = useSpring(cue(k, -4), 13); return <div key={w} style={{ fontFamily: serif, fontSize: 96, color: C.gold2, opacity: Math.min(1, s * 1.4), transform: `scale(${0.7 + 0.3 * s})` }}>{w}</div>; })}
+          {three.map(([k, w], i) => { const s = useSpring(cue(k, -4), 13); return <div key={w} style={{ fontFamily: serif, fontWeight: 600, fontSize: 104, color: [P.teal.face, P.sky.face, P.amber.face][i], textShadow: `0 0 40px ${[P.teal.face, P.sky.face, P.amber.face][i]}66`, opacity: Math.min(1, s * 1.4), transform: `scale(${0.7 + 0.3 * s})` }}>{w}</div>; })}
         </div>
         <Words center at={cue("It won’t replace you")} step={4} size={70} text="It won’t replace you. / *It makes you better.*" />
       </Pad>
@@ -560,26 +686,34 @@ const Better: React.FC = () => {
   );
 };
 
-/* ── 29 · rapid fire ──────────────────────────────────────────────────────────────────────────────────── */
+/* ── 29 · rapid fire (2026-12-17: questions now; a colour wash and a punch on every beat) ──────────────── */
 const Rapid: React.FC = () => {
   const cue = useCue(); const f = useCurrentFrame(); const { durationInFrames } = useVideoConfig();
-  const beats: [string, string][] = [["if you want change", "Change."], ["come prepared", "Prepared."], ["a depth you’ve never", "A depth you’ve never brought before."], ["carried questions", "Questions you’ve carried for years."], ["ready for answers", "Answers."], ["study richer", "Richer study."], ["teaching stronger", "Stronger teaching."], ["walk with God clearer", "A clearer walk with God."]];
+  const beats: [string, string, Hue][] = [["do you want change", "Change?", "teal"], ["come prepared", "Come prepared.", "amber"], ["a depth you’ve never", "A depth you’ve never brought before.", "violet"],
+    ["carried questions", "Questions you’ve carried for years?", "sky"], ["ready for answers", "Answers.", "coral"], ["study richer", "Richer study.", "green"], ["teaching stronger", "Stronger teaching.", "amber"], ["walk with God clearer", "A clearer walk with God.", "teal"]];
   const at = beats.map(([k]) => cue(k, -3));
   return (
     <Backdrop glow={[50, 50]} motes={50}>
-      {beats.map(([, t], i) => {
+      {beats.map(([, t, h], i) => {
         const end = i + 1 < beats.length ? at[i + 1] : durationInFrames;
-        const p = interpolate(f, [at[i], at[i] + 8, end - 4, end + 4], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-        const z = interpolate(f, [at[i], end], [0.94, 1.04], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-        return <AbsoluteFill key={t} style={{ alignItems: "center", justifyContent: "center", opacity: p }}>
-          <div style={{ fontFamily: i % 2 ? serif : sans, fontStyle: i % 2 ? "italic" : "normal", fontWeight: i % 2 ? 500 : 700, fontSize: t.length > 20 ? 96 : 150, letterSpacing: i % 2 ? 0 : "-0.04em", color: i % 2 ? C.gold2 : C.cream, transform: `scale(${z})`, textAlign: "center", maxWidth: 1500 }}>{t}</div>
+        const p = interpolate(f, [at[i], at[i] + 7, end - 4, end + 3], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const pop = useSpring(at[i], 11);
+        const z = interpolate(f, [at[i], end], [0.98, 1.05], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const side = i % 2 ? -1 : 1;
+        return <AbsoluteFill key={t} style={{ opacity: p }}>
+          <AbsoluteFill style={{ background: `radial-gradient(ellipse at ${50 + side * 18}% 50%, ${P[h].face}88 0%, ${P[h].face}2a 42%, transparent 72%)` }} />
+          <div style={{ position: "absolute", top: 0, bottom: 0, left: `${side > 0 ? -10 : 70}%`, width: "40%", transform: `skewX(-16deg) translateX(${(1 - pop) * side * -300}px)`, background: `linear-gradient(90deg, transparent, ${P[h].face}22, transparent)` }} />
+          <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+            <div style={{ fontFamily: i % 2 ? serif : sans, fontStyle: i % 2 ? "italic" : "normal", fontWeight: i % 2 ? 600 : 800, fontSize: t.length > 20 ? 100 : 156, letterSpacing: i % 2 ? 0 : "-0.04em",
+              color: i % 2 ? P[h].face : C.cream, textShadow: `0 0 60px ${P[h].face}55`, transform: `scale(${z * (0.85 + 0.15 * pop)}) translateX(${(1 - pop) * side * 120}px)`, textAlign: "center", maxWidth: 1600 }}>{t}</div>
+          </AbsoluteFill>
         </AbsoluteFill>;
       })}
     </Backdrop>
   );
 };
 
-/* ── 30 · we present ──────────────────────────────────────────────────────────────────────────────────── */
+/* ── 30 · we welcome you ──────────────────────────────────────────────────────────────────────────────────── */
 const Present: React.FC = () => {
   const cue = useCue(); const f = useCurrentFrame();
   const mark = cue("MinistryOS", -2);
@@ -589,10 +723,10 @@ const Present: React.FC = () => {
     <Backdrop glow={[50, 50]} motes={60}>
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
         <div style={{ position: "absolute", width: 1100, height: 1100, borderRadius: "50%", background: `radial-gradient(circle, ${C.gold}40 0%, transparent 60%)`, opacity: s, transform: `scale(${0.7 + 0.3 * s})` }} />
-        <div style={{ position: "absolute", top: 0, bottom: 0, display: "grid", placeItems: "center", opacity: interpolate(f, [cue("we proudly present", -16), cue("we proudly present", -2)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+        <div style={{ position: "absolute", top: 0, bottom: 0, display: "grid", placeItems: "center", opacity: interpolate(f, [cue("we welcome you", -16), cue("we welcome you", -2)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
           <Words center at={cue("with great care", -4)} step={6} size={76} text="With great care, / *and with great joy.*" />
         </div>
-        <div style={{ position: "absolute", top: 330 }}><Eyebrow center at={cue("we proudly present", -6)}>We proudly present</Eyebrow></div>
+        <div style={{ position: "absolute", top: 330 }}><Eyebrow center at={cue("we welcome you", -6)}>We welcome you to</Eyebrow></div>
         <div style={{ position: "relative", fontFamily: sans, fontWeight: 600, fontSize: 200, letterSpacing: "-0.05em", color: C.cream, opacity: Math.min(1, s * 1.3), transform: `scale(${0.88 + 0.12 * s})`, filter: `blur(${(1 - Math.min(1, s)) * 10}px)` }}>
           Ministry<b style={{ fontWeight: 800, color: C.gold2 }}>OS</b>
           {/* the light sweep, clipped to the letters */}

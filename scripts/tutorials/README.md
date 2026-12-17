@@ -19,7 +19,7 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `pulpit-deep.cjs` | Pulpit Mode, in depth (1:40) | public, How it works · Pulpit Mode | lofi-11 |
 | `believer-deep.cjs` | For every believer (3:47) | public, For Believers hero | lofi-14 |
 | `study-deep-app.cjs` | The Study Engine, in-app cut (3:44) | in the app, Study → Getting started (with `bible-deep`) | mix-07-08 |
-| `film.cjs` + `film-app.cjs` | What is MinistryOS, the flagship film (7:21): narration and app footage only; the film itself is built in Remotion, see `scripts/film/HANDOFF.md` | public, home page under "Every generation…" | mix-15-16-15 |
+| `film.cjs` + `film-app.cjs` | What is MinistryOS, the flagship film (7:21): narration and app footage only; the film itself is built in Remotion, see `scripts/film/HANDOFF.md` | public, home page under "Every generation…" | lofi-15 (intro) → groove-23, -21, -22 → finale-24 |
 
 The public videos use an upbeat delivery (`voice: { emotion: 'excited', speed: 1.1, takes: 3 }`) and
 open with designed slides (`slides.cjs`). Each script's header lists the claims it makes and where in

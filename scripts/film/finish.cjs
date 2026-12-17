@@ -9,15 +9,43 @@ const NAME = 'what-is-ministryos';
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
 const dur = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(out, 'film.mp4')]).toString());
 
-// 1 · music under the voice
-const musicFile = path.join(here, '../tutorials/music', lib.tracks['mix-15-16-15'].file);
+// 1 · music under the voice (owner, 2026-12-17): a calm track only under the opening, then upbeat music with a beat
+//     all the way through, a lift into the finale track at the rapid-fire close, and no ducking once Parker has
+//     finished: the music swells as the logo comes in, then fades. Ducking is light, so the music stays audible.
+const fps = 30, at = (id) => m.scenes.find((s) => s.id === id);
+const S = at('surface').from / fps, R = at('rapid').from / fps;
+const pres = at('present'), VEND = (pres.from + pres.lead + pres.voice) / fps;
+const M = (k) => path.join(here, '../tutorials/music', lib.tracks[k].file);
+const len = (k) => lib.tracks[k].seconds;
+// [track, start in the film, offset into the track, length, fade in, fade out]
+const segs = [];
+segs.push(['lofi-15', 0, 0, S + 1.5, 0, 3]);                  // the calm one, under the opening only
+// then the owner's style (2026-12-17, his sample was lofi-04): felt piano hook, swung drums and shaker, deep bass
+let t = S - 1.5;
+segs.push(['groove-23', t, 18, len('groove-23') - 18 - 6, 3, 4]); t += len('groove-23') - 18 - 6 - 4;   // skip its quiet intro and fade-out
+segs.push(['groove-21', t, 10, len('groove-21') - 10 - 8, 4, 4]); t += len('groove-21') - 10 - 8 - 4;
+segs.push(['groove-22', t, 18, R + 1 - t, 4, 2.5]);
+const FIN = R - 1, finLen = dur - FIN;
+segs.push(['finale-24', FIN, Math.max(0, len('finale-24') - finLen - 1), finLen, 2, 0]);  // its resolved ending lands on the film's end
+if (segs[3][3] <= 0 || segs[3][3] > len('groove-22') - 18) throw new Error('the beds do not fit the film: change the tracks');
+const ins = [], parts = [];
+segs.forEach(([k, start, off, L, fi, fo], i) => {
+  ins.push('-i', M(k));
+  parts.push(`[${i + 1}:a]atrim=${off.toFixed(3)}:${(off + L).toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,` +
+    `loudnorm=I=${k === 'lofi-15' ? -31 : -29}:TP=-6:LRA=9,aresample=48000` + (fi ? `,afade=t=in:d=${fi}` : '') + (fo ? `,afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo}` : '') +
+    `,adelay=${Math.round(start * 1000)}|${Math.round(start * 1000)}[m${i}]`);
+});
 const T = dur.toFixed(3);
-ff(['-i', path.join(out, 'film.mp4'), '-i', musicFile, '-filter_complex',
-  `[0:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000,asplit=2[v1][v2];` +
-  `[1:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-37:TP=-9:LRA=7,aresample=48000,atrim=0:${T},afade=t=in:st=0:d=2.5,afade=t=out:st=${(dur - 5).toFixed(3)}:d=5[mus];` +
-  `[mus][v2]sidechaincompress=threshold=0.012:ratio=12:attack=40:release=900:makeup=1[bed];` +
+const swellAt = VEND + 0.2;
+ff(['-i', path.join(out, 'film.mp4'), ...ins, '-filter_complex',
+  `[0:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000,asplit=2[v1][v2];` + parts.join(';') + ';' +
+  `${segs.map((_, i) => `[m${i}]`).join('')}amix=inputs=${segs.length}:normalize=0:duration=longest,atrim=0:${T},` +
+  `volume=eval=frame:volume='if(lt(t,${swellAt.toFixed(2)}),1,1+1.5*min(1,(t-${swellAt.toFixed(2)})/1.6))',` +
+  `afade=t=out:st=${(dur - 4.5).toFixed(3)}:d=4.5[mus];` +
+  `[mus][v2]sidechaincompress=threshold=0.03:ratio=3:attack=60:release=700:makeup=1[bed];` +
   `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false,aresample=48000[aout]`,
   '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', T, path.join(out, 'film-final.mp4')]);
+console.log('music:', segs.map(([k, st, off, L]) => `${k} @${st.toFixed(1)}s (+${off.toFixed(1)}) ${L.toFixed(1)}s`).join(' · '));
 
 // 2 · captions: each narration line split into sentences (≤ ~110 characters a cue), timed by length
 const ts = (s) => { const h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = (s % 60).toFixed(3).padStart(6, '0'); return `${h ? String(h).padStart(2, '0') + ':' : ''}${String(mi).padStart(2, '0')}:${se}`; };

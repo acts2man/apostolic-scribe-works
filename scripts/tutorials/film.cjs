@@ -15,8 +15,10 @@ const L = (id, kind, say, extra = {}) => ({ id, kind, say, ...extra });
 
 const lines = [
   // ── Welcome and the fear ──
-  L('open', 'mg', 'Welcome. Before we show you anything, we want to sit down with you, and talk honestly about something. A lot of believers are uneasy about artificial intelligence. And we understand why.'),
-  L('questions', 'mg', 'Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.'),
+  L('open', 'mg', 'Welcome. Before we show you anything, we want to sit down with you, and talk honestly about something. A lot of believers are uneasy about artificial intelligence. And we understand why.',
+    { voice: { emotion: 'happy', takes: 4 } }),  // owner 2026-12-17: matter-of-fact, not down
+  L('questions', 'mg', 'Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.',
+    { voice: { emotion: 'content', takes: 4 } }),
   L('surface', 'mg', 'And here’s what we’ve found. Most people have only ever used AI at the surface: a quick question, and a quick answer. Very few have ever seen what it can do when it’s engineered, carefully, for one purpose. So in the next few minutes, we want to show you two things: that there’s nothing here to fear, and how a tool like this can transform your study, your ministry, and your walk with God.',
     { speak: 'And here’s what we’ve found. Most people have only ever used A.I. at the surface: a quick question, and a quick answer. Very few have ever seen what it can do when it’s engineered, carefully, for one purpose. So in the next few minutes, we want to show you two things: that there’s nothing here to fear, and how a tool like this can transform your study, your ministry, and your walk with God.' }),
 
@@ -62,9 +64,11 @@ const lines = [
   L('better', 'mg', 'What it can do is show you what’s already in the text: the revelation God already put there. It helps you get there sooner, with greater depth, greater clarity, and greater impact. It won’t replace you. It makes you better at what God has called you to do.'),
 
   // ── The invitation ──
-  L('rapid', 'mg', 'And so, if you want change. If you want to come prepared, with a depth you’ve never brought before. If you’ve carried questions about Scripture for years, and you’re ready for answers. If you want your study richer, your teaching stronger, and your walk with God clearer…'),
-  L('present', 'mg', `And then, with great care, and with great joy, we proudly present to you: ${M}.`,
-    { speak: `And then, with great care, and with great joy, we proudly present to you: ${MS}`, voice: { takes: 6 } }),
+  // owner 2026-12-17: the close turns positive and encouraging (not over-excited), and asks; then "Well…", no "And then".
+  L('rapid', 'mg', 'And so… do you want change? Do you want to come prepared, with a depth you’ve never brought before? Have you carried questions about Scripture for years, and are you ready for answers? Do you want your study richer, your teaching stronger, and your walk with God clearer?',
+    { voice: { emotion: 'happy', speed: 1.08, takes: 4 } }),
+  L('present', 'mg', `Well… with great care, and with great joy, we welcome you to ${M}.`,
+    { speak: `Well… with great care, and with great joy, we welcome you to ${MS}`, voice: { emotion: 'excited', takes: 6 } }),
 ];
 
 module.exports = {

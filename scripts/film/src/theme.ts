@@ -18,3 +18,16 @@ export const C = {
   muted: "#bdb5a7", dim: "#8d8678", line: "rgba(217,180,106,.35)",
 };
 export const FPS = 30;
+
+/** Card colours (owner, 2026-12-17: cards must not be the colour of the background). Each has a light face,
+ *  a strong edge and dark ink, so it stands off the navy. */
+export const P = {
+  paper: { face: "#f6f0e4", edge: "#d9b46a", ink: "#1a2332", sub: "#5d5446" },
+  amber: { face: "#f5c15b", edge: "#c98a1b", ink: "#2a1c05", sub: "#5c3f0c" },
+  teal: { face: "#3fb3a1", edge: "#1f7f72", ink: "#05231f", sub: "#0f4a42" },
+  sky: { face: "#5fa3e6", edge: "#2f6fb4", ink: "#071a2e", sub: "#123a63" },
+  violet: { face: "#9a7be0", edge: "#6a4bb8", ink: "#160c2e", sub: "#38246b" },
+  coral: { face: "#ec7b62", edge: "#b8493a", ink: "#2b0b05", sub: "#5e2216" },
+  green: { face: "#7cc27a", edge: "#3f8a45", ink: "#0a2209", sub: "#22501f" },
+};
+export type Hue = keyof typeof P;

@@ -110,9 +110,22 @@ How it is put together, so a change can be made and re-rendered:
   phrase is spoken). Fonts are local (`public/fonts`, loaded in `src/theme.ts`): headless Chrome in the cloud
   cannot fetch Google Fonts.
 - **Render:** `node stills.mjs [ids…]` (one still per scene at `AT`=0.7 of it, into `out/stills/`), then
-  `node render.mjs Film out/film.mp4` (~1 h on 4 cores), then `node finish.cjs`: music bed
-  (`mix-lofi-15-16-15.mp3`, −37 LUFS, ducked) under the voice (−16 LUFS), sentence-level captions, the web
-  copy (CRF 23, faststart) and the poster into `public/video/`.
+  `node render.mjs Film out/film.mp4` (~1 h on 4 cores), then `node finish.cjs`: the music under the voice
+  (−16 LUFS), sentence-level captions, the web copy (CRF 23, faststart) and the poster into `public/video/`.
+- **Music (owner, 2026-12-17, second round):** a calm track (`lofi-15`) under the opening only; from the "surface"
+  scene on, upbeat lo-fi with a beat in the style of the owner's reference (`lofi-04`: felt piano hook, swung drums
+  and shaker, deep bass): `groove-23` → `groove-21` → `groove-22`; from the rapid-fire close, `finale-24`, whose
+  resolved ending is lined up with the film's end. Beds at −29 LUFS with light ducking (ratio 3), because the
+  first cut ducked so hard the music could hardly be heard. When Parker finishes, the music comes up about 8 dB
+  as the logo lands, then fades out.
+- **Look (second round):** one navy ground under the whole film (`Ground` in `kit.tsx`); scenes slide in and out
+  over it with a coloured streak (`Film.tsx`), except within the road of eras and between consecutive app scenes.
+  Cards use the palette `P` in `theme.ts` (light faces, dark ink), never the background's navy. `Tile` is the card.
+  Owner's rules: no dead or static screens (a new beat with every sentence), colour on every card, and the logo
+  only at the very end.
+- **Parker (second round):** the opening in `happy` (matter-of-fact, not downbeat), the rapid-fire in `happy`
+  (positive, encouraging), the close in `excited`. The close now reads "Well… with great care, and with great joy,
+  we welcome you to MinistryOS." after the rapid-fire's questions.
 
 ### Pieces ready to use
 
