@@ -763,6 +763,7 @@ export default function BibleReader() {
           <aside className="mx-study mos-reader-study" aria-label="Study assistant">
             <StudyChatPanel
               variant="desktop"
+              scope="reader"
               context={chatContext}
               quickActions={quickActions}
               autoSendQuickActions
@@ -952,6 +953,7 @@ export default function BibleReader() {
             <div className="mos-reader-chat-in">
               <StudyChatPanel
                 variant="mobile"
+                scope="reader"
                 context={chatContext}
                 quickActions={quickActions}
                 autoSendQuickActions
