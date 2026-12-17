@@ -44,15 +44,6 @@ const PRINCIPLES: [string, string][] = [
  * Keep it that way: when something needs more than a few lines, it belongs on its page.
  */
 
-/* The old tools and the new one, for "What is MinistryOS" (owner's own account, 2026-12-15). */
-const SHELF: [string, string][] = [
-  ["The Bible", "The Word itself"],
-  ["The dictionary", "What a word means"],
-  ["The concordance", "Where else it is written"],
-  ["The study Bible", "Notes in the margin"],
-  ["The internet", "A search bar and a thousand opinions"],
-  ["MinistryOS", "All of it, working together"],
-];
 const GAINS: [string, string][] = [
   ["A few questions, not a library.", "Where you once needed a shelf of books to cross-reference and research, you now ask a few clear questions."],
   ["Weeks become hours.", "Study that used to take weeks of digging now takes hours, and none of the depth is lost along the way."],
@@ -102,23 +93,19 @@ export default function Landing() {
       {/* ── what is MinistryOS (owner's introduction, 2026-12-15) ── */}
       <section className="s-band s-intro" id="what-is">
         <div className="s-wrap">
-          <div className="s-intro-grid">
-            <Reveal className="s-intro-copy">
-              <p className="s-eye">What is MinistryOS</p>
-              <h2 className="s-h2">Every generation reached<br />for a tool <em>to open the Word.</em></h2>
-              {/* The flagship film (2026-12-17), inside the copy column between the heading and the text (owner):
-                  scripts/film (Remotion) → public/video/what-is-ministryos.* */}
-              <div className="s-intro-film">
-                <HeroVideo src="/video/what-is-ministryos.mp4" poster="/video/what-is-ministryos-poster.jpg" captions="/video/what-is-ministryos.vtt" title="What is MinistryOS" autoplay
-                  note={<><b>What is MinistryOS</b> · an honest conversation about AI and the Word of God · 7 minutes</>} />
-              </div>
-              <p className="s-lede">For years, believers have studied the scripture with whatever tools they had: the Bible itself, a dictionary, a concordance, a study Bible, and in time the internet and a search bar. None of them were made to replace the Word or the hours spent in it. They were made to draw out revelation and understanding more completely, and more clearly.</p>
-              <p className="s-body">MinistryOS is the next tool on that desk. The mind behind it is artificial intelligence, engineered for one purpose: the highest fidelity to sound scripture. Hundreds of hours of engineering went into keeping it there.</p>
-            </Reveal>
-            <Reveal className="s-intro-shelf" delay={0.1}>
-              <ol>{SHELF.map(([t, d], i) => <li key={t} className={i === SHELF.length - 1 ? "now" : undefined}><b>{t}</b><span>{d}</span></li>)}</ol>
-            </Reveal>
-          </div>
+          {/* Centred, one column (owner, 2026-12-17): heading on one line, the film larger, the text the film's width.
+              The list of old tools that sat on the right was removed at the owner's request. */}
+          <Reveal className="s-intro-copy">
+            <p className="s-eye">What is MinistryOS</p>
+            <h2 className="s-h2">Every generation reached for a tool <em>to open the Word.</em></h2>
+            {/* The flagship film (2026-12-17): scripts/film (Remotion) → public/video/what-is-ministryos.* */}
+            <div className="s-intro-film">
+              <HeroVideo src="/video/what-is-ministryos.mp4" poster="/video/what-is-ministryos-poster.jpg" captions="/video/what-is-ministryos.vtt" title="What is MinistryOS" autoplay
+                note={<><b>What is MinistryOS</b> · an honest conversation about AI and the Word of God · 7 minutes</>} />
+            </div>
+            <p className="s-lede">For years, believers have studied the scripture with whatever tools they had: the Bible itself, a dictionary, a concordance, a study Bible, and in time the internet and a search bar. None of them were made to replace the Word or the hours spent in it. They were made to draw out revelation and understanding more completely, and more clearly.</p>
+            <p className="s-body">MinistryOS is the next tool on that desk. The mind behind it is artificial intelligence, engineered for one purpose: the highest fidelity to sound scripture. Hundreds of hours of engineering went into keeping it there.</p>
+          </Reveal>
           <div className="s-intro-gains">
             {GAINS.map(([t, d], i) => <Reveal key={t} delay={0.06 * i} className="s-intro-gain"><span className="n">0{i + 1}</span><h3>{t}</h3><p>{d}</p></Reveal>)}
           </div>
