@@ -366,7 +366,7 @@ Walk in Victory) sits in the For Believers hero. Pulpit Mode's video runs the re
 Chromium gets a fake microphone (`launch` in the tutorial) and the stand-in answers `transcribe-audio` with the
 manuscript's own words.
 
-**The flagship film (built 2026-12-17).** "What is MinistryOS" (7:21, Parker, Remotion motion graphics + the
+**The flagship film (built 2026-12-17).** "What is MinistryOS" (7:23, Parker, Remotion motion graphics + the
 stand-in app) sits on the home page between the "Every generation reached for a tool to open the Word." heading and
 its text (`HeroVideo`, files `public/video/what-is-ministryos.*`). How it is made and changed: `scripts/film/HANDOFF.md`;
 read that first. No Lovable tools or Lovable Cloud (owner, 2026-12-17).

@@ -26,13 +26,13 @@ segs.push(['groove-23', t, 18, len('groove-23') - 18 - 6, 3, 4]); t += len('groo
 segs.push(['groove-21', t, 10, len('groove-21') - 10 - 8, 4, 4]); t += len('groove-21') - 10 - 8 - 4;
 segs.push(['groove-22', t, 18, R + 1 - t, 4, 2.5]);
 const FIN = R - 1, finLen = dur - FIN;
-segs.push(['finale-24', FIN, Math.max(0, len('finale-24') - finLen - 1), finLen, 2, 0]);  // its resolved ending lands on the film's end
+segs.push(['finale-24', FIN, Math.max(0, 58 - finLen), finLen, 2, 0]);  // the track is fullest from 40 to 58 s: the logo and the swell land there (its own fade-out after 60 s is not used)
 if (segs[3][3] <= 0 || segs[3][3] > len('groove-22') - 18) throw new Error('the beds do not fit the film: change the tracks');
 const ins = [], parts = [];
 segs.forEach(([k, start, off, L, fi, fo], i) => {
   ins.push('-i', M(k));
   parts.push(`[${i + 1}:a]atrim=${off.toFixed(3)}:${(off + L).toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,` +
-    `loudnorm=I=${k === 'lofi-15' ? -31 : -29}:TP=-6:LRA=9,aresample=48000` + (fi ? `,afade=t=in:d=${fi}` : '') + (fo ? `,afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo}` : '') +
+    `loudnorm=I=${k === 'lofi-15' ? -28 : -26}:TP=-5:LRA=9,aresample=48000` + (fi ? `,afade=t=in:d=${fi}` : '') + (fo ? `,afade=t=out:st=${(L - fo).toFixed(3)}:d=${fo}` : '') +
     `,adelay=${Math.round(start * 1000)}|${Math.round(start * 1000)}[m${i}]`);
 });
 const T = dur.toFixed(3);
@@ -40,9 +40,9 @@ const swellAt = VEND + 0.2;
 ff(['-i', path.join(out, 'film.mp4'), ...ins, '-filter_complex',
   `[0:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000,asplit=2[v1][v2];` + parts.join(';') + ';' +
   `${segs.map((_, i) => `[m${i}]`).join('')}amix=inputs=${segs.length}:normalize=0:duration=longest,atrim=0:${T},` +
-  `volume=eval=frame:volume='if(lt(t,${swellAt.toFixed(2)}),1,1+1.5*min(1,(t-${swellAt.toFixed(2)})/1.6))',` +
+  `volume=eval=frame:volume='if(lt(t,${swellAt.toFixed(2)}),1,1+1.0*min(1,(t-${swellAt.toFixed(2)})/1.6))',` +
   `afade=t=out:st=${(dur - 4.5).toFixed(3)}:d=4.5[mus];` +
-  `[mus][v2]sidechaincompress=threshold=0.03:ratio=3:attack=60:release=700:makeup=1[bed];` +
+  `[mus][v2]sidechaincompress=threshold=0.04:ratio=2.5:attack=60:release=700:makeup=1[bed];` +
   `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false,aresample=48000[aout]`,
   '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', T, path.join(out, 'film-final.mp4')]);
 console.log('music:', segs.map(([k, st, off, L]) => `${k} @${st.toFixed(1)}s (+${off.toFixed(1)}) ${L.toFixed(1)}s`).join(' · '));

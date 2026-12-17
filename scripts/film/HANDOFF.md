@@ -94,7 +94,7 @@ They are slide + screen-recording videos, not Remotion. The flagship is the firs
 
 ### This folder (`scripts/film/`): BUILT (2026-12-17)
 
-The film is made and on the home page (`public/video/what-is-ministryos.{mp4,vtt}` + `-poster.jpg`, 7:21).
+The film is made and on the home page (`public/video/what-is-ministryos.{mp4,vtt}` + `-poster.jpg`, 7:23).
 How it is put together, so a change can be made and re-rendered:
 
 - **Narration:** `scripts/tutorials/film.cjs` holds the 30 lines (`say` = captions, `speak` = what Parker is
@@ -115,8 +115,8 @@ How it is put together, so a change can be made and re-rendered:
 - **Music (owner, 2026-12-17, second round):** a calm track (`lofi-15`) under the opening only; from the "surface"
   scene on, upbeat lo-fi with a beat in the style of the owner's reference (`lofi-04`: felt piano hook, swung drums
   and shaker, deep bass): `groove-23` → `groove-21` → `groove-22`; from the rapid-fire close, `finale-24`, whose
-  resolved ending is lined up with the film's end. Beds at −29 LUFS with light ducking (ratio 3), because the
-  first cut ducked so hard the music could hardly be heard. When Parker finishes, the music comes up about 8 dB
+  resolved ending is lined up with the film's end. Beds at −26 LUFS with light ducking (ratio 2.5), so under the voice the music sits about 15 dB below it, because the
+  first cut ducked so hard the music could hardly be heard. When Parker finishes, the music comes up about 6 dB
   as the logo lands, then fades out.
 - **Look (second round):** one navy ground under the whole film (`Ground` in `kit.tsx`); scenes slide in and out
   over it with a coloured streak (`Film.tsx`), except within the road of eras and between consecutive app scenes.
