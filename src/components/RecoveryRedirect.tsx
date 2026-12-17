@@ -1,33 +1,21 @@
-import { useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { useSyncExternalStore, type ReactNode } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { isRecoveryActive, subscribeRecovery, RESET_PATH } from "@/lib/passwordRecovery";
+
+export function useRecoveryActive(): boolean {
+  return useSyncExternalStore(subscribeRecovery, isRecoveryActive, () => false);
+}
 
 /**
- * Pre-auth recovery gate: when Supabase returns the user from a password
- * recovery email, route them to /reset-password BEFORE any authenticated
- * screen can render off the temporary recovery session.
+ * Pre-auth recovery gate. While a password recovery is in progress (lib/passwordRecovery.ts),
+ * every route other than /reset-password renders a redirect INSTEAD of its page, so the
+ * temporary recovery session can never show the dashboard, onboarding or any other screen.
  */
-export default function RecoveryRedirect() {
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  useEffect(() => {
-    const hash = window.location.hash || "";
-    const isRecoveryHash = hash.includes("type=recovery");
-
-    if (isRecoveryHash && location.pathname !== "/reset-password") {
-      navigate("/reset-password" + hash, { replace: true });
-    }
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" && window.location.pathname !== "/reset-password") {
-        navigate("/reset-password" + (window.location.hash || ""), { replace: true });
-      }
-    });
-
-    return () => subscription.unsubscribe();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return null;
+export default function RecoveryRedirect({ children }: { children: ReactNode }) {
+  const active = useRecoveryActive();
+  const { pathname } = useLocation();
+  if (active && pathname !== RESET_PATH) {
+    return <Navigate to={RESET_PATH + (window.location.hash || "")} replace />;
+  }
+  return <>{children}</>;
 }

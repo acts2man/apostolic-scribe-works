@@ -104,9 +104,9 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
-          <RecoveryRedirect />
           <Suspense fallback={null}><ViewAsRouteLogger /></Suspense>
           <NavigationHistoryProvider>
+          <RecoveryRedirect>
           <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -200,6 +200,7 @@ const App = () => {
             <Route path="*" element={<NotFound />} />
           </Routes>
           </Suspense>
+          </RecoveryRedirect>
           </NavigationHistoryProvider>
         </BrowserRouter>
       </TooltipProvider>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
-import { Loader2, ArrowLeft, Lock, MailCheck } from "lucide-react";
+import { Loader2, ArrowLeft, Lock, MailCheck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,10 +14,16 @@ type Mode = "signin" | "signup" | "forgot" | "sent";
 
 export default function Auth() {
   const location = useLocation();
-  const returnState = location.state as { returnTo?: string; plan?: string } | null;
+  const returnState = location.state as
+    | { returnTo?: string; plan?: string; passwordUpdated?: boolean; signOutNote?: string | null }
+    | null;
   // "Start free" links arrive as /auth?mode=signup; a plan chosen on the pricing page also means a new account.
-  const wantsSignUp = new URLSearchParams(location.search).get("mode") === "signup";
-  const [mode, setMode] = useState<Mode>(returnState?.plan || wantsSignUp ? "signup" : "signin");
+  // An expired reset link sends people to /auth?mode=forgot to ask for a new one.
+  const modeParam = new URLSearchParams(location.search).get("mode");
+  const [mode, setMode] = useState<Mode>(
+    returnState?.plan || modeParam === "signup" ? "signup" : modeParam === "forgot" ? "forgot" : "signin",
+  );
+  const passwordUpdated = !!returnState?.passwordUpdated;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -117,12 +123,16 @@ export default function Auth() {
               <div>
                 <h1 className="s-serif text-4xl text-foreground">Check your email</h1>
                 <p className="text-muted-foreground text-sm mt-2">
-                  We sent a password reset link to{" "}
-                  <span className="text-foreground font-medium">{resetEmail.trim()}</span>. Open it on this device to set
-                  a new password.
+                  If there is a MinistryOS account for{" "}
+                  <span className="text-foreground font-medium">{resetEmail.trim()}</span>, a link to set a new password
+                  is on its way. It works once, for one hour.
+                </p>
+                <p className="text-muted-foreground text-sm mt-2">
+                  Nothing after a few minutes? Check your spam folder, or go back and make sure the address is right.
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setMode("signin")}
                 className="text-sm text-accent font-medium hover:underline"
               >
@@ -134,7 +144,7 @@ export default function Auth() {
               <div>
                 <h1 className="s-serif text-4xl text-foreground">Reset your password</h1>
                 <p className="text-muted-foreground text-sm mt-1">
-                  Enter your account email and we'll send you a reset link.
+                  Enter the email you sign in with and we'll send you a link to set a new password.
                 </p>
               </div>
               <form onSubmit={handleSendReset} className="space-y-4">
@@ -155,10 +165,11 @@ export default function Auth() {
                   className="w-full h-11 bg-accent text-accent-foreground hover:bg-accent/90"
                 >
                   {loading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-                  Send Reset Link
+                  {loading ? "Sending…" : "Send reset link"}
                 </Button>
               </form>
               <button
+                type="button"
                 onClick={() => setMode("signin")}
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
@@ -181,6 +192,19 @@ export default function Auth() {
                       : "Sign in to access your ministry workspace."}
                 </p>
               </div>
+
+              {passwordUpdated && !isSignUp && (
+                <div
+                  role="status"
+                  className="flex gap-2 rounded-lg border border-emerald-600/30 bg-emerald-600/10 p-3 text-sm text-foreground"
+                >
+                  <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
+                  <span>
+                    <strong className="font-semibold">Password updated.</strong> Sign in with your new password.
+                    {returnState?.signOutNote ? <span className="block mt-1 text-muted-foreground">{returnState.signOutNote}</span> : null}
+                  </span>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 {isSignUp && (
