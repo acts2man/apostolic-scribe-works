@@ -199,12 +199,9 @@ serve(withMeter(async (req) => {
     // job-dispatcher invokes it server-to-server with the service-role key —
     // NOT a user JWT — which a gateway JWT check would reject. So the gate lives
     // here, and it MUST run before any status update, data read, or model call.
-    // Accepted callers, mirroring generate-direct:
-    //   (a) a Bearer token equal to SUPABASE_SERVICE_ROLE_KEY (the dispatcher), or
-    //   (b) a valid user JWT (manual invoke) whose id matches the body user_id.
-    // Everything else is 401; a valid user whose id ≠ body user_id is 403.
-    // The body is parsed above only to read user_id for the (b) match; nothing
-    // in it is acted on until this check passes.
+    // Accepted caller:
+    //   a Bearer token equal to SUPABASE_SERVICE_ROLE_KEY (the dispatcher).
+    // Nothing else (2026-12-17: the member-token path was removed). Everything else is 401.
     const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
     const authHeader = req.headers.get("Authorization") ?? "";
     const token = authHeader.startsWith("Bearer ")
@@ -223,28 +220,14 @@ serve(withMeter(async (req) => {
       timingSafeEqualStr(token, supabaseServiceKey);
 
     if (!isServiceRole) {
-      const { data: authData, error: authError } = await supabase.auth
-        .getUser(token);
-      if (authError || !authData?.user) {
-        console.error(
-          `[job-worker] auth rejected: invalid token (${authError?.message ?? "no user"})`,
-        );
-        return new Response(
-          JSON.stringify({ error: "Unauthorized" }),
-          { status: 401, headers: jsonHeaders },
-        );
-      }
-      if (!user_id || authData.user.id !== user_id) {
-        console.error(
-          "[job-worker] auth rejected: authenticated user does not match body user_id",
-        );
-        return new Response(
-          JSON.stringify({
-            error: "Forbidden: user_id does not match authenticated user",
-          }),
-          { status: 403, headers: jsonHeaders },
-        );
-      }
+      // A member's own token used to be accepted (a "manual invoke"). Nothing in the app
+      // does that, and it let a member re-run any of their jobs with any input, uncharged
+      // (jobs are charged once, when the ai_jobs row is created). Dispatcher only.
+      console.error("[job-worker] auth rejected: not the dispatcher (service key required)");
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        { status: 401, headers: jsonHeaders },
+      );
     }
     // Authenticated — safe to touch the database and call the model.
 

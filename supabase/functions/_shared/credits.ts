@@ -155,6 +155,20 @@ export function paidHeader(): Record<string, string> {
   return { "x-credits-paid": Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" };
 }
 
+/**
+ * For a function that only another of our functions may call (it does model work
+ * that the caller already charged for, or background work run with the service key). Answers 401 to anyone else, including a
+ * signed-in member calling it directly, so it cannot be used to skip credits.
+ * Returns null when the request came from our own server.
+ */
+export function onlyFromOurServer(req: Request, cors: Record<string, string>): Response | null {
+  if (req.method === "OPTIONS" || alreadyPaid(req) || isServiceCall(req)) return null;
+  return new Response(JSON.stringify({ error: "Please sign in to use this." }), {
+    status: 401,
+    headers: { ...cors, "Content-Type": "application/json" },
+  });
+}
+
 function alreadyPaid(req: Request): boolean {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   return !!key && req.headers.get("x-credits-paid") === key;
