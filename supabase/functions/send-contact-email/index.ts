@@ -1,188 +1,211 @@
-import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+// The public contact form.
+//
+//   1. validate the submission (server-side, with length limits)
+//   2. save it in contact_submissions (once per request_id; a retry finds the same row)
+//   3. notify the owner (required; Reply-To = the submitter)
+//   4. send the submitter a branded confirmation (best effort; Reply-To = the owner)
+//   5. answer honestly: saved? owner notified? confirmation accepted by the provider?
+//
+// Both sends carry a Resend Idempotency-Key tied to the row, and each row records what was
+// sent, so retrying after a failure never sends a second copy of an email that already went.
+// Templates: _shared/email-templates.ts. Provider: _shared/resend.ts. Calls no model.
 
-// Where contact-form submissions are delivered. This one is a config value, not
-// an entitlement check, so it stays an address — but it is now overridable via
-// the CONTACT_EMAIL secret rather than being compiled in.
-const ADMIN_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "revtjohnson83@gmail.com";
-const FROM_ADDRESS = "MinistryOS <admin@getministryos.com>";
-const BRAND = {
-  navy: "#1a2332",
-  navyDark: "#121a26",
-  gold: "#c9952b",
-  goldLight: "#e8c876",
-  text: "#1a2332",
-  muted: "#6b7280",
-  border: "#e5e7eb",
-  pageBg: "#f4f4f5",
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import {
+  isValidEmail,
+  renderAdminEmail,
+  renderConfirmationEmail,
+  SENDER,
+  type ContactSubmission,
+} from "../_shared/email-templates.ts";
+import { sendViaResend } from "../_shared/resend.ts";
+
+// Where submissions are delivered. Overridable with the CONTACT_EMAIL secret.
+const OWNER_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "revtjohnson83@gmail.com";
+
+/** Forms allowed to use this function, and the label each one shows in the emails. */
+const SOURCES: Record<string, string> = { contact: "Contact page" };
+
+// Limits on the public form (it needs no account, and it emails a copy to the address typed
+// in, so without limits it is a free way to send our mail to anyone). A retry of a saved
+// submission is not a new send and is not counted.
+const PER_IP_PER_HOUR = 3;
+const PER_ADDRESS_PER_DAY = 2;
+const ALL_PER_DAY = 100;
+
+const LIMITS = { name: 120, email: 254, phone: 40, subject: 200, message: 5000 };
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+const isTestAddress = (e: string) => /@(example\.(com|org|net)|[^@]+\.(test|invalid|example|localhost))$/i.test(e.trim());
+
+const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", ...extra } });
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Records this send, or returns a message saying why it is refused. Fails open if the table is unreachable. */
+async function checkLimits(db: SupabaseClient, ipHash: string, email: string): Promise<string | null> {
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  const dayAgo = new Date(Date.now() - 86400_000).toISOString();
+  try {
+    const [byIp, byEmail, all] = await Promise.all([
+      db.from("contact_sends").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", hourAgo),
+      db.from("contact_sends").select("id", { count: "exact", head: true }).eq("email", email.toLowerCase()).gte("created_at", dayAgo),
+      db.from("contact_sends").select("id", { count: "exact", head: true }).gte("created_at", dayAgo),
+    ]);
+    if (byIp.error || byEmail.error || all.error) {
+      console.error("[send-contact-email] limit check failed:", byIp.error?.message ?? byEmail.error?.message ?? all.error?.message);
+      return null;
+    }
+    if ((byIp.count ?? 0) >= PER_IP_PER_HOUR || (byEmail.count ?? 0) >= PER_ADDRESS_PER_DAY || (all.count ?? 0) >= ALL_PER_DAY) {
+      return "We've received several messages from you already. Please wait a little and try again, or email us directly.";
+    }
+    const { error } = await db.from("contact_sends").insert({ ip_hash: ipHash, email: email.toLowerCase() });
+    if (error) console.error("[send-contact-email] could not record send:", error.message);
+  } catch (e) {
+    console.error("[send-contact-email] limit check threw:", e);
+  }
+  return null;
+}
+
+const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+type Row = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  subject: string | null;
+  message: string;
+  source: string;
+  owner_status: string;
+  confirm_status: string;
+  attempts: number;
 };
 
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+const ROW_COLUMNS = "id, name, email, phone, subject, message, source, owner_status, confirm_status, attempts";
 
-function headerHtml(): string {
-  return `
-    <div style="background:linear-gradient(135deg, ${BRAND.navy} 0%, ${BRAND.navyDark} 100%);border-bottom:3px solid ${BRAND.gold};padding:32px 40px;text-align:center;">
-      <div style="color:${BRAND.gold};font-size:26px;font-weight:bold;letter-spacing:2px;font-family:Georgia,serif;">MinistryOS</div>
-      <div style="color:rgba(255,255,255,0.6);font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:6px;">Apostolic Scribe Works</div>
-    </div>`;
-}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
 
-function footerHtml(): string {
-  return `
-    <div style="background:${BRAND.navy};padding:24px 40px;text-align:center;">
-      <div style="color:${BRAND.gold};font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">Equipping ministers and believers worldwide</div>
-      <div style="color:rgba(255,255,255,0.5);font-size:12px;">MinistryOS · getministryos.com</div>
-    </div>`;
-}
+  const body = await req.json().catch(() => ({} as Record<string, unknown>));
 
-function wrapHtml(previewText: string, bodyInner: string): string {
-  return `<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:${BRAND.pageBg};font-family:Arial,Helvetica,sans-serif;">
-  <div style="display:none;max-height:0;overflow:hidden;">${escapeHtml(previewText)}</div>
-  <div style="max-width:600px;margin:24px auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);">
-    ${headerHtml()}
-    <div style="padding:36px 40px;">${bodyInner}</div>
-    ${footerHtml()}
-  </div>
-</body></html>`;
-}
+  // A filled honeypot is a bot. Answer like a success and do nothing.
+  if (str(body.website)) return json({ ok: true, saved: true, notified: true, confirmation: "skipped" });
 
-function renderAdminEmail(name: string, email: string, message: string) {
-  const safeName = escapeHtml(name);
-  const safeEmail = escapeHtml(email);
-  const safeMessage = escapeHtml(message);
-  const firstName = escapeHtml(name.split(" ")[0] || name);
-  const html = wrapHtml(`New contact form message from ${safeName}`, `
-    <div style="display:inline-block;background:${BRAND.gold};color:${BRAND.navy};font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:6px 14px;border-radius:999px;margin-bottom:16px;">New Contact Message</div>
-    <h1 style="color:${BRAND.text};font-size:24px;margin:0 0 24px;font-family:Georgia,serif;">Someone reached out</h1>
-    <table style="width:100%;border-collapse:collapse;">
-      <tr>
-        <td style="color:${BRAND.muted};font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:10px 0;border-bottom:1px solid ${BRAND.border};width:90px;vertical-align:top;">Name</td>
-        <td style="color:${BRAND.text};font-size:14px;padding:10px 0;border-bottom:1px solid ${BRAND.border};">${safeName}</td>
-      </tr>
-      <tr>
-        <td style="color:${BRAND.muted};font-size:11px;text-transform:uppercase;letter-spacing:1px;padding:10px 0;border-bottom:1px solid ${BRAND.border};vertical-align:top;">Email</td>
-        <td style="color:${BRAND.text};font-size:14px;padding:10px 0;border-bottom:1px solid ${BRAND.border};"><a href="mailto:${safeEmail}" style="color:${BRAND.gold};">${safeEmail}</a></td>
-      </tr>
-    </table>
-    <div style="margin-top:24px;background:#f9fafb;border-left:4px solid ${BRAND.gold};padding:16px 20px;color:${BRAND.text};font-size:14px;line-height:1.6;white-space:pre-wrap;">${safeMessage}</div>
-    <div style="margin-top:28px;text-align:center;">
-      <a href="mailto:${safeEmail}" style="display:inline-block;background:${BRAND.navy};color:#ffffff;font-size:13px;font-weight:bold;letter-spacing:1px;text-decoration:none;padding:14px 32px;border-radius:8px;">Reply to ${firstName}</a>
-    </div>`);
-  const text = `New contact form message\n\nName: ${name}\nEmail: ${email}\n\nMessage:\n${message}\n`;
-  return { subject: `New contact message from ${name}`, html, text };
-}
+  const name = str(body.name);
+  const email = str(body.email);
+  const message = typeof body.message === "string" ? body.message.replace(/\r\n?/g, "\n").trim() : "";
+  const phone = str(body.phone) || null;
+  const subject = str(body.subject) || null;
+  const sourceKey = str(body.source) || "contact";
+  const source = SOURCES[sourceKey];
+  const requestId = UUID_RE.test(str(body.request_id)) ? str(body.request_id).toLowerCase() : crypto.randomUUID();
 
-function renderConfirmationEmail(name: string, message: string) {
-  const firstName = escapeHtml(name.split(" ")[0] || name);
-  const safeMessage = escapeHtml(message);
-  const html = wrapHtml("We received your message", `
-    <div style="display:inline-block;background:${BRAND.gold};color:${BRAND.navy};font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:6px 14px;border-radius:999px;margin-bottom:16px;">Message Received</div>
-    <h1 style="color:${BRAND.text};font-size:24px;margin:0 0 16px;font-family:Georgia,serif;">Thank you, ${firstName}</h1>
-    <p style="color:${BRAND.text};font-size:14px;line-height:1.7;margin:0 0 20px;">We've received your message and will get back to you as soon as possible. Here's a copy of what you sent:</p>
-    <div style="background:#f9fafb;border-left:4px solid ${BRAND.gold};padding:16px 20px;color:${BRAND.text};font-size:14px;line-height:1.6;white-space:pre-wrap;">${safeMessage}</div>
-    <p style="color:${BRAND.muted};font-size:13px;line-height:1.6;margin:24px 0 0;">Grace and peace,<br><strong style="color:${BRAND.text};">The MinistryOS Team</strong></p>`);
-  const text = `Thank you, ${name.split(" ")[0] || name}\n\nWe've received your message and will get back to you as soon as possible.\n\nYour message:\n${message}\n\nGrace and peace,\nThe MinistryOS Team\n`;
-  return { subject: "We received your message — MinistryOS", html, text };
-}
+  const fieldErrors: Record<string, string> = {};
+  if (!name || name.length > LIMITS.name) fieldErrors.name = `Please enter your name (up to ${LIMITS.name} characters).`;
+  if (!isValidEmail(email)) fieldErrors.email = "Please enter a valid email address.";
+  if (phone && phone.length > LIMITS.phone) fieldErrors.phone = "That phone number is too long.";
+  if (subject && subject.length > LIMITS.subject) fieldErrors.subject = `Please keep the subject under ${LIMITS.subject} characters.`;
+  if (!message || message.length > LIMITS.message) fieldErrors.message = `Please write a message (up to ${LIMITS.message} characters).`;
+  if (!source) fieldErrors.source = "Unknown form.";
+  if (Object.keys(fieldErrors).length > 0) return json({ error: Object.values(fieldErrors)[0], fields: fieldErrors, code: "invalid" }, 400);
 
-async function sendEmail(
-  apiKey: string,
-  payload: { from: string; to: string[]; subject: string; html: string; text: string; reply_to?: string },
-): Promise<{ ok: boolean; status: number; body: string }> {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify(payload),
-  });
-  const body = await res.text();
-  return { ok: res.ok, status: res.status, body };
-}
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = await sha256(`contact:${ip}`);
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-
+  // ── 1. Save (or find the earlier save of this same submission) ──────────────────────────
+  let row: Row | null = null;
+  let saveError: string | null = null;
   try {
-    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-    if (!RESEND_API_KEY) {
-      throw new Error("RESEND_API_KEY is not configured");
-    }
-
-    const body = await req.json().catch(() => ({}));
-    const name = typeof body.name === "string" ? body.name.trim() : "";
-    const email = typeof body.email === "string" ? body.email.trim() : "";
-    const message = typeof body.message === "string" ? body.message.trim() : "";
-
-    const fieldErrors: Record<string, string> = {};
-    if (!name || name.length > 120) fieldErrors.name = "Name is required (max 120 characters).";
-    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      fieldErrors.email = "A valid email address is required.";
-    }
-    if (!message || message.length > 5000) fieldErrors.message = "Message is required (max 5000 characters).";
-    if (Object.keys(fieldErrors).length > 0) {
-      return new Response(JSON.stringify({ error: fieldErrors }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Admin notification — required; failure is an error
-    const admin = renderAdminEmail(name, email, message);
-    const adminResult = await sendEmail(RESEND_API_KEY, {
-      from: FROM_ADDRESS,
-      to: [ADMIN_EMAIL],
-      reply_to: email,
-      subject: admin.subject,
-      html: admin.html,
-      text: admin.text,
-    });
-    if (!adminResult.ok) {
-      console.error(`Resend admin email failed [${adminResult.status}]: ${adminResult.body}`);
-      return new Response(
-        JSON.stringify({ error: "Provider request failed", status: adminResult.status, details: adminResult.body }),
-        { status: adminResult.status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
-    }
-
-    // Confirmation email — best-effort, never blocks
-    try {
-      const confirmation = renderConfirmationEmail(name, message);
-      const confirmResult = await sendEmail(RESEND_API_KEY, {
-        from: FROM_ADDRESS,
-        to: [email],
-        subject: confirmation.subject,
-        html: confirmation.html,
-        text: confirmation.text,
-      });
-      if (!confirmResult.ok) {
-        console.error(`Resend confirmation email failed [${confirmResult.status}]: ${confirmResult.body}`);
+    const existing = await db.from("contact_submissions").select(ROW_COLUMNS).eq("request_id", requestId).maybeSingle();
+    if (existing.data) {
+      row = existing.data as Row;
+      await db.from("contact_submissions").update({ attempts: row.attempts + 1 }).eq("id", row.id);
+    } else {
+      const limited = await checkLimits(db, ipHash, email);
+      if (limited) return json({ error: limited, code: "rate_limited" }, 429, { "Retry-After": "3600" });
+      const inserted = await db.from("contact_submissions")
+        .insert({ request_id: requestId, source, name, email, phone, subject, message, ip_hash: ipHash })
+        .select(ROW_COLUMNS).single();
+      if (inserted.data) row = inserted.data as Row;
+      else {
+        // A parallel retry may have saved it a moment ago.
+        const again = await db.from("contact_submissions").select(ROW_COLUMNS).eq("request_id", requestId).maybeSingle();
+        if (again.data) row = again.data as Row;
+        else saveError = inserted.error?.message ?? "insert returned nothing";
       }
-    } catch (e) {
-      console.error("Confirmation email error:", e);
     }
-
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
   } catch (e) {
-    console.error("send-contact-email error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unexpected error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    saveError = e instanceof Error ? e.message : String(e);
   }
+  if (saveError) console.error("[send-contact-email] could not save submission:", saveError);
+
+  // If saving failed, the owner email is the only copy, so it is still sent.
+  const submission: ContactSubmission = row
+    ? { name: row.name, email: row.email, phone: row.phone, subject: row.subject, message: row.message, source: row.source, reference: row.id.slice(0, 8).toUpperCase() }
+    : { name, email, phone, subject, message, source, reference: null };
+  const idemBase = row ? row.id : requestId;
+  const mark = async (patch: Record<string, unknown>) => {
+    if (!row) return;
+    const { error } = await db.from("contact_submissions").update(patch).eq("id", row.id);
+    if (error) console.error("[send-contact-email] could not record delivery status:", error.message);
+  };
+
+  // ── 2. Owner notification (required) ────────────────────────────────────────────────────
+  if (!row || row.owner_status !== "sent") {
+    const admin = renderAdminEmail(submission);
+    const sent = await sendViaResend(
+      { from: SENDER.from, to: [OWNER_EMAIL], reply_to: submission.email, subject: admin.subject, html: admin.html, text: admin.text },
+      `contact-owner/${idemBase}`,
+    );
+    if (!sent.ok) {
+      console.error(`[send-contact-email] owner email failed [${sent.status}]: ${sent.error}`);
+      await mark({ owner_status: "failed", owner_error: `${sent.status}: ${sent.error}`.slice(0, 500) });
+      return json({
+        ok: false,
+        saved: !!row,
+        notified: false,
+        code: "notify_failed",
+        error: row
+          ? "Your message is saved, but we could not notify the team just now. Please try sending again in a moment; it will not be duplicated."
+          : "We could not send your message just now. Please try again in a moment.",
+      }, 502);
+    }
+    await mark({ owner_status: "sent", owner_email_id: sent.id, owner_error: null, owner_sent_at: new Date().toISOString() });
+  }
+
+  // ── 3. Confirmation to the submitter (best effort) ──────────────────────────────────────
+  let confirmation: "sent" | "failed" | "skipped" = row?.confirm_status === "sent" ? "sent" : "skipped";
+  if (row?.confirm_status !== "sent") {
+    if (isTestAddress(submission.email)) {
+      confirmation = "skipped";
+      await mark({ confirm_status: "skipped" });
+    } else {
+      const conf = renderConfirmationEmail(submission);
+      const sent = await sendViaResend(
+        { from: SENDER.from, to: [submission.email], reply_to: SENDER.replyTo, subject: conf.subject, html: conf.html, text: conf.text },
+        `contact-confirm/${idemBase}`,
+      );
+      if (sent.ok) {
+        confirmation = "sent";
+        await mark({ confirm_status: "sent", confirm_email_id: sent.id, confirm_error: null, confirm_sent_at: new Date().toISOString() });
+      } else {
+        confirmation = "failed";
+        console.error(`[send-contact-email] confirmation failed [${sent.status}]: ${sent.error}`);
+        await mark({ confirm_status: "failed", confirm_error: `${sent.status}: ${sent.error}`.slice(0, 500) });
+      }
+    }
+  }
+
+  return json({ ok: true, saved: !!row, notified: true, confirmation, reference: submission.reference });
 });
