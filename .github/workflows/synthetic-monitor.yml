@@ -1,0 +1,50 @@
+name: Synthetic monitor
+
+# Watches production from outside, as a visitor would, without signing in or
+# touching any member's data:
+#  - every 2 hours: every server function refuses a visitor, member data and
+#    storage cannot be read with the public key (scripts/smoke/server-guards.cjs)
+#  - daily: every public page loads on a desktop and a phone with no errors,
+#    broken images or sideways scroll (scripts/smoke/public-site.cjs)
+# A failed run emails whoever GitHub notifies for this repository's Actions.
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+    - cron: "40 11 * * *"
+  workflow_dispatch:
+
+jobs:
+  server-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/smoke/server-guards.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-guards
+          path: scripts/smoke/out/
+
+  public-site:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '40 11 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/smoke/public-site.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-site
+          path: scripts/smoke/out/
