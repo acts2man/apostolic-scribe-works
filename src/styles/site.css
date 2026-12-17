@@ -646,13 +646,9 @@
 
 /* ── home: What is MinistryOS (owner's introduction, 2026-12-15) ── */
 .s-intro-film { margin: 4px 0 6px; }
+.s-intro-film .s-hvid .frame { border-radius: 0; }  /* owner, 2026-12-17: square corners */
 .s-intro-film .s-hvid figcaption { font-size: 12.5px; }
-/* phones: the film runs edge to edge (a 16:9 picture inside the page margins read as small; owner, 2026-12-17) */
-@media (max-width: 640px) {
-  .s-intro-film { margin-left: -20px; margin-right: -20px; }
-  .s-intro-film .s-hvid .frame { border-radius: 0; border-left: 0; border-right: 0; box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .8); }
-  .s-intro-film .s-hvid figcaption { padding: 0 20px; }
-}
+/* phones: the film keeps the page's side padding (owner, 2026-12-17) */
 /* One centred column (owner, 2026-12-17): the film is 25% wider than it was in the old two-column layout
    (~635px → 800px) and the text below runs the film's width. */
 .s-intro-copy { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 22px; text-align: center; }
@@ -660,7 +656,6 @@
 .s-intro-copy .s-eye::before { display: none; }
 .s-intro-film, .s-intro-copy .s-lede, .s-intro-copy .s-body { width: 100%; max-width: 800px; }
 .s-intro-copy .s-body { margin-top: -8px; }
-@media (max-width: 640px) { .s-intro-film { width: calc(100% + 40px); max-width: none; } }
 /* The heading on one line wherever it fits at a readable size; it wraps on phones. */
 @media (min-width: 720px) {
   .s-intro-copy .s-h2 { white-space: nowrap; font-size: min(64px, calc((min(100vw, 1240px) - 48px) / 19.6)); }

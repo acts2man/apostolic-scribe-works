@@ -368,7 +368,7 @@ manuscript's own words.
 
 **The flagship film (built 2026-12-17).** "What is MinistryOS" (7:14, Parker, Remotion motion graphics + the
 stand-in app) sits on the home page in "What is MinistryOS", between the "Every generation reached for a
-tool to open the Word." heading and its text (owner: fit it in the existing area, never a full-width block; on phones it runs edge to edge) (`HeroVideo` with `autoplay`, files `public/video/what-is-ministryos.*`). `autoplay` (owner, 2026-12-17, "like
+tool to open the Word." heading and its text (owner: fit it in the existing area, never a full-width block; on phones it keeps the page padding; square corners) (`HeroVideo` with `autoplay`, files `public/video/what-is-ministryos.*`). `autoplay` (owner, 2026-12-17, "like
 Wistia"): silent (captions off unless the viewer turns them on; owner) while a third of it is on screen, paused off screen; a pulsing speaker badge top right says "click for sound";
 a click anywhere restarts it from 0:00 with sound; reduced-motion and data-saver visitors get the poster. The section is one centred
 column (owner, 2026-12-17): heading on one line, film 800px, the old-tools list removed.

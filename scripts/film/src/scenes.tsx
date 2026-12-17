@@ -52,7 +52,7 @@ const Open: React.FC = () => {
             <div style={{ opacity: interpolate(f, [truth - 8, truth], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
               <Eyebrow center at={many}>The real concern</Eyebrow>
             </div>
-            <div style={{ position: "absolute", top: 0 }}><Eyebrow center at={truth} color={P.teal.face}>The truth</Eyebrow></div>
+            <div style={{ position: "absolute", top: 0 }}><Eyebrow center at={truth}>The truth</Eyebrow></div>
             <div style={{ height: 110, display: "grid", placeItems: "center" }}>
               {f < truth ? <Words center at={many + 2} step={4} size={70} text="Many believers *worry.*" />
                 : <Words center at={truth + 2} step={4} size={70} text="Engineered to stay *inside Scripture.*" />}
@@ -61,7 +61,7 @@ const Open: React.FC = () => {
           {CONCERNS.map(([k, q, a], i) => {
             const at = cue(k, -6), flip = cue(ANSWER_AT[i], -8);
             const ang = interpolate(f, [flip, flip + 14], [0, 180], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: ease });
-            const back = ang > 90; const c = back ? P.teal : P.coral;
+            const back = ang > 90; const c = back ? P.amber : P.paper;  // owner, 2026-12-17: questions white, answers gold
             return (
               <Tile key={q} hue="paper" at={at} from="down" style={{ left: 150 + i * 560, top: 470, width: 500, height: 300, padding: 0, background: "transparent", border: "none", boxShadow: "none" }}>
                 <div style={{ position: "absolute", inset: 0, borderRadius: 20, background: c.face, border: `3px solid ${c.edge}`, color: c.ink, transform: `scaleX(${Math.max(0.02, Math.abs(Math.cos((ang * Math.PI) / 180)))})`,
