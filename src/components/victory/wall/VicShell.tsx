@@ -7,15 +7,17 @@ import { daysBetween, isNight, monthOf, watchDay, addDays } from "@/lib/victoryW
 import { Sheet } from "./Sheet";
 import { useNow } from "./useWall";
 import "@/styles/app/victory.css";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 /** The section's own header: the design's top nav, now the page header inside the app frame. */
 export const VIC_VIEWS = [
-  { to: "/victory", label: "Today" },
-  { to: "/victory/wall", label: "The Wall" },
-  { to: "/victory/armory", label: "Armory" },
-  { to: "/victory/ride", label: "Night Ride" },
-  { to: "/victory/foundation", label: "Foundation" },
-  { to: "/victory/assembly", label: "Assembly" },
+  { to: "/victory", label: "Today", hint: HINTS.vicToday },
+  { to: "/victory/wall", label: "The Wall", hint: HINTS.vicWall },
+  { to: "/victory/armory", label: "Armory", hint: HINTS.vicArmory },
+  { to: "/victory/ride", label: "Night Ride", hint: HINTS.vicRide },
+  { to: "/victory/foundation", label: "Foundation", hint: HINTS.vicFoundation },
+  { to: "/victory/assembly", label: "Assembly", hint: HINTS.vicAssembly },
 ];
 
 /** Opens Michael wherever he lives on this screen (the companion layout listens for this). */
@@ -50,9 +52,11 @@ export default function VicShell() {
   }, [nav.intent, nav]);
 
   const tabs = VIC_VIEWS.map((v) => (
-    <NavLink key={v.to} to={v.to} end>
-      {v.label}{v.to === "/victory/assembly" && assemblyDue && <span className="vic-dot" aria-label="due" />}
-    </NavLink>
+    <Hint key={v.to} {...v.hint} side="bottom">
+      <NavLink to={v.to} end>
+        {v.label}{v.to === "/victory/assembly" && assemblyDue && <span className="vic-dot" aria-label="due" />}
+      </NavLink>
+    </Hint>
   ));
 
   return (

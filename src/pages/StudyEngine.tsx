@@ -26,6 +26,8 @@ import { useSavedStudies } from "@/components/study-engine/useSavedStudies";
 import { GuidedStudy, type GuidedSaved } from "@/components/study-engine/GuidedStudy";
 import { ScripturePreview, useScriptureLinks } from "@/components/study-engine/ScriptureLinks";
 import "@/styles/app/engine.css";
+import { Hint } from "@/components/ui/hint";
+import { STUDY_MODE_TEXT } from "@/lib/hints";
 
 
 const MODES: StudyMode[] = ["verse", "word", "passage", "context", "chain", "theme", "character", "word_journey", "type_shadow", "guided"];
@@ -49,18 +51,8 @@ const MODE_LABELS: Record<StudyMode, string> = {
   guided: "Guided study",
 };
 
-const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
-  verse: "Take a single verse and uncover its meaning, key words, immediate context, and doctrinal significance.",
-  word: "Trace a biblical word back to its original language and explore how it's used across scripture.",
-  passage: "Walk through a passage verse by verse, examining flow, themes, and connections.",
-  context: "Understand why a passage was written — the audience, the book's purpose, the argument being made.",
-  chain: "Break down a biblical list or progression step by step.",
-  theme: "Trace a theme across the whole of scripture — how it develops from Genesis to Revelation.",
-  character: "Study a biblical person's life, calling, failures, growth, and legacy.",
-  word_journey: "Follow one Greek or Hebrew word through every verse it appears in — how its meaning grows from first use to fullest sense.",
-  type_shadow: "Take an Old Testament picture — the Passover lamb, the brazen serpent — and trace it to its fulfilment in Jesus Christ, point by point.",
-  guided: "Study a passage yourself, step by step — observe, interpret, apply. Answer each question and get a response to what you saw.",
-};
+/** What each mode does: shown under the mode and in its hover / tap note. */
+const MODE_DESCRIPTIONS: Record<StudyMode, string> = STUDY_MODE_TEXT;
 
 /** What each mode takes, shown in the empty box. */
 const EXAMPLES: Record<StudyMode, string> = {
@@ -652,9 +644,11 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
               <div>
                 <div className="mx-modes" role="group" aria-label="Study mode">
                   {MODES.map((m) => (
-                    <button key={m} type="button" className="mx-mode" aria-pressed={studyMode === m} onClick={() => setStudyMode(m)}>
-                      {MODE_SHORT[m]}
-                    </button>
+                    <Hint key={m} title={MODE_LABELS[m]} text={MODE_DESCRIPTIONS[m]} side="bottom">
+                      <button type="button" className="mx-mode" aria-pressed={studyMode === m} onClick={() => setStudyMode(m)}>
+                        {MODE_SHORT[m]}
+                      </button>
+                    </Hint>
                   ))}
                 </div>
 

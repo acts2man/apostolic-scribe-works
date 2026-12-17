@@ -6,6 +6,8 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { StudyMode } from "@/hooks/useStudyEngine";
+import { Hint } from "@/components/ui/hint";
+import { STUDY_MODE_TEXT } from "@/lib/hints";
 import type { SavedStudy } from "./useSavedStudies";
 
 const MODE_ICONS: Record<StudyMode, React.ComponentType<any>> = {
@@ -142,16 +144,17 @@ export default function StudyEngineSidebar({ activeMode, onModeChange, onNewStud
           {modes.map((mode) => {
             const Icon = MODE_ICONS[mode];
             return (
-              <button
-                key={mode}
-                type="button"
-                className="mos-eside-it"
-                aria-pressed={activeMode === mode}
-                onClick={() => onModeChange(mode)}
-              >
-                <Icon />
-                <span>{MODE_LABELS[mode]}</span>
-              </button>
+              <Hint key={mode} title={MODE_LABELS[mode]} text={STUDY_MODE_TEXT[mode]} side="right">
+                <button
+                  type="button"
+                  className="mos-eside-it"
+                  aria-pressed={activeMode === mode}
+                  onClick={() => onModeChange(mode)}
+                >
+                  <Icon />
+                  <span>{MODE_LABELS[mode]}</span>
+                </button>
+              </Hint>
             );
           })}
 

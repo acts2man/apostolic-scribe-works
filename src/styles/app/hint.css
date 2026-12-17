@@ -1,0 +1,43 @@
+/* Hint: the small plain-language note shown on hover, keyboard focus, a tap or a long press.
+   Rendered in a portal, so it carries its own colours rather than the page's mx tokens. */
+.mos-hint {
+  z-index: 90;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 10px 13px 11px;
+  border-radius: 10px;
+  background: #1a222c;
+  border: 1px solid #3b4451;
+  color: #e9e3d6;
+  box-shadow: 0 14px 34px -14px rgba(10, 14, 20, .55), 0 2px 6px rgba(10, 14, 20, .18);
+  font-family: 'Manrope', 'Aptos', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 450;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  animation: mos-hint-in .14s ease-out;
+}
+.mos-hint-t {
+  display: block;
+  margin-bottom: 3px;
+  color: #d5bb89;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.mos-hint-x { display: block; }
+.mos-hint-arrow { fill: #1a222c; }
+@keyframes mos-hint-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mos-hint { animation: none; } }
+
+/* A label that opens a hint on its own gets the help cursor; controls keep theirs. */
+[data-hint="tap"] { cursor: help; }
+/* No text-selection callout or image menu while a long press is opening a hint. */
+[data-hint="press"] { -webkit-touch-callout: none; }
+
+/* A word in running text that has a hint: dotted underline, like a glossary term. */
+.mos-hint-term { text-decoration: underline dotted; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: help; }

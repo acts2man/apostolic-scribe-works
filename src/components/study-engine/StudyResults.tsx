@@ -37,6 +37,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 interface StudyResultsProps {
   results: any;
@@ -450,6 +452,15 @@ const SECTION_DISPLAY_LABELS: Record<string, string> = {
 };
 
 const TAB_SKIP_KEYS = ["title", "error"];
+
+/** The hover / tap note on each section tab. */
+const STUDY_TAB_HINTS: Record<string, { title: string; text: string }> = {
+  commentary: HINTS.studyCommentary,
+  greek_hebrew: HINTS.studyGreekHebrew,
+  cross_references: HINTS.studyCrossRefs,
+  doctrinal: HINTS.studyDoctrinal,
+  topical_chains: HINTS.studyTopical,
+};
 
 // ═══════════════════════════════════════════
 // MARKDOWN RENDERER — gold headings, scripture blockquotes, proper paragraph spacing
@@ -1122,8 +1133,8 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         {/* Tab navigation buttons */}
         <div className="mx-etabs" role="group" aria-label="Study sections">
           {TAB_CONFIG.map(tab => (
+            <Hint key={tab.id} {...STUDY_TAB_HINTS[tab.id]} side="bottom">
             <button
-              key={tab.id}
               type="button"
               aria-pressed={activeTab === tab.id}
               onClick={() => {
@@ -1138,6 +1149,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
             >
               {tab.label}
             </button>
+            </Hint>
           ))}
         </div>
 
