@@ -370,7 +370,9 @@ manuscript's own words.
 stand-in app) sits on the home page inside the left column of "What is MinistryOS", between the "Every generation reached for a
 tool to open the Word." heading and its text (owner: fit it in the existing area, never a full-width block; on phones it keeps the page padding; square corners) (`HeroVideo` with `autoplay`, files `public/video/what-is-ministryos.*`). `autoplay` (owner, 2026-12-17, "like
 Wistia"): silent (captions off unless the viewer turns them on; owner) while a third of it is on screen, paused off screen; the frame-wide "Click for sound" button
-restarts it from 0:00 with sound and controls; reduced-motion and data-saver visitors get the poster. How it is made and changed: `scripts/film/HANDOFF.md`;
+restarts it from 0:00 with sound and controls; reduced-motion and data-saver visitors get the poster. The player bar (every `HeroVideo`):
+shown while paused; while playing it hides 5 s after the last mouse move, tap or key, and comes back on any of them (the
+browser's own bar stayed up while the pointer rested on the video and covered the film's bottom). How it is made and changed: `scripts/film/HANDOFF.md`;
 read that first. No Lovable tools or Lovable Cloud (owner, 2026-12-17).
 
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after

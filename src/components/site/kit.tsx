@@ -254,14 +254,29 @@ export function HeroVideo({ src, poster, captions, title, note, autoplay }: { sr
     io.observe(v);
     return () => io.disconnect();
   }, [preview]);
+  // The player bar (owner, 2026-12-17): shown while paused; once playing it hides 5 s after the last move, tap or key,
+  // and comes back on any of them. The browser's own bar stays up while the pointer rests on the video, which hid the
+  // bottom of the film for its whole length.
+  const [bar, setBar] = useState(true);
+  const barTimer = useRef<number>();
+  const wake = useCallback(() => {
+    setBar(true); window.clearTimeout(barTimer.current);
+    const v = ref.current; if (v && !v.paused) barTimer.current = window.setTimeout(() => setBar(false), 5000);
+  }, []);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    const onPause = () => { window.clearTimeout(barTimer.current); setBar(true); };
+    v.addEventListener("play", wake); v.addEventListener("pause", onPause); v.addEventListener("ended", onPause);
+    return () => { v.removeEventListener("play", wake); v.removeEventListener("pause", onPause); v.removeEventListener("ended", onPause); window.clearTimeout(barTimer.current); };
+  }, [wake]);
   const withSound = () => {
     const v = ref.current; if (!v) return;
     setSound(true); v.muted = false; v.currentTime = 0; v.play().catch(() => undefined);
   };
   return (
     <figure className={`s-hvid${preview ? " is-preview" : ""}`}>
-      <div className="frame">
-        <video ref={ref} controls={!preview} playsInline muted={preview} loop={preview} preload={preview ? "metadata" : "none"} poster={poster} aria-label={title}>
+      <div className={`frame${!preview && !bar ? " bar-off" : ""}`} onMouseMove={wake} onTouchStart={wake} onKeyDown={wake}>
+        <video ref={ref} controls={!preview && bar} playsInline muted={preview} loop={preview} preload={preview ? "metadata" : "none"} poster={poster} aria-label={title}>
           <source src={src} type="video/mp4" />
           {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
         </video>
