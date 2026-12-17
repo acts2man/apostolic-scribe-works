@@ -368,8 +368,8 @@ manuscript's own words.
 
 **The flagship film (built 2026-12-17).** "What is MinistryOS" (7:14, Parker, Remotion motion graphics + the
 stand-in app) sits on the home page inside the left column of "What is MinistryOS", between the "Every generation reached for a
-tool to open the Word." heading and its text (owner: fit it in the existing area, never a full-width block) (`HeroVideo` with `autoplay`, files `public/video/what-is-ministryos.*`). `autoplay` (owner, 2026-12-17, "like
-Wistia"): silent with captions while a third of it is on screen, paused off screen; the frame-wide "Click for sound" button
+tool to open the Word." heading and its text (owner: fit it in the existing area, never a full-width block; on phones it runs edge to edge) (`HeroVideo` with `autoplay`, files `public/video/what-is-ministryos.*`). `autoplay` (owner, 2026-12-17, "like
+Wistia"): silent (captions off unless the viewer turns them on; owner) while a third of it is on screen, paused off screen; the frame-wide "Click for sound" button
 restarts it from 0:00 with sound and controls; reduced-motion and data-saver visitors get the poster. How it is made and changed: `scripts/film/HANDOFF.md`;
 read that first. No Lovable tools or Lovable Cloud (owner, 2026-12-17).
 

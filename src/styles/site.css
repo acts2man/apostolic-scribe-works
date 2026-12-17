@@ -612,6 +612,13 @@
 /* ── home: What is MinistryOS (owner's introduction, 2026-12-15) ── */
 .s-intro-film { margin: 4px 0 6px; }
 .s-intro-film .s-hvid figcaption { font-size: 12.5px; }
+/* phones: the film runs edge to edge (a 16:9 picture inside the page margins read as small; owner, 2026-12-17) */
+@media (max-width: 640px) {
+  .s-intro-film { margin-left: -20px; margin-right: -20px; }
+  .s-intro-film .s-hvid .frame { border-radius: 0; border-left: 0; border-right: 0; box-shadow: 0 30px 60px -34px rgba(0, 0, 0, .8); }
+  .s-intro-film .s-hvid figcaption { padding: 0 20px; }
+  .s-intro-film .s-hvid-sound .t span, .s-intro-film .s-hvid-sound .t { font-size: 12px; }
+}
 .s-intro-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
 .s-intro-copy { display: grid; gap: 22px; }
 .s-intro-copy .s-eye { margin: 0; }

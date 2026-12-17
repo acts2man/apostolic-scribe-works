@@ -229,7 +229,8 @@ export function PageHero({ eye, title, lede, image, mirror, children, aside }: {
 
 /** A video in a page hero (2026-12-15). It loads only when played (preload none, with a poster), so the page
  *  stays fast; captions are offered as a track. Files live in public/video/.
- *  `autoplay` (owner, 2026-12-17: "an autoplay effect like Wistia"): it plays silently, with captions, while it is
+ *  `autoplay` (owner, 2026-12-17: "an autoplay effect like Wistia"): it plays silently (captions off unless the
+ *  viewer turns them on; owner, the same day) while it is
  *  on screen, and pauses when scrolled away. A "Click for sound" button starts it again from the beginning with
  *  sound and the usual controls. Not for visitors who ask for reduced motion or data saving: they get the poster. */
 export function HeroVideo({ src, poster, captions, title, note, autoplay }: { src: string; poster: string; captions?: string; title: string; note?: ReactNode; autoplay?: boolean }) {
@@ -253,11 +254,6 @@ export function HeroVideo({ src, poster, captions, title, note, autoplay }: { sr
     io.observe(v);
     return () => io.disconnect();
   }, [preview]);
-  // captions on during the silent preview, off once the sound is on (the viewer can turn them back on)
-  useEffect(() => {
-    const v = ref.current; if (!v || !v.textTracks.length) return;
-    v.textTracks[0].mode = preview ? "showing" : "hidden";
-  }, [preview]);
   const withSound = () => {
     const v = ref.current; if (!v) return;
     setSound(true); v.muted = false; v.currentTime = 0; v.play().catch(() => undefined);
@@ -267,7 +263,7 @@ export function HeroVideo({ src, poster, captions, title, note, autoplay }: { sr
       <div className="frame">
         <video ref={ref} controls={!preview} playsInline muted={preview} loop={preview} preload={preview ? "metadata" : "none"} poster={poster} aria-label={title}>
           <source src={src} type="video/mp4" />
-          {captions && <track kind="captions" src={captions} srcLang="en" label="English" default={preview} />}
+          {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
         </video>
         {preview && (
           <button type="button" className="s-hvid-sound" onClick={withSound} aria-label={`Play ${title} from the beginning with sound`}>
