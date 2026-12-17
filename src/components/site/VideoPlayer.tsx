@@ -3,7 +3,8 @@ import { useReducedMotion } from "framer-motion";
 import { Captions, Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 
 /** The public site's video player (owner, 2026-12-17: "like Wistia", in the brand gold).
- *  - Before it plays: the poster with a slightly transparent gold rounded-rectangle play button in the middle.
+ *  - Before it plays, while paused, and over the silent autoplay preview: a slightly transparent gold
+ *    rounded-rectangle play button in the middle (owner asked for it on the autoplay film too).
  *  - `autoplay`: it plays silently while a third of it is on screen and pauses off screen, with a pulsing
  *    speaker badge top right; a click anywhere starts it again from 0:00 with sound. Reduced-motion and
  *    data-saver visitors get the poster and the play button instead.
@@ -105,7 +106,7 @@ export function VideoPlayer({ src, poster, captions, title, note, autoplay }: { 
         <button type="button" className="s-vp-hit" onClick={toggle}
           aria-label={preview ? `Play ${title} from the beginning with sound` : !started ? `Play ${title}` : playing ? "Pause" : "Play"} />
 
-        {!preview && !playing && (
+        {(preview || !playing) && (
           <span className="s-vp-big" aria-hidden="true"><Play /></span>
         )}
 
