@@ -66,7 +66,7 @@ function safeParseJSON<T>(text: string): T {
 // CORRECTION CLASSIFICATION SYSTEM PROMPT
 // ═══════════════════════════════════════════════════════════════
 
-const CLASSIFICATION_PROMPT = `You are the Correction Memory Classifier for Ministry OS — an Apostolic Bible ministry platform.
+const CLASSIFICATION_PROMPT = `You are the Correction Memory Classifier for MinistryOS — an Apostolic Bible ministry platform.
 
 Your job is to analyze user feedback on AI-generated output and classify it into structured correction records.
 

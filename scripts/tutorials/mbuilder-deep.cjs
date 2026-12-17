@@ -43,8 +43,8 @@ async function setup(ctx) {
 }
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · Preach', title: 'From the burden <em>to the altar.</em>', sub: 'The Message Builder: a complete message, in your own voice.' }),
-  close: slide({ eyebrow: 'Ministry OS · The Message Builder', title: 'You bring the burden. <em>It builds the message.</em>', sub: 'It can’t pray, and it can’t tell you what God is saying. It takes you from a blank page to a complete message, in your own voice.' }),
+  open: slide({ eyebrow: 'MinistryOS · Preach', title: 'From the burden <em>to the altar.</em>', sub: 'The Message Builder: a complete message, in your own voice.' }),
+  close: slide({ eyebrow: 'MinistryOS · The Message Builder', title: 'You bring the burden. <em>It builds the message.</em>', sub: 'It can’t pray, and it can’t tell you what God is saying. It takes you from a blank page to a complete message, in your own voice.' }),
 };
 
 const steps = [
@@ -85,7 +85,7 @@ const steps = [
 module.exports = {
   name: 'mbuilder-deep', path: '/__slide/open', harness: 'base', music: 'lofi-13',
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Preach', title: 'The Message Builder', sub: 'From the burden to the altar.' },
-  end: { eyebrow: 'Ministry OS', title: 'Bring this week’s burden', sub: 'to the Message Builder — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Preach', title: 'The Message Builder', sub: 'From the burden to the altar.' },
+  end: { eyebrow: 'MinistryOS', title: 'Bring this week’s burden', sub: 'to the Message Builder — at getministryos.com' },
   setup, slides, steps,
 };

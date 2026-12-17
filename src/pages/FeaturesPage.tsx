@@ -16,9 +16,9 @@ const ALSO: [typeof NotebookPen, string, string][] = [
 
 export default function FeaturesPage() {
   return (
-    <Site title="How it works — Ministry OS" description="Every tool in Ministry OS, explained: the Bible Reader and reading assistant, Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base and the Victory Assistant.">
+    <Site title="How it works — MinistryOS" description="Every tool in MinistryOS, explained: the Bible Reader and reading assistant, Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base and the Victory Assistant.">
       <PageHero image={heroImg} eye="How it works" title={<>Every tool, <em>and what it is for.</em></>}
-        lede="Ministry OS is six tools on one desk. Each stands on its own. Used together, what you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
+        lede="MinistryOS is six tools on one desk. Each stands on its own. Used together, what you read becomes what you study, what you study becomes what you teach, and what you teach becomes what you live.">
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><a href="#plans" className="s-btn ghost">See the plans</a>
       </PageHero>
       <section className="s-band ink0 tight" style={{ paddingTop: 0 }}><div className="s-wrap"><Stats /></div></section>
@@ -62,7 +62,7 @@ export default function FeaturesPage() {
             mock={<HeroVideo src="/video/mbuilder-deep.mp4" poster="/video/mbuilder-deep-poster.jpg" captions="/video/mbuilder-deep.vtt" title="The Message Builder"
               note={<><b>Watch: the Message Builder</b> · 2 min · from the burden to the altar call, with example content</>} />} note={false} to="/for-ministers" toLabel="The whole path for ministers" />
           <Tool flip num="05 — The Knowledge Base" id="knowledge" title={<>Taught by your own messages.</>}
-            body={<><p className="s-body">Help that sounds like someone else is no help. The Knowledge Base is where Ministry OS learns you. Upload messages you have preached: a Word document, a PDF, a text file, or pasted text. Then choose the ten that are most truly yours; those ten are what the Message Builder writes from.</p>
+            body={<><p className="s-body">Help that sounds like someone else is no help. The Knowledge Base is where MinistryOS learns you. Upload messages you have preached: a Word document, a PDF, a text file, or pasted text. Then choose the ten that are most truly yours; those ten are what the Message Builder writes from.</p>
               <p className="s-body">It studies more than your phrases. It looks at how you enter a text, how long you stay inside one idea, whether you diagnose before you encourage, and how you bring people to a decision. You can read what it concluded, in a voice report, and have it read your messages again whenever you change your ten.</p>
               <p className="s-body">Standing rules are your last word. Write them in plain language and they are applied to every message it helps you with.</p></>}
             points={[["Your messages.", "Up to ten of your own shape how it helps you."], ["A voice report.", "What it has learned, set out where you can read it."], ["Standing rules.", "Always do this. Never do that. In your words."]]}

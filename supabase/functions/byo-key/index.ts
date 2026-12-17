@@ -97,7 +97,7 @@ Deno.serve(withMeter(async (req) => {
           // Same product and amount stripe-setup makes (half the standard price), created the first time it is needed.
           const meta = { plan, byo: "1" };
           const product = await stripe.products.create({
-            name: `Ministry OS ${plan === "believer" ? "Believer" : "Minister"}, own key`,
+            name: `MinistryOS ${plan === "believer" ? "Believer" : "Minister"}, own key`,
             description: `Platform fee for ${plan === "believer" ? "Believer" : "Minister"} when you bring your own Anthropic key.`,
             metadata: meta,
           });

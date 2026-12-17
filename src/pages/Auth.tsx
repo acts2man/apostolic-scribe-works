@@ -175,7 +175,7 @@ export default function Auth() {
                   {isSignUp
                     ? planLabel
                       ? `Create your account, then continue to checkout for the ${planLabel} plan`
-                      : "Join Ministry OS"
+                      : "Join MinistryOS"
                     : returnState?.plan
                       ? "Sign in to continue to checkout"
                       : "Sign in to access your ministry workspace."}

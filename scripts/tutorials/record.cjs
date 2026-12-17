@@ -142,7 +142,7 @@ const CURSOR = `(() => {
     await cp.waitForTimeout(400); await cp.screenshot({ path: file, type: 'jpeg', quality: 95 }); await cp.close();
   };
   await card(path.join(OUT, 'card-start.jpg'), tut.title.eyebrow, tut.title.title, tut.title.sub);
-  const E = tut.end || { eyebrow: 'Ministry OS', title: 'Open the Study Engine', sub: 'and try Guided Study with this week’s passage' };
+  const E = tut.end || { eyebrow: 'MinistryOS', title: 'Open the Study Engine', sub: 'and try Guided Study with this week’s passage' };
   await card(path.join(OUT, 'card-end.jpg'), E.eyebrow, E.title, E.sub);
   console.log(`${frames.length} frames, ${end.toFixed(1)}s; errors: ${errs.length ? errs.slice(0, 3).join(' | ') : 'none'}`);
   await b.close();

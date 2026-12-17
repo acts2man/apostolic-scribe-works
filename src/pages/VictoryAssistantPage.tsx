@@ -22,7 +22,7 @@ const WEEK: [string, string][] = [
 
 export default function VictoryAssistantPage() {
   return (
-    <Site title="Victory Assistant — Ministry OS" description="A private, PIN-locked space for the daily work of ruling your spirit: prayer, the Word, and an honest account of how it is going. Built on grace, not performance.">
+    <Site title="Victory Assistant — MinistryOS" description="A private, PIN-locked space for the daily work of ruling your spirit: prayer, the Word, and an honest account of how it is going. Built on grace, not performance.">
       <PageHero image={hero} mirror eye="The Victory Assistant" title={<>Walk in <em>victory.</em></>}
         lede="“He that hath no rule over his own spirit is like a city that is broken down, and without walls.” The Victory Assistant is a private place to build those walls, one honest day at a time.">
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/for-believers" className="s-btn ghost">For believers</Link>
@@ -82,9 +82,9 @@ export default function VictoryAssistantPage() {
             <Reveal className="txt">
               <p className="s-eye">Private by design</p>
               <h2 className="s-h2">Between you<br /><em>and God.</em></h2>
-              <p className="s-lede">This is the one place you will write the truth into, so it is locked separately from the rest of Ministry OS.</p>
+              <p className="s-lede">This is the one place you will write the truth into, so it is locked separately from the rest of MinistryOS.</p>
               <ul className="s-list" style={{ marginTop: 6 }}>
-                <li><strong>Its own PIN</strong><p>Four digits, separate from your login. Signing in to Ministry OS does not open Victory.</p></li>
+                <li><strong>Its own PIN</strong><p>Four digits, separate from your login. Signing in to MinistryOS does not open Victory.</p></li>
                 <li><strong>It locks itself</strong><p>Leave Victory, or leave it idle, and it closes again. Five wrong attempts lock it for fifteen minutes.</p></li>
                 <li><strong>Yours alone</strong><p>What you write is tied to your account and is not shown to anyone else.</p></li>
               </ul>

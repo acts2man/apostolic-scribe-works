@@ -12,7 +12,7 @@
 //     (job-worker PASS 3, generate-direct Call B), KJV primary; incomplete drafts are refused;
 //   - uploads: paste, or a .txt / .md / .doc / .docx / .pdf file (no recording route since 2026-12-12).
 // The owner on the team: "a minimum of 2 people … hundreds of hours is accurate" — so "the team at
-// Ministry OS" and "hundreds of hours", and nothing about its size.
+// MinistryOS" and "hundreds of hours", and nothing about its size.
 const B = require('./standin/builder.cjs');
 const PROFILE = require('./samples/voice-profile.cjs');
 const { slide } = require('./slides.cjs');
@@ -41,14 +41,14 @@ async function setup(ctx) {
 }
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · Preach', title: 'Built for the preacher. <em>Not instead of you.</em>' }),
+  open: slide({ eyebrow: 'MinistryOS · Preach', title: 'Built for the preacher. <em>Not instead of you.</em>' }),
   concerns: slide({ eyebrow: 'The questions every preacher should ask', title: 'Before anything else', items: ['Will it sound like me — or like everybody else?', 'Will it drift from sound doctrine?', 'Will it take the place of prayer and the burden?', 'Is it even my message?'] }),
   honest: slide({ eyebrow: 'The honest answer', title: 'It can’t pray. <em>It can’t hear from God.</em>', sub: 'The burden, the direction, the time in His presence — those stay yours.' }),
   substance: slide({ eyebrow: 'What it does do', title: 'You bring the substance. <em>It brings the structure.</em>', sub: 'A complete, organised message — in your own voice.' }),
-  engineered: slide({ eyebrow: 'The team at Ministry OS', title: 'This isn’t <em>generic AI.</em>', sub: 'Hundreds of hours of engineering, so it studies one preacher: you.' }),
+  engineered: slide({ eyebrow: 'The team at MinistryOS', title: 'This isn’t <em>generic AI.</em>', sub: 'Hundreds of hours of engineering, so it studies one preacher: you.' }),
   doctrine: slide({ eyebrow: 'Doctrine is not left to chance', title: 'Sound doctrine, <em>checked every time</em>', cols: [['A fixed framework', 'Every message is written inside a fixed doctrinal framework.'], ['The King James', 'Scripture is quoted from the King James Version.'], ['A separate check', 'A second pass reads every draft for doctrinal error before you see it — and changes only what doctrine requires.']] }),
   learns: slide({ eyebrow: 'You set the rules', title: 'Say it once. <em>It remembers.</em>', sub: 'Standing rules go into every message, and outrank anything it picks up on its own.' }),
-  close: slide({ eyebrow: 'Ministry OS · Preach', title: 'You bring the substance. <em>It brings the structure.</em>', sub: 'It doesn’t replace prayer, the burden, or the direction God gives you.<br>It takes you from a blank page to a complete message — in your own voice.' }),
+  close: slide({ eyebrow: 'MinistryOS · Preach', title: 'You bring the substance. <em>It brings the structure.</em>', sub: 'It doesn’t replace prayer, the burden, or the direction God gives you.<br>It takes you from a blank page to a complete message — in your own voice.' }),
 };
 
 const steps = [
@@ -65,7 +65,7 @@ const steps = [
     act: async (T) => { await T.slide('honest', 900); } },
   { say: 'What it can do is take the burden you already carry and help you build it into a complete, organised message, in your own voice. You bring the substance, and it brings the structure!',
     act: async (T) => { await T.slide('substance', 900); } },
-  { say: 'And this isn’t generic AI. Generic AI writes for everybody, and sounds like nobody. The team at Ministry OS has put hundreds of hours into engineering this to do one thing: study one preacher, you, and build in your voice. Here’s how it works!',
+  { say: 'And this isn’t generic AI. Generic AI writes for everybody, and sounds like nobody. The team at MinistryOS has put hundreds of hours into engineering this to do one thing: study one preacher, you, and build in your voice. Here’s how it works!',
     act: async (T) => { await T.slide('engineered', 900); } },
 
   // ── The Knowledge Base ──
@@ -130,7 +130,7 @@ module.exports = {
   // Then (same day) "upbeat all the way through, like we're promoting it": excited, three takes a
   // line with the most upbeat kept, pauses trimmed and breathy tails cut (pick-takes.py).
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Preach', title: 'How Preach works', sub: 'Your burden. Your voice. A complete message.' },
-  end: { eyebrow: 'Ministry OS', title: 'Bring the burden.', sub: 'Start with your Knowledge Base — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Preach', title: 'How Preach works', sub: 'Your burden. Your voice. A complete message.' },
+  end: { eyebrow: 'MinistryOS', title: 'Bring the burden.', sub: 'Start with your Knowledge Base — at getministryos.com' },
   setup, slides, steps,
 };

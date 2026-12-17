@@ -36,7 +36,7 @@ export default function ReferralsPage() {
       <div className="mx-ecol mx-enter mos-pages-set mos-pages-acct mos-ref">
         <div>
           <p className="mx-eyebrow">Refer & earn</p>
-          <h1 className="mx-v">Share Ministry OS</h1>
+          <h1 className="mx-v">Share MinistryOS</h1>
           {data && <Lede s={data.settings} />}
         </div>
         {isLoading && <div className="mos-pages-acct-wait" role="status"><Loader2 className="mos-pages-spin" /> Loading…</div>}
@@ -74,7 +74,7 @@ function Join({ d }: { d: MyReferrals }) {
         </ol>
         <label className="mos-ref-agree">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-          <span>I agree to the <Link to="/terms#referrals" target="_blank">referral program terms</Link>, including telling people that I earn a reward when I recommend Ministry OS.</span>
+          <span>I agree to the <Link to="/terms#referrals" target="_blank">referral program terms</Link>, including telling people that I earn a reward when I recommend MinistryOS.</span>
         </label>
         <div className="mx-row">
           <button type="button" className="mx-btn mx-lamp" disabled={!agree || join.isPending || isViewingAs}
@@ -94,12 +94,12 @@ function Joined({ d }: { d: MyReferrals }) {
   const t = d.totals!;
   const s = d.settings;
   const link = `${window.location.origin}/r/${a.code}`;
-  const pitch = `I use Ministry OS for Bible study and sermon preparation, and I recommend it. If you subscribe through my link, you get ${s.gift_credits} bonus credits and I earn a reward: ${link}`;
+  const pitch = `I use MinistryOS for Bible study and sermon preparation, and I recommend it. If you subscribe through my link, you get ${s.gift_credits} bonus credits and I earn a reward: ${link}`;
   const disclosure = "If you subscribe through my link, I earn a reward.";
   const set = (v: { reward?: "cash" | "credits"; show_name?: boolean }) =>
     update.mutate(v, { onError: (e) => toast.error(e instanceof Error ? e.message : "That was not saved."), onSuccess: () => toast.success("Saved.") });
   const share = async () => {
-    if (navigator.share) { try { await navigator.share({ title: "Ministry OS", text: pitch }); } catch { /* closed */ } }
+    if (navigator.share) { try { await navigator.share({ title: "MinistryOS", text: pitch }); } catch { /* closed */ } }
     else void copy(pitch, "Message");
   };
   const locked = isViewingAs || update.isPending;
@@ -115,7 +115,7 @@ function Joined({ d }: { d: MyReferrals }) {
         <p className="mx-hint">Or give people your code: <b className="mos-ref-code">{a.code}</b> <button type="button" className="mos-ref-mini" onClick={() => copy(a.code, "Code")}>Copy</button></p>
         <div className="mx-row mos-ref-share">
           <button type="button" className="mx-btn mx-lamp mx-sm" onClick={share}><Share2 />Share</button>
-          <a className="mx-btn mx-ghost mx-sm" href={`mailto:?subject=${encodeURIComponent("Ministry OS")}&body=${encodeURIComponent(pitch)}`}><Mail />Email</a>
+          <a className="mx-btn mx-ghost mx-sm" href={`mailto:?subject=${encodeURIComponent("MinistryOS")}&body=${encodeURIComponent(pitch)}`}><Mail />Email</a>
           <a className="mx-btn mx-ghost mx-sm" href={`sms:?&body=${encodeURIComponent(pitch)}`}><MessageSquare />Text</a>
         </div>
       </div>

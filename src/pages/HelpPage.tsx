@@ -231,7 +231,7 @@ function TicketView({ id }: { id: string }) {
         </li>
         {(data?.messages ?? []).filter((m) => !m.is_internal).map((m) => (
           <li key={m.id} className={`mos-help-msg ${m.author_kind === "user" ? "is-me" : "is-them"}${m.kind === "resolution" ? " is-res" : ""}`}>
-            <div className="mos-help-who">{m.author_kind === "user" ? "You" : "Ministry OS Support"} <span>{when(m.created_at)}</span></div>
+            <div className="mos-help-who">{m.author_kind === "user" ? "You" : "MinistryOS Support"} <span>{when(m.created_at)}</span></div>
             <div className="mos-help-body">{m.body}</div>
             {(byMessage.get(m.id) ?? []).length > 0 && <div className="mos-help-atts">{byMessage.get(m.id)!.map((a) => <Attachment key={a.id} a={a} />)}</div>}
           </li>

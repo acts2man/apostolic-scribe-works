@@ -14,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
-const FROM_ADDRESS = "Ministry OS <admin@getministryos.com>";
+const FROM_ADDRESS = "MinistryOS <admin@getministryos.com>";
 const OWNER_EMAIL = Deno.env.get("CONTACT_EMAIL") ?? "revtjohnson83@gmail.com";
 const SITE = "https://getministryos.com";
 
@@ -31,7 +31,7 @@ function page(heading: string, intro: string, quote: string, cta: string, href: 
   return `<!doctype html><html><body style="margin:0;background:#f5f1e8;font-family:Georgia,serif;">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px;"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6dcc6;">
-<tr><td style="background:#1a2332;padding:22px 28px;color:#c9952b;font-size:20px;">Ministry OS</td></tr>
+<tr><td style="background:#1a2332;padding:22px 28px;color:#c9952b;font-size:20px;">MinistryOS</td></tr>
 <tr><td style="padding:28px;color:#1a2332;font-size:15px;line-height:1.6;">
 <p style="font-size:19px;margin:0 0 12px;">${esc(heading)}</p>
 <p style="margin:0 0 18px;color:#3d4a5c;">${esc(intro)}</p>
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
 
   if (!emailMembers) return json({ skipped: "member emails off" });
   const href = `${SITE}/help/${t.id}`;
-  const heading = m.kind === "resolution" ? "Your request has been resolved" : "You have a reply from Ministry OS Support";
+  const heading = m.kind === "resolution" ? "Your request has been resolved" : "You have a reply from MinistryOS Support";
   const status = await send(
     t.reporter_email ?? "",
     `${m.kind === "resolution" ? "Resolved" : "Reply"}: ${t.subject} (${t.ticket_number})`,

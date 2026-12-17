@@ -1,7 +1,7 @@
-# Ministry OS: what it is and how to get around
+# MinistryOS: what it is and how to get around
 
-## What Ministry OS is
-Ministry OS is a ministry operating system for preachers and Bible students. It has three pillars:
+## What MinistryOS is
+MinistryOS is a ministry operating system for preachers and Bible students. It has three pillars:
 
 - **Study** — the Bible Reader (KJV first, with Greek and Hebrew, cross-references, search, highlights, notes and a study assistant beside the text), the Study Engine (ten ways into a deep study), Verse Reference, and Notes & Workspace.
 - **Preach** — the Message Builder (drafts a complete sermon manuscript in the member's own preaching voice from their burden, scripture and direction), My sermons, the Knowledge Base (the member's own past sermons and standing rules, which the builder learns from), the Manuscript editor and Pulpit Mode.
@@ -9,7 +9,7 @@ Ministry OS is a ministry operating system for preachers and Bible students. It 
 
 Resources (Resource Library, Topics & Ideas, Illustrations) are open to every plan.
 
-The product was previously called KingdomOS and Apostolic Scribe Works. Members should only ever hear "Ministry OS".
+The product was previously called KingdomOS and Apostolic Scribe Works. Members should only ever hear "MinistryOS".
 The live site is https://getministryos.com.
 
 ## Getting around on a computer or tablet
@@ -28,4 +28,4 @@ Study, Preach and Walk in Victory each have a "Getting started" page (first item
 /dashboard Overview · /bible Bible Reader · /study-engine Study Engine · /study Verse Reference · /notes Notes & Workspace · /sermons Message Builder (also /message-builder) · /sermons?view=drafts My sermons · /knowledge Knowledge Base · /manuscript Manuscript editor · /victory and /victory/* Walk in Victory · /library /topics /illustrations Resources · /account My account (credits and usage) · /account/plan Your plan · /settings Settings · /help Help (tickets) · /admin Admin.
 
 ## The words the app uses
-Inside the app the tools are "the assistant", "the study assistant", "the Message Assistant", "Michael" or "the system" — never "AI". The public pages are the exception: they explain plainly what artificial intelligence does in Ministry OS and what it never does. Scripture is KJV first. The doctrinal framework is fixed (Oneness Apostolic: one God revealed as Father, Son and Holy Ghost; Jesus is God manifested in flesh); the public pages do not use denominational labels.
+Inside the app the tools are "the assistant", "the study assistant", "the Message Assistant", "Michael" or "the system" — never "AI". The public pages are the exception: they explain plainly what artificial intelligence does in MinistryOS and what it never does. Scripture is KJV first. The doctrinal framework is fixed (Oneness Apostolic: one God revealed as Father, Son and Holy Ghost; Jesus is God manifested in flesh); the public pages do not use denominational labels.

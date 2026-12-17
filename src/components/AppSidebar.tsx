@@ -70,9 +70,9 @@ export function AppSidebar() {
     </Link>
   );
   return (
-    <aside className="mos-rail" data-collapsed={collapsed} aria-label="Ministry OS">
+    <aside className="mos-rail" data-collapsed={collapsed} aria-label="MinistryOS">
       <div className="mos-rail-brand">
-        <Link to="/dashboard" className="mos-rail-mark" aria-label="Ministry OS overview"><span className="mos-rail-glyph"><Flame /></span><b>Ministry OS</b></Link>
+        <Link to="/dashboard" className="mos-rail-mark" aria-label="MinistryOS overview"><span className="mos-rail-glyph"><Flame /></span><b>MinistryOS</b></Link>
         <button type="button" className="mos-rail-fold" onClick={toggleSidebar} aria-label={collapsed ? "Show the menu" : "Hide the menu"} title={collapsed ? "Show the menu" : "Hide the menu"}>{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}</button>
       </div>
       <CreditPill variant="rail" />

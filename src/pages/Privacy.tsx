@@ -4,9 +4,9 @@ import { LEGAL, LegalPage } from "@/components/site/Legal";
 export default function Privacy() {
   return (
     <LegalPage eye="Privacy" title="Privacy Policy"
-      lede="What Ministry OS keeps about you, why, who helps us run it, and how to have it removed.">
+      lede="What MinistryOS keeps about you, why, who helps us run it, and how to have it removed.">
       <h2>Who we are</h2>
-      <p>Ministry OS is run by {LEGAL.company} ("we", "us"). This policy covers the website and the app at getministryos.com.</p>
+      <p>MinistryOS is run by {LEGAL.company} ("we", "us"). This policy covers the website and the app at getministryos.com.</p>
 
       <h2>What we keep</h2>
       <ul>
@@ -46,7 +46,7 @@ export default function Privacy() {
       <p>The app keeps you signed in by storing a sign-in token in your browser, and remembers a few settings there. There are no advertising or tracking cookies.</p>
 
       <h2>Children</h2>
-      <p>Ministry OS is not meant for children under 13, and we do not knowingly keep information about them. If you believe a child has made an account, write to us and we will delete it.</p>
+      <p>MinistryOS is not meant for children under 13, and we do not knowingly keep information about them. If you believe a child has made an account, write to us and we will delete it.</p>
 
       <h2>Security</h2>
       <p>Your information is sent over encrypted connections and each account can only read its own records. No system is perfectly secure; if something goes wrong that affects you, we will tell you.</p>

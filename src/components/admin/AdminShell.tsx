@@ -105,7 +105,7 @@ export default function AdminShell() {
       <aside className="hidden md:flex sticky top-0 h-screen self-start w-60 shrink-0 flex-col overflow-y-auto border-r border-border bg-card">
         <div className="px-5 py-5 border-b border-border">
           <p className="font-serif text-lg text-accent leading-tight">Admin</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
+          <p className="text-xs text-muted-foreground mt-0.5">MinistryOS</p>
         </div>
         <NavLinks />
         <div className="border-t border-border mx-3 pt-3 pb-4">
@@ -128,7 +128,7 @@ export default function AdminShell() {
             <div className="flex items-center justify-between px-5 py-5 border-b border-border">
               <div>
                 <p className="font-serif text-lg text-accent leading-tight">Admin</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Ministry OS</p>
+                <p className="text-xs text-muted-foreground mt-0.5">MinistryOS</p>
               </div>
               <button onClick={() => setMobileOpen(false)} aria-label="Close menu">
                 <X className="h-5 w-5 text-muted-foreground" />

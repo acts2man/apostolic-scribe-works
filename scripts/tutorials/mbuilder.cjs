@@ -58,7 +58,7 @@ const steps = [
 
 module.exports = {
   name: 'message-builder', path: '/message-builder', harness: 'base', music: 'lofi-03',
-  title: { eyebrow: 'Ministry OS · Preach', title: 'The Message Builder', sub: 'Bring the burden. Shape the message.' },
-  end: { eyebrow: 'Ministry OS', title: 'Open the Message Builder', sub: 'and bring this week’s burden' },
+  title: { eyebrow: 'MinistryOS · Preach', title: 'The Message Builder', sub: 'Bring the burden. Shape the message.' },
+  end: { eyebrow: 'MinistryOS', title: 'Open the Message Builder', sub: 'and bring this week’s burden' },
   setup, steps,
 };

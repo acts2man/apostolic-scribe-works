@@ -536,7 +536,7 @@ Pipeline Meta: ${sermon._pipeline ? JSON.stringify(sermon._pipeline) : "N/A"}
       ? `\n## Current Focus\nThe user is asking about the "${section_focus}" section specifically. Focus your analysis there.\n`
       : "";
 
-    const systemPrompt = `You are the Voice Refinement Coach inside Ministry OS — a spiritual sermon-preparation intelligence system.
+    const systemPrompt = `You are the Voice Refinement Coach inside MinistryOS — a spiritual sermon-preparation intelligence system.
 
 You are NOT a generic chatbot. You are the PRIMARY creative partner for sermon development.
 

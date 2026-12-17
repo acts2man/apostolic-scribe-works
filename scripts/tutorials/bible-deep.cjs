@@ -17,17 +17,17 @@ const base = require('./bible.cjs');
 const tool = (name) => `.mx-rbar .mx-tbtn >> text=${name}`;
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · The Bible Reader', title: 'Your Bible. <em>Your whole study shelf.</em>', cols: [['Concordance', 'Every place a word appears.'], ['Lexicon', 'The Hebrew and Greek behind it.'], ['Cross-references', 'Scripture speaking to scripture.'], ['Atlas', 'Where it all happened.']] }),
+  open: slide({ eyebrow: 'MinistryOS · The Bible Reader', title: 'Your Bible. <em>Your whole study shelf.</em>', cols: [['Concordance', 'Every place a word appears.'], ['Lexicon', 'The Hebrew and Greek behind it.'], ['Cross-references', 'Scripture speaking to scripture.'], ['Atlas', 'Where it all happened.']] }),
   looked: slide({ eyebrow: 'What makes it different', title: 'Looked up. <em>Never guessed.</em>', sub: 'Every tool reads from the source, so the same verse gives the same answer every time.' }),
   numbers: slide({ eyebrow: 'Behind every page', title: 'A library, <em>built in</em>', cols: [['31,102', 'verses of the King James Bible, word by word tied to the Hebrew and Greek'], ['14,197', 'lexicon entries, from Strong’s numbering'], ['589,029', 'cross-references, one passage to another']] }),
-  close: slide({ eyebrow: 'Ministry OS · The Bible Reader', title: 'Read <em>deeper.</em>', sub: 'The King James text first, a whole study library around it, and every tool one tap away.' }),
+  close: slide({ eyebrow: 'MinistryOS · The Bible Reader', title: 'Read <em>deeper.</em>', sub: 'The King James text first, a whole study library around it, and every tool one tap away.' }),
 };
 
 const steps = [
   // ── The idea ──
   { say: 'Think about everything on a serious Bible student’s shelf: a concordance, a Greek and Hebrew lexicon, a book of cross-references, a Bible atlas, and a few other translations. Now imagine all of it built right around the text you’re reading!',
     act: async (T) => { await T.at(1, 1700); await T.at(2, 1300); await T.at(3, 1500); await T.at(4, 1500); } },
-  { say: 'Welcome to the Bible Reader in Ministry OS! And here’s what makes it different: every one of these tools is looked up, not guessed, so the same verse gives you the same answer every time.',
+  { say: 'Welcome to the Bible Reader in MinistryOS! And here’s what makes it different: every one of these tools is looked up, not guessed, so the same verse gives you the same answer every time.',
     voice: { takes: 6 },  // "That’s…" started breathy in every take (2026-12-15)
     act: async (T) => { await T.slide('looked', 900); } },
   { say: 'Behind it sit thirty-one thousand verses of the King James Bible, word by word tied to the Hebrew and Greek, more than fourteen thousand lexicon entries, and over half a million cross-references. Let’s open it up!',
@@ -87,7 +87,7 @@ const steps = [
 module.exports = {
   name: 'bible-deep', path: '/__slide/open', harness: 'base', env: base.env, music: 'mix-06-01',
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Study', title: 'The Bible Reader', sub: 'Your Bible, with a whole study library built in' },
-  end: { eyebrow: 'Ministry OS', title: 'Open the Bible Reader', sub: 'and read deeper — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Study', title: 'The Bible Reader', sub: 'Your Bible, with a whole study library built in' },
+  end: { eyebrow: 'MinistryOS', title: 'Open the Bible Reader', sub: 'and read deeper — at getministryos.com' },
   setup: base.setup, slides, steps,
 };

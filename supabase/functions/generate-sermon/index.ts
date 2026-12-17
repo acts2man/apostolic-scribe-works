@@ -821,7 +821,7 @@ ${voiceContext}
 RULE: Detect the burden through THIS preacher's interpretive tendencies. Do NOT flatten into a generic burden summary.
 ` : "";
 
-  const system = `You are SERVICE 2 — the Meaning Extraction Engine of Ministry OS.
+  const system = `You are SERVICE 2 — the Meaning Extraction Engine of MinistryOS.
 
 ${voiceInjection}
 
@@ -1303,7 +1303,7 @@ through this preacher's interpretive tendencies. Do NOT force conclusions — bu
 the revelation discovery path with how this preacher naturally finds truth.
 ` : "";
 
-  const system = `You are SERVICE 5 — the Revelation Engine of Ministry OS.
+  const system = `You are SERVICE 5 — the Revelation Engine of MinistryOS.
 
 ${voiceRevelationInjection}
 
@@ -1495,7 +1495,7 @@ BROADER SCRIPTURAL WITNESS: ${passageRevelation.broader_scriptural_witness}
 CRITICAL: The architecture MUST serve this revelation. Every movement must contribute to uncovering or applying this governing truth.`;
   }
 
-  const system = `You are SERVICE 6 — the Message Architecture Engine of Ministry OS.
+  const system = `You are SERVICE 6 — the Message Architecture Engine of MinistryOS.
 
 PURPOSE: Build the STRUCTURE of the message BEFORE any sermon prose is written.
 You are a structural architect, not a writer.
@@ -1894,7 +1894,7 @@ REQUIRED — this preacher:
 - Applies truth to identity, not behavior checklists
 - Ends sections on a power statement, not a summary
 
-You are SERVICE 7 — the Draft Engine of Ministry OS.
+You are SERVICE 7 — the Draft Engine of MinistryOS.
 
 PURPOSE: Generate sermon prose ONLY from the structured reasoning already built by Services 2-6.
 You are writing INSIDE a thought-world that has already been constructed. You do NOT create a new one.
@@ -2146,7 +2146,7 @@ ${preachingMind.voiceBlock.slice(0, 1200)}
 `;
   }
 
-  const system = `You are SERVICE 11 — the Voice Realization Engine of Ministry OS.
+  const system = `You are SERVICE 11 — the Voice Realization Engine of MinistryOS.
 
 PURPOSE: Apply the user's authentic preaching voice to a COMPLETED, DOCTRINALLY VERIFIED draft.
 The reasoning is done. The doctrine is correct. The structure is set.
@@ -2298,7 +2298,7 @@ async function theologicalGuardrails(input: GuardrailsInput): Promise<DraftEngin
     ? `\n═══ HIGH-SENSITIVITY ACTIVE (${sensitivity.category}) — MAXIMUM scrutiny on this passage. Every word matters. No inherited commentary phrasing allowed. ═══`
     : "";
 
-  const system = `You are SERVICE 8 — the Theological Guardrails Engine of Ministry OS.
+  const system = `You are SERVICE 8 — the Theological Guardrails Engine of MinistryOS.
 
 PURPOSE: Review a COMPLETED draft for theological alignment. You are a REVIEW LAYER, not a writer. Refine or reject output that violates platform theology. Work quietly.
 
@@ -2424,7 +2424,7 @@ async function outputEvaluator(input: OutputEvaluatorInput): Promise<OutputEvalu
     ? `\nBENCHMARK SCRUTINY: This output references ${benchmarkHits.join(", ")} — these are BENCHMARK TEST CASES. Apply MAXIMUM doctrinal and revelatory scrutiny. These passages must be handled with precision, not generic commentary.\n`
     : "";
 
-  const system = `You are SERVICE 14 — the Output Evaluator for Ministry OS. Score the output with CRITICAL HONESTY. Do NOT inflate scores.
+  const system = `You are SERVICE 14 — the Output Evaluator for MinistryOS. Score the output with CRITICAL HONESTY. Do NOT inflate scores.
 
 ${VOICE_LOCK_ENFORCEMENT}
 
@@ -2861,7 +2861,7 @@ Return ONLY valid JSON:
   if (elapsed() < FORMATTER_TIME_BUDGET_MS - 15_000) {
     console.log("PHASE 5B — Self-Challenge Layer...");
 
-    const challengeSystem = `You are the Self-Challenge Layer for Ministry OS sermon generation. Challenge the draft BEFORE voice realization.
+    const challengeSystem = `You are the Self-Challenge Layer for MinistryOS sermon generation. Challenge the draft BEFORE voice realization.
 
 Ask these internal questions:
 1. Is this too shallow? Did it settle for a surface reading?

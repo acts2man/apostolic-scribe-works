@@ -20,7 +20,7 @@ async function setup(ctx) {
 
 const tool = (name) => `.mx-rbar .mx-tbtn >> text=${name}`;
 const steps = [
-  { say: 'This is the Bible Reader in Ministry OS: the King James Bible, with your study tools built in around the text.',
+  { say: 'This is the Bible Reader in MinistryOS: the King James Bible, with your study tools built in around the text.',
     act: async (T) => { await T.wait(900); await T.hover('.mx-chap h1'); await T.wait(900); await T.hover('#verse-1 .mx-vt'); await T.wait(900); await T.hover(tool('Search')); await T.wait(500); await T.hover(tool('Greek')); } },
   { say: 'To go anywhere in scripture, tap the book name. Every book has its own tile, coloured by kind — law and Gospels, history, wisdom and the letters, the prophets — so you find your place at a glance.',
     act: async (T) => { await T.click('.mx-rbar button >> text=/John\\s*3/'); await T.wait(1400); await T.hover('.mos-bookgrid button >> text=/^GEN$/'); await T.wait(1000); await T.hover('.mos-bookgrid button >> text=/^PSA$/'); await T.wait(1000); await T.hover('.mos-bookgrid button >> text=/^ISA$/'); await T.wait(900); } },
@@ -52,7 +52,7 @@ const steps = [
 
 module.exports = {
   name: 'bible-reader', path: '/bible', harness: 'base', env: { REAL_KJV: '1', IL_REAL: '1' }, music: 'lofi-02',
-  title: { eyebrow: 'Ministry OS · Study', title: 'The Bible Reader', sub: 'The King James text, with every study tool one tap away' },
-  end: { eyebrow: 'Ministry OS', title: 'Open the Bible Reader', sub: 'and read with it this week' },
+  title: { eyebrow: 'MinistryOS · Study', title: 'The Bible Reader', sub: 'The King James text, with every study tool one tap away' },
+  end: { eyebrow: 'MinistryOS', title: 'Open the Bible Reader', sub: 'and read with it this week' },
   setup, steps,
 };

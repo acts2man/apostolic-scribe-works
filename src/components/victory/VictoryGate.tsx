@@ -389,7 +389,7 @@ function PinScreen({ children }: { children: React.ReactNode }) {
       <header className="vic-top">
         <div className="vic-top-in">
           <div className="vic-brand">
-            <Link className="vic-mosback" to="/dashboard" aria-label="Back to Ministry OS"><ArrowLeft /></Link>
+            <Link className="vic-mosback" to="/dashboard" aria-label="Back to MinistryOS"><ArrowLeft /></Link>
             <b>Walk in Victory</b><i>the wall</i>
           </div>
         </div>

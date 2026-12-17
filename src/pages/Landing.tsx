@@ -29,7 +29,7 @@ const ROAD_PICTURES: RoadPicture[] = [tl1455, tl1611, tl1737, tl1890, tl1908, tl
   <HeroStage key="codex" concept="codex" className="in-frame" label="An open Bible coming apart into see-through layers, with threads of light between passages the cross-reference library links" />];
 
 const PRINCIPLES: [string, string][] = [
-  ["Scripture is the authority", "The Bible is the measure of everything Ministry OS produces. The tool answers to the text, never the other way round."],
+  ["Scripture is the authority", "The Bible is the measure of everything MinistryOS produces. The tool answers to the text, never the other way round."],
   ["Truth must remain clear", "A study that leaves you more confused than the verse did has failed. Depth and plainness are not opposites."],
   ["Jesus Christ is central", "All scripture leads to Him. A tool for studying it should keep leading there too."],
   ["Revelation must lead to transformation", "Understanding is not the goal. A changed life is. What you learn should end up in how you live."],
@@ -44,14 +44,14 @@ const PRINCIPLES: [string, string][] = [
  * Keep it that way: when something needs more than a few lines, it belongs on its page.
  */
 
-/* The old tools and the new one, for "What is Ministry OS" (owner's own account, 2026-12-15). */
+/* The old tools and the new one, for "What is MinistryOS" (owner's own account, 2026-12-15). */
 const SHELF: [string, string][] = [
   ["The Bible", "The Word itself"],
   ["The dictionary", "What a word means"],
   ["The concordance", "Where else it is written"],
   ["The study Bible", "Notes in the margin"],
   ["The internet", "A search bar and a thousand opinions"],
-  ["Ministry OS", "All of it, working together"],
+  ["MinistryOS", "All of it, working together"],
 ];
 const GAINS: [string, string][] = [
   ["A few questions, not a library.", "Where you once needed a shelf of books to cross-reference and research, you now ask a few clear questions."],
@@ -73,13 +73,13 @@ const FAQ: [string, JSX.Element][] = [
     <p>It will lay out a full working manuscript, so it is worth being exact. You bring the burden, the scripture and the direction. The Message Builder researches the passage, gives your thought a structure and drafts it in the way you preach.</p>
     <p>That draft is working material. Every line is yours to rewrite, and it cannot pray, receive a word from God, or decide what He is saying to your church.</p></>],
   ["Do I have to be a minister to use it?", <p>No. Many people will only ever use the Bible Reader, the Study Engine and their notes, and that is a complete use of it. The preaching tools are there for those who need them.</p>],
-  ["How is this different from asking a chatbot?", <p>A general chatbot follows a conversation anywhere. Ministry OS works a passage in a fixed order, keeps the King James text as the primary source, and checks every result against a doctrinal framework before you see it. <a href="#engineering">See how it is built</a>.</p>],
+  ["How is this different from asking a chatbot?", <p>A general chatbot follows a conversation anywhere. MinistryOS works a passage in a fixed order, keeps the King James text as the primary source, and checks every result against a doctrinal framework before you see it. <a href="#engineering">See how it is built</a>.</p>],
   ["What does it cost?", <p>Reading the Bible and keeping notes are free for good, without a card. Believer ($14.99 a month) adds the Study Engine; Minister ($34.99) adds the Message Builder and the Knowledge Base that learns your voice. Both paid plans start with a 7-day free trial (a card is needed to start it, and nothing is charged until it ends) and come with monthly credits, and Walk in Victory is a $5 add-on. You can change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link>.</p>],
 ];
 
 export default function Landing() {
   return (
-    <Site title="Ministry OS — Study deeper. Preach clearer. Walk stronger." description="A Bible study platform for everyone: read the Word, open the Greek and Hebrew, follow every cross-reference, prepare what you teach, and walk it out. Engineered to stay inside scripture.">
+    <Site title="MinistryOS — Study deeper. Preach clearer. Walk stronger." description="A Bible study platform for everyone: read the Word, open the Greek and Hebrew, follow every cross-reference, prepare what you teach, and walk it out. Engineered to stay inside scripture.">
       {/* ── opening ── */}
       <section className="s-hero">
         <div className="s-wrap">
@@ -99,15 +99,15 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ── what is Ministry OS (owner's introduction, 2026-12-15) ── */}
+      {/* ── what is MinistryOS (owner's introduction, 2026-12-15) ── */}
       <section className="s-band s-intro" id="what-is">
         <div className="s-wrap">
           <div className="s-intro-grid">
             <Reveal className="s-intro-copy">
-              <p className="s-eye">What is Ministry OS</p>
+              <p className="s-eye">What is MinistryOS</p>
               <h2 className="s-h2">Every generation reached<br />for a tool <em>to open the Word.</em></h2>
               <p className="s-lede">For years, believers have studied the scripture with whatever tools they had: the Bible itself, a dictionary, a concordance, a study Bible, and in time the internet and a search bar. None of them were made to replace the Word or the hours spent in it. They were made to draw out revelation and understanding more completely, and more clearly.</p>
-              <p className="s-body">Ministry OS is the next tool on that desk. The mind behind it is artificial intelligence, engineered for one purpose: the highest fidelity to sound scripture. Hundreds of hours of engineering went into keeping it there.</p>
+              <p className="s-body">MinistryOS is the next tool on that desk. The mind behind it is artificial intelligence, engineered for one purpose: the highest fidelity to sound scripture. Hundreds of hours of engineering went into keeping it there.</p>
             </Reveal>
             <Reveal className="s-intro-shelf" delay={0.1}>
               <ol>{SHELF.map(([t, d], i) => <li key={t} className={i === SHELF.length - 1 ? "now" : undefined}><b>{t}</b><span>{d}</span></li>)}</ol>
@@ -119,7 +119,7 @@ export default function Landing() {
           <Reveal className="s-intro-close">
             <p className="s-intro-not"><span>It is one tool of many.</span><span>It does not replace prayer.</span><span>It does not replace your walk with God.</span><span>It does not think for you.</span></p>
             <p className="s-body">It is built to do digitally what the other tools did by hand: quicker, clearer, and with greater depth. Great scrutiny went into every part of it.</p>
-            <p className="s-intro-sign">With great pride, we present to you <em>Ministry OS.</em></p>
+            <p className="s-intro-sign">With great pride, we present to you <em>MinistryOS.</em></p>
           </Reveal>
         </div>
       </section>
@@ -174,7 +174,7 @@ export default function Landing() {
       <section className="s-band ink0" id="engineering">
         <div className="s-wrap">
           <Head split eye="What was built instead" title={<>A fixed method, a primary text,<br /><em>and a check on everything.</em></>}
-            lede="A general assistant follows a conversation anywhere. Ministry OS is engineered for one outcome: study that stays in line with the Word of God. That takes a sequence of separate steps, each with one job, and a gate at the end.">
+            lede="A general assistant follows a conversation anywhere. MinistryOS is engineered for one outcome: study that stays in line with the Word of God. That takes a sequence of separate steps, each with one job, and a gate at the end.">
           </Head>
           <Reveal><Pipeline /></Reveal>
           <Rails />
@@ -217,7 +217,7 @@ export default function Landing() {
       {HAS_FILMS && (
         <section className="s-band paper" id="stories">
           <div className="s-wrap">
-            <Head center eye="In their own words" title={<>Hear it from the people <em>using it.</em></>} lede="Short films from ministers and believers who study and prepare with Ministry OS." />
+            <Head center eye="In their own words" title={<>Hear it from the people <em>using it.</em></>} lede="Short films from ministers and believers who study and prepare with MinistryOS." />
             <Films />
           </div>
         </section>

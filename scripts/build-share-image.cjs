@@ -27,7 +27,7 @@ const PAIRS = fs.readFileSync('src/data/crossRefArcs.ts', 'utf8').match(/ARC_PAI
   <div class="glow"></div>
   <div class="c">
     <img class="mark" src="${LOGO}">
-    <h1>Ministry <b>OS</b></h1>
+    <h1>Ministry<b>OS</b></h1>
     <div class="rule"></div>
     <p>Study deeper. <i>Preach clearer.</i> Walk stronger.</p>
   </div>

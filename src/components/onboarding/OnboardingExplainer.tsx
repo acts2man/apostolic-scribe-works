@@ -22,7 +22,7 @@ export default function OnboardingExplainer({ onFinish, saving }: Props) {
       className="space-y-8 max-w-md mx-auto text-center"
     >
       <div>
-        <h2 className="font-display text-2xl font-bold text-foreground">How Ministry OS Works</h2>
+        <h2 className="font-display text-2xl font-bold text-foreground">How MinistryOS Works</h2>
         <p className="text-muted-foreground text-sm mt-1.5">Three simple principles.</p>
       </div>
 

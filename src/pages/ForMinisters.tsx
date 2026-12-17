@@ -11,9 +11,9 @@ const STYLES: [string, string][] = [
 
 export default function ForMinisters() {
   return (
-    <Site title="For ministers — Ministry OS" description="For those who preach and teach: study the passage to the root, shape the message through seven movements in your own voice, and take it to the pulpit.">
+    <Site title="For ministers — MinistryOS" description="For those who preach and teach: study the passage to the root, shape the message through seven movements in your own voice, and take it to the pulpit.">
       <PageHero image={hero} eye="For ministers" title={<>You carry the message.<br /><em>This carries the load.</em></>}
-        lede="The hours of preparation are not the calling. They are what the calling costs. Ministry OS takes the searching, the gathering and the organising off your desk, so the time you have goes to prayer, to the text, and to the people you are preaching to."
+        lede="The hours of preparation are not the calling. They are what the calling costs. MinistryOS takes the searching, the gathering and the organising off your desk, so the time you have goes to prayer, to the text, and to the people you are preaching to."
         aside={<HeroVideo src="/video/how-preach.mp4" poster="/video/how-preach-poster.jpg" captions="/video/how-preach.vtt" title="How Preach works"
           note={<><b>Watch: how Preach works</b> · 4 min · how it learns your voice, and builds a message from your burden</>} />}>
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/pricing" className="s-btn ghost">See the plans</Link>
@@ -59,7 +59,7 @@ export default function ForMinisters() {
       <section className="s-band" id="voice">
         <div className="s-wrap">
           <Tool num="Your voice" title={<>Refinement, not imitation.</>}
-            body={<><p className="s-body">No tool should make you sound like someone else. In the Knowledge Base you upload messages you have already preached and choose the ones most truly yours. Ministry OS studies how you think through a text: how you open, how long you stay in one idea, how you move from the passage to the truth, and how you bring it to a decision.</p>
+            body={<><p className="s-body">No tool should make you sound like someone else. In the Knowledge Base you upload messages you have already preached and choose the ones most truly yours. MinistryOS studies how you think through a text: how you open, how long you stay in one idea, how you move from the passage to the truth, and how you bring it to a decision.</p>
               <p className="s-body">What it learned is written out in a voice report you can read and correct. Then come your standing rules: the things it must always do for you, and the things it must never do.</p></>}
             points={[["Up to ten of your own messages", "shape how it helps you."], ["A voice report", "you can read, question and correct."], ["Standing rules,", "in your words, applied every time."]]}
             mock={<VoiceMock />} />
@@ -77,7 +77,7 @@ export default function ForMinisters() {
             <Reveal className="txt">
               <p className="s-eye">Where the line is</p>
               <h2 className="s-h2">It helps you build<br />with <em>what you received.</em></h2>
-              <p className="s-lede">Ministry OS is not a replacement for prayer, for study, for revelation or for preaching. It will lay out a working draft; it cannot give you a message. What you bring to it is what comes back, in better order.</p>
+              <p className="s-lede">MinistryOS is not a replacement for prayer, for study, for revelation or for preaching. It will lay out a working draft; it cannot give you a message. What you bring to it is what comes back, in better order.</p>
               <div><Link to="/#engineering" className="s-link">How it is built, and what guards it <ArrowRight /></Link></div>
             </Reveal>
             <Reveal delay={0.1}><blockquote className="s-scripture">“Study to shew thyself approved unto God, a workman that needeth not to be ashamed, rightly dividing the word of truth.”<cite>2 Timothy 2 : 15</cite></blockquote></Reveal>

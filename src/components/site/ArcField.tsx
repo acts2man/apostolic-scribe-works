@@ -128,7 +128,7 @@ export default function ArcField() {
 
   return (
     <div className="s-arcs">
-      <canvas ref={canvasRef} role="img" aria-label="The Bible drawn as a line from Genesis to Revelation, with an arc for each of the one thousand strongest chapter-to-chapter cross-references in the Ministry OS library." />
+      <canvas ref={canvasRef} role="img" aria-label="The Bible drawn as a line from Genesis to Revelation, with an arc for each of the one thousand strongest chapter-to-chapter cross-references in the MinistryOS library." />
       <div className="s-arcs-tip" ref={tipRef} aria-hidden="true" />
     </div>
   );

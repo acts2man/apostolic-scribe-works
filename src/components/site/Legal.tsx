@@ -12,7 +12,7 @@ export const LEGAL = {
 
 export function LegalPage({ title, eye, lede, children }: { title: string; eye: string; lede: ReactNode; children: ReactNode }) {
   return (
-    <Site title={`${title} — Ministry OS`} description={`${title} for Ministry OS.`}>
+    <Site title={`${title} — MinistryOS`} description={`${title} for MinistryOS.`}>
       <PageHero eye={eye} title={<>{title}</>} lede={lede} />
       <section className="s-band paper tight">
         <div className="s-wrap narrow s-legal">

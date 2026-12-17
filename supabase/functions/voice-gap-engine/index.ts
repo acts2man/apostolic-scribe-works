@@ -401,7 +401,7 @@ serve(withMeter(async (req) => {
     }
 
     // ═══ AI ANALYSIS ═══
-    const system = `You are the Voice Gap Engine for Ministry OS — a universal voice development intelligence system.
+    const system = `You are the Voice Gap Engine for MinistryOS — a universal voice development intelligence system.
 
 PURPOSE: Analyze ALL available data about a user's preaching/teaching voice and detect what is MISSING, UNDERDEVELOPED, OVERUSED, or STRUCTURALLY WEAK — WITHOUT erasing their identity.
 

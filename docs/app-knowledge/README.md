@@ -1,4 +1,4 @@
-# The Ministry OS knowledge base
+# The MinistryOS knowledge base
 
 This folder is the "how the whole app works" knowledge that the **AI Developer** (Admin → AI Developer)
 searches before it answers a help-desk ticket or an admin's question.

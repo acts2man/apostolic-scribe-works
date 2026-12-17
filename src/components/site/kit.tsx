@@ -48,7 +48,7 @@ export function CountUp({ to }: { to: number }) {
 
 /* ── frame ── */
 const NAV: [string, string, string][] = [
-  ["Home", "/", "What Ministry OS is, and why"],
+  ["Home", "/", "What MinistryOS is, and why"],
   ["How it works", "/how-it-works", "Every tool, and what it is for"],
   ["For ministers", "/for-ministers", "From a burden to the pulpit"],
   ["For believers", "/for-believers", "Read, understand, grow"],
@@ -58,10 +58,10 @@ const NAV: [string, string, string][] = [
 ];
 
 export function Brand() {
-  return <Link to="/" className="s-brand" aria-label="Ministry OS home"><img src={flameLogo} alt="" width={30} height={30} /><span>Ministry <b>OS</b></span></Link>;
+  return <Link to="/" className="s-brand" aria-label="MinistryOS home"><img src={flameLogo} alt="" width={30} height={30} /><span>Ministry<b>OS</b></span></Link>;
 }
 
-/** Social accounts for the phone menu's foot. Empty until Ministry OS has real ones: add
+/** Social accounts for the phone menu's foot. Empty until MinistryOS has real ones: add
  *  [label, url, icon] rows here and they appear. Never put a placeholder URL in this list. */
 const SOCIAL: [string, string, typeof Mail][] = [];
 
@@ -101,9 +101,9 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
           <motion.div id="s-drawer" ref={panelRef} className="s-drawer" role="dialog" aria-modal="true" aria-label="Menu" onKeyDown={trap}
             initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={t}>
             <div className="s-drawer-head">
-              <Link to="/" className="s-drawer-logo" onClick={onClose} aria-label="Ministry OS home">
+              <Link to="/" className="s-drawer-logo" onClick={onClose} aria-label="MinistryOS home">
                 <img src={flameLogo} alt="" width={44} height={44} />
-                <span>Ministry <b>OS</b></span>
+                <span>Ministry<b>OS</b></span>
               </Link>
               <button ref={closeRef} className="s-drawer-x" onClick={onClose}><X aria-hidden="true" /><span className="sr-only">Close menu</span></button>
             </div>
@@ -120,7 +120,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
             <div className="s-drawer-foot">
               <div className="s-drawer-social">
                 {SOCIAL.map(([label, url, Icon]) => <a key={label} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}><Icon /></a>)}
-                <Link to="/contact" onClick={onClose} aria-label="Contact Ministry OS"><Mail /></Link>
+                <Link to="/contact" onClick={onClose} aria-label="Contact MinistryOS"><Mail /></Link>
               </div>
               <p>Study deeply. Preach clearly. Walk in victory.</p>
             </div>
@@ -182,7 +182,7 @@ function Foot() {
           <div><Brand /><p>A place to read the Word, study it to the root, prepare what you will teach, and walk it out.</p></div>
           {FOOT.map(([title, links]) => <div key={title}><h4>{title}</h4>{links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}</div>)}
         </div>
-        <div className="s-foot-end"><span>© {new Date().getFullYear()} Ministry OS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
+        <div className="s-foot-end"><span>© {new Date().getFullYear()} MinistryOS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
       </div>
     </footer>
   );
@@ -311,7 +311,7 @@ export function Road({ onActive, pictures }: { onActive?: (i: number) => void; p
       <div data-era={ROAD.length}><Reveal className="s-era now" y={18}><span className="yr">Today</span><span className="dot" /><div>
         <h3>Artificial intelligence, put to work as a study instrument.</h3>
         <EraPic pic={pictures?.[ROAD.length]} />
-        <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step Ministry OS takes, and it takes it carefully.</p>
+        <p>A tool that can take your question, work through the passage, its setting and its original language in order, and lay what it finds in front of you. That is the step MinistryOS takes, and it takes it carefully.</p>
       </div></Reveal></div>
     </div>
   );
@@ -416,7 +416,7 @@ function Film({ t, slot }: { t: Testimonial | null; slot: number }) {
     <figure className="s-film">
       {playing ? (
         <div className="frame">{yt
-          ? <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`} title={`${t.name} on Ministry OS`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+          ? <iframe src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0`} title={`${t.name} on MinistryOS`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
           : <video src={t.video} poster={t.poster} controls autoPlay playsInline />}</div>
       ) : (
         <button className="frame" onClick={() => setPlaying(true)} aria-label={`Play ${t.name}'s story`}>

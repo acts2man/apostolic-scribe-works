@@ -1,7 +1,7 @@
 # Accounts, sign-in and settings
 
 ## Signing in
-/auth signs in with email and password. New free accounts sign up there too; paid plans start at checkout (see Plans). Email must be confirmed before first sign-in; the confirmation link comes from Ministry OS (admin@getministryos.com). If it does not arrive, check spam and promotions.
+/auth signs in with email and password. New free accounts sign up there too; paid plans start at checkout (see Plans). Email must be confirmed before first sign-in; the confirmation link comes from MinistryOS (admin@getministryos.com). If it does not arrive, check spam and promotions.
 
 ## Forgot password
 On the sign-in page choose "Forgot password", enter the email, and follow the link to /reset-password to set a new one. The link expires; request a new one if it is old.

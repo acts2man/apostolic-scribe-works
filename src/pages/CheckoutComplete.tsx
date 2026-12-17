@@ -62,7 +62,7 @@ export default function CheckoutComplete() {
 
   const plan = planLabel(info?.plan);
   return (
-    <Site title="Finish setting up — Ministry OS">
+    <Site title="Finish setting up — MinistryOS">
       <section className="s-band ink0 s-co-top">
         <div className="s-wrap narrow">
           {!info && !problem && (

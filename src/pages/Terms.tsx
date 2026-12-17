@@ -4,15 +4,15 @@ import { LEGAL, LegalPage } from "@/components/site/Legal";
 export default function Terms() {
   return (
     <LegalPage eye="Terms" title="Terms of Service"
-      lede="The agreement between you and Ministry OS when you make an account or use the site.">
+      lede="The agreement between you and MinistryOS when you make an account or use the site.">
       <h2>Agreeing to these terms</h2>
-      <p>Ministry OS is run by {LEGAL.company}. By making an account or using the service you agree to these terms and to our <Link to="/privacy">Privacy Policy</Link>. You must be at least 13, and old enough to make a contract where you live to buy a plan.</p>
+      <p>MinistryOS is run by {LEGAL.company}. By making an account or using the service you agree to these terms and to our <Link to="/privacy">Privacy Policy</Link>. You must be at least 13, and old enough to make a contract where you live to buy a plan.</p>
 
       <h2>Your account</h2>
       <p>Keep your sign-in details to yourself; you are responsible for what is done with your account. Tell us at once if you think someone else has used it.</p>
 
       <h2>What the service is, and is not</h2>
-      <p>Ministry OS helps you read, study, prepare and walk out the Word. Its studies, drafts and companion replies are produced by software working from your input and fixed reference data. They can be wrong. They are a starting point for your own prayer, study and judgment, never a replacement for them, and never professional advice of any kind: not medical, psychological, legal or financial.</p>
+      <p>MinistryOS helps you read, study, prepare and walk out the Word. Its studies, drafts and companion replies are produced by software working from your input and fixed reference data. They can be wrong. They are a starting point for your own prayer, study and judgment, never a replacement for them, and never professional advice of any kind: not medical, psychological, legal or financial.</p>
       <p>Walk in Victory is a tool for personal discipline and prayer. It is not counselling or crisis care. If you are in danger or thinking of harming yourself, contact local emergency services or a crisis line straight away.</p>
 
       <h2>Your content</h2>
@@ -30,15 +30,15 @@ export default function Terms() {
       </ul>
 
       <h2 id="referrals">The referral program</h2>
-      <p>Any member may share Ministry OS through their own referral link or code. Joining the program from Refer &amp; earn means you accept this section.</p>
+      <p>Any member may share MinistryOS through their own referral link or code. Joining the program from Refer &amp; earn means you accept this section.</p>
       <ul>
         <li><b>What you earn.</b> When someone subscribes to a paid plan through your link or code, you earn a share of every payment they make for as long as they stay subscribed: a percentage in cash, or a larger percentage as credits, as shown in Refer &amp; earn. Nothing is earned on a free trial, on tax, or on anything not actually paid.</li>
         <li><b>Credits</b> are added when the payment is made, last twelve months, and work in the tools of your own plan. They have no cash value.</li>
         <li><b>Cash</b> is held for thirty days after each payment, then paid monthly to a bank account through Stripe once the amount ready reaches the minimum shown. You give Stripe the bank and tax details it asks for. You are responsible for any tax on what you earn.</li>
         <li><b>One referrer per member.</b> The first valid referral counts. You cannot refer yourself, an account you control, or someone who was already a paying member.</li>
         <li><b>Reversals.</b> A payment that is disputed or refunded earns nothing; a reward already given for it is taken back, or taken off your next payout.</li>
-        <li><b>Be open about it.</b> Whenever you share your link or recommend Ministry OS, say that you earn a reward, as the law requires.</li>
-        <li><b>Not allowed:</b> spam, misleading claims about Ministry OS or what it does, paid advertising on the Ministry OS name, and pretending to speak for us. We may pause or end your participation, and cancel rewards not yet paid, for any of these or for any other abuse.</li>
+        <li><b>Be open about it.</b> Whenever you share your link or recommend MinistryOS, say that you earn a reward, as the law requires.</li>
+        <li><b>Not allowed:</b> spam, misleading claims about MinistryOS or what it does, paid advertising on the MinistryOS name, and pretending to speak for us. We may pause or end your participation, and cancel rewards not yet paid, for any of these or for any other abuse.</li>
         <li><b>Changes.</b> We may change the rates or rules, or end the program, with thirty days' notice in the app. Rewards already earned are kept.</li>
       </ul>
 
@@ -46,7 +46,7 @@ export default function Terms() {
       <p>You can delete your account at any time from My account → Profile. We may suspend or close an account that breaks these terms, after telling you why where we reasonably can.</p>
 
       <h2>The service itself</h2>
-      <p>We work to keep Ministry OS running and accurate, but it is provided "as is", without promises that it will always be available or free of mistakes. To the extent the law allows, we are not liable for indirect or consequential losses, and our total liability to you is limited to what you paid us in the twelve months before the claim.</p>
+      <p>We work to keep MinistryOS running and accurate, but it is provided "as is", without promises that it will always be available or free of mistakes. To the extent the law allows, we are not liable for indirect or consequential losses, and our total liability to you is limited to what you paid us in the twelve months before the claim.</p>
 
       <h2>Changes and law</h2>
       <p>We may update these terms. We will post the new version here with a new date and tell you if the change matters; using the service afterwards means you accept it. These terms are governed by the laws of the State of {LEGAL.state}, USA.</p>

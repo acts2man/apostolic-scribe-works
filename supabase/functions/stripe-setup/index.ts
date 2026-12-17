@@ -32,27 +32,27 @@ type Item = {
 };
 
 const ITEMS: Item[] = [
-  { secret: "STRIPE_PRICE_BELIEVER", lookup_key: "mos_believer_monthly", product: "Ministry OS Believer",
+  { secret: "STRIPE_PRICE_BELIEVER", lookup_key: "mos_believer_monthly", product: "MinistryOS Believer",
     description: "Study Engine, study assistant and Reader tools. 150 credits a month.",
     amount: 1499, recurring: true, metadata: { plan: "believer" } },
-  { secret: "STRIPE_PRICE_MINISTER", lookup_key: "mos_minister_monthly", product: "Ministry OS Minister",
+  { secret: "STRIPE_PRICE_MINISTER", lookup_key: "mos_minister_monthly", product: "MinistryOS Minister",
     description: "Everything in Believer, plus the Message Builder and voice profile. 350 credits a month.",
     amount: 3499, recurring: true, metadata: { plan: "minister" } },
   // Bring-your-own-key plans (invite-only): the platform fee alone, half the standard price.
-  { secret: "STRIPE_PRICE_BYO_BELIEVER", lookup_key: "mos_byo_believer_monthly", product: "Ministry OS Believer, own key",
+  { secret: "STRIPE_PRICE_BYO_BELIEVER", lookup_key: "mos_byo_believer_monthly", product: "MinistryOS Believer, own key",
     description: "Platform fee for Believer when you bring your own Anthropic key.",
     amount: 749, recurring: true, metadata: { plan: "believer", byo: "1" } },
-  { secret: "STRIPE_PRICE_BYO_MINISTER", lookup_key: "mos_byo_minister_monthly", product: "Ministry OS Minister, own key",
+  { secret: "STRIPE_PRICE_BYO_MINISTER", lookup_key: "mos_byo_minister_monthly", product: "MinistryOS Minister, own key",
     description: "Platform fee for Minister when you bring your own Anthropic key.",
     amount: 1749, recurring: true, metadata: { plan: "minister", byo: "1" } },
   { secret: "STRIPE_PRICE_VICTORY", lookup_key: "mos_victory_monthly", product: "Walk in Victory add-on",
     description: "Walk in Victory and Michael. Adds 50 credits a month.",
     amount: 500, recurring: true, metadata: { addon: "victory" } },
-  { secret: "STRIPE_TOPUP_PRICE_SMALL", lookup_key: "mos_pack_50", product: "Ministry OS credits: 50",
+  { secret: "STRIPE_TOPUP_PRICE_SMALL", lookup_key: "mos_pack_50", product: "MinistryOS credits: 50",
     description: "50 credits for the tools in your plan, valid 12 months.", amount: 900, recurring: false, metadata: { credits: "50" } },
-  { secret: "STRIPE_TOPUP_PRICE_MEDIUM", lookup_key: "mos_pack_150", product: "Ministry OS credits: 150",
+  { secret: "STRIPE_TOPUP_PRICE_MEDIUM", lookup_key: "mos_pack_150", product: "MinistryOS credits: 150",
     description: "150 credits for the tools in your plan, valid 12 months.", amount: 2400, recurring: false, metadata: { credits: "150" } },
-  { secret: "STRIPE_TOPUP_PRICE_LARGE", lookup_key: "mos_pack_500", product: "Ministry OS credits: 500",
+  { secret: "STRIPE_TOPUP_PRICE_LARGE", lookup_key: "mos_pack_500", product: "MinistryOS credits: 500",
     description: "500 credits for the tools in your plan, valid 12 months.", amount: 6900, recurring: false, metadata: { credits: "500" } },
 ];
 
@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
       await stripe.webhookEndpoints.update(existing.id, { enabled_events: EVENTS });
       webhook = { id: existing.id, reused: true, note: "Signing secret is only shown when created; copy it from the Stripe dashboard if it is not stored yet." };
     } else {
-      const ep = await stripe.webhookEndpoints.create({ url, enabled_events: EVENTS, description: "Ministry OS" });
+      const ep = await stripe.webhookEndpoints.create({ url, enabled_events: EVENTS, description: "MinistryOS" });
       secrets["STRIPE_WEBHOOK_SECRET"] = ep.secret ?? "";
       webhook = { id: ep.id, created: true };
     }
@@ -120,7 +120,7 @@ Deno.serve(async (req) => {
     const portals = await stripe.billingPortal.configurations.list({ limit: 100 });
     const ours = portals.data.find((c: Stripe.BillingPortal.Configuration) => c.metadata?.app === "ministry-os");
     const portalSettings = {
-      business_profile: { headline: "Ministry OS billing" },
+      business_profile: { headline: "MinistryOS billing" },
       features: {
         payment_method_update: { enabled: true },
         invoice_history: { enabled: true },

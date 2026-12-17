@@ -19,7 +19,7 @@ export default function ReferralLanding() {
   }, [code, navigate]);
   return (
     <div style={{ minHeight: "60vh", display: "grid", placeItems: "center" }}>
-      <Loader2 className="animate-spin" aria-label="Opening Ministry OS" />
+      <Loader2 className="animate-spin" aria-label="Opening MinistryOS" />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-# Repoint procedure — switching Ministry OS to MinistryOS (and back)
+# Repoint procedure — switching MinistryOS to MinistryOS (and back)
 
 Written 2026-12-11. **EXECUTED AND VERIFIED 2026-12-11 07:12 UTC.**
 

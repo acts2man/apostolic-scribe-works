@@ -158,7 +158,7 @@ export default function NaturalModeView({
             Start With What You Have
           </h1>
           <p className="max-w-lg text-sm text-warm-white/40 md:text-base leading-relaxed">
-            Drop in a title, scripture, burden, story, or message idea. Ministry OS will interpret the burden and begin building from your voice profile.
+            Drop in a title, scripture, burden, story, or message idea. MinistryOS will interpret the burden and begin building from your voice profile.
           </p>
 
           {/* ─── MAIN INPUT CARD ─── */}
