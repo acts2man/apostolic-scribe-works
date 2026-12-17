@@ -63,6 +63,9 @@ const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
   "customer.subscription.deleted",
   "invoice.paid",
   "invoice.payment_failed",
+  // Referral program: a chargeback (or a full refund) undoes that payment's referral reward.
+  "charge.dispute.created",
+  "charge.refunded",
 ];
 
 Deno.serve(async (req) => {

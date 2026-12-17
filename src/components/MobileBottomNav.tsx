@@ -42,8 +42,7 @@ import {
   Languages,
   Flame,
   Map as MapIcon,
-  LifeBuoy,
-} from "lucide-react";
+  LifeBuoy, Gift } from "lucide-react";
 import { useMyUnreadSupport } from "@/hooks/useSupport";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -208,6 +207,7 @@ export default function MobileBottomNav() {
       { icon: Image, title: "Illustrations", sub: "Stories and pictures that carry a point", url: "/illustrations", go: to("/illustrations") },
       { icon: Sparkles, title: "Your plan", sub: "Move up, add Walk in Victory, billing", url: "/account/plan", go: to("/account/plan") },
       { icon: UserCircle, title: "My Account", sub: "Credits and your usage", url: "/account", go: to("/account") },
+      { icon: Gift, title: "Refer & earn", sub: "Share Ministry OS, earn credits or cash", url: "/account/referrals", go: to("/account/referrals") },
       { icon: Settings, title: "Settings", sub: "Your profile and how you preach", url: "/settings", go: to("/settings") },
       { icon: LifeBuoy, title: "Help", sub: helpUnread ? "You have a new reply" : "Ask a question or report a problem", url: "/help", go: to("/help") },
       user

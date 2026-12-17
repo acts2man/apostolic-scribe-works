@@ -111,3 +111,10 @@
 }
 .site .s-co-trialline { font-size: 14px; line-height: 1.5; color: var(--text-2); background: var(--gold-wash); border: 1px solid var(--gold-line); border-radius: 14px; padding: 12px 14px; }
 .site .s-co-trialline b { color: var(--text); }
+
+/* Referral program: who invited them, or the code box */
+.site .s-co-ref { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-2); background: var(--stone); border-radius: 12px; padding: 10px 14px; }
+.site .s-co-ref svg { width: 18px; height: 18px; color: var(--gold); flex: none; margin-top: 1px; }
+.site .s-co-refrow { display: flex; gap: 8px; }
+.site .s-co-refrow input { text-transform: uppercase; letter-spacing: .04em; }
+.site .s-co-refrow .s-btn { flex: none; padding-inline: 18px; }

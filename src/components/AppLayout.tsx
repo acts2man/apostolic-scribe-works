@@ -14,6 +14,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Suspense, useEffect, type CSSProperties } from "react";
 import { Flame } from "lucide-react";
 import { noteRoute } from "@/lib/supportContext";
+import { attachStoredReferral } from "@/lib/referral";
 import "@/styles/app/shell.css";
 
 function MobileRouteSync() {
@@ -33,6 +34,8 @@ function MobileRouteSync() {
  */
 function LayoutShell() {
   const { user, isViewingAs } = useAuth(); const { profile } = useProfile();
+  // Arrived through a referral link before signing up: tie this account to the referrer, once.
+  useEffect(() => { if (user && !isViewingAs) void attachStoredReferral(); }, [user?.id, isViewingAs]); // eslint-disable-line react-hooks/exhaustive-deps
   const isMobile = useIsMobile(); const location = useLocation();
   const isViewportLocked = !isMobile && ["/bible", "/bible-reader", "/study", "/study-engine"].some((p) => matchPath({ path: p, end: false }, location.pathname)) && !location.pathname.endsWith("/getting-started");
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";

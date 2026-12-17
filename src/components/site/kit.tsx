@@ -3,6 +3,7 @@
  * which carries the .site class that site.css is scoped to.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
+import { InviteBar } from "./ReferralBits";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Mail, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
@@ -201,7 +202,7 @@ export function Site({ title, description, children }: { title: string; descript
     const t = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" }), 60);
     return () => window.clearTimeout(t);
   }, [hash]);
-  return <div className="site"><Nav /><main id="main-content">{children}</main><Foot /></div>;
+  return <div className="site"><Nav /><InviteBar /><main id="main-content">{children}</main><Foot /></div>;
 }
 
 /* ── type and sections ── */

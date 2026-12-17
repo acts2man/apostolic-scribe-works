@@ -1,5 +1,5 @@
 import { planLabel as planLabelOf } from "@/data/plans";
-import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, Sparkles, UserCircle, LifeBuoy } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, Sparkles, UserCircle, LifeBuoy, Gift } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -89,6 +89,7 @@ export function AppSidebar() {
         <div className="mos-rail-group">
           {item({ title: "Your plan", url: "/account/plan", icon: Sparkles })}
           {item({ title: "My account", url: "/account", icon: UserCircle })}
+          {item({ title: "Refer & earn", url: "/account/referrals", icon: Gift })}
           <Link to="/help" className="mos-rail-it" title={collapsed ? "Help" : undefined} aria-current={location.pathname.startsWith("/help") ? "page" : undefined}>
             <LifeBuoy /><span>Help</span>{!!helpUnread && <i className="mos-help-badge" aria-label={`${helpUnread} new ${helpUnread === 1 ? "reply" : "replies"}`} />}
           </Link>

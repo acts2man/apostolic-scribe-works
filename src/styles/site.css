@@ -677,3 +677,12 @@
   .s-split.mfold > .txt > :is(.s-eye, .s-h2) { order: 0; }
   .s-split.mfold > :not(.txt) { order: 1; margin-block: 6px; }
 }
+
+/* Referral program: the note for someone who arrived through a member's referral link (floats above the page) */
+.site .s-invite { position: fixed; z-index: 55; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px);
+  display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 16px; font-size: 14px; line-height: 1.4; color: var(--text); background: var(--paper);
+  border: 1px solid var(--line); border-radius: 999px; box-shadow: 0 10px 30px rgba(20, 24, 32, .18); }
+.site .s-invite svg { width: 16px; height: 16px; color: var(--gold); flex: none; }
+.site .s-invite button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--text-3); flex: none; }
+.site .s-invite button:hover { background: var(--stone); color: var(--text); }
+@media (max-width: 560px) { .site .s-invite { border-radius: 16px; font-size: 13px; } }

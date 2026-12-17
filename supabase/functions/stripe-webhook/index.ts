@@ -22,7 +22,7 @@
 //   URL:    https://<project-ref>.supabase.co/functions/v1/stripe-webhook
 //   Events: checkout.session.completed, customer.subscription.created,
 //           customer.subscription.updated, customer.subscription.deleted,
-//           invoice.paid, invoice.payment_failed
+//           invoice.paid, invoice.payment_failed, charge.dispute.created, charge.refunded
 //   Then store the endpoint's signing secret as the edge-function secret
 //   STRIPE_WEBHOOK_SECRET. Every request without a valid signature is refused.
 //
@@ -31,6 +31,7 @@
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { admin, grantForInvoice, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
+import { attachFromCheckout, reverseReferralForCharge } from "../_shared/referrals.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -107,6 +108,8 @@ Deno.serve(async (req) => {
             await stripe.subscriptions.update(sub.id, { metadata: { ...sub.metadata, user_id: userId } });
             sub.metadata = { ...sub.metadata, user_id: userId };
           }
+          // Referral program: a code carried through checkout ties this customer to the referrer.
+          await attachFromCheckout(stripe, db, session, sub);
           await syncSubscription(stripe, db, sub);
         }
         break;
@@ -126,6 +129,19 @@ Deno.serve(async (req) => {
         // past_due / unpaid, which is what changes access. Logged for the record.
         const invoice = event.data.object as Stripe.Invoice;
         log("payment failed", { customer: invoice.customer, invoice: invoice.id });
+        break;
+      }
+      case "charge.dispute.created": {
+        // A chargeback undoes the referral reward for that payment.
+        const dispute = event.data.object as Stripe.Dispute;
+        const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
+        if (chargeId) await reverseReferralForCharge(stripe, db, await stripe.charges.retrieve(chargeId), "chargeback");
+        break;
+      }
+      case "charge.refunded": {
+        // There are no refunds as a policy; if one is ever given in full, its referral reward is undone.
+        const charge = event.data.object as Stripe.Charge;
+        if (charge.refunded) await reverseReferralForCharge(stripe, db, charge, "refund");
         break;
       }
       default:
