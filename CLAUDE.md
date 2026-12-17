@@ -269,6 +269,12 @@ split; every part resolves. The lexicon gives the dictionary form (ἀγαπάω
 verse. The `words` table holds only two hand-entered verses (Mark 1:15, Romans 1:16), so
 `useChapterInterlinear` uses it only when it covers the whole chapter.
 
+**Study assistant history (2026-12-17, owner).** `StudyChatPanel` used to wipe the conversation whenever the verse,
+chapter or study changed, so tapping another verse in the Reader erased research in progress. It now keeps the thread
+until the member presses Clear (with Undo): localStorage `mos-study-chat:<scope>:<userId>`, scope `reader` (Bible Reader)
+or `study` (Study Engine), 200 messages kept, the newest 24 sent with each question. A change of place adds a marker
+line ("John 3:5") instead of clearing. Never reintroduce a clear-on-context-change. Test: `src/test/studyChatHistory.test.tsx`.
+
 **Book picker:** a coloured grid of three-letter codes (`BookCategoryColors.ts`: `BOOK_CODE`, `toneOf`).
 
 **Reader tools (2026-12-14).** Search, Compare, Refs, Saved sit left of Greek on the wide bar (names fold
