@@ -1,5 +1,5 @@
 import { withMeter } from "../_shared/meter.ts";
-import { onlyFromOurServer } from "../_shared/credits.ts";
+import { onlyFromOurServer, paidHeader } from "../_shared/credits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
@@ -312,6 +312,7 @@ ${activeBattles.map((b: any) => `- ${b.category} (intensity: ${b.intensity}/10, 
           method: "POST",
           headers: {
             Authorization: authHeader,
+            ...paidHeader(),
             "Content-Type": "application/json",
             apikey: supabaseKey,
           },

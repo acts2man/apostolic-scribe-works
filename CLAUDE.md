@@ -813,9 +813,14 @@ Metered as feature `ai_developer` with user_id null (owner cost). All switches s
 and `db-tests.mjs` (credits + privacy as rolled-back DO blocks), all safe on production. GitHub runs CI
 (`ci.yml`: app type-check, vitest, build; edge `deno check` informational) and `synthetic-monitor.yml` (guards
 every 2 h, public pages daily). Rules that came out of it:
-- A function that only another of ours calls after charging (notes-to-message, victory-assist) starts with
-  `onlyFromOurServer(req, cors)` (`_shared/credits.ts`) and the caller sends `paidHeader()`. Before this,
-  notes-to-message ran Claude for anyone holding the public key.
+- A function that only another of ours calls after charging (notes-to-message, victory-assist,
+  context-interpreter, voice-gap-engine, voice-studio; system-audit also lets admins in) starts with
+  `onlyFromOurServer(req, cors)` (`_shared/credits.ts`: paid forward or service key) and the caller sends
+  `paidHeader()`. Before this, notes-to-message ran Claude for anyone holding the public key, and a signed-in
+  member (Free included) could call the others, simple-generate, extract-phrasebook-v2 and job-worker directly
+  for uncharged model work. job-worker and extract-phrasebook-v2 now take the service key only; simple-generate
+  is `withCredits` (refine = `sermon_edit`, else `sermon` × 6). Every model-calling function a member can reach
+  directly must be `withCredits`; `withMeter` alone records cost but stops nobody.
 - Deleting an auth user any way (dashboard, admin API) now runs `delete_user_data` (BEFORE DELETE trigger
   `on_auth_user_deleted_cleanup`); 39 user tables have no foreign key to `auth.users`.
 - The contact form is limited (3/IP/hour, 2/address/day, 100/day; table `contact_sends`).

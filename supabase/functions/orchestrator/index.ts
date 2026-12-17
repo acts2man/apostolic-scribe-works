@@ -2820,6 +2820,7 @@ serve(withCredits(corsHeaders, (b) => {
         method: "POST",
         headers: {
           Authorization: authHeader,
+          ...paidHeader(),
           "Content-Type": "application/json",
           apikey: SUPABASE_ANON_KEY || "",
         },

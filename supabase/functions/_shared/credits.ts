@@ -157,12 +157,12 @@ export function paidHeader(): Record<string, string> {
 
 /**
  * For a function that only another of our functions may call (it does model work
- * that the caller already charged for). Answers 401 to anyone else, including a
+ * that the caller already charged for, or background work run with the service key). Answers 401 to anyone else, including a
  * signed-in member calling it directly, so it cannot be used to skip credits.
  * Returns null when the request came from our own server.
  */
 export function onlyFromOurServer(req: Request, cors: Record<string, string>): Response | null {
-  if (req.method === "OPTIONS" || alreadyPaid(req)) return null;
+  if (req.method === "OPTIONS" || alreadyPaid(req) || isServiceCall(req)) return null;
   return new Response(JSON.stringify({ error: "Please sign in to use this." }), {
     status: 401,
     headers: { ...cors, "Content-Type": "application/json" },

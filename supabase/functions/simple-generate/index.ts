@@ -1,4 +1,4 @@
-import { withMeter } from "../_shared/meter.ts";
+import { withCredits } from "../_shared/credits.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
@@ -246,7 +246,9 @@ The sermon is built ON TOP OF the actual study — not just from a topic descrip
 
 // ─── main handler ─────────────────────────────────────────────────────────────
 
-serve(withMeter(async (req) => {
+// Charged like the Message Builder: a refine is an edit (sermon_edit); anything else is
+// a Standard draft. Before 2026-12-17 this ran uncharged for any signed-in account, Free included.
+serve(withCredits(corsHeaders, (b) => (b?.mode === "refine" ? "sermon_edit" : { feature: "sermon", units: 6 }), async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
