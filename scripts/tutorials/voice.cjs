@@ -8,7 +8,9 @@ const VOICE = '30894953-bcce-41fe-892c-15ce19c843ff'; // Parker
 const AUD = path.join(__dirname, 'audio', tut.name); fs.mkdirSync(AUD, { recursive: true });
 (async () => {
   for (let i = 0; i < tut.steps.length; i++) {
-    const say = tut.steps[i].say; if (!say || (only.length && !only.includes(i + 1))) continue;
+    // `speak` is how Parker should say the line, where it differs from the caption (`say`): MinistryOS as
+    // "Ministry O.S.", a Greek word spelled the way it sounds.
+    const say = tut.steps[i].speak || tut.steps[i].say; if (!say || (only.length && !only.includes(i + 1))) continue;
     // curl, not fetch: Node's fetch does not go through the session's network proxy.
     // With tut.voice.takes > 1, write several takes for pick-takes.py to choose from (takes/NN-tK.wav).
     // A step may override the tutorial's delivery: step.voice = { emotion, speed, takes }.
