@@ -405,7 +405,7 @@
 .s-hvid-sound .t span { color: rgba(243, 237, 226, .75); }
 .s-hvid-sound:hover .ic, .s-hvid-sound:focus-visible .ic { transform: scale(1.07); }
 .s-hvid-sound:focus-visible { outline: 3px solid var(--lamp, #c9952b); outline-offset: -3px; }
-.s-hvid video::cue { font-family: Manrope, sans-serif; font-size: 18px; background: rgba(11, 16, 24, .78); }
+.s-hvid video::cue { font-family: Manrope, sans-serif; font-size: 15px; background: rgba(11, 16, 24, .78); }
 @media (max-width: 640px) { .site .s-hvid-sound { padding: 10px; } .s-hvid-sound .ic { width: 42px; height: 42px; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .7), 0 0 0 5px rgba(201, 170, 113, .22); } .s-hvid-sound .ic svg { width: 18px; height: 18px; } .s-hvid-sound .t { margin: 6px 0 0 8px; padding: 6px 10px; font-size: 12px; } .s-hvid-sound .t b { font-size: 14px; } .s-hvid-sound .t span { display: none; } .s-hvid video::cue { font-size: 12px; } }
 .s-hvid figcaption { font-size: 13.5px; color: var(--on-2); letter-spacing: .01em; }
 .s-hvid figcaption b { color: var(--lamp-2); font-weight: 600; }
@@ -610,9 +610,8 @@
 }
 
 /* ── home: What is MinistryOS (owner's introduction, 2026-12-15) ── */
-.s-intro-head { display: grid; gap: 22px; max-width: 900px; }
-.s-intro-head .s-eye { margin: 0; }
-.s-intro-film { margin: clamp(32px, 4vw, 52px) auto clamp(48px, 6vw, 84px); max-width: 1120px; }
+.s-intro-film { margin: 4px 0 6px; }
+.s-intro-film .s-hvid figcaption { font-size: 12.5px; }
 .s-intro-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
 .s-intro-copy { display: grid; gap: 22px; }
 .s-intro-copy .s-eye { margin: 0; }

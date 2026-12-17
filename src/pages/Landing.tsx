@@ -102,17 +102,16 @@ export default function Landing() {
       {/* ── what is MinistryOS (owner's introduction, 2026-12-15) ── */}
       <section className="s-band s-intro" id="what-is">
         <div className="s-wrap">
-          <Reveal className="s-intro-head">
-            <p className="s-eye">What is MinistryOS</p>
-            <h2 className="s-h2">Every generation reached<br />for a tool <em>to open the Word.</em></h2>
-          </Reveal>
-          {/* The flagship film (2026-12-17): scripts/film (Remotion) → public/video/what-is-ministryos.* */}
-          <Reveal className="s-intro-film" delay={0.08}>
-            <HeroVideo src="/video/what-is-ministryos.mp4" poster="/video/what-is-ministryos-poster.jpg" captions="/video/what-is-ministryos.vtt" title="What is MinistryOS" autoplay
-              note={<><b>What is MinistryOS</b> · an honest conversation about artificial intelligence and the Word of God · 7 minutes</>} />
-          </Reveal>
           <div className="s-intro-grid">
             <Reveal className="s-intro-copy">
+              <p className="s-eye">What is MinistryOS</p>
+              <h2 className="s-h2">Every generation reached<br />for a tool <em>to open the Word.</em></h2>
+              {/* The flagship film (2026-12-17), inside the copy column between the heading and the text (owner):
+                  scripts/film (Remotion) → public/video/what-is-ministryos.* */}
+              <div className="s-intro-film">
+                <HeroVideo src="/video/what-is-ministryos.mp4" poster="/video/what-is-ministryos-poster.jpg" captions="/video/what-is-ministryos.vtt" title="What is MinistryOS" autoplay
+                  note={<><b>What is MinistryOS</b> · an honest conversation about AI and the Word of God · 7 minutes</>} />
+              </div>
               <p className="s-lede">For years, believers have studied the scripture with whatever tools they had: the Bible itself, a dictionary, a concordance, a study Bible, and in time the internet and a search bar. None of them were made to replace the Word or the hours spent in it. They were made to draw out revelation and understanding more completely, and more clearly.</p>
               <p className="s-body">MinistryOS is the next tool on that desk. The mind behind it is artificial intelligence, engineered for one purpose: the highest fidelity to sound scripture. Hundreds of hours of engineering went into keeping it there.</p>
             </Reveal>
