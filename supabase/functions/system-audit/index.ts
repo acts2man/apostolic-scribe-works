@@ -82,7 +82,7 @@ function extractJSON(text: string): any {
   return JSON.parse(clean);
 }
 
-const AUDIT_SYSTEM_PROMPT = `You are the Ministry OS System Self-Audit Engine — an internal diagnostic tool that evaluates whether the AI system executed its full architecture correctly.
+const AUDIT_SYSTEM_PROMPT = `You are the MinistryOS System Self-Audit Engine — an internal diagnostic tool that evaluates whether the AI system executed its full architecture correctly.
 
 You are NOT evaluating quality alone. You are evaluating COMPLIANCE with the designed reasoning pipeline.
 

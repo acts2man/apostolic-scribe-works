@@ -24,7 +24,7 @@ const ANSWERS = [
 const REPLY = 'You saw the heart of it: David is not describing a shepherd, he is claiming one — “The LORD is my shepherd.” Now look again at verse 4. In verses 1 to 3 David speaks about the LORD; then he turns and speaks to Him: “for thou art with me.” What brought on that change, right there in the valley?';
 const SUMMARY = 'Psalm 23 is David’s testimony that the LORD Himself is his shepherd. You noticed that everything the sheep has — rest, restoring, leading — comes from the Shepherd, not from the sheep. You saw that in the valley of the shadow of death the psalm stops talking about God and starts talking to Him: “thou art with me.” And you found it in John 10:11: the Good Shepherd gives His life for the sheep. You brought it home: in this hard season, stop carrying it alone, and pray before you worry. “Surely goodness and mercy shall follow me all the days of my life.”';
 
-const title = { eyebrow: 'Ministry OS · The Study Engine', title: 'Guided Study', sub: 'Study a passage yourself, one question at a time' };
+const title = { eyebrow: 'MinistryOS · The Study Engine', title: 'Guided Study', sub: 'Study a passage yourself, one question at a time' };
 
 async function setup(ctx) {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': 'content-range' };
@@ -42,7 +42,7 @@ async function setup(ctx) {
 }
 
 const steps = [
-  { say: 'This is the Study Engine in Ministry OS. It gives you ten ways into the text. Let’s walk through one of the newest: Guided Study.',
+  { say: 'This is the Study Engine in MinistryOS. It gives you ten ways into the text. Let’s walk through one of the newest: Guided Study.',
     act: async (T) => { await T.wait(1200); await T.hover('.mx-mode >> text=Verse'); await T.wait(700); await T.hover('.mx-mode >> text=Type & shadow'); await T.wait(700); await T.hover('.mx-mode >> text=Guided'); } },
   { say: 'Guided Study doesn’t hand you a finished study. It walks you through the passage, and lets you do the seeing yourself.',
     act: async (T) => { await T.click('.mx-mode >> text=Guided'); await T.wait(900); await T.hover('.mx-askp .mx-desc'); } },

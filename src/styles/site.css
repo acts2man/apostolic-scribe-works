@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Ministry OS — the public site.
+   MinistryOS — the public site.
    Everything here is scoped under .site so it cannot reach into the app.
    Layout idea: dark "ink" bands carry the one loud thing on a screen; warm
    "stone" bands carry the reading. Serif for scripture and headlines, sans for
@@ -597,7 +597,7 @@
   .s-why-3d .s-h3d { height: clamp(330px, 86vw, 500px); }
 }
 
-/* ── home: What is Ministry OS (owner's introduction, 2026-12-15) ── */
+/* ── home: What is MinistryOS (owner's introduction, 2026-12-15) ── */
 .s-intro-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(36px, 6vw, 96px); align-items: center; }
 .s-intro-copy { display: grid; gap: 22px; }
 .s-intro-copy .s-eye { margin: 0; }

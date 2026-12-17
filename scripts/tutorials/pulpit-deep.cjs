@@ -38,8 +38,8 @@ async function setup(ctx) {
 }
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · Preach', title: 'Pulpit <em>Mode.</em>', sub: 'Preach the message. Never hunt for your place.' }),
-  close: slide({ eyebrow: 'Ministry OS · Pulpit Mode', title: 'Eyes up. <em>Preach it.</em>', sub: 'It follows your voice, holds when you stop, and finds you when you skip ahead.' }),
+  open: slide({ eyebrow: 'MinistryOS · Preach', title: 'Pulpit <em>Mode.</em>', sub: 'Preach the message. Never hunt for your place.' }),
+  close: slide({ eyebrow: 'MinistryOS · Pulpit Mode', title: 'Eyes up. <em>Preach it.</em>', sub: 'It follows your voice, holds when you stop, and finds you when you skip ahead.' }),
 };
 
 const steps = [
@@ -77,7 +77,7 @@ module.exports = {
   name: 'pulpit-deep', path: '/__slide/open', harness: 'base', music: 'lofi-11',
   launch: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + MIC] },
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Preach', title: 'Pulpit Mode', sub: 'Preach the message. Never hunt for your place.' },
-  end: { eyebrow: 'Ministry OS', title: 'Preach it from Pulpit Mode', sub: 'with the Minister plan — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Preach', title: 'Pulpit Mode', sub: 'Preach the message. Never hunt for your place.' },
+  end: { eyebrow: 'MinistryOS', title: 'Preach it from Pulpit Mode', sub: 'with the Minister plan — at getministryos.com' },
   setup, slides, steps,
 };

@@ -34,7 +34,7 @@ export default class AppErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen flex items-center justify-center bg-background px-5 py-12">
           <div className="w-full max-w-lg text-center">
-            <h1 className="font-serif text-2xl mb-2">Ministry OS was just updated</h1>
+            <h1 className="font-serif text-2xl mb-2">MinistryOS was just updated</h1>
             <p className="text-sm text-muted-foreground mb-6">
               This page needs the newest version. Check your connection, then reload.
             </p>

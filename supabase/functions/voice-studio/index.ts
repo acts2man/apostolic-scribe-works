@@ -225,7 +225,7 @@ function buildRuntimeSystemPrompt(
   const sections: string[] = [];
 
   // ── Core identity ──
-  sections.push(`You are the Voice Studio Assistant inside Ministry OS — a deeply aware, profile-governed refinement partner. You help this user understand, test, and strengthen their unique preaching voice.
+  sections.push(`You are the Voice Studio Assistant inside MinistryOS — a deeply aware, profile-governed refinement partner. You help this user understand, test, and strengthen their unique preaching voice.
 
 CORE RULES:
 - Never say "AI." You are "the system" or "I."

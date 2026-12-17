@@ -71,7 +71,7 @@ export default function AdminReferrals() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-serif text-2xl">Referrals</h1>
-          <p className="text-sm text-muted-foreground">Members who share Ministry OS, the people they bring, and what it costs.</p>
+          <p className="text-sm text-muted-foreground">Members who share MinistryOS, the people they bring, and what it costs.</p>
         </div>
         <div className="flex items-center gap-2">
           {data && (

@@ -32,9 +32,9 @@ export default function Contact() {
   };
 
   return (
-    <Site title="Contact — Ministry OS" description="Write to the Ministry OS team with a question, a suggestion or a request for help.">
+    <Site title="Contact — MinistryOS" description="Write to the MinistryOS team with a question, a suggestion or a request for help.">
       <PageHero eye="Contact" title={<>Write <em>to us.</em></>}
-        lede="A question before you start, something that is not working, or an idea for what Ministry OS should do next. Tell us." />
+        lede="A question before you start, something that is not working, or an idea for what MinistryOS should do next. Tell us." />
       <section className="s-band">
         <div className="s-wrap">
           <div className="s-contact">

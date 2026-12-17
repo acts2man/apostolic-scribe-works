@@ -25,7 +25,7 @@ export default function OnboardingRole({ selected, onChange, onNext }: Props) {
       className="space-y-6 max-w-md mx-auto"
     >
       <div className="text-center">
-        <h2 className="font-display text-2xl font-bold text-foreground">How will you use Ministry OS?</h2>
+        <h2 className="font-display text-2xl font-bold text-foreground">How will you use MinistryOS?</h2>
         <p className="text-muted-foreground text-sm mt-1.5">This helps us personalize your experience.</p>
       </div>
 

@@ -5,7 +5,7 @@
    of the approved preview), ported with a `vic-` prefix instead of `mx-` so it
    can never collide with mx.css: class `foo` → `vic-foo`, keyframes `foo` →
    `vic-foo`, the section's own tokens (`--laid`, `--scar`, …) → `--vic-…`, and
-   every Ministry OS token (`--ink`, `--panel`, …) → the app's `--mx-…`.
+   every MinistryOS token (`--ink`, `--panel`, …) → the app's `--mx-…`.
    The page root carries `mx vic-app`. Two lines were changed for the app frame
    (the root's min-height, and the sticky header's offset → var(--mx-top)).
    Additions for the live screens are at the end, named `mos-wall-…`.
@@ -526,7 +526,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
   .vic-watch-foot .vic-btn.vic-ghost { flex: 0 0 52px; padding: 0; }
   .vic-watch-foot .vic-btn:last-child { margin-left: auto; }
 }
-@media (prefers-reduced-motion: reduce) { :where(.vic-app) *, :where(.vic-app) *::before, :where(.vic-app) *::after{ animation: none !important; transition: none !important; } }/* ═══════════ Ministry OS language ═══════════ *//* the dock: the same dark bar as the rest of the app */
+@media (prefers-reduced-motion: reduce) { :where(.vic-app) *, :where(.vic-app) *::before, :where(.vic-app) *::after{ animation: none !important; transition: none !important; } }/* ═══════════ MinistryOS language ═══════════ *//* the dock: the same dark bar as the rest of the app */
 
 
 
@@ -648,7 +648,7 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-app.mos-wall-portal::before { display: none; }
 
 /* Night (6 pm – 4 am, the local clock): the design's night appearance, applied inside the
-   section only — Ministry OS itself has no night theme yet. Tokens copied from the design's
+   section only — MinistryOS itself has no night theme yet. Tokens copied from the design's
    :root[data-time="night"]. My Walk is kept in the day palette (its area cards are drawn in
    fixed light colours by premium.css). */
 .vic-app[data-time="night"] {

@@ -24,9 +24,9 @@ const guided = require('./guided.cjs');
 let CTX = null;  // the stand-in's context, so a step can let the running study finish
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · For every believer', title: 'You don’t need a pulpit <em>to go deeper.</em>', sub: 'Your Bible, your questions, and your walk with God.' }),
+  open: slide({ eyebrow: 'MinistryOS · For every believer', title: 'You don’t need a pulpit <em>to go deeper.</em>', sub: 'Your Bible, your questions, and your walk with God.' }),
   why: slide({ eyebrow: 'Why it matters', title: 'What you understand, <em>you can live.</em>', cols: [['Read', 'The Word, clean and clear, with every study tool one tap away.'], ['Understand', 'Ask what it means, and get answers tied to the text.'], ['Live', 'Carry it into your prayer, your thinking, and your day.']] }),
-  close: slide({ eyebrow: 'Ministry OS · For every believer', title: 'Read it. Understand it. <em>Live it.</em>', sub: 'The Bible Reader is free to start. The Study Engine and the study assistant come with the Believer plan. Walk in Victory is an add-on.' }),
+  close: slide({ eyebrow: 'MinistryOS · For every believer', title: 'Read it. Understand it. <em>Live it.</em>', sub: 'The Bible Reader is free to start. The Study Engine and the study assistant come with the Believer plan. Walk in Victory is an add-on.' }),
 };
 
 // Sample answers from the study assistant: two in the Reader (John 3), two in the Study Engine (John 3:16).
@@ -62,7 +62,7 @@ const key = (d) => `button:text-is("${d}")`;
 
 const steps = [
   // ── To the believer ──
-  { say: 'You don’t have to be a preacher to go deeper in the Word of God. You don’t need a title, a pulpit, or a seminary degree. If you love the Word, and you want to understand what you’re reading, Ministry OS was built for you!',
+  { say: 'You don’t have to be a preacher to go deeper in the Word of God. You don’t need a title, a pulpit, or a seminary degree. If you love the Word, and you want to understand what you’re reading, MinistryOS was built for you!',
     voice: { takes: 6 },
     act: async (T) => { await T.wait(1500); } },
   { say: 'And here’s why it matters. What you understand, you can live. When the scripture opens up to you, it changes how you pray, how you think, and how you walk with God, every single day. So let me show you around the inside.',
@@ -109,7 +109,7 @@ const steps = [
     act: async (T) => { await T.click('.mos-wall-fab'); await T.wait(1100); await T.click('textarea >> nth=-1'); await T.type('', 'I keep worrying at night. Help me.', 32); await T.key('Enter'); await T.wait(2600); await T.hoverIf('text=/Philippians 4:6/'); } },
 
   // ── Close ──
-  { say: 'Whether you’re reading for yourself, raising your children in the Word, or just hungry for more of God, Ministry OS is for you. Start reading for free, go deeper with the Believer plan, and make it personal with Walk in Victory. Read it, understand it, and live it!',
+  { say: 'Whether you’re reading for yourself, raising your children in the Word, or just hungry for more of God, MinistryOS is for you. Start reading for free, go deeper with the Believer plan, and make it personal with Walk in Victory. Read it, understand it, and live it!',
     voice: { takes: 6 },
     act: async (T) => { await T.slide('close', 900); } },
 ];
@@ -117,7 +117,7 @@ const steps = [
 module.exports = {
   name: 'believer-deep', path: '/__slide/open', env: bible.env, music: 'lofi-14',
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · For believers', title: 'For every believer', sub: 'Read it. Understand it. Live it.' },
-  end: { eyebrow: 'Ministry OS', title: 'Open your Bible', sub: 'and go deeper — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · For believers', title: 'For every believer', sub: 'Read it. Understand it. Live it.' },
+  end: { eyebrow: 'MinistryOS', title: 'Open your Bible', sub: 'and go deeper — at getministryos.com' },
   setup, slides, steps,
 };

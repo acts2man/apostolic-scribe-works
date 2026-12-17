@@ -38,12 +38,12 @@ async function setup(ctx) {
 }
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · Preach', title: 'Taught by <em>your own messages.</em>', sub: 'The Knowledge Base is where Ministry OS learns how you preach.' }),
-  close: slide({ eyebrow: 'Ministry OS · The Knowledge Base', title: 'Your voice. <em>Your rules.</em>', sub: 'Your messages, your phrases and your standing rules: what every draft is written from.' }),
+  open: slide({ eyebrow: 'MinistryOS · Preach', title: 'Taught by <em>your own messages.</em>', sub: 'The Knowledge Base is where MinistryOS learns how you preach.' }),
+  close: slide({ eyebrow: 'MinistryOS · The Knowledge Base', title: 'Your voice. <em>Your rules.</em>', sub: 'Your messages, your phrases and your standing rules: what every draft is written from.' }),
 };
 
 const steps = [
-  { say: 'Help that sounds like somebody else is no help at all. That’s why Ministry OS starts with you! The Knowledge Base is where it learns how you preach: how you think, how you build a message, and how you bring people to a decision.',
+  { say: 'Help that sounds like somebody else is no help at all. That’s why MinistryOS starts with you! The Knowledge Base is where it learns how you preach: how you think, how you build a message, and how you bring people to a decision.',
     voice: { takes: 6 },
     act: async (T) => { await T.wait(1500); } },
   { say: 'Everything you’ve preached lives here, in one library. Search it by title, by scripture, or by topic.',
@@ -78,7 +78,7 @@ const steps = [
 module.exports = {
   name: 'kb-deep', path: '/__slide/open', harness: 'base', music: 'lofi-12',
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Preach', title: 'The Knowledge Base', sub: 'Taught by your own messages.' },
-  end: { eyebrow: 'Ministry OS', title: 'Start your Knowledge Base', sub: 'with the Minister plan — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Preach', title: 'The Knowledge Base', sub: 'Taught by your own messages.' },
+  end: { eyebrow: 'MinistryOS', title: 'Start your Knowledge Base', sub: 'with the Minister plan — at getministryos.com' },
   setup, slides, steps,
 };

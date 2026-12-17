@@ -60,7 +60,7 @@ export default function VicShell() {
       <header className="vic-top">
         <div className="vic-top-in">
           <div className="vic-brand">
-            <Link className="vic-mosback" to="/dashboard" aria-label="Back to Ministry OS"><ArrowLeft /></Link>
+            <Link className="vic-mosback" to="/dashboard" aria-label="Back to MinistryOS"><ArrowLeft /></Link>
             <b>Walk in Victory</b><i>the wall</i>
           </div>
           <nav className="vic-nav mos-wall-nav" aria-label="Victory">{tabs}</nav>
@@ -84,7 +84,7 @@ export default function VicShell() {
             <MoreRow to="/victory/assembly" icon={<Users />} title="The assembly" sub={assembly?.closed_at ? "Monthly · closed for this month" : "Monthly · ministry and submission"} />
             <MoreRow to="/victory/walk" icon={<Footprints />} title="My Walk" sub="The five areas: prayer, the Word, ministry, submission" />
             <MoreRow to="/victory/getting-started" icon={<Compass />} title="Getting started" sub="How the wall works, in plain words" />
-            <MoreRow to="/dashboard" icon={<Undo2 />} title="Back to Ministry OS" sub="Study, Preach and the rest of the app" />
+            <MoreRow to="/dashboard" icon={<Undo2 />} title="Back to MinistryOS" sub="Study, Preach and the rest of the app" />
           </div>
         </Sheet>
       )}

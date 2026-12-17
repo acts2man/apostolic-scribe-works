@@ -1,4 +1,4 @@
-// Draws the Ministry OS app icon from the site's own flame logo at every size needed.
+// Draws the MinistryOS app icon from the site's own flame logo at every size needed.
 // Set CHROME=<path to a Chromium> to use a browser other than Playwright's own download.
 // Run from the repo root with Playwright available: node scripts/build-app-icons.cjs (writes out-*.png and out-favicon.ico into the current folder; copy them into public/ without the out- prefix).
 const { chromium } = require('playwright'); const fs = require('fs');

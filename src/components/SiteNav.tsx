@@ -6,5 +6,5 @@ import flameLogo from "@/assets/flame-logo.webp";
  * own navigation and brand in components/site/kit.tsx.
  */
 export function MinistryBrand() {
-  return <Link to="/" className="mos-brand" aria-label="Ministry OS home"><img src={flameLogo} alt="" /><span>Ministry<b>OS</b></span></Link>;
+  return <Link to="/" className="mos-brand" aria-label="MinistryOS home"><img src={flameLogo} alt="" /><span>Ministry<b>OS</b></span></Link>;
 }

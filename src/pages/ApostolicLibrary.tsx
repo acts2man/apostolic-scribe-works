@@ -54,7 +54,7 @@ function CardBody({ r }: { r: Resource }) {
     <>
       <span className="mx-nmeta">{r.type}<em>{r.category}</em></span>
       <span className="mx-tt mos-pages-tt">{r.title}</span>
-      {r.form && <span className="mx-by">Ministry OS · {r.form}</span>}
+      {r.form && <span className="mx-by">MinistryOS · {r.form}</span>}
       <span className="mx-kchips">
         {r.to
           ? <span className="mx-kc mx-on"><Check strokeWidth={3} /> Ready now</span>

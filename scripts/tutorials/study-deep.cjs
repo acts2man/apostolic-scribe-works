@@ -29,10 +29,10 @@ const guided = require('./guided.cjs');
 let CTX = null;  // the stand-in's context, so a step can let the running study finish
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · The Study Engine', title: 'Study any passage. <em>All the way down.</em>', sub: 'For every believer who wants to go deeper: your own study, your small group, your class, or your pulpit.', cols: [['Ten ways in', 'A verse, a word, a passage, a theme, a life, and more.'], ['Grounded', 'In the King James text and the original languages.'], ['Ready as it’s written', 'Each section appears the moment it’s done.'], ['Yours to keep', 'Mark it, note it, save it, come back to it.']] }),
+  open: slide({ eyebrow: 'MinistryOS · The Study Engine', title: 'Study any passage. <em>All the way down.</em>', sub: 'For every believer who wants to go deeper: your own study, your small group, your class, or your pulpit.', cols: [['Ten ways in', 'A verse, a word, a passage, a theme, a life, and more.'], ['Grounded', 'In the King James text and the original languages.'], ['Ready as it’s written', 'Each section appears the moment it’s done.'], ['Yours to keep', 'Mark it, note it, save it, come back to it.']] }),
   trust: slide({ eyebrow: 'What makes it different', title: 'Grounded in the text. <em>Never from memory.</em>', cols: [['The King James text', 'of the very passage you name'], ['The original words', 'Hebrew and Greek, with Strong’s numbers and definitions'], ['The cross-references', 'the passages most linked to it']] }),
   checked: slide({ eyebrow: 'And then', title: 'Faithful to <em>the Word.</em>', cols: [['Every quote checked', 'The verses in its cross-references and chains are matched to the King James text itself.'], ['Guardrails built in', 'Hours of engineering keep it from drifting into opinions of its own.'], ['Scripturally sound', 'It handles the text with the fidelity the Word of God deserves.']] }),
-  close: slide({ eyebrow: 'Ministry OS · The Study Engine', title: 'Study <em>deeper.</em>', sub: 'Ten ways into the text, grounded in the King James and the original languages, for every believer who wants to go deeper.' }),
+  close: slide({ eyebrow: 'MinistryOS · The Study Engine', title: 'Study <em>deeper.</em>', sub: 'Ten ways into the text, grounded in the King James and the original languages, for every believer who wants to go deeper.' }),
 };
 
 // The stand-in's own tables do not keep what Build message queues, so this keeps it: the Message Builder then
@@ -73,7 +73,7 @@ const tab = (name) => `.mx-etabs button >> text=${name}`;
 
 const steps = [
   // ── The idea ──
-  { say: 'Whether you’re reading for yourself, leading a small group, or getting ready to preach, there’s always a passage you want to get to the bottom of. Usually that means hours with commentaries, lexicons and cross-references before you even begin to see it. Well, now the Study Engine in Ministry OS digs in right alongside you!',
+  { say: 'Whether you’re reading for yourself, leading a small group, or getting ready to preach, there’s always a passage you want to get to the bottom of. Usually that means hours with commentaries, lexicons and cross-references before you even begin to see it. Well, now the Study Engine in MinistryOS digs in right alongside you!',
     voice: { takes: 6 },
     act: async (T) => { await T.wait(4500); await T.at(1, 1900); await T.at(2, 1600); await T.at(3, 1600); await T.at(4, 1500); } },
   { say: 'Now, maybe you’re wondering: can I trust what it writes? Absolutely! It uses AI to write your study, but it never writes from memory.',
@@ -141,7 +141,7 @@ const steps = [
 module.exports = {
   name: 'study-deep', path: '/__slide/open', music: 'mix-07-08',
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Study', title: 'The Study Engine', sub: 'Ten ways into the text, for every believer' },
-  end: { eyebrow: 'Ministry OS', title: 'Open the Study Engine', sub: 'and study deeper — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Study', title: 'The Study Engine', sub: 'Ten ways into the text, for every believer' },
+  end: { eyebrow: 'MinistryOS', title: 'Open the Study Engine', sub: 'and study deeper — at getministryos.com' },
   setup, slides, steps,
 };

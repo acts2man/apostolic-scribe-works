@@ -48,7 +48,7 @@ function LayoutShell() {
       <MobileRouteSync /><AppSidebar />
       <div className="flex-1 flex flex-col min-w-0 md:h-dvh md:overflow-hidden">
         {!noTop && <header className="mos-mtop md:hidden">
-          <Link to="/dashboard" className="mos-mtop-brand" aria-label="Ministry OS overview"><span className="mos-rail-glyph"><Flame /></span><b>Ministry OS</b></Link>
+          <Link to="/dashboard" className="mos-mtop-brand" aria-label="MinistryOS overview"><span className="mos-rail-glyph"><Flame /></span><b>MinistryOS</b></Link>
           <CreditPill variant="bar" />
           <Link to="/account" className="mos-mtop-avatar" aria-label="Your account">{profile?.avatar_url ? <img src={profile.avatar_url} alt="" /> : initialsOf(displayName)}</Link>
         </header>}

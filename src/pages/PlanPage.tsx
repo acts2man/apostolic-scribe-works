@@ -167,7 +167,7 @@ export default function PlanPage() {
         <div>
           <p className="mx-eyebrow">Plan and billing</p>
           <h1 className="mx-v">Your plan</h1>
-          <p className="mx-lede">Each plan has its own space in Ministry OS. Move up, add Walk in Victory, or step back at any time.</p>
+          <p className="mx-lede">Each plan has its own space in MinistryOS. Move up, add Walk in Victory, or step back at any time.</p>
 
           {!ready && !owner && (
             <div className="mos-plan-note" role="status">
@@ -273,7 +273,7 @@ export default function PlanPage() {
 
             <div className="mx-stcard">
               <h3>Billing</h3>
-              <p className="mx-hint">Your card, receipts and invoices are kept by Stripe. Ministry OS never sees your card number.</p>
+              <p className="mx-hint">Your card, receipts and invoices are kept by Stripe. MinistryOS never sees your card number.</p>
               <div className="mx-row">
                 <button type="button" className="mx-btn mx-ghost" disabled={!ready || !status.has_billing_account || !!busy} onClick={openBilling}>
                   {busy === "billing" ? <Loader2 className="mos-pages-spin" /> : <CreditCard />} Card and invoices

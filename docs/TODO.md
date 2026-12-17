@@ -1,4 +1,4 @@
-# Ministry OS — open items
+# MinistryOS — open items
 
 Kept here rather than in chat so it survives the session.
 
@@ -23,7 +23,7 @@ Repo is correct; these are still running older code.
 |---|---|---|
 | **generate-direct** | **reads `voice_preferences` + non-conversational `correction_memory` and pushes them into the cached prefix (see Decision 1). Until this ships, every correction the preacher has given is still inert.** | 44 KB |
 | **analyze-voice** | **reads only the 10 curated voice-training messages instead of the whole library, so the confidence figure describes the corpus that actually writes messages. Until this ships, the live report still reads all 25.** | 55 KB |
-| voice-studio | "Kingdom OS" -> "Ministry OS" | 29 KB |
+| voice-studio | "Kingdom OS" -> "MinistryOS" | 29 KB |
 | correction-ingestion | same | 24 KB |
 | adaptive-profile | same | 36 KB |
 | system-audit | same | 10 KB |

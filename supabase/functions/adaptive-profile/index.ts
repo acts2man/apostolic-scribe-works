@@ -433,7 +433,7 @@ serve(metered(async (req) => {
       }));
 
       const analysis = await callAI(apiKey,
-        `You are the Adaptive Profile Analyzer for Ministry OS. Analyze these user corrections and extract profile updates.
+        `You are the Adaptive Profile Analyzer for MinistryOS. Analyze these user corrections and extract profile updates.
 Return JSON with these fields:
 {
   "preaching_mind_updates": { "entry_pattern": null, "revelation_style": null, "concept_expansion_style": null, "governing_frameworks": [], "intensity_curve": null },

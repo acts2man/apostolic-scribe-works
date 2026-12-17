@@ -49,7 +49,7 @@ export const TOURS: TourDef[] = [
     anchor: first(".mx-tr", ".mos-reader-study", ".mx-tbtn"),
     steps: [
       { title: "The Bible Reader", body: "Read the Word, look things up, and ask questions about what you read. Reading and looking up never use a credit.", center: true },
-      { title: "Your translation", body: "Choose the translation here. The KJV is the one the rest of Ministry OS is built on.", target: q(".mx-tr") },
+      { title: "Your translation", body: "Choose the translation here. The KJV is the one the rest of MinistryOS is built on.", target: q(".mx-tr") },
       { title: "Reader tools", body: "Search the whole Bible, compare translations, see cross-references (Refs), and open your Saved verses and notes.", target: first(".mx-tbtn.mx-deskonly", ".mx-tbtn") },
       { title: "Greek and Hebrew", body: "Turn on Greek to see the original word under each English word, with its Strong's number and a short definition.", target: byText(".mx-tbtn", "Greek") },
       { title: "Tap any verse", body: "Tap a verse to highlight it in five colors, bookmark it, see its cross-references, add a note, or copy it.", center: true },

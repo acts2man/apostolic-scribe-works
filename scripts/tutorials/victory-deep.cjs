@@ -21,9 +21,9 @@
 const { slide } = require('./slides.cjs');
 
 const slides = {
-  open: slide({ eyebrow: 'Ministry OS · Walk in Victory', title: 'The goal is <em>victory.</em>', sub: '“He that hath no rule over his own spirit is like a city that is broken down, and without walls.” — Proverbs 25:28' }),
+  open: slide({ eyebrow: 'MinistryOS · Walk in Victory', title: 'The goal is <em>victory.</em>', sub: '“He that hath no rule over his own spirit is like a city that is broken down, and without walls.” — Proverbs 25:28' }),
   gates: slide({ eyebrow: 'Five gates · one wall', title: 'Guard <em>every gate.</em>', cols: [['Eyes', 'I made a covenant with mine eyes. Job 31:1'], ['Ears', 'Take heed what ye hear. Mark 4:24'], ['Mouth', 'Keep the door of my lips. Psalm 141:3'], ['Mind', 'Every thought into captivity. 2 Cor. 10:5'], ['Company', 'Walk with wise men. Proverbs 13:20']] }),
-  close: slide({ eyebrow: 'Ministry OS · Walk in Victory', title: 'Rebuild <em>the wall.</em>', sub: 'An add-on to the Believer and Minister plans, and highly recommended. Because the goal is victory.' }),
+  close: slide({ eyebrow: 'MinistryOS · Walk in Victory', title: 'Rebuild <em>the wall.</em>', sub: 'An add-on to the Believer and Minister plans, and highly recommended. Because the goal is victory.' }),
 };
 
 // Michael, answering from the user's own record (sample data: the Mouth gate went through twice at work in the
@@ -103,7 +103,7 @@ const steps = [
 module.exports = {
   name: 'victory-deep', path: '/__slide/open', harness: 'base', music: 'mix-09-10',
   voice: { emotion: 'excited', speed: 1.1, takes: 3 },
-  title: { eyebrow: 'Ministry OS · Walk', title: 'Walk in Victory', sub: 'Rule your spirit. Rebuild the wall.' },
-  end: { eyebrow: 'Ministry OS', title: 'Add Walk in Victory', sub: 'and rebuild the wall — at getministryos.com' },
+  title: { eyebrow: 'MinistryOS · Walk', title: 'Walk in Victory', sub: 'Rule your spirit. Rebuild the wall.' },
+  end: { eyebrow: 'MinistryOS', title: 'Add Walk in Victory', sub: 'and rebuild the wall — at getministryos.com' },
   setup, slides, steps,
 };

@@ -6,9 +6,9 @@ import hero from "@/assets/img-believer-study.jpg";
 
 export default function ForBelievers() {
   return (
-    <Site title="For believers — Ministry OS" description="You do not need a pulpit to go deeper. Read the Bible, understand what you read, and walk it out, with the Greek and Hebrew one touch away.">
+    <Site title="For believers — MinistryOS" description="You do not need a pulpit to go deeper. Read the Bible, understand what you read, and walk it out, with the Greek and Hebrew one touch away.">
       <PageHero image={hero} eye="For believers" title={<>You do not need a pulpit<br /><em>to go deeper.</em></>}
-        lede="Maybe you only want a Bible that helps you understand what you are reading. That is reason enough. Ministry OS is for anyone who has read a verse and thought: I know there is more in this than I am seeing."
+        lede="Maybe you only want a Bible that helps you understand what you are reading. That is reason enough. MinistryOS is for anyone who has read a verse and thought: I know there is more in this than I am seeing."
         aside={<HeroVideo src="/video/believer-deep.mp4" poster="/video/believer-deep-poster.jpg" captions="/video/believer-deep.vtt" title="For every believer"
           note={<><b>Watch: for every believer</b> · 4 min · the Bible Reader, the Study Engine, the study assistant and Walk in Victory, with example content</>} />}>
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/how-it-works" className="s-btn ghost">See every tool</Link>
@@ -63,7 +63,7 @@ export default function ForBelievers() {
             <Reveal className="txt">
               <p className="s-eye">A word about the tool</p>
               <h2 className="s-h2">It will not do your<br /><em>seeking for you.</em></h2>
-              <p className="s-lede">Ministry OS can show you what a word means and where else the Bible says it. It cannot pray for you and it cannot know God for you. It is a lamp for the page. The walk is still yours.</p>
+              <p className="s-lede">MinistryOS can show you what a word means and where else the Bible says it. It cannot pray for you and it cannot know God for you. It is a lamp for the page. The walk is still yours.</p>
               <div><Link to="/#engineering" className="s-link">How it is built, and what guards it <ArrowRight /></Link></div>
             </Reveal>
             <Reveal delay={0.1}><blockquote className="s-scripture">“Thy word is a lamp unto my feet, and a light unto my path.”<cite>Psalm 119 : 105</cite></blockquote></Reveal>

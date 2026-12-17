@@ -1,6 +1,6 @@
 # Tutorial videos
 
-Narrated walkthroughs of Ministry OS, recorded from the app itself. Not part of the live app — nothing
+Narrated walkthroughs of MinistryOS, recorded from the app itself. Not part of the live app — nothing
 here is imported by `src/` or deployed.
 
 Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.cjs`).

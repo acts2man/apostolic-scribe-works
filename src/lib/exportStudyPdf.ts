@@ -92,7 +92,7 @@ function drawCover(doc: jsPDF, pageW: number, pageH: number, input: StudyExportI
   doc.setTextColor(255, 255, 255);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
-  doc.text("MINISTRY OS", pageW / 2, 96, { align: "center" });
+  doc.text("MINISTRYOS", pageW / 2, 96, { align: "center" });
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
@@ -293,7 +293,7 @@ function drawFooter(
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(...MUTED);
-  doc.text(`Ministry OS · ${ref}`, margin, y + 14);
+  doc.text(`MinistryOS · ${ref}`, margin, y + 14);
   doc.text(`Page ${pageNum} of ${total}`, pageW - margin, y + 14, { align: "right" });
 }
 

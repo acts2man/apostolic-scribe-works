@@ -241,7 +241,7 @@ export async function groundStudy(db: Client, input: string, mode: string): Prom
     // Grounding is additive: whatever was gathered is used, and a study never fails over it.
   }
   if (!parts.length) return "";
-  let block = `VERIFIED SCRIPTURE DATA — looked up in the Ministry OS database for this study.\n${GROUNDING_RULES}\n\n${parts.join("\n\n")}`;
+  let block = `VERIFIED SCRIPTURE DATA — looked up in the MinistryOS database for this study.\n${GROUNDING_RULES}\n\n${parts.join("\n\n")}`;
   if (block.length > 14000) block = `${block.slice(0, 13990)}\n…`;
   return block;
 }

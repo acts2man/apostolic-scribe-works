@@ -1,18 +1,23 @@
-# CLAUDE.md — Ministry OS
+# CLAUDE.md — MinistryOS
 
 ## Project Identity
 
-**Ministry OS** is a ministry operating system for Apostolic/Oneness Pentecostal
+**MinistryOS** is a ministry operating system for Apostolic/Oneness Pentecostal
 preachers and Bible students. It is deployed on **Lovable** with **Supabase** as the
 backend (Postgres, Auth, Storage, Edge Functions).
 
-**Naming (current as of 2026-12-10).** The product is **Ministry OS**. It was
+**Naming (current as of 2026-12-10).** The product is **MinistryOS**. It was
 previously called *KingdomOS* and *Apostolic Scribe Works*; both are retired and
 should not appear in anything user-facing. Two places still carry the old name for
 mechanical reasons, and that is fine — do not "fix" them without being asked:
 
 - the git repository and working directory are still `apostolic-scribe-works`
 - older migrations, commits and docs reference the previous names as history
+
+**Spelling (owner, 2026-12-17): "MinistryOS" is ONE word, everywhere** — copy, logo, titles, meta tags,
+emails, prompts, Stripe product names, captions and docs. Never "Ministry OS". The wordmark is
+`Ministry<b>OS</b>` with no space between the parts. Machine identifiers (`ministry-os` in Stripe
+metadata, the User-Agent, deploy targets) are not the name and stay as they are.
 
 The owner's own Supabase project for this app is named `MinistryOS`
 (ref `bxsoxypoztuahqffutge`), and the deploy targets are `getministryos` /
@@ -294,7 +299,7 @@ category `personal-context`; it now does all three properly (and embeds sermon-K
 `useVictoryKnowledgeBase` filters every read/write by user, no longer downloads the embedding column, and
 backfills missing embeddings once per visit. `orchestrator` (v2) filters its `victory_profiles` and
 `victory_knowledge_base` reads by user; that deploy also shipped the never-deployed "Kingdom OS" →
-"Ministry OS" prompt rename from commit `781dcb2`.
+"MinistryOS" prompt rename from commit `781dcb2`.
 
 **Study Engine grounding (2026-12-14).** Production showed the study path never read the reference
 tables: the Cross References and Topical Chains tabs had the model write KJV text from memory, and the

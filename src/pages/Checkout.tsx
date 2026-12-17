@@ -74,11 +74,11 @@ export default function Checkout() {
     ["Who gets the free trial?", <p>Each person gets one {TRIAL.days}-day trial of a paid plan. If this email has had a plan before, checkout will show the first payment due today instead.</p>],
     ["What do I get during the trial?", <p>Every tool in the {plan.name} plan{victory ? ", and Walk in Victory" : ""}, with {TRIAL.credits} credits to use. Your full {credits} credits arrive with your first paid month.</p>],
     ["Can I change plans later?", <p>Yes. {id === "believer" ? "Move up to Minister at any time and pay only the difference for the rest of the month." : "Move to Believer from Your plan; the lower price starts with your next bill."} Walk in Victory can be added or removed at any time.</p>],
-    ["Is my card safe?", <p>Payment is handled by Stripe on its own secure page. Ministry OS never sees or stores your card number.</p>],
+    ["Is my card safe?", <p>Payment is handled by Stripe on its own secure page. MinistryOS never sees or stores your card number.</p>],
   ];
 
   return (
-    <Site title={`${plan.name} plan — Ministry OS`} description={`${detail.tagline} ${TRIAL.days}-day free trial, then ${money(plan.price)} a month.`}>
+    <Site title={`${plan.name} plan — MinistryOS`} description={`${detail.tagline} ${TRIAL.days}-day free trial, then ${money(plan.price)} a month.`}>
       <section className="s-band ink0 s-co-top">
         <div className="s-wrap s-co-grid">
           <div className="s-co-intro">
@@ -167,7 +167,7 @@ export default function Checkout() {
               </>
             )}
 
-            <p className="s-co-secure"><Lock /> Card required. You enter it on Stripe's secure page, and Ministry OS never sees it.</p>
+            <p className="s-co-secure"><Lock /> Card required. You enter it on Stripe's secure page, and MinistryOS never sees it.</p>
           </form>
         </div>
       </section>

@@ -16,7 +16,7 @@ Study Engine sections appear one by one as each finishes; a full study takes abo
 The Reader shows the dictionary form of each original word (e.g. ἀγαπάω), not the inflected form in that verse, with its Strong's number and short definition. That is by design. Red letters (the words of Jesus) are KJV only and appear only where the stored text matches exactly.
 
 ## Other translations fail to load
-KJV comes from Ministry OS's own database. Other translations (ASV and the comparison view) are fetched from bible-api.com, which is rate-limited and sometimes down. Suggest trying again shortly or using the KJV.
+KJV comes from MinistryOS's own database. Other translations (ASV and the comparison view) are fetched from bible-api.com, which is rate-limited and sometimes down. Suggest trying again shortly or using the KJV.
 
 ## Pages look stuck on "Loading"
 Usually a dropped connection or an old cached version. Refresh; sign out and in again. Browser errors are recorded automatically and appear in reporter_activity.
