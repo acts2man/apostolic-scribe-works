@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo, Suspense } from "react";
+import { lazyPage } from "@/lib/lazyPage";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -7,10 +8,10 @@ import {
 } from "lucide-react";
 // Lazily loaded: the map panel carries the clipped Natural Earth sheets, which
 // are a few hundred KB of JSON that nobody who never opens a map should pay for.
-const BibleMapPanel = lazy(() => import("@/components/bible/BibleMapPanel"));
+const BibleMapPanel = lazyPage(() => import("@/components/bible/BibleMapPanel"));
 // Same reasoning as the map: the reference desk pulls in eight panels, and a
 // reader who never looks a word up should not download them.
-const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
+const VerseReferenceDesk = lazyPage(() => import("@/components/reference/VerseReferenceDesk"));
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BIBLE_BOOKS, TRANSLATIONS, type BibleVerse } from "@/services/bibleApi";
@@ -40,6 +41,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { crossReferenceCounts, type RefVerse } from "@/services/bibleTools";
 import { VerseActionBar, CrossRefsSheet, SearchSheet, ConcordanceSheet, SavedSheet } from "@/components/bible/ReaderTools";
 import "@/styles/app/reader.css";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 // Common English words we skip showing Strong's numbers for — keeps the
 // interlinear readable by only annotating theologically significant words.
@@ -513,43 +516,45 @@ export default function BibleReader() {
           <span className="mx-sp" />
 
           {/* Wide screens: every tool by name */}
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSearchOpen(true)} title="Search the Bible">
+          <Hint {...HINTS.readerSearch} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSearchOpen(true)}>
             <Search /> <span>Search</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setCompareOn(o => !o)} aria-pressed={compareOn} title="Read two translations side by side">
+          </button></Hint>
+          <Hint {...HINTS.readerCompare} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setCompareOn(o => !o)} aria-pressed={compareOn}>
             {compareOn && isCompareLoading ? <Loader2 className="mos-reader-spin" /> : <Columns2 />} <span>Compare</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setRefsOn(o => !o)} aria-pressed={refsOn} title="Show how many cross-references each verse has">
+          </button></Hint>
+          <Hint {...HINTS.readerRefs} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setRefsOn(o => !o)} aria-pressed={refsOn}>
             <Link2 /> <span>Refs</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSavedOpen(true)} title="Your bookmarks and highlights">
+          </button></Hint>
+          <Hint {...HINTS.readerSaved} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSavedOpen(true)}>
             <Bookmark /> <span>Saved</span>
-          </button>
+          </button></Hint>
           <span className="mos-reader-bar-gap mx-deskonly" aria-hidden="true" />
-          <button
-            type="button"
-            className="mx-tbtn mx-deskonly"
-            onClick={() => setInterlinearOn(o => !o)}
-            aria-pressed={interlinearOn}
-            title={`${languageLabel} interlinear`}
-          >
-            {interlinearBusy ? <Loader2 className="mos-reader-spin" /> : <LanguageIcon />} <span>{languageLabel}</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setMapOpen(true)} title="Where this happens">
+          <Hint {...(isOldTestament ? HINTS.readerHebrew : HINTS.readerGreek)} side="bottom">
+            <button
+              type="button"
+              className="mx-tbtn mx-deskonly"
+              onClick={() => setInterlinearOn(o => !o)}
+              aria-pressed={interlinearOn}
+              aria-label={`${languageLabel} interlinear`}
+            >
+              {interlinearBusy ? <Loader2 className="mos-reader-spin" /> : <LanguageIcon />} <span>{languageLabel}</span>
+            </button>
+          </Hint>
+          <Hint {...HINTS.readerMap} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setMapOpen(true)}>
             <MapIcon /> <span>Map</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setHistoryOpen(o => !o)} aria-label="Reading history" title="Recent chapters">
+          </button></Hint>
+          <Hint {...HINTS.readerHistory} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setHistoryOpen(o => !o)} aria-label="Reading history">
             <Clock /> <span>History</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSettingsOpen(true)} aria-label="Reading settings" title="Reading settings">
+          </button></Hint>
+          <Hint {...HINTS.readerText} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setSettingsOpen(true)} aria-label="Reading settings">
             <ALargeSmall /> <span>Text</span>
-          </button>
-          <button type="button" className="mx-tbtn mx-deskonly" onClick={openNotes} title="Open notes & workspace">
+          </button></Hint>
+          <Hint {...HINTS.readerNotes} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={openNotes}>
             <PenLine /> <span>Notes</span>
-          </button>
-          {canAsk && <button type="button" className="mx-tbtn mx-deskonly" onClick={() => setStudyOn(o => !o)} aria-pressed={studyOn} title={studyOn ? "Hide the study assistant" : "Show the study assistant"}>
+          </button></Hint>
+          {canAsk && <Hint {...HINTS.readerStudy} side="bottom"><button type="button" className="mx-tbtn mx-deskonly" onClick={() => setStudyOn(o => !o)} aria-pressed={studyOn} aria-label={studyOn ? "Hide the study assistant" : "Show the study assistant"}>
             <PanelRight /> <span>Study</span>
-          </button>}
+          </button></Hint>}
 
           {/* Phones: the original-language switch, and the rest behind one button */}
           {/* Greek / Hebrew on phones is the dock's Greek tab. */}
@@ -763,6 +768,7 @@ export default function BibleReader() {
           <aside className="mx-study mos-reader-study" aria-label="Study assistant">
             <StudyChatPanel
               variant="desktop"
+              scope="reader"
               context={chatContext}
               quickActions={quickActions}
               autoSendQuickActions
@@ -952,6 +958,7 @@ export default function BibleReader() {
             <div className="mos-reader-chat-in">
               <StudyChatPanel
                 variant="mobile"
+                scope="reader"
                 context={chatContext}
                 quickActions={quickActions}
                 autoSendQuickActions

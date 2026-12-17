@@ -18,6 +18,7 @@ import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
 import NotesToMessageFlow from "@/components/study-engine/NotesToMessageFlow";
 import StudyChatPanel, { type StudyChatContext } from "@/components/study-engine/StudyChatPanel";
 import { HighlightPopup, NoteInput, useTextSelection } from "@/components/study-engine/HighlightTools";
+import { AddToNotesModal } from "@/components/notes/SelectionNotePopup";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
@@ -25,6 +26,8 @@ import { useSavedStudies } from "@/components/study-engine/useSavedStudies";
 import { GuidedStudy, type GuidedSaved } from "@/components/study-engine/GuidedStudy";
 import { ScripturePreview, useScriptureLinks } from "@/components/study-engine/ScriptureLinks";
 import "@/styles/app/engine.css";
+import { Hint } from "@/components/ui/hint";
+import { STUDY_MODE_TEXT } from "@/lib/hints";
 
 
 const MODES: StudyMode[] = ["verse", "word", "passage", "context", "chain", "theme", "character", "word_journey", "type_shadow", "guided"];
@@ -48,18 +51,8 @@ const MODE_LABELS: Record<StudyMode, string> = {
   guided: "Guided study",
 };
 
-const MODE_DESCRIPTIONS: Record<StudyMode, string> = {
-  verse: "Take a single verse and uncover its meaning, key words, immediate context, and doctrinal significance.",
-  word: "Trace a biblical word back to its original language and explore how it's used across scripture.",
-  passage: "Walk through a passage verse by verse, examining flow, themes, and connections.",
-  context: "Understand why a passage was written — the audience, the book's purpose, the argument being made.",
-  chain: "Break down a biblical list or progression step by step.",
-  theme: "Trace a theme across the whole of scripture — how it develops from Genesis to Revelation.",
-  character: "Study a biblical person's life, calling, failures, growth, and legacy.",
-  word_journey: "Follow one Greek or Hebrew word through every verse it appears in — how its meaning grows from first use to fullest sense.",
-  type_shadow: "Take an Old Testament picture — the Passover lamb, the brazen serpent — and trace it to its fulfilment in Jesus Christ, point by point.",
-  guided: "Study a passage yourself, step by step — observe, interpret, apply. Answer each question and get a response to what you saw.",
-};
+/** What each mode does: shown under the mode and in its hover / tap note. */
+const MODE_DESCRIPTIONS: Record<StudyMode, string> = STUDY_MODE_TEXT;
 
 /** What each mode takes, shown in the empty box. */
 const EXAMPLES: Record<StudyMode, string> = {
@@ -325,7 +318,11 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   // Every Scripture reference in the study's text becomes a link to the verse.
   useScriptureLinks(resultsRef, openRefPreview, !!results && !guided);
 
-  const { notes, addHighlight, updateNote, deleteNote } = useStudyNotes();
+  // "View" on a saved mark opens My highlights (and puts the assistant away so the two do not crowd).
+  const openHighlights = useCallback(() => { setIsChatOpen(false); setNotesOpen(true); }, []);
+  const { notes, addHighlight, updateNote, deleteNote } = useStudyNotes(undefined, openHighlights);
+  // The selection on its way to the Notes page (the Add to Notes sheet).
+  const [toNotesText, setToNotesText] = useState<string | null>(null);
   const { selection, clearSelection } = useTextSelection(contentRef);
 
   // Advisory: does the typed input fit the selected mode? Non-blocking.
@@ -421,6 +418,12 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const handleStartNote = (color: HighlightColor) => {
     if (!selection) return;
     setNoteInput({ show: true, text: selection.text, color });
+    clearSelection();
+  };
+
+  const handleAddToNotes = () => {
+    if (!selection) return;
+    setToNotesText(selection.text);
     clearSelection();
   };
 
@@ -593,9 +596,18 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
               position={selection.position}
               onHighlight={handleHighlight}
               onAddNote={handleStartNote}
+              onAddToNotes={handleAddToNotes}
               onClose={clearSelection}
             />
           )}
+
+          <AddToNotesModal
+            open={toNotesText !== null}
+            onOpenChange={(o) => { if (!o) setToNotesText(null); }}
+            selectedText={toNotesText ?? ""}
+            source="study_engine"
+            sourceReference={results?.tabs?.commentary?.passage_text?.reference || input || undefined}
+          />
 
           {noteInput.show && (
             <div className="mx-epage">
@@ -632,9 +644,11 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
               <div>
                 <div className="mx-modes" role="group" aria-label="Study mode">
                   {MODES.map((m) => (
-                    <button key={m} type="button" className="mx-mode" aria-pressed={studyMode === m} onClick={() => setStudyMode(m)}>
-                      {MODE_SHORT[m]}
-                    </button>
+                    <Hint key={m} title={MODE_LABELS[m]} text={MODE_DESCRIPTIONS[m]} side="bottom">
+                      <button type="button" className="mx-mode" aria-pressed={studyMode === m} onClick={() => setStudyMode(m)}>
+                        {MODE_SHORT[m]}
+                      </button>
+                    </Hint>
                   ))}
                 </div>
 
@@ -820,6 +834,7 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                 deepenResult={deepenResult}
                 outputStyle={FIXED_OUTPUT_STYLE}
                 studyInput={input}
+                selectionPill={false}
                 onBuildMessage={canPreach ? handleBuildFromStudy : undefined}
                 tabStates={tabStates}
                 onRetryTab={(tab) => retryTab(tab as any, input, studyMode, FIXED_OUTPUT_STYLE)}
@@ -830,6 +845,8 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                   onSave: handleSave,
                   onNewStudy: handleNewStudy,
                   onAsk: () => setChatSheetOpen(true),
+                  onHighlights: openHighlights,
+                  highlightCount: notes.length,
                 }}
                 governingTruth={typeof governingTruth === "string" ? governingTruth : undefined}
               >

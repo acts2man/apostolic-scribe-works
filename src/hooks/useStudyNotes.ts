@@ -22,7 +22,13 @@ export interface StudyNote {
   updated_at: string;
 }
 
-export function useStudyNotes(sessionId?: string) {
+const MARK_LABEL: Record<HighlightColor, string> = { gold: "Revelation", blue: "Doctrine", green: "Application", red: "Conviction" };
+
+/**
+ * @param onView Opens My highlights. When given, the "saved" message carries a
+ *   View button so the member can see where the mark went.
+ */
+export function useStudyNotes(sessionId?: string, onView?: () => void) {
   const { user } = useAuth();
   const [notes, setNotes] = useState<StudyNote[]>([]);
   const [loading, setLoading] = useState(false);
@@ -73,13 +79,20 @@ export function useStudyNotes(sessionId?: string) {
       } as any).select().single();
       if (error) throw error;
       setNotes(prev => [data as any, ...prev]);
-      toast.success(noteContent ? "Note saved" : "Highlight saved");
+      toast.success(
+        noteContent ? `Comment saved, marked ${MARK_LABEL[color]}` : `Marked ${MARK_LABEL[color]}`,
+        {
+          description: "Saved to My highlights in the Study Engine.",
+          duration: 6000,
+          action: onView ? { label: "View", onClick: onView } : undefined,
+        },
+      );
       return data;
     } catch (e: any) {
       toast.error(displayError(e, "Failed to save"));
       return null;
     }
-  }, [user, sessionId]);
+  }, [user, sessionId, onView]);
 
   const addNote = useCallback(async (
     content: string,

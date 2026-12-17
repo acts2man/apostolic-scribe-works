@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import BuilderSheet from "./BuilderSheet";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 // How much of the preacher's own corpus goes in front of the engine on a build.
 //
@@ -53,17 +55,19 @@ export default function DepthPicker({ value, onChange, creditsFor, variant = "pi
           <ChevronRight strokeWidth={2} />
         </button>
       ) : (
-        <button
-          type="button"
-          className={cn("mx-bpick", className)}
-          aria-haspopup="dialog"
-          title={selected ? `Voice reference: ${selected.label} — ${selected.short}` : "Voice reference"}
-          onClick={() => setOpen(true)}
-        >
-          <small>Voice</small>
-          <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
-          <ChevronDown strokeWidth={2} />
-        </button>
+        <Hint {...HINTS.builderVoice} side="top">
+          <button
+            type="button"
+            className={cn("mx-bpick", className)}
+            aria-haspopup="dialog"
+            aria-label={selected ? `Voice reference: ${selected.label}` : "Voice reference"}
+            onClick={() => setOpen(true)}
+          >
+            <small>Voice</small>
+            <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
+            <ChevronDown strokeWidth={2} />
+          </button>
+        </Hint>
       )}
 
       <BuilderSheet open={open} onClose={() => setOpen(false)} label="Voice reference" eyebrow="Voice reference" title="How much of your own preaching it reads">

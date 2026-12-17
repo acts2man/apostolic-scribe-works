@@ -269,6 +269,21 @@ split; every part resolves. The lexicon gives the dictionary form (ἀγαπάω
 verse. The `words` table holds only two hand-entered verses (Mark 1:15, Romans 1:16), so
 `useChapterInterlinear` uses it only when it covers the whole chapter.
 
+**Study assistant history (2026-12-17, owner).** `StudyChatPanel` used to wipe the conversation whenever the verse,
+chapter or study changed, so tapping another verse in the Reader erased research in progress. It now keeps the thread
+until the member presses Clear (with Undo): localStorage `mos-study-chat:<scope>:<userId>`, scope `reader` (Bible Reader)
+or `study` (Study Engine), 200 messages kept, the newest 24 sent with each question. A change of place adds a marker
+line ("John 3:5") instead of clearing. Never reintroduce a clear-on-context-change. Test: `src/test/studyChatHistory.test.tsx`.
+
+**Study Engine marks vs Notes (2026-12-17, owner asked).** Selecting text in a study raises ONE bar (the floating
+`SelectionNotePopup` pill is off there via `StudyResults selectionPill={false}`; the two used to overlap). The four marks
+(Revelation, Doctrine, Application, Conviction; meanings in `MARKS`, `HighlightTools.tsx`) are labels only: they save to
+`study_notes` and show in **My highlights** (`StudyNotesPanel`, header button with a count, filter by mark). Until this
+date that panel could never be opened (`notesOpen` was never set true), so marks were saved but invisible. "Add to Notes"
+is the other path: `AddToNotesModal` → `study_notes_v2` → the Notes page. Every save shows a 6-second message naming
+where it went, with View (opens My highlights) or Open (`/notes?open=<id>`, `lib/savedToNotes.ts`; NotesWorkspace opens
+the note and drops the parameter).
+
 **Book picker:** a coloured grid of three-letter codes (`BookCategoryColors.ts`: `BOOK_CODE`, `toneOf`).
 
 **Reader tools (2026-12-14).** Search, Compare, Refs, Saved sit left of Greek on the wide bar (names fold
@@ -393,6 +408,12 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.
+
+**Page files after a release (2026-12-17).** Load pages with `lazyPage` (`src/lib/lazyPage.ts`), never bare
+`React.lazy`. A tab opened before a deploy asks for page files that are gone; `lazyPage` reloads once and keeps the
+route's blank loading space until the new version arrives. Do not bring back a `vite:preloadError` listener that calls
+`preventDefault()`: Vite then resolves the import with `undefined`, React.lazy crashes, and the member sees "Something
+went wrong" flash before the reload (what #131 did; app_errors "reading 'default'" on /auth and /study).
 
 **Checking a signed-in screen without signing in.** Nobody can sign in from a Claude session, and
 the Supabase host is outside the session's network. A Playwright harness that stores a fake session

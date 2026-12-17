@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import BuilderSheet from "./BuilderSheet";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 // The six v1 preaching styles. `value` matches the DB CHECK constraint on
 // profiles.preaching_style / sermons.preaching_style. Phase 1: all six route to
@@ -60,17 +62,19 @@ export default function StylePicker({
           <ChevronRight strokeWidth={2} />
         </button>
       ) : (
-        <button
-          type="button"
-          className={cn("mx-bpick", needed && "mos-builder-need", className)}
-          aria-haspopup="dialog"
-          title={selected ? `Message type: ${selected.label} — ${selected.short}` : "Message type"}
-          onClick={() => setOpen(true)}
-        >
-          <small>Type</small>
-          <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
-          <ChevronDown strokeWidth={2} />
-        </button>
+        <Hint {...HINTS.builderType} side="top">
+          <button
+            type="button"
+            className={cn("mx-bpick", needed && "mos-builder-need", className)}
+            aria-haspopup="dialog"
+            aria-label={selected ? `Message type: ${selected.label}` : "Message type"}
+            onClick={() => setOpen(true)}
+          >
+            <small>Type</small>
+            <span className="mos-builder-pickv">{selected ? selected.label : "Choose"}</span>
+            <ChevronDown strokeWidth={2} />
+          </button>
+        </Hint>
       )}
 
       <BuilderSheet open={open} onClose={() => setOpen(false)} label="Message type" eyebrow="Message type" title="How this one is preached">

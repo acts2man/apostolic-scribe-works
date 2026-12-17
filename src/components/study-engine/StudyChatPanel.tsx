@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { Fragment, useState, useRef, useEffect } from "react";
 import { ArrowRight, Flame, Loader2, Mic, RotateCcw, X } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -6,6 +6,7 @@ import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import { useAuth } from "@/contexts/AuthContext";
 import "@/styles/app/engine.css";
 
 export interface StudyChatContext {
@@ -21,6 +22,8 @@ export interface StudyChatContext {
 interface Message {
   role: "user" | "assistant";
   content: string;
+  /** Where the reader was when the question was asked (verse, chapter or study). */
+  place?: string;
 }
 
 export interface QuickAction {
@@ -36,19 +39,53 @@ interface StudyChatPanelProps {
   autoSendQuickActions?: boolean;
   /** "desktop" = fixed-width sidebar (default). "mobile" = fills its parent container. */
   variant?: "desktop" | "mobile";
+  /** Which conversation this is: the Reader and the Study Engine each keep their own. */
+  scope?: "reader" | "study";
 }
 
-const STORAGE_KEY = "study-chat-history";
+// The conversation is kept until the member presses Clear. It used to be wiped
+// whenever the verse, chapter or study changed, so tapping another verse in the
+// Reader erased research in progress. Now it lives in localStorage (survives
+// reloads and leaving the page), one per member and per surface, and a change of
+// place only adds a marker line to the thread.
+const MAX_STORED = 200;     // messages kept on this device
+const MAX_SENT = 24;        // most recent messages sent with each question
+const storageKey = (scope: string, userId?: string) => `mos-study-chat:${scope}:${userId ?? "anon"}`;
 
-export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions, variant = "desktop" }: StudyChatPanelProps) {
-  const [messages, setMessages] = useState<Message[]>(() => {
-    try {
-      const raw = sessionStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  });
+function readStored(key: string): Message[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function writeStored(key: string, list: Message[]) {
+  try {
+    if (list.length === 0) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(list.slice(-MAX_STORED)));
+  } catch { /* ignore quota */ }
+}
+
+/** The recent part of the thread for the server: bounded, and starting with a question. */
+function forServer(list: Message[]) {
+  let recent = list.slice(-MAX_SENT);
+  while (recent.length && recent[0].role !== "user") recent = recent.slice(1);
+  return recent.map(({ role, content }) => ({ role, content }));
+}
+
+export default function StudyChatPanel({ context, onClose, quickActions, autoSendQuickActions, variant = "desktop", scope = "study" }: StudyChatPanelProps) {
+  const { user } = useAuth();
+  const key = storageKey(scope, user?.id);
+  const [messages, setMessages] = useState<Message[]>(() => readStored(key));
+  // A different member (or View As) on the same device reads their own thread.
+  const loadedKeyRef = useRef(key);
+  useEffect(() => {
+    if (loadedKeyRef.current === key) return;
+    loadedKeyRef.current = key;
+    setMessages(readStored(key));
+  }, [key]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
@@ -58,29 +95,16 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
   const recognitionRef = useRef<any>(null);
   const baseInputRef = useRef<string>("");
 
-  // Persist history across tab switches in same session
+  // Keep the thread on this device until the member clears it.
   useEffect(() => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
-    } catch { /* ignore quota */ }
-  }, [messages]);
+    if (loadedKeyRef.current === key) writeStored(key, messages);
+  }, [messages, key]);
 
-  // Clear history whenever the active study context changes (new study,
-  // different verse, or context cleared entirely). This prevents the
-  // assistant from carrying answers about a previous passage into a new one.
-  const contextKey = `${context?.study_title ?? ""}|${context?.study_mode ?? ""}|${context?.verse_reference ?? ""}`;
-  const lastContextKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (lastContextKeyRef.current === null) {
-      lastContextKeyRef.current = contextKey;
-      return;
-    }
-    if (lastContextKeyRef.current !== contextKey) {
-      lastContextKeyRef.current = contextKey;
-      setMessages([]);
-      sessionStorage.removeItem(STORAGE_KEY);
-    }
-  }, [contextKey]);
+  // The place a question is asked from, shown as a marker when it changes.
+  const place =
+    context?.study_title ? `Study: ${context.study_title}` :
+    context?.verse_reference ? context.verse_reference :
+    context?.book && context?.chapter ? `${context.book} ${context.chapter}` : undefined;
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -90,21 +114,27 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
   const sendPrompt = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed || isSending) return;
-    const newMessages: Message[] = [...messages, { role: "user", content: trimmed }];
+    const newMessages: Message[] = [...messages, { role: "user", content: trimmed, place }];
     setMessages(newMessages);
     setInput("");
     setIsSending(true);
     try {
       const { data, error } = await invokeEdgeFunction<{ reply?: string; error?: string }>(
         "study-chat",
-        { messages: newMessages, context },
+        { messages: forServer(newMessages), context },
         120_000,
       );
       if (error) throw new Error(error.message);
       if (data?.error) throw new Error(data.error);
       const reply = (data?.reply ?? "").trim();
       if (!reply) throw new Error("Empty reply");
-      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+      const answer: Message = { role: "assistant", content: reply, place };
+      setMessages(prev => [...prev, answer]);
+      // If the panel closed while waiting (phone sheet), the answer is still kept.
+      const stored = readStored(key);
+      if (stored.length && stored[stored.length - 1].role === "user" && stored[stored.length - 1].content === trimmed) {
+        writeStored(key, [...stored, answer]);
+      }
     } catch (e: any) {
       const msg = displayError(e, "That question could not be answered right now. Please try again.");
       toast.error(msg);
@@ -194,10 +224,14 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
   }, []);
 
   const clearChat = () => {
-    if (isClearing) return;
+    if (isClearing || messages.length === 0) return;
+    const before = messages;
     setIsClearing(true);
     setMessages([]);
-    sessionStorage.removeItem(STORAGE_KEY);
+    toast("Conversation cleared", {
+      action: { label: "Undo", onClick: () => setMessages(before) },
+      duration: 8000,
+    });
     setTimeout(() => setIsClearing(false), 600);
   };
 
@@ -250,7 +284,7 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
           <strong>Study assistant</strong>
           <small>{contextChip ?? "Ready to study"}</small>
         </div>
-        <button type="button" className="mx-tbtn" onClick={clearChat} title="Clear conversation" disabled={isClearing}>
+        <button type="button" className="mx-tbtn" onClick={clearChat} title="Clear the whole conversation" disabled={isClearing || messages.length === 0}>
           <RotateCcw className={isClearing ? "animate-spin" : undefined} />
           Clear
         </button>
@@ -311,9 +345,14 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
 
           {messages.length > 0 && (
             <div className="mx-thread">
-              {messages.map((m, i) => (
-                m.role === "user" ? (
-                  <div key={i} className="mx-bub mx-me">{m.content}</div>
+              {messages.map((m, i) => {
+                // A marker where the questions move to another verse, chapter or study.
+                const prevAsk = messages.slice(0, i).reverse().find(x => x.role === "user");
+                const marker = m.role === "user" && m.place && (prevAsk ? prevAsk.place !== m.place : messages.some(x => x.place && x.place !== m.place))
+                  ? <div key={`p${i}`} className="mos-schat-place">{m.place}</div>
+                  : null;
+                return m.role === "user" ? (
+                  <Fragment key={i}>{marker}<div className="mx-bub mx-me">{m.content}</div></Fragment>
                 ) : (
                   <div key={i} className="mos-schat-reply">
                     <div className="mx-bub">
@@ -329,8 +368,8 @@ export default function StudyChatPanel({ context, onClose, quickActions, autoSen
                       }
                     />
                   </div>
-                )
-              ))}
+                );
+              })}
             </div>
           )}
 

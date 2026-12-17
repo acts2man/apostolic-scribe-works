@@ -1,6 +1,6 @@
 import { useAccess } from "@/hooks/useAccess";
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { ArrowRight, FileText, Plus, Search, Trash2, X } from "lucide-react";
 import { useStudyNotesV2, type StudyNoteV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
@@ -78,6 +78,18 @@ export default function NotesWorkspace() {
   const [pendingDelete, setPendingDelete] = useState<{ id: string; title: string } | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+
+  // `/notes?open=<id>`: the "Open" button on a "Saved to Notes" message lands here with that note open.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const openId = searchParams.get("open");
+  useEffect(() => {
+    if (!openId || notesLoading) return;
+    const target = studyNotes.find((n) => n.id === openId);
+    if (target) { setActiveNote(target); setEditorOpen(true); }
+    const next = new URLSearchParams(searchParams);
+    next.delete("open");
+    setSearchParams(next, { replace: true });
+  }, [openId, notesLoading, studyNotes, searchParams, setSearchParams]);
 
   const cards = useMemo(() => { const now = new Date(); return studyNotes.map((n) => describe(n, now)); }, [studyNotes]);
 

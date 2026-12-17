@@ -14,6 +14,8 @@ import { BackButton } from "@/components/shared/BackButton";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import "@/styles/app/kb.css";
+import { Hint } from "@/components/ui/hint";
+import { HINTS } from "@/lib/hints";
 
 const TONES = ["Teaching", "Revival", "Pastoral", "Prophetic", "Evangelistic"];
 const CONTEXTS: [string, string][] = [["sunday-morning", "Sunday Morning"], ["sunday-night", "Sunday Night"], ["revival", "Revival"], ["youth", "Youth"], ["conference", "Conference"], ["teaching", "Teaching"], ["chapel", "Chapel"]];
@@ -313,8 +315,8 @@ export default function KnowledgeBase() {
                     {Array.from({ length: MAX_SELECTED }, (_, i) => <i key={i} className={i < training.counts!.messages ? "mx-on" : undefined} />)}
                   </div>
                   <div className="mx-facts">
-                    <span><b>{training.counts.phrases}</b>phrases pulled from them</span>
-                    <span><b>{training.counts.rules}</b>standing {training.counts.rules === 1 ? "rule" : "rules"} you saved</span>
+                    <Hint {...HINTS.kbPhrases}><span><b>{training.counts.phrases}</b><span className="mos-hint-term">phrases</span> pulled from them</span></Hint>
+                    <Hint {...HINTS.kbRules}><span><b>{training.counts.rules}</b><span className="mos-hint-term">standing {training.counts.rules === 1 ? "rule" : "rules"}</span> you saved</span></Hint>
                   </div>
                 </>
               ) : (
