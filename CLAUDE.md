@@ -409,6 +409,12 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.
 
+**Page files after a release (2026-12-17).** Load pages with `lazyPage` (`src/lib/lazyPage.ts`), never bare
+`React.lazy`. A tab opened before a deploy asks for page files that are gone; `lazyPage` reloads once and keeps the
+route's blank loading space until the new version arrives. Do not bring back a `vite:preloadError` listener that calls
+`preventDefault()`: Vite then resolves the import with `undefined`, React.lazy crashes, and the member sees "Something
+went wrong" flash before the reload (what #131 did; app_errors "reading 'default'" on /auth and /study).
+
 **Checking a signed-in screen without signing in.** Nobody can sign in from a Claude session, and
 the Supabase host is outside the session's network. A Playwright harness that stores a fake session
 and answers every Supabase call from fixtures makes the signed-in app render locally; it was built

@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo, Suspense } from "react";
+import { lazyPage } from "@/lib/lazyPage";
 import { createPortal } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -7,10 +8,10 @@ import {
 } from "lucide-react";
 // Lazily loaded: the map panel carries the clipped Natural Earth sheets, which
 // are a few hundred KB of JSON that nobody who never opens a map should pay for.
-const BibleMapPanel = lazy(() => import("@/components/bible/BibleMapPanel"));
+const BibleMapPanel = lazyPage(() => import("@/components/bible/BibleMapPanel"));
 // Same reasoning as the map: the reference desk pulls in eight panels, and a
 // reader who never looks a word up should not download them.
-const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
+const VerseReferenceDesk = lazyPage(() => import("@/components/reference/VerseReferenceDesk"));
 import { useSidebar } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BIBLE_BOOKS, TRANSLATIONS, type BibleVerse } from "@/services/bibleApi";
