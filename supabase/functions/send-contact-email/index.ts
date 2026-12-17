@@ -1,5 +1,48 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+// Limits on the public contact form (it needs no account, and it emails a copy to
+// the address typed in, so without limits it is a free way to send our mail to anyone).
+const PER_IP_PER_HOUR = 3;
+const PER_ADDRESS_PER_DAY = 2;
+const ALL_PER_DAY = 100;
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Records this send, or returns a message saying why it is refused. Fails open if the table is unreachable. */
+async function checkLimits(req: Request, email: string): Promise<string | null> {
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!url || !key) return null;
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || "unknown";
+  const ipHash = await sha256(`contact:${ip}`);
+  const hourAgo = new Date(Date.now() - 3600_000).toISOString();
+  const dayAgo = new Date(Date.now() - 86400_000).toISOString();
+  try {
+    const [byIp, byEmail, all] = await Promise.all([
+      db.from("contact_sends").select("id", { count: "exact", head: true }).eq("ip_hash", ipHash).gte("created_at", hourAgo),
+      db.from("contact_sends").select("id", { count: "exact", head: true }).eq("email", email.toLowerCase()).gte("created_at", dayAgo),
+      db.from("contact_sends").select("id", { count: "exact", head: true }).gte("created_at", dayAgo),
+    ]);
+    if (byIp.error || byEmail.error || all.error) {
+      console.error("[send-contact-email] limit check failed:", byIp.error?.message ?? byEmail.error?.message ?? all.error?.message);
+      return null;
+    }
+    if ((byIp.count ?? 0) >= PER_IP_PER_HOUR || (byEmail.count ?? 0) >= PER_ADDRESS_PER_DAY || (all.count ?? 0) >= ALL_PER_DAY) {
+      return "We've received several messages from you already. Please wait a little and try again, or email us directly.";
+    }
+    const { error } = await db.from("contact_sends").insert({ ip_hash: ipHash, email: email.toLowerCase() });
+    if (error) console.error("[send-contact-email] could not record send:", error.message);
+  } catch (e) {
+    console.error("[send-contact-email] limit check threw:", e);
+  }
+  return null;
+}
 
 // Where contact-form submissions are delivered. This one is a config value, not
 // an entitlement check, so it stays an address — but it is now overridable via
@@ -30,7 +73,6 @@ function headerHtml(): string {
   return `
     <div style="background:linear-gradient(135deg, ${BRAND.navy} 0%, ${BRAND.navyDark} 100%);border-bottom:3px solid ${BRAND.gold};padding:32px 40px;text-align:center;">
       <div style="color:${BRAND.gold};font-size:26px;font-weight:bold;letter-spacing:2px;font-family:Georgia,serif;">MinistryOS</div>
-      <div style="color:rgba(255,255,255,0.6);font-size:11px;letter-spacing:3px;text-transform:uppercase;margin-top:6px;">Apostolic Scribe Works</div>
     </div>`;
 }
 
@@ -136,6 +178,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: fieldErrors }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const limited = await checkLimits(req, email);
+    if (limited) {
+      return new Response(JSON.stringify({ error: limited, code: "rate_limited" }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "3600" },
       });
     }
 
