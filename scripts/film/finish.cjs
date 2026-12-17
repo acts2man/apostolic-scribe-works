@@ -7,7 +7,9 @@ const lib = JSON.parse(fs.readFileSync(path.join(here, '../tutorials/music/libra
 const m = JSON.parse(fs.readFileSync(path.join(here, 'src/manifest.json'), 'utf8'));
 const NAME = 'what-is-ministryos';
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
-const dur = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(out, 'film.mp4')]).toString());
+// PREVIEW=out/part.mp4 mixes just that render (from the film's start) into out/preview.mp4, nothing else.
+const SRC = process.env.PREVIEW ? path.resolve(process.env.PREVIEW) : path.join(out, 'film.mp4');
+const dur = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', SRC]).toString());
 
 // 1 · music (owner, 2026-12-17, third round): simple drums-and-bass beds with no melody on top, a different one for
 //     each section of the film, changing where the section changes; one steady level under the narration, NO ducking
@@ -19,14 +21,18 @@ const LEVEL = -33;                                   // LUFS for every bed: abou
 const SECTIONS = [['open', 'open-a', 0], ['notfirst', 'road-b', 24], ['allinone', 'demo-b', 6], ['arcs', 'link-b', 6], ['built', 'built-a', 0], ['rapid', 'close-a', null]];
 const X = 1.5;                                       // crossfade at each change of section
 const pres = at('present'), VEND = (pres.from + pres.lead + pres.voice) / fps;
+// A preview can start later in the film: PREVIEW_FROM = its first second in film time (the render must start there too).
+const T0 = Number(process.env.PREVIEW_FROM || 0), FEND = T0 + dur, FULL = m.total / fps;
 const segs = SECTIONS.map(([id, k, skip], i) => {
-  const start = at(id).from / fps, end = i + 1 < SECTIONS.length ? at(SECTIONS[i + 1][0]).from / fps : dur;
-  const a = Math.max(0, start - X / 2), b = Math.min(dur, end + X / 2), L = b - a;
+  const start = at(id).from / fps, end = i + 1 < SECTIONS.length ? at(SECTIONS[i + 1][0]).from / fps : FULL;
+  const a0 = Math.max(0, start - X / 2), b0 = Math.min(FULL, end + X / 2);
   // the close: line the track up so its fullest stretch (about 48–56 s in) is playing when the logo lands
-  const off = skip == null ? Math.max(0, Math.min(lib.tracks[k].seconds - L, 56 - (VEND + 3 - a))) : skip;
-  if (off + L > lib.tracks[k].seconds) console.warn(`music: ${k} is ${(off + L - lib.tracks[k].seconds).toFixed(1)} s short for its section; it loops`);
-  return [k, a, off, L, i ? X : 0.5, i + 1 < SECTIONS.length ? X : 0];
-});
+  const off0 = skip == null ? Math.max(0, Math.min(lib.tracks[k].seconds - (b0 - a0), 56 - (VEND + 3 - a0))) : skip;
+  if (off0 + (b0 - a0) > lib.tracks[k].seconds) console.warn(`music: ${k} is ${(off0 + b0 - a0 - lib.tracks[k].seconds).toFixed(1)} s short for its section; it loops`);
+  const a = Math.max(T0, a0), b = Math.min(FEND, b0);
+  if (b <= a) return null;
+  return [k, a - T0, off0 + (a - a0), b - a, a > a0 ? 0 : i ? X : 0.5, b < b0 ? 0 : i + 1 < SECTIONS.length ? X : 0];
+}).filter(Boolean);
 const ins = [], parts = [];
 segs.forEach(([k, start, off, L, fi, fo], i) => {
   ins.push('-stream_loop', '-1', '-i', M(k));
@@ -35,14 +41,15 @@ segs.forEach(([k, start, off, L, fi, fo], i) => {
     `,adelay=${Math.round(start * 1000)}|${Math.round(start * 1000)}[m${i}]`);
 });
 const T = dur.toFixed(3);
-const swellAt = VEND + 0.2;
-ff(['-i', path.join(out, 'film.mp4'), ...ins, '-filter_complex',
+const swellAt = VEND + 0.2 - T0;
+ff(['-i', SRC, ...ins, '-filter_complex',
   `[0:a]aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000[v1];` + parts.join(';') + ';' +
   `${segs.map((_, i) => `[m${i}]`).join('')}amix=inputs=${segs.length}:normalize=0:duration=longest,atrim=0:${T},` +
   `volume=eval=frame:volume='if(lt(t,${swellAt.toFixed(2)}),1,1+1.8*min(1,(t-${swellAt.toFixed(2)})/1.6))',` +
   `afade=t=out:st=${(dur - 4.5).toFixed(3)}:d=4.5[bed];` +
   `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false,aresample=48000[aout]`,
-  '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', T, path.join(out, 'film-final.mp4')]);
+  '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-t', T, process.env.PREVIEW ? path.join(out, 'preview.mp4') : path.join(out, 'film-final.mp4')]);
+if (process.env.PREVIEW) { console.log('preview:', path.join(out, 'preview.mp4')); process.exit(0); }
 console.log('music:', segs.map(([k, st, off, L]) => `${k} @${st.toFixed(1)}s (+${off.toFixed(1)}) ${L.toFixed(1)}s`).join(' · '));
 
 // 2 · captions: each narration line split into sentences (≤ ~110 characters a cue), timed by length
