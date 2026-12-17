@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type Ref } from "react";
 import { InviteBar } from "./ReferralBits";
+import { VideoPlayer } from "./VideoPlayer";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Mail, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
@@ -227,54 +228,10 @@ export function PageHero({ eye, title, lede, image, mirror, children, aside }: {
   );
 }
 
-/** A video in a page hero (2026-12-15). It loads only when played (preload none, with a poster), so the page
- *  stays fast; captions are offered as a track. Files live in public/video/.
- *  `autoplay` (owner, 2026-12-17: "an autoplay effect like Wistia"): it plays silently (captions off unless the
- *  viewer turns them on; owner, the same day) while it is
- *  on screen, and pauses when scrolled away. A "Click for sound" button starts it again from the beginning with
- *  sound and the usual controls. Not for visitors who ask for reduced motion or data saving: they get the poster. */
-export function HeroVideo({ src, poster, captions, title, note, autoplay }: { src: string; poster: string; captions?: string; title: string; note?: ReactNode; autoplay?: boolean }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  const reduce = useReducedMotion();
-  const [allowed, setAllowed] = useState(false);
-  const [sound, setSound] = useState(false);       // false: the silent preview; true: watching with sound
-  const preview = autoplay && allowed && !sound;
-  useEffect(() => {
-    if (!autoplay || reduce) return;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return;
-    setAllowed(true);
-  }, [autoplay, reduce]);
-  // the silent preview plays only while at least a third of it is on screen
-  useEffect(() => {
-    const v = ref.current; if (!v || !preview) return;
-    v.muted = true;  // React does not always set the attribute; a muted video is the only kind a browser autoplays
-    const show = (on: boolean) => { if (on) v.play().catch(() => undefined); else v.pause(); };
-    const io = new IntersectionObserver(([e]) => show(e.isIntersecting), { threshold: 0.35 });
-    io.observe(v);
-    return () => io.disconnect();
-  }, [preview]);
-  const withSound = () => {
-    const v = ref.current; if (!v) return;
-    setSound(true); v.muted = false; v.currentTime = 0; v.play().catch(() => undefined);
-  };
-  return (
-    <figure className={`s-hvid${preview ? " is-preview" : ""}`}>
-      <div className="frame">
-        <video ref={ref} controls={!preview} playsInline muted={preview} loop={preview} preload={preview ? "metadata" : "none"} poster={poster} aria-label={title}>
-          <source src={src} type="video/mp4" />
-          {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
-        </video>
-        {preview && (
-          <button type="button" className="s-hvid-sound" onClick={withSound} aria-label={`Play ${title} from the beginning with sound`}>
-            <span className="ic"><Play /></span>
-            <span className="t"><b>Click for sound</b><span>Watch from the beginning</span></span>
-          </button>
-        )}
-      </div>
-      {note && <figcaption>{note}</figcaption>}
-    </figure>
-  );
+/** A video on the public pages. Every one goes through the shared Wistia-style player (owner, 2026-12-17);
+ *  see VideoPlayer.tsx for how it behaves. Files live in public/video/. */
+export function HeroVideo(props: { src: string; poster: string; captions?: string; title: string; note?: ReactNode; autoplay?: boolean }) {
+  return <VideoPlayer {...props} />;
 }
 
 /** `note` replaces the line under the picture; pass `false` for none (a video carries its own caption). */
