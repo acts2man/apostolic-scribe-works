@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Check, FileText, Loader2, Plus, X } from "lucide-react";
 import { useStudyNotesV2, type StudyNoteSource } from "@/hooks/useStudyNotesV2";
-import { toast } from "sonner";
 import { cleanContentForNotes } from "@/lib/cleanContentForNotes";
+import { useNavigate } from "react-router-dom";
+import { toastSavedToNotes } from "@/lib/savedToNotes";
 import "@/styles/app/notes.css";
 
 export interface SelectionPosition { top: number; left: number; }
@@ -98,6 +99,7 @@ export function AddToNotesModal({
   open, onOpenChange, selectedText: rawSelectedText, source, sourceReference, sourceStudyId,
 }: AddToNotesModalProps) {
   const { notes, createNote, appendToNote } = useStudyNotesV2();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<"new" | "existing">("new");
   const [newTitle, setNewTitle] = useState("");
   const [newBody, setNewBody] = useState("");
@@ -123,6 +125,8 @@ export function AddToNotesModal({
       if (mode === "existing" && selectedExistingId) {
         const block = `> ${selectedText}${sourceReference ? `\n— ${sourceReference}` : ""}\n`;
         await appendToNote.mutateAsync({ id: selectedExistingId, additionalContent: block });
+        const target = notes.find((n) => n.id === selectedExistingId);
+        toastSavedToNotes(navigate, { id: selectedExistingId, title: target?.title || "Untitled Note" });
       } else {
         const userBody = cleanContentForNotes(newBody);
         const html = `<blockquote><p>${escapeHtml(selectedText)}</p></blockquote>${
@@ -130,17 +134,16 @@ export function AddToNotesModal({
             ? `<p>${escapeHtml(userBody).replace(/\n/g, "<br/>")}</p>`
             : ""
         }`;
-        await createNote.mutateAsync({
-          title: newTitle.trim() || (sourceReference ? `Notes on ${sourceReference}` : "Untitled Note"),
+        const title = newTitle.trim() || (sourceReference ? `Notes on ${sourceReference}` : "Untitled Note");
+        const created = await createNote.mutateAsync({
+          title,
           content: html,
           source_type: source,
           source_reference: sourceReference,
           source_study_id: sourceStudyId,
         });
+        toastSavedToNotes(navigate, { id: created?.id, title });
       }
-      toast.success("Added to Notes", {
-        icon: <Check className="h-4 w-4 text-accent" />,
-      });
       onOpenChange(false);
     } catch {
       // toast handled in hook

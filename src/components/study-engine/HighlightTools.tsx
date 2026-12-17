@@ -1,26 +1,37 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { StickyNote } from "lucide-react";
+import { FileText, MessageSquarePlus } from "lucide-react";
 import MicButton from "@/components/ui/MicButton";
 import type { HighlightColor } from "@/hooks/useStudyNotes";
 
-/** The four marks a line of a study can carry. */
-const COLORS: { id: HighlightColor; label: string }[] = [
-  { id: "gold", label: "Revelation" },
-  { id: "blue", label: "Doctrine" },
-  { id: "green", label: "Application" },
-  { id: "red", label: "Conviction" },
+/**
+ * The four marks a line of a study can carry. A mark is a label and a colour:
+ * it files the line under My highlights (the panel in the Study Engine), where
+ * marks can be read back and filtered by kind. It does not put anything on the
+ * Notes page; "Add to Notes" does that.
+ */
+export const MARKS: { id: HighlightColor; label: string; hint: string }[] = [
+  { id: "gold", label: "Revelation", hint: "Something God opened to you: a truth you had not seen before." },
+  { id: "blue", label: "Doctrine", hint: "A teaching the Word establishes, to hold and to teach." },
+  { id: "green", label: "Application", hint: "Something to live or do: where this meets everyday life." },
+  { id: "red", label: "Conviction", hint: "Something that searched you: a place to pray, repent or change." },
 ];
+const COLORS = MARKS;
 
 interface HighlightPopupProps {
   selectedText: string;
   position: { x: number; y: number };
   onHighlight: (color: HighlightColor) => void;
   onAddNote: (color: HighlightColor) => void;
+  /** Opens the Add to Notes sheet for the selection (the Notes page). */
+  onAddToNotes?: () => void;
   onClose: () => void;
 }
 
-export function HighlightPopup({ selectedText, position, onHighlight, onAddNote, onClose }: HighlightPopupProps) {
+const DEFAULT_HINT = "Mark it, and it is kept in My highlights. Add to Notes puts it on your Notes page.";
+
+export function HighlightPopup({ selectedText, position, onHighlight, onAddNote, onAddToNotes, onClose }: HighlightPopupProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [hint, setHint] = useState<string>(DEFAULT_HINT);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -39,16 +50,44 @@ export function HighlightPopup({ selectedText, position, onHighlight, onAddNote,
       aria-label="Mark this"
     >
       <div className="mos-hl-box">
-        <div className="mx-markbar">
+        <div className="mx-markbar" onMouseLeave={() => setHint(DEFAULT_HINT)}>
           {COLORS.map((c) => (
-            <button key={c.id} type="button" className="mx-chip mx-sm" data-mk={c.id} onClick={() => onHighlight(c.id)} title={c.label}>
+            <button
+              key={c.id}
+              type="button"
+              className="mx-chip mx-sm"
+              data-mk={c.id}
+              onClick={() => onHighlight(c.id)}
+              onMouseEnter={() => setHint(`${c.label}: ${c.hint}`)}
+              onFocus={() => setHint(`${c.label}: ${c.hint}`)}
+              title={`${c.label}: ${c.hint}`}
+            >
               {c.label}
             </button>
           ))}
         </div>
-        <button type="button" className="mx-quiet" onClick={() => onAddNote("gold")}>
-          <StickyNote /> Add Note
-        </button>
+        <p className="mos-hl-hint" aria-live="polite">{hint}</p>
+        <div className="mos-hl-row">
+          <button
+            type="button"
+            className="mx-quiet"
+            onClick={() => onAddNote("gold")}
+            title="Mark it and write what you see. Kept in My highlights."
+          >
+            <MessageSquarePlus /> Mark with a comment
+          </button>
+          {onAddToNotes && (
+            <button
+              type="button"
+              className="mos-hl-tonotes"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={onAddToNotes}
+              title="Keep this passage on your Notes page"
+            >
+              <FileText /> Add to Notes
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -78,11 +117,13 @@ export function NoteInput({ highlightedText, highlightColor, onSave, onCancel }:
       {/* Which mark */}
       <div className="mx-markbar" role="group" aria-label="Mark">
         {COLORS.map((c) => (
-          <button key={c.id} type="button" className="mx-chip mx-sm" data-mk={c.id} aria-pressed={color === c.id} onClick={() => setColor(c.id)}>
+          <button key={c.id} type="button" className="mx-chip mx-sm" data-mk={c.id} aria-pressed={color === c.id} onClick={() => setColor(c.id)} title={`${c.label}: ${c.hint}`}>
             {c.label}
           </button>
         ))}
       </div>
+
+      <p className="mos-hl-hint">{MARKS.find((m) => m.id === color)?.label}: {MARKS.find((m) => m.id === color)?.hint} Kept in My highlights.</p>
 
       <div className="mos-hl-field">
         <textarea
@@ -106,7 +147,7 @@ export function NoteInput({ highlightedText, highlightColor, onSave, onCancel }:
           onClick={() => { if (content.trim()) onSave(content.trim(), color); }}
           disabled={!content.trim()}
         >
-          Save Note
+          Save to My highlights
         </button>
       </div>
     </div>

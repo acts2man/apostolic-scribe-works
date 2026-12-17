@@ -86,9 +86,11 @@ function NoteEntry({ note, onUpdate, onDelete }: { note: StudyNote; onUpdate: (i
   );
 }
 
-export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDelete, onBuildMessage }: StudyNotesPanelProps) {
+export default function StudyNotesPanel({ open, onClose, notes: allNotes, onUpdate, onDelete, onBuildMessage }: StudyNotesPanelProps) {
+  const [mark, setMark] = useState<HighlightColor | null>(null);
   if (!open) return null;
 
+  const notes = mark ? allNotes.filter(n => (n.highlight_color || "gold") === mark) : allNotes;
   const highlights = notes.filter(n => n.note_type === "highlight");
   const userNotes = notes.filter(n => n.note_type === "note");
 
@@ -97,15 +99,37 @@ export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDele
       {/* Header */}
       <div className="mos-enotes-head">
         <span className="mx-mark"><StickyNote /></span>
-        <strong>My Notes{notes.length > 0 ? ` · ${notes.length}` : ""}</strong>
-        <button type="button" className="mx-x" onClick={onClose} aria-label="Close notes"><X /></button>
+        <strong>My highlights{allNotes.length > 0 ? ` · ${allNotes.length}` : ""}</strong>
+        <button type="button" className="mx-x" onClick={onClose} aria-label="Close My highlights"><X /></button>
       </div>
+
+      <p className="mos-enotes-intro">
+        Lines you marked while studying, from all your studies. They stay here, in the Study Engine.
+        To keep a passage on your Notes page, select it and press Add to Notes.
+      </p>
+
+      {allNotes.length > 0 && (
+        <div className="mx-markbar" role="group" aria-label="Show only">
+          {(Object.keys(COLOR_LABEL) as HighlightColor[]).map((c) => (
+            <button
+              key={c}
+              type="button"
+              className="mx-chip mx-sm"
+              data-mk={c}
+              aria-pressed={mark === c}
+              onClick={() => setMark(mark === c ? null : c)}
+            >
+              {COLOR_LABEL[c]} {allNotes.filter(n => (n.highlight_color || "gold") === c).length}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Build Message button */}
       {notes.length > 0 && onBuildMessage && (
         <div className="mos-enotes-build">
           <button type="button" className="mx-btn mx-wide" onClick={onBuildMessage}>
-            Build Message From Notes <ArrowRight />
+            Build a message from these <ArrowRight />
           </button>
         </div>
       )}
@@ -113,13 +137,13 @@ export default function StudyNotesPanel({ open, onClose, notes, onUpdate, onDele
       <ScrollArea className="flex-1">
         <div className="mos-enotes-in">
           {notes.length === 0 && (
-            <p className="mos-e-none">Highlight text or add notes while studying</p>
+            <p className="mos-e-none">{allNotes.length === 0 ? "Select a line in a study and pick Revelation, Doctrine, Application or Conviction. It will show here." : "Nothing with that mark yet."}</p>
           )}
 
           {/* Notes section */}
           {userNotes.length > 0 && (
             <>
-              <p className="mx-label">Notes ({userNotes.length})</p>
+              <p className="mx-label">With your comments ({userNotes.length})</p>
               {userNotes.map(n => (
                 <NoteEntry key={n.id} note={n} onUpdate={onUpdate} onDelete={onDelete} />
               ))}
