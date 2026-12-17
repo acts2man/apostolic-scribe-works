@@ -110,7 +110,7 @@
     "lofi-08"
    ],
    "crossfade": 5,
-   "seconds": 349.0,
+   "seconds": 349,
    "style": "lofi-07 (Rhodes hook) crossfading into lofi-08 (kalimba, celesta)",
    "used_by": [
     "study-deep"
@@ -177,6 +177,45 @@
    "style": "warm, hopeful, inviting lo-fi, acoustic guitar chords, glockenspiel melody, swung boom-bap, ~88 BPM",
    "used_by": [
     "believer-deep"
+   ]
+  },
+  "lofi-15": {
+   "file": "lofi-15.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/d4fd7906-0ddd-426c-9a57-d4ac21f612d8.mp3",
+   "seconds": 177.1,
+   "style": "cinematic lo-fi, reverent and hopeful, felt piano over pads, brushed boom-bap, strings later, ~80 BPM",
+   "used_by": []
+  },
+  "lofi-16": {
+   "file": "lofi-16.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/6e560324-9d6a-41a5-b59a-4a0b51352196.mp3",
+   "seconds": 174.5,
+   "style": "uplifting cinematic lo-fi, Rhodes, piano melody, rising strings and choir pad, ~84 BPM",
+   "used_by": []
+  },
+  "mix-15-16": {
+   "file": "mix-lofi-15-16.mp3",
+   "mix": [
+    "lofi-15",
+    "lofi-16"
+   ],
+   "crossfade": 6,
+   "seconds": 345.6,
+   "style": "lofi-15 (reverent piano) crossfading into lofi-16 (rising strings)",
+   "used_by": []
+  },
+  "mix-15-16-15": {
+   "file": "mix-lofi-15-16-15.mp3",
+   "mix": [
+    "lofi-15",
+    "lofi-16",
+    "lofi-15"
+   ],
+   "crossfade": 6,
+   "seconds": 516.7,
+   "style": "lofi-15 (reverent piano) into lofi-16 (rising strings), then lofi-15 again: long enough for the 7-minute film",
+   "used_by": [
+    "film"
    ]
   }
  }

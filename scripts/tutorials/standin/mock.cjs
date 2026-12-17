@@ -21,6 +21,9 @@ async function context(browser, kind = 'd', extra = {}) {
   const opts = kind === 'm' ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
   const ctx = await browser.newContext({ ...opts, ...extra });
   await ctx.addInitScript(s => { try { localStorage.setItem('sb-bxsoxypoztuahqffutge-auth-token', s); } catch (e) {} }, JSON.stringify(session));
+  // The first-visit section tours (2026-12-16) would cover every screen: the stand-in member has seen them all
+  // (useTours reads this browser copy as well as profiles.tours_seen). STANDIN_TOURS=1 shows them.
+  if (!process.env.STANDIN_TOURS) await ctx.addInitScript((uid) => { try { const all = {}; for (const t of ['overview', 'bible', 'study', 'builder', 'knowledge', 'notes', 'victory']) all[t] = '2026-12-16T00:00:00Z'; localStorage.setItem('mos-tours-seen:' + uid, JSON.stringify(all)); } catch (e) {} }, UID);
   await ctx.route(/supabase\.co\//, async route => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname; const m = req.method();
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });

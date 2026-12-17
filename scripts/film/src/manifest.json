@@ -1,0 +1,313 @@
+{
+ "fps": 30,
+ "total": 13234,
+ "scenes": [
+  {
+   "id": "open",
+   "kind": "mg",
+   "say": "Welcome. Before we show you anything, we want to sit down with you, and talk honestly about something. A lot of believers are uneasy about artificial intelligence. And we understand why.",
+   "voiceFile": "voice/01.wav",
+   "lead": 48,
+   "voice": 362,
+   "dur": 433,
+   "from": 0
+  },
+  {
+   "id": "questions",
+   "kind": "mg",
+   "say": "Will it replace the work God called me to do? Will it drift from the truth of Scripture? Will it put words in my mouth that aren’t mine? Can I even trust what it tells me? Those are fair questions, and they deserve straight answers.",
+   "voiceFile": "voice/02.wav",
+   "lead": 14,
+   "voice": 416,
+   "dur": 451,
+   "from": 433
+  },
+  {
+   "id": "surface",
+   "kind": "mg",
+   "say": "And here’s what we’ve found. Most people have only ever used AI at the surface: a quick question, and a quick answer. Very few have ever seen what it can do when it’s engineered, carefully, for one purpose. So in the next few minutes, we want to show you two things: that there’s nothing here to fear, and how a tool like this can transform your study, your ministry, and your walk with God.",
+   "voiceFile": "voice/03.wav",
+   "lead": 14,
+   "voice": 675,
+   "dur": 711,
+   "from": 884
+  },
+  {
+   "id": "notfirst",
+   "kind": "mg",
+   "say": "And let’s start with this: this isn’t the first time believers have reached for a tool to open the Word. Every serious student of Scripture, in every generation, has.",
+   "voiceFile": "voice/04.wav",
+   "lead": 14,
+   "voice": 276,
+   "dur": 312,
+   "from": 1595
+  },
+  {
+   "id": "era1455",
+   "kind": "mg",
+   "say": "Around fourteen fifty-five, the printing press put the Bible into the hands of ordinary people, and Scripture began to move from the lectern into the home.",
+   "voiceFile": "voice/05.wav",
+   "lead": 14,
+   "voice": 252,
+   "dur": 288,
+   "from": 1907
+  },
+  {
+   "id": "era1611",
+   "kind": "mg",
+   "say": "In sixteen eleven came the King James Version: a Bible in the common tongue, made to be read aloud. Four centuries later, a great many pulpits still stand on it.",
+   "voiceFile": "voice/06.wav",
+   "lead": 14,
+   "voice": 294,
+   "dur": 330,
+   "from": 2195
+  },
+  {
+   "id": "era1737",
+   "kind": "mg",
+   "say": "And then came the concordances. In seventeen thirty-seven, one man, Alexander Cruden, indexed the words of the English Bible by hand, so a reader could find every place a word appears.",
+   "voiceFile": "voice/07.wav",
+   "lead": 14,
+   "voice": 343,
+   "dur": 379,
+   "from": 2525
+  },
+  {
+   "id": "era1890",
+   "kind": "mg",
+   "say": "Bible dictionaries opened up what a word meant, and the world it was written in. And in eighteen ninety, Strong’s numbered every word of the King James Bible, and tied it to its Hebrew or Greek original. The original languages opened to people who’d never studied them.",
+   "voiceFile": "voice/08.wav",
+   "lead": 14,
+   "voice": 439,
+   "dur": 475,
+   "from": 2904
+  },
+  {
+   "id": "era1908",
+   "kind": "mg",
+   "say": "And study Bibles put notes and chains of references right in the margin. The Thompson Chain-Reference Bible, in nineteen oh eight, linked thousands of topics, so one verse led to the next.",
+   "voiceFile": "voice/09.wav",
+   "lead": 14,
+   "voice": 324,
+   "dur": 360,
+   "from": 3379
+  },
+  {
+   "id": "era1980",
+   "kind": "mg",
+   "say": "And then the computer, and the internet. Searches that took an evening with a concordance took a second. Though the internet also brought a search bar, and a thousand opinions.",
+   "voiceFile": "voice/10.wav",
+   "lead": 14,
+   "voice": 302,
+   "dur": 338,
+   "from": 3739
+  },
+  {
+   "id": "era2008",
+   "kind": "mg",
+   "say": "And in two thousand eight, Bible apps put the whole text, in many translations, right in your pocket.",
+   "voiceFile": "voice/11.wav",
+   "lead": 14,
+   "voice": 168,
+   "dur": 194,
+   "from": 4077
+  },
+  {
+   "id": "point",
+   "kind": "mg",
+   "say": "Not one of these tools replaced the Word, or the hours you spend in it. Every one of them was made to help you draw out the revelation and understanding that’s already there, more completely, and more clearly.",
+   "voiceFile": "voice/12.wav",
+   "lead": 14,
+   "voice": 340,
+   "dur": 376,
+   "from": 4271
+  },
+  {
+   "id": "today",
+   "kind": "mg",
+   "say": "And today, there’s a new kind of tool. Every tool before it was a fixed reference: a book that waits for you to look something up. Artificial intelligence, engineered the right way, can research on your behalf.",
+   "voiceFile": "voice/13.wav",
+   "lead": 14,
+   "voice": 359,
+   "dur": 394,
+   "from": 4647
+  },
+  {
+   "id": "allinone",
+   "kind": "mg",
+   "say": "It’s the dictionary. It’s the concordance. It’s the study Bible, the Greek and the Hebrew, and the cross-references, all working together, at once, on the passage in front of you, with a clarity that used to take weeks.",
+   "voiceFile": "voice/14.wav",
+   "lead": 14,
+   "voice": 352,
+   "dur": 388,
+   "from": 5041
+  },
+  {
+   "id": "engine",
+   "kind": "app",
+   "say": "Now let me show you what that looks like. This is the Study Engine inside MinistryOS. You can start from a verse, a word, a passage, a theme, or a person in the Bible. Let’s open the featured study: Second Peter, chapter one, verses one through ten.",
+   "voiceFile": "voice/15.wav",
+   "lead": 0,
+   "voice": 467,
+   "dur": 485,
+   "from": 5429,
+   "clipFrom": 0.706
+  },
+  {
+   "id": "passage",
+   "kind": "app",
+   "say": "It starts where you should: with the text itself, in the King James, and the big picture. And this isn’t a list of tips. It’s a passage about building a life that cannot fall.",
+   "voiceFile": "voice/16.wav",
+   "lead": 0,
+   "voice": 295,
+   "dur": 313,
+   "from": 5914,
+   "clipFrom": 16.867
+  },
+  {
+   "id": "source",
+   "kind": "app",
+   "say": "Next, it does what a careful student does over hours of study. It notices that Peter ties everything to one source. Grace and peace are multiplied, verse two, through the knowledge of God. And all things that pertain unto life and godliness, verse three, come through the knowledge of Him.",
+   "voiceFile": "voice/17.wav",
+   "lead": 0,
+   "voice": 520,
+   "dur": 538,
+   "from": 6227,
+   "clipFrom": 27.308
+  },
+  {
+   "id": "greek",
+   "kind": "app",
+   "say": "And then it goes under the English. Peter uses two different Greek words for knowledge. Epignōsis, in verses two, three and eight: knowing Him. And gnōsis, in verse five: knowing how to walk. One is relationship; the other is how you live it out. And relationship comes first.",
+   "voiceFile": "voice/18.wav",
+   "lead": 0,
+   "voice": 549,
+   "dur": 567,
+   "from": 6765,
+   "clipFrom": 45.244
+  },
+  {
+   "id": "chain",
+   "kind": "mg",
+   "say": "Now look at verses five through seven. Add to your faith virtue; and to virtue knowledge; and on through temperance, patience, godliness, brotherly kindness, and charity. It shows you this isn’t a list. It’s architecture. Each one builds on the one before it, and it tells you what happens when one is missing.",
+   "voiceFile": "voice/19.wav",
+   "lead": 14,
+   "voice": 559,
+   "dur": 595,
+   "from": 7332
+  },
+  {
+   "id": "words",
+   "kind": "app",
+   "say": "Every word in the chain is opened up: virtue, aretē, moral courage. Temperance, self-mastery. Patience, hypomonē, endurance under pressure. And charity, agapē, the summit of it all.",
+   "voiceFile": "voice/20.wav",
+   "lead": 0,
+   "voice": 443,
+   "dur": 461,
+   "from": 7927,
+   "clipFrom": 64.146
+  },
+  {
+   "id": "promise",
+   "kind": "app",
+   "say": "And it brings you to the promise in verse ten: if ye do these things, ye shall never fall. Not a feeling of security, but structural stability: a life built in the right order, on the right foundation.",
+   "voiceFile": "voice/21.wav",
+   "lead": 0,
+   "voice": 391,
+   "dur": 409,
+   "from": 8388,
+   "clipFrom": 79.518
+  },
+  {
+   "id": "arcs",
+   "kind": "mg",
+   "say": "And it connects it to the rest of Scripture: the fruit of the Spirit in Galatians five, patience perfected through trials in James one, another chain in Romans five, and John seventeen, three: this is life eternal, that they might know thee.",
+   "voiceFile": "voice/22.wav",
+   "lead": 14,
+   "voice": 425,
+   "dur": 461,
+   "from": 8797
+  },
+  {
+   "id": "weeks",
+   "kind": "mg",
+   "say": "Now think about what that would have taken with a shelf of books: the lexicon, the concordance, the commentaries, the cross-references, and the weeks it took to bring them all together. And it all comes back to the same place: the text.",
+   "voiceFile": "voice/23.wav",
+   "lead": 14,
+   "voice": 382,
+   "dur": 418,
+   "from": 9258
+  },
+  {
+   "id": "desk",
+   "kind": "app",
+   "say": "And it’s not only the Study Engine. In the Bible Reader, the Hebrew and the Greek sit right under the English, and a study assistant reads alongside you. If you preach or teach, the Message Builder helps you build the burden God gave you into a complete message, in your own voice. And Walk in Victory brings it all home, to your own walk with God, every day.",
+   "voiceFile": "voice/24.wav",
+   "lead": 0,
+   "voice": 610,
+   "dur": 628,
+   "from": 9676,
+   "clipFrom": 93.16
+  },
+  {
+   "id": "built",
+   "kind": "mg",
+   "say": "Now let’s talk about how it’s built, because this is where the fear usually lives. The team at MinistryOS has put hundreds of hours of engineering into this, to do one specific thing: stay faithful to Scripture.",
+   "voiceFile": "voice/25.wav",
+   "lead": 14,
+   "voice": 371,
+   "dur": 407,
+   "from": 10304
+  },
+  {
+   "id": "flow",
+   "kind": "mg",
+   "say": "Before the Study Engine writes a single word, it’s handed the King James text of your passage, the original Hebrew and Greek words, and the cross-references most linked to it. The verses it quotes in its cross-references and chains are checked against the King James text itself. It’s built not to drift, and not to bring opinions of its own. It works inside a fixed doctrinal framework, always anchored in Scripture.",
+   "voiceFile": "voice/26.wav",
+   "lead": 14,
+   "voice": 695,
+   "dur": 731,
+   "from": 10711
+  },
+  {
+   "id": "cannot",
+   "kind": "mg",
+   "say": "And here’s what it will never do. It can’t pray. It can’t seek the face of God. It can’t receive inspiration, and it can’t tell you what God is saying to you. Those belong to you, and to your time in His presence.",
+   "voiceFile": "voice/27.wav",
+   "lead": 14,
+   "voice": 389,
+   "dur": 425,
+   "from": 11442
+  },
+  {
+   "id": "better",
+   "kind": "mg",
+   "say": "What it can do is show you what’s already in the text: the revelation God already put there. It helps you get there sooner, with greater depth, greater clarity, and greater impact. It won’t replace you. It makes you better at what God has called you to do.",
+   "voiceFile": "voice/28.wav",
+   "lead": 14,
+   "voice": 433,
+   "dur": 469,
+   "from": 11867
+  },
+  {
+   "id": "rapid",
+   "kind": "mg",
+   "say": "And so, if you want change. If you want to come prepared, with a depth you’ve never brought before. If you’ve carried questions about Scripture for years, and you’re ready for answers. If you want your study richer, your teaching stronger, and your walk with God clearer…",
+   "voiceFile": "voice/29.wav",
+   "lead": 14,
+   "voice": 468,
+   "dur": 494,
+   "from": 12336
+  },
+  {
+   "id": "present",
+   "kind": "mg",
+   "say": "And then, with great care, and with great joy, we proudly present to you: MinistryOS.",
+   "voiceFile": "voice/30.wav",
+   "lead": 14,
+   "voice": 196,
+   "dur": 404,
+   "from": 12830
+  }
+ ]
+}

@@ -92,15 +92,27 @@ Word."** (the "What is MinistryOS" section in `src/pages/Landing.tsx`). It answe
 
 They are slide + screen-recording videos, not Remotion. The flagship is the first Remotion film.
 
-### This folder (`scripts/film/`), as of this handoff
+### This folder (`scripts/film/`): BUILT (2026-12-17)
 
-- A Remotion 4.0.548 project (React 18), its own `package.json`, **not** part of the app.
-  `npm install`, then `npx remotion studio src/index.ts` to preview, `node render.mjs <Id> <out.mp4>` to
-  render. `render.mjs` uses the cloud machine's headless Chrome when it exists, otherwise Remotion fetches
-  its own.
-- `src/Root.tsx` holds only a test composition. **No scenes are built yet.**
-- `.gitignore` keeps `node_modules/`, `out/`, and the big media folders (`public/clips`, `public/voice`,
-  `public/music`) out of git.
+The film is made and on the home page (`public/video/what-is-ministryos.{mp4,vtt}` + `-poster.jpg`, 7:21).
+How it is put together, so a change can be made and re-rendered:
+
+- **Narration:** `scripts/tutorials/film.cjs` holds the 30 lines (`say` = captions, `speak` = what Parker is
+  sent, for "A.I.", "Ministry O.S." and the Greek). `node voice.cjs film` (or `--only=N`) makes
+  `scripts/tutorials/audio/film/NN.wav` (gitignored).
+- **App footage:** `scripts/tutorials/film-app.cjs` records the seven app lines in the stand-in
+  (`node record.cjs film-app`, dev server on the production settings, see §7) into `out/film-app/`.
+- **`prep.cjs`:** copies pictures and voice into `public/`, builds `public/clips/app.mp4` from the recorded
+  frames (`--clip` to rebuild it), and writes `src/manifest.json` (each scene's start, length, voice lead and
+  its place in the app clip) and `out/film.srt`.
+- **Scenes:** `src/scenes.tsx` (one component per line id), the shared pieces in `src/kit.tsx` (backdrops,
+  word-by-word type, lower thirds, callouts, the floating app frame, `useCue(phrase)` = the frame where that
+  phrase is spoken). Fonts are local (`public/fonts`, loaded in `src/theme.ts`): headless Chrome in the cloud
+  cannot fetch Google Fonts.
+- **Render:** `node stills.mjs [ids…]` (one still per scene at `AT`=0.7 of it, into `out/stills/`), then
+  `node render.mjs Film out/film.mp4` (~1 h on 4 cores), then `node finish.cjs`: music bed
+  (`mix-lofi-15-16-15.mp3`, −37 LUFS, ducked) under the voice (−16 LUFS), sentence-level captions, the web
+  copy (CRF 23, faststart) and the poster into `public/video/`.
 
 ### Pieces ready to use
 
@@ -297,11 +309,8 @@ Garamond (display, italic gold emphasis), Manrope (interface), EB Garamond (scri
 - Remotion licence: free for individuals and companies of up to three people; check
   https://www.remotion.dev/license if the team grows.
 
-## 8. Order of work for the next session
+## 8. If it is changed later
 
-1. Open Troy's `Desktop/Remotion` folder; list what is reusable (components, transitions, fonts, presets).
-2. Settle the script with Troy (§3), then make Parker's narration (§4).
-3. Record the app clips (featured study, Reader with Greek, Message Builder).
-4. Build the scenes in Remotion, timed to the narration clips; preview in Remotion Studio.
-5. Music (§5), mix (voice over a ducked bed), captions, render, web copy.
-6. Place it on the home page (§6), check on a wide screen and a phone, build, push.
+1. A line's words: edit `film.cjs`, `node voice.cjs film --only=N`, then `node prep.cjs` (timings follow).
+2. A scene's look: edit `src/scenes.tsx`, check with `node stills.mjs <id>`.
+3. Render, `node finish.cjs`, build the site, push.

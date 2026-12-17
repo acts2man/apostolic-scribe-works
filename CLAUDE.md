@@ -351,9 +351,9 @@ Walk in Victory) sits in the For Believers hero. Pulpit Mode's video runs the re
 Chromium gets a fake microphone (`launch` in the tutorial) and the stand-in answers `transcribe-audio` with the
 manuscript's own words.
 
-**The flagship film (in progress, 2026-12-17).** A 5+ minute Remotion film, "What is MinistryOS", for the home page
-under "Every generation reached for a tool to open the Word." Everything about it (the brief in the owner's words, the
-script draft, Parker's delivery, music, assets, claim rules, setup, order of work) is in `scripts/film/HANDOFF.md`;
+**The flagship film (built 2026-12-17).** "What is MinistryOS" (7:21, Parker, Remotion motion graphics + the
+stand-in app) sits on the home page between the "Every generation reached for a tool to open the Word." heading and
+its text (`HeroVideo`, files `public/video/what-is-ministryos.*`). How it is made and changed: `scripts/film/HANDOFF.md`;
 read that first. No Lovable tools or Lovable Cloud (owner, 2026-12-17).
 
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
