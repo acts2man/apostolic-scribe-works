@@ -108,7 +108,7 @@ export default function Landing() {
           </Reveal>
           {/* The flagship film (2026-12-17): scripts/film (Remotion) → public/video/what-is-ministryos.* */}
           <Reveal className="s-intro-film" delay={0.08}>
-            <HeroVideo src="/video/what-is-ministryos.mp4" poster="/video/what-is-ministryos-poster.jpg" captions="/video/what-is-ministryos.vtt" title="What is MinistryOS"
+            <HeroVideo src="/video/what-is-ministryos.mp4" poster="/video/what-is-ministryos-poster.jpg" captions="/video/what-is-ministryos.vtt" title="What is MinistryOS" autoplay
               note={<><b>What is MinistryOS</b> · an honest conversation about artificial intelligence and the Word of God · 7 minutes</>} />
           </Reveal>
           <div className="s-intro-grid">

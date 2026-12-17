@@ -395,6 +395,18 @@
 .s-hvid { margin: 0; display: grid; gap: 12px; }
 .s-hvid .frame { position: relative; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #0c1119; border: 1px solid rgba(201, 170, 113, .3); box-shadow: 0 40px 90px -34px rgba(0, 0, 0, .8), 0 0 0 6px rgba(201, 170, 113, .05); }
 .s-hvid video { display: block; width: 100%; height: 100%; object-fit: cover; background: #0c1119; }
+/* Wistia-style silent preview (2026-12-17): the whole frame is the button that turns the sound on. */
+.s-hvid.is-preview .frame { cursor: pointer; }
+.site .s-hvid-sound { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: flex-start; width: 100%; padding: 18px; background: linear-gradient(160deg, rgba(11, 16, 24, .45), rgba(11, 16, 24, 0) 32%); border: 0; cursor: pointer; }
+.s-hvid-sound .ic { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 999px; background: var(--lamp, #c9952b); color: #1a2332; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .7), 0 0 0 8px rgba(201, 170, 113, .22); transition: transform .2s ease; }
+.s-hvid-sound .ic svg { width: 26px; height: 26px; margin-left: 4px; fill: currentColor; }
+.s-hvid-sound .t { display: grid; gap: 2px; align-self: flex-start; margin: 6px 0 0 12px; padding: 10px 18px; border-radius: 14px; background: rgba(11, 16, 24, .78); color: #f3ede2; text-align: left; font-size: 14px; backdrop-filter: blur(6px); }
+.s-hvid-sound .t b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.s-hvid-sound .t span { color: rgba(243, 237, 226, .75); }
+.s-hvid-sound:hover .ic, .s-hvid-sound:focus-visible .ic { transform: scale(1.07); }
+.s-hvid-sound:focus-visible { outline: 3px solid var(--lamp, #c9952b); outline-offset: -3px; }
+.s-hvid video::cue { font-family: Manrope, sans-serif; font-size: 18px; background: rgba(11, 16, 24, .78); }
+@media (max-width: 640px) { .site .s-hvid-sound { padding: 10px; } .s-hvid-sound .ic { width: 42px; height: 42px; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .7), 0 0 0 5px rgba(201, 170, 113, .22); } .s-hvid-sound .ic svg { width: 18px; height: 18px; } .s-hvid-sound .t { margin: 6px 0 0 8px; padding: 6px 10px; font-size: 12px; } .s-hvid-sound .t b { font-size: 14px; } .s-hvid-sound .t span { display: none; } .s-hvid video::cue { font-size: 12px; } }
 .s-hvid figcaption { font-size: 13.5px; color: var(--on-2); letter-spacing: .01em; }
 .s-hvid figcaption b { color: var(--lamp-2); font-weight: 600; }
 /* on a light band (How it works, Victory) the caption takes the page ink */
