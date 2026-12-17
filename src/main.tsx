@@ -5,7 +5,6 @@ import "./styles/premium.css";
 import "./styles/app/mx.css";
 import { assertProductionProject } from "./integrations/supabase/assertProductionProject";
 import { installErrorReporting } from "./lib/reportError";
-import { reloadForNewVersion } from "./lib/chunkReload";
 import { installViewAsGuard } from "./lib/viewAs";
 
 // Checked before the app mounts: a build pointed at the retired Lovable Cloud
@@ -15,9 +14,8 @@ installErrorReporting();
 // Admin View As: read-only guard on every request to the backend (idle until a session starts).
 installViewAsGuard();
 
-// Vite raises this when a page file from an older release can no longer be loaded.
-window.addEventListener("vite:preloadError", (event) => {
-  if (reloadForNewVersion()) event.preventDefault();
-});
+// A page file from an older release is handled where pages load (lib/lazyPage.ts), not
+// with a "vite:preloadError" listener: calling preventDefault() there makes Vite resolve
+// the import with undefined, and React.lazy then crashes the page until the reload lands.
 
 createRoot(document.getElementById("root")!).render(<App />);

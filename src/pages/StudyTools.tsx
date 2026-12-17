@@ -1,12 +1,13 @@
 import { useAccess } from "@/hooks/useAccess";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyPage } from "@/lib/lazyPage";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import "@/styles/app/engine.css";
 // Lazy here too, not just at the other two mount points: a static import from
 // this page would pull the desk into the main bundle and make the dynamic
 // imports in the Bible Reader and the Study Engine pointless.
-const VerseReferenceDesk = lazy(() => import("@/components/reference/VerseReferenceDesk"));
+const VerseReferenceDesk = lazyPage(() => import("@/components/reference/VerseReferenceDesk"));
 import { DEFAULT_REFERENCE } from "@/hooks/useVerseReference";
 
 /**
