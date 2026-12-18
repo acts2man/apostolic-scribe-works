@@ -22,4 +22,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+supabase/.temp/
 scripts/smoke/out/
