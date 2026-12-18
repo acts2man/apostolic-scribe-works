@@ -167,52 +167,66 @@ Deno.serve(withCredits(corsHeaders, "study_chat", async (req) => {
     const ctxBlock = buildContextBlock(body.context);
     const systemPrompt = ctxBlock ? `${SYSTEM_PROMPT}\n\n${ctxBlock}` : SYSTEM_PROMPT;
 
-    // 60s timeout so mobile responses don't get cut off
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60_000);
+    // One call to the model. 60s timeout so mobile responses don't get cut off.
+    const ask = async (): Promise<Response | { reply: string; why: string }> => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 60_000);
+      let response: Response;
+      try {
+        response = await fetch(ANTHROPIC_API_URL, {
+          method: "POST",
+          headers: {
+            "x-api-key": ANTHROPIC_API_KEY,
+            "anthropic-version": ANTHROPIC_VERSION,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: MODEL,
+            max_tokens: 6000,
+            system: systemPrompt,
+            messages: cleanMessages,
+          }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
-    let response: Response;
-    try {
-      response = await fetch(ANTHROPIC_API_URL, {
-        method: "POST",
-        headers: {
-          "x-api-key": ANTHROPIC_API_KEY,
-          "anthropic-version": ANTHROPIC_VERSION,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: MODEL,
-          max_tokens: 6000,
-          system: systemPrompt,
-          messages: cleanMessages,
-        }),
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeoutId);
+      if (!response.ok) {
+        const txt = await response.text();
+        console.error("Claude error:", response.status, txt);
+        const status = response.status === 429 || response.status === 529 ? 429 : 502;
+        return new Response(JSON.stringify({
+          error: status === 429 ? "Rate limited. Please retry shortly." : "Chat request failed",
+          detail: txt,
+        }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+
+      const data = await response.json();
+      const reply = data.content
+        ?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "")
+        .join("")
+        .trim() ?? "";
+      const why = `stop_reason=${data.stop_reason ?? "?"} blocks=${(data.content ?? []).map((b: { type: string }) => b.type).join(",") || "none"}`;
+      return { reply, why };
+    };
+
+    // An answer with no text happened once in ten under load (2026-12-18). Ask once more
+    // before giving up, and say why in the error so the Errors page shows the cause.
+    let got = await ask();
+    if (got instanceof Response) return got;
+    if (!got.reply) {
+      console.warn("[study-chat] empty answer, retrying:", got.why);
+      const again = await ask();
+      if (again instanceof Response) return again;
+      if (!again.reply) {
+        return new Response(JSON.stringify({ error: "Empty response", detail: again.why }), {
+          status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      got = again;
     }
-
-    if (!response.ok) {
-      const txt = await response.text();
-      console.error("Claude error:", response.status, txt);
-      const status = response.status === 429 || response.status === 529 ? 429 : 502;
-      return new Response(JSON.stringify({
-        error: status === 429 ? "Rate limited. Please retry shortly." : "Chat request failed",
-        detail: txt,
-      }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
-
-    const data = await response.json();
-    const reply = data.content
-      ?.map((b: { type: string; text?: string }) => b.type === "text" ? (b.text ?? "") : "")
-      .join("")
-      .trim() ?? "";
-
-    if (!reply) {
-      return new Response(JSON.stringify({ error: "Empty response" }), {
-        status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const reply = got.reply;
 
     return new Response(JSON.stringify({ reply }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

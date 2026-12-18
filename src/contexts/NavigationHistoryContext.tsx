@@ -41,6 +41,9 @@ const ROOT_PATHS = new Set<string>([
   "/onboarding",
 ]);
 
+// Sign-in, checkout and onboarding are one-way doors: never offer "Back" into them.
+const isEntryFlow = (path: string) => /^\/(auth|onboarding|checkout|reset-password)(\/|$)/.test(path);
+
 function getLabel(path: string): string {
   if (ROUTE_LABELS[path]) return ROUTE_LABELS[path];
   // longest-prefix match wins
@@ -81,9 +84,10 @@ export function NavigationHistoryProvider({ children }: { children: ReactNode })
       timestamp: Date.now(),
     };
 
-    const history = historyRef.current;
+    const history = isEntryFlow(path) ? [] : historyRef.current.filter((e) => !isEntryFlow(e.path));
+    historyRef.current = history;
     const last = history[history.length - 1];
-    if (!last || last.path !== current.path) {
+    if (!isEntryFlow(path) && (!last || last.path !== current.path)) {
       historyRef.current = [...history, current].slice(-10);
     }
 

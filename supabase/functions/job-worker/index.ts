@@ -920,6 +920,8 @@ description.
       scaffold.buildPass1Prompt(scripture ?? "", topic ?? "", profile?.preaching_mind, profile?.core_identity),
       MODEL_DEEP,
       800,
+      undefined,
+      { userId, jobId, label: "sermon_pass1" },
     );
     const pass1 = parsePass1(pass1Raw) ?? scaffold.pass1Fallback;
     console.log(`[job-worker] pass1 structural units (${scaffold.key}): ${pass1.topical_points?.length ?? pass1.passage_walk?.length ?? pass1.scene_arc?.length ?? pass1.prophetic_declarations?.length ?? pass1.gospel_moves?.length ?? 0}`);
@@ -942,6 +944,8 @@ description.
       // silently truncated. This callClaude has no per-call abort; the function's
       // 300s execution ceiling governs, ample for a realistic manuscript.
       16000,
+      undefined,
+      { userId, jobId, label: "sermon_pass2" },
     );
     const draft = pass2.text;
     draftStopReason = pass2.stop_reason;
@@ -956,6 +960,7 @@ description.
       MODEL_FAST,
       5500,
       FAST_EFFORT,
+      { userId, jobId, label: "sermon_pass3" },
     );
       sermon = parsePass3(pass3Raw, draft);
     }

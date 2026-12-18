@@ -10,7 +10,7 @@ import AuthStory from "@/components/site/AuthStory";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import { displayError } from "@/lib/edgeFunctionError";
 
-type Mode = "signin" | "signup" | "forgot" | "sent";
+type Mode = "signin" | "signup" | "forgot" | "sent" | "confirm";
 
 export default function Auth() {
   const location = useLocation();
@@ -37,7 +37,9 @@ export default function Auth() {
     try {
       if (isSignUp) {
         await signUp(email, password, displayName);
-        toast.success("Account created! Please check your email to verify your account.");
+        // A toast alone vanished after four seconds and left the filled form on screen, so
+        // people pressed Create Account again. Show the next step until they act on it.
+        setMode("confirm");
       } else {
         await signIn(email, password);
         setWarriorState("victory");
@@ -109,7 +111,27 @@ export default function Auth() {
             Back to Home
           </Link>
 
-          {mode === "sent" ? (
+          {mode === "confirm" ? (
+            <div className="space-y-5">
+              <div className="h-12 w-12 rounded-2xl bg-accent/10 flex items-center justify-center">
+                <MailCheck className="h-6 w-6 text-accent" />
+              </div>
+              <div>
+                <h1 className="s-serif text-4xl text-foreground">Confirm your email</h1>
+                <p className="text-muted-foreground text-sm mt-2">
+                  Your account is created. We sent a confirmation link to{" "}
+                  <span className="text-foreground font-medium">{email.trim()}</span>. Open it to finish signing up,
+                  then sign in. If it is not there in a few minutes, check your spam folder.
+                </p>
+              </div>
+              <button
+                onClick={() => setMode("signin")}
+                className="text-sm text-accent font-medium hover:underline"
+              >
+                ← Back to sign in
+              </button>
+            </div>
+          ) : mode === "sent" ? (
             <div className="space-y-5">
               <div className="h-12 w-12 rounded-2xl bg-accent/10 flex items-center justify-center">
                 <MailCheck className="h-6 w-6 text-accent" />

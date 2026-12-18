@@ -65,7 +65,7 @@ export async function chargeCredits(
   }
   if (!r.ok) {
     return refuse(402, r.message || "You don't have enough credits for this.", {
-      code: r.reason === "locked" ? "plan_locked" : "out_of_credits",
+      code: r.reason === "locked" ? "plan_locked" : r.reason === "byo_no_key" ? "byo_no_key" : "out_of_credits",
     });
   }
 

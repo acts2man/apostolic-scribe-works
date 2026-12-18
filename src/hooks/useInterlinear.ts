@@ -1,5 +1,6 @@
 // Hook: load a verse and its interlinear words from the database, with Bible API fallback.
 import { useCallback, useEffect, useState } from "react";
+import { concordance } from "@/services/bibleTools";
 import { supabase } from "@/integrations/supabase/client";
 import { searchBible } from "@/services/bibleApi";
 import { displayError } from "@/lib/edgeFunctionError";
@@ -171,31 +172,20 @@ export async function fetchLexicon(strongs: string): Promise<LexiconEntry | null
   return (data as LexiconEntry) ?? null;
 }
 
-// Find every verse where this Strong's number appears (joined with verse text)
+// Find verses where this Strong's number appears, from the full concordance (kjv_strongs).
+// It used to read the `words` table, which holds two hand-entered verses and has no link to
+// `verses`, so every lookup failed with PGRST200 and the related list was always empty.
 export async function fetchRelatedVerses(strongs: string, excludeVerseId?: string): Promise<RelatedVerseRow[]> {
-  const { data, error } = await supabase
-    .from("words")
-    .select("verse_id, english_word, verses!inner(text_kjv)")
-    .eq("strongs_number", strongs)
-    .limit(50);
-  if (error) {
+  try {
+    const { rows } = await concordance(strongs, 50);
+    const exclude = excludeVerseId ? excludeVerseId.replace(/_/g, " ").replace(/ (\d+) (\d+)$/, " $1:$2") : null;
+    return rows
+      .map((r) => ({ verse_id: `${r.book} ${r.chapter}:${r.verse}`, english_word: r.matched[0] ?? null, text: r.text }))
+      .filter((r) => r.verse_id !== exclude);
+  } catch (error) {
     console.error("fetchRelatedVerses error", error);
     return [];
   }
-  // Dedup by verse_id and exclude current
-  const seen = new Set<string>();
-  const rows: RelatedVerseRow[] = [];
-  for (const row of (data ?? []) as any[]) {
-    if (row.verse_id === excludeVerseId) continue;
-    if (seen.has(row.verse_id)) continue;
-    seen.add(row.verse_id);
-    rows.push({
-      verse_id: row.verse_id,
-      english_word: row.english_word,
-      text: row.verses?.text_kjv ?? null,
-    });
-  }
-  return rows;
 }
 
 // Cross references for current verse
