@@ -63,6 +63,16 @@ type SermonContentWithManuscript = GeneratedSermon & {
   };
 };
 
+// Starter template (first-run "What kind of preacher are you?") → message type.
+const STARTER_TO_STYLE: Record<string, string> = {
+  doctrinal_revelatory: "revelatory",
+  pastoral_encouraging: "topical",
+  teaching_expository: "teaching",
+  evangelistic_direct: "evangelistic",
+  prophetic_high_intensity: "prophetic",
+  narrative_story_driven: "narrative",
+};
+
 export default function SermonBuilder() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -1377,6 +1387,10 @@ export default function SermonBuilder() {
     <StarterTemplateSelector
       onSelect={(template) => {
         setSelectedStarterTemplate(template);
+        // The template already says how they preach: pre-pick the matching message type, so
+        // the builder does not ask "Pick a style to continue" straight after "Style set".
+        const asType = STARTER_TO_STYLE[template.key];
+        if (asType && !effectiveStyle) handlePickStyle(asType);
         toast.success(`Style set: ${template.label}`);
       }}
       onSkip={() => navigate("/knowledge")}

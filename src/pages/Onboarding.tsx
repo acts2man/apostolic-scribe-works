@@ -11,6 +11,7 @@ import OnboardingRole from "@/components/onboarding/OnboardingRole";
 import OnboardingName from "@/components/onboarding/OnboardingName";
 import { cleanTitle } from "@/components/profile/TitleField";
 import { useProfile } from "@/hooks/useProfile";
+import { useAccess } from "@/hooks/useAccess";
 import OnboardingStyle from "@/components/onboarding/OnboardingStyle";
 import OnboardingIntent from "@/components/onboarding/OnboardingIntent";
 import OnboardingVoice from "@/components/onboarding/OnboardingVoice";
@@ -21,9 +22,10 @@ import { displayError } from "@/lib/edgeFunctionError";
 // The steps, in order. Preaching style and voice are only asked of ministers: a student,
 // teacher or believer is not a preacher, and "How do you preach?" read as unintelligent.
 type StepId = "welcome" | "role" | "name" | "style" | "intent" | "voice" | "explainer";
-const stepsFor = (role: string): StepId[] =>
+// Voice training belongs to the Message Builder, so it is only asked when the plan has it.
+const stepsFor = (role: string, canPreach: boolean): StepId[] =>
   role === "minister"
-    ? ["welcome", "role", "name", "style", "intent", "voice", "explainer"]
+    ? ["welcome", "role", "name", "style", "intent", ...(canPreach ? (["voice"] as StepId[]) : []), "explainer"]
     : ["welcome", "role", "name", "intent", "explainer"];
 
 const intentToRoute: Record<string, string> = {
@@ -43,13 +45,16 @@ export default function Onboarding() {
   const [intent, setIntent] = useState("");
   const [saving, setSaving] = useState(false);
   const { profile } = useProfile();
+  // A minister on the Believer plan has no Message Builder yet: never send them to a locked page.
+  const access = useAccess();
+  const canPreach = access.loading || access.preach;
   // Full name and title; prefilled from what they gave at sign-up or checkout.
   const [name, setName] = useState<string | null>(null);
   const [title, setTitle] = useState<string | null | undefined>(undefined);
   const fullName = name ?? profile?.display_name ?? (user?.user_metadata?.display_name as string | undefined) ?? "";
   const shownTitle = title === undefined ? profile?.ministerial_title ?? null : title;
 
-  const steps = stepsFor(role);
+  const steps = stepsFor(role, canPreach);
   const current = steps[step];
   const total = steps.length;
   const next = () => setStep((s) => s + 1);
@@ -57,7 +62,8 @@ export default function Onboarding() {
   const handleFinish = async () => {
     if (!user) return;
     // They may have picked "Build a message" before going back and changing their role.
-    const finalIntent = role !== "minister" && intent === "sermons" ? "explore" : intent;
+    // And a Believer plan has no Message Builder, so that choice opens the Overview instead.
+    const finalIntent = (role !== "minister" || !canPreach) && intent === "sermons" ? "explore" : intent;
     setSaving(true);
     try {
       const { error } = await supabase.from("profiles").update({
@@ -99,7 +105,7 @@ export default function Onboarding() {
           {current === "role" && <OnboardingRole key="role" selected={role} onChange={setRole} onNext={next} />}
           {current === "name" && <OnboardingName key="name" name={fullName} title={shownTitle} onName={setName} onTitle={setTitle} onNext={next} />}
           {current === "style" && <OnboardingStyle key="style" selected={style} onChange={setStyle} onNext={next} />}
-          {current === "intent" && <OnboardingIntent key="intent" role={role} selected={intent} onChange={setIntent} onNext={next} />}
+          {current === "intent" && <OnboardingIntent key="intent" role={role} canPreach={canPreach} selected={intent} onChange={setIntent} onNext={next} />}
           {current === "voice" && <OnboardingVoice key="voice" onYes={handleVoiceYes} onSkip={next} />}
           {current === "explainer" && <OnboardingExplainer key="explainer" onFinish={handleFinish} saving={saving} />}
         </AnimatePresence>

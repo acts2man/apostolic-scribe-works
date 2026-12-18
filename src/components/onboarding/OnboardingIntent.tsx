@@ -12,14 +12,16 @@ const intents = [
 
 interface Props {
   role?: string;
+  /** False when the member's plan has no Message Builder (Believer). */
+  canPreach?: boolean;
   selected: string;
   onChange: (v: string) => void;
   onNext: () => void;
 }
 
-export default function OnboardingIntent({ role, selected, onChange, onNext }: Props) {
-  // Building a message is the preacher's tool; offer it to ministers only.
-  const shown = role === "minister" ? intents : intents.filter((i) => i.value !== "sermons");
+export default function OnboardingIntent({ role, canPreach = true, selected, onChange, onNext }: Props) {
+  // Building a message is the preacher's tool; offer it to ministers whose plan has it.
+  const shown = role === "minister" && canPreach ? intents : intents.filter((i) => i.value !== "sermons");
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}

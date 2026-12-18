@@ -48,6 +48,8 @@ export function AppSidebar() {
   const { isAdmin, isLoading: adminLoading } = useIsAdmin();
   const { plan, isLoading: planLoading } = useSubscription();
   const { canGoBack, previousLabel, goBack } = useNavigationHistory();
+  // An unnamed page has the label "Back"; never show "Back to Back".
+  const backText = previousLabel === "Back" ? "Back" : `Back to ${previousLabel}`;
   const access = useAccess();
   const { data: helpUnread } = useMyUnreadSupport();
   // A plan sees only what it can use: no preaching on Believer or Free, no Study Engine on Free,
@@ -77,7 +79,7 @@ export function AppSidebar() {
       </div>
       <CreditPill variant="rail" />
       <nav>
-        {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={`Back to ${previousLabel}`}><ArrowLeft /><span>Back to {previousLabel}</span></button>}
+        {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={backText}><ArrowLeft /><span>{backText}</span></button>}
         {item({ title: "Overview", url: "/dashboard", icon: LayoutGrid })}
         {!adminLoading && isAdmin && item({ title: "Admin", url: "/admin", icon: LayoutDashboard })}
         {visibleGroups.map((g) => (
