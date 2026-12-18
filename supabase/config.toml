@@ -102,3 +102,9 @@ execution_timeout_ms = 300000
 
 [functions.support-notify]
 verify_jwt = false
+
+# Supabase Auth "Send Email" hook (Auth → Hooks). Called by the auth server, not a
+# browser, so there is no user JWT: the function checks the Standard Webhooks
+# signature made with SEND_EMAIL_HOOK_SECRET instead.
+[functions.send-auth-email]
+verify_jwt = false

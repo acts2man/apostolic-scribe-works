@@ -1,4 +1,7 @@
 import { createRoot } from "react-dom/client";
+// First: reads a password-recovery link before the Supabase client consumes it and
+// before any page can render off the temporary recovery session.
+import "./lib/passwordRecovery";
 import App from "./App.tsx";
 import "./index.css";
 import "./styles/premium.css";
