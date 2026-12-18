@@ -31,6 +31,7 @@ import {
   BookOpenCheck,
   PenLine,
   BrickWall,
+  TrendingUp,
   Ellipsis,
   Zap,
   Compass,
@@ -195,10 +196,9 @@ export default function MobileBottomNav() {
     ] },
     walk: { n: "03", name: "Walk in Victory", items: [
       { icon: Compass, title: "Getting started", sub: "What ruling your spirit asks of you", url: "/victory/getting-started", go: to("/victory/getting-started") },
-      { icon: Home, title: "Today", sub: "Today’s charge and tonight’s watch", url: "/victory", go: to("/victory", "victory") },
-      { icon: BrickWall, title: "The Wall", sub: "Five gates, built a stone a night", url: "/victory/wall", go: to("/victory/wall", "victory") },
-      { icon: Swords, title: "Armory", sub: "What is written, ready to your hand", url: "/victory/armory", go: to("/victory/armory", "victory") },
-      { icon: Anchor, title: "Foundation", sub: "What Michael knows about you", url: "/victory/foundation", go: to("/victory/foundation", "victory") },
+      { icon: Home, title: "Today", sub: "The goal, your strength, and your check-in", url: "/victory", go: to("/victory", "victory") },
+      { icon: BrickWall, title: "My Wall", sub: "A brick for every gate you hold", url: "/victory/wall", go: to("/victory/wall", "victory") },
+      { icon: TrendingUp, title: "Progress", sub: "Your week: strong points, weak points, next steps", url: "/victory/progress", go: to("/victory/progress", "victory") },
     ] },
     more: { n: "", name: "More", items: [
       ...(isAdmin ? [{ icon: Shield, title: "Admin", sub: "People, costs and content", url: "/admin", go: to("/admin") }] : []),
@@ -283,15 +283,15 @@ export default function MobileBottomNav() {
   ];
 
   // Level 2 — Victory  (intent order: Home · Foundation · Walk · Battles · Resources)
-  // Victory's own bar, as in the Wall design: Today, Wall, Michael in the middle, Armory, More.
+  // Victory's own bar (redesign 2026-12-18): Today, Wall, Michael in the middle, Progress, More.
   const vicGo = (url: string) => () => { nav.setLastTab("victory", url); navigate(url); };
   const victoryL2Tabs: TabItem[] = [
     { id: "today", label: "Today", icon: Home, onClick: vicGo("/victory"), active: location.pathname === "/victory" },
     { id: "wall", label: "Wall", icon: BrickWall, onClick: vicGo("/victory/wall"), active: location.pathname.startsWith("/victory/wall") },
     { id: "michael", label: "Michael", icon: Flame, onClick: () => nav.emitIntent("victory-michael") },
-    { id: "armory", label: "Armory", icon: Swords, onClick: vicGo("/victory/armory"), active: location.pathname.startsWith("/victory/armory") },
+    { id: "progress", label: "Progress", icon: TrendingUp, onClick: vicGo("/victory/progress"), active: location.pathname.startsWith("/victory/progress") },
     { id: "more", label: "More", icon: Ellipsis, onClick: () => nav.emitIntent("victory-more"),
-      active: ["/victory/ride", "/victory/foundation", "/victory/assembly", "/victory/walk"].some((u) => location.pathname.startsWith(u)) },
+      active: ["/victory/armory", "/victory/foundation"].some((u) => location.pathname.startsWith(u)) },
   ];
 
   // Level 3 — Study Engine results

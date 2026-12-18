@@ -14,6 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const supabase = _supabase as unknown as SupabaseClient<any>;
 import { useAuth } from "@/contexts/AuthContext";
 import { displayError } from "@/lib/edgeFunctionError";
+import type { DayGates, FastDetail, PrayerDetail, WordDetail } from "@/lib/victoryDay";
 import { toManual, toWatch, type Drill, type GateKey, type Manual, type Mark, type Watch, type When } from "@/lib/victoryWall";
 
 /**
@@ -50,6 +51,7 @@ export function useVictoryWatches() {
     mutationFn: async (p: { watch_date: string } & Partial<{
       prayer_minutes: number | null; prayer_when: When | null; prayed_in_spirit: boolean; prayer_note: string | null;
       word_read: string | null; word_answers: Record<string, string>;
+      prayer_detail: PrayerDetail; word_detail: WordDetail; fasted: boolean; fast_detail: FastDetail;
     }>) => {
       if (!user) throw new Error("Not signed in");
       const { error } = await supabase
@@ -80,7 +82,26 @@ export function useVictoryWatches() {
     onError: (e) => toast.error(displayError(e, "The watch didn’t seal. Try again.")),
   });
 
+  /** The daily check-in (2026-12-18): each gate held / slipped / not tested, with notes. Any time
+   *  of day, and it can be opened and changed again; the first check-in stamps sealed_at. */
+  const checkIn = useMutation({
+    mutationFn: async (p: { watch_date: string; gates: DayGates; day_note: string | null; sealed_at?: string | null }) => {
+      if (!user) throw new Error("Not signed in");
+      const sealed_at = p.sealed_at ?? new Date().toISOString();
+      const nothing_came = Object.values(p.gates).every((g) => !g || g.v === "none");
+      const { error } = await supabase
+        .from("victory_watches")
+        .upsert({ user_id: user.id, watch_date: p.watch_date, gates: p.gates as never, day_note: p.day_note, nothing_came, sealed_at },
+          { onConflict: "user_id,watch_date" });
+      if (error) throw error;
+      return sealed_at;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onError: (e) => toast.error(displayError(e, "Your check-in didn’t save. Try again.")),
+  });
+
   return {
+    checkIn,
     watches: query.data ?? [],
     isLoading: query.isLoading,
     error: query.error,

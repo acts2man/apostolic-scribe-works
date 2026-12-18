@@ -26,12 +26,8 @@ export const MESSAGE_GUIDE_FIGURES: Record<string, GuideFigure[]> = {
   "where-it-goes": [fig("sermons", "The My Sermons list")],
 };
 
+// The redesign (2026-12-18) changed every Victory screen; the earlier snapshots showed the
+// old ones, so the guide shows none until new ones are taken. The PIN screen is unchanged.
 export const VICTORY_GUIDE_FIGURES: Record<string, GuideFigure[]> = {
   why: [fig("v-pin", "Victory opens with its own four-digit PIN")],
-  watch: [fig("v-watch", "The nightly watch — what came at you, gate by gate")],
-  wall: [fig("v-wall", "The wall — five gates and the watchtower")],
-  today: [fig("v-today", "Today — the charge, and the day set out under it")],
-  armory: [fig("v-armory", "The Armory — a field manual, its verses and the sword drill")],
-  ride: [fig("v-ride", "The night ride — where the wall is breaking")],
-  michael: [fig("v-michael", "Michael — the companion who keeps the watch with you")],
 };

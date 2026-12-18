@@ -18,12 +18,10 @@ const OPEN_KEY = "victory_companion_open";
 const SECTION_LABELS: Record<string, string> = {
   "/victory/getting-started": "Getting Started",
   "/victory": "Today",
-  "/victory/wall": "The Wall",
-  "/victory/armory": "The Armory",
-  "/victory/ride": "The Night Ride",
-  "/victory/foundation": "My Foundation",
-  "/victory/assembly": "The Assembly",
-  "/victory/walk": "My Walk",
+  "/victory/wall": "My Wall",
+  "/victory/progress": "Progress",
+  "/victory/armory": "Field manuals",
+  "/victory/foundation": "What Michael knows",
 };
 
 function sectionLabel(pathname: string): string {

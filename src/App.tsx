@@ -51,10 +51,9 @@ const PlanPage = lazyPage(() => import("./pages/PlanPage"));
 const VictoryToday = lazyPage(() => import("./pages/victory/VictoryToday"));
 const VictoryWall = lazyPage(() => import("./pages/victory/VictoryWall"));
 const VictoryArmory = lazyPage(() => import("./pages/victory/VictoryArmory"));
-const VictoryRide = lazyPage(() => import("./pages/victory/VictoryRide"));
-const VictoryAssembly = lazyPage(() => import("./pages/victory/VictoryAssembly"));
+const VictoryProgress = lazyPage(() => import("./pages/victory/VictoryProgress"));
+const VictoryGatePage = lazyPage(() => import("./pages/victory/VictoryGatePage"));
 const VicShell = lazyPage(() => import("./components/victory/wall/VicShell"));
-const MyWalk = lazyPage(() => import("./pages/MyWalk"));
 const MyFoundation = lazyPage(() => import("./pages/MyFoundation"));
 const VictoryGate = lazyPage(() => import("./components/victory/VictoryGate"));
 const VictoryCompanionLayout = lazyPage(() => import("./components/victory/companion/VictoryCompanion"));
@@ -155,17 +154,19 @@ const App = () => {
                 {/* Persistent right-hand Companion (Michael) wraps all Victory sections, inside the gate */}
                 <Route element={<VictoryCompanionLayout />}>
                   <Route path="/victory/getting-started" element={<VictoryGettingStarted />} />
-                  {/* "Rebuild the Wall": Today, the Wall, the Armory, the Night Ride, the
-                      Foundation and the Assembly share the section's own header (VicShell).
-                      My Walk (the five areas) stays, reachable from More and the Assembly. */}
+                  {/* The redesign (2026-12-18): Today, My Wall (and each gate), Progress, with
+                      Michael over every page; field manuals and "What Michael knows" from More.
+                      The Night Ride, the Assembly and My Walk folded into Progress. */}
                   <Route element={<VicShell />}>
                     <Route path="/victory" element={<VictoryToday />} />
                     <Route path="/victory/wall" element={<VictoryWall />} />
+                    <Route path="/victory/wall/:gate" element={<VictoryGatePage />} />
+                    <Route path="/victory/progress" element={<VictoryProgress />} />
                     <Route path="/victory/armory" element={<VictoryArmory />} />
-                    <Route path="/victory/ride" element={<VictoryRide />} />
                     <Route path="/victory/foundation" element={<MyFoundation />} />
-                    <Route path="/victory/assembly" element={<VictoryAssembly />} />
-                    <Route path="/victory/walk" element={<MyWalk />} />
+                    <Route path="/victory/ride" element={<Navigate to="/victory/progress" replace />} />
+                    <Route path="/victory/assembly" element={<Navigate to="/victory/progress" replace />} />
+                    <Route path="/victory/walk" element={<Navigate to="/victory/progress" replace />} />
                   </Route>
                 </Route>
               </Route>

@@ -1,5 +1,5 @@
 import { planLabel as planLabelOf } from "@/data/plans";
-import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, Sparkles, UserCircle, LifeBuoy, Gift } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, Sparkles, TrendingUp, UserCircle, LifeBuoy, Gift } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,9 +23,7 @@ export const NAV_GROUPS: { label: string; number: string; items: NavItem[] }[] =
     { title: "My sermons", url: "/sermons?view=drafts", icon: ScrollText, forceNavigate: true }, { title: "Knowledge Base", url: "/knowledge", icon: Brain }] },
   { label: "Walk in Victory", number: "03", items: [
     { title: "Getting started", url: "/victory/getting-started", icon: Compass }, { title: "Today", url: "/victory", icon: Home },
-    { title: "The Wall", url: "/victory/wall", icon: BrickWall }, { title: "Armory", url: "/victory/armory", icon: Swords },
-    { title: "Night Ride", url: "/victory/ride", icon: Moon }, { title: "Foundation", url: "/victory/foundation", icon: Anchor },
-    { title: "Assembly", url: "/victory/assembly", icon: Users }, { title: "My Walk", url: "/victory/walk", icon: Footprints }] },
+    { title: "My Wall", url: "/victory/wall", icon: BrickWall }, { title: "Progress", url: "/victory/progress", icon: TrendingUp }] },
   { label: "Resources", number: "", items: [
     { title: "Resource Library", url: "/library", icon: Library }, { title: "Topics & Ideas", url: "/topics", icon: Lightbulb }, { title: "Illustrations", url: "/illustrations", icon: Image }] },
 ];

@@ -24,6 +24,8 @@
  *    watch kept at 1 am is that night's watch.
  */
 
+import { readFast, readGates, readPrayer, readWord, type DayGates, type FastDetail, type PrayerDetail, type WordDetail } from "./victoryDay";
+
 export type GateKey = "eyes" | "ears" | "mouth" | "mind" | "company";
 export type When = "Morning" | "Afternoon" | "Evening" | "Night";
 export type Where = "Home" | "Work" | "Church" | "Out" | "Online";
@@ -97,6 +99,12 @@ export interface Watch {
   fasted: boolean;
   sealed_line?: string | null;
   sealed_at: string | null;
+  /** The daily check-in (2026-12-18): each gate's verdict and notes, and the notes on prayer, the Word and fasting. */
+  gates?: DayGates;
+  prayer_detail?: PrayerDetail;
+  word_detail?: WordDetail;
+  fast_detail?: FastDetail;
+  day_note?: string | null;
 }
 export interface Manual { enemy: string; gate: GateKey; is_written: boolean; lie: string | null; practice: string | null; verses: { ref: string; text: string }[] }
 export interface Drill { enemy: string; verse_ref: string; times_said: number; last_said_at: string | null }
@@ -133,6 +141,11 @@ export function toWatch(row: Record<string, unknown>): Watch {
     fasted: !!row.fasted,
     sealed_line: (row.sealed_line as string) ?? null,
     sealed_at: (row.sealed_at as string) ?? null,
+    gates: readGates(row.gates),
+    prayer_detail: readPrayer(row.prayer_detail),
+    word_detail: readWord(row.word_detail),
+    fast_detail: readFast(row.fast_detail),
+    day_note: (row.day_note as string) ?? null,
   };
 }
 
