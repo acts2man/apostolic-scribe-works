@@ -256,7 +256,7 @@ export async function recordReferralInvoice(
 }
 
 /** The invoice a charge paid, in the 2025 API (charges no longer carry it directly). */
-async function invoiceForCharge(stripe: Stripe, charge: Stripe.Charge): Promise<string | null> {
+export async function invoiceForCharge(stripe: Stripe, charge: Stripe.Charge): Promise<string | null> {
   const direct = (charge as unknown as { invoice?: string | { id: string } | null }).invoice;
   if (direct) return idOf(direct);
   const pi = idOf(charge.payment_intent as string | Stripe.PaymentIntent | null);

@@ -6,7 +6,7 @@
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { linkReferralUser, recordReferralInvoice, referralStatusSync } from "./referrals.ts";
+import { invoiceForCharge, linkReferralUser, recordReferralInvoice, referralStatusSync } from "./referrals.ts";
 
 export const log = (step: string, details?: unknown) =>
   console.log(`[stripe] ${step}${details ? ` ${JSON.stringify(details)}` : ""}`);
@@ -325,3 +325,30 @@ export async function grantLatestPaid(stripe: Stripe, db: ReturnType<typeof admi
   const inv = await stripe.invoices.retrieve(id);
   if (inv.status === "paid") await grantForInvoice(stripe, db, inv);
 }
+
+/**
+ * Payments are final (owner, 2026-12-18: there are no refunds; the free trial is the time to decide). If a plan
+ * payment is nonetheless reversed (a bank chargeback, or a full refund given by hand in Stripe), the plan ends at
+ * once: the subscription is cancelled, and Stripe's customer.subscription.deleted moves the member to Free. A credit
+ * pack charge has no subscription and is left alone. Never throws: the webhook must still answer 200.
+ */
+export async function endPlanForCharge(stripe: Stripe, charge: Stripe.Charge, reason: string) {
+  try {
+    const invoiceId = await invoiceForCharge(stripe, charge);
+    if (!invoiceId) return;
+    const invoice = await stripe.invoices.retrieve(invoiceId);
+    const subRef = (invoice as Stripe.Invoice & { subscription?: string | Stripe.Subscription | null }).subscription
+      // deno-lint-ignore no-explicit-any
+      ?? (invoice as any).parent?.subscription_details?.subscription
+      ?? null;
+    const subId = typeof subRef === "string" ? subRef : subRef?.id;
+    if (!subId) return;
+    const sub = await stripe.subscriptions.retrieve(subId);
+    if (sub.status === "canceled" || sub.status === "incomplete_expired") return;
+    await stripe.subscriptions.cancel(subId, { cancellation_details: { comment: `payment reversed: ${reason} (${charge.id})` } });
+    log("plan ended after reversed payment", { subscription: subId, charge: charge.id, reason });
+  } catch (err) {
+    log("could not end plan after reversed payment", { charge: charge.id, reason, error: String((err as Error)?.message ?? err) });
+  }
+}
+

@@ -30,7 +30,7 @@
 // signature is the authentication.
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { admin, grantForInvoice, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
+import { admin, endPlanForCharge, grantForInvoice, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
 import { attachFromCheckout, reverseReferralForCharge } from "../_shared/referrals.ts";
 
 const json = (body: unknown, status = 200) =>
@@ -132,16 +132,23 @@ Deno.serve(async (req) => {
         break;
       }
       case "charge.dispute.created": {
-        // A chargeback undoes the referral reward for that payment.
+        // A chargeback undoes the referral reward for that payment and ends the plan it paid for.
         const dispute = event.data.object as Stripe.Dispute;
         const chargeId = typeof dispute.charge === "string" ? dispute.charge : dispute.charge?.id;
-        if (chargeId) await reverseReferralForCharge(stripe, db, await stripe.charges.retrieve(chargeId), "chargeback");
+        if (chargeId) {
+          const charge = await stripe.charges.retrieve(chargeId);
+          await reverseReferralForCharge(stripe, db, charge, "chargeback");
+          await endPlanForCharge(stripe, charge, "chargeback");
+        }
         break;
       }
       case "charge.refunded": {
-        // There are no refunds as a policy; if one is ever given in full, its referral reward is undone.
+        // There are no refunds as a policy; if one is ever given in full, its referral reward is undone and the plan ends.
         const charge = event.data.object as Stripe.Charge;
-        if (charge.refunded) await reverseReferralForCharge(stripe, db, charge, "refund");
+        if (charge.refunded) {
+          await reverseReferralForCharge(stripe, db, charge, "refund");
+          await endPlanForCharge(stripe, charge, "refund");
+        }
         break;
       }
       default:
