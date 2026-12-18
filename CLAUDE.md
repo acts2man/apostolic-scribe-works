@@ -54,12 +54,12 @@ The owner (Troy Johnson) is not a developer. All technical work — prompts, arc
 - **Manuscript Workspace** (`/manuscript`): Full-screen TipTap rich editor for finished sermons.
 - **Voice Profile** (`/voice-profile`): VoiceStudio for recording/upload + coaching. Pipeline: `transcribe-audio` (Whisper) → `analyze-voice` (Claude) → `voice_profiles` + `preaching_mind` JSONB. Supporting functions: `voice-coach`, `voice-feedback`, `voice-evaluate`, `voice-gap-engine`.
 
-### 3. WALK — Victory Assistant ("Rebuild the Wall", built 2026-12-13)
-- Screens: Today (`/victory`), The Wall, Armory, Night Ride, Foundation, Assembly, plus My Walk
-  (the five areas) and Getting started. See "Walk in Victory — the Wall" below.
+### 3. WALK — Walk in Victory (redesigned 2026-12-18, owner-approved)
+- Screens: Today (`/victory`), My Wall (`/victory/wall`, each gate at `/victory/wall/:gate`), Progress
+  (`/victory/progress`), with Michael over every page; More holds Getting started, What Michael knows
+  (`/victory/foundation`) and Field manuals (`/victory/armory`). See "Walk in Victory — the daily walk" below.
 - PIN-locked separately from app auth (`profiles.victory_pin_hash`)
-- Check-in flow → embedding → `victory_checkins` (pgvector similarity search)
-- Companion chat via `victory-teach` edge function
+- Companion chat ("Michael") via `victory-teach` edge function
 - OpenAI TTS with "onyx" voice (waveform-first, text-fade-in flow)
 - Profile learning via `victory-profile-builder`
 
@@ -182,7 +182,7 @@ async function callAI(apiKey, system, user, model, maxRetries, maxTokens) {
   - `/bible`, `/study`, `/study-engine`, `/study/getting-started` (Study → Getting started, open to every plan)
   - `/sermons`, `/message-builder`, `/sermon-builder`, `/messages` (all → `SermonBuilder`)
   - `/voice-profile`, `/knowledge`, `/notes`
-  - `/victory`, `/victory/wall`, `/victory/armory`, `/victory/ride`, `/victory/foundation`, `/victory/assembly`, `/victory/walk`, `/victory/getting-started` (all inside `VictoryGate`)
+  - `/victory`, `/victory/wall`, `/victory/wall/:gate`, `/victory/progress`, `/victory/armory`, `/victory/foundation`, `/victory/getting-started` (all inside `VictoryGate`); `/victory/ride`, `/victory/assembly`, `/victory/walk` redirect to Progress
   - `/manuscript` (standalone, outside layout)
   - `/admin`, `/admin/audit`, `/settings`
 
@@ -216,7 +216,28 @@ Rules that were set for this work and still hold: presentation only (hooks, quer
 intents and gates stay as they are); nothing in the design is faked where the app has no data for
 it; in-app wording never says "AI".
 
-**Walk in Victory — the Wall (built 2026-12-13, owner-approved).** The preview's Victory is now the
+**Walk in Victory — the daily walk (redesign, 2026-12-18, owner-approved).** Troy and a tester found the Wall
+version confusing (about twelve invented names, six tabs plus a More of six, a 6 pm lock, sixteen enemies). The goal,
+in the owner's words: escape the corruption that is in the world through lust (2 Peter 1:4) and rule over yourself;
+prayer, the Word and fasting are the power, the five gates are where it is used. What was built:
+- Four places: Today, My Wall, Michael, Progress (`VicShell`, always dark, `data-time="night"`). The goal sits in a bar
+  at the top of every page (`GoalBar`, "Why we do this" opens it) and in full on Today (`GoalCard`); text in `GOAL`.
+- Today: prayer / the Word / fasting tiles, each opening a sheet with optional notes (minutes, quality, what they
+  brought, impact, what they heard from God; what they read; kind of fast and notes, plus a weekly fast plan), the gate
+  to guard, and **Check in**: any time, five gates Held / Slipped / Not tested with optional notes (what came, how hard,
+  how they held / what failed, how to be stronger next time) and a day note; can be reopened and changed the same day.
+- Data: migration `20261218070000_victory_walk_redesign.sql` adds `gates`, `prayer_detail`, `word_detail`,
+  `fast_detail` (jsonb) and `day_note` to `victory_watches`. Readers in `src/lib/victoryDay.ts` (no imports, so
+  victoryWall and victoryWalk don't import each other at load). All derivation in `src/lib/victoryWalk.ts`: a held gate
+  lays a brick, a slip cracks it, three held days mend it, missed or not-tested days take nothing. Older days with only
+  `marks` are read as: anything through = slipped, else held. Weekly recap (`weekRecap`): strong points, weak points,
+  next steps (their own "next time" notes first), and a day-by-day journal of their notes. Test: `src/test/victoryWalk.test.ts`.
+- Michael: `victory-teach` reads the new columns and describes check-ins, notes and the goal in plain words.
+- Screens: `src/pages/victory/VictoryToday|VictoryWall|VictoryGatePage|VictoryProgress.tsx`, components in
+  `src/components/victory/daily/`, styles `src/styles/app/walk.css` (`wv-` prefix). Night Ride, Assembly and My Walk are
+  no longer routed (files kept); the old WatchOverlay is unused. Getting started text rewritten; its old screenshots dropped.
+
+**Walk in Victory — the Wall (built 2026-12-13; superseded 2026-12-18, history).** The preview's Victory is now the
 live one:
 
 - Tables (migration `20261213120000_victory_wall.sql`, applied to production): `victory_watches`

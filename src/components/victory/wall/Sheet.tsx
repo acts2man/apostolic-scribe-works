@@ -1,7 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { isNight } from "@/lib/victoryWall";
 
 /**
  * Sheets and the watch are drawn on <body>, not inside the page: index.css animates
@@ -10,7 +9,7 @@ import { isNight } from "@/lib/victoryWall";
  */
 export function Layer({ children }: { children: ReactNode }) {
   return createPortal(
-    <div className="mx vic-app mos-wall-portal" data-time={isNight(new Date()) ? "night" : "day"}>{children}</div>,
+    <div className="mx vic-app mos-wall-portal" data-time="night">{children}</div>,
     document.body,
   );
 }

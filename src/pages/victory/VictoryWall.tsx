@@ -1,90 +1,65 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import LoadFailed from "@/components/LoadFailed";
-import { OF, gateBy, weakestGate, type GateKey } from "@/lib/victoryWall";
-import { WallPicture, WallStack } from "@/components/victory/wall/WallArt";
+import { buildWalk, focusGate } from "@/lib/victoryWalk";
+import { dayName } from "@/lib/victoryWall";
 import { useWall } from "@/components/victory/wall/useWall";
+import { Column, Wait, longDate } from "@/components/victory/daily/common";
 
-/** The Wall — Nehemiah 4:6. The picture on desktop, a stack of gates on the phone, and one gate read in detail. */
+const FOUND = ["#222a35", "#5b4f3b", "#8c7650", "#d5bb89"];
+
+/** My Wall: five columns, one for each gate, a brick for every day it held. */
 export default function VictoryWall() {
-  const { wall, today, isLoading, error, refetch } = useWall();
-  const [focus, setFocus] = useState<GateKey | null>(null);
-
-  if (error) return <section className="vic-view"><LoadFailed what="your wall" error={error} onRetry={() => void refetch()} /></section>;
-  if (isLoading) return <section className="vic-view"><div className="mos-wall-wait"><i /><i /></div></section>;
-
-  const key = focus ?? weakestGate(wall, today).key;
-  const g = wall.gates.find((x) => x.key === key)!;
-  const held = (g.last14.match(/h/g) || []).length, through = (g.last14.match(/t/g) || []).length;
-  const line = !wall.nights ? "No stones here yet."
-    : g.state === "breached" ? `Something has come through here ${through} ${through === 1 ? "time" : "times"} in fourteen nights.`
-    : g.state === "cracked" ? `Holding, but cracked — ${through} through in fourteen nights.`
-    : `Standing. ${through ? `${through} through` : "Nothing through"} in fourteen nights.`;
+  const W = useWall();
+  const walk = useMemo(() => buildWalk(W.watches, W.today), [W.watches, W.today]);
+  if (W.error) return <div className="wv wv-page"><LoadFailed what="your wall" error={W.error} onRetry={() => void W.refetch()} /></div>;
+  if (W.isLoading) return <div className="wv wv-page"><Wait /></div>;
+  const focus = focusGate(walk, W.today);
+  const max = Math.max(1, ...walk.gates.map((g) => g.bricks));
 
   return (
-    <section className="vic-view vic-enter">
-      <p className="vic-eyebrow">The wall · Nehemiah 4:6</p>
-      <h1 className="vic-v">So built we the wall; for the people had a mind to work.</h1>
-      <p className="vic-sub">Each watch you keep lays a stone in the tower. Each time you hold at a gate lays a stone in that gate’s wall. When something gets through, the gate cracks — three held nights repair it. Stones are never taken away.</p>
+    <div className="wv wv-page">
+      <div>
+        <p className="wv-date">{walk.firstDay ? `Building since ${longDate(walk.firstDay).split(", ").slice(1).join(", ")}` : "Your first brick is one check-in away"}</p>
+        <h1 className="wv-h1">My Wall</h1>
+      </div>
+      <div className="wv-stats">
+        <div className="wv-stat"><b>{walk.bricks}</b><small>{walk.bricks === 1 ? "brick laid" : "bricks laid"}</small></div>
+        <div className="wv-stat"><b>{walk.standing} of 5</b><small>gates standing</small></div>
+        <div className="wv-stat"><b>{walk.daysKept}</b><small>{walk.daysKept === 1 ? "day kept" : "days kept"}</small></div>
+      </div>
 
-      {!wall.nights && (
-        <div className="vic-early" style={{ marginTop: 22 }}>
-          <span><b>Your wall is empty — and that is where every wall starts.</b> Keep the watch tonight and the first stone goes into the tower. <Link className="mos-wall-inline" to="/victory">Today</Link></span>
+      <div className="wv-card deep" style={{ padding: "18px 12px 14px", gap: 0 }}>
+        <div className="wv-bigwall">
+          {walk.gates.map((g) => (
+            <Link key={g.key} to={`/victory/wall/${g.key}`} aria-label={`${g.name}: ${g.bricks} bricks, ${g.state === "cracked" ? "cracked" : "standing"}`}
+              className={`wv-bigcol${g.state === "cracked" ? " cracked" : ""}${g.key === focus.key && g.state === "cracked" ? " focus" : ""}`}>
+              <span className="wv-merlons"><i /><i /><i /><i /><i /></span>
+              <span className="wv-bricks"><Column g={g} max={max} /></span>
+            </Link>
+          ))}
         </div>
-      )}
-
-      <div className="vic-wall-svg vic-panel" style={{ marginTop: 26, padding: "22px 22px 14px" }}>
-        <WallPicture wall={wall} focus={key} onGate={setFocus} />
-      </div>
-      <div className="vic-wall-stack" style={{ marginTop: 20 }}>
-        <WallStack wall={wall} focus={key} onGate={setFocus} />
-      </div>
-
-      <div className="vic-gate-detail">
-        <div className="vic-panel">
-          <p className="vic-label">{g.name} gate</p>
-          <h3>{line}</h3>
-          <div className="vic-strip" aria-label="Last fourteen nights at this gate">{[...g.last14].map((c, i) => <i key={i} className={c === "h" ? "vic-h" : c === "t" ? "vic-t" : undefined} />)}</div>
-          <div className="vic-legend"><span><i className="vic-h" />Held here</span><span><i className="vic-t" />Got through</span><span><i />Nothing came</span></div>
-          <div className="vic-facts">
-            <div className="vic-fact"><b>{g.laid}</b><span>Stones</span></div>
-            <div className="vic-fact"><b>{held}</b><span>Held · 14 n</span></div>
-            <div className="vic-fact"><b>{through}</b><span>Through</span></div>
-          </div>
-          {g.state !== "standing" && (
-            <div className="vic-repair">
-              <strong>{g.state === "breached" ? "Repairing the breach" : "Mending the crack"} — {g.repair} of 3</strong>
-              <p>Three held nights at the {g.name} and the {g.state === "breached" ? "door goes back on its hinges" : "crack is closed"}.</p>
-              <div className="vic-pips">{[0, 1, 2].map((k) => <i key={k} className={k < g.repair ? "vic-on" : undefined} />)}</div>
-            </div>
-          )}
+        <div className="wv-found" aria-label="Your foundation this week">
+          {walk.week.map((d) => <span key={d.date} title={`${dayName(d.date)}: ${["nothing", "one of prayer, the Word or fasting", "two of three", "prayer, the Word and fasting"][d.strength]}`} style={{ background: FOUND[d.strength] }} />)}
         </div>
-        <div className="vic-panel">
-          <p className="vic-label">The gate’s charge</p>
-          <p className="vic-scripture" style={{ marginTop: 10 }}>“{gateBy(g.key).text}”<cite>{g.ref}</cite></p>
-          <p className="vic-label" style={{ marginTop: 22 }}>What comes through here</p>
-          <div style={{ marginTop: 4 }}>
-            {g.enemies.length ? g.enemies.map(([n, c]) => (
-              <div className="vic-enemy-line" key={n}><strong>{n}</strong><small>{c} in 8 weeks</small>
-                <Link className="vic-link mos-wall-link" to={`/victory/armory?foe=${encodeURIComponent(n)}`}>Manual <ArrowRight /></Link></div>
-            )) : <p className="vic-hint">Nothing has come at you through this gate in eight weeks. What can: {gateBy(g.key).enemies.join(", ").toLowerCase()}.</p>}
-          </div>
+        <div className="wv-collabels" style={{ gap: 6, marginTop: 10 }}>
+          {walk.gates.map((g) => <span key={g.key} className={g.state === "cracked" ? "slip" : ""}>{g.short}</span>)}
         </div>
+        <p className="wv-small" style={{ margin: "12px 4px 0" }}>The strip underneath is your foundation: each day this week you prayed, read or fasted makes it brighter.</p>
       </div>
 
-      <div className="vic-phases">
-        <div className="vic-phase" {...(wall.phase === 1 ? { "data-now": "" } : {})}><span className="vic-n">I</span><strong>The wall</strong>
-          <p>Fifty-two nights of keeping the watch. Not in a row — a missed night lays nothing and takes nothing.</p>
-          <div className="vic-bar"><i style={{ width: `${Math.min(100, (wall.nights / OF) * 100)}%` }} /></div>
-          <small>{Math.min(wall.nights, OF)} of {OF} · “in fifty and two days” — Nehemiah 6:15</small></div>
-        <div className="vic-phase" {...(wall.phase === 2 ? { "data-now": "" } : {})}><span className="vic-n">II</span><strong>The doors set up</strong>
-          <p>Still at night: you close each watch by naming what you’ll keep out tomorrow, and the next night’s watch asks whether that door held.</p>
-          <small>Nehemiah 7:1 · opens at night 52</small></div>
-        <div className="vic-phase"><span className="vic-n">III</span><strong>Watches appointed</strong>
-          <p>You stand watch for someone else — one brother, his weakest gate, your prayer over it each week.</p>
-          <small>Nehemiah 7:3 · “every one in his watch”</small></div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {walk.gates.map((g) => (
+          <Link key={g.key} to={`/victory/wall/${g.key}`} className="wv-nav-row">
+            <span className="wv-grow"><b>{g.name}</b>
+              <small>{g.state === "cracked" ? `Mending · ${g.mend} of 3` : g.held14 ? `Held ${g.held14} of the last 14 days` : "Not tested lately"}{g.foes[0] ? ` · ${g.foes[0][0]} most` : ""}</small></span>
+            <span className={`wv-chip-state${g.state === "cracked" ? " cracked" : ""}`}>{g.state === "cracked" ? "Cracked" : "Standing"}</span>
+            <ChevronRight />
+          </Link>
+        ))}
       </div>
-    </section>
+      <p className="wv-small" style={{ margin: 0 }}>A held gate lays a brick. A slip cracks that gate, and three days holding it mend the crack. A missed day takes nothing away. Bricks are never removed.</p>
+    </div>
   );
 }

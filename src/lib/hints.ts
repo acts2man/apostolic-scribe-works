@@ -122,12 +122,10 @@ export const HINTS = {
   },
 
   // ── Walk in Victory ─────────────────────────────────────────────────────────
-  vicToday: { title: "Today", text: "Tonight’s watch: mark each gate, pray, read, and seal the day." },
-  vicWall: { title: "The Wall", text: "Your record built as a wall. Every watch you keep lays a stone; a gate that something got through cracks, and three held nights repair it." },
-  vicArmory: { title: "Armory", text: "Field manuals for the temptations you face, with the verses to stand on and drills to make them yours." },
-  vicRide: { title: "Night Ride", text: "Once a week, look honestly at where the wall is breaking. A survey, not a score." },
-  vicFoundation: { title: "Foundation", text: "What Michael knows about you: the things you have told him, which he reads before he answers." },
-  vicAssembly: { title: "Assembly", text: "Once a month, step back and answer for where you serve and who you are under." },
+  vicToday: { title: "Today", text: "The goal, your prayer, the Word and fasting for today, and your check-in. Check in any time, and change it later if you need to." },
+  vicWall: { title: "My Wall", text: "Every gate you hold lays a brick. A slip cracks that gate; three days holding it mend it. A missed day takes nothing away." },
+  vicMichael: { title: "Michael", text: "Talk anything through. He can see your check-ins and notes, and nobody else can." },
+  vicProgress: { title: "Progress", text: "What your prayer, the Word and fasting are doing for your gates, and the recap of your week: strong points, weak points, and what to do next." },
 } satisfies Record<string, HintCopy>;
 
 export type HintKey = keyof typeof HINTS;

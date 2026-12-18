@@ -107,12 +107,13 @@ export const TOURS: TourDef[] = [
   {
     id: "victory",
     paths: ["/victory"],
-    anchor: first(".vic-nav", ".mos-wall-strip"),
+    anchor: q(".wv-tabs"),
     steps: [
-      { title: "Walk in Victory", body: "A private place to rebuild the wall, night by night. It is locked with its own PIN, separate from your sign-in.", center: true },
-      { title: "Your sections", body: "Today, the Wall, the Armory, Night Ride, Foundation and Assembly. The Wall is your record; the others help you keep it.", target: first(".vic-nav", ".mos-wall-strip") },
-      { title: "The nightly watch", body: "Each night you mark how each gate held, and record prayer, the Word you read, fasting and thanks. A kept night lays a stone, and nothing you have built is ever taken away.", target: first(".vic-call", ".vic-word", ".vic-col") },
-      { title: "Michael", body: "Michael is your companion. He can see what you record here and answers from Scripture.", center: true },
+      { title: "Walk in Victory", body: "A private place to learn to rule over yourself. It is locked with its own PIN, separate from your sign-in.", center: true },
+      { title: "The goal", body: "Always at the top: why you are here. Tap “Why we do this” to read it in full.", target: first(".wv-goalbar", ".wv-goal") },
+      { title: "Your strength", body: "Prayer, the Word and fasting. Tap one when you have done it, and add notes if you want: how it went and what you heard from God.", target: first(".wv-tiles") },
+      { title: "Check in", body: "Once a day: each gate held, slipped, or not tested, with notes if you want them. Every gate you hold lays a brick on your wall.", target: first(".wv-btn") },
+      { title: "Your four places", body: "Today, My Wall, Michael and Progress. Progress has your weekly recap: strong points, weak points, and what to do next week.", target: q(".wv-tabs") },
     ],
   },
 ];

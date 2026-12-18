@@ -187,101 +187,134 @@ ${lines.join("\n")}${recentLine}`;
 }
 
 // ── The Wall (Walk in Victory, "Rebuild the Wall") ───────────────────────────
-// The same rules as src/lib/victoryWall.ts, kept to what Michael needs: a stone in
-// the tower per watch kept, a stone in a gate per enemy held there; each thing that
-// gets through moves its gate standing → cracked → breached; three held nights at a
-// damaged gate repair it, and something getting through again restarts that count.
+// The same rules as src/lib/victoryWalk.ts (the redesign, 2026-12-18), kept to what
+// Michael needs. Each checked-in day: a gate HELD lays a brick on that gate; a SLIP
+// cracks it; three days holding a cracked gate mend it; a new slip restarts that count;
+// "not tested" and missed days change nothing. Days from before the redesign carry
+// `marks` (one per enemy) instead of `gates`: anything through = slipped, else held.
 const WALL_GATES: Array<[string, string]> = [
-  ["eyes", "Eyes"], ["ears", "Ears"], ["mouth", "Mouth"], ["mind", "Mind"], ["company", "Company"],
+  ["eyes", "Eye"], ["ears", "Ear"], ["mouth", "Mouth"], ["mind", "Mind"], ["company", "Company"],
 ];
-const WALL_ORDER: Record<string, number> = { Morning: 0, Afternoon: 1, Evening: 2, Night: 3 };
 
 const WORD_QUESTIONS = ["Who is speaking, and to whom", "What is said, and what God is saying beneath it", "What is happening around this passage", "How it touches their life right now", "What it shows about God"];
 const clip = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const dayGap = (a: string, b: string) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86_400_000);
+const HARD: Record<string, string> = { easy: "easy", hard: "hard", very: "very hard" };
+const QUALITY: Record<string, string> = { hard: "hard to press in", steady: "steady", strong: "strong" };
+
+function dayVerdicts(w: any): Record<string, string> {
+  const out: Record<string, string> = {};
+  const g = w?.gates && typeof w.gates === "object" ? w.gates : {};
+  const has = Object.keys(g).length > 0;
+  const marks = Array.isArray(w?.marks) ? w.marks : [];
+  for (const [k] of WALL_GATES) {
+    if (has) { const v = g[k]?.v; out[k] = v === "held" || v === "slip" ? v : "none"; continue; }
+    const at = marks.filter((m: any) => m && m.gate === k);
+    out[k] = at.some((m: any) => m.verdict === "through") ? "slip" : at.length ? "held" : "none";
+  }
+  return out;
+}
 
 /**
- * What they record in Walk in Victory — the nightly watch and the day's prayer,
- * reading and fasting — as Michael reads it. Until 2026-12-14 this carried only the
- * verdicts and gate states, no date for "today", and nothing from a day not yet
- * sealed, so when someone asked about "today's watch" he could not place it.
+ * What they record in Walk in Victory, as Michael reads it: the daily check-in
+ * (each gate held / slipped / not tested, with their notes), prayer, the Word and
+ * fasting with their notes, and the wall those days have built.
  */
 function buildWallSummary(watches: any[], today: string, fast: any | null): string {
   const rows = (Array.isArray(watches) ? watches : []).filter((w) => w && w.watch_date);
-  const sealed = rows.filter((w) => w.sealed_at);
+  const kept = rows.filter((w) => w.sealed_at).sort((x, y) => (x.watch_date < y.watch_date ? -1 : 1));
   if (rows.length === 0 && !fast) return "";
-  const gateName = (k: string) => WALL_GATES.find(([g]) => g === k)?.[1] ?? k;
+  const gateName = (k: string) => `${WALL_GATES.find(([g]) => g === k)?.[1] ?? k} gate`;
 
-  // The wall itself (stones laid, cracks, repair), from sealed watches only.
-  const st: Record<string, { laid: number; state: string; repair: number }> = {};
-  for (const [k] of WALL_GATES) st[k] = { laid: 0, state: "standing", repair: 0 };
-  for (const w of sealed) {
-    const marks = Array.isArray(w.marks) ? w.marks : [];
+  const st: Record<string, { bricks: number; state: string; mend: number }> = {};
+  for (const [k] of WALL_GATES) st[k] = { bricks: 0, state: "standing", mend: 0 };
+  for (const w of kept) {
+    const v = dayVerdicts(w);
     for (const [k] of WALL_GATES) {
-      const at = marks.filter((m: any) => m && m.gate === k);
-      if (!at.length) continue;
-      const held = at.filter((m: any) => m.verdict === "held").length;
-      const through = at.length - held;
       const g = st[k];
-      g.laid += held;
-      if (through > 0) {
-        for (let i = 0; i < through; i++) g.state = g.state === "standing" ? "cracked" : "breached";
-        g.repair = 0;
-      } else if (g.state !== "standing") {
-        g.repair += 1;
-        if (g.repair >= 3) { g.state = "standing"; g.repair = 0; }
-      }
+      if (v[k] === "held") {
+        g.bricks += 1;
+        if (g.state === "cracked") { g.mend += 1; if (g.mend >= 3) { g.state = "standing"; g.mend = 0; } }
+      } else if (v[k] === "slip") { g.state = "cracked"; g.mend = 0; }
     }
   }
-  const gates = WALL_GATES.map(([k, name]) => {
+  const bricks = Object.values(st).reduce((n, g) => n + g.bricks, 0);
+  const gates = WALL_GATES.map(([k]) => {
     const g = st[k];
-    return `${name}: ${g.laid} stone${g.laid === 1 ? "" : "s"}, ${g.state}${g.state !== "standing" ? ` (${g.repair} of 3 held nights toward repair)` : ""}`;
+    return `${gateName(k)}: ${g.bricks} brick${g.bricks === 1 ? "" : "s"}, ${g.state === "cracked" ? `cracked (mending, ${g.mend} of 3 held days)` : "standing"}`;
   }).join("; ");
 
   const label = (d: string) => {
     const n = dayGap(d, today);
     return n === 0 ? "TODAY" : n === 1 ? "yesterday" : n > 1 ? `${n} days ago` : "upcoming";
   };
-  // The last eight days they touched, newest first, with everything they wrote.
   const recent = [...rows].sort((x, y) => (x.watch_date < y.watch_date ? 1 : -1)).slice(0, 8).map((w) => {
     const parts: string[] = [];
+    const g = w.gates && typeof w.gates === "object" ? w.gates : {};
+    const hasGates = Object.keys(g).length > 0;
     const marks = Array.isArray(w.marks) ? w.marks : [];
-    if (w.sealed_at) {
-      if (w.nothing_came || !marks.length) parts.push(`nothing came at them${w.thanks ? ` (thanks: "${clip(w.thanks, 200)}")` : ""}`);
-      else parts.push("what came: " + marks.map((m: any) => {
-        const prayed = w.prayer_minutes > 0 && w.prayer_when && WALL_ORDER[w.prayer_when] <= WALL_ORDER[m.when];
-        return `${clip(m.enemy, 40)} at the ${gateName(m.gate)} gate ${m.verdict === "held" ? "HELD" : "GOT THROUGH"} (${String(m.when || "").toLowerCase()}, ${String(m.where || "").toLowerCase()}${w.prayer_minutes > 0 ? (prayed ? ", after they had prayed" : ", before they prayed") : ""})${m.line ? ` — they wrote: "${clip(m.line, 240)}"` : ""}`;
+    if (!w.sealed_at) parts.push("not checked in yet (the day is still in progress)");
+    else if (hasGates) {
+      parts.push("check-in: " + WALL_GATES.map(([k]) => {
+        const e = g[k] ?? {};
+        const v = e.v === "held" ? "HELD" : e.v === "slip" ? "SLIPPED" : "not tested";
+        const notes = [
+          Array.isArray(e.foes) && e.foes.length ? `what came: ${e.foes.map((f: unknown) => clip(f, 30)).join(", ")}` : "",
+          e.came ? `in their words: "${clip(e.came, 240)}"` : "",
+          e.hard && HARD[e.hard] ? HARD[e.hard] : "",
+          e.how ? `${e.v === "slip" ? "what failed" : "how they held"}: "${clip(e.how, 240)}"` : "",
+          e.improve ? `next time: "${clip(e.improve, 200)}"` : "",
+        ].filter(Boolean).join("; ");
+        return `${gateName(k)} ${v}${notes ? ` (${notes})` : ""}`;
       }).join("; "));
+    } else if (w.nothing_came || !marks.length) {
+      parts.push(`nothing came at them${w.thanks ? ` (thanks: "${clip(w.thanks, 200)}")` : ""}`);
     } else {
-      parts.push("watch not sealed yet (the day is still in progress)");
+      parts.push("what came: " + marks.map((m: any) => `${clip(m.enemy, 40)} at the ${gateName(m.gate)} ${m.verdict === "held" ? "HELD" : "SLIPPED"} (${String(m.when || "").toLowerCase()}, ${String(m.where || "").toLowerCase()})${m.line ? ` — they wrote: "${clip(m.line, 240)}"` : ""}`).join("; "));
     }
-    parts.push(w.prayer_minutes > 0
-      ? `prayed ${w.prayer_minutes} min${w.prayer_when ? ` in the ${String(w.prayer_when).toLowerCase()}` : ""}${w.prayed_in_spirit ? ", in the Spirit" : ""}${w.prayer_note ? ` (brought to God: "${clip(w.prayer_note, 200)}")` : ""}`
-      : (w.sealed_at ? "recorded no prayer" : "no prayer logged yet"));
+    const pd = w.prayer_detail && typeof w.prayer_detail === "object" ? w.prayer_detail : {};
+    if (w.prayer_minutes > 0) {
+      const extra = [
+        w.prayed_in_spirit ? "in the Spirit" : "",
+        pd.quality && QUALITY[pd.quality] ? `it was ${QUALITY[pd.quality]}` : "",
+        w.prayer_note ? `brought to God: "${clip(w.prayer_note, 200)}"` : "",
+        pd.impact ? `how it impacted them: "${clip(pd.impact, 200)}"` : "",
+        pd.heard ? `what they heard from God: "${clip(pd.heard, 240)}"` : "",
+      ].filter(Boolean).join("; ");
+      parts.push(`prayed ${w.prayer_minutes} min${extra ? ` (${extra})` : ""}`);
+    } else parts.push(w.sealed_at ? "recorded no prayer" : "no prayer logged yet");
+    const wd = w.word_detail && typeof w.word_detail === "object" ? w.word_detail : {};
     if (w.word_read) {
       const ans = w.word_answers && typeof w.word_answers === "object"
         ? Object.entries(w.word_answers).filter(([, v]) => clip(v, 1)).map(([k, v]) => `${WORD_QUESTIONS[Number(k)] ?? k}: "${clip(v, 200)}"`).join("; ")
         : "";
-      parts.push(`read ${clip(w.word_read, 60)}${w.word_said ? ` — it said to them: "${clip(w.word_said, 200)}"` : ""}${ans ? ` (their notes — ${ans})` : ""}`);
-    } else if (w.sealed_at) {
-      parts.push("no reading recorded");
-    }
-    if (w.fasted) parts.push("fasting");
+      const extra = [
+        wd.impact ? `how it impacted them: "${clip(wd.impact, 200)}"` : "",
+        wd.heard ? `what they heard from God: "${clip(wd.heard, 240)}"` : "",
+        w.word_said ? `it said to them: "${clip(w.word_said, 200)}"` : "",
+        ans ? `their notes: ${ans}` : "",
+      ].filter(Boolean).join("; ");
+      parts.push(`read ${clip(w.word_read, 60)}${extra ? ` (${extra})` : ""}`);
+    } else if (w.sealed_at) parts.push("no reading recorded");
+    const fd = w.fast_detail && typeof w.fast_detail === "object" ? w.fast_detail : {};
+    if (w.fasted) parts.push(`fasting${fd.kind ? ` (${clip(fd.kind, 40)})` : ""}${fd.note ? `, their notes: "${clip(fd.note, 240)}"` : ""}`);
+    if (w.day_note) parts.push(`about the day: "${clip(w.day_note, 300)}"`);
     if (w.sealed_line) parts.push(`their line for the next day: "${clip(w.sealed_line, 200)}"`);
     return `- ${w.watch_date} (${label(w.watch_date)}): ${parts.join("; ")}.`;
   });
 
   const fastLine = fast
-    ? `\nA fast they have set: ${clip(fast.kind, 40)}${Array.isArray(fast.days) && fast.days.length ? ` on ${fast.days.join(", ")}` : ""}${fast.gate ? `, against the ${gateName(fast.gate)} gate` : ""} (since ${fast.started_on}).`
+    ? `\nA fast they have planned: ${clip(fast.kind, 40)}${Array.isArray(fast.days) && fast.days.length ? ` on ${fast.days.join(", ")}` : ""}${fast.gate ? `, for the ${gateName(fast.gate)}` : ""} (since ${fast.started_on}).`
     : "";
 
   return `WHAT THEY RECORD IN WALK IN VICTORY — you can see all of this.
-Each night they keep a "watch" in the app: for each of five gates (Eyes, Ears, Mouth, Mind, Company — Proverbs 25:28) they mark what came at them, whether it HELD or GOT THROUGH, when and where; and in the day they log prayer, the Word they read and any fasting. Their own words for all of it: "the watch", "the wall", "today", "what got through", "the gates". When they mention any of it, answer from what is below — name it specifically. Never say you cannot see it or ask them to repeat what is recorded here.
+Their goal there: to escape the corruption that is in the world through lust (2 Peter 1:4) and rule over themselves, cleansing themselves from all filthiness of the flesh and spirit (2 Corinthians 7:1). Prayer, the Word and fasting are their strength; their five gates (Eye, Ear, Mouth, Mind, Company) are where they use it.
+Once a day they "check in": each gate HELD, SLIPPED or not tested, with optional notes (what came at it, how hard it was, how they held or what failed, how to be stronger next time). They also log prayer, the Word and fasting, with notes on how it went and what they heard from God. Every gate held lays a brick on their wall; a slip cracks that gate; three held days mend it; nothing is ever taken off. Their own words: "check in", "my wall", "bricks", "held", "slipped", "the gates". When they mention any of it, answer from what is below, by name. Never say you cannot see it or ask them to repeat what is recorded here. When they ask you to go over their week or month, name their strong points, their weak points (with the days), and practical steps for the next week, drawing on their own notes.
 Today, on their clock, is ${today}.
-The wall so far: ${sealed.length} of 52 watches kept${sealed.length ? ` (last sealed ${sealed[sealed.length - 1].watch_date})` : ""}. Gates: ${gates}.${fastLine}
+The wall so far: ${bricks} brick${bricks === 1 ? "" : "s"} over ${kept.length} day${kept.length === 1 ? "" : "s"} checked in${kept.length ? ` (last ${kept[kept.length - 1].watch_date})` : ""}. Gates: ${gates}.${fastLine}
 Their recent days, newest first:
 ${recent.join("\n") || "- none yet"}
-Speak from this only as it is recorded; never invent a watch, a stone, a prayer or a pattern.`;
+Speak from this only as it is recorded; never invent a check-in, a brick, a prayer or a pattern.`;
 }
 
 function buildTeachingPrompt(context: string): string {
@@ -595,7 +628,7 @@ Deno.serve(withCredits(corsHeaders, "victory_chat", async (req) => {
       const [{ data: watchRows }, { data: fastRows }] = await Promise.all([
         admin
           .from("victory_watches")
-          .select("watch_date, marks, nothing_came, thanks, prayer_minutes, prayer_when, prayed_in_spirit, prayer_note, word_read, word_said, word_answers, fasted, sealed_line, sealed_at")
+          .select("watch_date, marks, nothing_came, thanks, prayer_minutes, prayer_when, prayed_in_spirit, prayer_note, word_read, word_said, word_answers, fasted, sealed_line, sealed_at, gates, prayer_detail, word_detail, fast_detail, day_note")
           .eq("user_id", user.id)
           .order("watch_date", { ascending: true })
           .limit(1000),
