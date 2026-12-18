@@ -118,6 +118,15 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
     log("NO MATCHING USER — fix by hand", { subscription: sub.id, customer: sub.customer });
     return { matched: false as const };
   }
+  // A deleted account: Stripe still sends the cancellation (delete-account cancels the
+  // subscription) after the user is gone. Writing then left an orphan subscriptions row
+  // with no owner (found 2026-12-18), so skip it.
+  const { data: still, error: lookupErr } = await db.auth.admin.getUserById(userId);
+  const gone = !still?.user && (!lookupErr || (lookupErr as { status?: number }).status === 404 || /not found/i.test(lookupErr.message));
+  if (gone) {
+    log("subscription event for a deleted account, ignored", { subscription: sub.id, user: userId });
+    return { matched: false as const };
+  }
 
   const active = ACTIVE_STATES.has(sub.status);
   const ent = active ? await entitlementsFor(stripe, sub) : { plan: "free", victory: false, byo: false };
