@@ -5,11 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import AuthStory from "@/components/site/AuthStory";
-import { displayError } from "@/lib/edgeFunctionError";
+import { MIN_PASSWORD_LENGTH, passwordError } from "@/lib/passwordError";
 import { clearRecovery, isRecoveryActive, subscribeRecovery } from "@/lib/passwordRecovery";
 
-/** Supabase Auth → Password policy on the MinistryOS project: at least 6 characters, no character classes. */
-export const MIN_PASSWORD_LENGTH = 6;
+export { MIN_PASSWORD_LENGTH };
 
 type Status = "checking" | "ready" | "invalid";
 
@@ -108,7 +107,7 @@ export default function ResetPassword() {
     if (error) {
       setSaving(false);
       // Recovery stays active: the person can try again on this screen.
-      setFormError(displayError(error, "Could not save your new password."));
+      setFormError(passwordError(error, "Could not save your new password."));
       return;
     }
 

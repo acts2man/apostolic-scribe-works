@@ -71,6 +71,7 @@ export default function Checkout() {
   const faq: [string, JSX.Element][] = [
     ["Why do you need a card for a free trial?", <p>So your plan carries on without a break when the trial ends. You are not charged today. If you cancel before {trialEnds}, you pay nothing at all.</p>],
     ["How do I cancel?", <p>From Your plan in the app, at any time. During the trial, cancelling means you are never charged. After it, your plan stays active to the end of the month you have paid for.</p>],
+    ["Can I get a refund?", <p>No. Payments are final, which is why every paid plan starts with {TRIAL.days} free days: use it fully, and cancel before {trialEnds} if it isn't for you. See the <Link to="/terms">terms</Link>.</p>],
     ["Who gets the free trial?", <p>Each person gets one {TRIAL.days}-day trial of a paid plan. If this email has had a plan before, checkout will show the first payment due today instead.</p>],
     ["What do I get during the trial?", <p>Every tool in the {plan.name} plan{victory ? ", and Walk in Victory" : ""}, with {TRIAL.credits} credits to use. Your full {credits} credits arrive with your first paid month.</p>],
     ["Can I change plans later?", <p>Yes. {id === "believer" ? "Move up to Minister at any time and pay only the difference for the rest of the month." : "Move to Believer from Your plan; the lower price starts with your next bill."} Walk in Victory can be added or removed at any time.</p>],

@@ -74,6 +74,10 @@ Deno.serve(async (req) => {
     });
     if (error || !created?.user) {
       if (/already/i.test(error?.message ?? "")) return refuse(409, "account_exists", "There is already an account with this email. Sign in and your plan will be there.");
+      // Auth's password policy (8+ characters, no leaked passwords) also applies here.
+      if ((error as { code?: string } | null)?.code === "weak_password" || /weak and easy to guess|pwned/i.test(error?.message ?? "")) {
+        return refuse(400, "weak_password", "That password has appeared in a known data leak, so it isn't safe to use. Please choose a different one.");
+      }
       throw new Error(`createUser failed: ${error?.message}`);
     }
     const userId = created.user.id;

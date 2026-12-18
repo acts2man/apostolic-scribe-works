@@ -46,7 +46,12 @@ const QUICK_PROMPTS: { label: string; value: string; primary?: boolean }[] = [
   { label: "Help me understand…", value: "Help me understand " },
 ];
 
-const MUTE_STORAGE_KEY = "companion-chat-muted";
+/**
+ * Reading every reply aloud costs the member 1 credit per reply (the tts function), so it is OFF unless the member
+ * turns it on (owner, 2026-12-18). "1" here means on. The older key "companion-chat-muted" was written as "0" for
+ * everyone on first visit, so it cannot tell a real choice apart and is ignored. Each reply keeps its own Listen button.
+ */
+const READ_ALOUD_STORAGE_KEY = "companion-chat-read-aloud";
 const AUTOPLAY_MAX_CHARS = 1500;
 const MANUAL_MAX_CHARS = 3000;
 const TTS_TIMEOUT_MS = 12000;
@@ -76,8 +81,8 @@ export default function CompanionChat({
   const [hydrated, setHydrated] = useState(false);
   const [recording, setRecording] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(MUTE_STORAGE_KEY) === "1";
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem(READ_ALOUD_STORAGE_KEY) !== "1";
   });
   const [ttsStatus, setTtsStatus] = useState<Record<string, TtsStatus>>({});
   const [playingId, setPlayingId] = useState<string | null>(null);
@@ -122,7 +127,7 @@ export default function CompanionChat({
   // Persist mute preference
   useEffect(() => {
     if (typeof window === "undefined") return;
-    window.localStorage.setItem(MUTE_STORAGE_KEY, muted ? "1" : "0");
+    window.localStorage.setItem(READ_ALOUD_STORAGE_KEY, muted ? "0" : "1");
   }, [muted]);
 
   // Hydrate last 10 turns from victory_entries — already-known messages are
@@ -601,7 +606,8 @@ export default function CompanionChat({
           <button
             onClick={toggleMute}
             className="text-warm-white/65 hover:text-warm-white p-1"
-            aria-label={muted ? "Unmute companion voice" : "Mute companion voice"}
+            aria-label={muted ? "Read every reply aloud (1 credit each)" : "Stop reading every reply aloud"}
+            title={muted ? "Read every reply aloud (1 credit each)" : "Reading every reply aloud (1 credit each)"}
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </button>
@@ -650,8 +656,8 @@ export default function CompanionChat({
             size="sm"
             onClick={toggleMute}
             className="text-warm-white/65 hover:text-warm-white hover:bg-warm-white/5"
-            aria-label={muted ? "Unmute companion voice" : "Mute companion voice"}
-            title={muted ? "Voice muted" : "Voice on"}
+            aria-label={muted ? "Read every reply aloud (1 credit each)" : "Stop reading every reply aloud"}
+            title={muted ? "Read every reply aloud (1 credit each)" : "Reading every reply aloud (1 credit each)"}
           >
             {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </Button>
@@ -875,13 +881,13 @@ function Bubble({
                   (tooLongForAudio || status === "error") &&
                     "opacity-40 cursor-not-allowed",
                 )}
-                aria-label={isPlaying ? "Stop playback" : "Play message"}
+                aria-label={isPlaying ? "Stop playback" : "Listen to this reply (1 credit)"}
                 title={
                   tooLongForAudio
                     ? "Message too long for voice"
                     : isPlaying
                       ? "Stop"
-                      : "Play"
+                      : "Listen (1 credit)"
                 }
               >
                 {status === "loading" ? (
@@ -900,7 +906,9 @@ function Bubble({
                 <span>Voice unavailable</span>
               ) : tooLongForAudio ? (
                 <span>Too long for voice</span>
-              ) : null}
+              ) : (
+                <span>Listen</span>
+              )}
             </div>
           )}
 

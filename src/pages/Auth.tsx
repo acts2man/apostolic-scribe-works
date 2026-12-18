@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import AuthStory from "@/components/site/AuthStory";
 import type { WarriorState } from "@/components/victory/WarriorVisual";
 import { displayError } from "@/lib/edgeFunctionError";
+import { MIN_PASSWORD_LENGTH, passwordError } from "@/lib/passwordError";
 
 type Mode = "signin" | "signup" | "forgot" | "sent" | "confirm";
 
@@ -77,7 +78,7 @@ export default function Auth() {
         navigate(adminRole ? "/welcome" : "/dashboard");
       }
     } catch (err: any) {
-      toast.error(displayError(err, "Authentication failed"));
+      toast.error(passwordError(err, "Authentication failed"));
     } finally {
       setLoading(false);
     }
@@ -259,9 +260,12 @@ export default function Auth() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={isSignUp ? MIN_PASSWORD_LENGTH : undefined}
                     className="h-11"
                   />
+                  {isSignUp && (
+                    <p className="text-xs text-muted-foreground mt-1.5">At least {MIN_PASSWORD_LENGTH} characters.</p>
+                  )}
                   {!isSignUp && (
                     <div className="flex justify-end mt-2">
                       <button
