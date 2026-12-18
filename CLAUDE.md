@@ -842,6 +842,13 @@ every 2 h, public pages daily). Rules that came out of it:
   `on_auth_user_deleted_cleanup`); 39 user tables have no foreign key to `auth.users`.
 - The contact form is limited (3/IP/hour, 2/address/day, 100/day; table `contact_sends`).
 - Long voice analyses use `TIMEOUT.LONG_ANALYSIS` (420 s): the paid edge ceiling is ~400 s, not 150 s.
+- Signed-in end-to-end run (2026-12-18, owner approved test accounts on production): accounts named
+  `mos-e2e-<who>-<ts>@example.com` (support-notify skips example.com) or `delivered+mose2e-…@resend.dev` (Resend's
+  test inbox, for auth emails), Stripe test cards, deleted afterwards with delete-account. Ending a trial early
+  needs the Stripe key, which only edge functions hold: a temporary function limited to test mode and those
+  emails did it, then was deleted. Rules that came out of it: a Stripe event for a deleted account is ignored
+  (`syncSubscription`), approving a referral review releases its held credits and gift, an active own-key plan
+  with no saved key gets `byo_no_key` (402) instead of spending credits.
 - Auth email: no custom SMTP is set, so Supabase's own mailer (2 emails an hour) sends sign-up confirmations and
   password resets. Set Resend SMTP in Supabase Auth before launch.
 
