@@ -226,7 +226,7 @@ prayer, the Word and fasting are the power, the five gates are where it is used.
   brought, impact, what they heard from God; what they read; kind of fast and notes, plus a weekly fast plan), the gate
   to guard, and **Check in**: any time, five gates Held / Slipped / Not tested with optional notes (what came, how hard,
   how they held / what failed, how to be stronger next time) and a day note; can be reopened and changed the same day.
-- Data: migration `20261218070000_victory_walk_redesign.sql` adds `gates`, `prayer_detail`, `word_detail`,
+- Data: migration `20261218071353_victory_walk_redesign.sql` adds `gates`, `prayer_detail`, `word_detail`,
   `fast_detail` (jsonb) and `day_note` to `victory_watches`. Readers in `src/lib/victoryDay.ts` (no imports, so
   victoryWall and victoryWalk don't import each other at load). All derivation in `src/lib/victoryWalk.ts`: a held gate
   lays a brick, a slip cracks it, three held days mend it, missed or not-tested days take nothing. Older days with only
