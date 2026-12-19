@@ -7,13 +7,14 @@
 // and the app shows "coming soon" rather than an error.
 //
 // Price ids come from edge-function secrets: STRIPE_PRICE_BELIEVER,
-// STRIPE_PRICE_MINISTER, STRIPE_PRICE_VICTORY, STRIPE_TOPUP_PRICE_SMALL/MEDIUM/LARGE
+// STRIPE_PRICE_MINISTER, STRIPE_PRICE_VICTORY (each with a _YEARLY twin for yearly
+// billing, two months free), STRIPE_TOPUP_PRICE_SMALL/MEDIUM/LARGE
 // (stripe-setup creates them and returns the ids).
 
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode } from "../_shared/referral-math.ts";
-import { ACTIVE_STATES, admin, log, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, victoryPriceId } from "../_shared/stripe-sync.ts";
+import { ACTIVE_STATES, admin, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -37,7 +38,8 @@ Deno.serve(async (req) => {
     if (!caller.ok) return caller.response;
     userId = caller.userId as string;
 
-    const { plan, topup, victory, referral_code, referral_source } = await req.json().catch(() => ({}));
+    const { plan, topup, victory, billing: billingRaw, referral_code, referral_source } = await req.json().catch(() => ({}));
+    const billing = normalizeBilling(billingRaw);
     // Referral program: a code from a referral link or the code box (checked by the webhook).
     const referral = normalizeReferralCode(referral_code);
     const referralMeta: Record<string, string> = referral
@@ -88,10 +90,11 @@ Deno.serve(async (req) => {
           }
         } catch { /* the stored subscription is gone: carry on with a new one */ }
       }
-      const planPrice = planPriceId(plan) as string;
+      const planPrice = planPriceId(plan, billing);
+      if (!planPrice) return refuse(503, "yearly_not_ready", "Yearly billing isn't open yet. Choose monthly for now; you can switch to yearly later.");
       lineItems = [{ price: planPrice, quantity: 1 }];
       if (withVictory) {
-        const v = victoryPriceId();
+        const v = victoryPriceId(billing);
         if (!v) return refuse(503, "victory_not_ready", "Walk in Victory can't be added yet. Untick it to continue.");
         lineItems.push({ price: v, quantity: 1 });
       }
@@ -109,7 +112,7 @@ Deno.serve(async (req) => {
     // A card is always taken, trial or not, so the plan carries on without a break when the
     // trial ends. If the card is somehow missing at that point, Stripe cancels instead of
     // leaving an unpaid subscription.
-    const trial = trialCheckoutSettings(trialDays);
+    const trial = trialCheckoutSettings(trialDays, billing);
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : email,
@@ -118,17 +121,17 @@ Deno.serve(async (req) => {
       allow_promotion_codes: !isTopup,
       // Lets stripe-webhook tie the payment to this account.
       client_reference_id: userId,
-      metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, victory: String(withVictory), ...referralMeta }) },
+      metadata: { user_id: userId, ...(isTopup ? { topup } : { plan, billing, victory: String(withVictory), ...referralMeta }) },
       ...(isTopup ? {} : {
         payment_method_collection: trial.payment_method_collection,
-        subscription_data: { metadata: { user_id: userId, plan, ...referralMeta }, ...trial.subscription },
+        subscription_data: { metadata: { user_id: userId, plan, billing, ...referralMeta }, ...trial.subscription },
         custom_text: { submit: { message: trial.submitMessage } },
       }),
-      success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}`}`,
+      success_url: `${origin}${back}?checkout=success${isTopup ? "" : `&plan=${plan}&billing=${billing}`}`,
       cancel_url: `${origin}${back}?checkout=cancelled`,
     });
 
-    log("checkout session created", { user: userId, session: session.id, topup: isTopup ? topup : undefined, plan, trialDays });
+    log("checkout session created", { user: userId, session: session.id, topup: isTopup ? topup : undefined, plan, billing, trialDays });
     return json({ ok: true, url: session.url });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

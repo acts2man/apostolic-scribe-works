@@ -16,9 +16,9 @@ const CORS = {
 // Optional one-time credit packs. Each is a Stripe PRICE id set as a secret.
 // Absent secrets simply mean the pack is not offered — no code change needed.
 const TOPUP_PACKS = [
-  { id: "small", label: "50 credits · $9", env: "STRIPE_TOPUP_PRICE_SMALL" },
-  { id: "medium", label: "150 credits · $24", env: "STRIPE_TOPUP_PRICE_MEDIUM" },
-  { id: "large", label: "500 credits · $69", env: "STRIPE_TOPUP_PRICE_LARGE" },
+  { id: "small", label: "500 credits · $9", env: "STRIPE_TOPUP_PRICE_SMALL" },
+  { id: "medium", label: "1,500 credits · $24", env: "STRIPE_TOPUP_PRICE_MEDIUM" },
+  { id: "large", label: "5,000 credits · $69", env: "STRIPE_TOPUP_PRICE_LARGE" },
 ];
 
 Deno.serve(async (req) => {

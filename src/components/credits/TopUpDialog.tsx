@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import { messageFromFunctionError } from "@/lib/edgeFunctionError";
-import { PACKS, money, normalizePlan } from "@/data/plans";
+import { PACKS, fmtCredits, money, normalizePlan } from "@/data/plans";
 import { useCreditStatus } from "@/hooks/useCreditStatus";
 
 const date = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : null);
@@ -46,7 +46,7 @@ export function TopUpDialog({ open, onOpenChange }: { open: boolean; onOpenChang
           <DialogDescription>
             {empty
               ? "Nothing more can be used until you add credits"
-              : s.visible && s.level === "low" ? `Only ${s.total} left. Add more so you don't get stopped mid-way` : "Add credits whenever you need them"}
+              : s.visible && s.level === "low" ? `Only ${fmtCredits(s.total)} left. Add more so you don't get stopped mid-way` : "Add credits whenever you need them"}
             {renews ? `, or wait for your plan to renew on ${renews}.` : "."}
           </DialogDescription>
         </DialogHeader>
@@ -58,8 +58,8 @@ export function TopUpDialog({ open, onOpenChange }: { open: boolean; onOpenChang
                 <button key={p.key} type="button" disabled={!!busy} onClick={() => buy(p.key)}
                   className="flex items-center justify-between rounded-lg border border-border px-4 py-3 text-left hover:bg-muted/50 disabled:opacity-60">
                   <span>
-                    <b className="block">{p.credits} credits</b>
-                    <small className="text-muted-foreground">{money(p.price / p.credits)} a credit · good for 12 months</small>
+                    <b className="block">{fmtCredits(p.credits)} credits</b>
+                    <small className="text-muted-foreground">{money((p.price / p.credits) * 1000)} per 1,000 credits · good for 12 months</small>
                   </span>
                   <span className="flex items-center gap-2 font-semibold">
                     {busy === p.key ? <Loader2 className="h-4 w-4 animate-spin" /> : <Zap className="h-4 w-4" />}

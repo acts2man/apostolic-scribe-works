@@ -43,7 +43,7 @@ async function settings(db: Db): Promise<Settings> {
     cashRate: v("referral_cash_rate_pct", 15),
     creditRate: v("referral_credit_rate_pct", 30),
     holdDays: v("referral_hold_days", 30),
-    giftCredits: v("referral_gift_credits", 50),
+    giftCredits: v("referral_gift_credits", 500),
   };
 }
 

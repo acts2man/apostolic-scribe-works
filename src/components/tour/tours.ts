@@ -54,7 +54,7 @@ export const TOURS: TourDef[] = [
       { title: "Greek and Hebrew", body: "Turn on Greek to see the original word under each English word, with its Strong's number and a short definition.", target: byText(".mx-tbtn", "Greek") },
       { title: "Tap any verse", body: "Tap a verse to highlight it in five colors, bookmark it, see its cross-references, add a note, or copy it.", center: true },
       { title: "Your study assistant", body: "Ask about the passage in front of you. It reads along with you.", target: q(".mos-reader-study") },
-      { title: "Ask here", body: "Type a question, or tap the microphone and say it. Each message uses 1 credit.", target: q(".mx-ask") },
+      { title: "Ask here", body: "Type a question, or tap the microphone and say it. Each message uses 10 credits.", target: q(".mx-ask") },
     ],
   },
   {
@@ -66,7 +66,7 @@ export const TOURS: TourDef[] = [
       { title: "Choose how to study", body: "Verse looks at one verse. Word follows a single word through Scripture. Guided walks you through questions of your own. Click one to see what it does.", target: q(".mx-modes") },
       { title: "Name what you are studying", body: "Type a reference like John 3:16, a word, or a theme, or tap the microphone and say it.", target: q(".mx-askp textarea") },
       { title: "Aim it (optional)", body: "Add a focus to point the study at a question you have.", target: q(".mx-focus-cta") },
-      { title: "Begin the study", body: "Sections appear as they finish. A full study uses 6 credits, and the button shows the cost.", target: q(".mx-askp .mx-btn.mx-lamp") },
+      { title: "Begin the study", body: "Sections appear as they finish. A full study uses 60 credits, and the button shows the cost.", target: q(".mx-askp .mx-btn.mx-lamp") },
       { title: "Not sure where to start?", body: "Tap one of these to try it.", target: q(".mx-chips") },
       { title: "Read any verse in a study", body: "Scripture references in a finished study are tappable. A tap opens the KJV text, and one more takes you into the Reader.", center: true },
     ],

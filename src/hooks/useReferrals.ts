@@ -62,7 +62,7 @@ export function useReferralActions() {
   return { join, update };
 }
 
-/** Credits for one month of a plan at a credit rate (30% -> 3 per dollar). Matches the server's rounding. */
-export const creditsFor = (price: number, ratePct: number) => Math.round((Math.round(price * 100) * ratePct) / 1000);
+/** Credits for one payment at a credit rate (30% -> 30 per dollar, a credit valued at 1 cent). Matches the server's rounding. */
+export const creditsFor = (price: number, ratePct: number) => Math.round((Math.round(price * 100) * ratePct) / 100);
 /** Cash for one month of a plan at a cash rate, in dollars. */
 export const cashFor = (price: number, ratePct: number) => Math.round(Math.round(price * 100) * ratePct / 100) / 100;

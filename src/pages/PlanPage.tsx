@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, CreditCard, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { PLANS, PLAN_RANK, TRIAL, VICTORY_ADDON, normalizePlan, planLabel, type PlanId } from "@/data/plans";
+import { PLANS, PLAN_RANK, TRIAL, VICTORY_ADDON, fmtCredits, money as dollars, normalizeBilling, perMonth, planPrice, yearlySaving, type Billing, type PlanId } from "@/data/plans";
+import { normalizePlan, planLabel } from "@/data/plans";
 import { usePlanActions, usePlanStatus, type PlanPreview } from "@/hooks/usePlanBilling";
 import { useCredits } from "@/hooks/useCredits";
 import { clearPlanChoice, readPlanChoice } from "@/lib/planChoice";
@@ -22,18 +23,27 @@ const money = (cents: number, ccy = "usd") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: ccy.toUpperCase() }).format(cents / 100);
 const day = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
-const monthly = (plan: PlanId, victory: boolean) => {
-  const p = PLANS.find((x) => x.id === plan);
-  return p && p.price > 0 ? p.price + (victory ? VICTORY_ADDON.price : 0) : 0;
-};
+/** A plan's price for one billing period (a month, or a year: two months free). */
+const priceOf = (plan: PlanId, victory: boolean, billing: Billing) => planPrice(PLANS.find((x) => x.id === plan), victory, billing);
+const per = (b: Billing) => (b === "year" ? "year" : "month");
 
-function VictorySwitch({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+function VictorySwitch({ on, onChange, disabled, billing }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; billing: Billing }) {
+  const add = billing === "year" ? VICTORY_ADDON.yearly : VICTORY_ADDON.price;
   return (
     <label className="mos-plan-vs" data-disabled={disabled || undefined}>
       <input type="checkbox" role="switch" checked={on} aria-checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       <span className="track" aria-hidden="true"><i /></span>
-      <span className="txt"><b>Walk in Victory</b><small>{on ? `Included · +$${VICTORY_ADDON.price}/month, +${VICTORY_ADDON.credits} credits` : `Add for $${VICTORY_ADDON.price}/month`}</small></span>
+      <span className="txt"><b>Walk in Victory</b><small>{on ? `Included · +$${add}/${per(billing)}, +${fmtCredits(VICTORY_ADDON.credits)} credits a month` : `Add for $${add}/${per(billing)}`}</small></span>
     </label>
+  );
+}
+
+function BillingSwitch({ billing, onChange, disabled }: { billing: Billing; onChange: (b: Billing) => void; disabled?: boolean }) {
+  return (
+    <div className="mos-plan-billing" role="radiogroup" aria-label="Billing">
+      <button type="button" role="radio" aria-checked={billing === "month"} data-on={billing === "month" || undefined} disabled={disabled} onClick={() => onChange("month")}>Monthly</button>
+      <button type="button" role="radio" aria-checked={billing === "year"} data-on={billing === "year" || undefined} disabled={disabled} onClick={() => onChange("year")}>Yearly <span>2 months free</span></button>
+    </div>
   );
 }
 
@@ -50,12 +60,18 @@ export default function PlanPage() {
   const ready = !!status?.payments_ready;
   const paying = current !== "free";
   const pastDue = status?.status === "past_due";
+  const currentBilling: Billing = normalizeBilling(status?.billing);
+  const yearlyOpen = !ready || !!status?.yearly_ready;
 
   // Each paid card's own Walk in Victory switch: the member's current setting on
   // their own plan, otherwise on (the default), or whatever they chose before.
   const saved = useMemo(() => readPlanChoice(), []);
   const asked = (params.get("plan") === "believer" || params.get("plan") === "minister") ? params.get("plan") as Paid : saved?.plan ?? null;
   const askedVictory = params.get("victory") != null ? params.get("victory") === "1" : saved?.victory ?? true;
+  const askedBilling: Billing | null = params.get("billing") ? normalizeBilling(params.get("billing")) : saved?.billing ?? null;
+  const [billing, setBilling] = useState<Billing>(askedBilling ?? "month");
+  // A yearly member sees yearly prices; otherwise what they picked on a public page, else monthly.
+  useEffect(() => { if (status && !askedBilling) setBilling(currentBilling); }, [!!status, currentBilling]); // eslint-disable-line react-hooks/exhaustive-deps
   const [victoryFor, setVictoryFor] = useState<Record<Paid, boolean>>({ believer: true, minister: true });
   useEffect(() => {
     if (!status) return;
@@ -66,7 +82,7 @@ export default function PlanPage() {
   }, [status, current, currentVictory, asked, askedVictory]);
 
   // The confirm step for a change to a paid subscription, with what it costs.
-  const [pending, setPending] = useState<{ plan: Paid; victory: boolean; preview: PlanPreview | null; loading: boolean } | null>(null);
+  const [pending, setPending] = useState<{ plan: Paid; victory: boolean; billing: Billing; preview: PlanPreview | null; loading: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [welcome, setWelcome] = useState<{ plan: PlanId; victory: boolean; added: string[] } | null>(null);
   const chosenRef = useRef<HTMLDivElement | null>(null);
@@ -107,22 +123,23 @@ export default function PlanPage() {
 
   async function startCheckout(plan: Paid) {
     setBusy(`checkout-${plan}`);
-    const r = await act.checkout(plan, victoryFor[plan]);
+    const r = await act.checkout(plan, victoryFor[plan], billing);
     if (!r.ok) { fail(r, "Checkout could not be started."); setBusy(null); }
   }
 
   async function askChange(plan: Paid, victory: boolean) {
-    setPending({ plan, victory, preview: null, loading: true });
-    const r = await act.preview(plan, victory);
+    const b = billing;
+    setPending({ plan, victory, billing: b, preview: null, loading: true });
+    const r = await act.preview(plan, victory, b);
     if (!r.ok) { fail(r, "We couldn't work out the price of that change."); setPending(null); return; }
-    setPending({ plan, victory, preview: r.data ?? null, loading: false });
+    setPending({ plan, victory, billing: b, preview: r.data ?? null, loading: false });
   }
 
   async function confirmChange() {
     if (!pending) return;
     setBusy("change");
     const from = current;
-    const r = await act.change(pending.plan, pending.victory);
+    const r = await act.change(pending.plan, pending.victory, pending.billing);
     setBusy(null);
     if (!r.ok) { fail(r, "Your plan was not changed."); return; }
     const added = [
@@ -159,7 +176,7 @@ export default function PlanPage() {
     : pastDue ? "Your last payment did not go through. Update your card to keep your plan."
     : status.cancel_at_period_end ? `Cancelled. You keep everything until ${day(status.period_end)}, then move to Free.`
     : status.status === "trialing" && status.trial_end ? `Free trial until ${day(status.trial_end)}. Your card is charged after that unless you cancel.`
-    : status.period_end ? `Renews ${day(status.period_end)}.` : "";
+    : status.period_end ? `${currentBilling === "year" ? "Billed yearly. " : ""}Renews ${day(status.period_end)}.${currentBilling === "year" && credits?.plan_period_end ? ` Next month's credits arrive ${day(credits.plan_period_end)}.` : ""}` : "";
 
   return (
     <div className="mx mx-main">
@@ -198,12 +215,13 @@ export default function PlanPage() {
               <h3>{owner ? "Owner" : planLabel(current)}{!owner && paying && currentVictory ? " + Walk in Victory" : ""}</h3>
               <p className="mx-hint">{statusLine}</p>
             </div>
-            {!owner && paying && <strong className="mos-plan-price">${monthly(current, currentVictory).toFixed(2)}<small>/month</small></strong>}
+            {!owner && paying && <strong className="mos-plan-price">{dollars(priceOf(current, currentVictory, currentBilling))}<small>/{per(currentBilling)}</small></strong>}
           </div>
         </div>
 
         {!owner && (
           <div>
+            {yearlyOpen && <BillingSwitch billing={billing} onChange={setBilling} disabled={!!busy} />}
             <div className="mos-plan-grid">
               {PLANS.map((p) => {
                 const id = p.id as PlanId;
@@ -212,6 +230,9 @@ export default function PlanPage() {
                 const here = id === current;
                 const chosen = asked === id && !here;
                 const changedVictory = here && isPaid && v !== currentVictory;
+                const toYearly = paying && currentBilling === "month" && billing === "year";
+                // A yearly plan runs its year: payments are final, so it can't step down to monthly mid-year.
+                const yearLocked = paying && currentBilling === "year" && billing === "month";
                 let button: React.ReactNode = null;
                 if (!isPaid) {
                   button = here
@@ -219,8 +240,12 @@ export default function PlanPage() {
                     : status.cancel_at_period_end
                       ? <button className="mx-btn mx-ghost mx-wide" disabled>Moving here {day(status.period_end)}</button>
                       : <button className="mx-btn mx-ghost mx-wide" disabled={!ready || !!busy} onClick={() => setCancel(true)}>{busy === "cancel" ? <Loader2 className="mos-pages-spin" /> : "Cancel and go back to Free"}</button>;
+                } else if (yearLocked) {
+                  button = <button className="mx-btn mx-ghost mx-wide" disabled>{here ? "Your plan is yearly" : "Choose Yearly above"}</button>;
                 } else if (here) {
-                  button = changedVictory
+                  button = toYearly
+                    ? <button className="mx-btn mx-lamp mx-wide" disabled={!ready || !!busy || pastDue} onClick={() => askChange(id as Paid, v)}>Switch to yearly, 2 months free</button>
+                    : changedVictory
                     ? <button className="mx-btn mx-lamp mx-wide" disabled={!ready || !!busy || pastDue} onClick={() => askChange(id as Paid, v)}>{v ? "Add Walk in Victory" : "Remove Walk in Victory"}</button>
                     : <button className="mx-btn mx-ghost mx-wide" disabled>Your plan</button>;
                 } else if (!paying) {
@@ -228,9 +253,9 @@ export default function PlanPage() {
                     {!ready ? "Coming soon" : busy === `checkout-${id}` ? <Loader2 className="mos-pages-spin" /> : <>Start the {TRIAL.days}-day free trial <ArrowRight /></>}
                   </button>;
                 } else {
-                  const up = PLAN_RANK[id] > PLAN_RANK[current];
+                  const up = PLAN_RANK[id] > PLAN_RANK[current] || toYearly;
                   button = <button className={`mx-btn ${up ? "mx-lamp" : "mx-ghost"} mx-wide`} disabled={!ready || !!busy || pastDue} onClick={() => askChange(id as Paid, v)}>
-                    {!ready ? "Coming soon" : <>{up ? `Move up to ${p.name}` : `Move to ${p.name}`} <ArrowRight /></>}
+                    {!ready ? "Coming soon" : <>{PLAN_RANK[id] > PLAN_RANK[current] ? `Move up to ${p.name}` : `Move to ${p.name}`}{toYearly ? " yearly" : ""} <ArrowRight /></>}
                   </button>;
                 }
                 return (
@@ -238,9 +263,10 @@ export default function PlanPage() {
                     {here && <span className="mos-plan-tag">Your plan</span>}
                     {chosen && <span className="mos-plan-tag mos-plan-tag-pick">You picked this</span>}
                     <h3>{p.name}</h3>
-                    <div className="mos-plan-amt"><strong>{isPaid ? `$${monthly(id, v).toFixed(2)}` : "$0"}</strong><span>{isPaid ? "/month" : "forever"}</span></div>
-                    <p className="mx-hint">{p.description}{isPaid ? ` · ${p.credits + (v ? VICTORY_ADDON.credits : 0)} credits a month` : ""}</p>
-                    {isPaid && <VictorySwitch on={v} onChange={(on) => setVictoryFor((m) => ({ ...m, [id]: on }))} disabled={!!busy} />}
+                    <div className="mos-plan-amt"><strong>{isPaid ? dollars(priceOf(id, v, billing)) : "$0"}</strong><span>{isPaid ? `/${per(billing)}` : "forever"}</span></div>
+                    {isPaid && billing === "year" && <p className="mos-plan-yr">{dollars(perMonth(priceOf(id, v, "year")))} a month, billed yearly · save {dollars(yearlySaving(p, v))}</p>}
+                    <p className="mx-hint">{p.description}{isPaid ? ` · ${fmtCredits(p.credits + (v ? VICTORY_ADDON.credits : 0))} credits a month` : ""}</p>
+                    {isPaid && <VictorySwitch on={v} onChange={(on) => setVictoryFor((m) => ({ ...m, [id]: on }))} disabled={!!busy} billing={billing} />}
                     <ul>{p.features.filter((f) => !/free trial/i.test(f)).map((f) => <li key={f}><Check />{f}</li>)}</ul>
                     {button}
                   </div>
@@ -250,16 +276,24 @@ export default function PlanPage() {
 
             {pending && (
               <div ref={confirmRef} className="mx-stcard mos-plan-confirm" role="dialog" aria-label="Confirm your plan change">
-                <h3>{planLabel(current)}{currentVictory ? " + Walk in Victory" : ""} → {planLabel(pending.plan)}{pending.victory ? " + Walk in Victory" : ""}</h3>
+                <h3>{planLabel(current)}{currentBilling === "year" ? " yearly" : ""}{currentVictory ? " + Walk in Victory" : ""} → {planLabel(pending.plan)}{pending.billing === "year" ? " yearly" : ""}{pending.victory ? " + Walk in Victory" : ""}</h3>
                 {pending.loading || !pending.preview ? (
                   <p className="mx-hint"><Loader2 className="mos-pages-spin" /> Working out the price…</p>
                 ) : (
                   <p className="mos-plan-sum">
-                    {pending.preview.trialing
-                      ? <>You are in your free trial, so nothing is charged today. From {day(status.trial_end)} it is {money(pending.preview.monthly, pending.preview.currency)} a month.</>
-                      : pending.preview.move_up
-                        ? <><b>{money(pending.preview.due_now, pending.preview.currency)} today</b> for the rest of this month, then {money(pending.preview.monthly, pending.preview.currency)} a month. The change and the extra credits start straight away.</>
-                        : <>Nothing is charged today. The change starts now, the unused part of this month comes off your next bill, and then it is {money(pending.preview.monthly, pending.preview.currency)} a month. Credits you already have stay until your month ends.</>}
+                    {(() => {
+                      const pv = pending.preview;
+                      const unit = pv.billing === "year" ? "a year" : "a month";
+                      const then = money(pv.monthly, pv.currency);
+                      const yearNow = pv.billing === "year" && currentBilling === "month";
+                      return pv.trialing
+                        ? <>You are in your free trial, so nothing is charged today. From {day(status.trial_end)} it is {then} {unit}.</>
+                        : yearNow
+                          ? <><b>{money(pv.due_now, pv.currency)} today</b> for the year ahead, less what is left of this month, then {then} a year. Your credits keep coming month by month. Yearly payments are not refundable.</>
+                          : pv.move_up
+                            ? <><b>{money(pv.due_now, pv.currency)} today</b> for the rest of this {pv.billing === "year" ? "year" : "month"}, then {then} {unit}. The change and the extra credits start straight away.</>
+                            : <>Nothing is charged today. The change starts now, the unused part comes off your next bill, and then it is {then} {unit}. Credits you already have stay until your month ends.</>;
+                    })()}
                   </p>
                 )}
                 {PLAN_RANK[pending.plan] < PLAN_RANK[current] && <p className="mx-hint">The Message Builder, your sermons and the Knowledge Base leave your menu. Nothing you wrote is deleted; it is all there again if you move back.</p>}

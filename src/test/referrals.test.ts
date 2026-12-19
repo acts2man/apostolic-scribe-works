@@ -10,10 +10,11 @@ describe("referral rewards (owner's rates: 15% cash, 30% credits)", () => {
     expect(referralCashCents(3499, 15)).toBe(525);
     expect(referralCashCents(1999, 15)).toBe(300);
     expect(referralCashCents(3999, 15)).toBe(600);
-    expect(referralCredits(1499, 30)).toBe(45);
-    expect(referralCredits(3499, 30)).toBe(105);
-    expect(referralCredits(1999, 30)).toBe(60);
-    expect(referralCredits(3999, 30)).toBe(120);
+    expect(referralCredits(1499, 30)).toBe(450);
+    expect(referralCredits(3499, 30)).toBe(1050);
+    expect(referralCredits(1999, 30)).toBe(600);
+    expect(referralCredits(14900, 30)).toBe(4470); // a yearly Believer payment
+    expect(referralCredits(3999, 30)).toBe(1200);
   });
   it("the page shows what the server pays", () => {
     for (const price of [14.99, 19.99, 34.99, 39.99, 7.49, 17.49]) {

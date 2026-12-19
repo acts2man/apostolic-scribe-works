@@ -38,7 +38,7 @@ export function ByoPanel() {
 
   if (!byo?.eligible) return null;
   const fee = BYO.fee[plan];
-  const rows = [100, 350, 700].map((c) => ({ credits: c, ...byoEstimate(plan, c) }));
+  const rows = [1000, 3500, 7000].map((c) => ({ credits: c, ...byoEstimate(plan, c) }));
 
   return (
     <>
@@ -66,7 +66,7 @@ export function ByoPanel() {
         <ul className="mos-pages-acct-recent">
           {rows.map((r) => (
             <li key={r.credits}>
-              <span>About {r.credits} credits of work ({r.credits === 100 ? "a lighter month" : r.credits === 350 ? "the whole standard allowance" : "a heavy month"})</span>
+              <span>About {r.credits} credits of work ({r.credits === 1000 ? "a lighter month" : r.credits === 3500 ? "the whole standard allowance" : "a heavy month"})</span>
               <b>{money(r.standard)} → {money(r.own)} · save about {money(Math.max(0, Math.round(r.saves)))}</b>
             </li>
           ))}

@@ -12,7 +12,7 @@ export interface PlanDetail {
   tagline: string;
   forWho: string;
   groups: DetailGroup[];
-  /** A plain example of what the monthly credits cover. */
+  /** A plain example of what the monthly credits cover (a yearly plan gets the same, month by month). */
   creditsExample: string;
   /** The short list that sits beside the form: what you get, in selling order. */
   sell: [string, string][];
@@ -63,10 +63,10 @@ export const PLAN_DETAILS: Record<Exclude<PlanId, "free">, PlanDetail> = {
       ["Ten ways into any passage", "Verse, word, passage, context, theme, character, Follow a word, Type and shadow, and Guided study, in five styles."],
       ["Written on the text, not from memory", "Every study is handed the KJV, Strong's and the cross-references first, and quoted verses are checked against the stored KJV."],
       ["A study assistant beside you", "Ask follow-up questions about the verse or study in front of you, in the Reader and the Study Engine."],
-      ["150 credits every month", "About 25 full studies, or fewer studies and plenty of questions."],
+      ["1,500 credits every month", "About 25 full studies, or fewer studies and plenty of questions."],
       ["The whole Bible Reader, free", "Greek and Hebrew, cross-references, search, highlights, bookmarks and notes."],
     ],
-    creditsExample: "A full study with every tab is 6 credits and a question to the study assistant is 1, so 150 credits is about 25 full studies a month, or fewer studies and plenty of questions.",
+    creditsExample: "A full study with every tab is 60 credits and a question to the study assistant is 10, so 1,500 credits is about 25 full studies a month, or fewer studies and plenty of questions.",
   },
   minister: {
     tagline: "For preparing what you preach.",
@@ -77,10 +77,10 @@ export const PLAN_DETAILS: Record<Exclude<PlanId, "free">, PlanDetail> = {
       ["Your Knowledge Base and voice profile", "Your sermons teach it how you open, build and apply, so drafts sound like you."],
       ["Pulpit Mode and the manuscript editor", "Finish the message in a full-screen editor, then preach from a view that follows you as you speak."],
       ["Everything in Believer", "The Study Engine in ten modes and five styles, and the study assistant."],
-      ["350 credits every month", "About 40 sermon drafts, or a mix of drafts and studies."],
+      ["3,500 credits every month", "About 40 sermon drafts, or a mix of drafts and studies."],
     ],
     note: "What it will never do: pray for you, receive revelation, or decide what God is saying to your people. That stays with you.",
-    creditsExample: "A sermon draft is 4 to 16 credits depending on its length and how much of your own preaching it reads first, and a full study is 6, so 350 credits is about 40 sermon drafts a month, or a mix of drafts and studies.",
+    creditsExample: "A sermon draft is 40 to 160 credits depending on its length and how much of your own preaching it reads first, and a full study is 60, so 3,500 credits is about 40 sermon drafts a month, or a mix of drafts and studies.",
   },
 };
 

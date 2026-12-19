@@ -31,7 +31,7 @@ const rpc = (fn: string, args?: Record<string, unknown>) => (supabase.rpc as any
 
 const SETTINGS: { key: string; label: string; hint: string; cents?: boolean }[] = [
   { key: "referral_cash_rate_pct", label: "Cash rate (%)", hint: "Share of each payment paid in cash" },
-  { key: "referral_credit_rate_pct", label: "Credit rate (%)", hint: "Share of each payment as credits, at $0.10 a credit" },
+  { key: "referral_credit_rate_pct", label: "Credit rate (%)", hint: "Share of each payment as credits, at 1 cent a credit" },
   { key: "referral_gift_credits", label: "Gift for the invited member (credits)", hint: "Once, with their first paid month" },
   { key: "referral_hold_days", label: "Cash hold (days)", hint: "Before cash becomes payable" },
   { key: "referral_min_payout_cents", label: "Payout minimum ($)", hint: "Cash is paid once this much is ready", cents: true },

@@ -11,6 +11,9 @@ export interface Plan {
   name: string;
   /** Monthly price without the Walk in Victory add-on. */
   price: number;
+  /** Yearly price without the add-on: two months free (owner, 2026-12-19). 0 on Free. */
+  yearly: number;
+  /** Credits a month. A yearly plan still gets them month by month, never all at once. */
   credits: number;
   description: string;
   features: string[];
@@ -18,12 +21,19 @@ export interface Plan {
   highlight: boolean;
 }
 
-export const VICTORY_ADDON = { price: 5, credits: 50 };
-export const TRIAL = { days: 7, credits: 75 };
+/**
+ * Credits were multiplied by 10 on 2026-12-19 (owner): one credit now covers up to half a cent of
+ * the AI behind it, where it used to cover five cents. Prices and margins did not change.
+ */
+export const CREDIT_USD = 0.005;
+
+export type Billing = "month" | "year";
+export const VICTORY_ADDON = { price: 5, yearly: 50, credits: 500 };
+export const TRIAL = { days: 7, credits: 750 };
 
 export const PLANS: Plan[] = [
   {
-    id: "free", name: "Free", price: 0, credits: 0, description: "Read and keep notes, free for good",
+    id: "free", name: "Free", price: 0, yearly: 0, credits: 0, description: "Read and keep notes, free for good",
     features: [
       "The Bible Reader: Strong's, Greek and Hebrew, cross-references, search",
       "Highlights, bookmarks and notes",
@@ -32,7 +42,7 @@ export const PLANS: Plan[] = [
     cta: "Start free", highlight: false,
   },
   {
-    id: "believer", name: "Believer", price: 14.99, credits: 150, description: "For studying the Word deeply",
+    id: "believer", name: "Believer", price: 14.99, yearly: 149, credits: 1500, description: "For studying the Word deeply",
     features: [
       "7-day free trial",
       "Everything in Free",
@@ -43,7 +53,7 @@ export const PLANS: Plan[] = [
     cta: "Choose Believer", highlight: false,
   },
   {
-    id: "minister", name: "Minister", price: 34.99, credits: 350, description: "For preparing what you preach",
+    id: "minister", name: "Minister", price: 34.99, yearly: 349, credits: 3500, description: "For preparing what you preach",
     features: [
       "7-day free trial",
       "Everything in Believer",
@@ -59,24 +69,45 @@ export const PLAN_RANK: Record<PlanId, number> = { free: 0, believer: 1, ministe
 
 /** Credit packs: one-time, add credits to the plan's own tools, valid 12 months. Keys match create-checkout. */
 export const PACKS = [
-  { key: "small", credits: 50, price: 9 },
-  { key: "medium", credits: 150, price: 24 },
-  { key: "large", credits: 500, price: 69 },
+  { key: "small", credits: 500, price: 9 },
+  { key: "medium", credits: 1500, price: 24 },
+  { key: "large", credits: 5000, price: 69 },
 ] as const;
 
 /** What things cost, for the pricing page. The server's prices are the truth. */
 export const CREDIT_COSTS: [string, string][] = [
-  ["Sermon draft", "4 to 16, by complexity and voice reference"],
-  ["Full study (all tabs)", "6"],
-  ["Sermon Assistant message", "3"],
-  ["Voice profile analysis", "6"],
-  ["Study assistant, Michael, Reader tools", "1 a message"],
-  ["Read aloud", "1"],
-  ["Transcription", "1 per 5 minutes"],
+  ["Sermon draft", "40 to 160, by complexity and voice reference"],
+  ["Full study (all tabs)", "60"],
+  ["Sermon Assistant message", "30"],
+  ["Voice profile analysis", "60"],
+  ["Study assistant, Michael, Reader tools", "10 a message"],
+  ["Read aloud", "10"],
+  ["Transcription", "2 a minute"],
   ["Bible Reader lookups and notes", "Free"],
 ];
 
-export const money = (n: number) => (n === 0 ? "$0" : "$" + n.toFixed(2));
+/** A credit count as people read it: 1,500, not 1500. */
+export const fmtCredits = (n: number) => Math.round(Number(n) || 0).toLocaleString("en-US");
+
+export const money = (n: number) => (n === 0 ? "$0" : Number.isInteger(n) ? "$" + n : "$" + n.toFixed(2));
+
+/** What a plan costs for one billing period (a month or a year), with or without Walk in Victory. */
+export function planPrice(p: Plan | undefined, victory: boolean, billing: Billing = "month"): number {
+  if (!p || p.price <= 0) return 0;
+  return billing === "year"
+    ? p.yearly + (victory ? VICTORY_ADDON.yearly : 0)
+    : p.price + (victory ? VICTORY_ADDON.price : 0);
+}
+
+/** A yearly price spread over twelve months, for "$12.42 a month, billed yearly". */
+export const perMonth = (yearly: number) => Math.round((yearly / 12) * 100) / 100;
+
+/** What a year of monthly payments would cost against the yearly price. */
+export const yearlySaving = (p: Plan | undefined, victory: boolean) =>
+  Math.round((planPrice(p, victory, "month") * 12 - planPrice(p, victory, "year")) * 100) / 100;
+
+export const billingWord = (b: Billing) => (b === "year" ? "year" : "month");
+export const normalizeBilling = (b: string | null | undefined): Billing => (b === "year" || b === "yearly" ? "year" : "month");
 
 /** Plan ids from before 2026-12-14 can still arrive from old sessions or links. */
 export function normalizePlan(p: string | null | undefined): PlanId {
@@ -99,13 +130,13 @@ export const planMonthly = (p: string | null | undefined, victory: boolean): num
  * own Anthropic account pays for the writing; a small allowance covers read-aloud and transcription.
  * Keep in step with the Stripe prices made by stripe-setup (STRIPE_PRICE_BYO_*) and credit_settings.byo_credits.
  */
-export const BYO = { fee: { believer: 7.49, minister: 17.49 }, credits: 25, perCreditUsd: 0.035 };
+export const BYO = { fee: { believer: 7.49, minister: 17.49 }, credits: 250, perCreditUsd: 0.0035 };
 
-/** The pack that is cheapest per credit is the one a heavy user would buy, so the estimate uses the 150 pack. */
-const PACK_PER_CREDIT = 24 / 150;
+/** The pack that is cheapest per credit is the one a heavy user would buy, so the estimate uses the 1,500 pack. */
+const PACK_PER_CREDIT = 24 / 1500;
 
 /**
- * A rough monthly comparison for `credits` worth of work (a credit is about 3.5 cents of the AI behind it):
+ * A rough monthly comparison for `credits` worth of work (a credit is about a third of a cent of the AI behind it):
  * the standard plan (its price plus packs beyond its allowance) against the own-key plan (the fee plus what
  * Anthropic bills the member). Walk in Victory costs the same either way, so it is left out of both.
  */

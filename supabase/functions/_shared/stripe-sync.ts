@@ -13,12 +13,23 @@ export const log = (step: string, details?: unknown) =>
 
 export const STRIPE_API_VERSION = "2025-08-27.basil" as const;
 
-/** Each plan's monthly Stripe price id, from the secret STRIPE_PRICE_<PLAN>. */
-export function planPriceId(plan: string): string | undefined {
+/** How often a plan is billed. Yearly is two months free; its credits still come month by month. */
+export type Billing = "month" | "year";
+export const normalizeBilling = (b: unknown): Billing => (b === "year" || b === "yearly" ? "year" : "month");
+
+/**
+ * Each plan's Stripe price id: STRIPE_PRICE_<PLAN> for monthly, STRIPE_PRICE_<PLAN>_YEARLY for
+ * yearly (owner, 2026-12-19). stripe-setup creates them and returns the ids.
+ */
+export function planPriceId(plan: string, billing: Billing = "month"): string | undefined {
   if (!/^[a-z][a-z0-9_]{0,39}$/.test(plan)) return undefined;
-  return Deno.env.get(`STRIPE_PRICE_${plan.toUpperCase()}`) || undefined;
+  return Deno.env.get(`STRIPE_PRICE_${plan.toUpperCase()}${billing === "year" ? "_YEARLY" : ""}`) || undefined;
 }
-export const victoryPriceId = () => Deno.env.get("STRIPE_PRICE_VICTORY") || undefined;
+export const victoryPriceId = (billing: Billing = "month") =>
+  Deno.env.get(billing === "year" ? "STRIPE_PRICE_VICTORY_YEARLY" : "STRIPE_PRICE_VICTORY") || undefined;
+
+/** Whether yearly billing can be offered: both yearly plan prices are set. */
+export const yearlyReady = () => !!planPriceId("believer", "year") && !!planPriceId("minister", "year");
 
 /**
  * Whether payments are switched on: the secret key and both plan prices are set.
@@ -64,17 +75,21 @@ export async function priceMeta(stripe: Stripe, price: Stripe.Price | null | und
 }
 
 /** The app plan and add-ons a subscription carries, read from Stripe metadata. */
-export async function entitlementsFor(stripe: Stripe, sub: Stripe.Subscription): Promise<{ plan: string | null; victory: boolean; byo: boolean }> {
+export async function entitlementsFor(stripe: Stripe, sub: Stripe.Subscription): Promise<{ plan: string | null; victory: boolean; byo: boolean; billing: Billing }> {
   let plan: string | null = null;
   let victory = false;
   let byo = false;
+  let billing: Billing = "month";
   for (const item of sub.items?.data ?? []) {
     const meta = await priceMeta(stripe, item.price);
-    if (meta.plan && !plan) plan = meta.plan;
+    if (meta.plan && !plan) {
+      plan = meta.plan;
+      billing = item.price?.recurring?.interval === "year" ? "year" : "month";
+    }
     if (meta.addon === "victory") victory = true;
     if (meta.byo === "1") byo = true;
   }
-  return { plan: plan || sub.metadata?.plan || null, victory, byo };
+  return { plan: plan || sub.metadata?.plan || null, victory, byo, billing };
 }
 
 /** Find the app user for a subscription: metadata first, then the stored customer id, then email. */
@@ -129,7 +144,7 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
   }
 
   const active = ACTIVE_STATES.has(sub.status);
-  const ent = active ? await entitlementsFor(stripe, sub) : { plan: "free", victory: false, byo: false };
+  const ent = active ? await entitlementsFor(stripe, sub) : { plan: "free", victory: false, byo: false, billing: "month" as Billing };
   if (active && !ent.plan) {
     log("NO PLAN METADATA on the price/product — set metadata.plan in Stripe", { subscription: sub.id });
     return { matched: true as const, userId, updated: false };
@@ -146,6 +161,7 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
     user_id: userId,
     plan: ent.plan,
     victory_addon: ent.victory,
+    billing_interval: ent.billing,
     stripe_customer_id: customerId,
     stripe_subscription_id: active ? sub.id : null,
     current_period_start: active ? periodStart : null,
@@ -190,8 +206,8 @@ export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof adm
     if (trErr) throw new Error(`grant_trial_credits failed: ${trErr.message}`);
     log("trial credits", { user: userId, result: tr });
   }
-  log("subscription synced", { user: userId, plan: ent.plan, victory: ent.victory, status: sub.status });
-  return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, byo: ent.byo, periodEnd };
+  log("subscription synced", { user: userId, plan: ent.plan, victory: ent.victory, billing: ent.billing, status: sub.status });
+  return { matched: true as const, userId, updated: true, plan: ent.plan, victory: ent.victory, byo: ent.byo, billing: ent.billing, periodStart, periodEnd };
 }
 
 /** The monthly allowance for a plan (+ the Victory add-on), from the database. */
@@ -223,17 +239,21 @@ export async function grantForInvoice(stripe: Stripe, db: ReturnType<typeof admi
   let allowance: number;
   if ("byo" in synced && synced.byo) {
     const { data: s } = await db.from("credit_settings").select("value").eq("key", "byo_credits").maybeSingle();
-    allowance = Number(s?.value ?? 25) || 0;
+    allowance = Number(s?.value ?? 250) || 0;
   } else {
     allowance = await allowanceFor(db, synced.plan, !!synced.victory);
   }
   const mode = invoice.billing_reason === "subscription_update" ? "topup" : "reset";
+  // A yearly plan is paid for twelve months but its credits come a month at a time: with the
+  // period's start as the anchor, grant_plan_credits gives this month's allowance and the
+  // following months refill themselves (refresh_plan_credits) until the paid year ends.
   const { data, error } = await db.rpc("grant_plan_credits", {
     p_user_id: synced.userId,
     p_allowance: allowance,
     p_period_end: synced.periodEnd,
     p_mode: mode,
     p_ref: invoice.id,
+    p_anchor: "periodStart" in synced ? synced.periodStart : null,
   });
   if (error) throw new Error(`grant_plan_credits failed: ${error.message}`);
   log("plan credits granted", { user: synced.userId, allowance, mode, result: data });
@@ -302,16 +322,20 @@ export async function claimByEmail(stripe: Stripe, db: ReturnType<typeof admin>,
 }
 
 /** Shared Checkout settings for a plan: a card is always taken, even for the free trial. */
-export function trialCheckoutSettings(days: number) {
+export function trialCheckoutSettings(days: number, billing: Billing = "month") {
   const ends = new Date(Date.now() + days * 86400000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  // Payments are final (owner's no-refunds rule). A year is paid up front, so say it plainly here.
+  const yearly = billing === "year"
+    ? " Yearly payments are not refundable; your credits arrive month by month across the year."
+    : "";
   return {
     payment_method_collection: "always" as const,
     subscription: days > 0
       ? { trial_period_days: days, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } }
       : {},
     submitMessage: days > 0
-      ? `Your ${days}-day free trial starts today. You won't be charged until ${ends}. Cancel any time before then from Your plan and you pay nothing.`
-      : "Your plan starts today and renews monthly. Cancel any time from Your plan.",
+      ? `Your ${days}-day free trial starts today. You won't be charged until ${ends}. Cancel any time before then from Your plan and you pay nothing.${yearly}`
+      : `Your plan starts today and renews ${billing === "year" ? "yearly" : "monthly"}. Cancel any time from Your plan.${yearly}`,
   };
 }
 

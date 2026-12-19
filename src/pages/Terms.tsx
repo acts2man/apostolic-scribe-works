@@ -25,7 +25,8 @@ export default function Terms() {
       <ul>
         <li>Paid plans are billed in advance through Stripe, monthly or yearly, and renew automatically until you cancel.</li>
         <li>You can cancel any time from <Link to="/account">My account → Billing</Link>. Your plan stays active until the end of the period you have paid for.</li>
-        <li><b>No refunds.</b> Each paid plan starts with a free trial so you can decide before you pay anything. After that, payments for plans, renewals, add-ons and credit packs are final and are not refunded, in whole or in part, unless the law requires it. If a payment is reversed through your bank (a chargeback), the plan it paid for ends at once.</li>
+        <li><b>No refunds.</b> Each paid plan starts with a free trial so you can decide before you pay anything. After that, payments for plans, renewals, add-ons and credit packs are final and are not refunded, in whole or in part, unless the law requires it. This includes yearly payments: a yearly plan is paid for the whole year and nothing is refunded if you cancel or stop using it part way through. If a payment is reversed through your bank (a chargeback), the plan it paid for ends at once.</li>
+        <li>A yearly plan costs less than twelve monthly payments. Its credits are given month by month across the year, the same allowance as the monthly plan, and each month's credits end with that month. A yearly plan can't be changed to monthly part way through the year; cancel its renewal and choose monthly when the year ends.</li>
         <li>Prices and what each plan includes are shown on the <Link to="/pricing">pricing page</Link>. If we change the price of your plan we will tell you before it applies, and you can cancel before then.</li>
         <li>If a payment fails, we may move the account to the free plan until it is paid.</li>
       </ul>

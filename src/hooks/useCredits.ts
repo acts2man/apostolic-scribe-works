@@ -11,7 +11,12 @@ export interface Credits {
   trial_ends_at: string | null;
   plan_credits: number;
   plan_allowance: number;
+  /** End of this month of credits. On a yearly plan the next month's credits arrive then. */
   plan_period_end: string | null;
+  /** How the plan is billed (2026-12-19). */
+  billing?: "month" | "year";
+  /** End of the paid period: a year out on a yearly plan. */
+  plan_paid_through?: string | null;
   pack: number;
   pack_expires_at: string | null;
   total: number;

@@ -221,9 +221,9 @@ export default function Landing() {
         <div className="s-wrap">
           <Head center eye="Plans" title={<>Start free. <em>Go as far as you need.</em></>}
             lede="Read the Word and keep your notes free for good. Believer and Minister each start with a 7-day free trial: study deeply, or prepare what you preach in your own voice." />
-          <PlanCards action={(p, victory) => p.id === "free"
+          <PlanCards action={(p, victory, billing) => p.id === "free"
             ? <Link to={SIGN_UP} className="s-btn ghost wide">Start free <ArrowRight /></Link>
-            : <ChoosePlan plan={p} victory={victory} className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`} />} />
+            : <ChoosePlan plan={p} victory={victory} billing={billing} className={`s-btn wide ${p.highlight ? "dark" : "lamp"}`} />} />
           <p className="s-plans-note">Change or cancel a plan from your account at any time. <Link to="/pricing">See the plans in full</Link></p>
         </div>
       </section>

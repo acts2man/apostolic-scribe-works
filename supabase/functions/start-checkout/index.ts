@@ -15,7 +15,7 @@
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode } from "../_shared/referral-math.ts";
 import {
-  admin, emailHadSubscription, findUserIdByEmail, log, paymentsReady, planPriceId,
+  admin, emailHadSubscription, findUserIdByEmail, log, normalizeBilling, paymentsReady, planPriceId,
   stripeClient, trialCheckoutSettings, trialDays, victoryPriceId,
 } from "../_shared/stripe-sync.ts";
 
@@ -36,6 +36,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const plan = String(body?.plan ?? "");
     const victory = body?.victory !== false;
+    const billing = normalizeBilling(body?.billing);
     const email = String(body?.email ?? "").trim().toLowerCase().slice(0, 254);
     const name = String(body?.name ?? "").trim().slice(0, 120);
     // Referral program: the code from a referral link or the code box (checked by the webhook).
@@ -54,9 +55,11 @@ Deno.serve(async (req) => {
     }
 
     const stripe = stripeClient();
-    const lineItems = [{ price: planPriceId(plan) as string, quantity: 1 }];
+    const planPrice = planPriceId(plan, billing);
+    if (!planPrice) return refuse(503, "yearly_not_ready", "Yearly billing isn't open yet. Choose monthly for now; you can switch to yearly later.");
+    const lineItems = [{ price: planPrice, quantity: 1 }];
     if (victory) {
-      const v = victoryPriceId();
+      const v = victoryPriceId(billing);
       if (!v) return refuse(503, "victory_not_ready", "Walk in Victory can't be added yet. Turn it off to continue.");
       lineItems.push({ price: v, quantity: 1 });
     }
@@ -65,7 +68,7 @@ Deno.serve(async (req) => {
     const found = await stripe.customers.list({ email, limit: 1 });
     const customer = found.data[0] ?? await stripe.customers.create({ email, name, metadata: { app: "ministry-os" } });
     const days = (await emailHadSubscription(stripe, email)) ? 0 : await trialDays(db);
-    const t = trialCheckoutSettings(days);
+    const t = trialCheckoutSettings(days, billing);
 
     const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";
     const session = await stripe.checkout.sessions.create({
@@ -75,14 +78,14 @@ Deno.serve(async (req) => {
       payment_method_collection: t.payment_method_collection,
       allow_promotion_codes: true,
       billing_address_collection: "auto",
-      metadata: { flow: "checkout_first", plan, victory: String(victory), name, ...referralMeta },
-      subscription_data: { metadata: { flow: "checkout_first", plan, ...referralMeta }, ...t.subscription },
+      metadata: { flow: "checkout_first", plan, billing, victory: String(victory), name, ...referralMeta },
+      subscription_data: { metadata: { flow: "checkout_first", plan, billing, ...referralMeta }, ...t.subscription },
       custom_text: { submit: { message: t.submitMessage } },
       success_url: `${origin}/checkout/complete?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/checkout/${plan}?victory=${victory ? 1 : 0}&cancelled=1`,
+      cancel_url: `${origin}/checkout/${plan}?victory=${victory ? 1 : 0}&billing=${billing}&cancelled=1`,
     });
 
-    log("checkout-first session", { session: session.id, plan, victory, trialDays: days });
+    log("checkout-first session", { session: session.id, plan, billing, victory, trialDays: days });
     return json({ ok: true, url: session.url });
   } catch (err) {
     console.error("[start-checkout] failed:", err instanceof Error ? err.message : err);
