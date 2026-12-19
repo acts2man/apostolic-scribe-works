@@ -9,7 +9,7 @@ function demoHtml(): Plugin {
     name: "ministryos-demo-html",
     transformIndexHtml(html) {
       return html
-        .replace(/<title>[\s\S]*?<\/title>/, `<title>MinistryOS demo</title>\n    <meta name="claude:search" content="A clickable demo of MinistryOS, a Bible study and sermon preparation app. Visitors open the Bible Reader with Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base, notes and the Walk in Victory daily walk, filled with example work. Nothing is saved.">`)
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>MinistryOS demo</title>\n    <meta name="robots" content="noindex">\n    <meta name="claude:search" content="A clickable demo of MinistryOS, a Bible study and sermon preparation app. Visitors open the Bible Reader with Greek and Hebrew, the Study Engine, the Message Builder, the Knowledge Base, notes and the Walk in Victory daily walk, filled with example work. Nothing is saved.">`)
         .replace(/\s*<link rel="(manifest|icon" type="image\/png" sizes="16x16)"[^>]*>/g, "")
         .replace(/\s*<meta (property|name)="(og|twitter):[^>]*>/g, "");
     },
@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
         base: "./",
         publicDir: "demo-public",
         build: {
-          outDir: "dist-demo",
+          outDir: process.env.DEMO_OUT || "dist-demo",
           emptyOutDir: true,
           // One script, one stylesheet and pictures inlined: the page is hosted as a handful of
           // files, and its host lets a page show only pictures it carries inside itself.
