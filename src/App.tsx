@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { lazyPage } from "@/lib/lazyPage";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { DEMO } from "@/demo/config";
+import type { ReactNode } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -87,6 +89,21 @@ import { NavigationHistoryProvider } from "@/contexts/NavigationHistoryContext";
 
 const queryClient = new QueryClient();
 
+// The standalone demo runs inside a page that cannot change its own address, so it keeps
+// its route in memory and opens on the Overview.
+const DemoBanner = lazyPage(() => import("./demo/DemoBanner"));
+// A plain #name in the link opens that screen first (e.g. …#bible, #victory).
+const DEMO_START: Record<string, string> = {
+  overview: "/dashboard", bible: "/bible", study: "/study-engine", sermons: "/sermons?view=drafts", builder: "/message-builder",
+  knowledge: "/knowledge", voice: "/voice-profile", notes: "/notes", victory: "/victory", wall: "/victory/wall",
+  progress: "/victory/progress", account: "/account", help: "/help",
+};
+const demoStart = () => (typeof location !== "undefined" && DEMO_START[location.hash.slice(1)]) || "/dashboard";
+function Router({ children }: { children: ReactNode }) {
+  if (DEMO) return <MemoryRouter initialEntries={[demoStart()]}>{children}<Suspense fallback={null}><DemoBanner /></Suspense></MemoryRouter>;
+  return <BrowserRouter>{children}</BrowserRouter>;
+}
+
 /** Shown for the moment a page's code is downloading (each page is its own file). */
 function RouteLoading() {
   return <div aria-busy="true" style={{ minHeight: "60vh" }} />;
@@ -101,7 +118,7 @@ const App = () => {
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <BrowserRouter>
+        <Router>
           <ScrollToTop />
           <Suspense fallback={null}><ViewAsRouteLogger /></Suspense>
           <NavigationHistoryProvider>
@@ -203,7 +220,7 @@ const App = () => {
           </Suspense>
           </RecoveryRedirect>
           </NavigationHistoryProvider>
-        </BrowserRouter>
+        </Router>
       </TooltipProvider>
     </AuthProvider>
     </AppErrorBoundary>

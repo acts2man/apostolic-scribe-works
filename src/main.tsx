@@ -9,11 +9,14 @@ import "./styles/app/mx.css";
 import { assertProductionProject } from "./integrations/supabase/assertProductionProject";
 import { installErrorReporting } from "./lib/reportError";
 import { installViewAsGuard } from "./lib/viewAs";
+import { DEMO } from "./demo/config";
 
 // Checked before the app mounts: a build pointed at the retired Lovable Cloud
 // project works perfectly against the wrong rows, so it has to announce itself.
-assertProductionProject();
-installErrorReporting();
+if (!DEMO) {
+  assertProductionProject();
+  installErrorReporting();
+}
 // Admin View As: read-only guard on every request to the backend (idle until a session starts).
 installViewAsGuard();
 

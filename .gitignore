@@ -24,3 +24,5 @@ dist-ssr
 *.sw?
 supabase/.temp/
 scripts/smoke/out/
+demo-public/demo-data/
+dist-demo
