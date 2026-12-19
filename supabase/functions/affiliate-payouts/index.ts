@@ -81,7 +81,7 @@ async function runPayouts(stripe: Stripe, db: Db) {
   // Stripe sweeps that balance to the bank every day, so a run can find nothing left to send.
   // Check first and say so plainly (fix: Stripe → Settings → Payouts → minimum balance).
   const balance = await stripe.balance.retrieve();
-  let available = balance.available.find((b) => b.currency === "usd")?.amount ?? 0;
+  let available = balance.available.find((b: Stripe.Balance.Available) => b.currency === "usd")?.amount ?? 0;
   for (const [userId, due] of byUser) {
     const { data: a } = await db.from("referral_affiliates")
       .select("user_id, status, country, stripe_account_id, payouts_ready, agreement_version").eq("user_id", userId).maybeSingle();
