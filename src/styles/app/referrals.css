@@ -85,3 +85,6 @@
 .mos-ref .mos-agree-field small { font-weight: 400; color: var(--mx-ink-3); }
 .mos-ref .mos-agree-field .mx-field { width: 100%; border-radius: 12px; }
 .mos-ref .mos-ref-url + .mx-row { margin-top: 12px; }
+.mos-ref .mos-ref-list li[data-ended] { opacity: .6; }
+.mos-ref .mos-ref-calc { margin-top: 14px; color: var(--mx-ink); }
+.mos-ref .mos-ref-head .mx-seg { flex-wrap: wrap; }

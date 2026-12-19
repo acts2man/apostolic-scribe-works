@@ -251,14 +251,16 @@ BEGIN
                        ORDER BY c.created_at DESC LIMIT 1) lc ON true
         LEFT JOIN public.subscriptions s ON s.user_id = r.referred_user_id
        WHERE r.user_id = uid AND r.status = 'active'), 0),
-    'monthly', COALESCE((SELECT jsonb_agg(jsonb_build_object('month', to_char(m, 'YYYY-MM'), 'cash_cents', cash, 'credits', cr, 'new_paying', np) ORDER BY m)
+    'monthly', COALESCE((SELECT jsonb_agg(jsonb_build_object('month', to_char(m, 'YYYY-MM'), 'cash_cents', cash, 'credits', cr, 'new_paying', np, 'cancelled', en) ORDER BY m)
       FROM (SELECT m,
               COALESCE((SELECT sum(cash_cents) FROM public.referral_commissions c WHERE c.user_id = uid AND c.status IN ('held', 'payable', 'paid')
                          AND c.created_at >= m AND c.created_at < m + interval '1 month'), 0) AS cash,
               COALESCE((SELECT sum(credits) FROM public.referral_commissions c WHERE c.user_id = uid AND c.status = 'credited'
                          AND c.created_at >= m AND c.created_at < m + interval '1 month'), 0) AS cr,
               (SELECT count(*) FROM public.referrals r WHERE r.user_id = uid AND r.status <> 'rejected'
-                         AND r.first_paid_at >= m AND r.first_paid_at < m + interval '1 month') AS np
+                         AND r.first_paid_at >= m AND r.first_paid_at < m + interval '1 month') AS np,
+              (SELECT count(*) FROM public.referrals r WHERE r.user_id = uid AND r.status = 'ended'
+                         AND r.updated_at >= m AND r.updated_at < m + interval '1 month') AS en
             FROM generate_series(date_trunc('month', now()) - interval '11 months', date_trunc('month', now()), interval '1 month') m) q), '[]'::jsonb),
     'daily', COALESCE((SELECT jsonb_agg(jsonb_build_object('day', d, 'clicks', k, 'signups', su, 'paying', np) ORDER BY d)
       FROM (SELECT d::date AS d,
@@ -438,6 +440,79 @@ BEGIN
           'earned_cash_cents', COALESCE((SELECT sum(cash_cents) FROM public.referral_commissions c WHERE c.referral_id = r.id AND c.status NOT IN ('reversed', 'void')), 0),
           'earned_credits', COALESCE((SELECT sum(credits) FROM public.referral_commissions c WHERE c.referral_id = r.id AND c.status = 'credited'), 0)) AS x
         FROM public.referrals r ORDER BY r.created_at DESC LIMIT 500) q), '[]'::jsonb));
+END;
+$$;
+
+
+-- ── referrals are shown to the affiliate by initials only (owner, 2026-12-19) ─
+-- "J. S." for James Smith; a cancelled referral carries the date it ended.
+CREATE OR REPLACE FUNCTION public.referral_initials(p_user_id uuid)
+RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
+  SELECT NULLIF(trim(
+    coalesce(upper(left(split_part(trim(p.display_name), ' ', 1), 1)) || '.', '') ||
+    CASE WHEN trim(p.display_name) ~ '\s' THEN ' ' || upper(left(regexp_replace(trim(p.display_name), '^.*\s', ''), 1)) || '.' ELSE '' END), '.')
+  FROM public.profiles p WHERE p.user_id = p_user_id AND coalesce(trim(p.display_name), '') <> '' LIMIT 1;
+$$;
+REVOKE ALL ON FUNCTION public.referral_initials(uuid) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.my_referrals()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+DECLARE uid uuid := public.effective_uid(); a public.referral_affiliates; s jsonb; inviter jsonb;
+BEGIN
+  IF uid IS NULL THEN RETURN NULL; END IF;
+  s := jsonb_build_object(
+    'enabled', public.referral_setting('referral_enabled', 0) = 1,
+    'cash_rate_pct', public.referral_setting('referral_cash_rate_pct', 15),
+    'credit_rate_pct', public.referral_setting('referral_credit_rate_pct', 30),
+    'hold_days', public.referral_setting('referral_hold_days', 30),
+    'min_payout_cents', public.referral_setting('referral_min_payout_cents', 5000),
+    'window_days', public.referral_setting('referral_window_days', 60),
+    'gift_credits', public.referral_setting('referral_gift_credits', 500),
+    'staff', public.credit_is_exempt(uid));
+  SELECT jsonb_build_object('name', public.referral_display_name(r.user_id)) INTO inviter
+    FROM public.referrals r JOIN public.referral_affiliates fa ON fa.user_id = r.user_id AND fa.show_name
+   WHERE r.referred_user_id = uid LIMIT 1;
+  SELECT * INTO a FROM public.referral_affiliates WHERE user_id = uid;
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('settings', s, 'joined', false, 'invited_by', inviter);
+  END IF;
+  IF a.custom_cash_rate_pct IS NOT NULL THEN s := s || jsonb_build_object('cash_rate_pct', a.custom_cash_rate_pct); END IF;
+  IF a.custom_credit_rate_pct IS NOT NULL THEN s := s || jsonb_build_object('credit_rate_pct', a.custom_credit_rate_pct); END IF;
+  RETURN jsonb_build_object(
+    'settings', s, 'joined', true, 'invited_by', inviter,
+    'affiliate', jsonb_build_object('code', a.code, 'reward', a.reward, 'show_name', a.show_name, 'status', a.status,
+                                    'payouts_ready', a.payouts_ready, 'joined_at', a.created_at),
+    'totals', jsonb_build_object(
+      'clicks', COALESCE((SELECT sum(clicks) FROM public.referral_clicks WHERE code = a.code), 0),
+      'signed_up', (SELECT count(*) FROM public.referrals WHERE user_id = uid AND status <> 'rejected'),
+      'trialing', (SELECT count(*) FROM public.referrals WHERE user_id = uid AND status = 'trialing'),
+      'ended', (SELECT count(*) FROM public.referrals WHERE user_id = uid AND status = 'ended'),
+      'paying', (SELECT count(*) FROM public.referrals WHERE user_id = uid AND status IN ('active', 'review')),
+      'cash_held_cents', COALESCE((SELECT sum(cash_cents) FROM public.referral_commissions WHERE user_id = uid AND status = 'held'), 0),
+      'cash_payable_cents', COALESCE((SELECT sum(cash_cents) FROM public.referral_commissions WHERE user_id = uid AND status = 'payable'), 0),
+      'cash_paid_cents', COALESCE((SELECT sum(cash_cents) FROM public.referral_commissions WHERE user_id = uid AND status = 'paid'), 0),
+      'credits_earned', COALESCE((SELECT sum(credits) FROM public.referral_commissions WHERE user_id = uid AND status = 'credited'), 0),
+      'this_month_cash_cents', COALESCE((SELECT sum(cash_cents) FROM public.referral_commissions WHERE user_id = uid
+                                           AND status IN ('held', 'payable', 'paid') AND created_at >= date_trunc('month', now())), 0),
+      'this_month_credits', COALESCE((SELECT sum(credits) FROM public.referral_commissions WHERE user_id = uid
+                                        AND status = 'credited' AND created_at >= date_trunc('month', now())), 0)),
+    'people', COALESCE((SELECT jsonb_agg(x ORDER BY x->>'since' DESC) FROM (
+        SELECT jsonb_build_object(
+          'name', COALESCE(public.referral_initials(r.referred_user_id), '—'),
+          'plan', (SELECT plan FROM public.subscriptions WHERE user_id = r.referred_user_id),
+          'status', r.status, 'since', r.created_at, 'first_paid_at', r.first_paid_at,
+          'ended_at', CASE WHEN r.status = 'ended' THEN r.updated_at END) AS x
+        FROM public.referrals r WHERE r.user_id = uid AND r.status <> 'rejected' LIMIT 200) q), '[]'::jsonb),
+    'recent', COALESCE((SELECT jsonb_agg(x ORDER BY x->>'at' DESC) FROM (
+        SELECT jsonb_build_object('at', c.created_at, 'reward', c.reward, 'cash_cents', c.cash_cents, 'credits', c.credits,
+                                  'status', c.status, 'available_at', c.available_at,
+                                  'name', COALESCE(public.referral_initials(r.referred_user_id), '—')) AS x
+        FROM public.referral_commissions c JOIN public.referrals r ON r.id = c.referral_id
+        WHERE c.user_id = uid ORDER BY c.created_at DESC LIMIT 50) q), '[]'::jsonb));
 END;
 $$;
 

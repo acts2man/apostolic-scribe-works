@@ -8,7 +8,7 @@ export interface ReferralSettings {
   enabled: boolean; cash_rate_pct: number; credit_rate_pct: number; hold_days: number;
   min_payout_cents: number; window_days: number; gift_credits: number; staff: boolean;
 }
-export interface ReferralPerson { name: string; plan: string | null; status: string; since: string; first_paid_at: string | null }
+export interface ReferralPerson { name: string; plan: string | null; status: string; since: string; first_paid_at: string | null; ended_at?: string | null }
 export interface ReferralReward { at: string; reward: "cash" | "credits"; cash_cents: number; credits: number; status: string; available_at: string | null; name: string }
 export interface MyReferrals {
   settings: ReferralSettings;
@@ -16,7 +16,7 @@ export interface MyReferrals {
   invited_by: { name: string | null } | null;
   affiliate?: { code: string; reward: "cash" | "credits"; show_name: boolean; status: string; payouts_ready: boolean; joined_at: string };
   totals?: {
-    clicks: number; signed_up: number; trialing: number; paying: number;
+    clicks: number; signed_up: number; trialing: number; paying: number; ended?: number;
     cash_held_cents: number; cash_payable_cents: number; cash_paid_cents: number; credits_earned: number;
     this_month_cash_cents: number; this_month_credits: number;
   };
@@ -34,7 +34,7 @@ export interface AffiliateDashboard extends MyReferrals {
   ytd?: { year: number; cash_cents: number; credits: number; paid_cents: number; payments: number; reversed_cents: number };
   lifetime?: { cash_cents: number; credits: number; ended: number };
   monthly_base_cents?: number;
-  monthly?: { month: string; cash_cents: number; credits: number; new_paying: number }[];
+  monthly?: { month: string; cash_cents: number; credits: number; new_paying: number; cancelled?: number }[];
   daily?: { day: string; clicks: number; signups: number; paying: number }[];
   channels?: { channel: string; clicks: number; signups: number; paying: number }[];
   payout?: {

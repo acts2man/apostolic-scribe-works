@@ -3,6 +3,7 @@ import { ArrowRight, BarChart3, CalendarClock, FileSignature, Link2, ShieldCheck
 import { Faq, Head, PageHero, Reveal, SIGN_UP, Site } from "@/components/site/kit";
 import { useAuth } from "@/contexts/AuthContext";
 import { PLANS } from "@/data/plans";
+import { EarningsCalculator, TierTable } from "@/components/affiliate/EarningsCalculator";
 
 const CASH = 15;
 const CREDITS = 30;
@@ -43,11 +44,44 @@ export default function AffiliatesPublic() {
 
       <section className="s-band paper">
         <div className="s-wrap">
+          <Head eye="What you earn" title={<>On every plan, <em>every month they stay.</em></>}
+            lede={`You earn on what each person actually pays, before tax. Monthly members earn you a share every month; yearly members earn you a share of the yearly payment, once a year. Choose cash (${CASH}%) or credits (${CREDITS}%) in your dashboard.`} />
+          <Reveal className="s-card afc-card"><TierTable rates={{ cash: CASH, credits: CREDITS }} /></Reveal>
+        </div>
+      </section>
+
+      <section className="s-band">
+        <div className="s-wrap">
+          <Head eye="Do the math" title={<>Refer this many. <em>Earn this much.</em></>}
+            lede="Move the sliders to see what a small group, a congregation or a whole network of ministers could bring you each month." />
+          <Reveal className="s-card afc-card"><EarningsCalculator rates={{ cash: CASH, credits: CREDITS }} /></Reveal>
+        </div>
+      </section>
+
+      <section className="s-band paper">
+        <div className="s-wrap narrow">
+          <Head eye="Getting paid" title={<>Connect your bank <em>in about five minutes.</em></>}
+            lede="Payouts go through Stripe, the payment company MinistryOS uses for every subscription. You give your bank and tax details to Stripe on its own secure pages; MinistryOS never sees them." />
+          <ol className="s-steps-list">
+            <li><b>Sign the affiliate agreement</b> in your affiliate dashboard (My account → Affiliate program). You get your link and code at once.</li>
+            <li><b>Choose cash</b> under Settings &amp; agreement. Cash is for affiliates in the United States; elsewhere you earn credits.</li>
+            <li><b>Press "Set up payouts"</b> under Earnings &amp; payouts. Stripe opens and asks for your legal name, date of birth, address, the last four digits of your Social Security number (or your EIN), and the bank account and routing number to pay into. This is your W-9.</li>
+            <li><b>Come back to MinistryOS.</b> Your dashboard shows "Ready to receive payouts" once Stripe has checked your details. If Stripe needs anything more, it says so and "Finish setting up payouts" takes you back.</li>
+            <li><b>Get paid on the 15th.</b> Each reward is held 30 days, then paid with the next monthly payout once you have $50 ready. Your dashboard shows the date each amount will be paid, and "Open my Stripe account" shows every transfer to your bank.</li>
+            <li><b>Tax forms.</b> If the cash paid to you in a year reaches $2,000, your Form 1099 is available in your Stripe account in January.</li>
+          </ol>
+        </div>
+      </section>
+
+      <section className="s-band paper">
+        <div className="s-wrap">
           <Head eye="Your dashboard" title={<>See everything, <em>as it happens.</em></>}
             lede="Your affiliate dashboard shows what you have earned this year and in all, what is held and when it will be paid, visits to your link by day and by channel, how many signed up and how many are paying, ready-made messages to share, and your payout and tax details." />
           <div className="s-cards">
             {([
               [BarChart3, "Traffic and conversions", "Link visits, sign-ups and first payments over 30 or 90 days, and which channel brought them. We count visits only, never who opened your link."],
+              [Link2, "The people you brought", "Each referral by initials only, with their plan, whether they are in a free trial, paying or have cancelled, and when."],
+              [CalendarClock, "What you could earn", "A calculator and chart of what your income becomes as your referrals grow, at your own rate."],
               [Wallet, "Earnings and payouts", "Year to date, every reward, the payout schedule with the date each amount will be paid, and your payout history."],
               [ShieldCheck, "Bank and tax details stay with Stripe", "You connect your bank account and give your tax details (W-9) to Stripe on its own secure pages. MinistryOS never sees your tax number."],
             ] as const).map(([Icon, t, d], i) =>

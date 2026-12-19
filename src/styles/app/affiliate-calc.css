@@ -1,0 +1,25 @@
+/* The affiliate earnings calculator and plan table. Used on the public site (.site) and in the app (.mx),
+   so it carries its own look and borrows only inherited colour. */
+.afc { display: grid; gap: 22px; }
+.afc-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 22px; align-items: stretch; }
+@media (max-width: 760px) { .afc-grid { grid-template-columns: 1fr; } }
+.afc-inputs { display: grid; gap: 16px; }
+.afc-slider { display: grid; gap: 8px; font-size: 14px; }
+.afc-slider > span { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.afc-slider input[type="number"] { width: 76px; margin-left: auto; padding: 6px 8px; border-radius: 10px; border: 1px solid #8885; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: right; }
+.afc-slider input[type="range"] { width: 100%; accent-color: #c9952b; }
+.afc-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; border: 1px solid #8884; width: fit-content; }
+.afc-seg button { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; color: inherit; opacity: .7; background: transparent; border: 0; cursor: pointer; }
+.afc-seg button[aria-pressed="true"] { background: #c9952b; color: #1a1610; opacity: 1; }
+.afc-result { display: grid; align-content: center; gap: 6px; padding: 22px; border-radius: 18px; background: #1a2332; color: #f4efe4; }
+.afc-k { margin: 0; font-size: 13px; opacity: .8; }
+.afc-big { margin: 0; font-family: "Cormorant Garamond", serif; font-size: clamp(40px, 6vw, 58px); line-height: 1; color: #e3b65a; font-variant-numeric: tabular-nums; }
+.afc-big span { font-family: inherit; font-size: 20px; color: #f4efe4; }
+.afc-sub { margin: 0; font-size: 15px; font-weight: 600; }
+.afc-note { margin: 8px 0 0; font-size: 12px; opacity: .7; line-height: 1.5; }
+.afc-chart .afc-k { margin-bottom: 8px; }
+.afc-tablewrap { overflow-x: auto; }
+.afc-table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.afc-table th { text-align: left; font-size: 12px; font-weight: 600; opacity: .7; padding: 8px 12px 8px 0; vertical-align: bottom; }
+.afc-table td { padding: 12px 12px 12px 0; border-top: 1px solid #8884; vertical-align: top; }
+.afc-table small { display: block; font-size: 12px; opacity: .65; margin-top: 2px; }

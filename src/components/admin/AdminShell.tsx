@@ -28,7 +28,7 @@ const SECTIONS: { heading: string; items: NavItem[] }[] = [
     heading: "Operations",
     items: [
       { to: "/admin/users", label: "Users", icon: Users },
-      { to: "/admin/referrals", label: "Referrals", icon: Gift },
+      { to: "/admin/referrals", label: "Affiliates", icon: Gift },
       { to: "/admin/costs", label: "API Costs", icon: DollarSign },
       { to: "/admin/keys", label: "API Keys", icon: KeyRound },
       { to: "/admin/audit", label: "System Audit", icon: ShieldCheck },

@@ -76,7 +76,7 @@ export default function AdminReferrals() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl">Referrals</h1>
+          <h1 className="font-serif text-2xl">Affiliate program</h1>
           <p className="text-sm text-muted-foreground">Members who share MinistryOS, the people they bring, and what it costs.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -106,6 +106,10 @@ export default function AdminReferrals() {
             <Tile label="Gift credits granted" value={t.gift_credits} />
             <Tile label="Cash held / ready" value={`${money(t.cash_held_cents)} / ${money(t.cash_payable_cents)}`} sub={`${money(t.month_cash_cents)} earned this month`} />
             <Tile label="Cash paid" value={money(t.cash_paid_cents)} sub={`Next payout day ${day(data.next_payout_date)}`} />
+            <Tile label="Affiliates who signed" value={data.affiliates.filter((a) => a.agreement_version != null).length} sub={`${data.affiliates.filter((a) => a.payouts_ready).length} with payouts set up`} />
+            <Tile label="Owed to affiliates now" value={money((t.cash_held_cents ?? 0) + (t.cash_payable_cents ?? 0))} sub="held + ready, not yet paid" />
+            <Tile label={`Paid out in ${new Date().getFullYear()}`} value={money(data.payouts.filter((p) => p.status === "paid" && new Date(p.at).getFullYear() === new Date().getFullYear()).reduce((s, p) => s + p.amount_cents, 0))} sub={`${data.payouts.filter((p) => p.status === "failed").length} failed transfers`} />
+            <Tile label="Affiliates over the 1099 line" value={new Set(data.payouts.filter((p) => p.status === "paid" && new Date(p.at).getFullYear() === new Date().getFullYear()).map((p) => p.user_id)).size === 0 ? 0 : [...data.payouts.filter((p) => p.status === "paid" && new Date(p.at).getFullYear() === new Date().getFullYear()).reduce((m, p) => m.set(p.user_id, (m.get(p.user_id) ?? 0) + p.amount_cents), new Map<string, number>()).values()].filter((c) => c >= Number(data.settings?.referral_tax_form_cents ?? 200000)).length} sub="Stripe files their 1099-NEC" />
           </div>
 
           {review.length > 0 && (
@@ -129,7 +133,7 @@ export default function AdminReferrals() {
           <SettingsCard settings={data.settings} busy={act.isPending} save={(key, value) => act.mutate({ action: "set_setting", args: { key, value } })} />
 
           <Card className="p-4 space-y-3">
-            <h2 className="font-semibold">Referrers</h2>
+            <h2 className="font-semibold">Affiliates</h2>
             {data.affiliates.length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><Gift className="h-4 w-4" />Nobody has joined the affiliate program yet.</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">

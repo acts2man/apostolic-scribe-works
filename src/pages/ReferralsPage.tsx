@@ -16,6 +16,7 @@ import {
 } from "@/hooks/useReferrals";
 import { AFFILIATE_AGREEMENT_VERSION, type AgreementTerms } from "@/data/affiliateAgreement";
 import { AgreementText } from "@/components/affiliate/AgreementText";
+import { EarningsCalculator } from "@/components/affiliate/EarningsCalculator";
 import { normalizeChannel } from "@/lib/referral";
 import "@/styles/app/settings.css";
 import "@/styles/app/referrals.css";
@@ -247,11 +248,30 @@ function Overview({ d, go }: { d: AffiliateDashboard; go: (t: Tab) => void }) {
           <div><dt>Signed up</dt><dd>{num(t.signed_up)}</dd><small>{pct(t.signed_up, t.clicks)} of visits</small></div>
           <div><dt>In free trial</dt><dd>{num(t.trialing)}</dd></div>
           <div><dt>Paying</dt><dd>{num(t.paying)}</dd><small>{pct(t.paying, t.signed_up)} of sign-ups</small></div>
+          <div><dt>Cancelled</dt><dd>{num(t.ended)}</dd><small>{pct(t.ended ?? 0, (t.ended ?? 0) + t.paying)} of those who paid</small></div>
         </dl>
       </div>
 
       <People d={d} />
+
+      <Projection d={d} />
     </>
+  );
+}
+
+function Projection({ d }: { d: AffiliateDashboard }) {
+  const people = d.people ?? [];
+  const paying = people.filter((p) => p.status === "active" || p.status === "review");
+  const ministers = paying.filter((p) => p.plan === "minister").length;
+  return (
+    <div className="mx-stcard">
+      <h3>What you could earn</h3>
+      <p className="mx-hint">Starts from the members paying through you now. Move the sliders to see what more referrals would bring each month.</p>
+      <div className="mos-ref-calc">
+        <EarningsCalculator rates={{ cash: d.settings.cash_rate_pct, credits: d.settings.credit_rate_pct }}
+          start={{ believer: paying.length - ministers, minister: ministers }} />
+      </div>
+    </div>
   );
 }
 
@@ -271,16 +291,30 @@ function PayoutChecklist({ d }: { d: AffiliateDashboard }) {
   );
 }
 
+const PEOPLE_FILTERS: [string, string, (s: string) => boolean][] = [
+  ["all", "Everyone", () => true], ["paying", "Paying", (s) => s === "active" || s === "review"], ["trial", "In free trial", (s) => s === "trialing"],
+  ["signed", "Signed up", (s) => s === "signed_up"], ["ended", "Cancelled", (s) => s === "ended"],
+];
 function People({ d }: { d: AffiliateDashboard }) {
+  const [f, setF] = useState("all");
+  const test = PEOPLE_FILTERS.find(([k]) => k === f)![2];
+  const shown = (d.people ?? []).filter((p) => test(p.status));
   return (
     <div className="mx-stcard">
-      <h3>People you invited</h3>
+      <div className="mos-ref-head">
+        <h3>People you invited</h3>
+        <div className="mx-seg" role="group" aria-label="Show">
+          {PEOPLE_FILTERS.map(([k, l, t]) => <button key={k} type="button" aria-pressed={f === k} onClick={() => setF(k)}>{l} {(d.people ?? []).filter((p) => t(p.status)).length}</button>)}
+        </div>
+      </div>
+      <p className="mx-hint">Shown by initials to keep their privacy. When someone cancels, they move to Cancelled with the date, and you stop earning from them.</p>
+      {shown.length === 0 && (d.people ?? []).length > 0 && <p className="mx-hint">Nobody here.</p>}
       {(d.people ?? []).length === 0 ? (
-        <p className="mx-hint"><Users className="mos-ref-ic" /> Nobody yet. When someone signs up through your link, they appear here (first name only).</p>
+        <p className="mx-hint"><Users className="mos-ref-ic" /> Nobody yet. When someone signs up through your link, they appear here by their initials.</p>
       ) : (
         <ul className="mos-ref-list">
-          {d.people!.map((p, i) => (
-            <li key={i}><b>{p.name}</b><span>{p.plan && p.plan !== "free" ? `${p.plan[0].toUpperCase()}${p.plan.slice(1)}` : ""}</span><span>{PERSON_STATUS[p.status] ?? p.status}</span><small>since {day(p.since)}</small></li>
+          {shown.map((p, i) => (
+            <li key={i} data-ended={p.status === "ended" || undefined}><b>{p.name}</b><span>{p.plan && p.plan !== "free" ? `${p.plan[0].toUpperCase()}${p.plan.slice(1)}` : ""}</span><span>{PERSON_STATUS[p.status] ?? p.status}{p.status === "ended" && p.ended_at ? ` ${day(p.ended_at)}` : ""}</span><small>joined {day(p.since)}</small></li>
           ))}
         </ul>
       )}
@@ -321,6 +355,23 @@ function Traffic({ d }: { d: AffiliateDashboard }) {
           </ResponsiveContainer>
         </div>
         <p className="mx-hint">A visit is one opening of your link. We count visits only; we never record who opened it.</p>
+      </div>
+
+      <div className="mx-stcard">
+        <h3>New paying members and cancellations, by month</h3>
+        <div className="mos-ref-chart" aria-label="New paying members and cancellations by month">
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={(d.monthly ?? []).map((m) => ({ ...m, label: new Date(`${m.month}-15T12:00:00`).toLocaleDateString("en-US", { month: "short" }) }))} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+              <CartesianGrid vertical={false} stroke="#0000000f" />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <Tooltip cursor={{ fill: "#c9952b14" }} />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Bar dataKey="new_paying" name="Started paying" fill={GOLD} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="cancelled" name="Cancelled" fill="#9a4a3a" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
       </div>
 
       <div className="mx-stcard">
