@@ -79,6 +79,12 @@ const ITEMS: Item[] = [
     description: "5,000 credits for the tools in your plan, valid 12 months.", amount: 6900, recurring: false, metadata: { credits: "5000" } },
 ];
 
+const STRIPE_API_VERSION = "2025-08-27.basil";
+
+// Affiliate payouts (affiliate-payouts) need no Connect webhook: each affiliate's account is
+// read from Stripe when they open their page and again just before every payout, and a
+// transfer's result comes back in the same call. Stripe emails an affiliate itself when their
+// bank refuses a payout.
 const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
   "checkout.session.completed",
   "customer.subscription.created",
@@ -98,7 +104,7 @@ Deno.serve(async (req) => {
 
   const key = Deno.env.get("STRIPE_SECRET_KEY");
   if (!key) return json({ error: "STRIPE_SECRET_KEY is not set" }, 400);
-  const stripe = new Stripe(key, { apiVersion: "2025-08-27.basil" });
+  const stripe = new Stripe(key, { apiVersion: STRIPE_API_VERSION });
 
   try {
     const secrets: Record<string, string> = {};
@@ -155,9 +161,15 @@ Deno.serve(async (req) => {
     if (existing) {
       // Make sure it listens for every event the webhook handles.
       await stripe.webhookEndpoints.update(existing.id, { enabled_events: EVENTS });
-      webhook = { id: existing.id, reused: true, note: "Signing secret is only shown when created; copy it from the Stripe dashboard if it is not stored yet." };
+      webhook = { id: existing.id, reused: true, api_version: existing.api_version ?? "account default", note: "Signing secret is only shown when created; copy it from the Stripe dashboard if it is not stored yet." };
     } else {
-      const ep = await stripe.webhookEndpoints.create({ url, enabled_events: EVENTS, description: "MinistryOS" });
+      // Pin the event shape to the API version the code is written for (2025-08-27.basil:
+      // billing periods on subscription items, invoice.parent). Without this an endpoint takes
+      // the account's default version, and a different one would change the payloads
+      // stripe-webhook reads. An endpoint's version can only be set when it is created.
+      const ep = await stripe.webhookEndpoints.create({
+        url, enabled_events: EVENTS, description: "MinistryOS", api_version: STRIPE_API_VERSION,
+      });
       secrets["STRIPE_WEBHOOK_SECRET"] = ep.secret ?? "";
       webhook = { id: ep.id, created: true };
     }

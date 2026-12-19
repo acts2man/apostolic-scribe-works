@@ -77,6 +77,11 @@ async function runPayouts(stripe: Stripe, db: Db) {
     e.ids.push(c.id); e.cents += c.cash_cents; byUser.set(c.user_id, e);
   }
   const results: Record<string, unknown>[] = [];
+  // Transfers come out of the platform's available Stripe balance. With automatic payouts on,
+  // Stripe sweeps that balance to the bank every day, so a run can find nothing left to send.
+  // Check first and say so plainly (fix: Stripe → Settings → Payouts → minimum balance).
+  const balance = await stripe.balance.retrieve();
+  let available = balance.available.find((b: Stripe.Balance.Available) => b.currency === "usd")?.amount ?? 0;
   for (const [userId, due] of byUser) {
     const { data: a } = await db.from("referral_affiliates")
       .select("user_id, status, country, stripe_account_id, payouts_ready, agreement_version").eq("user_id", userId).maybeSingle();
@@ -89,6 +94,10 @@ async function runPayouts(stripe: Stripe, db: Db) {
     if (due.cents < minCents) { skip("below the minimum; carries over"); continue; }
     const st = await refresh(stripe, db, userId, a.stripe_account_id);
     if (!st.ready) { skip(`payout account ${st.status}`); continue; }
+    if (due.cents > available) {
+      skip(`Stripe balance too low: $${(available / 100).toFixed(2)} available. Keep a minimum balance in Stripe → Settings → Payouts.`);
+      continue;
+    }
 
     const { data: payout, error: pe } = await db.from("referral_payouts")
       .insert({ user_id: userId, amount_cents: due.cents, status: "pending", period }).select("id").single();
@@ -112,6 +121,7 @@ async function runPayouts(stripe: Stripe, db: Db) {
       }, { idempotencyKey: `mos-affiliate-payout-${payout.id}` });
       await db.from("referral_payouts").update({ status: "paid", stripe_transfer_id: transfer.id }).eq("id", payout.id);
       await db.from("referral_commissions").update({ status: "paid" }).eq("payout_id", payout.id);
+      available -= cents;
       results.push({ user_id: userId, cents, paid: true, transfer: transfer.id });
       log("affiliate payout sent", { user: userId, cents, transfer: transfer.id });
     } catch (e) {
