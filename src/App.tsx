@@ -45,6 +45,8 @@ const MyAccount = lazyPage(() => import("./pages/MyAccount"));
 const HelpPage = lazyPage(() => import("./pages/HelpPage"));
 const ReferralLanding = lazyPage(() => import("./pages/ReferralLanding"));
 const ReferralsPage = lazyPage(() => import("./pages/ReferralsPage"));
+const AffiliatesPublic = lazyPage(() => import("./pages/AffiliatesPublic"));
+const AffiliateAgreementPage = lazyPage(() => import("./pages/AffiliateAgreementPage"));
 const AdminReferrals = lazyPage(() => import("./pages/admin/AdminReferrals"));
 const AdminSupport = lazyPage(() => import("./pages/admin/AdminSupport"));
 const AdminSupportTicket = lazyPage(() => import("./pages/admin/AdminSupportTicket"));
@@ -139,6 +141,8 @@ const App = () => {
             <Route path="/checkout/complete" element={<CheckoutComplete />} />
             <Route path="/checkout/:plan" element={<Checkout />} />
             <Route path="/r/:code" element={<ReferralLanding />} />
+            <Route path="/affiliates" element={<AffiliatesPublic />} />
+            <Route path="/affiliate-agreement" element={<AffiliateAgreementPage />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/onboarding" element={<Onboarding />} />

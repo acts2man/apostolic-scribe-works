@@ -128,7 +128,7 @@ export async function invokeEdgeFunction<T = any>(
       // Server failures (5xx) are worth a report; 4xx are the member's plan,
       // credits or input, which the server already explained to them.
       // A deliberate "not switched on yet" (e.g. payments before Stripe is connected) is not a failure.
-      if (response.status >= 500 && data?.code !== "payments_not_ready") reportError(`${functionName} answered ${response.status}`, { fn: functionName, action: (body as any)?.action ?? null, status: response.status, body: text?.slice(0, 500) });
+      if (response.status >= 500 && data?.code !== "payments_not_ready" && data?.code !== "connect_not_ready") reportError(`${functionName} answered ${response.status}`, { fn: functionName, action: (body as any)?.action ?? null, status: response.status, body: text?.slice(0, 500) });
       // Out of credits: the whole app can offer a top-up, whichever screen made the call.
       if (response.status === 402 && data?.code === "out_of_credits") emitOutOfCredits();
       return { data: null, error: { message: msg, code: typeof data?.code === "string" ? data.code : undefined, status: response.status } };

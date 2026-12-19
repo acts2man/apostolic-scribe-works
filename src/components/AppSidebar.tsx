@@ -89,7 +89,7 @@ export function AppSidebar() {
         <div className="mos-rail-group">
           {item({ title: "Your plan", url: "/account/plan", icon: Sparkles })}
           {item({ title: "My account", url: "/account", icon: UserCircle })}
-          {item({ title: "Refer & earn", url: "/account/referrals", icon: Gift })}
+          {item({ title: "Affiliate program", url: "/account/referrals", icon: Gift })}
           <Link to="/help" className="mos-rail-it" title={collapsed ? "Help" : undefined} aria-current={location.pathname.startsWith("/help") ? "page" : undefined}>
             <LifeBuoy /><span>Help</span>{!!helpUnread && <i className="mos-help-badge" aria-label={`${helpUnread} new ${helpUnread === 1 ? "reply" : "replies"}`} />}
           </Link>

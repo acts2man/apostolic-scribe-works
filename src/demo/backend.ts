@@ -464,6 +464,7 @@ async function rpc(name: string, args: Row): Promise<Response> {
         .sort((a, b) => (a.voice_rank ?? 1e9) - (b.voice_rank ?? 1e9) || b.score - a.score));
     case "search_app_knowledge": return json([]);
     case "my_referrals": return json(null);
+    case "my_affiliate_dashboard": return json(null);
     default: return json(null);
   }
 }

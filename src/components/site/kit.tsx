@@ -173,7 +173,7 @@ function Nav() {
 const FOOT: [string, [string, string][]][] = [
   ["The platform", [["How it works", "/how-it-works"], ["How it is built", "/#engineering"], ["Victory Assistant", "/victory-assistant"], ["Pricing", "/pricing"]]],
   ["Who it is for", [["For ministers", "/for-ministers"], ["For believers", "/for-believers"], ["Our purpose", "/#purpose"]]],
-  ["Begin", [["Start free", SIGN_UP], ["Sign in", "/auth"], ["Contact", "/contact"]]],
+  ["Begin", [["Start free", SIGN_UP], ["Sign in", "/auth"], ["Become an affiliate", "/affiliates"], ["Contact", "/contact"]]],
 ];
 function Foot() {
   return (
@@ -183,7 +183,7 @@ function Foot() {
           <div><Brand /><p>A place to read the Word, study it to the root, prepare what you will teach, and walk it out.</p></div>
           {FOOT.map(([title, links]) => <div key={title}><h4>{title}</h4>{links.map(([name, to]) => <Link key={name} to={to}>{name}</Link>)}</div>)}
         </div>
-        <div className="s-foot-end"><span>© {new Date().getFullYear()} MinistryOS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
+        <div className="s-foot-end"><span>© {new Date().getFullYear()} MinistryOS. All rights reserved. <Link to="/privacy">Privacy</Link> · <Link to="/terms">Terms</Link> · <Link to="/affiliate-agreement">Affiliate agreement</Link></span><span>Study deeply. Preach clearly. Walk in victory.</span></div>
       </div>
     </footer>
   );
