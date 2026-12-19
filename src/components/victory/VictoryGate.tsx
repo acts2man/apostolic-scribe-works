@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { DEMO } from "@/demo/config";
 import { Link, Outlet } from "react-router-dom";
 import { Loader2, ArrowLeft, Flame, Delete } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +32,8 @@ export default function VictoryGate() {
   // Owner's decision (2026-12-16): Walk in Victory stays sealed behind the member's own
   // PIN during View As. The server hides every victory_* row while viewing as well.
   if (isViewingAs) return <ViewOnlyNotice what="Walk in Victory is private">This member keeps Walk in Victory behind their own PIN. It stays sealed while you view as them.</ViewOnlyNotice>;
+  // The standalone demo has no PIN to share: Walk in Victory opens straight away.
+  if (DEMO) return <Outlet />;
   return <VictoryGateInner />;
 }
 

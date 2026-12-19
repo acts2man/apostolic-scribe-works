@@ -2,6 +2,11 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { DEMO } from '@/demo/config';
+import { demoAuthStorage, installDemoBackend } from '@/demo/backend';
+
+// The standalone demo build answers every backend request in the browser (src/demo).
+if (DEMO) installDemoBackend();
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -11,7 +16,7 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    storage: brokeredPreviewStorage(),
+    storage: DEMO ? demoAuthStorage() : brokeredPreviewStorage(),
     persistSession: true,
     autoRefreshToken: true,
   },
