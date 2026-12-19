@@ -32,9 +32,9 @@ export default function Terms() {
       </ul>
 
       <h2 id="referrals">The referral program</h2>
-      <p>Any member may share MinistryOS through their own referral link or code. Joining the program from Refer &amp; earn means you accept this section.</p>
+      <p>Anyone with a MinistryOS account, on a paid plan or the free plan, may share MinistryOS through their own affiliate link or code. To take part you sign the <Link to="/affiliate-agreement">Affiliate Agreement</Link> in your affiliate dashboard; it governs the program and wins where it differs from this summary.</p>
       <ul>
-        <li><b>What you earn.</b> When someone subscribes to a paid plan through your link or code, you earn a share of every payment they make for as long as they stay subscribed: a percentage in cash, or a larger percentage as credits, as shown in Refer &amp; earn. Nothing is earned on a free trial, on tax, or on anything not actually paid.</li>
+        <li><b>What you earn.</b> When someone subscribes to a paid plan through your link or code, you earn a share of every payment they make for as long as they stay subscribed: a percentage in cash, or a larger percentage as credits, as shown in your affiliate dashboard. Nothing is earned on a free trial, on tax, or on anything not actually paid.</li>
         <li><b>Credits</b> are added when the payment is made, last twelve months, and work in the tools of your own plan. They have no cash value.</li>
         <li><b>Cash</b> is held for thirty days after each payment, then paid monthly to a bank account through Stripe once the amount ready reaches the minimum shown. You give Stripe the bank and tax details it asks for. You are responsible for any tax on what you earn.</li>
         <li><b>One referrer per member.</b> The first valid referral counts. You cannot refer yourself, an account you control, or someone who was already a paying member.</li>

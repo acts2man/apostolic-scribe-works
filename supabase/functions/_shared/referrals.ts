@@ -13,7 +13,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { reportServerError } from "./report.ts";
-import { normalizeReferralCode, referralBaseCents, referralCashCents, referralCredits } from "./referral-math.ts";
+import { normalizeReferralCode, normalizeReferralChannel, referralBaseCents, referralCashCents, referralCredits } from "./referral-math.ts";
 
 type Db = SupabaseClient;
 const log = (step: string, details?: unknown) =>
@@ -99,6 +99,7 @@ export async function attachFromCheckout(stripe: Stripe, db: Db, session: Stripe
       user_id: referrer, code, referred_user_id: memberId, referred_email: email,
       stripe_customer_id: customerId, stripe_subscription_id: sub.id,
       source: session.metadata?.referral_source === "code" ? "code" : "link", status,
+      channel: normalizeReferralChannel(session.metadata?.referral_channel) || null,
     });
     if (error && !/duplicate/i.test(error.message)) throw new Error(`referrals insert: ${error.message}`);
     log("referral attached at checkout", { code, session: session.id });

@@ -57,3 +57,36 @@ describe("referral plumbing", () => {
     expect(s).toMatch(/"my_referrals"/);
   });
 });
+
+describe("affiliate dashboard and agreement (2026-12-19)", () => {
+  const read = (f: string) => readFileSync(`${process.cwd()}/${f}`, "utf8");
+  it("reads a link's channel the same way in the browser and on the server", async () => {
+    const { normalizeChannel } = await import("@/lib/referral");
+    const { normalizeReferralChannel } = await import("../../supabase/functions/_shared/referral-math");
+    for (const raw of ["Facebook", " face book! ", "Men's-Retreat_2027", "x".repeat(40), ""]) {
+      expect(normalizeChannel(raw)).toBe(normalizeReferralChannel(raw));
+    }
+    expect(normalizeChannel("Face Book!")).toBe("facebook");
+  });
+  it("the agreement version the page signs matches the server's setting", async () => {
+    const { AFFILIATE_AGREEMENT_VERSION } = await import("@/data/affiliateAgreement");
+    const m = read("supabase/migrations/20261219060000_affiliate_dashboard_agreement.sql").match(/\('referral_agreement_version', (\d+)\)/);
+    expect(Number(m?.[1])).toBe(AFFILIATE_AGREEMENT_VERSION);
+  });
+  it("the agreement names every rule the program enforces", async () => {
+    const { affiliateAgreement } = await import("@/data/affiliateAgreement");
+    const text = affiliateAgreement().map((s) => s.body.join(" ")).join(" ");
+    for (const must of ["18 years old", "free account", "15%", "30%", "30 days", "$50.00", "15th", "60 days", "W-9", "1099", "independent contractor", "Federal Trade Commission", "charged back", "30 days' notice"]) {
+      expect(text).toContain(must);
+    }
+  });
+  it("checkouts pass the channel, and payouts are never sent while viewing as a member", () => {
+    for (const f of ["supabase/functions/start-checkout/index.ts", "supabase/functions/create-checkout/index.ts"]) {
+      expect(read(f)).toMatch(/referral_channel/);
+    }
+    const p = read("supabase/functions/affiliate-payouts/index.ts");
+    expect(p).toMatch(/referral_payouts_enabled/);
+    expect(p).toMatch(/idempotencyKey: `mos-affiliate-payout-\$\{payout\.id\}`/);
+    expect(p).toMatch(/if \(viewed\) return refuse\(403, "view_only"/);
+  });
+});

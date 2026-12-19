@@ -13,7 +13,7 @@
 
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
-import { normalizeReferralCode } from "../_shared/referral-math.ts";
+import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
 import { ACTIVE_STATES, admin, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
@@ -38,12 +38,13 @@ Deno.serve(async (req) => {
     if (!caller.ok) return caller.response;
     userId = caller.userId as string;
 
-    const { plan, topup, victory, billing: billingRaw, referral_code, referral_source } = await req.json().catch(() => ({}));
+    const { plan, topup, victory, billing: billingRaw, referral_code, referral_source, referral_channel } = await req.json().catch(() => ({}));
     const billing = normalizeBilling(billingRaw);
     // Referral program: a code from a referral link or the code box (checked by the webhook).
     const referral = normalizeReferralCode(referral_code);
     const referralMeta: Record<string, string> = referral
-      ? { referral_code: referral, referral_source: referral_source === "code" ? "code" : "link" } : {};
+      ? { referral_code: referral, referral_source: referral_source === "code" ? "code" : "link",
+          ...(normalizeReferralChannel(referral_channel) ? { referral_channel: normalizeReferralChannel(referral_channel) } : {}) } : {};
     const isTopup = typeof topup === "string" && topup.length > 0;
     const withVictory = victory !== false;
 

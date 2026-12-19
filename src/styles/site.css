@@ -750,3 +750,17 @@
 .site .s-invite button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--text-3); flex: none; }
 .site .s-invite button:hover { background: var(--stone); color: var(--text); }
 @media (max-width: 560px) { .site .s-invite { border-radius: 16px; font-size: 13px; } }
+
+/* Affiliate page (2026-12-19): calculator card and the getting-paid steps. */
+.site .afc-card { margin-top: 34px; padding: 28px; background: var(--paper); }
+.site .s-band.paper .afc-card { background: #fffdf8; }
+.site .afc-card .afc-result p { color: inherit; }
+.site .afc-card .afc-big { color: #e3b65a; }
+.site .s-steps-list { counter-reset: st; display: grid; gap: 16px; margin-top: 30px; padding: 0; list-style: none; }
+.site .s-steps-list li { counter-increment: st; position: relative; padding-left: 52px; font-size: 16.5px; line-height: 1.6; color: var(--text-2); }
+.site .s-steps-list li::before { content: counter(st); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--gold); color: #1a1610; font-weight: 700; font-size: 15px; }
+.site .s-steps-list b { color: var(--text); }
+.site .afc-card p.afc-big { font-size: clamp(40px, 6vw, 58px); line-height: 1; color: #e3b65a; }
+.site .afc-card p.afc-big span { font-size: 20px; }
+.site .afc-card p.afc-k, .site .afc-card p.afc-note { font-size: 13px; }
+.site .afc-card p.afc-sub { font-size: 15px; }

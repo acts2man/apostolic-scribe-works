@@ -7,15 +7,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 
 type Affiliate = {
   user_id: string; email: string | null; name: string | null; code: string; reward: "cash" | "credits"; status: string;
-  joined_at: string; custom_cash_rate_pct: number | null; custom_credit_rate_pct: number | null; payouts_ready: boolean;
+  joined_at: string; custom_cash_rate_pct: number | null; custom_credit_rate_pct: number | null; payouts_ready: boolean; payouts_status: string | null;
+  legal_name: string | null; country: string; agreement_version: number | null; agreement_at: string | null;
   clicks: number; referred: number; paying: number; cash_owed_cents: number; cash_payable_cents: number; credits_earned: number;
 };
 type Referral = {
   id: string; referrer_id: string; referrer_code: string; referrer_email: string | null; member_id: string | null; member_email: string | null;
-  plan: string | null; status: string; reject_reason: string | null; source: string; created_at: string; first_paid_at: string | null;
+  plan: string | null; status: string; reject_reason: string | null; source: string; channel: string | null; created_at: string; first_paid_at: string | null;
   earned_cash_cents: number; earned_credits: number;
 };
 type Overview = {
@@ -23,6 +25,8 @@ type Overview = {
   totals: Record<string, number>;
   affiliates: Affiliate[];
   referrals: Referral[];
+  next_payout_date: string;
+  payouts: { id: number; user_id: string; email: string | null; amount_cents: number; status: string; period: string | null; at: string; transfer: string | null }[];
 };
 
 const money = (c: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format((c || 0) / 100);
@@ -36,6 +40,8 @@ const SETTINGS: { key: string; label: string; hint: string; cents?: boolean }[] 
   { key: "referral_hold_days", label: "Cash hold (days)", hint: "Before cash becomes payable" },
   { key: "referral_min_payout_cents", label: "Payout minimum ($)", hint: "Cash is paid once this much is ready", cents: true },
   { key: "referral_window_days", label: "Link remembered (days)", hint: "How long a referral link counts in a browser" },
+  { key: "referral_payout_day", label: "Payout day of the month", hint: "1 to 28. Shown to affiliates as when they are paid" },
+  { key: "referral_tax_form_cents", label: "1099 threshold ($)", hint: "Cash paid in a year that needs a 1099-NEC ($2,000 from 2026)", cents: true },
 ];
 
 /**
@@ -70,7 +76,7 @@ export default function AdminReferrals() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-serif text-2xl">Referrals</h1>
+          <h1 className="font-serif text-2xl">Affiliate program</h1>
           <p className="text-sm text-muted-foreground">Members who share MinistryOS, the people they bring, and what it costs.</p>
         </div>
         <div className="flex items-center gap-2">
@@ -99,7 +105,11 @@ export default function AdminReferrals() {
             <Tile label="Credits granted (rewards)" value={t.credits_granted} sub={`${t.month_credits} this month`} />
             <Tile label="Gift credits granted" value={t.gift_credits} />
             <Tile label="Cash held / ready" value={`${money(t.cash_held_cents)} / ${money(t.cash_payable_cents)}`} sub={`${money(t.month_cash_cents)} earned this month`} />
-            <Tile label="Cash paid" value={money(t.cash_paid_cents)} sub="Payouts are phase 2" />
+            <Tile label="Cash paid" value={money(t.cash_paid_cents)} sub={`Next payout day ${day(data.next_payout_date)}`} />
+            <Tile label="Affiliates who signed" value={data.affiliates.filter((a) => a.agreement_version != null).length} sub={`${data.affiliates.filter((a) => a.payouts_ready).length} with payouts set up`} />
+            <Tile label="Owed to affiliates now" value={money((t.cash_held_cents ?? 0) + (t.cash_payable_cents ?? 0))} sub="held + ready, not yet paid" />
+            <Tile label={`Paid out in ${new Date().getFullYear()}`} value={money(data.payouts.filter((p) => p.status === "paid" && new Date(p.at).getFullYear() === new Date().getFullYear()).reduce((s, p) => s + p.amount_cents, 0))} sub={`${data.payouts.filter((p) => p.status === "failed").length} failed transfers`} />
+            <Tile label="Affiliates over the 1099 line" value={new Set(data.payouts.filter((p) => p.status === "paid" && new Date(p.at).getFullYear() === new Date().getFullYear()).map((p) => p.user_id)).size === 0 ? 0 : [...data.payouts.filter((p) => p.status === "paid" && new Date(p.at).getFullYear() === new Date().getFullYear()).reduce((m, p) => m.set(p.user_id, (m.get(p.user_id) ?? 0) + p.amount_cents), new Map<string, number>()).values()].filter((c) => c >= Number(data.settings?.referral_tax_form_cents ?? 200000)).length} sub="Stripe files their 1099-NEC" />
           </div>
 
           {review.length > 0 && (
@@ -118,11 +128,13 @@ export default function AdminReferrals() {
             </Card>
           )}
 
+          <PayoutsCard data={data} busy={act.isPending} toggle={(on) => act.mutate({ action: "set_setting", args: { key: "referral_payouts_enabled", value: on ? 1 : 0 } })} />
+
           <SettingsCard settings={data.settings} busy={act.isPending} save={(key, value) => act.mutate({ action: "set_setting", args: { key, value } })} />
 
           <Card className="p-4 space-y-3">
-            <h2 className="font-semibold">Referrers</h2>
-            {data.affiliates.length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><Gift className="h-4 w-4" />Nobody has opened Refer & earn yet.</p> : (
+            <h2 className="font-semibold">Affiliates</h2>
+            {data.affiliates.length === 0 ? <p className="text-sm text-muted-foreground flex items-center gap-2"><Gift className="h-4 w-4" />Nobody has joined the affiliate program yet.</p> : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-muted-foreground"><tr>
@@ -150,7 +162,7 @@ export default function AdminReferrals() {
                     {data.referrals.map((r) => (
                       <tr key={r.id} className="border-t">
                         <td className="py-2 pr-3">{r.member_email ?? "—"}</td>
-                        <td className="pr-3">{r.referrer_email} <span className="text-muted-foreground">({r.referrer_code}, {r.source})</span></td>
+                        <td className="pr-3">{r.referrer_email} <span className="text-muted-foreground">({r.referrer_code}, {r.source}{r.channel ? `, via ${r.channel}` : ""})</span></td>
                         <td className="pr-3">{r.plan ?? "—"}</td>
                         <td className="pr-3"><Badge variant={r.status === "active" ? "default" : "secondary"}>{r.status}</Badge>{r.reject_reason && <span className="ml-1 text-xs text-muted-foreground">{r.reject_reason}</span>}</td>
                         <td className="pr-3">{day(r.created_at)}</td>
@@ -222,7 +234,8 @@ function AffiliateRow({ a, busy, act }: { a: Affiliate; busy: boolean; act: (arg
   };
   return (
     <tr className="border-t">
-      <td className="py-2 pr-3">{a.name ?? "—"}<div className="text-xs text-muted-foreground">{a.email}</div></td>
+      <td className="py-2 pr-3">{a.name ?? "—"}<div className="text-xs text-muted-foreground">{a.email}</div>
+        <div className="text-xs text-muted-foreground">{a.legal_name ? `Signed v${a.agreement_version} as "${a.legal_name}" ${day(a.agreement_at)}` : "Has not signed the agreement"} · {a.country} · payouts {a.payouts_ready ? "ready" : a.payouts_status ?? "not set up"}</div></td>
       <td className="pr-3 font-mono">{a.code}</td>
       <td className="pr-3">{a.reward}{custom && <span className="block text-xs text-muted-foreground">custom {a.custom_cash_rate_pct ?? "–"}% / {a.custom_credit_rate_pct ?? "–"}%</span>}</td>
       <td className="pr-3">{a.clicks}</td>
@@ -240,5 +253,63 @@ function AffiliateRow({ a, busy, act }: { a: Affiliate; busy: boolean; act: (arg
         <Button size="sm" variant="ghost" disabled={busy} onClick={setRates}>Rates</Button>
       </td>
     </tr>
+  );
+}
+
+function PayoutsCard({ data, busy, toggle }: { data: Overview; busy: boolean; toggle: (on: boolean) => void }) {
+  const qc = useQueryClient();
+  const on = Number(data.settings?.referral_payouts_enabled ?? 0) === 1;
+  const run = useMutation({
+    mutationFn: async () => {
+      const { data: r, error } = await invokeEdgeFunction<{ ok: boolean; results: { cents: number; paid?: boolean; skipped?: string; error?: string }[] }>("affiliate-payouts", { action: "run" });
+      if (error) throw new Error(error.message);
+      return r!.results;
+    },
+    onSuccess: (results) => {
+      const paid = results.filter((x) => x.paid);
+      const failed = results.filter((x) => x.paid === false);
+      toast.success(`${paid.length} paid (${money(paid.reduce((s, x) => s + x.cents, 0))}), ${results.length - paid.length - failed.length} carried over, ${failed.length} failed.`);
+      qc.invalidateQueries({ queryKey: ["admin-referrals"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Payouts did not run."),
+  });
+  return (
+    <Card className="p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-semibold">Affiliate payouts</h2>
+          <p className="text-sm text-muted-foreground">
+            Cash that is ready goes out once a month through Stripe Connect (affiliates connect their own bank and tax details with Stripe).
+            Next payout day: <b>{day(data.next_payout_date)}</b>. Ready now: <b>{money(data.totals?.cash_payable_cents ?? 0)}</b>.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant={on ? "outline" : "default"} disabled={busy}
+            onClick={() => { if (on || window.confirm("Switch payouts on? Stripe Connect must be enabled in your Stripe account first.")) toggle(!on); }}>
+            {on ? "Switch payouts off" : "Switch payouts on"}
+          </Button>
+          <Button size="sm" disabled={!on || run.isPending}
+            onClick={() => { if (window.confirm("Send this month's payouts now? Each affiliate with at least the minimum ready, a connected bank account and the current agreement signed is paid by Stripe transfer.")) run.mutate(); }}>
+            {run.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Pay affiliates now
+          </Button>
+        </div>
+      </div>
+      {data.payouts.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-muted-foreground"><tr><th className="py-2 pr-3">When</th><th className="pr-3">Affiliate</th><th className="pr-3">Amount</th><th className="pr-3">Status</th><th>Stripe</th></tr></thead>
+            <tbody>
+              {data.payouts.map((p) => (
+                <tr key={p.id} className="border-t">
+                  <td className="py-2 pr-3">{day(p.at)}</td><td className="pr-3">{p.email ?? "—"}</td><td className="pr-3">{money(p.amount_cents)}</td>
+                  <td className="pr-3"><Badge variant={p.status === "paid" ? "default" : "secondary"}>{p.status}</Badge></td>
+                  <td className="font-mono text-xs">{p.transfer ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
   );
 }

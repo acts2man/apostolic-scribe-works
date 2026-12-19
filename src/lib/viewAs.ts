@@ -30,7 +30,7 @@ const NO_EDIT_TABLE = /^(referral_.*|referrals|victory_.*|victory_pin_credential
 
 /** Database functions that only read, and the View As functions themselves. */
 const READ_RPCS = new Set([
-  "my_credits", "my_byo", "voice_corpus_overview", "my_referrals", "referral_lookup",
+  "my_credits", "my_byo", "voice_corpus_overview", "my_referrals", "my_affiliate_dashboard", "referral_lookup",
   "bible_search", "bible_cross_references", "bible_cross_reference_counts", "bible_concordance",
   "bible_book_order", "bible_word_strongs", "strongs_of",
   "my_support_unread", "admin_support_unread", "search_app_knowledge",
@@ -40,9 +40,9 @@ const READ_RPCS = new Set([
 /** Edge functions that only look things up (no credits, nothing saved for the member). */
 const READ_FUNCTIONS = new Set(["generate-interlinear"]);
 /** Functions that show a member's billing and plan status. They get the View As header and the SERVER allows
- *  only their read actions (manage-plan: status; account-billing never writes), so an admin sees the member's
+ *  only their read actions (manage-plan and affiliate-payouts: status; account-billing never writes), so an admin sees the member's
  *  figures but cannot change or pay anything. */
-const VIEW_READ_FUNCTIONS = new Set(["account-billing", "manage-plan"]);
+const VIEW_READ_FUNCTIONS = new Set(["account-billing", "manage-plan", "affiliate-payouts"]);
 
 let activeLogId: string | null = null;
 

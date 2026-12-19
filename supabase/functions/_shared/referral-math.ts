@@ -31,3 +31,8 @@ export function referralCredits(baseCents: number, ratePct: number): number {
 export function normalizeReferralCode(code: unknown): string {
   return String(code ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 16);
 }
+
+/** A link's channel (?via=facebook): lower-case letters, digits, - and _, at most 24. Same rule as SQL referral_channel(). */
+export function normalizeReferralChannel(channel: unknown): string {
+  return String(channel ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 24);
+}

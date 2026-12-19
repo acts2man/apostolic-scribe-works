@@ -13,7 +13,7 @@
 // details, and Stripe Checkout itself collects and checks the card.
 
 import { reportServerError } from "../_shared/report.ts";
-import { normalizeReferralCode } from "../_shared/referral-math.ts";
+import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
 import {
   admin, emailHadSubscription, findUserIdByEmail, log, normalizeBilling, paymentsReady, planPriceId,
   stripeClient, trialCheckoutSettings, trialDays, victoryPriceId,
@@ -42,7 +42,8 @@ Deno.serve(async (req) => {
     // Referral program: the code from a referral link or the code box (checked by the webhook).
     const referral = normalizeReferralCode(body?.referral_code);
     const referralMeta: Record<string, string> = referral
-      ? { referral_code: referral, referral_source: body?.referral_source === "code" ? "code" : "link" } : {};
+      ? { referral_code: referral, referral_source: body?.referral_source === "code" ? "code" : "link",
+          ...(normalizeReferralChannel(body?.referral_channel) ? { referral_channel: normalizeReferralChannel(body?.referral_channel) } : {}) } : {};
 
     if (!paymentsReady()) return refuse(503, "payments_not_ready", "Payments are not switched on yet. Please check back very soon.");
     if (plan !== "believer" && plan !== "minister") return refuse(400, "bad_plan", "Choose Believer or Minister.");
