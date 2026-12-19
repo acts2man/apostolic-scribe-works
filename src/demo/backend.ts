@@ -85,7 +85,7 @@ function seed(user: Record<string, Row[]>) {
     stripe_customer_id: null, stripe_subscription_id: null, sermon_generations_used: 0, sermon_generations_limit: -1,
     current_period_start: now.toISOString(), current_period_end: periodEnd, created_at: "2026-04-10T18:30:05Z", updated_at: now.toISOString(),
   }];
-  db.credit_balances = [{ user_id: DEMO_USER_ID, trial_credits: 0, plan_credits: 1500, plan_allowance: 1500, plan_period_end: periodEnd, pack_credits: 0 }];
+  db.credit_balances = [{ user_id: DEMO_USER_ID, trial_credits: 0, plan_credits: 3640, plan_allowance: 4000, plan_period_end: periodEnd, pack_credits: 0 }];
   db.victory_watches = sampleVictoryWatches();
   db.user_roles = [];
   for (const p of db.profiles ?? []) p.onboarding_completed = true;

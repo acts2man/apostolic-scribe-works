@@ -7,11 +7,14 @@
 //   ready    (anyone)  are payments switched on yet? Until the Stripe key and plan
 //                      prices are set, every billing screen shows "coming soon".
 //   status            plan, Walk in Victory, trial, renewal, cancellation.
-//   preview  {plan, victory}  what the change costs today and each month after.
-//   change   {plan, victory}  Believer <-> Minister, Walk in Victory on or off.
-//                      Moving up is charged now for the rest of the month (prorated)
+//   preview  {plan, victory, billing}  what the change costs today and each period after.
+//   change   {plan, victory, billing}  Believer <-> Minister, Walk in Victory on or off,
+//                      monthly -> yearly (two months free; owner, 2026-12-19).
+//                      Moving up is charged now for the rest of the period (prorated)
 //                      and the extra credits are added at once; moving down takes
 //                      effect now and the unused part comes off the next bill.
+//                      Yearly -> monthly is refused: payments are final, so a yearly
+//                      plan runs its year (cancel renewal, then choose monthly).
 //   cancel / resume    stop at the end of the paid month, or undo that.
 //
 // The subscriptions row and credits are written by the same code the webhook
@@ -23,8 +26,8 @@ import { viewAsTarget } from "../_shared/viewas.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import {
-  ACTIVE_STATES, admin, claimByEmail, grantForInvoice, log, paymentsReady, planPriceId, priceMeta,
-  stripeClient, syncSubscription, toIso, victoryPriceId,
+  ACTIVE_STATES, admin, type Billing, claimByEmail, grantForInvoice, log, normalizeBilling, paymentsReady, planPriceId,
+  priceMeta, stripeClient, syncSubscription, toIso, victoryPriceId, yearlyReady,
 } from "../_shared/stripe-sync.ts";
 
 const cors = {
@@ -40,21 +43,22 @@ const NOT_READY = "Payments are not switched on yet. Your plan stays as it is, a
 const RANK: Record<string, number> = { free: 0, believer: 1, minister: 2 };
 type PaidPlan = "believer" | "minister";
 
-/** The plan item and the Walk in Victory item on a subscription. */
+/** The plan item and the Walk in Victory item on a subscription, and how it is billed. */
 async function itemsOf(stripe: Stripe, sub: Stripe.Subscription) {
   let planItem: Stripe.SubscriptionItem | null = null;
   let planName: string | null = null;
   let victoryItem: Stripe.SubscriptionItem | null = null;
   for (const it of sub.items?.data ?? []) {
     const id = it.price?.id;
-    if (id && id === victoryPriceId()) { victoryItem = it; continue; }
-    if (id && id === planPriceId("believer")) { planItem = it; planName = "believer"; continue; }
-    if (id && id === planPriceId("minister")) { planItem = it; planName = "minister"; continue; }
+    if (id && (id === victoryPriceId("month") || id === victoryPriceId("year"))) { victoryItem = it; continue; }
+    const known = (["believer", "minister"] as const).find((p) => id && (id === planPriceId(p, "month") || id === planPriceId(p, "year")));
+    if (known) { planItem = it; planName = known; continue; }
     const meta = await priceMeta(stripe, it.price);
     if (meta.addon === "victory") victoryItem = it;
     else if (meta.plan && !planItem) { planItem = it; planName = meta.plan; }
   }
-  return { planItem, planName, victoryItem };
+  const billing: Billing = planItem?.price?.recurring?.interval === "year" ? "year" : "month";
+  return { planItem, planName, victoryItem, billing };
 }
 
 async function unitAmount(stripe: Stripe, priceId: string | undefined): Promise<number> {
@@ -76,6 +80,7 @@ Deno.serve(async (req) => {
         ok: true,
         payments_ready: paymentsReady(),
         victory_ready: paymentsReady() && !!victoryPriceId(),
+        yearly_ready: paymentsReady() && yearlyReady(),
       });
     }
 
@@ -92,7 +97,7 @@ Deno.serve(async (req) => {
 
     const db = admin();
     const readRow = async () => (await db.from("subscriptions")
-      .select("plan, victory_addon, stripe_customer_id, stripe_subscription_id, current_period_end")
+      .select("plan, victory_addon, billing_interval, stripe_customer_id, stripe_subscription_id, current_period_end")
       .eq("user_id", userId).maybeSingle()).data;
     let row = await readRow();
     let dbPlan = String(row?.plan ?? "free");
@@ -101,6 +106,7 @@ Deno.serve(async (req) => {
       if (action === "status") {
         return json({
           ok: true, payments_ready: false, plan: dbPlan, victory: !!row?.victory_addon,
+          billing: normalizeBilling(row?.billing_interval), yearly_ready: false,
           status: dbPlan === "free" ? "free" : "active", period_end: row?.current_period_end ?? null,
           trial_end: null, cancel_at_period_end: false, has_billing_account: !!row?.stripe_customer_id,
         });
@@ -137,9 +143,10 @@ Deno.serve(async (req) => {
 
     if (action === "status") {
       const item = sub?.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined;
+      const billing: Billing = sub ? (await itemsOf(stripe, sub)).billing : normalizeBilling(row?.billing_interval);
       return json({
-        ok: true, payments_ready: true, victory_ready: !!victoryPriceId(),
-        plan: dbPlan, victory: !!row?.victory_addon,
+        ok: true, payments_ready: true, victory_ready: !!victoryPriceId(), yearly_ready: yearlyReady(),
+        plan: dbPlan, victory: !!row?.victory_addon, billing,
         status: sub ? sub.status : "free",
         trial_end: sub?.status === "trialing" ? toIso(sub.trial_end) : null,
         period_end: toIso(item?.current_period_end) ?? row?.current_period_end ?? null,
@@ -172,24 +179,38 @@ Deno.serve(async (req) => {
     const wantPlan = String(body?.plan ?? "") as PaidPlan;
     if (wantPlan !== "believer" && wantPlan !== "minister") return refuse(400, "bad_plan", "Choose Believer or Minister.");
     const wantVictory = body?.victory === true;
-    const newPlanPrice = planPriceId(wantPlan);
-    const vPrice = victoryPriceId();
-    if (wantVictory && !vPrice) return refuse(503, "victory_not_ready", "Walk in Victory can't be added yet.");
 
-    const { planItem, planName, victoryItem } = await itemsOf(stripe, sub);
+    const { planItem, planName, victoryItem, billing: haveBilling } = await itemsOf(stripe, sub);
     if (!planItem) return refuse(409, "no_plan_item", "We couldn't read your current plan. Please contact support.");
 
+    // How the plan is billed after the change: as now, unless the member chose otherwise.
+    const wantBilling: Billing = body?.billing == null ? haveBilling : normalizeBilling(body.billing);
+    if (haveBilling === "year" && wantBilling === "month") {
+      return refuse(409, "yearly_to_monthly",
+        "A yearly plan runs for the year it was paid for, because payments are final. To go monthly, cancel renewal here, and choose a monthly plan when your year ends.");
+    }
+    const newPlanPrice = planPriceId(wantPlan, wantBilling);
+    const vPrice = victoryPriceId(wantBilling);
+    if (!newPlanPrice) return refuse(503, "yearly_not_ready", "Yearly billing isn't open yet.");
+    if (wantVictory && !vPrice) return refuse(503, "victory_not_ready", "Walk in Victory can't be added yet.");
+    const billingChange = wantBilling !== haveBilling;
+
+    // Stripe needs every item on a subscription to share one billing interval, so a move to
+    // yearly swaps the Walk in Victory item to its yearly price in the same update.
     const items: Stripe.SubscriptionUpdateParams.Item[] = [];
-    if (planName !== wantPlan) items.push({ id: planItem.id, price: newPlanPrice });
+    if (planName !== wantPlan || billingChange) items.push({ id: planItem.id, price: newPlanPrice });
     if (wantVictory && !victoryItem) items.push({ price: vPrice });
+    if (wantVictory && victoryItem && billingChange) items.push({ id: victoryItem.id, price: vPrice });
     if (!wantVictory && victoryItem) items.push({ id: victoryItem.id, deleted: true });
     if (items.length === 0) return json({ ok: true, unchanged: true });
 
-    // Monthly totals before and after, from the prices themselves.
+    // Totals per billing period before and after, from the prices themselves. Monthly -> yearly
+    // is always a move up (a year costs more than a month), which bills the year now, less the
+    // unused part of the month.
     const oldMonthly = (planItem.price?.unit_amount ?? 0) + (victoryItem?.price?.unit_amount ?? 0);
     const newMonthly = (await unitAmount(stripe, newPlanPrice)) + (wantVictory ? await unitAmount(stripe, vPrice) : 0);
     const trialing = sub.status === "trialing";
-    const moveUp = newMonthly > oldMonthly;
+    const moveUp = billingChange || newMonthly > oldMonthly;
     // Up: bill the rest of this month now. Down: credit the unused part on the next bill.
     // In a trial nothing is charged until the trial ends.
     const proration: Stripe.SubscriptionUpdateParams.ProrationBehavior =
@@ -207,7 +228,8 @@ Deno.serve(async (req) => {
         dueNow = inv.amount_due ?? 0;
       }
       return json({
-        ok: true, trialing, move_up: moveUp, due_now: dueNow, monthly: newMonthly,
+        // `monthly` is the amount each billing period (a month, or a year when billing is "year").
+        ok: true, trialing, move_up: moveUp, due_now: dueNow, monthly: newMonthly, billing: wantBilling,
         currency: planItem.price?.currency ?? "usd",
         from_plan: planName, to_plan: wantPlan, victory: wantVictory,
         rank_change: (RANK[wantPlan] ?? 0) - (RANK[planName ?? "free"] ?? 0),
@@ -232,9 +254,9 @@ Deno.serve(async (req) => {
         { invoice_url: inv && typeof inv === "object" ? inv.hosted_invoice_url ?? null : null });
     }
 
-    if (updated.metadata?.user_id !== userId || updated.metadata?.plan !== wantPlan) {
-      await stripe.subscriptions.update(updated.id, { metadata: { ...updated.metadata, user_id: userId, plan: wantPlan } });
-      updated.metadata = { ...updated.metadata, user_id: userId, plan: wantPlan };
+    if (updated.metadata?.user_id !== userId || updated.metadata?.plan !== wantPlan || updated.metadata?.billing !== wantBilling) {
+      await stripe.subscriptions.update(updated.id, { metadata: { ...updated.metadata, user_id: userId, plan: wantPlan, billing: wantBilling } });
+      updated.metadata = { ...updated.metadata, user_id: userId, plan: wantPlan, billing: wantBilling };
     }
     await syncSubscription(stripe, db, updated);
     // Credits for a move up: the prorated invoice is paid now, so top up now rather
@@ -243,8 +265,8 @@ Deno.serve(async (req) => {
     if (inv && typeof inv === "object" && inv.status === "paid" && inv.billing_reason === "subscription_update") {
       await grantForInvoice(stripe, db, inv);
     }
-    log("plan changed", { user: userId, from: planName, to: wantPlan, victory: wantVictory, proration });
-    return json({ ok: true, plan: wantPlan, victory: wantVictory, trialing });
+    log("plan changed", { user: userId, from: planName, to: wantPlan, victory: wantVictory, billing: wantBilling, proration });
+    return json({ ok: true, plan: wantPlan, victory: wantVictory, billing: wantBilling, trialing });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[manage-plan] failed:", action, message);

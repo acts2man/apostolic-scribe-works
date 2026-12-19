@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
 import { useUserApiBreakdown, type ApiUsageDays } from "@/hooks/useApiUsage";
+import { CREDIT_USD } from "@/data/plans";
 
 const usd = (n: number) => (Math.abs(n) >= 1 ? `$${n.toFixed(2)}` : n !== 0 ? `$${n.toFixed(4)}` : "$0.00");
 const num = (n: number) => Math.round(n).toLocaleString();
@@ -17,7 +18,7 @@ export function UserApiBreakdown({ userId }: { userId: string }) {
 
   const totalCost = data?.by_feature.reduce((s, f) => s + Number(f.cost_usd), 0) ?? 0;
   const totalCredits = data?.by_feature.reduce((s, f) => s + Number(f.credits), 0) ?? 0;
-  const value = totalCredits * 0.05;
+  const value = totalCredits * CREDIT_USD;
 
   return (
     <Card className="p-5 space-y-6">
@@ -25,7 +26,7 @@ export function UserApiBreakdown({ userId }: { userId: string }) {
         <div>
           <h3 className="font-serif text-lg">API usage and margin</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            Every call made for this member: what it really cost, set against the credits they were charged (1 credit is up to $0.05).
+            Every call made for this member: what it really cost, set against the credits they were charged (1 credit is up to half a cent).
           </p>
         </div>
         <div className="flex gap-1">

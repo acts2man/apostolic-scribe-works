@@ -5,8 +5,15 @@
 // created, and an existing webhook endpoint for this project is reused.
 // Returns the ids to store as edge-function secrets:
 //   STRIPE_PRICE_BELIEVER, STRIPE_PRICE_MINISTER, STRIPE_PRICE_VICTORY,
+//   their yearly twins STRIPE_PRICE_BELIEVER_YEARLY / _MINISTER_YEARLY / _VICTORY_YEARLY
+//   (two months free, on the same products; owner, 2026-12-19),
 //   STRIPE_TOPUP_PRICE_SMALL / _MEDIUM / _LARGE, and STRIPE_WEBHOOK_SECRET
 //   (only returned when this call created the endpoint; Stripe shows it once).
+//
+// Credits were multiplied by 10 on 2026-12-19. The packs got new prices (new lookup keys,
+// metadata.credits 500 / 1,500 / 5,000) and the old ones (50 / 150 / 500) are archived here,
+// so an old price can never be bought and grant a tenth of what it should. Product
+// descriptions that name a credit amount are brought up to date on every run.
 //
 // Caller: the service-role key, or a signed-in owner/admin.
 // Plans approved by the owner 2026-12-14. Metadata is what stripe-webhook reads.
@@ -28,16 +35,29 @@ type Item = {
   description: string;
   amount: number; // cents
   recurring: boolean;
+  interval?: "month" | "year";
+  /** Put this price on the product of the price with this lookup key (a yearly twin). */
+  same_product_as?: string;
   metadata: Record<string, string>;
 };
 
+/** Pack prices from before credits were multiplied by 10. Archived on every run. */
+const RETIRED_LOOKUP_KEYS = ["mos_pack_50", "mos_pack_150", "mos_pack_500"];
+
 const ITEMS: Item[] = [
   { secret: "STRIPE_PRICE_BELIEVER", lookup_key: "mos_believer_monthly", product: "MinistryOS Believer",
-    description: "Study Engine, study assistant and Reader tools. 150 credits a month.",
+    description: "Study Engine, study assistant and Reader tools. 1,500 credits a month.",
     amount: 1499, recurring: true, metadata: { plan: "believer" } },
   { secret: "STRIPE_PRICE_MINISTER", lookup_key: "mos_minister_monthly", product: "MinistryOS Minister",
-    description: "Everything in Believer, plus the Message Builder and voice profile. 350 credits a month.",
+    description: "Everything in Believer, plus the Message Builder and voice profile. 3,500 credits a month.",
     amount: 3499, recurring: true, metadata: { plan: "minister" } },
+  // Yearly: two months free (owner, 2026-12-19). Credits still arrive month by month.
+  { secret: "STRIPE_PRICE_BELIEVER_YEARLY", lookup_key: "mos_believer_yearly", product: "MinistryOS Believer",
+    description: "", same_product_as: "mos_believer_monthly",
+    amount: 14900, recurring: true, interval: "year", metadata: { plan: "believer", billing: "year" } },
+  { secret: "STRIPE_PRICE_MINISTER_YEARLY", lookup_key: "mos_minister_yearly", product: "MinistryOS Minister",
+    description: "", same_product_as: "mos_minister_monthly",
+    amount: 34900, recurring: true, interval: "year", metadata: { plan: "minister", billing: "year" } },
   // Bring-your-own-key plans (invite-only): the platform fee alone, half the standard price.
   { secret: "STRIPE_PRICE_BYO_BELIEVER", lookup_key: "mos_byo_believer_monthly", product: "MinistryOS Believer, own key",
     description: "Platform fee for Believer when you bring your own Anthropic key.",
@@ -46,14 +66,17 @@ const ITEMS: Item[] = [
     description: "Platform fee for Minister when you bring your own Anthropic key.",
     amount: 1749, recurring: true, metadata: { plan: "minister", byo: "1" } },
   { secret: "STRIPE_PRICE_VICTORY", lookup_key: "mos_victory_monthly", product: "Walk in Victory add-on",
-    description: "Walk in Victory and Michael. Adds 50 credits a month.",
+    description: "Walk in Victory and Michael. Adds 500 credits a month.",
     amount: 500, recurring: true, metadata: { addon: "victory" } },
-  { secret: "STRIPE_TOPUP_PRICE_SMALL", lookup_key: "mos_pack_50", product: "MinistryOS credits: 50",
-    description: "50 credits for the tools in your plan, valid 12 months.", amount: 900, recurring: false, metadata: { credits: "50" } },
-  { secret: "STRIPE_TOPUP_PRICE_MEDIUM", lookup_key: "mos_pack_150", product: "MinistryOS credits: 150",
-    description: "150 credits for the tools in your plan, valid 12 months.", amount: 2400, recurring: false, metadata: { credits: "150" } },
-  { secret: "STRIPE_TOPUP_PRICE_LARGE", lookup_key: "mos_pack_500", product: "MinistryOS credits: 500",
-    description: "500 credits for the tools in your plan, valid 12 months.", amount: 6900, recurring: false, metadata: { credits: "500" } },
+  { secret: "STRIPE_PRICE_VICTORY_YEARLY", lookup_key: "mos_victory_yearly", product: "Walk in Victory add-on",
+    description: "", same_product_as: "mos_victory_monthly",
+    amount: 5000, recurring: true, interval: "year", metadata: { addon: "victory", billing: "year" } },
+  { secret: "STRIPE_TOPUP_PRICE_SMALL", lookup_key: "mos_pack_v2_500", product: "MinistryOS credits: 500",
+    description: "500 credits for the tools in your plan, valid 12 months.", amount: 900, recurring: false, metadata: { credits: "500" } },
+  { secret: "STRIPE_TOPUP_PRICE_MEDIUM", lookup_key: "mos_pack_v2_1500", product: "MinistryOS credits: 1,500",
+    description: "1,500 credits for the tools in your plan, valid 12 months.", amount: 2400, recurring: false, metadata: { credits: "1500" } },
+  { secret: "STRIPE_TOPUP_PRICE_LARGE", lookup_key: "mos_pack_v2_5000", product: "MinistryOS credits: 5,000",
+    description: "5,000 credits for the tools in your plan, valid 12 months.", amount: 6900, recurring: false, metadata: { credits: "5000" } },
 ];
 
 const EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
@@ -80,24 +103,49 @@ Deno.serve(async (req) => {
   try {
     const secrets: Record<string, string> = {};
     const created: string[] = [];
+    const updated: string[] = [];
+    const retired: string[] = [];
+    const productByKey: Record<string, string> = {};
 
     for (const it of ITEMS) {
       const found = await stripe.prices.list({ lookup_keys: [it.lookup_key], active: true, limit: 1 });
       if (found.data[0]) {
-        secrets[it.secret] = found.data[0].id;
+        const price = found.data[0];
+        secrets[it.secret] = price.id;
+        const productId = typeof price.product === "string" ? price.product : price.product.id;
+        productByKey[it.lookup_key] = productId;
+        // Keep the wording on Stripe's pages in step (credit amounts changed on 2026-12-19).
+        if (it.description && !it.same_product_as) {
+          const product = await stripe.products.retrieve(productId);
+          if (product.description !== it.description) {
+            await stripe.products.update(productId, { description: it.description });
+            updated.push(it.lookup_key);
+          }
+        }
         continue;
       }
-      const product = await stripe.products.create({ name: it.product, description: it.description, metadata: it.metadata });
+      const productId = (it.same_product_as && productByKey[it.same_product_as])
+        || (await stripe.products.create({ name: it.product, description: it.description || undefined, metadata: it.metadata })).id;
+      productByKey[it.lookup_key] = productId;
       const price = await stripe.prices.create({
-        product: product.id,
+        product: productId,
         currency: "usd",
         unit_amount: it.amount,
         lookup_key: it.lookup_key,
         metadata: it.metadata,
-        ...(it.recurring ? { recurring: { interval: "month" as const } } : {}),
+        ...(it.recurring ? { recurring: { interval: it.interval ?? "month" } } : {}),
       });
       secrets[it.secret] = price.id;
       created.push(it.lookup_key);
+    }
+
+    // Pack prices from before the ×10 change: never sell them again.
+    const old = await stripe.prices.list({ lookup_keys: RETIRED_LOOKUP_KEYS, active: true, limit: 10 });
+    for (const price of old.data) {
+      await stripe.prices.update(price.id, { active: false });
+      const productId = typeof price.product === "string" ? price.product : price.product.id;
+      await stripe.products.update(productId, { active: false }).catch(() => undefined);
+      retired.push(price.lookup_key ?? price.id);
     }
 
     const url = `${Deno.env.get("SUPABASE_URL")}/functions/v1/stripe-webhook`;
@@ -138,7 +186,7 @@ Deno.serve(async (req) => {
     }
     secrets["STRIPE_PORTAL_CONFIGURATION"] = String(portal.id);
 
-    return json({ portal, livemode: key.startsWith("sk_live") || key.startsWith("rk_live"), created, secrets, webhook });
+    return json({ portal, livemode: key.startsWith("sk_live") || key.startsWith("rk_live"), created, updated, retired, secrets, webhook });
   } catch (err) {
     console.error("[stripe-setup] failed:", err instanceof Error ? err.message : err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

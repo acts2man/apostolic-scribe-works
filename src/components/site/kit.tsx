@@ -9,7 +9,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Mail, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
 import flameLogo from "@/assets/flame-logo.webp";
-import { PLANS, VICTORY_ADDON, money, type Plan } from "@/data/plans";
+import { PLANS, VICTORY_ADDON, fmtCredits, money, perMonth, planPrice, yearlySaving, type Billing, type Plan } from "@/data/plans";
 import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
 import "@/styles/site.css";
 
@@ -428,38 +428,59 @@ export function Films() {
 /**
  * The three plans. Each paid card carries its own Walk in Victory switch (owner,
  * 2026-12-16): on by default, the price and credits include the $5 add-on, and
- * turning it off takes them out. `action` gets the card's switch, so the choice
- * goes on into checkout.
+ * turning it off takes them out. `action` gets the card's switch and the billing
+ * choice above the cards (monthly, or yearly with two months free; owner,
+ * 2026-12-19), so both go on into checkout.
  */
-export function PlanCards({ action, current }: { action: (p: Plan, victory: boolean) => ReactNode; current?: string | null; victory?: boolean }) {
+export function PlanCards({ action, current }: { action: (p: Plan, victory: boolean, billing: Billing) => ReactNode; current?: string | null; victory?: boolean }) {
   const [withVictory, setWithVictory] = useState<Record<string, boolean>>({ believer: true, minister: true });
+  const [billing, setBilling] = useState<Billing>("month");
+  const yearly = billing === "year";
   return (
-    <div className="s-plans">
-      {PLANS.map((p, i) => {
-        const paid = p.price > 0;
-        const victory = paid && withVictory[p.id] !== false;
-        const price = victory ? p.price + VICTORY_ADDON.price : p.price;
-        const credits = victory ? p.credits + VICTORY_ADDON.credits : p.credits;
-        return (
-          <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
-            {p.highlight && <span className="tag">Most chosen</span>}
-            {current === p.id && <span className="tag you">Your plan</span>}
-            <h3>{p.name}</h3>
-            <div className="price"><strong>{money(price)}</strong><span>{paid ? "/month" : "forever"}</span></div>
-            <p className="for">{p.description}{paid && <><br /><small>{credits} credits a month</small></>}</p>
-            {paid && (
-              <label className="s-vswitch">
-                <input type="checkbox" role="switch" checked={victory} aria-checked={victory}
-                  onChange={(e) => setWithVictory((m) => ({ ...m, [p.id]: e.target.checked }))} />
-                <span className="track" aria-hidden="true"><i /></span>
-                <span className="txt"><b>Walk in Victory</b><small>{victory ? `Included · +$${VICTORY_ADDON.price}/month, +${VICTORY_ADDON.credits} credits` : `Add for $${VICTORY_ADDON.price}/month`}</small></span>
-              </label>
-            )}
-            <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
-            {action(p, victory)}
-          </Reveal>
-        );
-      })}
+    <>
+      <BillingToggle billing={billing} onChange={setBilling} />
+      <div className="s-plans">
+        {PLANS.map((p, i) => {
+          const paid = p.price > 0;
+          const victory = paid && withVictory[p.id] !== false;
+          const price = planPrice(p, victory, billing);
+          const credits = victory ? p.credits + VICTORY_ADDON.credits : p.credits;
+          return (
+            <Reveal key={p.id} delay={0.08 * i} className={`s-plan${p.highlight ? " best" : ""}`}>
+              {p.highlight && <span className="tag">Most chosen</span>}
+              {current === p.id && <span className="tag you">Your plan</span>}
+              <h3>{p.name}</h3>
+              <div className="price"><strong>{paid ? money(price) : "$0"}</strong><span>{!paid ? "forever" : yearly ? "/year" : "/month"}</span></div>
+              {paid && yearly && <p className="s-plan-yr">{money(perMonth(price))} a month, billed yearly · save {money(yearlySaving(p, victory))}</p>}
+              <p className="for">{p.description}{paid && <><br /><small>{fmtCredits(credits)} credits a month{yearly ? ", every month of the year" : ""}</small></>}</p>
+              {paid && (
+                <label className="s-vswitch">
+                  <input type="checkbox" role="switch" checked={victory} aria-checked={victory}
+                    onChange={(e) => setWithVictory((m) => ({ ...m, [p.id]: e.target.checked }))} />
+                  <span className="track" aria-hidden="true"><i /></span>
+                  <span className="txt"><b>Walk in Victory</b><small>{victory
+                    ? `Included · +$${yearly ? VICTORY_ADDON.yearly : VICTORY_ADDON.price}/${yearly ? "year" : "month"}, +${fmtCredits(VICTORY_ADDON.credits)} credits a month`
+                    : `Add for $${yearly ? VICTORY_ADDON.yearly : VICTORY_ADDON.price}/${yearly ? "year" : "month"}`}</small></span>
+                </label>
+              )}
+              <ul>{p.features.map((f) => <li key={f}><Check /><span>{f}</span></li>)}</ul>
+              {action(p, victory, billing)}
+            </Reveal>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+/** Monthly or yearly, above the plan cards. Yearly is two months free; credits still come monthly. */
+export function BillingToggle({ billing, onChange, className = "" }: { billing: Billing; onChange: (b: Billing) => void; className?: string }) {
+  return (
+    <div className={`s-billing ${className}`} role="radiogroup" aria-label="Billing">
+      <button type="button" role="radio" aria-checked={billing === "month"} data-on={billing === "month" || undefined} onClick={() => onChange("month")}>Monthly</button>
+      <button type="button" role="radio" aria-checked={billing === "year"} data-on={billing === "year" || undefined} onClick={() => onChange("year")}>
+        Yearly <span className="s-billing-save">2 months free</span>
+      </button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
--- Credits test: plan gating, 402 out of credits, spend, refund, rate limit (429), webhook
+-- Credits test (×10 units since 2026-12-19): plan gating, 402 out of credits, spend, refund, rate limit (429), yearly refills, webhook
 -- replay (same invoice/pack/trial granted twice), ledger = balance, expiry, delete_user_data.
 -- One DO block that always ends in an exception, so nothing persists. Run with db-tests.mjs.
 DO $t$
@@ -20,21 +20,21 @@ BEGIN
   r := spend_credits(u, 'study', 1, null);
   out := out || jsonb_build_object('t','believer with 0 credits -> no_credits (402)', 'pass', r->>'reason'='no_credits', 'got', r);
 
-  PERFORM grant_plan_credits(u, 150, now()+interval '30 days', 'renew', 'in_test_1');
-  PERFORM grant_plan_credits(u, 150, now()+interval '30 days', 'renew', 'in_test_1');
+  PERFORM grant_plan_credits(u, 1500, now()+interval '30 days', 'renew', 'in_test_1');
+  PERFORM grant_plan_credits(u, 1500, now()+interval '30 days', 'renew', 'in_test_1');
   SELECT * INTO b FROM credit_balances WHERE user_id=u;
-  out := out || jsonb_build_object('t','same invoice granted twice -> 150 once (webhook replay)', 'pass', b.plan_credits=150, 'got', b.plan_credits);
+  out := out || jsonb_build_object('t','same invoice granted twice -> 1500 once (webhook replay)', 'pass', b.plan_credits=1500, 'got', b.plan_credits);
 
-  r := spend_credits(u, 'sermon', 8, null);
+  r := spend_credits(u, 'sermon', 80, null);
   out := out || jsonb_build_object('t','believer cannot use Message Builder', 'pass', r->>'reason'='locked', 'got', r->>'reason');
 
   r := spend_credits(u, 'study', 1, 'req1'); led := (r->>'ledger_id')::bigint;
   SELECT * INTO b FROM credit_balances WHERE user_id=u;
-  out := out || jsonb_build_object('t','study spends 6 credits', 'pass', (r->>'spent')::int=6 and b.plan_credits=144, 'got', jsonb_build_object('spent',r->'spent','left',b.plan_credits));
+  out := out || jsonb_build_object('t','study spends 60 credits', 'pass', (r->>'spent')::int=60 and b.plan_credits=1440, 'got', jsonb_build_object('spent',r->'spent','left',b.plan_credits));
 
   PERFORM refund_credits(led); PERFORM refund_credits(led);
   SELECT * INTO b FROM credit_balances WHERE user_id=u;
-  out := out || jsonb_build_object('t','refund restores once, double refund ignored', 'pass', b.plan_credits=150, 'got', b.plan_credits);
+  out := out || jsonb_build_object('t','refund restores once, double refund ignored', 'pass', b.plan_credits=1500, 'got', b.plan_credits);
 
   -- rate limit: 20 per minute
   n := 0;
@@ -48,9 +48,9 @@ BEGIN
   SELECT coalesce(sum(delta),0) INTO s FROM credit_ledger WHERE user_id=u;
   out := out || jsonb_build_object('t','ledger sum equals balance', 'pass', s = b.plan_credits + b.pack_credits + b.trial_credits, 'got', jsonb_build_object('ledger',s,'balance',b.plan_credits + b.pack_credits + b.trial_credits));
 
-  PERFORM grant_pack_credits(u, 50, 'cs_test_pack'); PERFORM grant_pack_credits(u, 50, 'cs_test_pack');
+  PERFORM grant_pack_credits(u, 500, 'cs_test_pack'); PERFORM grant_pack_credits(u, 500, 'cs_test_pack');
   SELECT * INTO b FROM credit_balances WHERE user_id=u;
-  out := out || jsonb_build_object('t','pack grant replayed -> 50 once', 'pass', b.pack_credits=50, 'got', b.pack_credits);
+  out := out || jsonb_build_object('t','pack grant replayed -> 500 once', 'pass', b.pack_credits=500, 'got', b.pack_credits);
 
   r := spend_credits(u, 'victory_chat', 1, null);
   out := out || jsonb_build_object('t','Victory without add-on is locked', 'pass', r->>'reason'='locked', 'got', coalesce(r->>'reason', r::text));
@@ -59,15 +59,30 @@ BEGIN
   UPDATE credit_balances SET plan_period_end = now() - interval '1 minute', rl_minute_n = 0 WHERE user_id=u;
   r := spend_credits(u, 'study', 1, null);
   SELECT * INTO b FROM credit_balances WHERE user_id=u;
-  out := out || jsonb_build_object('t','expired plan period: spend comes from the pack only', 'pass', (r->>'ok')::boolean and b.pack_credits=44, 'got', jsonb_build_object('r',r,'pack',b.pack_credits));
+  out := out || jsonb_build_object('t','expired plan period: spend comes from the pack only', 'pass', (r->>'ok')::boolean and b.pack_credits=440, 'got', jsonb_build_object('r',r,'pack',b.pack_credits));
 
   -- minister + trial: trial bucket is spent first
   UPDATE subscriptions SET plan='minister' WHERE user_id=u;
   PERFORM grant_trial_credits(u, now()+interval '7 days', 'trial_test');
   PERFORM grant_trial_credits(u, now()+interval '7 days', 'trial_test');
-  r := spend_credits(u, 'sermon', 8, null);
+  r := spend_credits(u, 'sermon', 80, null);
   SELECT * INTO b FROM credit_balances WHERE user_id=u;
-  out := out || jsonb_build_object('t','minister trial: sermon (Full, 8) taken from 75 trial credits, trial replay ignored', 'pass', (r->>'ok')::boolean and b.trial_credits=67 and b.pack_credits=44, 'got', jsonb_build_object('r',r,'trial',b.trial_credits,'pack',b.pack_credits));
+  out := out || jsonb_build_object('t','minister trial: sermon (Full, 80) taken from 750 trial credits, trial replay ignored', 'pass', (r->>'ok')::boolean and b.trial_credits=670 and b.pack_credits=440, 'got', jsonb_build_object('r',r,'trial',b.trial_credits,'pack',b.pack_credits));
+
+  -- yearly billing: one month of credits at a time, the next month refills itself
+  UPDATE subscriptions SET stripe_subscription_id = 'sub_rollback_test', billing_interval = 'year' WHERE user_id=u;
+  PERFORM grant_plan_credits(u, 4000, now()+interval '325 days', 'reset', 'in_test_year', now()-interval '40 days');
+  SELECT * INTO b FROM credit_balances WHERE user_id=u;
+  out := out || jsonb_build_object('t','yearly invoice grants one month (ends at anchor + 2 months)', 'pass',
+     b.plan_credits=4000 and b.plan_period_end = b.plan_cycle_anchor + interval '2 months' and b.plan_paid_through > now() + interval '300 days',
+     'got', jsonb_build_object('plan',b.plan_credits,'end',b.plan_period_end,'paid',b.plan_paid_through));
+  UPDATE credit_balances SET plan_credits = 10, plan_period_end = now() - interval '1 second' WHERE user_id=u;
+  r := credit_summary(u);
+  r := credit_summary(u);
+  SELECT * INTO b FROM credit_balances WHERE user_id=u;
+  SELECT count(*) INTO n FROM credit_ledger WHERE user_id=u AND ref LIKE 'month:sub_rollback_test:%';
+  out := out || jsonb_build_object('t','yearly: next month refills to the allowance once (no roll-over)', 'pass',
+     b.plan_credits=4000 and b.plan_period_end > now() and n=1, 'got', jsonb_build_object('plan',b.plan_credits,'end',b.plan_period_end,'grants',n));
 
   -- delete-account path
   r := delete_user_data(u);

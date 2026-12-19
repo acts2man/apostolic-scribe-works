@@ -51,7 +51,7 @@ function Lede({ s }: { s: MyReferrals["settings"] }) {
   return (
     <p className="mx-lede">
       When someone you invite subscribes, you earn every month they stay: {s.cash_rate_pct}% of what they pay in cash,
-      or {s.credit_rate_pct}% as credits. They get {s.gift_credits} bonus credits with their first paid month.
+      or {s.credit_rate_pct}% as credits. They get {Number(s.gift_credits).toLocaleString("en-US")} bonus credits with their first paid month.
     </p>
   );
 }
@@ -69,7 +69,7 @@ function Join({ d }: { d: MyReferrals }) {
         <h3>How it works</h3>
         <ol className="mos-ref-steps">
           <li><b>Share your link or code.</b> Anyone who opens your link in the next {s.window_days} days, or types your code at checkout, counts as yours.</li>
-          <li><b>They subscribe.</b> The {d.settings.gift_credits} bonus credits are theirs with the first paid month. The free trial itself earns nothing.</li>
+          <li><b>They subscribe.</b> The {Number(d.settings.gift_credits).toLocaleString("en-US")} bonus credits are theirs with the first paid month. The free trial itself earns nothing.</li>
           <li><b>You earn every month they stay.</b> Credits arrive the day they pay. Cash is held {s.hold_days} days, then paid monthly once you have {money(s.min_payout_cents)} ready.</li>
         </ol>
         <label className="mos-ref-agree">
@@ -134,7 +134,7 @@ function Joined({ d }: { d: MyReferrals }) {
           <button type="button" role="radio" aria-checked={a.reward === "credits"} data-on={a.reward === "credits" || undefined} disabled={locked} onClick={() => a.reward !== "credits" && set({ reward: "credits" })}>
             <span className="dot">{a.reward === "credits" && <Check />}</span>
             <b>Credits, {s.credit_rate_pct}% of what they pay</b>
-            <small>{creditsFor(price("believer"), s.credit_rate_pct)} credits a month for each Believer, {creditsFor(price("minister"), s.credit_rate_pct)} for each Minister. Added the day they pay, and they last 12 months. Credits work in the tools of your plan.</small>
+            <small>{creditsFor(price("believer"), s.credit_rate_pct).toLocaleString("en-US")} credits a month for each Believer, {creditsFor(price("minister"), s.credit_rate_pct).toLocaleString("en-US")} for each Minister (a yearly member's payment earns the same share, once a year). Added the day they pay, and they last 12 months. Credits work in the tools of your plan.</small>
           </button>
           <button type="button" role="radio" aria-checked={a.reward === "cash"} data-on={a.reward === "cash" || undefined} disabled={locked} onClick={() => a.reward !== "cash" && set({ reward: "cash" })}>
             <span className="dot">{a.reward === "cash" && <Check />}</span>

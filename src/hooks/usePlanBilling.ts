@@ -13,11 +13,17 @@ import { referralCheckoutFields } from "@/lib/referral";
  * screen shows "coming soon" instead of an error.
  */
 
+export type Billing = "month" | "year";
+
 export interface PlanStatus {
   payments_ready: boolean;
   victory_ready?: boolean;
+  /** Yearly prices are set up in Stripe. */
+  yearly_ready?: boolean;
   plan: string;
   victory: boolean;
+  /** How the current plan is billed. Older servers leave it out: read that as monthly. */
+  billing?: Billing;
   /** free | trialing | active | past_due */
   status: string;
   trial_end: string | null;
@@ -31,8 +37,9 @@ export interface PlanPreview {
   move_up: boolean;
   /** cents charged today (prorated); 0 in a trial or when moving down */
   due_now: number;
-  /** cents a month after the change */
+  /** cents each billing period after the change (a month, or a year when billing is "year") */
   monthly: number;
+  billing?: Billing;
   currency: string;
 }
 
@@ -52,9 +59,9 @@ export function useBillingReady() {
     queryKey: ["billing-ready"],
     staleTime: 5 * 60_000,
     queryFn: async () => {
-      const r = await call<{ payments_ready: boolean; victory_ready: boolean }>("manage-plan", { action: "ready" });
+      const r = await call<{ payments_ready: boolean; victory_ready: boolean; yearly_ready?: boolean }>("manage-plan", { action: "ready" });
       // If the question itself fails, say "not ready" rather than offer a checkout that will fail.
-      return r.ok ? r.data : { payments_ready: false, victory_ready: false };
+      return r.ok ? r.data : { payments_ready: false, victory_ready: false, yearly_ready: false };
     },
   });
 }
@@ -86,8 +93,8 @@ export function usePlanActions() {
     ]);
   }, [qc]);
 
-  const checkout = useCallback(async (plan: "believer" | "minister", victory: boolean) => {
-    const r = await call<{ url: string }>("create-checkout", { plan, victory, ...referralCheckoutFields() });
+  const checkout = useCallback(async (plan: "believer" | "minister", victory: boolean, billing: Billing = "month") => {
+    const r = await call<{ url: string }>("create-checkout", { plan, victory, billing, ...referralCheckoutFields() });
     if (r.ok && r.data?.url) window.location.href = r.data.url;
     return r;
   }, []);
@@ -98,11 +105,11 @@ export function usePlanActions() {
     return r;
   }, []);
 
-  const preview = useCallback((plan: "believer" | "minister", victory: boolean) =>
-    call<PlanPreview>("manage-plan", { action: "preview", plan, victory }), []);
+  const preview = useCallback((plan: "believer" | "minister", victory: boolean, billing?: Billing) =>
+    call<PlanPreview>("manage-plan", { action: "preview", plan, victory, ...(billing ? { billing } : {}) }), []);
 
-  const change = useCallback(async (plan: "believer" | "minister", victory: boolean) => {
-    const r = await call<{ plan: string }>("manage-plan", { action: "change", plan, victory });
+  const change = useCallback(async (plan: "believer" | "minister", victory: boolean, billing?: Billing) => {
+    const r = await call<{ plan: string }>("manage-plan", { action: "change", plan, victory, ...(billing ? { billing } : {}) });
     if (r.ok) await refreshAll();
     return r;
   }, [refreshAll]);

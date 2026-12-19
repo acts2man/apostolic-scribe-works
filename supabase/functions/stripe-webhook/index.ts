@@ -8,14 +8,15 @@
 //
 // Which app plan a Stripe price unlocks is NOT written here. Set it in Stripe
 // metadata on the Price (or its Product):
-//   plan    = believer | minister        (a plan's monthly price)
+//   plan    = believer | minister        (a plan's monthly or yearly price)
 //   addon   = victory                    (the Walk in Victory add-on price)
-//   credits = 50 | 150 | 500             (a one-time credit pack price)
+//   credits = 500 | 1500 | 5000          (a one-time credit pack price; ×10 since 2026-12-19)
 // The credits each plan grants live in the database (plan_catalog,
 // credit_settings), so prices and allowances change without a deploy.
 //
 // Credits: a paid subscription invoice grants the month's allowance (the plan's
-// credits, plus the add-on's); a paid credit-pack checkout adds pack credits; a
+// credits, plus the add-on's). A yearly invoice grants the first month and the rest
+// refill month by month in the database (refresh_plan_credits); a paid credit-pack checkout adds pack credits; a
 // subscription that ends stops its plan credits at once.
 //
 // Setup (Stripe dashboard → Developers → Webhooks → Add endpoint):
@@ -51,7 +52,10 @@ async function grantForPack(stripe: Stripe, db: ReturnType<typeof admin>, sessio
   let credits = 0;
   for (const li of items.data) {
     const meta = await priceMeta(stripe, li.price);
-    const n = parseInt(meta.credits ?? "", 10);
+    let n = parseInt(meta.credits ?? "", 10);
+    // A pack price from before credits were multiplied by 10 (2026-12-19): its metadata still
+    // says 50 / 150 / 500, so grant ten times that. stripe-setup archives those prices.
+    if (["mos_pack_50", "mos_pack_150", "mos_pack_500"].includes(li.price?.lookup_key ?? "")) n *= 10;
     if (Number.isFinite(n) && n > 0) credits += n * (li.quantity ?? 1);
   }
   if (credits <= 0) {

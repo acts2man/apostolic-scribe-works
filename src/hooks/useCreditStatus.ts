@@ -17,7 +17,7 @@ export function useCreditStatus() {
   const total = Math.max(0, Math.floor(Number(c.total) || 0));
   // How big a "full" balance is for this member: the trial grant while trialing, else the plan's month.
   const base = c.trial > 0 ? TRIAL.credits : Math.max(1, Number(c.plan_allowance) || 0);
-  const lowAt = Math.max(5, Math.ceil(base * 0.2));
+  const lowAt = Math.max(50, Math.ceil(base * 0.2));
   const level: CreditLevel = total <= 0 ? "empty" : total <= lowAt ? "low" : "ok";
   return { visible: true as const, level, total, base, lowAt, credits: c };
 }

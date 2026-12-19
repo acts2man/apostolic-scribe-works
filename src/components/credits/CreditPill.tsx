@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Zap } from "lucide-react";
 import { useCreditStatus } from "@/hooks/useCreditStatus";
+import { fmtCredits } from "@/data/plans";
 import "@/styles/app/credits.css";
 import { Hint } from "@/components/ui/hint";
 import { HINTS } from "@/lib/hints";
@@ -13,9 +14,9 @@ export function CreditPill({ variant }: { variant: "rail" | "bar" }) {
   const word = s.level === "empty" ? "out of credits" : s.level === "low" ? "credits left, running low" : "credits left";
   return (
     <Hint {...HINTS.credits} side={variant === "bar" ? "bottom" : "right"} touch="none">
-    <Link to="/account" className={`mos-credit mos-credit-${variant === "bar" ? "top" : "rail"}`} data-level={s.level} aria-label={`${s.total} ${word}. See your usage`}>
+    <Link to="/account" className={`mos-credit mos-credit-${variant === "bar" ? "top" : "rail"}`} data-level={s.level} aria-label={`${fmtCredits(s.total)} ${word}. See your usage`}>
       <Zap aria-hidden />
-      <span className="mos-credit-n"><b>{s.total}</b><small>{s.level === "empty" ? "out" : "credits"}</small></span>
+      <span className="mos-credit-n"><b>{fmtCredits(s.total)}</b><small>{s.level === "empty" ? "out" : "credits"}</small></span>
       <i className="mos-credit-meter" aria-hidden><u style={{ width: `${Math.max(s.total > 0 ? 6 : 0, pct)}%` }} /></i>
     </Link>
     </Hint>

@@ -10,7 +10,7 @@ import { useKnowledgeBase } from "@/hooks/useKnowledgeBase";
 import { useProfile } from "@/hooks/useProfile";
 import { useVoiceProfile, getConfidenceLabel } from "@/hooks/useVoiceProfile";
 import { readPlanChoice } from "@/lib/planChoice";
-import { planLabel, VICTORY_ADDON } from "@/data/plans";
+import { fmtCredits, planLabel, VICTORY_ADDON } from "@/data/plans";
 import "@/styles/app/overview.css";
 
 /** A message's status, drawn in form rather than colour. Statuses the list does not know read as a draft. */
@@ -107,10 +107,10 @@ export default function Dashboard() {
     : { name: "Your reading room", lede: "Open the Word, look up the Greek and Hebrew, and keep your notes." };
   const picked = access.plan === "free" ? readPlanChoice() : null;
   const next = access.loading || !access.plan ? null
-    : picked ? { eye: "You picked a plan", title: `Finish starting ${planLabel(picked.plan)}${picked.victory ? " with Walk in Victory" : ""}`, sub: "Your choice was kept for you. It starts with a 7-day free trial.", to: `/account/plan?plan=${picked.plan}&victory=${picked.victory ? 1 : 0}` }
+    : picked ? { eye: "You picked a plan", title: `Finish starting ${planLabel(picked.plan)}${picked.billing === "year" ? " yearly" : ""}${picked.victory ? " with Walk in Victory" : ""}`, sub: "Your choice was kept for you. It starts with a 7-day free trial.", to: `/account/plan?plan=${picked.plan}&victory=${picked.victory ? 1 : 0}${picked.billing === "year" ? "&billing=year" : ""}` }
     : access.plan === "free" ? { eye: "Go deeper", title: "Study every verse, word and theme with Believer", sub: "The Study Engine and the study assistant, with a 7-day free trial.", to: "/account/plan?plan=believer&victory=1" }
     : access.plan === "believer" ? { eye: "Preach what you study", title: "Prepare your messages with Minister", sub: "The Message Builder drafts in your own voice. Move up any time; you pay only the difference this month.", to: "/account/plan?plan=minister&victory=" + (access.victory ? 1 : 0) }
-    : !access.victory ? { eye: "Walk in Victory", title: "Add Walk in Victory to your plan", sub: `Prayer, fasting and the nightly watch, with Michael. $${VICTORY_ADDON.price} a month, +${VICTORY_ADDON.credits} credits.`, to: `/account/plan?plan=${access.plan}&victory=1` }
+    : !access.victory ? { eye: "Walk in Victory", title: "Add Walk in Victory to your plan", sub: `Prayer, fasting and the nightly watch, with Michael. $${VICTORY_ADDON.price} a month, +${fmtCredits(VICTORY_ADDON.credits)} credits.`, to: `/account/plan?plan=${access.plan}&victory=1` }
     : null;
 
   if (!show) {

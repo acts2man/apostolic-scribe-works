@@ -19,11 +19,12 @@ export function referralCashCents(baseCents: number, ratePct: number): number {
 }
 
 /**
- * Credit reward: rate% of the payment, valued at $0.10 a credit, so 30% is 3 credits per dollar
- * ($14.99 -> 45, $34.99 -> 105).
+ * Credit reward: rate% of the payment, valued at 1 cent a credit, so 30% is 30 credits per dollar
+ * ($14.99 -> 450, $34.99 -> 1,050). Before credits were multiplied by 10 (2026-12-19) a credit was
+ * valued at 10 cents here.
  */
 export function referralCredits(baseCents: number, ratePct: number): number {
-  return Math.max(0, Math.round((baseCents * ratePct) / 1000));
+  return Math.max(0, Math.round((baseCents * ratePct) / 100));
 }
 
 /** A code as members type it: letters and digits only, upper case. */
