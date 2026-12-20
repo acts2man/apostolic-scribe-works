@@ -14,7 +14,7 @@
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { normalizeReferralCode, normalizeReferralChannel } from "../_shared/referral-math.ts";
-import { ACTIVE_STATES, admin, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, victoryPriceId } from "../_shared/stripe-sync.ts";
+import { ACTIVE_STATES, admin, log, normalizeBilling, paymentsReady, planPriceId, stripeClient, trialCheckoutSettings, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
     const stripe = stripeClient();
 
     // Reuse the member's Stripe customer: the stored one first, then by email.
-    let customerId: string | undefined = row?.stripe_customer_id ?? undefined;
+    let customerId: string | undefined = await usableCustomerId(stripe, row?.stripe_customer_id);
     if (!customerId) {
       const found = await stripe.customers.list({ email, limit: 1 });
       customerId = found.data[0]?.id;

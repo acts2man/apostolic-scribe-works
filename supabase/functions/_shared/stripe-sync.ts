@@ -126,7 +126,28 @@ export async function userFor(
   return null;
 }
 
+/**
+ * Whether a Stripe subscription is one of ours. The live Stripe account is shared with the
+ * owner's other business (Reputation Guardians), and the webhook receives its events too.
+ * Before 2026-12-20 a cancelled subscription of the other business whose customer email
+ * matched a member reset that member to Free, and a refund there cancelled the other
+ * business's subscription. Ours carry our metadata (every checkout sets it) or a price whose
+ * lookup key starts with "mos_" or whose metadata names a plan, the add-on or own-key.
+ */
+export function isOurSubscription(sub: Stripe.Subscription): boolean {
+  const m = sub.metadata ?? {};
+  if (m.user_id || m.plan || m.flow === "checkout_first" || m.app === "ministry-os") return true;
+  return (sub.items?.data ?? []).some((it: Stripe.SubscriptionItem) => {
+    const pm = (it.price?.metadata ?? {}) as Meta;
+    return (it.price?.lookup_key ?? "").startsWith("mos_") || !!pm.plan || pm.addon === "victory" || pm.byo === "1";
+  });
+}
+
 export async function syncSubscription(stripe: Stripe, db: ReturnType<typeof admin>, sub: Stripe.Subscription) {
+  if (!isOurSubscription(sub)) {
+    log("not a MinistryOS subscription, ignored", { subscription: sub.id });
+    return { matched: false as const };
+  }
   const userId = await userFor(stripe, db, sub);
   if (!userId) {
     // Not an error Stripe should retry forever: log loudly for a person to match by hand.
@@ -368,6 +389,7 @@ export async function endPlanForCharge(stripe: Stripe, charge: Stripe.Charge, re
     const subId = typeof subRef === "string" ? subRef : subRef?.id;
     if (!subId) return;
     const sub = await stripe.subscriptions.retrieve(subId);
+    if (!isOurSubscription(sub)) return; // the other business's subscription: never touch it
     if (sub.status === "canceled" || sub.status === "incomplete_expired") return;
     await stripe.subscriptions.cancel(subId, { cancellation_details: { comment: `payment reversed: ${reason} (${charge.id})` } });
     log("plan ended after reversed payment", { subscription: subId, charge: charge.id, reason });
@@ -376,3 +398,23 @@ export async function endPlanForCharge(stripe: Stripe, charge: Stripe.Charge, re
   }
 }
 
+
+/**
+ * A stored Stripe customer id, if it still exists in the Stripe mode the app is in now.
+ * Ids saved while Stripe ran in test mode (before 2026-12-19) do not exist in live mode, and
+ * passing one to Checkout or the billing portal fails the whole request. Answers undefined
+ * for a missing or deleted customer so callers fall back to a lookup by email or a new one.
+ */
+export async function usableCustomerId(stripe: Stripe, id: string | null | undefined): Promise<string | undefined> {
+  if (!id) return undefined;
+  try {
+    const c = await stripe.customers.retrieve(id);
+    return (c as { deleted?: boolean }).deleted ? undefined : id;
+  } catch (e) {
+    if ((e as { code?: string })?.code === "resource_missing" || /No such customer/i.test(String((e as Error)?.message ?? e))) {
+      log("stored customer not found in this Stripe mode; ignoring it", { customer: id });
+      return undefined;
+    }
+    throw e;
+  }
+}

@@ -84,6 +84,21 @@ BEGIN
   out := out || jsonb_build_object('t','yearly: next month refills to the allowance once (no roll-over)', 'pass',
      b.plan_credits=4000 and b.plan_period_end > now() and n=1, 'got', jsonb_build_object('plan',b.plan_credits,'end',b.plan_period_end,'grants',n));
 
+  -- monthly -> yearly mid-month: the paid year starts with a full month (2026-12-20 fix),
+  -- and a plan change inside that year (same anchor) is still a top-up.
+  UPDATE subscriptions SET plan='believer' WHERE user_id=u;
+  PERFORM grant_plan_credits(u, 1500, now()+interval '20 days', 'reset', 'in_test_month', now()-interval '10 days');
+  UPDATE credit_balances SET plan_credits = 100 WHERE user_id=u;
+  PERFORM grant_plan_credits(u, 1500, now()+interval '365 days', 'topup', 'in_test_to_year', now());
+  SELECT * INTO b FROM credit_balances WHERE user_id=u;
+  out := out || jsonb_build_object('t','monthly -> yearly starts a full month of credits', 'pass',
+     b.plan_credits=1500 and b.plan_period_end = now() + interval '1 month', 'got', jsonb_build_object('plan',b.plan_credits,'end',b.plan_period_end));
+  UPDATE credit_balances SET plan_credits = 1000 WHERE user_id=u;
+  PERFORM grant_plan_credits(u, 3500, now()+interval '365 days', 'topup', 'in_test_year_up', now());
+  SELECT * INTO b FROM credit_balances WHERE user_id=u;
+  out := out || jsonb_build_object('t','yearly Believer -> Minister tops up the difference', 'pass',
+     b.plan_credits=3000 and b.plan_allowance=3500, 'got', jsonb_build_object('plan',b.plan_credits,'allow',b.plan_allowance));
+
   -- delete-account path
   r := delete_user_data(u);
   out := out || jsonb_build_object('t','delete_user_data leaves no rows', 'pass',

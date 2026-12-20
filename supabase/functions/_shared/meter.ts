@@ -260,7 +260,20 @@ if (!g[INSTALLED]) {
         byo = true;
       }
     }
-    const res = await orig(input, init);
+    let res = await orig(input, init);
+    // Busy or rate limited (429, 529 overloaded): wait and send again, twice at most, so a
+    // burst of members at the same moment slows down instead of failing (launch audit,
+    // 2026-12-20). Every model call in every function comes through here. Waits follow
+    // retry-after, capped at 10 s. Only a body that can be sent again (a string) is retried.
+    const resendable = typeof input === "string" || input instanceof URL;
+    for (let attempt = 1; target === "anthropic" && resendable && typeof init?.body === "string" && attempt <= 2 && (res.status === 429 || res.status === 529); attempt++) {
+      const after = Number(res.headers.get("retry-after"));
+      const waitMs = Math.min(10_000, Number.isFinite(after) && after > 0 ? after * 1000 : attempt * 3_000);
+      await res.body?.cancel().catch(() => {});
+      console.warn(`[meter] anthropic answered ${res.status}; retry ${attempt} in ${waitMs} ms`);
+      await new Promise((r) => setTimeout(r, waitMs));
+      res = await orig(input, init);
+    }
     try {
       const ctx = store.getStore();
       if (!ctx?.skip) {

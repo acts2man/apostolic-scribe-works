@@ -4,7 +4,7 @@
 
 import { requireUser } from "../_shared/auth.ts";
 import { reportServerError } from "../_shared/report.ts";
-import { admin, paymentsReady, stripeClient } from "../_shared/stripe-sync.ts";
+import { admin, paymentsReady, stripeClient, usableCustomerId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     const db = admin();
     const { data: row } = await db.from("subscriptions").select("stripe_customer_id").eq("user_id", userId).maybeSingle();
     const stripe = stripeClient();
-    let customerId: string | undefined = row?.stripe_customer_id ?? undefined;
+    let customerId: string | undefined = await usableCustomerId(stripe, row?.stripe_customer_id);
     if (!customerId) {
       const { data: u } = await db.auth.admin.getUserById(userId);
       const email = u?.user?.email;

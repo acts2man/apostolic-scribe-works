@@ -889,6 +889,15 @@ every 2 h, public pages daily). Rules that came out of it:
 - Auth email: no custom SMTP is set, so Supabase's own mailer (2 emails an hour) sends sign-up confirmations and
   password resets. Set Resend SMTP in Supabase Auth before launch.
 
+**Launch audit (2026-12-20).** Rules that came out of it:
+- The live Stripe account is shared with the owner's other business (Reputation Guardians); the webhook sees its events.
+  `isOurSubscription()` (`_shared/stripe-sync.ts`) gates `syncSubscription`, subscription checkouts and `endPlanForCharge`,
+  so another business's cancellation or refund never touches a member. Keep every new Stripe handler behind it.
+- Stripe ids saved in test mode do not exist in live mode: pass a stored customer through `usableCustomerId()`.
+- `_shared/meter.ts` retries Anthropic 429/529 twice (retry-after, capped 10 s) for every function.
+- Monthly -> yearly resets to a full month of credits (`grant_plan_credits`, new anchor = new cycle).
+- pg_cron `reap-stuck-ai-jobs` (every 5 min) fails stuck jobs for everyone; the refund trigger returns their credits.
+
 **The knowledge base it reads** is `app_knowledge` (search: `search_app_knowledge`). Rebuild it after any change that
 alters behaviour: edit `docs/app-knowledge/*.md` or this file, then `NODE_USE_ENV_PROXY=1 node scripts/sync-app-knowledge.mjs`.
 The sync owns sources repo/engineering/code_index only; admin-written and approved "learned" entries are kept.

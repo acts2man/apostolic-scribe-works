@@ -12,7 +12,7 @@ const path = require("path");
 const BASE = (process.argv[2] || process.env.SMOKE_BASE_URL || "https://getministryos.com").replace(/\/$/, "");
 const PAGES = [
   "/", "/features", "/how-it-works", "/for-ministers", "/for-believers", "/victory-assistant",
-  "/pricing", "/about", "/contact", "/privacy", "/terms", "/auth", "/reset-password",
+  "/pricing", "/about", "/contact", "/privacy", "/terms", "/affiliates", "/affiliate-agreement", "/r/NOSUCHCODE", "/demo/", "/auth", "/reset-password",
   "/checkout/believer", "/checkout/minister", "/this-page-does-not-exist",
 ];
 // App pages a visitor can open as a guest: they must not crash or fail with a 5xx, and /admin must turn them away.
