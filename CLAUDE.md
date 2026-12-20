@@ -337,6 +337,15 @@ backfills missing embeddings once per visit. `orchestrator` (v2) filters its `vi
 `victory_knowledge_base` reads by user; that deploy also shipped the never-deployed "Kingdom OS" →
 "MinistryOS" prompt rename from commit `781dcb2`.
 
+**Your knowledge base: What Michael knows (owner, 2026-12-20).** `/victory/foundation` (`MyFoundation.tsx`, styles
+`foundation.css`) has two tabs that no longer overlap. **What Michael knows** is a breakdown of the member in six areas
+(who you are, the season, what you're dealing with, where you're strong, what keeps coming up, where you are right now),
+built by `src/lib/victoryKnows.ts` only from what `victory-teach` hands Michael (the `victory_profiles` row and the
+check-ins), plus one "Tell him something" box (words only, no files). **Knowledge base** (`?tab=base`) holds every
+`victory_knowledge_base` entry (files are tagged `file`), to open, edit, upload (several at once) and remove. victory-teach
+also passes the profile's older lists (battle areas, pain points, triggers, growth areas…) when they hold anything,
+because the page shows them. Test: `src/test/victoryKnows.test.ts`.
+
 **Study Engine grounding (2026-12-14).** Production showed the study path never read the reference
 tables: the Cross References and Topical Chains tabs had the model write KJV text from memory, and the
 page showed nothing until all five tabs finished (~78 s). Now:

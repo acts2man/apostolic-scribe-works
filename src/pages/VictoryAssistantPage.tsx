@@ -13,7 +13,7 @@ const AREAS: [string, string][] = [
 ];
 const WEEK: [string, string][] = [
   ["Set your PIN", "Victory is between you and God. The PIN keeps it that way, even on a shared phone."],
-  ["Tell it your story", "Go to My Foundation and be honest. Michael can only walk with you as far as you let him know you."],
+  ["Tell it your story", "Go to What Michael knows and be honest. Michael can only walk with you as far as you let him know you."],
   ["Do your first evening reflection", "Five gates: eyes, ears, mouth, mind, company. Honest, not perfect."],
   ["Pray, and log it", "Do not worry about how long. Ten minutes. You showed up."],
   ["Study one chapter", "Who, what, when and where, why it matters, and who God is in it."],
@@ -61,9 +61,9 @@ export default function VictoryAssistantPage() {
       <section className="s-band paper">
         <div className="s-wrap">
           <Tool num="Your companion" title={<>Michael keeps the record with you.</>}
-            body={<><p className="s-body">Michael is on every screen in Victory, and he knows which part you are in. He knows your story because you told it to him in My Foundation, so his help is not general.</p>
+            body={<><p className="s-body">Michael is on every screen in Victory, and he knows which part you are in. He knows your story because you told it to him in your knowledge base, so his help is not general.</p>
               <p className="s-body">And he writes to the record. When you tell him how the week went, that is your check-in. When you tell him you held your tongue, that becomes a breakthrough you can look back on. When a specific fight rises up, you name it to him while it is still small.</p></>}
-            points={[["Victory Home.", "The day: today’s verse, today’s practice, and what you are standing against."], ["My Walk.", "The record: how the last weeks really went. Evidence, not a scoreboard."], ["My Foundation.", "What Michael knows about you. The more honest you are, the less general his help."]]}
+            points={[["Victory Home.", "The day: today’s verse, today’s practice, and what you are standing against."], ["My Walk.", "The record: how the last weeks really went. Evidence, not a scoreboard."], ["What Michael knows.", "His picture of you, and the knowledge base you give him. The more honest you are, the less general his help."]]}
             mock={<VictoryMock />} />
         </div>
       </section>

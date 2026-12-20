@@ -15,6 +15,15 @@ export interface VictoryProfile {
   filled_with_holy_ghost: boolean | null;
   church_connected: boolean | null;
   church_name: string | null;
+  /** Older lists (written by earlier versions of the builder); read when present. */
+  battle_areas?: string[] | null;
+  pain_points?: string[] | null;
+  trigger_patterns?: string[] | null;
+  recurring_patterns?: unknown;
+  growth_areas?: string[] | null;
+  identity_themes?: string[] | null;
+  prayer_focuses?: string[] | null;
+  disciplines?: string[] | null;
   profile_depth: number;
   raw_context: string | null;
   created_at: string;
