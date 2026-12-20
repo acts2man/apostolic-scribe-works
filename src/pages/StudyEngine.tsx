@@ -12,6 +12,7 @@ import { useAccess } from "@/hooks/useAccess";
 import { getModeMismatch } from "@/lib/studyModeGuard";
 import { useStudyNotes, HighlightColor } from "@/hooks/useStudyNotes";
 import StudyResults from "@/components/study-engine/StudyResults";
+import { TextSizeControl, useStudyTextScale, STUDY_SCALES, zoomOf } from "@/components/TextSizeControl";
 import StudyEngineSidebar from "@/components/study-engine/StudyEngineSidebar";
 import StudyNotesPanel from "@/components/study-engine/StudyNotesPanel";
 import FeaturedStudyView from "@/components/study-engine/FeaturedStudyView";
@@ -121,6 +122,8 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
   const [focus, setFocus] = useState("");
   const [showFocus, setShowFocus] = useState(false);
   const [showFeatured, setShowFeatured] = useState(false);
+  // Bigger letters for weaker eyes (owner, 2026-12-20); the same choice as in a study's results.
+  const [studyScale, setStudyScale] = useStudyTextScale();
   const [notesOpen, setNotesOpen] = useState(false);
   const [showNotesToMessage, setShowNotesToMessage] = useState(false);
   const [showLeftSidebar, setShowLeftSidebar] = useState(true);
@@ -779,10 +782,15 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           {/* Featured */}
           {showFeatured && !results && !isStudying && !guided && (
             <div className="mx-epage">
-              <button type="button" className="mx-backl" onClick={() => setShowFeatured(false)}>
-                <ArrowLeft /> Back
-              </button>
-              <FeaturedStudyView onBuildMessage={canPreach ? () => navigate("/sermons") : undefined} />
+              <div className="mos-engine-backrow">
+                <button type="button" className="mx-backl" onClick={() => setShowFeatured(false)}>
+                  <ArrowLeft /> Back
+                </button>
+                <TextSizeControl steps={STUDY_SCALES} baseline={1} value={studyScale} onChange={setStudyScale} label="Text size of the study" />
+              </div>
+              <div className="mos-study-zoom" style={zoomOf(studyScale)}>
+                <FeaturedStudyView onBuildMessage={canPreach ? () => navigate("/sermons") : undefined} />
+              </div>
             </div>
           )}
 
@@ -812,7 +820,12 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
           {/* Guided study: the person's own study, step by step */}
           {guided && (
             <div className="mx-epage">
-              <GuidedStudy key={guided.passage} passage={guided.passage} saved={guided.saved} onExit={() => setGuided(null)} />
+              <div className="mos-engine-backrow is-end">
+                <TextSizeControl steps={STUDY_SCALES} baseline={1} value={studyScale} onChange={setStudyScale} label="Text size of the study" />
+              </div>
+              <div className="mos-study-zoom" style={zoomOf(studyScale)}>
+                <GuidedStudy key={guided.passage} passage={guided.passage} saved={guided.saved} onExit={() => setGuided(null)} />
+              </div>
             </div>
           )}
 

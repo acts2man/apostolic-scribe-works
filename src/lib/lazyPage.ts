@@ -19,14 +19,53 @@ import { isChunkLoadError, reloadForNewVersion } from "./chunkReload";
  * boundary as before, so a real outage still says so.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
-  return lazy(() => loadOrReload(load));
+export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>, opts: { warm?: boolean } = {}) {
+  // One shared download: warming in the background and opening the page use the same file.
+  let pending: Promise<{ default: T }> | null = null;
+  const fetchOnce = () => {
+    if (!pending) pending = load().catch((e) => { pending = null; throw e; });
+    return pending;
+  };
+  if (opts.warm) WARM.push(() => { void fetchOnce().catch(() => { /* opening it will deal with it */ }); });
+  // Only a page someone is waiting on is watched for a stall; a background warm never reloads.
+  return lazy(() => loadOrReload(fetchOnce));
 }
 
+/**
+ * A page file that has not arrived after this long is treated as stuck.
+ *
+ * 2026-12-20: a member opened the affiliate page on a phone and it sat blank until she
+ * refreshed. The server logs show the app's own reads that moment, then nothing for 11
+ * seconds, then a fresh load that asked for the affiliate data at once: the page's file
+ * never arrived and no error was raised, so nothing could act on it. A dropped mobile
+ * connection does that. Reloading is what fixed it by hand, so do it for them, once a
+ * minute at most (reloadForNewVersion's guard); PageLoading offers Reload as well.
+ */
+export const STALL_MS = 12_000;
+
 /** The loader inside lazyPage, exported for its test. */
-export function loadOrReload<M>(load: () => Promise<M>): Promise<M> {
-  return load().catch((err: unknown) => {
+export function loadOrReload<M>(load: () => Promise<M>, stallMs = STALL_MS): Promise<M> {
+  let settled = false;
+  const timer = setTimeout(() => { if (!settled) reloadForNewVersion(); }, stallMs);
+  const done = () => { settled = true; clearTimeout(timer); };
+  return load().then((m) => { done(); return m; }, (err: unknown) => {
+    done();
     if (isChunkLoadError(err) && reloadForNewVersion()) return new Promise<M>(() => {});
     throw err;
   });
+}
+
+const WARM: (() => void)[] = [];
+
+/**
+ * Fetches the everyday pages' files in the background once the app is idle, so the
+ * first tap on them opens at once instead of waiting on a download (2026-12-20). Not on
+ * a data-saver or 2G connection, where the member's data matters more.
+ */
+export function warmPages() {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (c?.saveData || /(^|-)2g$/.test(c?.effectiveType ?? "")) return;
+  const run = () => { for (const w of WARM.splice(0)) w(); };
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  if (idle) idle(run, { timeout: 8000 }); else setTimeout(run, 3000);
 }

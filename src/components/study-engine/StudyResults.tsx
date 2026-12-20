@@ -34,6 +34,7 @@ import { toastSavedToNotes } from "@/lib/savedToNotes";
 import { useStudyNotesV2 } from "@/hooks/useStudyNotesV2";
 import { DeepenResult, OutputStyle, TabState } from "@/hooks/useStudyEngine";
 import { useAuth } from "@/contexts/AuthContext";
+import { TextSizeControl, useStudyTextScale, STUDY_SCALES, zoomOf } from "@/components/TextSizeControl";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
@@ -951,6 +952,10 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("commentary");
   const [addingNote, setAddingNote] = useState(false);
+  // Bigger letters for weaker eyes (owner, 2026-12-20). The study's text is set at many
+  // fixed sizes, so the written sections are zoomed as a whole and reflow to the width.
+  const [textScale, setTextScale] = useStudyTextScale();
+  const zoomStyle = zoomOf(textScale);
   const { notes: studyNotes, createNote, appendToNote } = useStudyNotesV2();
 
   const selectionContainerRef = useRef<HTMLDivElement>(null);
@@ -1077,6 +1082,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           <button type="button" className="mx-btn mx-ghost" onClick={openReference}>Verse Reference</button>
         )}
         <button type="button" className="mx-btn mx-ghost" onClick={head.onNewStudy}>New study</button>
+        <TextSizeControl steps={STUDY_SCALES} baseline={1} value={textScale} onChange={setTextScale} label="Text size of the study" />
         {head.onAsk && (
           <button type="button" className="mx-btn mx-ghost mos-engine-askbtn" onClick={head.onAsk}>
             <Flame /> Ask about this study
@@ -1176,7 +1182,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
         </p>
 
         {/* Active tab content — only one renders ever */}
-        <div>
+        <div className="mos-study-zoom" style={zoomStyle}>
           {(() => {
             const currentTab = TAB_CONFIG.find(t => t.id === activeTab);
             if (!currentTab) return null;
@@ -1238,6 +1244,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
 
       {buildCard("Carry this revelation straight into the Message Builder")}
 
+      <div className="mos-study-zoom" style={zoomStyle}>
       {displayKeys.map((key) => (
         <StudySection
           key={key}
@@ -1262,6 +1269,7 @@ export default function StudyResults({ results, studyMode, onDeepen, isDeepening
           ))}
         </div>
       )}
+      </div>
 
       {buildCard("Take everything you've uncovered into the Message Builder")}
     </div>
