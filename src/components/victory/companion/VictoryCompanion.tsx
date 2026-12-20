@@ -21,7 +21,7 @@ const SECTION_LABELS: Record<string, string> = {
   "/victory/wall": "My Wall",
   "/victory/progress": "Progress",
   "/victory/armory": "Field manuals",
-  "/victory/foundation": "What Michael knows",
+  "/victory/foundation": "Your knowledge base: What Michael knows",
 };
 
 function sectionLabel(pathname: string): string {

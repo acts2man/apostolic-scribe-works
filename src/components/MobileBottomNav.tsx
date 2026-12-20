@@ -147,6 +147,7 @@ export default function MobileBottomNav() {
   const handleBackPressStart = () => {
     longPressTimer.current = window.setTimeout(() => {
       nav.goHome();
+      navigate("/dashboard");
       longPressTimer.current = null;
     }, 600);
   };
@@ -428,7 +429,13 @@ export default function MobileBottomNav() {
         >
           {showBack && (
             <button
-              onClick={() => nav.goBack()}
+              onClick={() => {
+                // From a section's own bar, Back goes Home (where the brand bar is);
+                // from a third-level bar it steps back to the section's bar.
+                const toHome = nav.currentLevel === 2;
+                nav.goBack();
+                if (toHome) navigate("/dashboard");
+              }}
               onMouseDown={handleBackPressStart}
               onMouseUp={() => handleBackPressEnd(false)}
               onMouseLeave={() => handleBackPressEnd(false)}

@@ -337,6 +337,15 @@ backfills missing embeddings once per visit. `orchestrator` (v2) filters its `vi
 `victory_knowledge_base` reads by user; that deploy also shipped the never-deployed "Kingdom OS" →
 "MinistryOS" prompt rename from commit `781dcb2`.
 
+**Your knowledge base: What Michael knows (owner, 2026-12-20).** `/victory/foundation` (`MyFoundation.tsx`, styles
+`foundation.css`) has two tabs that no longer overlap. **What Michael knows** is a breakdown of the member in six areas
+(who you are, the season, what you're dealing with, where you're strong, what keeps coming up, where you are right now),
+built by `src/lib/victoryKnows.ts` only from what `victory-teach` hands Michael (the `victory_profiles` row and the
+check-ins), plus one "Tell him something" box (words only, no files). **Knowledge base** (`?tab=base`) holds every
+`victory_knowledge_base` entry (files are tagged `file`), to open, edit, upload (several at once) and remove. victory-teach
+also passes the profile's older lists (battle areas, pain points, triggers, growth areas…) when they hold anything,
+because the page shows them. Test: `src/test/victoryKnows.test.ts`.
+
 **Study Engine grounding (2026-12-14).** Production showed the study path never read the reference
 tables: the Cross References and Topical Chains tabs had the model write KJV text from memory, and the
 page showed nothing until all five tabs finished (~78 s). Now:
@@ -452,6 +461,16 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
   subscription nobody claimed is attached on `manage-plan` status to a confirmed account with the same email.
 - Every paid plan card (public pages and Plan and billing) has its own Walk in Victory switch, on by default; a choice
   made signed out is kept in localStorage (`lib/planChoice.ts`) and offered again after sign-up.
+
+**Phone reading space, text size, slow pages (owner, 2026-12-20).** On a phone the brand bar (`.mos-mtop`) is drawn
+only outside the sections: `SECTION_PATHS` in `AppLayout.tsx` (Reader, Study, Notes, the Preach tools, Walk in Victory)
+get the whole screen with `--mx-top: 0`; Home and the account pages keep it. The dock's Back from a section's own bar
+goes to `/dashboard`. The Walk in Victory PIN screen has no header row. An "Aa" button (`TextSizeControl`) steps text
+size: the Reader's phone bar drives `fontSize` (14–34, same as the Text sheet); the Study Engine (results, featured,
+guided) zooms the study text with CSS `zoom` (`useStudyTextScale`, localStorage `mos-study-text-scale`), because its
+text is set at many fixed sizes. Page files: `lazyPage` reloads once if a page someone is waiting on has not arrived in
+12 s (Nina's affiliate page sat blank on her phone; the logs showed the file never came and no error was raised),
+`PageLoading` offers Reload after 6 s, and everyday pages (`{ warm: true }` in `App.tsx`) are fetched while idle.
 
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's

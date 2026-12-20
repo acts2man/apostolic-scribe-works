@@ -31,7 +31,7 @@ const ROUTE_LABELS: Record<string, string> = {
   "/victory": "Walk in Victory",
   "/victory/wall": "My Wall",
   "/victory/progress": "Progress",
-  "/victory/foundation": "What Michael knows",
+  "/victory/foundation": "Your knowledge base",
 };
 
 // Pages that should never display a back button (top-level destinations).

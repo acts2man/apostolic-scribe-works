@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { DEMO } from "@/demo/config";
-import { Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { Loader2, ArrowLeft, Flame, Delete } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -385,18 +385,13 @@ function VictoryGateInner() {
   );
 }
 
-/** The section's frame around the PIN: its header with no nav (the design hides it while locked). */
+/**
+ * The section's frame around the PIN. No header row (owner, 2026-12-20): it scrolled
+ * over the background on phones, and Back is already on the dock and the rail.
+ */
 function PinScreen({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx vic-app" data-pin="1">
-      <header className="vic-top">
-        <div className="vic-top-in">
-          <div className="vic-brand">
-            <Link className="vic-mosback" to="/dashboard" aria-label="Back to MinistryOS"><ArrowLeft /></Link>
-            <b>Walk in Victory</b><i>the wall</i>
-          </div>
-        </div>
-      </header>
       <main className="vic-canvas">{children}</main>
     </div>
   );

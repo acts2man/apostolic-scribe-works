@@ -661,3 +661,6 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
   color-scheme: dark;
 }
 .mos-app-main:has(> .vic-app[data-time="night"]) { background: #0d1117; }
+
+/* The PIN screen has no header row (2026-12-20): keep its first line clear of a phone's notch. */
+.vic-app[data-pin="1"] .vic-canvas { padding-top: max(28px, calc(env(safe-area-inset-top, 0px) + 16px)); }
