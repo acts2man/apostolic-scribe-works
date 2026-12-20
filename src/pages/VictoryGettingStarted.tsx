@@ -8,6 +8,9 @@ function hasHtml(s?: string | null): boolean {
   return !!s && !!s.replace(/<[^>]+>/g, "").replace(/&nbsp;/gi, "").trim();
 }
 
+const VIDEO = { src: "/video/walk-in-victory.mp4", poster: "/video/walk-in-victory-poster.jpg", captions: "/video/walk-in-victory.vtt",
+  title: "Walk in Victory: how to use it", note: "Walk in Victory, start to finish · 9 minutes" };
+
 export default function VictoryGettingStarted() {
   const { sections } = useVictoryGuide();
   const byKey = new Map(sections.map((r) => [r.section_key, r]));
@@ -19,19 +22,22 @@ export default function VictoryGettingStarted() {
       key: sec.key,
       title: row?.is_published && row?.title?.trim() ? row.title : sec.title,
       html: row?.is_published && hasHtml(row?.body_html) ? (row!.body_html as string) : sec.defaultHtml,
-      figures: VICTORY_GUIDE_FIGURES[sec.key],
+      // The walkthrough video (2026-12-20, owner: it is this page's tutorial video) takes the first section's
+      // place for pictures: the goal, then every screen in use.
+      figures: sec.key === "why" ? undefined : VICTORY_GUIDE_FIGURES[sec.key],
+      video: sec.key === "why" ? VIDEO : undefined,
     };
   });
 
   return (
     <GuidePage
       eyebrow="Walk in Victory"
-      title={<>Rebuild the <em>wall</em>, one night at a time</>}
-      lede="How Victory works, start to finish — the watch you keep at night, the wall it builds, and what each part is for. Nothing here expires; come back whenever you want it."
-      // The wall's own numbers: five gates, a tower of fifty-two watches, a two-minute watch.
-      stats={[["5", "Gates"], ["52", "Nights in the tower"], ["2", "Minutes a night"]]}
+      title={<>Rule over yourself, <em>one day at a time</em></>}
+      lede="How Walk in Victory works, start to finish: the goal, your strength for the day, the check-in, the wall it builds, Michael, and your progress. Watch the video first, then come back to any part whenever you want it."
+      // The daily walk's own numbers (redesign, 2026-12-18): five gates, three strengths, a one-minute check-in.
+      stats={[["5", "Gates"], ["3", "Strengths: prayer, the Word, fasting"], ["1", "Minute to check in"]]}
       steps={steps}
-      endLine="Tonight is a good night to start."
+      endLine="Today is a good day to start."
       endLabel="Open Walk in Victory"
       endTo="/victory"
     />

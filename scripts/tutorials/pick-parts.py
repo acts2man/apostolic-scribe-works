@@ -56,6 +56,9 @@ def main():
     silence = np.zeros(int(gap * SR), dtype=np.float32)
     joined = np.concatenate([np.concatenate([y, silence]) if i < len(pieces) - 1 else y for i, y in enumerate(pieces)])
     sf.write(out, joined, SR, subtype='PCM_16')
+    # each part's length, so a tutorial can time what happens on screen to the sentence being said
+    import json
+    with open(os.path.splitext(out)[0] + '.json', 'w') as fh: json.dump({'parts': [len(y) / SR for y in pieces], 'gap': gap}, fh)
     print(f"  -> {out} ({len(joined) / SR:.2f}s)")
 
 if __name__ == '__main__':

@@ -13,13 +13,21 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `how-preach.cjs` | How Preach works (4:18) | public, For Ministers hero | mix-04-05 |
 | `bible-deep.cjs` | The Bible Reader, in depth (3:05) | public, How it works · The Bible Reader | mix-06-01 |
 | `study-deep.cjs` | The Study Engine, in depth (3:40) | public, How it works · The Study Engine | mix-07-08 |
-| `victory-deep.cjs` | Walk in Victory, in depth (3:07) | public, Victory page under the hero; How it works · The Victory Assistant | mix-09-10 |
+| `victory-deep.cjs` | Walk in Victory, in depth (3:07), the Wall version; retired 2026-12-20 (its web copy removed) | — | mix-09-10 |
+| `victory-walk.cjs` | Walk in Victory: how to use it (8:45), the daily walk (redesign of 2026-12-18), recorded from the demo build | public, Victory page under the hero; How it works · The Victory Assistant; in the app, Walk in Victory → Getting started | a bed per section, steady, no ducking: wv-reflect, wv-groove, demo-a, built-b, wv-steady, close-b |
 | `mbuilder-deep.cjs` | The Message Builder, in depth (2:25) | public, How it works · The Message Builder | lofi-13 |
 | `kb-deep.cjs` | The Knowledge Base, in depth (2:17) | public, How it works · The Knowledge Base | lofi-12 |
 | `pulpit-deep.cjs` | Pulpit Mode, in depth (1:40) | public, How it works · Pulpit Mode | lofi-11 |
 | `believer-deep.cjs` | For every believer (3:47) | public, For Believers hero | lofi-14 |
 | `study-deep-app.cjs` | The Study Engine, in-app cut (3:44) | in the app, Study → Getting started (with `bible-deep`) | mix-07-08 |
 | `film.cjs` + `film-app.cjs` | What is MinistryOS, the flagship film (7:21): narration and app footage only; the film itself is built in Remotion, see `scripts/film/HANDOFF.md` | public, home page under "Every generation…" | a bed per section: open-a, road-b, demo-b, link-b, built-a, close-a |
+
+`victory-walk.cjs` is recorded from the standalone demo (`npm run build:demo`, then serve `dist-demo/` on port 8090,
+e.g. `cd dist-demo && python3 -m http.server 8090 --bind 127.0.0.1`), not the stand-in: the demo keeps writes in memory,
+so prayer, a fast and a check-in can be done on camera. Its slides are laid over the app in an iframe (no reload), its
+steps are timed to each sentence (`cue(k)`, from the `NN.json` that `pick-parts.py` writes), and `build.cjs` lays a
+music bed per section from the tutorial's `SECTIONS` and `beds`. `FAST_TO=n node record.cjs <name>` runs the steps
+before n without waiting, to check a later step.
 
 A line can also be voiced a sentence at a time (`parts` in the tutorial file, `node voice-parts.cjs <name> [ids]`,
 picked by `pick-parts.py`), which keeps the energy up across a long line.

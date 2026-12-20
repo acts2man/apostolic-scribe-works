@@ -63,6 +63,8 @@ const CURSOR = `(() => {
   });
   await ctx.addInitScript(CURSOR);
   const errs = []; const p = await page(ctx, tut.path, 2600, errs);
+  // Anything the tutorial must set up on the page before the first frame (the demo build: skip its tour, a first slide).
+  if (tut.before) await tut.before(p);
   let mouse = { x: 960, y: 850 }; await p.mouse.move(mouse.x, mouse.y);
 
   const frames = []; const t0 = Date.now(); const now = () => (Date.now() - t0) / 1000;
@@ -122,7 +124,8 @@ const CURSOR = `(() => {
       console.error(`Step ${i + 1} failed ("${(tut.steps[i].say || 'silent step').slice(0, 60)}…"): ${String(e.message || e).split('\n').slice(0, 3).join(' ')}`);
       console.error(`Screen saved: ${path.join(OUT, `failed-step-${i + 1}.png`)}`); await b.close(); process.exit(1);
     }
-    const left = start + d + (d ? 0.6 : 0) - now(); if (left > 0) await p.waitForTimeout(left * 1000); else if (d) await p.waitForTimeout(400);
+    // FAST_TO=n (checking a tutorial's later steps): run the steps before n without holding them for their narration.
+    const left = i < Number(process.env.FAST_TO || 0) ? 0 : start + d + (d ? 0.6 : 0) - now(); if (left > 0) await p.waitForTimeout(left * 1000); else if (d) await p.waitForTimeout(400);
     timeline.push({ i, start, dur: d, end: now(), say: tut.steps[i].say });
     console.log(`step ${i + 1}: ${start.toFixed(2)}s, narration ${d.toFixed(2)}s${durs[i].real ? '' : ' (estimated)'}, held ${(now() - start).toFixed(2)}s`);
   }

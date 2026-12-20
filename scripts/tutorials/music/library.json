@@ -309,7 +309,9 @@
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/e3121f1b-cd16-4a63-bb09-698a025dafd8.mp3",
    "seconds": 147.2,
    "style": "minimal groove: punchy drums, side-stick, synth bass, low pad, 96 BPM (a high melody comes through)",
-   "used_by": []
+   "used_by": [
+    "victory-walk (the check-in)"
+   ]
   },
   "demo-b": {
    "file": "demo-b.mp3",
@@ -343,7 +345,9 @@
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/6250c63c-99ec-4ba4-a66f-dbabf9acede0.mp3",
    "seconds": 86.9,
    "style": "minimal beat: firm kick and snare, deep bass, low organ, 90 BPM",
-   "used_by": []
+   "used_by": [
+    "victory-walk (My Wall)"
+   ]
   },
   "close-a": {
    "file": "close-a.mp3",
@@ -359,7 +363,36 @@
    "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/75a2f757-38c9-4a02-97f7-9477dc154a78.mp3",
    "seconds": 58.4,
    "style": "uplifting finale: drums with claps, bouncing bass, bright pads, rising strings, 102 BPM",
-   "used_by": []
+   "used_by": [
+    "victory-walk (the close)"
+   ]
+  },
+  "wv-reflect": {
+   "file": "wv-reflect.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/75500007-fed6-4a0c-a3d9-fa557d0c1dd5.mp3",
+   "seconds": 176.5,
+   "style": "minimal lo-fi: dusty boom-bap drums, brushed snare, warm bass, low organ far back, 88 BPM (no melody)",
+   "used_by": [
+    "victory-walk (the goal)"
+   ]
+  },
+  "wv-groove": {
+   "file": "wv-groove.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/b9abd138-0866-4a4e-86ad-052cc05e5a77.mp3",
+   "seconds": 172.9,
+   "style": "minimal groove: punchy drums, rimshot, soft claps, deep synth bass, low Rhodes far back, 96 BPM (no melody)",
+   "used_by": [
+    "victory-walk (your strength)"
+   ]
+  },
+  "wv-steady": {
+   "file": "wv-steady.mp3",
+   "url": "https://ai-music-tracks.s3.us-east-1.amazonaws.com/192c1233-2426-42c3-af3a-be980efb37a5/63aef071-c39a-4b9c-a2e5-ae93c462f5bd.mp3",
+   "seconds": 166.1,
+   "style": "minimal hip-hop bed: tight kick and snare, shaker, walking electric bass, faint pad, 90 BPM (no melody)",
+   "used_by": [
+    "victory-walk (Michael, Progress)"
+   ]
   }
  }
 }

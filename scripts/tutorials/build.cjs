@@ -6,7 +6,7 @@ const fs = require('fs'); const path = require('path'); const { execFileSync } =
 const tut = require('./' + (process.argv[2] || 'guided') + '.cjs');
 const OUT = path.join(__dirname, 'out', tut.name); const AUD = path.join(__dirname, 'audio', tut.name);
 const { end, timeline, frames } = JSON.parse(fs.readFileSync(path.join(OUT, 'timeline.json'), 'utf8'));
-const INTRO = 3.2, OUTRO = 3.8, FADE = 0.5;
+const INTRO = 3.2, OUTRO = tut.outro || 3.8, FADE = 0.5;
 // Optional music bed: node build.cjs guided --music=track.mp3 --tag=piano
 const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
 const TAG = arg('tag');
@@ -47,7 +47,23 @@ if (haveAudio) {
   const parts = said.map((s, i) => { const ms = Math.round((INTRO + s.start) * 1000); return `[${i + 1}:a]aresample=48000,adelay=${ms}|${ms}[a${i}]`; });
   const vox = `${said.map((_, i) => `[a${i}]`).join('')}amix=inputs=${said.length}:normalize=0,apad,atrim=0:${total.toFixed(3)},aformat=channel_layouts=stereo,loudnorm=I=-16:TP=-2:LRA=11,aresample=48000`;  // loudnorm runs at 192 kHz; bring it back to 48 kHz
   let mix;
-  if (MUSIC) {
+  if (tut.beds && tut.SECTIONS) {
+    // A bed per section (owner, 2026-12-17/20): simple drums-and-bass tracks, changing where the section changes,
+    // one steady level well under the voice and NO ducking; after the last words the music rises, then fades.
+    const LEVEL = -33, X = 1.5, m0 = said.length + 2;
+    const at = (stepIdx) => (stepIdx === 0 ? 0 : INTRO + timeline[stepIdx].start - 0.4);
+    const secs = []; tut.SECTIONS.forEach(([i, id], k) => { const bed = tut.beds[id]; const start = at(i);
+      if (secs.length && secs[secs.length - 1].bed === bed) return; if (secs.length) secs[secs.length - 1].end = start; secs.push({ bed, start, end: total }); });
+    const parts2 = secs.map((sg, k) => { const a = Math.max(0, sg.start - (k ? X / 2 : 0)), b = Math.min(total, sg.end + (k + 1 < secs.length ? X / 2 : 0)), L = b - a;
+      args.push('-stream_loop', '-1', '-i', resolveMusic(sg.bed));
+      return `[${m0 + k}:a]atrim=0:${L.toFixed(3)},asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo,loudnorm=I=${LEVEL}:TP=-9:LRA=7,aresample=48000,` +
+        `afade=t=in:d=${k ? X : 1.5},afade=t=out:st=${(L - (k + 1 < secs.length ? X : 0.01)).toFixed(3)}:d=${k + 1 < secs.length ? X : 0.01},adelay=${Math.round(a * 1000)}|${Math.round(a * 1000)}[m${k}]`; });
+    const last = said[said.length - 1]; const swell = INTRO + last.start + last.dur + 0.2;
+    console.log('music:', secs.map((x) => `${x.bed} @${x.start.toFixed(1)}s`).join(' · '));
+    mix = `${parts.join(';')};${vox}[v1];${parts2.join(';')};${secs.map((_, k) => `[m${k}]`).join('')}amix=inputs=${secs.length}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},` +
+      `volume=eval=frame:volume='if(lt(t,${swell.toFixed(2)}),1,1+1.8*min(1,(t-${swell.toFixed(2)})/1.6))',afade=t=out:st=${(total - 4).toFixed(3)}:d=4[bed];` +
+      `[v1][bed]amix=inputs=2:normalize=0,alimiter=limit=0.89:level=false,aresample=48000[aout]`;
+  } else if (MUSIC) {
     // The bed is levelled well under the voice, and pulled down further while Parker speaks.
     const m = said.length + 2; // input index of the music (after the clips and the captions)
     mix = `${parts.join(';')};${vox},asplit[v1][v2];` +

@@ -399,6 +399,12 @@ read that first. No Lovable tools or Lovable Cloud (owner, 2026-12-17).
  The player bar (owner, 2026-12-17): shown while paused; while playing it shows for 5 s after play, a move or a tap, then
 hides, even with the pointer resting on the film (hover alone and a clicked button's focus used to keep it up the whole time).
 
+**Walk in Victory video (2026-12-20, owner's brief).** "Walk in Victory: how to use it" (8:44, Parker, `scripts/tutorials/victory-walk.cjs`,
+recorded from the demo build so prayer, a fast and a check-in are done on camera; files `public/video/walk-in-victory.*`). It is the
+tutorial video of the in-app Walk in Victory → Getting started (first section, in place of its picture; that page's heading and numbers
+now match the daily walk) and replaced the Wall-era `victory-deep` on the Victory page and How it works. No "AI" in it. Music: a
+drums-and-bass bed per section, steady, no ducking (`build.cjs` with `SECTIONS` + `beds`).
+
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
 Tailwind, so `.mos-mtop { display: flex }` beat the header's `md:hidden` and the 56px phone bar showed above every
 signed-in screen on tablet and desktop. `shell.css` now hides it from 768px itself. Any other lazily loaded stylesheet

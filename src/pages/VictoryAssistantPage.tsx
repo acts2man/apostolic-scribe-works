@@ -39,8 +39,8 @@ export default function VictoryAssistantPage() {
               <blockquote className="s-scripture sm">“He that hath no rule over his own spirit is like a city that is broken down, and without walls.”<cite>Proverbs 25 : 28</cite></blockquote>
             </Reveal>
             {/* owner, 2026-12-15: the verse joins the words on the left; the Walk in Victory video takes the right */}
-            <Reveal delay={0.1}><HeroVideo src="/video/victory-deep.mp4" poster="/video/victory-deep-poster.jpg" captions="/video/victory-deep.vtt" title="Walk in Victory"
-              note={<><b>Watch: Walk in Victory</b> · 3 min · the five gates, the nightly watch, the wall and Michael, with example content</>} /></Reveal>
+            <Reveal delay={0.1}><HeroVideo src="/video/walk-in-victory.mp4" poster="/video/walk-in-victory-poster.jpg" captions="/video/walk-in-victory.vtt" title="Walk in Victory"
+              note={<><b>Watch: Walk in Victory</b> · 9 min · the goal, prayer, the Word and fasting, the check-in, the wall, Michael and your progress, with example content</>} /></Reveal>
           </div>
         </div>
       </section>

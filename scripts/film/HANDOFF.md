@@ -87,7 +87,7 @@ Word."** (the "What is MinistryOS" section in `src/pages/Landing.tsx`). It answe
 | `bible-deep` (3:05) | How it works · Bible Reader; app Study → Getting started |
 | `study-deep` (3:40) / `study-deep-app` (in-app cut, no "AI") | How it works · Study Engine / app Study → Getting started |
 | `mbuilder-deep` (2:25), `kb-deep` (2:17), `pulpit-deep` (1:40) | How it works |
-| `victory-deep` (3:07) | Victory page, How it works · Victory Assistant |
+| `victory-walk` (8:45) | Victory page, How it works · Victory Assistant, in-app Victory → Getting started (replaced `victory-deep`, 2026-12-20) |
 | `believer-deep` (3:47) | For Believers hero |
 
 They are slide + screen-recording videos, not Remotion. The flagship is the first Remotion film.
