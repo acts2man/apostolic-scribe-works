@@ -5,7 +5,7 @@ export type ReadingTheme = "light" | "dark" | "sepia";
 export type LineSpacing = "comfortable" | "compact";
 
 export interface ReadingSettings {
-  fontSize: number;       // 14 - 28
+  fontSize: number;       // 14 - 34
   font: ReadingFont;
   theme: ReadingTheme;
   spacing: LineSpacing;
@@ -19,6 +19,9 @@ export const DEFAULT_SETTINGS: ReadingSettings = {
   spacing: "comfortable",
   redLetters: true,
 };
+
+/** The sizes the quick "Aa" control steps through (px). 20 is the ordinary size. */
+export const READER_SIZES = [14, 16, 18, 20, 22, 24, 26, 28, 31, 34];
 
 const STORAGE_KEY = "bible_reader_settings_v1";
 
@@ -66,7 +69,7 @@ export function ReadingSettingsSheet({ open, onOpenChange, value, onChange }: Pr
           className="mx-range"
           type="range"
           min={14}
-          max={28}
+          max={34}
           step={1}
           value={value.fontSize}
           onChange={(e) => update({ fontSize: Number(e.target.value) })}

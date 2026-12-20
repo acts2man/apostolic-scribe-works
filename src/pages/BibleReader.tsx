@@ -23,8 +23,12 @@ import { TranslationSheet } from "@/components/bible/TranslationSheet";
 import {
   ReadingSettingsSheet,
   loadSettings,
+  saveSettings,
+  DEFAULT_SETTINGS,
+  READER_SIZES,
   type ReadingSettings,
 } from "@/components/bible/ReadingSettingsSheet";
+import { TextSizeControl } from "@/components/TextSizeControl";
 import { ReadingHistorySheet, type ReadingHistoryEntry } from "@/components/bible/ReadingHistorySheet";
 import { ReaderSheet } from "@/components/bible/ReaderSheet";
 import { VerseSelectionToolbar } from "@/components/bible/VerseSelectionToolbar";
@@ -558,6 +562,14 @@ export default function BibleReader() {
 
           {/* Phones: the original-language switch, and the rest behind one button */}
           {/* Greek / Hebrew on phones is the dock's Greek tab. */}
+          {/* Bigger letters in two taps (owner, 2026-12-20); the Text sheet has the same size. */}
+          <TextSizeControl
+            className="mos-reader-phoneonly"
+            steps={READER_SIZES}
+            baseline={DEFAULT_SETTINGS.fontSize}
+            value={settings.fontSize}
+            onChange={(fontSize) => { const next = { ...settings, fontSize }; setSettings(next); saveSettings(next); }}
+          />
           <button type="button" className="mx-icon-btn mos-reader-phoneonly" onClick={() => setToolsOpen(true)} aria-label="Reader tools" title="Reader tools">
             <SlidersHorizontal />
           </button>

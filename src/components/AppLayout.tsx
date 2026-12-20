@@ -15,6 +15,8 @@ import { Suspense, useEffect, type CSSProperties } from "react";
 import { Flame } from "lucide-react";
 import { noteRoute } from "@/lib/supportContext";
 import { attachStoredReferral } from "@/lib/referral";
+import { warmPages } from "@/lib/lazyPage";
+import PageLoading from "./PageLoading";
 import "@/styles/app/shell.css";
 
 function MobileRouteSync() {
@@ -24,6 +26,14 @@ function MobileRouteSync() {
   useEffect(() => { noteRoute(location.pathname); }, [location.pathname]);
   return null;
 }
+
+/** Phone: inside these sections the brand bar steps aside for the page. */
+const SECTION_PATHS = [
+  "/bible", "/bible-reader", "/study", "/study-engine", "/notes",
+  "/sermons", "/message-builder", "/messages", "/sermon-builder", "/knowledge", "/voice-profile",
+  "/library", "/topics", "/illustrations",
+  "/victory",
+];
 
 /**
  * The frame around every signed-in screen.
@@ -36,13 +46,16 @@ function LayoutShell() {
   const { user, isViewingAs } = useAuth(); const { profile } = useProfile();
   // Arrived through a referral link before signing up: tie this account to the referrer, once.
   useEffect(() => { if (user && !isViewingAs) void attachStoredReferral(); }, [user?.id, isViewingAs]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Once signed in, fetch the everyday pages' files in the background (see warmPages).
+  useEffect(() => { if (user) warmPages(); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const isMobile = useIsMobile(); const location = useLocation();
   const isViewportLocked = !isMobile && ["/bible", "/bible-reader", "/study", "/study-engine"].some((p) => matchPath({ path: p, end: false }, location.pathname)) && !location.pathname.endsWith("/getting-started");
   const displayName = profile?.display_name || user?.user_metadata?.display_name || "Minister";
-  // In the Bible on a phone the Reader takes the whole screen: its own bar (back,
-  // place, translation, settings) sits at the top and the brand bar is not drawn.
+  // On a phone the brand bar is drawn on Home and the account pages only. Inside a
+  // section (Reader, Study, the builder, Walk in Victory...) the page takes the whole
+  // screen (owner, 2026-12-20); the dock's Back returns to Home, which has the bar.
   // --mx-top is the height sticky things clear; with no bar it is 0.
-  const noTop = isMobile && ["/bible", "/bible-reader"].some((p) => matchPath({ path: p, end: false }, location.pathname));
+  const noTop = isMobile && SECTION_PATHS.some((p) => matchPath({ path: p, end: false }, location.pathname));
   return (
     <div className={`ministry-app h-dvh md:overflow-hidden flex w-full${noTop ? " mos-notop" : ""}`} style={noTop ? ({ "--mx-top": "0px" } as CSSProperties) : undefined}>
       <MobileRouteSync /><AppSidebar />
@@ -55,7 +68,7 @@ function LayoutShell() {
         <main id="main-content" data-workspace={location.pathname.split("/")[1]}
           className={`mos-app-main ${location.pathname.startsWith("/victory") ? "mos-victory-surface" : ""} ${isViewportLocked ? "is-locked flex-1 min-h-0 overflow-hidden" : "flex-1 overflow-auto md:min-h-0"}`}
           style={isMobile ? { paddingBottom: "calc(90px + env(safe-area-inset-bottom))" } : undefined}>
-          <Suspense fallback={<div aria-busy="true" style={{ minHeight: "60vh" }} />}><PlanGuard><Outlet /></PlanGuard></Suspense>
+          <Suspense fallback={<PageLoading />}><PlanGuard><Outlet /></PlanGuard></Suspense>
         </main>
       </div>
       <MobileBottomNav />

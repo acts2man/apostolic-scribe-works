@@ -449,6 +449,16 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
 - Every paid plan card (public pages and `/account/plan`) has its own Walk in Victory switch, on by default; a choice
   made signed out is kept in localStorage (`lib/planChoice.ts`) and offered again after sign-up.
 
+**Phone reading space, text size, slow pages (owner, 2026-12-20).** On a phone the brand bar (`.mos-mtop`) is drawn
+only outside the sections: `SECTION_PATHS` in `AppLayout.tsx` (Reader, Study, Notes, the Preach tools, Walk in Victory)
+get the whole screen with `--mx-top: 0`; Home and the account pages keep it. The dock's Back from a section's own bar
+goes to `/dashboard`. The Walk in Victory PIN screen has no header row. An "Aa" button (`TextSizeControl`) steps text
+size: the Reader's phone bar drives `fontSize` (14–34, same as the Text sheet); the Study Engine (results, featured,
+guided) zooms the study text with CSS `zoom` (`useStudyTextScale`, localStorage `mos-study-text-scale`), because its
+text is set at many fixed sizes. Page files: `lazyPage` reloads once if a page someone is waiting on has not arrived in
+12 s (Nina's affiliate page sat blank on her phone; the logs showed the file never came and no error was raised),
+`PageLoading` offers Reload after 6 s, and everyday pages (`{ warm: true }` in `App.tsx`) are fetched while idle.
+
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
 `md:hidden`, so the phone top bar appeared on desktop.
