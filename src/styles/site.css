@@ -83,7 +83,9 @@
 .s-nav.solid { background: rgba(10, 13, 18, .82); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-color: var(--ink-line); }
 .s-nav-in { display: flex; align-items: center; gap: 28px; height: 72px; }
 .s-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.02em; color: var(--on); }
-.s-brand img { width: 30px; height: 30px; border-radius: 9px; }
+.s-brand img { display: block; width: auto; height: 42px; }
+@media (max-width: 1180px) { .s-nav .s-brand img { height: 36px; } }
+.s-foot .s-brand img { height: 46px; }
 .s-brand b { color: var(--lamp-2); font-weight: 700; }
 .s-nav-links { display: flex; align-items: center; gap: 4px; margin-left: 14px; }
 .s-nav-links a { padding: 9px 13px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--on-2); transition: color .2s, background .2s; }
@@ -106,7 +108,7 @@
 .s-drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 384px; display: flex; flex-direction: column; background: var(--paper); color: var(--text); box-shadow: -30px 0 80px -20px rgba(0, 0, 0, .55); overflow-y: auto; overscroll-behavior: contain; }
 .s-drawer-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px 16px 24px; background: radial-gradient(120% 140% at 50% 0%, var(--ink-3) 0%, var(--ink-1) 60%, var(--ink-0) 100%); border-bottom: 1px solid rgba(201, 170, 113, .35); }
 .s-drawer .s-drawer-logo { display: flex; flex-direction: row; align-items: center; gap: 12px; color: var(--on); font-weight: 700; font-size: 20px; letter-spacing: -.02em; }
-.s-drawer-logo img { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 10px 30px -10px rgba(201, 170, 113, .55); }
+.s-drawer-logo img { display: block; width: auto; height: 44px; max-width: 100%; }
 .s-drawer-logo b { color: var(--lamp-2); }
 .s-drawer .s-drawer-x { flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; color: var(--on); transition: background .2s, color .2s; }
 .s-drawer-x:hover { background: rgba(255, 255, 255, .08); color: var(--lamp-2); }

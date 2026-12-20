@@ -8,7 +8,7 @@ import { VideoPlayer } from "./VideoPlayer";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight, BookOpen, Check, Mail, Play, Plus, ScrollText, ShieldCheck, Sparkles, UserRound, X } from "lucide-react";
-import flameLogo from "@/assets/flame-logo.webp";
+import brandLogo from "@/assets/brand/ministryos-logo.webp";
 import { PLANS, VICTORY_ADDON, fmtCredits, money, perMonth, planPrice, yearlySaving, type Billing, type Plan } from "@/data/plans";
 import { TESTIMONIALS, type Testimonial } from "@/data/testimonials";
 import "@/styles/site.css";
@@ -59,7 +59,7 @@ const NAV: [string, string, string][] = [
 ];
 
 export function Brand() {
-  return <Link to="/" className="s-brand" aria-label="MinistryOS home"><img src={flameLogo} alt="" width={30} height={30} /><span>Ministry<b>OS</b></span></Link>;
+  return <Link to="/" className="s-brand" aria-label="MinistryOS home"><img src={brandLogo} alt="MinistryOS" width={602} height={160} /></Link>;
 }
 
 /** Social accounts for the phone menu's foot. Empty until MinistryOS has real ones: add
@@ -103,8 +103,7 @@ function Drawer({ open, onClose }: { open: boolean; onClose: () => void }) {
             initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={t}>
             <div className="s-drawer-head">
               <Link to="/" className="s-drawer-logo" onClick={onClose} aria-label="MinistryOS home">
-                <img src={flameLogo} alt="" width={44} height={44} />
-                <span>Ministry<b>OS</b></span>
+                <img src={brandLogo} alt="MinistryOS" width={602} height={160} />
               </Link>
               <button ref={closeRef} className="s-drawer-x" onClick={onClose}><X aria-hidden="true" /><span className="sr-only">Close menu</span></button>
             </div>
