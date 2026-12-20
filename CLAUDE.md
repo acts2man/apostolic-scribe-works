@@ -345,6 +345,12 @@ check-ins), plus one "Tell him something" box (words only, no files). **Knowledg
 `victory_knowledge_base` entry (files are tagged `file`), to open, edit, upload (several at once) and remove. victory-teach
 also passes the profile's older lists (battle areas, pain points, triggers, growth areas…) when they hold anything,
 because the page shows them. Test: `src/test/victoryKnows.test.ts`.
+**Michael answers the question first (owner, 2026-12-20).** Troy asked Michael a direct question and got "nothing was
+recorded today… I can only see what's saved in your check-ins". The wall block called itself "you can see all of this" with
+strong "answer from it" rules, and the section line said "speak into where they are", so the model made the record the
+topic. Both prompts (chat and teaching) now open with "ANSWER THE QUESTION THEY ASKED": answer first, talk about anything
+from the Word and pastoral wisdom, use profile / knowledge base / check-ins only when they bear on the question, never make
+check-ins the topic or say he can only talk about what is recorded. Do not strengthen the record's wording again.
 
 **Study Engine grounding (2026-12-14).** Production showed the study path never read the reference
 tables: the Cross References and Topical Chains tabs had the model write KJV text from memory, and the
