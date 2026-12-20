@@ -5,6 +5,8 @@ import { useAuth } from "@/contexts/AuthContext";
 /** The signed-in member's credits, as the server counts them (public.my_credits). */
 export interface Credits {
   exempt: boolean;
+  /** Exempt account (2026-12-20): the plan's tools with no credit cap and nothing billed. */
+  unlimited?: boolean;
   plan: string;
   victory_addon: boolean;
   trial: number;

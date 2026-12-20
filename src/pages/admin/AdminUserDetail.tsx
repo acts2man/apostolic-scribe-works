@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserDetail, PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
 import { displayError } from "@/lib/edgeFunctionError";
 import { ByoSwitch } from "@/components/admin/ByoSwitch";
+import { ExemptSwitch } from "@/components/admin/ExemptSwitch";
 import { UserApiBreakdown } from "@/components/admin/UserApiBreakdown";
 
 const PLANS = ["free", "believer", "minister"] as const;
@@ -327,6 +328,7 @@ export default function AdminUserDetail() {
       </div>
 
       {/* Usage: every call, by feature, model and function, with credits against real cost */}
+      {userId && <ExemptSwitch userId={userId} />}
       {userId && <ByoSwitch userId={userId} />}
       {userId && <UserApiBreakdown userId={userId} />}
     </div>
