@@ -76,7 +76,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { sermons, isLoading: sermonsLoading, error: sermonsError, refetch: refetchSermons } = useSermons();
   const { entries, error: entriesError, refetch: refetchEntries } = useKnowledgeBase();
-  const { profile: userProfile, isLoading: profileLoading } = useProfile();
+  const { profile: userProfile, isLoading: profileLoading, isFetching: profileFetching } = useProfile();
   const { profile: voiceProfile } = useVoiceProfile();
 
   // Wait for the reads the first screen depends on, then let it rise in once.
@@ -86,8 +86,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     // Not while an admin views as a member: onboarding would write to their profile.
-    if (user && !isViewingAs && !profileLoading && userProfile && !userProfile.onboarding_completed) navigate("/onboarding");
-  }, [user, isViewingAs, userProfile, profileLoading, navigate]);
+    // Only on a fresh read (a cached copy from before setup finished must not send them back), and
+    // replacing this entry, so Back from setup does not bounce off the Overview into setup again.
+    if (user && !isViewingAs && !profileLoading && !profileFetching && userProfile && !userProfile.onboarding_completed) navigate("/onboarding", { replace: true });
+  }, [user, isViewingAs, userProfile, profileLoading, profileFetching, navigate]);
 
   const confidence = voiceProfile?.overall_confidence ?? 0;
   const confidenceLabel = getConfidenceLabel(voiceProfile?.confidence_stage ?? "insufficient_evidence");

@@ -53,7 +53,7 @@ export default function Auth() {
         toast.success("Welcome back!");
 
         if (returnState?.returnTo) {
-          navigate(returnState.returnTo);
+          navigate(returnState.returnTo, { replace: true });
           return;
         }
 
@@ -64,7 +64,7 @@ export default function Auth() {
           .eq("user_id", user?.id!)
           .maybeSingle();
         if (profile && !profile.onboarding_completed) {
-          navigate("/onboarding");
+          navigate("/onboarding", { replace: true });
           return;
         }
         // Admins get a choice of destination; /welcome forwards everyone else
@@ -75,7 +75,8 @@ export default function Auth() {
           .eq("user_id", user?.id!)
           .eq("role", "admin")
           .maybeSingle();
-        navigate(adminRole ? "/welcome" : "/dashboard");
+        // Replace the sign-in page: Back from the app should not show the sign-in form again.
+        navigate(adminRole ? "/welcome" : "/dashboard", { replace: true });
       }
     } catch (err: any) {
       toast.error(passwordError(err, "Authentication failed"));

@@ -188,6 +188,7 @@ export type UserDetail = {
     user_id: string;
     display_name: string | null;
     role: string | null;
+    roles?: string[] | null;
     experience_level: string | null;
     preaching_style: string | null;
     intent: string | null;
@@ -223,7 +224,7 @@ export function useUserDetail(userId: string | undefined) {
         await Promise.all([
           one(
             "profiles",
-            "user_id, display_name, role, experience_level, preaching_style, intent, onboarding_completed, created_at",
+            "user_id, display_name, role, roles, experience_level, preaching_style, intent, onboarding_completed, created_at",
           ),
           one(
             "subscriptions",

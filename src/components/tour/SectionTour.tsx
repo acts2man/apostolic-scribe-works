@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTours } from "@/hooks/useTours";
-import { tourFor, type TourDef } from "./tours";
+import { useAccess } from "@/hooks/useAccess";
+import { stepsForPlan, tourFor, type PlannedStep, type TourDef } from "./tours";
 import "@/styles/app/tour.css";
 
 interface Box { left: number; top: number; width: number; height: number }
@@ -19,7 +20,11 @@ export default function SectionTour() {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const { seen, ready, markSeen } = useTours();
-  const [tour, setTour] = useState<TourDef | null>(null);
+  // The tour speaks only of what this member's plan opens, so it waits until the plan is known.
+  const access = useAccess();
+  const plan = access.loading ? null : { study: access.study, preach: access.preach, victory: access.victory };
+  const planKey = plan ? `${+plan.study}${+plan.preach}${+plan.victory}` : "";
+  const [tour, setTour] = useState<{ def: TourDef; steps: PlannedStep[] } | null>(null);
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [cardH, setCardH] = useState(180);
@@ -33,7 +38,11 @@ export default function SectionTour() {
 
   // Start once the section is really on screen, and only if this member has not seen it.
   useEffect(() => {
-    if (!user || !ready || !def || seen[def.id] || startedFor.current === def.id) return;
+    if (!user || !ready || !def || !plan || seen[def.id] || startedFor.current === def.id) return;
+    // A section the plan does not open shows no tour (and is not marked seen, so it waits for an upgrade).
+    if (def.when && !def.when(plan)) return;
+    const steps = stepsForPlan(def, plan);
+    if (!steps.length) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
@@ -51,12 +60,12 @@ export default function SectionTour() {
           startedFor.current = def.id;
           void markSeen(def.id);
           setI(0);
-          setTour(def);
+          setTour({ def, steps });
         }, 900);
       } else if (tries > 20) window.clearInterval(timer);
     }, 300);
     return () => window.clearInterval(timer);
-  }, [user, ready, def, seen, markSeen]);
+  }, [user, ready, def, seen, markSeen, planKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const steps = tour?.steps ?? [];
   const step = steps[i];
