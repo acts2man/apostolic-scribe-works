@@ -100,12 +100,14 @@ export function useVictoryKnowledgeBase() {
         .invoke("victory-profile-builder", {
           body: { input: fullText, entry_type: "profile_update" },
         })
+        // What Michael knows is read from the profile this builds: refresh it once it lands.
+        .then(() => queryClient.invalidateQueries({ queryKey: ["victory-profile"] }))
         .catch(() => {});
       return data;
     },
     onSuccess: () => {
+      // The page says where it went (with a button there), so no toast here.
       queryClient.invalidateQueries({ queryKey: ["victory-kb"] });
-      toast.success("Entry saved to Knowledge Base");
     },
     onError: (err: any) => toast.error(displayError(err, "Failed to save entry")),
   });
@@ -135,13 +137,13 @@ export function useVictoryKnowledgeBase() {
           .invoke("victory-profile-builder", {
             body: { input: fullText, entry_type: "profile_update" },
           })
+          .then(() => queryClient.invalidateQueries({ queryKey: ["victory-profile"] }))
           .catch(() => {});
       }
       return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["victory-kb"] });
-      toast.success("Entry updated");
     },
     onError: (err: any) => toast.error(displayError(err, "Failed to update entry")),
   });
@@ -154,7 +156,6 @@ export function useVictoryKnowledgeBase() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["victory-kb"] });
-      toast.success("Entry removed");
     },
     onError: (err: any) => toast.error(displayError(err, "Failed to delete entry")),
   });

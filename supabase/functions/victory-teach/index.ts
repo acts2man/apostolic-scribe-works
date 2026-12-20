@@ -27,6 +27,24 @@ function detectTeachIntent(text: string): boolean {
   return TEACH_TRIGGERS.some((p) => t.includes(p));
 }
 
+// Older profile lists (written by earlier builders). The "What Michael knows" page shows
+// them, so Michael is given them too; only the ones that hold something.
+const EXTRA_LISTS: [string, string][] = [
+  ["battle_areas", "Battle areas"], ["pain_points", "Pain points"], ["trigger_patterns", "Triggers"],
+  ["recurring_patterns", "Recurring patterns"], ["growth_areas", "Growth areas"],
+  ["identity_themes", "Identity themes"], ["prayer_focuses", "Prayer focuses"], ["disciplines", "Disciplines"],
+];
+function extraLists(profile: any): string {
+  const lines: string[] = [];
+  for (const [key, label] of EXTRA_LISTS) {
+    const v = Array.isArray(profile?.[key]) ? profile[key] : [];
+    const items = v.map((x: any) => (typeof x === "string" ? x : x && typeof x === "object" ? String(x.pattern ?? x.name ?? "") : String(x ?? "")))
+      .map((x: string) => x.trim()).filter(Boolean);
+    if (items.length) lines.push(`${label}: ${items.join(", ")}`);
+  }
+  return lines.length ? "\n" + lines.join("\n") : "";
+}
+
 function buildContextBlock(
   profile: any,
   entries: any[],
@@ -43,7 +61,7 @@ Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
 Strengths: ${arr(profile.strengths).join(", ") || "(none yet)"}
 Weakness areas: ${arr(profile.weakness_areas).join(", ") || "(none yet)"}
 Current season: ${profile.current_season || "(unknown)"}
-Life themes: ${arr(profile.life_themes).join(", ") || "(none yet)"}
+Life themes: ${arr(profile.life_themes).join(", ") || "(none yet)"}${extraLists(profile)}
 Apostolic walk: baptized in Jesus' name = ${profile.baptized_in_jesus_name ?? "unknown"}, filled with the Holy Ghost = ${profile.filled_with_holy_ghost ?? "unknown"}, church connected = ${profile.church_connected ?? "unknown"}${profile.church_name ? ` (${profile.church_name})` : ""}
 Profile depth: ${profile.profile_depth ?? 0}/100`
     : "(no profile yet — speak gently and invite them to share)";

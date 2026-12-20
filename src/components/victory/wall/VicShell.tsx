@@ -81,7 +81,7 @@ export default function VicShell() {
         <Sheet label="More" eyebrow="Walk in Victory" title="More" onClose={() => setMore(false)}>
           <div className="wv wv-sheet-body" style={{ gap: 8 }}>
             <MoreRow to="/victory/getting-started" icon={<Compass />} title="Getting started" sub="How it works, in plain words" />
-            <MoreRow to="/victory/foundation" icon={<Landmark />} title="What Michael knows" sub="The things you have told him about yourself" />
+            <MoreRow to="/victory/foundation" icon={<Landmark />} title="Your knowledge base: What Michael knows" sub="Who he understands you to be, and everything you have given him" />
             <MoreRow to="/victory/armory" icon={<BookMarked />} title="Field manuals" sub="What is written, for each thing that comes at your gates" />
             <button type="button" className="wv-nav-row" onClick={() => { setMore(false); askMichael(); }}>
               <span className="wv-ic"><MessageSquare /></span><span className="wv-grow"><b>Talk with Michael</b><small>Private. He can see your check-ins and notes.</small></span><ChevronRight />
