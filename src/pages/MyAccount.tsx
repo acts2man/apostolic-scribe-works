@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
-import { Loader2, Zap, Mic, FileText, Upload, ExternalLink, AlertTriangle, Sparkles } from "lucide-react";
+import { Loader2, Mic, FileText, Upload, ExternalLink, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
-import { Link } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { displayError, messageFromFunctionError } from "@/lib/edgeFunctionError";
 import { useAuth } from "@/contexts/AuthContext";
 import { TitleField, cleanTitle } from "@/components/profile/TitleField";
 import { useProfile } from "@/hooks/useProfile";
 import { useMyAccount, useBillingInfo } from "@/hooks/useMyAccount";
-import { PLAN_LABELS, PLAN_PRICES } from "@/hooks/useAdminStats";
+import { PLAN_LABELS } from "@/hooks/useAdminStats";
 import { useCredits } from "@/hooks/useCredits";
 import { useSubscription } from "@/hooks/useSubscription";
 import { useCreditUsage, usageLabel } from "@/hooks/useCreditUsage";
@@ -16,8 +16,9 @@ import { normalizePlan, VICTORY_ADDON, planMonthly, money as usd } from "@/data/
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import { ByoPanel } from "@/components/account/ByoPanel";
 import { useByo } from "@/hooks/useByo";
-import { TopUpDialog } from "@/components/credits/TopUpDialog";
 import { useCreditStatus } from "@/hooks/useCreditStatus";
+import { PlanSection } from "@/components/account/PlanSection";
+import { AccountPromo } from "@/components/account/AccountPromo";
 import "@/styles/app/settings.css";
 
 const money = (cents: number, ccy = "usd") =>
@@ -28,7 +29,9 @@ const num = (n: number) => n.toLocaleString();
 const date = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "—";
 
-const BASE_TABS = [["usage", "Usage"], ["content", "My content"], ["billing", "Billing"], ["profile", "Profile"]] as const;
+// "Your plan" was its own page until 2026-12-20 (owner: one place). Its old address and the
+// "billing" tab both land on "plan".
+const BASE_TABS = [["usage", "Usage"], ["plan", "Plan and billing"], ["content", "My content"], ["profile", "Profile"]] as const;
 type Tab = (typeof BASE_TABS)[number][0] | "byo";
 
 /** Up to two initials, for the photo's place when there is no photo. */
@@ -64,8 +67,15 @@ export default function MyAccount() {
   const [savingName, setSavingName] = useState(false);
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [title, setTitle] = useState<string | null | undefined>(undefined);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("usage");
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab") === "billing" ? "plan" : params.get("tab");
+  const tab: Tab = (["usage", "plan", "content", "profile", "byo"] as const).find((t) => t === asked) ?? "usage";
+  const setTab = (t: Tab) => setParams(t === "usage" ? {} : { tab: t }, { replace: true });
+  /** From the foot of the page: open Plan and billing with that plan picked, then bring it into view. */
+  const choosePlan = (p: "believer" | "minister", victory: boolean) => {
+    setParams({ tab: "plan", plan: p, victory: victory ? "1" : "0" }, { replace: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const [deleteText, setDeleteText] = useState("");
   const [deleting, setDeleting] = useState(false);
 
@@ -87,7 +97,6 @@ export default function MyAccount() {
 
   // The billing function answers with both lists every time it succeeds. Should a
   // reply ever arrive without one, treat it as empty rather than let the page fall over.
-  const packs = billing?.packs ?? [];
   const invoices = billing?.invoices ?? [];
 
   const sub = data?.subscription;
@@ -99,7 +108,6 @@ export default function MyAccount() {
   const status = useCreditStatus();
   const { data: byo } = useByo();
   const TABS: readonly (readonly [Tab, string])[] = byo?.eligible ? [BASE_TABS[0], ["byo", "Own key"], ...BASE_TABS.slice(1)] : BASE_TABS;
-  const [topUp, setTopUp] = useState(false);
   const renews = credits ? (credits.trial > 0 ? credits.trial_ends_at : credits.plan_period_end) : null;
   const limit = credits && !credits.exempt && !credits.unlimited ? credits.plan_allowance : 0;
   const used = credits ? Math.max(0, credits.plan_allowance - credits.plan_credits) : 0;
@@ -133,34 +141,6 @@ export default function MyAccount() {
       recent: rows.slice(0, 20),
     };
   }, [ledger, range]);
-
-  async function openPortal() {
-    setBusy("portal");
-    try {
-      const { data, error } = await invokeEdgeFunction<any>("customer-portal", {}, TIMEOUT.INTERACTIVE);
-      if (error) throw error;
-      const url = (data as any)?.url;
-      if (!url) throw new Error("No portal URL returned.");
-      window.location.href = url;
-    } catch (e: any) {
-      toast.error(await messageFromFunctionError(e, "Could not open the billing portal."));
-      setBusy(null);
-    }
-  }
-
-  async function buy(body: Record<string, string>, key: string) {
-    setBusy(key);
-    try {
-      const { data, error } = await invokeEdgeFunction<any>("create-checkout", body, TIMEOUT.INTERACTIVE);
-      if (error) throw error;
-      const url = (data as any)?.url;
-      if (!url) throw new Error("No checkout URL returned.");
-      window.location.href = url;
-    } catch (e: any) {
-      toast.error(await messageFromFunctionError(e, "Could not start checkout."));
-      setBusy(null);
-    }
-  }
 
   async function onAvatar(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -214,7 +194,7 @@ export default function MyAccount() {
         <div>
           <p className="mx-eyebrow">Plan and usage</p>
           <h1 className="mx-v">My Account</h1>
-          <p className="mx-lede">Your plan, what you have built, and how much you have used.</p>
+          <p className="mx-lede">Your plan and billing, your credits, what you have built, and your details, all in one place.</p>
 
           <div className="mx-sledger">
             <div className="mx-fs">
@@ -241,7 +221,7 @@ export default function MyAccount() {
                 <span>{num(used)} / {num(limit)}</span>
               </div>
               <div className="mos-pages-acct-bar" data-near={pct >= 90}><i style={{ width: `${Math.max(2, pct)}%` }} /></div>
-              {pct >= 90 && <p className="mos-pages-acct-warn">You have nearly used this month's credits. A pack below tops you up.</p>}
+              {pct >= 90 && <p className="mos-pages-acct-warn">You have nearly used this month's credits. A pack at the bottom of this page tops you up.</p>}
             </div>
           )}
 
@@ -327,31 +307,6 @@ export default function MyAccount() {
                 </div>
               )}
 
-              <div className="mx-stcard" id="top-up">
-                <h3>Need more?</h3>
-                {status.visible && status.level !== "ok" && <p className="mos-pages-acct-lead"><b>{status.level === "empty" ? "You are out of credits." : `Only ${num(status.total)} credits left.`}</b> A top-up pack restores spending right away.</p>}
-                <p className="mx-hint">{plan === "free"
-                  ? "Credit packs add credits to a plan's tools. Choose Believer or Minister first; each starts with a 7-day free trial."
-                  : "Upgrade for a larger monthly allowance, or buy a one-off pack."}</p>
-                {(plan !== "minister" || packs.length > 0) && (
-                  <div className="mx-row">
-                    {plan !== "minister" && (
-                      <Link className="mx-btn mx-sm" to="/account/plan">
-                        <Sparkles />
-                        {plan === "free" ? "Choose a plan" : "Move up a plan"}
-                      </Link>
-                    )}
-                    {plan !== "free" && status.visible && <button type="button" className="mx-btn mx-sm" onClick={() => setTopUp(true)}><Zap />Top up credits</button>}
-                    {plan !== "free" && packs.map((p) => (
-                      <button key={p.id} type="button" className="mx-btn mx-ghost mx-sm" onClick={() => buy({ topup: p.id }, `topup-${p.id}`)} disabled={busy === `topup-${p.id}`}>
-                        {busy === `topup-${p.id}` ? <Loader2 className="mos-pages-spin" /> : <Zap />}
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {billing && plan !== "free" && packs.length === 0 && <p className="mx-hint">One-off packs are not on sale at the moment.</p>}
-              </div>
             </>
           )}
 
@@ -391,31 +346,10 @@ export default function MyAccount() {
             </div>
           )}
 
-          {/* BILLING */}
-          {tab === "billing" && (
+          {/* PLAN AND BILLING */}
+          {tab === "plan" && (
             <>
-              <div className="mx-stcard">
-                <h3>Subscription</h3>
-                <div className="mos-pages-acct-rows">
-                  <Row label="Plan" value={planName} />
-                  <Row label="Price" value={planPrice} />
-                  <Row label="Current period" value={
-                    sub?.current_period_start || sub?.current_period_end
-                      ? `${date(sub?.current_period_start)} – ${date(sub?.current_period_end)}`
-                      : "—"
-                  } />
-                </div>
-                <div className="mx-row">
-                  <Link className="mx-btn mx-lamp mx-sm" to="/account/plan"><Sparkles /> Change, add Walk in Victory or cancel</Link>
-                  <button type="button" className="mx-btn mx-ghost mx-sm" onClick={openPortal} disabled={busy === "portal"}>
-                    {busy === "portal" ? <Loader2 className="mos-pages-spin" /> : <ExternalLink />}
-                    Card and invoices
-                  </button>
-                </div>
-                <p className="mx-hint">
-                  Plans are changed under Your plan. A cancelled plan stays active until the end of the month you have paid for.
-                </p>
-              </div>
+              <PlanSection />
 
               <div className="mx-stcard">
                 <h3>Billing history</h3>
@@ -512,7 +446,7 @@ export default function MyAccount() {
               <div className="mx-stcard mos-pages-danger">
                 <h3><AlertTriangle /> Closing your account</h3>
                 <p className="mos-pages-acct-text">
-                  To stop being billed, cancel your subscription under Billing — that takes effect at
+                  To stop being billed, cancel your subscription under Plan and billing — that takes effect at
                   the end of the period you have paid for, and your sermons and study notes stay where
                   they are.
                 </p>
@@ -543,9 +477,12 @@ export default function MyAccount() {
               </div>
             </>
           )}
+
+          {!credits?.exempt && !credits?.unlimited && (
+            <AccountPromo plan={plan} victory={victoryOn} showPlans={tab !== "plan"} viewingAs={!!isViewingAs} onChoose={choosePlan} />
+          )}
         </div>
       </div>
-      <TopUpDialog open={topUp} onOpenChange={setTopUp} />
     </div>
   );
 }

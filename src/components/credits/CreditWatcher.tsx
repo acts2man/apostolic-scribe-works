@@ -36,7 +36,8 @@ export default function CreditWatcher() {
   // Back from Stripe after buying a pack: wait (up to about 40 seconds) for the credits to arrive.
   useEffect(() => {
     const p = new URLSearchParams(location.search);
-    if (location.pathname !== "/account" || p.get("checkout") !== "success" || polling.current) return;
+    // A plan checkout returns to the Plan and billing tab, which waits for the plan itself.
+    if (location.pathname !== "/account" || p.get("tab") === "plan" || p.get("checkout") !== "success" || polling.current) return;
     polling.current = true;
     p.delete("checkout");
     navigate({ pathname: location.pathname, search: p.toString() ? `?${p}` : "" }, { replace: true });
