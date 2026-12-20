@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { ArrowLeft, BookMarked, ChevronRight, Compass, Landmark, MessageSquare, MoreHorizontal, Undo2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { LOCK_CHOICES, lockMinutes, lockVictory, setLockMinutes, type LockMinutes } from "@/lib/victoryLock";
+import { LEAVE_TO, victoryUp } from "@/lib/victoryNav";
+import { useNavigationHistory } from "@/contexts/NavigationHistoryContext";
+import { ArrowLeft, BookMarked, ChevronRight, Compass, Landmark, Lock, DoorOpen, MessageSquare, MoreHorizontal } from "lucide-react";
 import { useMobileNav } from "@/contexts/MobileNavContext";
 import { Sheet } from "./Sheet";
 import "@/styles/app/victory.css";
@@ -34,6 +38,8 @@ export default function VicShell() {
   const loc = useLocation();
   const nav = useMobileNav();
   const [more, setMore] = useState(false);
+  const up = victoryUp(loc.pathname);
+  const { goBack } = useNavigationHistory();
 
   useEffect(() => { setMore(false); }, [loc.pathname]);
   useEffect(() => {
@@ -49,7 +55,8 @@ export default function VicShell() {
 
   const tab = (v: (typeof VIC_VIEWS)[number]) => (
     <Hint key={v.to} {...v.hint} side="bottom">
-      <NavLink to={v.to} end={v.to === "/victory"}>{v.label}</NavLink>
+      {/* Tabs replace the page rather than stack on it, so Back goes up, not sideways. */}
+      <NavLink to={v.to} end={v.to === "/victory"} replace>{v.label}</NavLink>
     </Hint>
   );
   const michael = (
@@ -63,7 +70,10 @@ export default function VicShell() {
       <header className="wv wv-top">
         <div className="wv-top-in">
           <div className="wv-brand">
-            <Link className="wv-round" to="/dashboard" aria-label="Back to MinistryOS"><ArrowLeft /></Link>
+            {/* Back goes up inside Victory, never further than Today; there it says Leave. */}
+            {up
+              ? <button type="button" className="wv-up" onClick={goBack} aria-label={`Back to ${up.label}`}><ArrowLeft /><span>{up.label}</span></button>
+              : <Link className="wv-up" to={LEAVE_TO} aria-label="Leave Walk in Victory"><DoorOpen /><span>Leave</span></Link>}
             <b>Walk in Victory</b>
           </div>
           <nav className="wv-tabs" aria-label="Walk in Victory">
@@ -86,7 +96,8 @@ export default function VicShell() {
             <button type="button" className="wv-nav-row" onClick={() => { setMore(false); askMichael(); }}>
               <span className="wv-ic"><MessageSquare /></span><span className="wv-grow"><b>Talk with Michael</b><small>Private. He can see your check-ins and notes.</small></span><ChevronRight />
             </button>
-            <MoreRow to="/dashboard" icon={<Undo2 />} title="Back to MinistryOS" sub="Study, Preach and the rest of the app" />
+            <LockChoice />
+            <MoreRow to={LEAVE_TO} icon={<DoorOpen />} title="Leave Walk in Victory" sub="Back to Study, Preach and the rest of the app" />
           </div>
         </Sheet>
       )}
@@ -101,5 +112,30 @@ function MoreRow({ to, icon, title, sub }: { to: string; icon: React.ReactNode; 
       <span className="wv-grow"><b>{title}</b><small>{sub}</small></span>
       <ChevronRight />
     </Link>
+  );
+}
+
+/**
+ * How long Victory stays open with no use (owner's choice, 2026-12-20): the member
+ * picks 1, 5, 15 or 30 minutes; it also locks whenever the app is closed.
+ */
+function LockChoice() {
+  const { user } = useAuth();
+  const uid = user?.id ?? null;
+  const [mins, setMins] = useState<LockMinutes>(() => lockMinutes(uid));
+  const pick = (m: LockMinutes) => { if (!uid) return; setLockMinutes(uid, m); setMins(m); };
+  return (
+    <div className="wv-card soft wv-lockchoice">
+      <b style={{ fontSize: 15 }}>Lock Victory after</b>
+      <p className="wv-small" style={{ margin: 0 }}>It stays open while you use the rest of the app, and locks after this long without you in it, or whenever the app is closed.</p>
+      <div className="wv-seg" role="group" aria-label="Lock Victory after">
+        {LOCK_CHOICES.map((m) => (
+          <button key={m} type="button" aria-pressed={mins === m} onClick={() => pick(m)}>{m} min</button>
+        ))}
+      </div>
+      <button type="button" className="wv-link" style={{ alignSelf: "flex-start" }} onClick={() => { lockVictory(); window.location.assign(LEAVE_TO); }}>
+        <Lock size={14} /> Lock now
+      </button>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { BookOpen } from "lucide-react";
 import { Sheet } from "@/components/victory/wall/Sheet";
+import { VictoryReader } from "@/components/victory/VictoryReader";
 import { FAST_KINDS, PRAYER_QUALITY, type FastDetail, type PrayerDetail, type PrayerQuality, type WordDetail } from "@/lib/victoryWalk";
 import { gateBy, whenOfClock, type GateKey, type Watch, type When } from "@/lib/victoryWall";
 
@@ -77,6 +77,7 @@ export function WordSheet({ row, gate, busy, onClose, onSave }: {
   const [read, setRead] = useState(row?.word_read ?? "");
   const [impact, setImpact] = useState(d.impact ?? "");
   const [heard, setHeard] = useState(d.heard ?? "");
+  const [reading, setReading] = useState(false);
   const had = !!row?.word_read?.trim();
   return (
     <Sheet label="The Word" eyebrow="Your strength · the Word" title="I read the Word today." onClose={onClose}>
@@ -85,7 +86,7 @@ export function WordSheet({ row, gate, busy, onClose, onSave }: {
           <p className="wv-label">Suggested · for your {def.name.toLowerCase()} gate</p>
           <div className="wv-between" style={{ alignItems: "center" }}>
             <span style={{ fontSize: 15, fontWeight: 700 }}>{def.chapter} <span className="wv-small">· {def.chapterNote}</span></span>
-            <Link className="wv-link" to={`/bible?ref=${encodeURIComponent(def.chapter)}`}><BookOpen size={14} style={{ verticalAlign: -2 }} /> Open it</Link>
+            <button type="button" className="wv-link" onClick={() => setReading(true)}><BookOpen size={14} style={{ verticalAlign: -2 }} /> Open it</button>
           </div>
           {!read && <button type="button" className="wv-link" style={{ alignSelf: "flex-start" }} onClick={() => setRead(def.chapter)}>I read {def.chapter}</button>}
         </div>
@@ -103,6 +104,8 @@ export function WordSheet({ row, gate, busy, onClose, onSave }: {
           {had && <button type="button" className="wv-link" style={{ alignSelf: "center" }} disabled={busy} onClick={() => onSave({ word_read: null, word_detail: {} })}>I didn’t read today after all</button>}
         </div>
       </div>
+      {/* Read here, inside Victory: the Reader would leave the section and ask for the PIN again. */}
+      {reading && <VictoryReader label={def.chapter} onClose={() => setReading(false)} onRead={(ch) => setRead(ch)} />}
     </Sheet>
   );
 }

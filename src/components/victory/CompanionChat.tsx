@@ -620,11 +620,13 @@ export default function CompanionChat({
           </button>
           {onClose && (
             <button
+              type="button"
               onClick={onClose}
-              className="text-warm-white/65 hover:text-warm-white p-1"
-              aria-label="Close companion"
+              className="vic-x"
+              style={{ width: 34, height: 34 }}
+              aria-label="Close Michael"
             >
-              <X className="h-4 w-4" />
+              <X />
             </button>
           )}
         </div>

@@ -15,8 +15,8 @@ export function Layer({ children }: { children: ReactNode }) {
 }
 
 /** The design's sheet: rises from the bottom on a phone, a centred dialog from 960px. */
-export function Sheet({ label, eyebrow, title, onClose, children, michael = false }: {
-  label: string; eyebrow?: string; title?: ReactNode; onClose: () => void; children: ReactNode; michael?: boolean;
+export function Sheet({ label, eyebrow, title, onClose, children, michael = false, className }: {
+  label: string; eyebrow?: string; title?: ReactNode; onClose: () => void; children: ReactNode; michael?: boolean; className?: string;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -28,7 +28,7 @@ export function Sheet({ label, eyebrow, title, onClose, children, michael = fals
   return (
     <Layer>
       <div className={`vic-scrim vic-enter${michael ? " vic-light" : ""}`} onClick={onClose} />
-      <div className={`vic-sheet vic-enter${michael ? " vic-michael" : ""}`} role="dialog" aria-modal="true" aria-label={label}>
+      <div className={`vic-sheet vic-enter${michael ? " vic-michael" : ""}${className ? ` ${className}` : ""}`} role="dialog" aria-modal="true" aria-label={label}>
         <span className="vic-grip" />
         {(eyebrow || title) && (
           <div className="vic-sheet-head">

@@ -11,6 +11,7 @@ import {
   FileText,
   Settings,
   LogOut,
+  DoorOpen,
   X,
   Shield,
   ChevronRight,
@@ -283,7 +284,8 @@ export default function MobileBottomNav() {
 
   // Level 2 — Victory  (intent order: Home · Foundation · Walk · Battles · Resources)
   // Victory's own bar (redesign 2026-12-18): Today, Wall, Michael in the middle, Progress, More.
-  const vicGo = (url: string) => () => { nav.setLastTab("victory", url); navigate(url); };
+  // Victory's tabs replace the page, so Back (the phone's own) goes up, not sideways.
+  const vicGo = (url: string) => () => { nav.setLastTab("victory", url); navigate(url, { replace: location.pathname !== url && location.pathname.startsWith("/victory") }); };
   const victoryL2Tabs: TabItem[] = [
     { id: "today", label: "Today", icon: Home, onClick: vicGo("/victory"), active: location.pathname === "/victory" },
     { id: "wall", label: "Wall", icon: BrickWall, onClick: vicGo("/victory/wall"), active: location.pathname.startsWith("/victory/wall") },
@@ -384,6 +386,10 @@ export default function MobileBottomNav() {
     }
   }
 
+  // In Walk in Victory the dock's Back leaves the section, so it says so (owner, 2026-12-20).
+  // Going up inside the section is the page's own Back, at the top.
+  const leaveVictory = nav.currentLevel === 2 && nav.currentSection === "victory";
+
   // Sizing per level
   const labelSize =
     nav.currentLevel === 1 ? "text-[10px]" : nav.currentLevel === 2 ? "text-[9.5px]" : "text-[9px]";
@@ -442,10 +448,10 @@ export default function MobileBottomNav() {
               onTouchStart={handleBackPressStart}
               onTouchEnd={() => handleBackPressEnd(false)}
               className="flex flex-col items-center justify-center gap-1 px-3 transition-colors active:bg-warm-white/5 border-r border-accent/10"
-              aria-label="Back"
+              aria-label={leaveVictory ? "Leave Walk in Victory" : "Back"}
             >
-              <ArrowLeft className={`${iconSize} text-warm-white/70`} />
-              <span className={`${labelSize} font-medium text-warm-white/60`}>Back</span>
+              {leaveVictory ? <DoorOpen className={`${iconSize} text-warm-white/70`} /> : <ArrowLeft className={`${iconSize} text-warm-white/70`} />}
+              <span className={`${labelSize} font-medium text-warm-white/60`}>{leaveVictory ? "Leave" : "Back"}</span>
             </button>
           )}
 

@@ -365,8 +365,13 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-grip { display: block; width: 40px; height: 4px; border-radius: 4px; background: var(--mx-line); margin: 2px auto 14px; }
 .vic-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .vic-sheet-head h3 { font-size: 22px; font-weight: 600; letter-spacing: -.035em; margin: 6px 0 0; line-height: 1.2; }
-.vic-x { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--mx-line); color: var(--mx-ink-3); flex-shrink: 0; }
-.vic-x svg { width: 15px; height: 15px; }
+/* Every close button in Walk in Victory (owner, 2026-12-20): a white circle with a dark X,
+   so it stands out on the night background. Same look on every sheet, overlay and panel. */
+.vic-x, .mos-wall-portal .vic-x, .vic-app .vic-x { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: #f6f2e9 !important; color: #10141b !important; border: 0 !important; box-shadow: 0 0 0 1px #0b0f1426, 0 2px 8px #0b0f1466; cursor: pointer; padding: 0; }
+.vic-x:hover { background: #ffffff !important; }
+.vic-x:focus-visible { outline: 2px solid var(--wv-gold, #d5bb89); outline-offset: 2px; }
+.vic-x svg { width: 18px; height: 18px; stroke-width: 2.6; }
 .vic-qs { margin-top: 16px; display: grid; gap: 8px; }
 .vic-q { border: 1px solid var(--mx-line); border-radius: 13px; background: var(--vic-panel-2); overflow: hidden; }
 .vic-q summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 13px 14px; cursor: pointer; font-weight: 600; font-size: 14.5px; min-height: 48px; }
@@ -388,7 +393,6 @@ h1.vic-v { font-size: clamp(27px, 7vw, 44px); font-weight: 600; letter-spacing: 
 .vic-steps { display: flex; gap: 5px; }
 .vic-steps i { width: 22px; height: 4px; border-radius: 4px; background: #252c36; transition: background .3s; }
 .vic-steps i.vic-on { background: #d5bb89; }
-.vic-watch .vic-x { border-color: #252c36; color: #a9afb8; }
 .vic-watch h2 { font-family: var(--mx-serif); font-style: italic; font-weight: 500; font-size: clamp(36px, 10vw, 52px); line-height: 1.02; margin: 34px 0 0; letter-spacing: -.015em; text-wrap: balance; }
 .vic-whisper { color: #8d95a0; margin: 12px 0 0; font-size: 14.5px; }
 .vic-whisper i { font-family: var(--mx-serif); font-size: 17px; color: #c9c2b2; }

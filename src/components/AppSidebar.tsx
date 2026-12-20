@@ -1,5 +1,5 @@
 import { planLabel as planLabelOf } from "@/data/plans";
-import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, TrendingUp, UserCircle, LifeBuoy, Gift } from "lucide-react";
+import { LayoutGrid, PenLine, Library, Lightbulb, FileText, Settings, Brain, Image, LayoutDashboard, ScrollText, LogOut, LogIn, BookOpen, Compass, Home, Anchor, Footprints, Zap, Flame, ArrowLeft, DoorOpen, PanelLeftClose, PanelLeftOpen, BrickWall, Swords, Moon, Users, TrendingUp, UserCircle, LifeBuoy, Gift } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -45,9 +45,9 @@ export function AppSidebar() {
   const { user, signOut } = useAuth(); const { profile } = useProfile();
   const { isAdmin, isLoading: adminLoading } = useIsAdmin();
   const { plan, isLoading: planLoading } = useSubscription();
-  const { canGoBack, previousLabel, goBack } = useNavigationHistory();
+  const { canGoBack, previousLabel, goBack, leavesVictory } = useNavigationHistory();
   // An unnamed page has the label "Back"; never show "Back to Back".
-  const backText = previousLabel === "Back" ? "Back" : `Back to ${previousLabel}`;
+  const backText = leavesVictory ? "Leave Walk in Victory" : previousLabel === "Back" ? "Back" : `Back to ${previousLabel}`;
   const access = useAccess();
   const { data: helpUnread } = useMyUnreadSupport();
   // A plan sees only what it can use: no preaching on Believer or Free, no Study Engine on Free,
@@ -77,7 +77,7 @@ export function AppSidebar() {
       </div>
       <CreditPill variant="rail" />
       <nav>
-        {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={backText}><ArrowLeft /><span>{backText}</span></button>}
+        {canGoBack && <button type="button" className="mos-rail-it mos-rail-back" onClick={goBack} title={backText}>{leavesVictory ? <DoorOpen /> : <ArrowLeft />}<span>{backText}</span></button>}
         {item({ title: "Overview", url: "/dashboard", icon: LayoutGrid })}
         {!adminLoading && isAdmin && item({ title: "Admin", url: "/admin", icon: LayoutDashboard })}
         {visibleGroups.map((g) => (
