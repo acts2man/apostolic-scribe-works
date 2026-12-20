@@ -160,8 +160,15 @@ async function referrerFingerprints(stripe: Stripe, db: Db, referrer: string): P
   const out = new Set<string>();
   const { data } = await db.from("subscriptions").select("stripe_customer_id").eq("user_id", referrer).maybeSingle();
   if (!data?.stripe_customer_id) return out;
-  const pms = await stripe.paymentMethods.list({ customer: data.stripe_customer_id, type: "card", limit: 20 });
-  for (const pm of pms.data) if (pm.card?.fingerprint) out.add(pm.card.fingerprint);
+  try {
+    const pms = await stripe.paymentMethods.list({ customer: data.stripe_customer_id, type: "card", limit: 20 });
+    for (const pm of pms.data) if (pm.card?.fingerprint) out.add(pm.card.fingerprint);
+  } catch (e) {
+    // A customer saved while Stripe was in test mode does not exist in live mode. Without this the
+    // whole commission was lost (the error ended the invoice handling); now the card check is skipped.
+    if ((e as { code?: string })?.code !== "resource_missing" && !/No such customer/i.test(String((e as Error)?.message ?? e))) throw e;
+    log("referrer's stored customer not found; card check skipped", { referrer });
+  }
   return out;
 }
 

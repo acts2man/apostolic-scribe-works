@@ -126,9 +126,18 @@ async function runPayouts(stripe: Stripe, db: Db) {
       log("affiliate payout sent", { user: userId, cents, transfer: transfer.id });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      await db.from("referral_payouts").update({ status: "failed" }).eq("id", payout.id);
-      await db.from("referral_commissions").update({ payout_id: null }).eq("payout_id", payout.id);
-      results.push({ user_id: userId, cents, paid: false, error: msg });
+      // Only a clear refusal from Stripe (a 4xx answer) frees the commissions for the next run.
+      // A timeout or network error may have sent the money anyway, so the payout stays pending
+      // and tied: check the transfer in Stripe before paying it again (launch audit, 2026-12-20).
+      const status = (e as { statusCode?: number })?.statusCode ?? 0;
+      if (status >= 400 && status < 500) {
+        await db.from("referral_payouts").update({ status: "failed" }).eq("id", payout.id);
+        await db.from("referral_commissions").update({ payout_id: null }).eq("payout_id", payout.id);
+        results.push({ user_id: userId, cents, paid: false, error: msg });
+      } else {
+        results.push({ user_id: userId, cents, paid: false, unknown: true, payout_id: payout.id,
+          error: `${msg} — not confirmed either way; check Stripe → Transfers (metadata payout_id ${payout.id}) before paying again` });
+      }
       log("affiliate payout failed", { user: userId, cents, error: msg });
     }
   }

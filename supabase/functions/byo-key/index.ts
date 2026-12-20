@@ -12,7 +12,7 @@ import { requireUser } from "../_shared/auth.ts";
 import { withMeter } from "../_shared/meter.ts";
 import { reportServerError } from "../_shared/report.ts";
 import { encryptKey, forgetByoKey, looksLikeAnthropicKey } from "../_shared/byo.ts";
-import { ACTIVE_STATES, admin, log, planPriceId, stripeClient, victoryPriceId } from "../_shared/stripe-sync.ts";
+import { ACTIVE_STATES, admin, log, planPriceId, stripeClient, usableCustomerId, victoryPriceId } from "../_shared/stripe-sync.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -120,7 +120,7 @@ Deno.serve(withMeter(async (req) => {
       const { data: authUser } = await db.auth.admin.getUserById(userId);
       const email = authUser?.user?.email;
       if (!email) return refuse(400, "no_email", "Your account has no email address, so a receipt can't be sent. Please contact support.");
-      let customerId: string | undefined = sub?.stripe_customer_id ?? undefined;
+      let customerId: string | undefined = await usableCustomerId(stripe, sub?.stripe_customer_id);
       if (!customerId) customerId = (await stripe.customers.list({ email, limit: 1 })).data[0]?.id;
 
       const origin = req.headers.get("origin") || Deno.env.get("SITE_URL") || "https://getministryos.com";

@@ -31,7 +31,7 @@
 // signature is the authentication.
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { admin, endPlanForCharge, grantForInvoice, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
+import { admin, endPlanForCharge, grantForInvoice, isOurSubscription, priceMeta, syncSubscription } from "../_shared/stripe-sync.ts";
 import { attachFromCheckout, reverseReferralForCharge } from "../_shared/referrals.ts";
 
 const json = (body: unknown, status = 200) =>
@@ -106,6 +106,8 @@ Deno.serve(async (req) => {
         } else if (session.mode === "subscription" && session.subscription) {
           const subId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
           const sub = await stripe.subscriptions.retrieve(subId);
+          // The Stripe account is shared with another business: leave its checkouts alone.
+          if (!isOurSubscription(sub) && !session.metadata?.plan) { log("not a MinistryOS checkout, ignored", { session: session.id }); break; }
           // Carry the app user from the checkout onto the subscription so later events find it.
           const userId = session.client_reference_id || session.metadata?.user_id;
           if (userId && !sub.metadata?.user_id) {
