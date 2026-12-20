@@ -467,3 +467,8 @@
 @media (max-width: 767px) {
   .mos-enotes { position: fixed; top: var(--mx-top, 0); right: 0; bottom: 0; height: auto; width: min(92vw, 360px); z-index: 70; box-shadow: -18px 0 44px -18px #0b0f1466; }
 }
+
+/* Back and the text-size button share one row above a featured or guided study (2026-12-20). */
+.mos-engine-backrow { display: flex; align-items: center; justify-content: flex-start; gap: 12px; margin-bottom: 8px; } /* left: the Study Modes button sits top right */
+.mos-engine-backrow.is-end { margin-bottom: 4px; }
+.mos-engine-backrow .mx-backl { margin-bottom: 0; }

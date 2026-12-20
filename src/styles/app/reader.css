@@ -29,7 +29,7 @@
 .mos-reader-wrap.mos-reader-rise { animation-delay: .05s; }
 
 /* ── The bar ── */
-.mos-reader-bar { flex-shrink: 0; padding: 14px var(--mos-reader-pad) 0; }
+.mos-reader-bar { flex-shrink: 0; padding: 14px var(--mos-reader-pad) 0; position: relative; z-index: 20; /* the text-size panel opens over the page */ }
 .mos-reader .mx-rbar { margin: 0 0 14px; min-width: 0; }
 .mos-reader .mx-rbar .mx-icon-btn { flex-shrink: 0; }
 .mos-reader .mx-rbar .mx-icon-btn[aria-pressed="true"] { background: var(--mx-gold-wash); border-color: var(--mx-gold-line); color: var(--mx-gold); }

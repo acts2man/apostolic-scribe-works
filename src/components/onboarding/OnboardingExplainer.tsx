@@ -5,15 +5,23 @@ import { Button } from "@/components/ui/button";
 interface Props {
   onFinish: () => void;
   saving: boolean;
+  /** Their plan has the Message Builder. Without it, nothing here speaks of building messages. */
+  preach?: boolean;
 }
 
-const steps = [
+const PREACH_STEPS = [
   { icon: Lightbulb, text: "Start with what you have — a burden, a scripture, a thought" },
   { icon: Layers, text: "Build with structure and clarity" },
   { icon: CheckCircle2, text: "Apply truth in real life" },
 ];
+const STUDY_STEPS = [
+  { icon: Lightbulb, text: "Start with what you have — a verse, a word, a question" },
+  { icon: Layers, text: "Go deeper into the text in front of you" },
+  { icon: CheckCircle2, text: "Apply truth in real life" },
+];
 
-export default function OnboardingExplainer({ onFinish, saving }: Props) {
+export default function OnboardingExplainer({ onFinish, saving, preach = false }: Props) {
+  const steps = preach ? PREACH_STEPS : STUDY_STEPS;
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}

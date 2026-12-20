@@ -39,3 +39,27 @@ describe("page files across a release", () => {
     expect(reload).not.toHaveBeenCalled();
   });
 });
+
+describe("a page file that never arrives", () => {
+  beforeEach(() => { reload.mockReset(); reload.mockReturnValue(true); });
+
+  it("reloads once it has waited too long", async () => {
+    vi.useFakeTimers();
+    try {
+      void loadOrReload(() => new Promise(() => {}), 1000);
+      vi.advanceTimersByTime(999);
+      expect(reload).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(2);
+      expect(reload).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("does not reload when the page arrives in time", async () => {
+    vi.useFakeTimers();
+    try {
+      await loadOrReload(async () => ({ default: "Page" }), 1000);
+      vi.advanceTimersByTime(5000);
+      expect(reload).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+  });
+});

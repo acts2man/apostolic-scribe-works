@@ -25,7 +25,7 @@ export default function GenerationLimitPrompt({ remaining, onClose }: Props) {
           lets you keep going.
         </p>
       </div>
-      <Link to="/account/plan">
+      <Link to="/account?tab=plan">
         <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
           See plans and packs <ArrowRight className="h-4 w-4" />
         </Button>

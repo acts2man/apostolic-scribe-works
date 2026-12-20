@@ -1,0 +1,25 @@
+/* Your knowledge base · What Michael knows (src/pages/MyFoundation.tsx). Additions to victory.css. */
+.kb-page .vic-tabs { max-width: 520px; }
+.kb-areas { margin-top: 14px; }
+.kb-area { padding: 15px 0; border-top: 1px solid var(--mx-line-2); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.kb-area:first-child { border-top: 0; padding-top: 4px; }
+.kb-area-t { font-size: 15px; font-weight: 600; letter-spacing: -.02em; color: var(--mx-ink); }
+.kb-empty { margin: 0; font-size: 13.5px; color: var(--mx-ink-3); line-height: 1.55; }
+.kb-prose small { display: block; font-size: 12px; color: var(--mx-ink-3); font-weight: 600; }
+.kb-prose p { margin: 2px 0 0; font-size: 14.5px; line-height: 1.6; white-space: pre-line; }
+.kb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.kb-chips span { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--mx-line); background: var(--vic-panel-2); color: var(--mx-ink-2); }
+.kb-record { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.5; color: var(--mx-ink-2); }
+.kb-given { margin: 0; font-size: 14px; color: var(--mx-ink-2); }
+.kb-inline { color: var(--mx-gold); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.kb-side { align-self: start; }
+.kb-entry { align-items: flex-start; }
+.kb-kind { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex-shrink: 0; background: var(--vic-panel-2); border: 1px solid var(--mx-line); color: var(--mx-gold); }
+.kb-kind svg { width: 15px; height: 15px; }
+.kb-open { display: flex; align-items: center; gap: 6px; text-align: left; width: 100%; min-height: 30px; }
+.kb-open svg { width: 15px; height: 15px; color: var(--mx-ink-3); flex-shrink: 0; }
+.kb-full { white-space: pre-line; }
+@media (min-width: 960px) {
+  .vic-two.kb-two { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .kb-side { position: sticky; top: calc(var(--mx-top, 0px) + 16px); }
+}

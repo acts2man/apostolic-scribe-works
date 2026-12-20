@@ -78,12 +78,12 @@ export default function Checkout() {
   const other = id === "believer" ? "minister" : "believer";
   const faq: [string, JSX.Element][] = [
     ["Why do you need a card for a free trial?", <p>So your plan carries on without a break when the trial ends. You are not charged today. If you cancel before {trialEnds}, you pay nothing at all.</p>],
-    ["How do I cancel?", <p>From Your plan in the app, at any time. During the trial, cancelling means you are never charged. After it, your plan stays active to the end of the {unit} you have paid for.</p>],
+    ["How do I cancel?", <p>From My account → Plan and billing in the app, at any time. During the trial, cancelling means you are never charged. After it, your plan stays active to the end of the {unit} you have paid for.</p>],
     ["Can I get a refund?", <p>No. Payments are final{yearly ? ", and that includes a yearly payment: it pays for the whole year and is not refunded if you stop early" : ""}. That is why every paid plan starts with {TRIAL.days} free days: use it fully, and cancel before {trialEnds} if it isn't for you. See the <Link to="/terms">terms</Link>.</p>],
-    ["How does yearly billing work?", <p>You pay for twelve months at once and get two months free: {money(plan.yearly)} a year instead of {money(plan.price * 12)}. Your {fmtCredits(credits)} credits still arrive every month, not all at once, and each month's credits reset like a monthly plan's. You can move from monthly to yearly later from Your plan and pay only the difference.</p>],
+    ["How does yearly billing work?", <p>You pay for twelve months at once and get two months free: {money(plan.yearly)} a year instead of {money(plan.price * 12)}. Your {fmtCredits(credits)} credits still arrive every month, not all at once, and each month's credits reset like a monthly plan's. You can move from monthly to yearly later from My account → Plan and billing and pay only the difference.</p>],
     ["Who gets the free trial?", <p>Each person gets one {TRIAL.days}-day trial of a paid plan. If this email has had a plan before, checkout will show the first payment due today instead.</p>],
     ["What do I get during the trial?", <p>Every tool in the {plan.name} plan{victory ? ", and Walk in Victory" : ""}, with {fmtCredits(TRIAL.credits)} credits to use. Your full {fmtCredits(credits)} credits arrive with your first paid month.</p>],
-    ["Can I change plans later?", <p>Yes. {id === "believer" ? "Move up to Minister at any time and pay only the difference for the rest of the month." : "Move to Believer from Your plan; the lower price starts with your next bill."} Walk in Victory can be added or removed at any time.</p>],
+    ["Can I change plans later?", <p>Yes. {id === "believer" ? "Move up to Minister at any time and pay only the difference for the rest of the month." : "Move to Believer from My account → Plan and billing; the lower price starts with your next bill."} Walk in Victory can be added or removed at any time.</p>],
     ["Is my card safe?", <p>Payment is handled by Stripe on its own secure page. MinistryOS never sees or stores your card number.</p>],
   ];
 
@@ -112,7 +112,7 @@ export default function Checkout() {
             </ul>
             <div className="s-co-terms">
               <b>How the free trial works</b>
-              <span>Nothing is charged today. Your {plan.name} plan carries on from {trialEnds} at {money(monthly)} a {unit}, and if you cancel before then you pay nothing. Cancel any time from Your plan.{yearly ? " The yearly payment is not refundable once it is taken." : ""}</span>
+              <span>Nothing is charged today. Your {plan.name} plan carries on from {trialEnds} at {money(monthly)} a {unit}, and if you cancel before then you pay nothing. Cancel any time from My account → Plan and billing.{yearly ? " The yearly payment is not refundable once it is taken." : ""}</span>
             </div>
           </div>
 
@@ -162,8 +162,8 @@ export default function Checkout() {
             {error && (
               <p className="s-co-err" role="alert">
                 {error.message}{" "}
-                {error.code === "account_exists" && <Link to="/auth" state={{ returnTo: `/account/plan?plan=${id}&victory=${victory ? 1 : 0}${yearly ? "&billing=year" : ""}`, plan: id }}>Sign in</Link>}
-                {error.code === "already_subscribed" && <Link to="/account/plan">Go to Your plan</Link>}
+                {error.code === "account_exists" && <Link to="/auth" state={{ returnTo: `/account?tab=plan&plan=${id}&victory=${victory ? 1 : 0}${yearly ? "&billing=year" : ""}`, plan: id }}>Sign in</Link>}
+                {error.code === "already_subscribed" && <Link to="/account?tab=plan">Go to Plan and billing</Link>}
               </p>
             )}
 

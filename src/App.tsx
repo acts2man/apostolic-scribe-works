@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 import { lazyPage } from "@/lib/lazyPage";
+import PageLoading from "@/components/PageLoading";
+
+/** Everyday signed-in pages: their files are fetched in the background once the app is idle. */
+const WARM = { warm: true };
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { DEMO } from "@/demo/config";
@@ -14,17 +18,17 @@ const Auth = lazyPage(() => import("./pages/Auth"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 import RecoveryRedirect from "@/components/RecoveryRedirect";
 const AppLayout = lazyPage(() => import("./components/AppLayout"));
-const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const Dashboard = lazyPage(() => import("./pages/Dashboard"), WARM);
 const Onboarding = lazyPage(() => import("./pages/Onboarding"));
-const BibleReader = lazyPage(() => import("./pages/BibleReader"));
+const BibleReader = lazyPage(() => import("./pages/BibleReader"), WARM);
 const SermonBuilder = lazyPage(() => import("./pages/SermonBuilder"));
-const StudyTools = lazyPage(() => import("./pages/StudyTools"));
-const StudyEngine = lazyPage(() => import("./pages/StudyEngine"));
+const StudyTools = lazyPage(() => import("./pages/StudyTools"), WARM);
+const StudyEngine = lazyPage(() => import("./pages/StudyEngine"), WARM);
 const KnowledgeBase = lazyPage(() => import("./pages/KnowledgeBase"));
 const ApostolicLibrary = lazyPage(() => import("./pages/ApostolicLibrary"));
 const TopicsIdeas = lazyPage(() => import("./pages/TopicsIdeas"));
 const Illustrations = lazyPage(() => import("./pages/Illustrations"));
-const NotesWorkspace = lazyPage(() => import("./pages/NotesWorkspace"));
+const NotesWorkspace = lazyPage(() => import("./pages/NotesWorkspace"), WARM);
 const Admin = lazyPage(() => import("./pages/Admin"));
 const AdminGuard = lazyPage(() => import("./components/AdminGuard"));
 const ChooseDestination = lazyPage(() => import("./pages/ChooseDestination"));
@@ -40,18 +44,25 @@ const AdminViewAsLog = lazyPage(() => import("./pages/admin/AdminViewAsLog"));
 const ClearViewAs = lazyPage(() => import("./components/viewas/ViewAs").then((m) => ({ default: m.ClearViewAs })));
 const ViewAsRouteLogger = lazyPage(() => import("./components/viewas/ViewAs").then((m) => ({ default: m.ViewAsRouteLogger })));
 const AreaTeachingsAdmin = lazyPage(() => import("./pages/AreaTeachingsAdmin"));
-const SettingsPage = lazyPage(() => import("./pages/SettingsPage"));
-const MyAccount = lazyPage(() => import("./pages/MyAccount"));
-const HelpPage = lazyPage(() => import("./pages/HelpPage"));
+/** /account/plan → My account, Plan and billing tab, keeping ?plan= / ?checkout= etc. */
+function PlanRedirect() {
+  const { search } = useLocation();
+  const rest = new URLSearchParams(search);
+  rest.delete("tab");
+  const q = rest.toString();
+  return <Navigate to={`/account?tab=plan${q ? `&${q}` : ""}`} replace />;
+}
+const SettingsPage = lazyPage(() => import("./pages/SettingsPage"), WARM);
+const MyAccount = lazyPage(() => import("./pages/MyAccount"), WARM);
+const HelpPage = lazyPage(() => import("./pages/HelpPage"), WARM);
 const ReferralLanding = lazyPage(() => import("./pages/ReferralLanding"));
-const ReferralsPage = lazyPage(() => import("./pages/ReferralsPage"));
+const ReferralsPage = lazyPage(() => import("./pages/ReferralsPage"), WARM);
 const AffiliatesPublic = lazyPage(() => import("./pages/AffiliatesPublic"));
 const AffiliateAgreementPage = lazyPage(() => import("./pages/AffiliateAgreementPage"));
 const AdminReferrals = lazyPage(() => import("./pages/admin/AdminReferrals"));
 const AdminSupport = lazyPage(() => import("./pages/admin/AdminSupport"));
 const AdminSupportTicket = lazyPage(() => import("./pages/admin/AdminSupportTicket"));
 const AdminAiDeveloper = lazyPage(() => import("./pages/admin/AdminAiDeveloper"));
-const PlanPage = lazyPage(() => import("./pages/PlanPage"));
 const VictoryToday = lazyPage(() => import("./pages/victory/VictoryToday"));
 const VictoryWall = lazyPage(() => import("./pages/victory/VictoryWall"));
 const VictoryArmory = lazyPage(() => import("./pages/victory/VictoryArmory"));
@@ -108,7 +119,7 @@ function Router({ children }: { children: ReactNode }) {
 
 /** Shown for the moment a page's code is downloading (each page is its own file). */
 function RouteLoading() {
-  return <div aria-busy="true" style={{ minHeight: "60vh" }} />;
+  return <PageLoading />;
 }
 
 const App = () => {
@@ -167,7 +178,9 @@ const App = () => {
               <Route path="/account" element={<MyAccount />} />
               <Route path="/help" element={<HelpPage />} />
               <Route path="/help/:ticketId" element={<HelpPage />} />
-              <Route path="/account/plan" element={<PlanPage />} />
+              {/* "Your plan" is now the Plan and billing tab of My account (2026-12-20). Old links,
+                  Stripe Checkout and the billing portal still return here, query and all. */}
+              <Route path="/account/plan" element={<PlanRedirect />} />
               <Route path="/account/referrals" element={<ReferralsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}

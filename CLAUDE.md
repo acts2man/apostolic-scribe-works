@@ -337,6 +337,21 @@ backfills missing embeddings once per visit. `orchestrator` (v2) filters its `vi
 `victory_knowledge_base` reads by user; that deploy also shipped the never-deployed "Kingdom OS" →
 "MinistryOS" prompt rename from commit `781dcb2`.
 
+**Your knowledge base: What Michael knows (owner, 2026-12-20).** `/victory/foundation` (`MyFoundation.tsx`, styles
+`foundation.css`) has two tabs that no longer overlap. **What Michael knows** is a breakdown of the member in six areas
+(who you are, the season, what you're dealing with, where you're strong, what keeps coming up, where you are right now),
+built by `src/lib/victoryKnows.ts` only from what `victory-teach` hands Michael (the `victory_profiles` row and the
+check-ins), plus one "Tell him something" box (words only, no files). **Knowledge base** (`?tab=base`) holds every
+`victory_knowledge_base` entry (files are tagged `file`), to open, edit, upload (several at once) and remove. victory-teach
+also passes the profile's older lists (battle areas, pain points, triggers, growth areas…) when they hold anything,
+because the page shows them. Test: `src/test/victoryKnows.test.ts`.
+**Michael answers the question first (owner, 2026-12-20).** Troy asked Michael a direct question and got "nothing was
+recorded today… I can only see what's saved in your check-ins". The wall block called itself "you can see all of this" with
+strong "answer from it" rules, and the section line said "speak into where they are", so the model made the record the
+topic. Both prompts (chat and teaching) now open with "ANSWER THE QUESTION THEY ASKED": answer first, talk about anything
+from the Word and pastoral wisdom, use profile / knowledge base / check-ins only when they bear on the question, never make
+check-ins the topic or say he can only talk about what is recorded. Do not strengthen the record's wording again.
+
 **Study Engine grounding (2026-12-14).** Production showed the study path never read the reference
 tables: the Cross References and Topical Chains tabs had the model write KJV text from memory, and the
 page showed nothing until all five tabs finished (~78 s). Now:
@@ -441,7 +456,11 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
 - New plan or credit pack: `create-checkout` (Stripe Checkout; one subscription per member, 409 if one is active).
 - Every later change: `manage-plan` (`ready`, `status`, `preview`, `change`, `cancel`, `resume`) on the existing
   subscription. Moving up bills the prorated difference now (`always_invoice` + `pending_if_incomplete`) and tops up
-  credits at once; moving down credits the next bill. Screen: `/account/plan` (`PlanPage.tsx`, `usePlanBilling.ts`).
+  credits at once; moving down credits the next bill. Screen: My account → **Plan and billing** (`/account?tab=plan`, `components/account/PlanSection.tsx`,
+  `usePlanBilling.ts`). Until 2026-12-20 it was its own page, `/account/plan`; that address now only redirects there
+  (query kept), because Stripe Checkout, the billing portal and old links still return to it. Link to `?tab=plan`.
+  The foot of every My account tab (`AccountPromo`) shows the plans above the member's (Free: Believer and Minister;
+  Believer: Minister), Walk in Victory if not added, and "Need more credits?" with `PACKS`; never for owner/exempt.
 - `_shared/stripe-sync.ts` holds the sync used by both `stripe-webhook` and `manage-plan` (grants idempotent per invoice).
 - Until `STRIPE_SECRET_KEY` and both plan prices are set, all of them answer 503 `payments_not_ready` and the app
   shows "coming soon". Run `stripe-setup` once the key is set (prices, webhook, billing-portal configuration).
@@ -452,8 +471,18 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
   Signed in, the same page calls `create-checkout`. Every subscription checkout takes a card
   (`payment_method_collection: always`; trial ends with no card → cancel) via `trialCheckoutSettings`. A paid
   subscription nobody claimed is attached on `manage-plan` status to a confirmed account with the same email.
-- Every paid plan card (public pages and `/account/plan`) has its own Walk in Victory switch, on by default; a choice
+- Every paid plan card (public pages and Plan and billing) has its own Walk in Victory switch, on by default; a choice
   made signed out is kept in localStorage (`lib/planChoice.ts`) and offered again after sign-up.
+
+**Phone reading space, text size, slow pages (owner, 2026-12-20).** On a phone the brand bar (`.mos-mtop`) is drawn
+only outside the sections: `SECTION_PATHS` in `AppLayout.tsx` (Reader, Study, Notes, the Preach tools, Walk in Victory)
+get the whole screen with `--mx-top: 0`; Home and the account pages keep it. The dock's Back from a section's own bar
+goes to `/dashboard`. The Walk in Victory PIN screen has no header row. An "Aa" button (`TextSizeControl`) steps text
+size: the Reader's phone bar drives `fontSize` (14–34, same as the Text sheet); the Study Engine (results, featured,
+guided) zooms the study text with CSS `zoom` (`useStudyTextScale`, localStorage `mos-study-text-scale`), because its
+text is set at many fixed sizes. Page files: `lazyPage` reloads once if a page someone is waiting on has not arrived in
+12 s (Nina's affiliate page sat blank on her phone; the logs showed the file never came and no error was raised),
+`PageLoading` offers Reload after 6 s, and everyday pages (`{ warm: true }` in `App.tsx`) are fetched while idle.
 
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
 before the global stylesheets. Moving the globals first made `shell.css` beat Tailwind's
@@ -854,7 +883,7 @@ trial member made are backfilled as marked estimates.
 **Exempt accounts (owner, 2026-12-20).** Not an admin, not billed: `credit_balances.unlimited` (migration
 `20261220040000_exempt_accounts.sql`). `spend_credits` still checks the plan's groups, then takes nothing and skips the
 rate limit; `credit_summary` returns `unlimited`, which hides the credit pill and low prompts and shows "Exempt account"
-on Your plan (plan cards hidden). The plan comes from `subscriptions` with no Stripe id. Admin → member page → "Exempt
+on Plan and billing (plan cards hidden). The plan comes from `subscriptions` with no Stripe id. Admin → member page → "Exempt
 account" (`ExemptSwitch`, RPC `admin_set_exempt(p_user, p_on, p_plan, p_victory)`). Cost is still metered. First one:
 Nina Johnson (Believer + Walk in Victory). Do not fold this into `credit_is_exempt`, which also opens every tool and admin checks.
 

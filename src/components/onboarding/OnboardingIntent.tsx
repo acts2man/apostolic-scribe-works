@@ -3,25 +3,36 @@ import { Mic2, BookOpen, Shield, Compass } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export interface IntentAccess { study: boolean; preach: boolean; victory: boolean }
+
 const intents = [
   { value: "sermons", label: "Build a message", desc: "Start developing a sermon or teaching", icon: Mic2 },
   { value: "study", label: "Study scripture", desc: "Go deeper into a passage or topic", icon: BookOpen },
+  { value: "read", label: "Read the Bible", desc: "Open the Word, with the Greek and Hebrew beside it", icon: BookOpen },
   { value: "victory", label: "Work through a personal struggle", desc: "Get scripture-based direction for what you're facing", icon: Shield },
   { value: "explore", label: "Explore the platform", desc: "Look around and see what's available", icon: Compass },
 ];
 
+/** Only what this member's plan opens: no Message Builder without Minister, no Walk in Victory without the add-on. */
+export const intentsFor = (isMinister: boolean, a: IntentAccess) =>
+  intents.filter((i) =>
+    i.value === "sermons" ? isMinister && a.preach
+      : i.value === "study" ? a.study
+      : i.value === "read" ? !a.study
+      : i.value === "victory" ? a.victory
+      : true);
+
 interface Props {
-  role?: string;
-  /** False when the member's plan has no Message Builder (Believer). */
-  canPreach?: boolean;
+  /** They said they preach (one of their answers to the first question). */
+  isMinister: boolean;
+  access: IntentAccess;
   selected: string;
   onChange: (v: string) => void;
   onNext: () => void;
 }
 
-export default function OnboardingIntent({ role, canPreach = true, selected, onChange, onNext }: Props) {
-  // Building a message is the preacher's tool; offer it to ministers whose plan has it.
-  const shown = role === "minister" && canPreach ? intents : intents.filter((i) => i.value !== "sermons");
+export default function OnboardingIntent({ isMinister, access, selected, onChange, onNext }: Props) {
+  const shown = intentsFor(isMinister, access);
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -41,6 +52,7 @@ export default function OnboardingIntent({ role, canPreach = true, selected, onC
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.06 }}
+            type="button"
             onClick={() => onChange(item.value)}
             className={cn(
               "w-full p-4 rounded-xl border-2 text-left transition-all flex items-start gap-4",

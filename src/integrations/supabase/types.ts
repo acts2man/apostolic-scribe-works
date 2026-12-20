@@ -954,6 +954,7 @@ export type Database = {
           onboarding_completed: boolean
           preaching_style: string | null
           role: string
+          roles: string[]
           updated_at: string
           user_id: string
           victory_pin_hash: string | null
@@ -970,6 +971,7 @@ export type Database = {
           onboarding_completed?: boolean
           preaching_style?: string | null
           role?: string
+          roles?: string[]
           updated_at?: string
           user_id: string
           victory_pin_hash?: string | null
@@ -985,6 +987,7 @@ export type Database = {
           onboarding_completed?: boolean
           preaching_style?: string | null
           role?: string
+          roles?: string[]
           updated_at?: string
           user_id?: string
           victory_pin_hash?: string | null

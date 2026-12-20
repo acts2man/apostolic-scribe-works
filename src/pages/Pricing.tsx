@@ -10,10 +10,10 @@ import { Faq, Head, PageHero, PlanCards, SIGN_UP, Site } from "@/components/site
 const FAQ: [string, JSX.Element][] = [
   ["What is a credit?", <p>Tools that write or answer for you use credits; reading the Bible, looking things up and keeping notes never do. A full study is 60 credits, a message to the study assistant or Michael is 10, and a sermon draft is 40 to 160 depending on the complexity and how much of your own preaching it reads first. The table above lists them all.</p>],
   ["Can I use MinistryOS without paying?", <p>Yes. The Free plan has no time limit and does not ask for a card. It includes the Bible Reader and your notes. Free has no trial; Believer and Minister each start with a {TRIAL.days}-day free trial. The trial needs a card so your plan carries on without a break, but nothing is charged until it ends, and if you cancel before then you pay nothing.</p>],
-  ["Is there a yearly plan?", <p>Yes. Pay for a year and get two months free: Believer is ${PLANS[1].yearly} a year and Minister ${PLANS[2].yearly}, with Walk in Victory ${VICTORY_ADDON.yearly} a year. Your credits still arrive month by month, the same {fmtCredits(PLANS[1].credits)} or {fmtCredits(PLANS[2].credits)} as the monthly plan, and each month's credits reset like any other month. Yearly payments are not refundable. You can move from monthly to yearly at any time from Your plan, and you pay only the difference.</p>],
+  ["Is there a yearly plan?", <p>Yes. Pay for a year and get two months free: Believer is ${PLANS[1].yearly} a year and Minister ${PLANS[2].yearly}, with Walk in Victory ${VICTORY_ADDON.yearly} a year. Your credits still arrive month by month, the same {fmtCredits(PLANS[1].credits)} or {fmtCredits(PLANS[2].credits)} as the monthly plan, and each month's credits reset like any other month. Yearly payments are not refundable. You can move from monthly to yearly at any time from My account → Plan and billing, and you pay only the difference.</p>],
   ["What happens when I run out?", <p>The tools that use credits pause until your next month starts. You can buy a credit pack at any time; pack credits last twelve months and are used after your monthly credits. Monthly credits do not roll over.</p>],
-  ["What is Walk in Victory?", <p>A private place for prayer, fasting and the nightly watch, with Michael as a companion. It is a ${VICTORY_ADDON.price} add-on to either plan (${VICTORY_ADDON.yearly} a year on a yearly plan) and adds {fmtCredits(VICTORY_ADDON.credits)} credits a month. Each plan card has a Walk in Victory switch, on by default; turn it off and the price drops by ${VICTORY_ADDON.price}. You can add or remove it later from Your plan.</p>],
-  ["Can I change or cancel my plan?", <p>Yes, at any time, from Your plan in the app. Moving up from Believer to Minister happens straight away and you pay only the difference for the days left this month. A cancelled plan stays active until the end of the month (or year) you have paid for.</p>],
+  ["What is Walk in Victory?", <p>A private place for prayer, fasting and the nightly watch, with Michael as a companion. It is a ${VICTORY_ADDON.price} add-on to either plan (${VICTORY_ADDON.yearly} a year on a yearly plan) and adds {fmtCredits(VICTORY_ADDON.credits)} credits a month. Each plan card has a Walk in Victory switch, on by default; turn it off and the price drops by ${VICTORY_ADDON.price}. You can add or remove it later from My account → Plan and billing.</p>],
+  ["Can I change or cancel my plan?", <p>Yes, at any time, from My account → Plan and billing in the app. Moving up from Believer to Minister happens straight away and you pay only the difference for the days left this month. A cancelled plan stays active until the end of the month (or year) you have paid for.</p>],
   ["How is payment handled?", <p>Checkout and billing are handled by Stripe. MinistryOS does not see or store your card number.</p>],
 ];
 
@@ -34,7 +34,7 @@ export default function Pricing() {
     }
     if (!mine) return <button className="s-btn ghost wide" disabled><Loader2 className="animate-spin" /> Checking your plan</button>;
     if (isOwner) return <button className={quiet} disabled>Included in your plan</button>;
-    if (p.id === mine) return <Link to="/account/plan" className={quiet}>Your current plan · Manage</Link>;
+    if (p.id === mine) return <Link to="/account?tab=plan" className={quiet}>Your current plan · Manage</Link>;
     if (p.id === "free") return <button className="s-btn ghost wide" disabled>Included</button>;
     const isUpgrade = PLAN_RANK[p.id] > PLAN_RANK[mine];
     const label = mine === "free" ? p.cta : `Move to ${p.name}`;
@@ -51,7 +51,7 @@ export default function Pricing() {
             <p className="s-plans-note" style={{ margin: "0 0 44px" }}>
               Your {planLabel(mine)} plan renews on{" "}
               {new Date(subscription.subscriptionEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}.{" "}
-              <Link to="/account/plan">Manage your plan</Link>
+              <Link to="/account?tab=plan">Manage your plan</Link>
             </p>
           )}
           {ready && !paymentsOpen && (
@@ -62,7 +62,7 @@ export default function Pricing() {
           <PlanCards action={action} current={mine} />
           <p className="s-plans-note">
             {subscription.subscribed
-              ? <><Link to="/account/plan">Change or cancel your plan</Link> · <Link to="/dashboard">Back to your dashboard</Link></>
+              ? <><Link to="/account?tab=plan">Change or cancel your plan</Link> · <Link to="/dashboard">Back to your dashboard</Link></>
               : user ? <Link to="/dashboard">Back to your dashboard</Link> : <>Already have an account? <Link to="/auth">Sign in</Link></>}
           </p>
         </div>

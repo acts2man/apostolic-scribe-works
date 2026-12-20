@@ -17,7 +17,6 @@ import {
   ArrowLeft,
   MessageSquare,
   History,
-  Sparkles,
   Type,
   Link2,
   ChevronUp,
@@ -148,6 +147,7 @@ export default function MobileBottomNav() {
   const handleBackPressStart = () => {
     longPressTimer.current = window.setTimeout(() => {
       nav.goHome();
+      navigate("/dashboard");
       longPressTimer.current = null;
     }, 600);
   };
@@ -205,8 +205,7 @@ export default function MobileBottomNav() {
       { icon: Library, title: "Resource Library", sub: "Studies, handbooks and handouts", url: "/library", go: to("/library") },
       { icon: Lightbulb, title: "Topics & Ideas", sub: "Seeds for messages you haven’t written yet", url: "/topics", go: to("/topics") },
       { icon: Image, title: "Illustrations", sub: "Stories and pictures that carry a point", url: "/illustrations", go: to("/illustrations") },
-      { icon: Sparkles, title: "Your plan", sub: "Move up, add Walk in Victory, billing", url: "/account/plan", go: to("/account/plan") },
-      { icon: UserCircle, title: "My Account", sub: "Credits and your usage", url: "/account", go: to("/account") },
+      { icon: UserCircle, title: "My Account", sub: "Your plan, billing, credits and usage", url: "/account", go: to("/account") },
       { icon: Gift, title: "Affiliate program", sub: "Share MinistryOS, earn cash or credits", url: "/account/referrals", go: to("/account/referrals") },
       { icon: Settings, title: "Settings", sub: "Your profile and how you preach", url: "/settings", go: to("/settings") },
       { icon: LifeBuoy, title: "Help", sub: helpUnread ? "You have a new reply" : "Ask a question or report a problem", url: "/help", go: to("/help") },
@@ -430,7 +429,13 @@ export default function MobileBottomNav() {
         >
           {showBack && (
             <button
-              onClick={() => nav.goBack()}
+              onClick={() => {
+                // From a section's own bar, Back goes Home (where the brand bar is);
+                // from a third-level bar it steps back to the section's bar.
+                const toHome = nav.currentLevel === 2;
+                nav.goBack();
+                if (toHome) navigate("/dashboard");
+              }}
               onMouseDown={handleBackPressStart}
               onMouseUp={() => handleBackPressEnd(false)}
               onMouseLeave={() => handleBackPressEnd(false)}

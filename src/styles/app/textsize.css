@@ -1,0 +1,19 @@
+/* The "Aa" text-size button (TextSizeControl). */
+.mos-tsize { position: relative; display: inline-flex; flex-shrink: 0; }
+.mos-tsize-btn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--mx-panel, #fff); border: 1px solid var(--mx-line, #e3ddd0); color: var(--mx-ink, #1b2028); cursor: pointer; }
+.mos-tsize-btn svg { width: 20px; height: 20px; }
+.mos-tsize-btn[aria-expanded="true"] { border-color: var(--mx-gold-line, #c9952b80); background: var(--mx-gold-wash, #c9952b14); }
+.mos-tsize-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 80; display: flex; align-items: center; gap: 6px; padding: 8px;
+  border-radius: 16px; background: var(--mx-panel, #fff); border: 1px solid var(--mx-line, #e3ddd0); box-shadow: 0 18px 40px -18px #0b0f1466;
+  color: var(--mx-ink, #1b2028); font-family: var(--mx-ui, inherit); white-space: nowrap;
+}
+.mos-tsize-pop > button { min-width: 52px; height: 44px; padding: 0 10px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: var(--mx-bg, #f6f3ec); border: 1px solid var(--mx-line, #e3ddd0); color: inherit; cursor: pointer; }
+.mos-tsize-pop > button:disabled { opacity: .35; cursor: default; }
+.mos-tsize-pop > button svg { width: 14px; height: 14px; }
+.mos-tsize-a { font-family: var(--mx-serif, Georgia, serif); line-height: 1; }
+.mos-tsize-a.sm { font-size: 15px; } .mos-tsize-a.lg { font-size: 24px; }
+.mos-tsize-pop output { min-width: 48px; text-align: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mos-tsize-pop > .mos-tsize-reset { min-width: 0; font-size: 12.5px; font-weight: 600; background: transparent; border-color: transparent; color: var(--mx-ink-3, #6b6f76); }
+.mos-tsize :focus-visible { outline: 2px solid var(--mx-lamp, #c9952b); outline-offset: 2px; }
+.mos-tsize-pop[data-side="left"] { right: auto; left: 0; }

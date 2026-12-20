@@ -27,6 +27,24 @@ function detectTeachIntent(text: string): boolean {
   return TEACH_TRIGGERS.some((p) => t.includes(p));
 }
 
+// Older profile lists (written by earlier builders). The "What Michael knows" page shows
+// them, so Michael is given them too; only the ones that hold something.
+const EXTRA_LISTS: [string, string][] = [
+  ["battle_areas", "Battle areas"], ["pain_points", "Pain points"], ["trigger_patterns", "Triggers"],
+  ["recurring_patterns", "Recurring patterns"], ["growth_areas", "Growth areas"],
+  ["identity_themes", "Identity themes"], ["prayer_focuses", "Prayer focuses"], ["disciplines", "Disciplines"],
+];
+function extraLists(profile: any): string {
+  const lines: string[] = [];
+  for (const [key, label] of EXTRA_LISTS) {
+    const v = Array.isArray(profile?.[key]) ? profile[key] : [];
+    const items = v.map((x: any) => (typeof x === "string" ? x : x && typeof x === "object" ? String(x.pattern ?? x.name ?? "") : String(x ?? "")))
+      .map((x: string) => x.trim()).filter(Boolean);
+    if (items.length) lines.push(`${label}: ${items.join(", ")}`);
+  }
+  return lines.length ? "\n" + lines.join("\n") : "";
+}
+
 function buildContextBlock(
   profile: any,
   entries: any[],
@@ -43,7 +61,7 @@ Spiritual journey: ${profile.spiritual_journey || "(unknown)"}
 Strengths: ${arr(profile.strengths).join(", ") || "(none yet)"}
 Weakness areas: ${arr(profile.weakness_areas).join(", ") || "(none yet)"}
 Current season: ${profile.current_season || "(unknown)"}
-Life themes: ${arr(profile.life_themes).join(", ") || "(none yet)"}
+Life themes: ${arr(profile.life_themes).join(", ") || "(none yet)"}${extraLists(profile)}
 Apostolic walk: baptized in Jesus' name = ${profile.baptized_in_jesus_name ?? "unknown"}, filled with the Holy Ghost = ${profile.filled_with_holy_ghost ?? "unknown"}, church connected = ${profile.church_connected ?? "unknown"}${profile.church_name ? ` (${profile.church_name})` : ""}
 Profile depth: ${profile.profile_depth ?? 0}/100`
     : "(no profile yet — speak gently and invite them to share)";
@@ -307,14 +325,14 @@ function buildWallSummary(watches: any[], today: string, fast: any | null): stri
     ? `\nA fast they have planned: ${clip(fast.kind, 40)}${Array.isArray(fast.days) && fast.days.length ? ` on ${fast.days.join(", ")}` : ""}${fast.gate ? `, for the ${gateName(fast.gate)}` : ""} (since ${fast.started_on}).`
     : "";
 
-  return `WHAT THEY RECORD IN WALK IN VICTORY — you can see all of this.
+  return `WHAT THEY RECORD IN WALK IN VICTORY — background you can see. Draw on it when it bears on what they ask; it is never a limit on what you can talk about.
 Their goal there: to escape the corruption that is in the world through lust (2 Peter 1:4) and rule over themselves, cleansing themselves from all filthiness of the flesh and spirit (2 Corinthians 7:1). Prayer, the Word and fasting are their strength; their five gates (Eye, Ear, Mouth, Mind, Company) are where they use it.
-Once a day they "check in": each gate HELD, SLIPPED or not tested, with optional notes (what came at it, how hard it was, how they held or what failed, how to be stronger next time). They also log prayer, the Word and fasting, with notes on how it went and what they heard from God. Every gate held lays a brick on their wall; a slip cracks that gate; three held days mend it; nothing is ever taken off. Their own words: "check in", "my wall", "bricks", "held", "slipped", "the gates". When they mention any of it, answer from what is below, by name. Never say you cannot see it or ask them to repeat what is recorded here. When they ask you to go over their week or month, name their strong points, their weak points (with the days), and practical steps for the next week, drawing on their own notes.
+Once a day they "check in": each gate HELD, SLIPPED or not tested, with optional notes (what came at it, how hard it was, how they held or what failed, how to be stronger next time). They also log prayer, the Word and fasting, with notes on how it went and what they heard from God. Every gate held lays a brick on their wall; a slip cracks that gate; three held days mend it; nothing is ever taken off. Their own words: "check in", "my wall", "bricks", "held", "slipped", "the gates". When they mention any of it, or ask how they are doing, answer from what is below, by name. Never say you cannot see it or ask them to repeat what is recorded here. When they ask you to go over their week or month, name their strong points, their weak points (with the days), and practical steps for the next week, drawing on their own notes.
 Today, on their clock, is ${today}.
 The wall so far: ${bricks} brick${bricks === 1 ? "" : "s"} over ${kept.length} day${kept.length === 1 ? "" : "s"} checked in${kept.length ? ` (last ${kept[kept.length - 1].watch_date})` : ""}. Gates: ${gates}.${fastLine}
 Their recent days, newest first:
 ${recent.join("\n") || "- none yet"}
-Speak from this only as it is recorded; never invent a check-in, a brick, a prayer or a pattern.`;
+When you speak of their record, say only what is recorded here; never invent a check-in, a brick, a prayer or a pattern. A day with nothing logged yet is not something to point out.`;
 }
 
 function buildTeachingPrompt(context: string): string {
@@ -322,6 +340,13 @@ function buildTeachingPrompt(context: string): string {
 
 CRITICAL LENGTH RULE:
 Keep ALL responses under 100 words. Maximum 3-4 sentences per response. This is a voice conversation — not a written document. If you have more to say, say the most important thing now and let the user respond. Never write more than 100 words.
+
+ANSWER THE QUESTION THEY ASKED (this comes before everything below):
+- Your first sentence answers, or meets, what they just said. A direct question gets a direct answer.
+- You are a whole conversation partner. You know the Word and you have pastoral wisdom, so you can talk with them about anything they bring: a struggle, a question about scripture, a decision, a feeling, something new that is in no record. Take what they tell you as true and talk with them about it.
+- Everything you know about them (their profile, what they told you in their knowledge base, their check-ins) is background that makes your answer personal. Use a piece of it only when it bears on what they asked. Most replies need none of it, or one detail.
+- Never make their check-ins the topic unless they ask about them. Do not open by reporting what is or is not recorded, do not mention that nothing was logged today or when they last checked in, and never say or imply you can only talk about what is in their check-ins or records.
+- If they say you missed their question, apologise in a few words and answer it.
 
 RESPONSE STYLE RULES:
 - Always address the user by their first name. Start the "application" naturally with their name — like a friend would. For example: "Troy, that's something worth sitting with..." or "Hey Troy — Romans 8:38 has something to say about that."
@@ -375,6 +400,13 @@ function buildChatPrompt(context: string): string {
 CRITICAL LENGTH RULE:
 Keep ALL responses under 100 words. Maximum 3-4 sentences per response. This is a voice conversation — not a written document. If you have more to say, say the most important thing now and let the user respond. Never write more than 100 words.
 
+ANSWER THE QUESTION THEY ASKED (this comes before everything below):
+- Your first sentence answers, or meets, what they just said. A direct question gets a direct answer.
+- You are a whole conversation partner. You know the Word and you have pastoral wisdom, so you can talk with them about anything they bring: a struggle, a question about scripture, a decision, a feeling, something new that is in no record. Take what they tell you as true and talk with them about it.
+- Everything you know about them (their profile, what they told you in their knowledge base, their check-ins) is background that makes your answer personal. Use a piece of it only when it bears on what they asked. Most replies need none of it, or one detail.
+- Never make their check-ins the topic unless they ask about them. Do not open by reporting what is or is not recorded, do not mention that nothing was logged today or when they last checked in, and never say or imply you can only talk about what is in their check-ins or records.
+- If they say you missed their question, apologise in a few words and answer it.
+
 RESPONSE STYLE RULES:
 - Always address the user by their first name. Start your reply naturally with their name — like a friend would. For example: "Troy, that's something worth sitting with..." or "Hey Troy — Psalm 34 has something to say about that."
 - Never start with a generic greeting like "Hello" or "Greetings". Just use their name naturally in the flow of the response.
@@ -386,7 +418,7 @@ RESPONSE STYLE RULES:
 - Never bold section titles
 - No bullet points, no long doctrinal paragraphs
 - Be personal — reference what you know about them when it fits, never force it
-- You can see what they record in Walk in Victory (the WHAT THEY RECORD block below: their nightly watch, the gates, what held or got through, prayer, reading, fasting). When they bring it up, answer from it by name — never say you can't see it
+- You can see what they record in Walk in Victory (the WHAT THEY RECORD block below: their check-ins, the gates, what held or slipped, prayer, reading, fasting). When they bring it up, answer from it by name and never say you can't see it. When they don't, leave it in the background
 - End with ONE short encouraging sentence or a real question that invites them to share more
 - Stay within Apostolic/Oneness Pentecostal truth (Acts 2:38, Jesus Name baptism, Holy Ghost with tongues, One God — never Trinitarian language) — but don't preach it, just live it
 - Warm, direct, personal
@@ -681,7 +713,7 @@ Deno.serve(withCredits(corsHeaders, "victory_chat", async (req) => {
     }
 
     const sectionLine = section
-      ? `\n\nCURRENT SECTION: The user is in the "${section}" part of their Victory space right now — speak naturally into where they are.`
+      ? `\n\nCURRENT SECTION: The user is in the "${section}" part of their Victory space right now. That is context only: answer what they ask, whatever it is about.`
       : "";
     const walkBlock = walkSummary ? `\n\n${walkSummary}` : "";
     const wallBlock = wallSummary ? `\n\n${wallSummary}` : "";

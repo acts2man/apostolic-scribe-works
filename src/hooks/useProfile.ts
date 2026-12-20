@@ -12,6 +12,8 @@ export interface Profile {
   ministerial_title: string | null;
   avatar_url: string | null;
   role: string;
+  /** Every answer to "How will you use MinistryOS?" (2026-12-20); role is the first of them. */
+  roles?: string[] | null;
   intent: string;
   preaching_style: string | null;
   /** Default context depth for generation: "quick" | "standard" | "full". */
@@ -32,7 +34,7 @@ export function useProfile() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: profile, isLoading, refetch, error } = useQuery({
+  const { data: profile, isLoading, isFetching, refetch, error } = useQuery({
     queryKey: ["profile", user?.id],
     queryFn: async () => {
       if (!user) return null;
@@ -99,5 +101,5 @@ export function useProfile() {
     toast.success("Profile image updated");
   };
 
-  return { error, profile, isLoading, refetch, updateProfile, uploadAvatar };
+  return { error, profile, isLoading, isFetching, refetch, updateProfile, uploadAvatar };
 }

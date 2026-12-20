@@ -76,7 +76,7 @@ export const GUIDE_SECTIONS: GuideSectionDef[] = [
     title: "Michael",
     icon: Anchor,
     defaultHtml: `<p>Michael is the companion who walks this with you. Open him from the Michael tab on any page. He can see your check-ins and notes, so you do not have to explain yourself each time, and he answers from Scripture.</p>
-<p>“What Michael knows” (under More) is what you have told him about yourself: your story, your season, what you have handed him. You can read all of it and add to it any time.</p>
+<p>“Your knowledge base: What Michael knows” (under More) has two parts. <b>What Michael knows</b> is his picture of you: who you are, the season you are in, what you are dealing with, where you are strong and where you are right now, with a box to tell him something plainly. <b>Knowledge base</b> holds everything you have given him, written or uploaded as a file, to read, add to or remove any time.</p>
 <p><strong>Your first week:</strong> pray, read, and check in every day. Add a note when something comes at a gate. At the end of the week, read your recap on Progress.</p>`,
   },
   {
