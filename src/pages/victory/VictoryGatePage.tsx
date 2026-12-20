@@ -8,6 +8,7 @@ import { gateBy, standVerse, type GateKey } from "@/lib/victoryWall";
 import { askMichael } from "@/components/victory/wall/VicShell";
 import { useWall } from "@/components/victory/wall/useWall";
 import { FastSheet } from "@/components/victory/daily/StrengthSheets";
+import { VictoryReader } from "@/components/victory/VictoryReader";
 import { Wait, savedToast, shortDate } from "@/components/victory/daily/common";
 
 /** One gate: how it has held, what comes at it, the person's own notes, and the strength for it. */
@@ -20,6 +21,7 @@ export default function VictoryGatePage() {
   const { fast, setFast, endFast } = useVictoryFast();
   const [fastOpen, setFastOpen] = useState(false);
   const [saidNow, setSaidNow] = useState(false);
+  const [reading, setReading] = useState(false);
   const walk = useMemo(() => buildWalk(W.watches, W.today), [W.watches, W.today]);
 
   if (!isGateKey(gate)) return <Navigate to="/victory/wall" replace />;
@@ -104,9 +106,9 @@ export default function VictoryGatePage() {
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <h2 className="wv-label">Strength for this gate</h2>
-        <Link to={`/bible?ref=${encodeURIComponent(def.chapter)}`} className="wv-nav-row">
+        <button type="button" className="wv-nav-row" onClick={() => setReading(true)}>
           <span className="wv-grow"><b>Read {def.chapter}</b><small>{def.chapterNote.charAt(0).toUpperCase() + def.chapterNote.slice(1)}</small></span><ChevronRight />
-        </Link>
+        </button>
         <button type="button" className="wv-nav-row" onClick={() => setFastOpen(true)}>
           <span className="wv-grow"><b>{fast ? `Your fast: ${fast.kind}, ${fast.days.join(", ")}` : "Plan a fast for this gate"}</b><small>“This kind goeth not out but by prayer and fasting.”</small></span><ChevronRight />
         </button>
@@ -126,6 +128,7 @@ export default function VictoryGatePage() {
           onPlan={(kind, days) => setFast.mutate({ kind, days, gate: g.key }, { onSuccess: () => { setFastOpen(false); savedToast(navigate, "Fast planned", "Today shows it on the days you chose.", "/victory"); } })}
           onEndPlan={() => endFast.mutate(W.today, { onSuccess: () => setFastOpen(false) })} />
       )}
+      {reading && <VictoryReader label={def.chapter} onClose={() => setReading(false)} />}
     </div>
   );
 }

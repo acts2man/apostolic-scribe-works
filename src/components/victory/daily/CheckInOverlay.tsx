@@ -72,7 +72,7 @@ export default function CheckInOverlay({ today, watches, row, busy, checkIn, onC
       <div className="wv wv-over" role="dialog" aria-modal="true" aria-label="Check in for today">
         <div className="wv-over-head">
           <div className="wv-over-top">
-            <button type="button" className="wv-round" onClick={onClose} aria-label="Close"><X /></button>
+            <button type="button" className="vic-x" onClick={onClose} aria-label="Close"><X /></button>
             <span className="wv-small" style={{ fontWeight: 600 }}>{dayName(today)} check-in</span>
             <span style={{ width: 40 }} />
           </div>

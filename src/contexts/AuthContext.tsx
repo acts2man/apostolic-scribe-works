@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lockVictory } from "@/lib/victoryLock";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
@@ -204,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    lockVictory(); // Walk in Victory never stays open across a sign-out.
     if (viewAsLogId || readSavedViewAs()) await stopViewAs();
     const { error } = await supabase.auth.signOut();
     if (error) throw error;

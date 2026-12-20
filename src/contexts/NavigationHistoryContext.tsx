@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { LEAVE_TO, inVictory, victoryUp } from "@/lib/victoryNav";
 
 interface NavHistoryEntry {
   path: string;
@@ -62,6 +63,8 @@ interface NavigationHistoryContextValue {
   canGoBack: boolean;
   previousLabel: string;
   goBack: () => void;
+  /** True on Walk in Victory's start: "back" there leaves the section, and says so. */
+  leavesVictory?: boolean;
 }
 
 const NavigationHistoryContext = createContext<NavigationHistoryContextValue>({
@@ -76,6 +79,7 @@ export function NavigationHistoryProvider({ children }: { children: ReactNode })
   const historyRef = useRef<NavHistoryEntry[]>([]);
   const [canGoBack, setCanGoBack] = useState(false);
   const [previousLabel, setPreviousLabel] = useState("Back");
+  const [leavesVictory, setLeavesVictory] = useState(false);
 
   useEffect(() => {
     const path = location.pathname;
@@ -92,6 +96,16 @@ export function NavigationHistoryProvider({ children }: { children: ReactNode })
       historyRef.current = [...history, current].slice(-10);
     }
 
+    // Inside Walk in Victory, Back goes up within the section (owner, 2026-12-20):
+    // a gate to My Wall, any other page to Today, and from Today it says Leave.
+    if (inVictory(path)) {
+      const up = victoryUp(path);
+      setCanGoBack(true);
+      setPreviousLabel(up ? up.label : "Home");
+      setLeavesVictory(!up);
+      return;
+    }
+    setLeavesVictory(false);
     const prev = historyRef.current[historyRef.current.length - 2];
     // Suppress on root/landing destinations even if there's a prev entry.
     const isRoot = ROOT_PATHS.has(path);
@@ -100,15 +114,26 @@ export function NavigationHistoryProvider({ children }: { children: ReactNode })
   }, [location.pathname]);
 
   const goBack = useCallback(() => {
+    const here = location.pathname;
+    if (inVictory(here)) {
+      const up = victoryUp(here);
+      if (!up) { navigate(LEAVE_TO); return; }
+      // Up inside the section: a real step back when the page before is the one above,
+      // else the page is replaced. Either way the phone's own Back then agrees with this one.
+      const h = historyRef.current;
+      if (h[h.length - 2]?.path === up.to) { historyRef.current = h.slice(0, -1); navigate(-1); }
+      else navigate(up.to, { replace: true });
+      return;
+    }
     const history = historyRef.current;
     if (history.length < 2) return;
     const prev = history[history.length - 2];
     historyRef.current = history.slice(0, -1);
     navigate(prev.path);
-  }, [navigate]);
+  }, [navigate, location.pathname]);
 
   return (
-    <NavigationHistoryContext.Provider value={{ canGoBack, previousLabel, goBack }}>
+    <NavigationHistoryContext.Provider value={{ canGoBack, previousLabel, goBack, leavesVictory }}>
       {children}
     </NavigationHistoryContext.Provider>
   );

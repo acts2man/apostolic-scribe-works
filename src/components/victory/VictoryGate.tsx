@@ -9,14 +9,16 @@ import { displayError } from "@/lib/edgeFunctionError";
 import { invokeEdgeFunction, TIMEOUT } from "@/lib/invokeEdgeFunction";
 import "@/styles/app/victory.css";
 import { ViewOnlyNotice } from "@/components/viewas/ViewAs";
+import { isVictoryOpen, lockVictory, markUnlocked, touchVictory } from "@/lib/victoryLock";
+import { VictoryBackGuard } from "@/components/victory/VictoryBackGuard";
 
-// Whole-Victory-section PIN gate. Unlock state lives ONLY in memory here — it is
-// never persisted, so a refresh/reopen, navigating out of Victory (this layout
-// route unmounts), backgrounding the tab, or 5 minutes of inactivity all relock.
-// All PIN operations go to the server-side `victory-pin` edge function; the hash
-// is never read by the client.
+// Whole-Victory-section PIN gate. Since 2026-12-20 (owner's choice) Victory stays
+// open while the member moves around the app or switches tabs, and locks after the
+// minutes they chose (1, 5, 15 or 30; see lib/victoryLock) with no use of Victory,
+// counted from when they last used it or left it. The open state lives only in
+// this tab's memory, so a reload or a closed app always locks. All PIN operations
+// go to the server-side `victory-pin` edge function; the hash is never read here.
 
-const IDLE_MS = 5 * 60 * 1000;
 const RESET_PENDING_KEY = "victory_pin_reset_pending"; // transient OAuth round-trip marker (NOT unlock state)
 
 type Mode = "loading" | "enter" | "setup" | "reauth_password";
@@ -39,7 +41,13 @@ export default function VictoryGate() {
 
 function VictoryGateInner() {
   const { user } = useAuth();
-  const [unlocked, setUnlocked] = useState(false);
+  const uid = user?.id ?? null;
+  // Still open from a visit a few minutes ago (another page of the app, another tab)?
+  const [unlocked, setUnlockedState] = useState(() => isVictoryOpen(uid));
+  const setUnlocked = useCallback((on: boolean) => {
+    if (on && uid) markUnlocked(uid); else if (!on) lockVictory();
+    setUnlockedState(on);
+  }, [uid]);
   const [mode, setMode] = useState<Mode>("loading");
   const [statusError, setStatusError] = useState(false);
   const [pin, setPin] = useState(["", "", "", ""]);
@@ -108,40 +116,46 @@ function VictoryGateInner() {
           /* fall through to normal status */
         }
       }
-      void loadStatus();
+      if (!isVictoryOpen(uid)) void loadStatus();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Relock triggers — only armed while unlocked.
+  // While open: any use of Victory restarts the member's clock; leaving it, or hiding
+  // the tab, starts the "away" clock from that moment. Locks once the clock runs out,
+  // checked every 15 seconds and whenever the tab comes back. Closing the page locks.
   useEffect(() => {
-    if (!unlocked) return;
-    let timer: ReturnType<typeof setTimeout>;
+    if (!unlocked || !uid) return;
     const relock = () => {
-      setUnlocked(false);
+      lockVictory();
+      setUnlockedState(false);
       void loadStatus();
     };
-    const resetTimer = () => {
-      clearTimeout(timer);
-      timer = setTimeout(relock, IDLE_MS);
-    };
+    const check = () => { if (!isVictoryOpen(uid)) relock(); };
+    const touch = () => touchVictory(uid);
     const onVisibility = () => {
-      if (document.hidden) relock();
+      if (document.hidden) touch(); // the away clock starts now
+      else check();
     };
     const activity: Array<keyof DocumentEventMap> = [
       "pointerdown", "pointermove", "keydown", "scroll", "touchstart",
     ];
-    activity.forEach((e) => document.addEventListener(e, resetTimer, { passive: true } as any));
+    activity.forEach((e) => document.addEventListener(e, touch, { passive: true } as any));
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", relock);
-    resetTimer();
+    const closing = () => lockVictory();
+    window.addEventListener("pagehide", closing);
+    window.addEventListener("pageshow", check); // back from the browser's page cache
+    const tick = window.setInterval(check, 15_000);
+    touch();
     return () => {
-      clearTimeout(timer);
-      activity.forEach((e) => document.removeEventListener(e, resetTimer as any));
+      touch(); // leaving Victory: the away clock starts now
+      window.clearInterval(tick);
+      activity.forEach((e) => document.removeEventListener(e, touch as any));
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", relock);
+      window.removeEventListener("pagehide", closing);
+      window.removeEventListener("pageshow", check);
     };
-  }, [unlocked, loadStatus]);
+  }, [unlocked, uid, loadStatus]);
 
   const submitEnter = useCallback(async () => {
     const code = pin.join("");
@@ -175,7 +189,7 @@ function VictoryGateInner() {
     } finally {
       setBusy(false);
     }
-  }, [pin, busy]);
+  }, [pin, busy, setUnlocked]);
 
   // Auto-submit verify once 4 digits are entered.
   useEffect(() => {
@@ -218,7 +232,7 @@ function VictoryGateInner() {
     } finally {
       setBusy(false);
     }
-  }, [pin, confirmPin, setupStep, loadStatus]);
+  }, [pin, confirmPin, setupStep, loadStatus, setUnlocked]);
 
   // ── Forgot PIN → step-up re-authentication via the user's existing login ──
   const startReauth = () => {
@@ -281,7 +295,7 @@ function VictoryGateInner() {
     }
   };
 
-  if (unlocked) return <Outlet />;
+  if (unlocked) return <><Outlet /><VictoryBackGuard /></>;
 
   // The keypad and the keyboard both fill whichever row of four is being entered.
   const active = mode === "setup" && setupStep === "confirm" ? confirmPin : pin;

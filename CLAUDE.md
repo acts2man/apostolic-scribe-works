@@ -237,6 +237,25 @@ prayer, the Word and fasting are the power, the five gates are where it is used.
   `src/components/victory/daily/`, styles `src/styles/app/walk.css` (`wv-` prefix). Night Ride, Assembly and My Walk are
   no longer routed (files kept); the old WatchOverlay is unused. Getting started text rewritten; its old screenshots dropped.
 
+**Walk in Victory: Back, Leave, verses and the lock (owner, 2026-12-20).**
+- Every Back inside Victory goes UP, never out: a gate page to My Wall, any other page to Today (`victoryUp` in
+  `src/lib/victoryNav.ts`). On Today the header button, the rail's Back and the dock's Back say **Leave** (door icon) and go
+  Home. The rail and `BackPill` get this from `NavigationHistoryContext` (`leavesVictory`). Victory's tabs navigate with
+  `replace`, so history stays shallow.
+- The phone's/browser's own Back: `VictoryBackGuard` (mounted by `VictoryGate` while unlocked) turns the history entry under
+  the first Victory page into a "floor" (`vicFloor`, URL /victory) and marks Victory entries `vicIn`. Landing on the floor
+  pushes the page above where they were, or Today plus a "Leave Walk in Victory?" sheet; Back again or Yes goes back past the
+  floor (Home if there was nothing before). Its popstate listener is registered once with refs: a listener tied to a render
+  is swapped out before the event reaches it, and the router can show the floor before the listener runs, so `lastPath` is
+  not overwritten on the floor.
+- Close buttons (`.vic-x`, victory.css): white circle, dark X, on every Victory sheet, the check-in and Michael's panel.
+- Suggested chapters (Job 31, Mark 4…) open in `VictoryReader`, a sheet reading `verses`, with previous/next chapter and
+  "I read …"; never link to `/bible` from inside Victory (it leaves the section and asks for the PIN again).
+- The lock (`src/lib/victoryLock.ts`): open state is in memory only (reload / closed app / sign-out = locked). It stays open
+  while the member uses the rest of the app or another tab, and locks after 1, 5, 15 or 30 minutes (their pick in More,
+  localStorage `mos-victory-lock-min:<uid>`, default 5) without use of Victory, counted from their last use or from leaving it.
+  Test: `src/test/victoryNav.test.ts`.
+
 **Walk in Victory — the Wall (built 2026-12-13; superseded 2026-12-18, history).** The preview's Victory is now the
 live one:
 
