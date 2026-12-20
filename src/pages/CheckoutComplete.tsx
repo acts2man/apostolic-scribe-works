@@ -57,7 +57,7 @@ export default function CheckoutComplete() {
     const { error: signInError } = await supabase.auth.signInWithPassword({ email: info.email, password });
     clearPlanChoice();
     if (signInError) { setBusy(false); navigate("/auth", { state: { returnTo: "/onboarding" } }); return; }
-    navigate("/onboarding");
+    navigate("/onboarding", { replace: true });
   };
 
   const plan = planLabel(info?.plan);

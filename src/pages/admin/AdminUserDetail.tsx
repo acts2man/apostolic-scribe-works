@@ -266,7 +266,7 @@ export default function AdminUserDetail() {
         <Card className="p-5">
           <h3 className="font-serif text-lg mb-3">Account</h3>
           <Row label="Joined" value={date(p.created_at)} />
-          <Row label="Role" value={p.role ?? "—"} />
+          <Row label="Role" value={p.roles?.length ? p.roles.join(", ") : p.role ?? "—"} />
           <Row label="Experience" value={p.experience_level ?? "—"} />
           <Row label="Preaching style" value={p.preaching_style ?? "—"} />
           <Row label="Intent" value={p.intent ?? "—"} />
