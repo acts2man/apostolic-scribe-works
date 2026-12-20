@@ -41,6 +41,14 @@ const ClearViewAs = lazyPage(() => import("./components/viewas/ViewAs").then((m)
 const ViewAsRouteLogger = lazyPage(() => import("./components/viewas/ViewAs").then((m) => ({ default: m.ViewAsRouteLogger })));
 const AreaTeachingsAdmin = lazyPage(() => import("./pages/AreaTeachingsAdmin"));
 const SettingsPage = lazyPage(() => import("./pages/SettingsPage"));
+/** /account/plan → My account, Plan and billing tab, keeping ?plan= / ?checkout= etc. */
+function PlanRedirect() {
+  const { search } = useLocation();
+  const rest = new URLSearchParams(search);
+  rest.delete("tab");
+  const q = rest.toString();
+  return <Navigate to={`/account?tab=plan${q ? `&${q}` : ""}`} replace />;
+}
 const MyAccount = lazyPage(() => import("./pages/MyAccount"));
 const HelpPage = lazyPage(() => import("./pages/HelpPage"));
 const ReferralLanding = lazyPage(() => import("./pages/ReferralLanding"));
@@ -51,7 +59,6 @@ const AdminReferrals = lazyPage(() => import("./pages/admin/AdminReferrals"));
 const AdminSupport = lazyPage(() => import("./pages/admin/AdminSupport"));
 const AdminSupportTicket = lazyPage(() => import("./pages/admin/AdminSupportTicket"));
 const AdminAiDeveloper = lazyPage(() => import("./pages/admin/AdminAiDeveloper"));
-const PlanPage = lazyPage(() => import("./pages/PlanPage"));
 const VictoryToday = lazyPage(() => import("./pages/victory/VictoryToday"));
 const VictoryWall = lazyPage(() => import("./pages/victory/VictoryWall"));
 const VictoryArmory = lazyPage(() => import("./pages/victory/VictoryArmory"));
@@ -167,7 +174,9 @@ const App = () => {
               <Route path="/account" element={<MyAccount />} />
               <Route path="/help" element={<HelpPage />} />
               <Route path="/help/:ticketId" element={<HelpPage />} />
-              <Route path="/account/plan" element={<PlanPage />} />
+              {/* "Your plan" is now the Plan and billing tab of My account (2026-12-20). Old links,
+                  Stripe Checkout and the billing portal still return here, query and all. */}
+              <Route path="/account/plan" element={<PlanRedirect />} />
               <Route path="/account/referrals" element={<ReferralsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               {/* Victory section — entire section behind a single in-memory PIN gate */}

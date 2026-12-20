@@ -38,7 +38,7 @@ export default function PlanGuard({ children }: { children: ReactNode }) {
         <h1 className="mx-v" style={{ fontSize: 30, marginBottom: 10 }}>{c.title}</h1>
         <p style={{ opacity: 0.8, lineHeight: 1.6, marginBottom: 22 }}>{c.body}</p>
         <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-          <Link to={`/account/plan?plan=${area === "preach" || access.plan === "minister" ? "minister" : "believer"}&victory=1`} className="mx-btn mx-lamp">See your options</Link>
+          <Link to={`/account?tab=plan&plan=${area === "preach" || access.plan === "minister" ? "minister" : "believer"}&victory=1`} className="mx-btn mx-lamp">See your options</Link>
           <Link to="/dashboard" className="mx-btn mx-ghost">Back to Overview</Link>
         </div>
       </div>

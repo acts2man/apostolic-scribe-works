@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
 import { PLANS, planMonthly, VICTORY_ADDON } from "@/data/plans";
 import { PLAN_PRICES } from "@/hooks/useAdminStats";
 
@@ -29,8 +30,15 @@ describe("desktop and phone agree", () => {
   });
 
   it("no screen keeps its own copy of a plan price", () => {
-    for (const f of ["pages/MyAccount.tsx", "pages/SettingsPage.tsx", "components/AppSidebar.tsx", "hooks/useAdminStats.ts"]) {
+    for (const f of ["pages/MyAccount.tsx", "components/account/PlanSection.tsx", "components/account/AccountPromo.tsx", "pages/SettingsPage.tsx", "components/AppSidebar.tsx", "hooks/useAdminStats.ts"]) {
       expect(/14\.99|19\.99|34\.99|39\.99/.test(read(f)), `${f} has a hard-coded price`).toBe(false);
     }
+  });
+
+  it("plan and billing live in My account; the old page only redirects", () => {
+    const hits = execSync("grep -rln '/account/plan' src --include=*.tsx --include=*.ts || true", { encoding: "utf8" })
+      .split("\n").filter(Boolean).filter((f: string) => !f.endsWith("App.tsx") && !f.includes("/test/") && !f.endsWith("PlanSection.tsx"));
+    expect(hits, "link to /account?tab=plan instead").toEqual([]);
+    expect(read("App.tsx")).toMatch(/path="\/account\/plan" element={<PlanRedirect \/>}/);
   });
 });

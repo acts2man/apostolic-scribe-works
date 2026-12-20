@@ -72,11 +72,11 @@ export function TopUpDialog({ open, onOpenChange }: { open: boolean; onOpenChang
               You pay once through Stripe and your credits are added as soon as the payment clears. Credits only work in the tools your plan includes.
             </p>
             {normalizePlan(s.credits?.plan) !== "minister" && (
-              <Button asChild variant="outline" onClick={() => onOpenChange(false)}><Link to="/account/plan">Or move up a plan for a bigger month</Link></Button>
+              <Button asChild variant="outline" onClick={() => onOpenChange(false)}><Link to="/account?tab=plan">Or move up a plan for a bigger month</Link></Button>
             )}
           </>
         ) : (
-          <Button asChild onClick={() => onOpenChange(false)}><Link to="/account/plan">Choose a plan</Link></Button>
+          <Button asChild onClick={() => onOpenChange(false)}><Link to="/account?tab=plan">Choose a plan</Link></Button>
         )}
       </DialogContent>
     </Dialog>

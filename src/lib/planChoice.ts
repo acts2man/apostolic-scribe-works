@@ -1,7 +1,7 @@
 /**
  * The plan someone picked on a public page before they had an account. Signing up
  * goes through an emailed link, so the choice is kept in this browser and offered
- * again on "Your plan" once they are in. Cleared when they check out or dismiss it.
+ * again on My account → Plan and billing once they are in. Cleared when they check out or dismiss it.
  */
 export interface PlanChoice { plan: "believer" | "minister"; victory: boolean; billing: "month" | "year"; at: number }
 

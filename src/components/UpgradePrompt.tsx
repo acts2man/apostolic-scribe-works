@@ -31,7 +31,7 @@ export default function UpgradePrompt({ feature, requiredPlan, className }: Prop
           {feature} is available on the {planLabels[requiredPlan]} plan and above.
         </p>
       </div>
-      <Link to="/account/plan">
+      <Link to="/account?tab=plan">
         <Button className="bg-accent text-accent-foreground hover:bg-accent/90 gap-2">
           View Plans <ArrowRight className="h-4 w-4" />
         </Button>

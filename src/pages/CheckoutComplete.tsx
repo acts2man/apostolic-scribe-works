@@ -85,7 +85,7 @@ export default function CheckoutComplete() {
               <span className="s-eye">You're all set</span>
               <h1 className="s-co-done-h">Your {plan} plan is ready</h1>
               <p className="s-co-fine">There is already an account for <b>{info.email}</b>. Sign in and your plan will be there.</p>
-              <Link to="/auth" state={{ returnTo: "/account/plan" }} className="s-btn lamp wide">Sign in <ArrowRight /></Link>
+              <Link to="/auth" state={{ returnTo: "/account?tab=plan" }} className="s-btn lamp wide">Sign in <ArrowRight /></Link>
             </div>
           )}
 
@@ -96,7 +96,7 @@ export default function CheckoutComplete() {
               <ul className="s-co-high dark">
                 <li><Check /> {plan} plan{info.victory ? " with Walk in Victory" : ""}</li>
                 {info.trial_end
-                  ? <li><Check /> Free until {longDate(info.trial_end)}. Cancel before then from Your plan and you pay nothing.</li>
+                  ? <li><Check /> Free until {longDate(info.trial_end)}. Cancel before then from My account → Plan and billing and you pay nothing.</li>
                   : <li><Check /> Your first month is paid.</li>}
               </ul>
               <div className="s-co-fields">

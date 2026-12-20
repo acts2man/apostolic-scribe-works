@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, CreditCard, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { PLANS, PLAN_RANK, TRIAL, VICTORY_ADDON, fmtCredits, money as dollars, normalizeBilling, perMonth, planPrice, yearlySaving, type Billing, type PlanId } from "@/data/plans";
@@ -7,7 +7,6 @@ import { normalizePlan, planLabel } from "@/data/plans";
 import { usePlanActions, usePlanStatus, type PlanPreview } from "@/hooks/usePlanBilling";
 import { useCredits } from "@/hooks/useCredits";
 import { clearPlanChoice, readPlanChoice } from "@/lib/planChoice";
-import "@/styles/app/settings.css";
 import "@/styles/app/plan.css";
 
 type Paid = "believer" | "minister";
@@ -47,7 +46,12 @@ function BillingSwitch({ billing, onChange, disabled }: { billing: Billing; onCh
   );
 }
 
-export default function PlanPage() {
+/**
+ * Plan and billing, inside My account (2026-12-20, owner: one place instead of a separate
+ * "Your plan" page). Reads ?plan= / ?victory= / ?billing= / ?checkout= from the address, which
+ * the old /account/plan links and Stripe's return addresses still carry (they redirect here).
+ */
+export function PlanSection() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { data: status, isLoading, refetch } = usePlanStatus();
@@ -104,7 +108,7 @@ export default function PlanPage() {
       clearPlanChoice();
       setWelcome({ plan: current, victory: currentVictory, added: [...OPENS[current], ...(currentVictory ? ["Walk in Victory"] : [])] });
       void act.refreshAll();
-      setParams({}, { replace: true });
+      setParams({ tab: "plan" }, { replace: true });
       return;
     }
     if (setupTries >= 15) return; // ~30s: the webhook is late; say so below
@@ -170,7 +174,7 @@ export default function PlanPage() {
   }
 
   if (isLoading || !status) {
-    return <div className="mx mx-main"><div className="mos-pages-acct-wait" role="status"><Loader2 className="mos-pages-spin" /> Loading your plan…</div></div>;
+    return <div className="mx-stcard"><p className="mos-pages-acct-text mos-pages-busy" role="status"><Loader2 className="mos-pages-spin" /> Loading your plan…</p></div>;
   }
 
   const statusLine = owner ? "Owner account: everything is included and nothing is billed."
@@ -182,12 +186,8 @@ export default function PlanPage() {
     : status.period_end ? `${currentBilling === "year" ? "Billed yearly. " : ""}Renews ${day(status.period_end)}.${currentBilling === "year" && credits?.plan_period_end ? ` Next month's credits arrive ${day(credits.plan_period_end)}.` : ""}` : "";
 
   return (
-    <div className="mx mx-main">
-      <div className="mx-ecol mx-enter mos-pages-set mos-pages-acct mos-plan">
+    <div className="mos-plan">
         <div>
-          <p className="mx-eyebrow">Plan and billing</p>
-          <h1 className="mx-v">Your plan</h1>
-          <p className="mx-lede">Each plan has its own space in MinistryOS. Move up, add Walk in Victory, or step back at any time.</p>
 
           {!ready && !owner && !comp && (
             <div className="mos-plan-note" role="status">
@@ -318,12 +318,10 @@ export default function PlanPage() {
                 {paying && status.cancel_at_period_end && (
                   <button type="button" className="mx-btn mx-lamp" disabled={!ready || !!busy} onClick={() => setCancel(false)}>{busy === "resume" ? <Loader2 className="mos-pages-spin" /> : `Keep my ${planLabel(current)} plan`}</button>
                 )}
-                {paying && <Link to="/account" className="mx-btn mx-ghost">Credit packs and usage</Link>}
               </div>
             </div>
           </div>
         )}
-      </div>
     </div>
   );
 }

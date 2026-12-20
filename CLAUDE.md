@@ -435,7 +435,11 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
 - New plan or credit pack: `create-checkout` (Stripe Checkout; one subscription per member, 409 if one is active).
 - Every later change: `manage-plan` (`ready`, `status`, `preview`, `change`, `cancel`, `resume`) on the existing
   subscription. Moving up bills the prorated difference now (`always_invoice` + `pending_if_incomplete`) and tops up
-  credits at once; moving down credits the next bill. Screen: `/account/plan` (`PlanPage.tsx`, `usePlanBilling.ts`).
+  credits at once; moving down credits the next bill. Screen: My account → **Plan and billing** (`/account?tab=plan`, `components/account/PlanSection.tsx`,
+  `usePlanBilling.ts`). Until 2026-12-20 it was its own page, `/account/plan`; that address now only redirects there
+  (query kept), because Stripe Checkout, the billing portal and old links still return to it. Link to `?tab=plan`.
+  The foot of every My account tab (`AccountPromo`) shows the plans above the member's (Free: Believer and Minister;
+  Believer: Minister), Walk in Victory if not added, and "Need more credits?" with `PACKS`; never for owner/exempt.
 - `_shared/stripe-sync.ts` holds the sync used by both `stripe-webhook` and `manage-plan` (grants idempotent per invoice).
 - Until `STRIPE_SECRET_KEY` and both plan prices are set, all of them answer 503 `payments_not_ready` and the app
   shows "coming soon". Run `stripe-setup` once the key is set (prices, webhook, billing-portal configuration).
@@ -446,7 +450,7 @@ Overview (its name: reading room / study / ministry desk, plus one "next step" c
   Signed in, the same page calls `create-checkout`. Every subscription checkout takes a card
   (`payment_method_collection: always`; trial ends with no card → cancel) via `trialCheckoutSettings`. A paid
   subscription nobody claimed is attached on `manage-plan` status to a confirmed account with the same email.
-- Every paid plan card (public pages and `/account/plan`) has its own Walk in Victory switch, on by default; a choice
+- Every paid plan card (public pages and Plan and billing) has its own Walk in Victory switch, on by default; a choice
   made signed out is kept in localStorage (`lib/planChoice.ts`) and offered again after sign-up.
 
 **Stylesheet order — do not flip it.** `main.tsx` imports `App` (and with it every page's CSS)
@@ -848,7 +852,7 @@ trial member made are backfilled as marked estimates.
 **Exempt accounts (owner, 2026-12-20).** Not an admin, not billed: `credit_balances.unlimited` (migration
 `20261220040000_exempt_accounts.sql`). `spend_credits` still checks the plan's groups, then takes nothing and skips the
 rate limit; `credit_summary` returns `unlimited`, which hides the credit pill and low prompts and shows "Exempt account"
-on Your plan (plan cards hidden). The plan comes from `subscriptions` with no Stripe id. Admin → member page → "Exempt
+on Plan and billing (plan cards hidden). The plan comes from `subscriptions` with no Stripe id. Admin → member page → "Exempt
 account" (`ExemptSwitch`, RPC `admin_set_exempt(p_user, p_on, p_plan, p_victory)`). Cost is still metered. First one:
 Nina Johnson (Believer + Walk in Victory). Do not fold this into `credit_is_exempt`, which also opens every tool and admin checks.
 

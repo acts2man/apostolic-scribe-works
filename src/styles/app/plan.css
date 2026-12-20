@@ -1,5 +1,8 @@
-/* "Your plan" (/account/plan): the plan cards, the Walk in Victory switch, the
+/* Plan and billing (in My account, /account?tab=plan; was /account/plan until 2026-12-20): the plan cards,
    confirm step. Drawn from the design's tokens (mx.css); nothing here overrides it. */
+
+/* premium.css has an old top-bar chip called .mos-plan (gold text, border, padding); undo it here. */
+.mx .mos-plan { font-size: inherit; color: inherit; border: 0; border-radius: 0; padding: 0; }
 
 .mos-plan .mos-plan-note { display: flex; gap: 12px; align-items: flex-start; margin-top: 20px; padding: 14px 16px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--mx-lamp) 55%, transparent); background: color-mix(in srgb, var(--mx-lamp) 14%, var(--mx-panel)); font-size: 14px; line-height: 1.5; color: var(--mx-ink); }
 .mos-plan .mos-plan-note > svg { flex: none; width: 18px; height: 18px; margin-top: 2px; color: #8a6a2c; }
@@ -53,3 +56,21 @@
 .mos-plan .mos-plan-billing button span { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(201, 149, 43, .18); color: #9a6f17; }
 .mos-plan .mos-plan-billing button[data-on] span { background: rgba(23, 19, 11, .14); color: #17130b; }
 .mos-plan .mos-plan-yr { margin: -4px 0 0; font-size: 12.5px; font-weight: 600; color: color-mix(in srgb, var(--mx-lamp) 70%, var(--mx-ink)); }
+
+/* The foot of My account (2026-12-20): the next plan up, Walk in Victory, and credit packs */
+.mos-promo { display: grid; gap: 16px; margin-top: 24px; }
+.mos-promo .mos-promo-up h3 { margin-top: 4px; }
+.mos-promo .mos-promo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+.mos-promo .mos-promo-grid[data-n="1"] { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
+@media (max-width: 760px) { .mos-promo .mos-promo-grid { grid-template-columns: 1fr; } }
+.mos-promo .mos-plan-card { box-shadow: none; background: var(--mx-well); }
+.mos-promo .mos-promo-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.mos-promo .mos-promo-row h3 { margin-top: 4px; }
+.mos-promo .mos-promo-row .mx-hint { margin: 6px 0 0; }
+.mos-promo .mos-promo-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+@media (max-width: 560px) { .mos-promo .mos-promo-packs { grid-template-columns: 1fr; } }
+.mos-promo .mos-promo-pack { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--mx-line); background: var(--mx-well); color: var(--mx-ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.mos-promo .mos-promo-pack:hover:not(:disabled) { border-color: var(--mx-lamp); }
+.mos-promo .mos-promo-pack:disabled { opacity: .6; cursor: default; }
+.mos-promo .mos-promo-pack svg { width: 16px; height: 16px; color: #8a6a2c; }
+.mos-promo .mos-promo-pack span { font-family: "Cormorant Garamond", serif; font-size: 24px; font-weight: 500; }
