@@ -137,7 +137,7 @@ export async function userFor(
 export function isOurSubscription(sub: Stripe.Subscription): boolean {
   const m = sub.metadata ?? {};
   if (m.user_id || m.plan || m.flow === "checkout_first" || m.app === "ministry-os") return true;
-  return (sub.items?.data ?? []).some((it) => {
+  return (sub.items?.data ?? []).some((it: Stripe.SubscriptionItem) => {
     const pm = (it.price?.metadata ?? {}) as Meta;
     return (it.price?.lookup_key ?? "").startsWith("mos_") || !!pm.plan || pm.addon === "victory" || pm.byo === "1";
   });
