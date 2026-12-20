@@ -6,12 +6,13 @@ export type CreditLevel = "ok" | "low" | "empty";
 
 /**
  * What the credit pill and the low-balance prompts need: the balance, how full it is,
- * and whether to speak up. Free has no AI, and the owner is never charged, so neither sees it.
+ * and whether to speak up. Free has no AI, the owner is never charged, and an exempt account
+ * has no cap, so none of them sees it.
  */
 export function useCreditStatus() {
   const { user } = useAuth();
   const { data: c, isLoading } = useCredits();
-  if (!user || isLoading || !c || c.exempt || normalizePlan(c.plan) === "free") {
+  if (!user || isLoading || !c || c.exempt || c.unlimited || normalizePlan(c.plan) === "free") {
     return { visible: false as const, level: "ok" as CreditLevel, total: 0, base: 0, credits: null };
   }
   const total = Math.max(0, Math.floor(Number(c.total) || 0));

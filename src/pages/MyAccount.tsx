@@ -101,11 +101,12 @@ export default function MyAccount() {
   const TABS: readonly (readonly [Tab, string])[] = byo?.eligible ? [BASE_TABS[0], ["byo", "Own key"], ...BASE_TABS.slice(1)] : BASE_TABS;
   const [topUp, setTopUp] = useState(false);
   const renews = credits ? (credits.trial > 0 ? credits.trial_ends_at : credits.plan_period_end) : null;
-  const limit = credits && !credits.exempt ? credits.plan_allowance : 0;
+  const limit = credits && !credits.exempt && !credits.unlimited ? credits.plan_allowance : 0;
   const used = credits ? Math.max(0, credits.plan_allowance - credits.plan_credits) : 0;
   const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
   const creditsSub = !credits ? undefined
     : credits.exempt ? "owner account: not charged"
+    : credits.unlimited ? "exempt account: no limit"
     : [credits.trial > 0 ? `${num(credits.trial)} trial` : null, credits.plan_credits > 0 ? `${num(credits.plan_credits)} this month` : null, credits.pack > 0 ? `${num(credits.pack)} from packs` : null].filter(Boolean).join(" · ") || "none left";
 
   // Credit usage: what the credits went to, from the member's own ledger. A refunded spend
@@ -218,10 +219,10 @@ export default function MyAccount() {
           <div className="mx-sledger">
             <div className="mx-fs">
               {/* On the free plan the price would only repeat the plan's name. */}
-              <Figure label="Plan" value={planName} sub={planMonthly(plan, victoryOn) > 0 ? planPrice : undefined} />
+              <Figure label="Plan" value={planName} sub={credits?.unlimited ? "exempt: not billed" : planMonthly(plan, victoryOn) > 0 ? planPrice : undefined} />
               <Figure
                 label="Credits left"
-                value={!credits ? "…" : credits.exempt ? "∞" : num(credits.total)}
+                value={!credits ? "…" : credits.exempt || credits.unlimited ? "∞" : num(credits.total)}
                 sub={creditsSub}
               />
               <Figure
@@ -270,6 +271,7 @@ export default function MyAccount() {
                 {usage.runs === 0 ? (
                   <p className="mos-pages-acct-text">
                     {credits?.exempt ? "Your owner account is not charged credits."
+                      : credits?.unlimited ? "Your account has no credit limit."
                       : "Nothing used in this time. Run a study or build a message and it will appear here."}
                   </p>
                 ) : (
@@ -293,7 +295,7 @@ export default function MyAccount() {
                 )}
               </div>
 
-              {!credits?.exempt && (ledger?.catalog?.length ?? 0) > 0 && (() => {
+              {!credits?.exempt && !credits?.unlimited && (ledger?.catalog?.length ?? 0) > 0 && (() => {
                 const open = (g: string) => g === "any" || (g === "study" && plan !== "free") || (g === "sermon" && plan === "minister") || (g === "victory" && !!credits?.victory_addon);
                 const rows = ledger!.catalog.filter((c) => open(c.grp) && c.credits > 0);
                 return rows.length === 0 ? null : (

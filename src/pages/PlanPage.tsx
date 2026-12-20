@@ -55,6 +55,8 @@ export default function PlanPage() {
   const act = usePlanActions();
 
   const owner = !!credits?.exempt;
+  // Exempt account (2026-12-20): an admin set the plan; nothing is billed, so there is nothing to change here.
+  const comp = !owner && !!credits?.unlimited;
   const current: PlanId = normalizePlan(status?.plan);
   const currentVictory = !!status?.victory;
   const ready = !!status?.payments_ready;
@@ -172,6 +174,7 @@ export default function PlanPage() {
   }
 
   const statusLine = owner ? "Owner account: everything is included and nothing is billed."
+    : comp ? "Exempt account: your plan has no credit limit and nothing is billed."
     : !paying ? "Free for good. Reading, looking up and notes never use credits."
     : pastDue ? "Your last payment did not go through. Update your card to keep your plan."
     : status.cancel_at_period_end ? `Cancelled. You keep everything until ${day(status.period_end)}, then move to Free.`
@@ -186,7 +189,7 @@ export default function PlanPage() {
           <h1 className="mx-v">Your plan</h1>
           <p className="mx-lede">Each plan has its own space in MinistryOS. Move up, add Walk in Victory, or step back at any time.</p>
 
-          {!ready && !owner && (
+          {!ready && !owner && !comp && (
             <div className="mos-plan-note" role="status">
               <Sparkles />
               <div><b>Payments are being connected.</b> Choosing and changing plans opens here very soon. Pick the plan you want below and it is kept for you.</div>
@@ -215,11 +218,11 @@ export default function PlanPage() {
               <h3>{owner ? "Owner" : planLabel(current)}{!owner && paying && currentVictory ? " + Walk in Victory" : ""}</h3>
               <p className="mx-hint">{statusLine}</p>
             </div>
-            {!owner && paying && <strong className="mos-plan-price">{dollars(priceOf(current, currentVictory, currentBilling))}<small>/{per(currentBilling)}</small></strong>}
+            {!owner && !comp && paying && <strong className="mos-plan-price">{dollars(priceOf(current, currentVictory, currentBilling))}<small>/{per(currentBilling)}</small></strong>}
           </div>
         </div>
 
-        {!owner && (
+        {!owner && !comp && (
           <div>
             {yearlyOpen && <BillingSwitch billing={billing} onChange={setBilling} disabled={!!busy} />}
             <div className="mos-plan-grid">
