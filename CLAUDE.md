@@ -438,6 +438,9 @@ recorded from the demo build so prayer, a fast and a check-in are done on camera
 tutorial video of the in-app Walk in Victory → Getting started (first section, in place of its picture; that page's heading and numbers
 now match the daily walk) and replaced the Wall-era `victory-deep` on the Victory page and How it works. No "AI" in it. Music: a
 drums-and-bass bed per section, steady, no ducking (`build.cjs` with `SECTIONS` + `beds`).
+The public Victory page (`VictoryAssistantPage.tsx`, rewritten 2026-12-21, owner) now describes the daily walk: the goal, why the
+flesh, the four daily things (strength, check-in, My Wall, Michael) plus Progress, the five gates, privacy and a first week. Its
+pictures are frames of that recording (`src/assets/site/victory-{today,checkin,wall,michael,progress}.jpg`, captioned as example content).
 
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
 Tailwind, so `.mos-mtop { display: flex }` beat the header's `md:hidden` and the 56px phone bar showed above every
