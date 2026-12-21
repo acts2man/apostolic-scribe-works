@@ -253,7 +253,7 @@ const steps = [
       await cue(2); await typeIn(T, field('What I heard from God'), 'Be slow to speak. I am with you.'); }),
   S(['Tap, I prayed, and it’s in today’s record, and in this week’s recap.'],
     async (T) => { await T.click(`${D} .wv-btn:has-text("I prayed")`); await T.wait(1500); await T.hover('.wv-tile >> nth=0'); }),
-  S(['Now the Word.', 'Your Word tile suggests a chapter for the gate you need most today.', 'Open it right in the Bible Reader, or read whatever God puts on your heart.'],
+  S(['Now the Word.', 'Your Word tile suggests a chapter for the gate you need most today.', 'Open it and read it right there, or read whatever God puts on your heart.'],
     async (T, cue) => { await T.click('.wv-tile >> nth=1'); await cue(1); await T.hoverIf(`${D} a:has-text("Open")`); await cue(2); await T.click(`${D} .wv-link:has-text("I read")`); }),
   S(['Write what you read, how it impacted you, and what God spoke to you through it.', 'Tap, I read the Word, and it’s logged.'],
     async (T, cue) => { await typeIn(T, field('How it impacted me'), 'My words set the course of my day.'); await typeIn(T, field('What I heard from God'), 'Bridle your tongue before you need to.');
