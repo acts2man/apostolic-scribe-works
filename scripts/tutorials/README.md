@@ -19,7 +19,7 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `kb-deep.cjs` | The Knowledge Base, in depth (2:17) | public, How it works · The Knowledge Base | lofi-12 |
 | `pulpit-deep.cjs` | Pulpit Mode, in depth (1:40) | public, How it works · Pulpit Mode | lofi-11 |
 | `believer-deep.cjs` | For every believer (3:47) | public, For Believers hero | lofi-14 |
-| `believer-deep2.cjs` (+ `believer-victory.cjs`, `splice-believer.cjs`) | For every believer with its Walk in Victory part remade for the daily walk (4:01, 2026-12-21): the new part is recorded from the demo build and spliced in; every other step keeps its frames, voice and music | public, For Believers hero (replaces `believer-deep`'s web copy) | lofi-14 |
+| `believer-deep2.cjs` (+ `believer-victory.cjs`, `splice-believer.cjs`) | For every believer with its Walk in Victory part remade for the daily walk (4:09, 2026-12-21): the new part is recorded from the demo build and spliced in; every other step keeps its frames, voice and music | public, For Believers hero (replaces `believer-deep`'s web copy) | lofi-14 |
 | `study-deep-app.cjs` | The Study Engine, in-app cut (3:44) | in the app, Study → Getting started (with `bible-deep`) | mix-07-08 |
 | `film.cjs` + `film-app.cjs` | What is MinistryOS, the flagship film (7:21): narration and app footage only; the film itself is built in Remotion, see `scripts/film/HANDOFF.md` | public, home page under "Every generation…" | a bed per section: open-a, road-b, demo-b, link-b, built-a, close-a |
 
