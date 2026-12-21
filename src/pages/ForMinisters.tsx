@@ -15,7 +15,7 @@ export default function ForMinisters() {
       <PageHero image={hero} eye="For ministers" title={<>You carry the message.<br /><em>This carries the load.</em></>}
         lede="The hours of preparation are not the calling. They are what the calling costs. MinistryOS takes the searching, the gathering and the organising off your desk, so the time you have goes to prayer, to the text, and to the people you are preaching to."
         aside={<HeroVideo src="/video/how-preach.mp4" poster="/video/how-preach-poster.jpg" captions="/video/how-preach.vtt" title="How Preach works"
-          note={<><b>Watch: how Preach works</b> · 4 min · how it learns your voice, and builds a message from your burden</>} />}>
+          note={<><b>Watch: how Preach works</b> · 6 min · how it learns your voice, does the research, and builds a message from your burden</>} />}>
         <Link to={SIGN_UP} className="s-btn lamp">Start free <ArrowRight /></Link><Link to="/pricing" className="s-btn ghost">See the plans</Link>
       </PageHero>
 

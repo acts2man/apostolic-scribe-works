@@ -20,6 +20,8 @@ Made on 2026-12-14. The first one is **Study Engine · Guided Study** (`guided.c
 | `pulpit-deep.cjs` | Pulpit Mode, in depth (1:40) | public, How it works · Pulpit Mode | lofi-11 |
 | `believer-deep.cjs` | For every believer (3:47) | public, For Believers hero | lofi-14 |
 | `believer-deep2.cjs` (+ `believer-victory.cjs`, `splice-believer.cjs`) | For every believer with its Walk in Victory part remade for the daily walk (4:09, 2026-12-21): the new part is recorded from the demo build and spliced in; every other step keeps its frames, voice and music | public, For Believers hero (replaces `believer-deep`'s web copy) | lofi-14 |
+| `how-preach2.cjs` (+ `preach-research.cjs`, `splice-preach.cjs`) | How Preach works with the research step (5:37, 2026-12-21): how-preach's first 19 steps as recorded, then the research step and the rest re-recorded with the same clips | public, For Ministers hero (replaces `how-preach`'s web copy) | mix-04-05 |
+| `how-preach-app.cjs` (+ `preach-app-intro.cjs`, `preach-research-app.cjs`; `node splice.cjs how-preach-app`) | The in-app cut of How Preach works (5:45): no "AI" (two lines and a slide reworded) and one line more, "check every story and every fact" | in the app, Message Builder → Getting started | mix-04-05 |
 | `study-deep-app.cjs` | The Study Engine, in-app cut (3:44) | in the app, Study → Getting started (with `bible-deep`) | mix-07-08 |
 | `film.cjs` + `film-app.cjs` | What is MinistryOS, the flagship film (7:21): narration and app footage only; the film itself is built in Remotion, see `scripts/film/HANDOFF.md` | public, home page under "Every generation…" | a bed per section: open-a, road-b, demo-b, link-b, built-a, close-a |
 
@@ -28,7 +30,8 @@ e.g. `cd dist-demo && python3 -m http.server 8090 --bind 127.0.0.1`), not the st
 so prayer, a fast and a check-in can be done on camera. Its slides are laid over the app in an iframe (no reload), its
 steps are timed to each sentence (`cue(k)`, from the `NN.json` that `pick-parts.py` writes), and `build.cjs` lays a
 music bed per section from the tutorial's `SECTIONS` and `beds`. `FAST_TO=n node record.cjs <name>` runs the steps
-before n without waiting, to check a later step.
+before n without waiting, to check a later step. `splice.cjs <plan>` joins step ranges of several recordings into one
+(a plan lists `segments: [{ src, from, to }]`), so one part of a video can be remade without re-recording the rest.
 
 A line can also be voiced a sentence at a time (`parts` in the tutorial file, `node voice-parts.cjs <name> [ids]`,
 picked by `pick-parts.py`), which keeps the energy up across a long line.

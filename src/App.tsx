@@ -111,7 +111,13 @@ const DEMO_START: Record<string, string> = {
   knowledge: "/knowledge", voice: "/voice-profile", notes: "/notes", victory: "/victory", wall: "/victory/wall",
   progress: "/victory/progress", account: "/account", help: "/help",
 };
-const demoStart = () => (typeof location !== "undefined" && DEMO_START[location.hash.slice(1)]) || "/dashboard";
+// A query after the name is kept (e.g. #bible?ref=John%2015:4 opens that verse in the Reader).
+const demoStart = () => {
+  if (typeof location === "undefined") return "/dashboard";
+  const [name, query] = location.hash.slice(1).split("?");
+  const path = DEMO_START[name];
+  return path ? path + (query ? (path.includes("?") ? "&" : "?") + query : "") : "/dashboard";
+};
 function Router({ children }: { children: ReactNode }) {
   if (DEMO) return <MemoryRouter initialEntries={[demoStart()]}>{children}<Suspense fallback={null}><DemoBanner /></Suspense></MemoryRouter>;
   return <BrowserRouter>{children}</BrowserRouter>;

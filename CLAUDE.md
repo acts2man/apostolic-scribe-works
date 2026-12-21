@@ -445,6 +445,13 @@ pictures are frames of that recording (`src/assets/site/victory-{today,checkin,w
 Believers), never "Victory Assistant". The address stays `/victory-assistant`. App screens are shown with `Shot` (`kit.tsx`).
 "For every believer" (For Believers hero) had its Wall-era Walk in Victory part replaced (2026-12-21): `believer-victory.cjs`
 recorded from the demo build, spliced in by `splice-believer.cjs`, built as `believer-deep2`, published as `believer-deep.*`.
+**The research step (owner, 2026-12-21).** "How Preach works" (For Ministers hero, `how-preach.*`, 5:37) now has a research
+section after the burden: word studies, chains, history and illustrations take days by hand; "all the research a normal sermon
+prep needs is built into the engine… it does the research for you" (the owner's framing: the model was trained on that
+research; no caveats on the public video, never "it searches the internet"); the Bible Reader shows the Greek behind "abide";
+research directions are typed into the burden; the manuscript shows them woven in. The in-app cut (`how-preach-app.*`, Message
+Builder → Getting started, first section) says no "AI" and adds "check every story and every fact before you preach it". Fact
+the copy must respect: `generate-direct` looks nothing up (no Strong's, no web); the Reader and Study Engine do.
 
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
 Tailwind, so `.mos-mtop { display: flex }` beat the header's `md:hidden` and the 56px phone bar showed above every
