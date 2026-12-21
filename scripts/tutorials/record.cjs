@@ -51,7 +51,7 @@ const CURSOR = `(() => {
   // Chrome's screencast ignores device pixel ratio, so the window is a true 1920x1080 and the page
   // is zoomed by 4/3: the same layout as a 1440x810 screen, drawn at full HD. Zoom does not
   // shrink vh units, so every vh/dvh in the page's stylesheets is scaled back by 3/4.
-  const vp = { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 };
+  const vp = { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, ...(tut.contextOptions || {}) };  // e.g. a timezone, so "today" is a fresh day
   const ctx = await context(b, 'd', tut.harness === 'base' ? vp : { ctx: vp });
   await ctx.addInitScript(ZOOM);
   if (tut.setup) await tut.setup(ctx);

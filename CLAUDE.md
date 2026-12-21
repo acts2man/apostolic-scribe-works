@@ -443,6 +443,8 @@ flesh, the four daily things (strength, check-in, My Wall, Michael) plus Progres
 pictures are frames of that recording (`src/assets/site/victory-{today,checkin,wall,michael,progress}.jpg`, captioned as example content).
 **Name (owner, 2026-12-21): the public pages call it "Walk in Victory" everywhere** (menu, footer, home, How it works, For
 Believers), never "Victory Assistant". The address stays `/victory-assistant`. App screens are shown with `Shot` (`kit.tsx`).
+"For every believer" (For Believers hero) had its Wall-era Walk in Victory part replaced (2026-12-21): `believer-victory.cjs`
+recorded from the demo build, spliced in by `splice-believer.cjs`, built as `believer-deep2`, published as `believer-deep.*`.
 
 **The phone top bar on desktop (fixed 2026-12-15).** Since #117 made `AppLayout` a lazy chunk, `shell.css` loads after
 Tailwind, so `.mos-mtop { display: flex }` beat the header's `md:hidden` and the 56px phone bar showed above every
