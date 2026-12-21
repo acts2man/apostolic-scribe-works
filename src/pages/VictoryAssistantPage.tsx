@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Flame, HandHeart, Lock } from "lucide-react";
-import { Final, Head, HeroVideo, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
+import { Final, Head, HeroVideo, PageHero, Reveal, SIGN_UP, Shot, Site, Tool } from "@/components/site/kit";
 import hero from "@/assets/site/victory-soldier.jpg";
 import shotToday from "@/assets/site/victory-today.jpg";
 import shotCheckin from "@/assets/site/victory-checkin.jpg";
@@ -33,14 +33,6 @@ const FIRST: [string, string][] = [
   ["Read your week", "After seven days, Progress shows your strong points, your weak points and your next steps."],
 ];
 
-/** A frame of the real app, with example content. */
-function Shot({ src, alt }: { src: string; alt: string }) {
-  return (
-    <div style={{ borderRadius: 18, overflow: "hidden", border: "1px solid rgba(201,170,113,.28)", background: "#0f151f", boxShadow: "0 40px 80px -40px rgba(10,14,20,.65)" }}>
-      <img src={src} alt={alt} loading="lazy" width={1400} height={954} style={{ display: "block", width: "100%", height: "auto" }} />
-    </div>
-  );
-}
 const SHOT_NOTE = "From the app, with example content.";
 
 export default function VictoryAssistantPage() {

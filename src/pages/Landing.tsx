@@ -56,7 +56,7 @@ const TOOLS: { img: string; title: string; line: string; to: string }[] = [
   { img: tEngine, title: "The Study Engine", line: "One question in, a whole study out, at five depths.", to: "/how-it-works#engine" },
   { img: tBuilder, title: "The Message Builder", line: "From the burden on your heart to a manuscript and Pulpit Mode.", to: "/how-it-works#builder" },
   { img: tKnowledge, title: "The Knowledge Base", line: "Learns how you preach from messages you have already preached.", to: "/how-it-works#knowledge" },
-  { img: tVictory, title: "The Victory Assistant", line: "A private, PIN-locked place to walk out what you study.", to: "/victory-assistant" },
+  { img: tVictory, title: "Walk in Victory", line: "A private, PIN-locked place to walk out what you study.", to: "/victory-assistant" },
 ];
 
 const FAQ: [string, JSX.Element][] = [
@@ -156,8 +156,8 @@ export default function Landing() {
             <div className="tx">
               <p className="s-eye">And for the part no one sees</p>
               <h3>A private place<br /><em>to walk it out.</em></h3>
-              <p>Knowing the Word and living it are two different labours. The Victory Assistant is a separate, PIN-locked space for the second: prayer, the Word, and telling the truth about how it is going.</p>
-              <Link to="/victory-assistant" className="s-link">The Victory Assistant <ArrowRight /></Link>
+              <p>Knowing the Word and living it are two different labours. Walk in Victory is a separate, PIN-locked space for the second: prayer, the Word and fasting, and an honest check-in on the gates of your life.</p>
+              <Link to="/victory-assistant" className="s-link">Walk in Victory <ArrowRight /></Link>
             </div>
           </Reveal>
         </div>

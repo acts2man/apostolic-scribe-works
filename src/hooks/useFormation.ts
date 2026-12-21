@@ -220,7 +220,7 @@ async function computeFormation(
     depth: "Open the Study Engine and explore a passage.",
     clarity: "Start building a new message.",
     discipline: "Set your weekly focus and commit to it.",
-    victory: "Check in with the Victory Assistant.",
+    victory: "Check in on Walk in Victory.",
     understanding: "Take notes during your next study.",
     application: "Apply one truth you've learned this week.",
   };

@@ -53,7 +53,7 @@ const NAV: [string, string, string][] = [
   ["How it works", "/how-it-works", "Every tool, and what it is for"],
   ["For ministers", "/for-ministers", "From a burden to the pulpit"],
   ["For believers", "/for-believers", "Read, understand, grow"],
-  ["Victory", "/victory-assistant", "A private place for the walk"],
+  ["Walk in Victory", "/victory-assistant", "A private place to rule over yourself"],
   ["Pricing", "/pricing", "Free to start"],
   ["Contact", "/contact", "Write to us"],
 ];
@@ -170,7 +170,7 @@ function Nav() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ["The platform", [["How it works", "/how-it-works"], ["How it is built", "/#engineering"], ["Victory Assistant", "/victory-assistant"], ["Pricing", "/pricing"]]],
+  ["The platform", [["How it works", "/how-it-works"], ["How it is built", "/#engineering"], ["Walk in Victory", "/victory-assistant"], ["Pricing", "/pricing"]]],
   ["Who it is for", [["For ministers", "/for-ministers"], ["For believers", "/for-believers"], ["Our purpose", "/#purpose"]]],
   ["Begin", [["Start free", SIGN_UP], ["Sign in", "/auth"], ["Become an affiliate", "/affiliates"], ["Contact", "/contact"]]],
 ];
@@ -245,6 +245,15 @@ export function Tool({ num, title, body, points, mock, flip, to, toLabel, id, no
         {to && <div><Link to={to} className="s-link">{toLabel} <ArrowRight /></Link></div>}
       </Reveal>
       <Reveal delay={0.12}>{mock}{note !== false && <p className="mk-note">{note ?? "Illustration of the screen, with example content."}</p>}</Reveal>
+    </div>
+  );
+}
+
+/** A frame of the real app, with example content. */
+export function Shot({ src, alt }: { src: string; alt: string }) {
+  return (
+    <div style={{ borderRadius: 18, overflow: "hidden", border: "1px solid rgba(201,170,113,.28)", background: "#0f151f", boxShadow: "0 40px 80px -40px rgba(10,14,20,.65)" }}>
+      <img src={src} alt={alt} loading="lazy" width={1400} height={954} style={{ display: "block", width: "100%", height: "auto" }} />
     </div>
   );
 }

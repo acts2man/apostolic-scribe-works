@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { ArrowRight, BookOpen, Footprints, Search } from "lucide-react";
-import { Final, Head, HeroVideo, PageHero, Reveal, SIGN_UP, Site, Tool } from "@/components/site/kit";
-import { EngineMock, LexiconMock, ReaderMock, VictoryMock } from "@/components/site/mockups";
+import { Final, Head, HeroVideo, PageHero, Reveal, SIGN_UP, Shot, Site, Tool } from "@/components/site/kit";
+import { EngineMock, LexiconMock, ReaderMock } from "@/components/site/mockups";
+import shotToday from "@/assets/site/victory-today.jpg";
 import hero from "@/assets/img-believer-study.jpg";
 
 export default function ForBelievers() {
@@ -50,10 +51,10 @@ export default function ForBelievers() {
       <section className="s-band ink">
         <div className="s-wrap">
           <Tool num="Live" title={<>Formation, not just information.</>}
-            body={<><p className="s-body">Knowing more about the Bible is not the same as walking with God. The Victory Assistant is a private space, behind a PIN of its own, for the part of the Christian life no one else sees.</p>
-              <p className="s-body">It is not a scoreboard. It is built on grace: you come, you pray, you read, you tell the truth about your day, and you get back up when you fall.</p></>}
-            points={[["Prayer.", "Not the length of it. That you came."], ["The Word.", "Understanding one passage, not covering ten."], ["The truth.", "Tell Michael how it is really going. That is the check-in."]]}
-            mock={<VictoryMock />} to="/victory-assistant" toLabel="More on the Victory Assistant" />
+            body={<><p className="s-body">Knowing more about the Bible is not the same as walking with God. Walk in Victory is a private space, behind a PIN of its own, for the part of the Christian life no one else sees: learning to rule over yourself.</p>
+              <p className="s-body">It is not a scoreboard. It is built on grace: you pray, read and fast, you check in honestly on your gates, and a slip is named, mended and never erases what you have built.</p></>}
+            points={[["Prayer, the Word and fasting.", "Your strength for the day, logged in a tap."], ["A one-minute check-in.", "Five gates: held, slipped or not tested. Each held gate lays a brick on your wall."], ["Michael.", "A companion who answers from the Word."]]}
+            mock={<Shot src={shotToday} alt="Today in Walk in Victory: prayer, the Word and fasting logged, the gate to guard, and the check-in" />} note="From the app, with example content." to="/victory-assistant" toLabel="More on Walk in Victory" />
         </div>
       </section>
 

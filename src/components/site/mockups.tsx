@@ -128,7 +128,7 @@ export function VoiceMock() {
 
 export function VictoryMock() {
   return (
-    <div className="mk dark" aria-label="Illustration of the Victory Assistant">
+    <div className="mk dark" aria-label="Illustration of Walk in Victory">
       <Bar title="Walk in Victory" right="Private" />
       <div className="mk-in">
         <p className="mk-ref" style={{ display: "flex", alignItems: "center", gap: 8 }}><Lock size={13} /> Behind a PIN of its own</p>
