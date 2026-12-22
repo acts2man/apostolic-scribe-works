@@ -29,7 +29,7 @@ export function useVoiceRules() {
   const { user } = useAuth();
   const qc = useQueryClient();
 
-  const { data: rules = [], isLoading } = useQuery({
+  const { data: rules = [], isLoading, error, refetch } = useQuery({
     queryKey: ["voice-rules", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -88,5 +88,5 @@ export function useVoiceRules() {
     onError: (e: unknown) => toast.error(displayError(e, "Could not remove that rule")),
   });
 
-  return { rules, isLoading, addRule, removeRule };
+  return { rules, isLoading, error, refetch, addRule, removeRule };
 }

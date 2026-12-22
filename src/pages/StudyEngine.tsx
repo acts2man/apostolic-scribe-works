@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useEffect, useCallback, type PointerEvent as ReactPointerEvent } from "react";
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Flame, Menu, PanelLeft, Plus, X,
+  ArrowLeft, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Flame, History, Menu, PanelLeft, Plus, X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -23,6 +23,8 @@ import { AddToNotesModal } from "@/components/notes/SelectionNotePopup";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { useWorkspaceSession } from "@/hooks/useWorkspaceSession";
+import { useEarlierStudy } from "@/hooks/useEarlierStudy";
+import { useAuth } from "@/contexts/AuthContext";
 import { useSavedStudies } from "@/components/study-engine/useSavedStudies";
 import { GuidedStudy, type GuidedSaved } from "@/components/study-engine/GuidedStudy";
 import { ScripturePreview, useScriptureLinks } from "@/components/study-engine/ScriptureLinks";
@@ -147,8 +149,10 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
 
   const {
     isStudying, isDeepening, tabStates, hasResults, resultTitle, coreData, deepenResult, deepeningSection,
-    runStudy, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
+    runStudy, openEarlierStudy, currentJobId, retryTab, deepenSection, saveStudy, loadResults, clearResults, refreshSections,
   } = useStudyEngine();
+  const { user } = useAuth();
+  const { study: earlier, finishWith: finishWithEarlier } = useEarlierStudy(user?.id, !hasResults && !isStudying);
 
   // The library: listed in the sidebar, and on the page under "Your recent studies".
   const { studies, refetch: refetchStudies, remove: removeStudy } = useSavedStudies();
@@ -349,7 +353,18 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
     if (!hasResults) return;
     const saved = await saveStudy(input.trim(), studyMode, FIXED_OUTPUT_STYLE);
     // so the study just saved is in the library without a reload
-    if (saved) refetchStudies();
+    if (saved) { refetchStudies(); finishWithEarlier(currentJobId); }
+  };
+
+  // A study that was left while it was being written, or finished and never saved.
+  const handleOpenEarlier = async () => {
+    if (!earlier) return;
+    const { input: subject, studyMode: mode, focus: aim } = earlier;
+    if (!(await openEarlierStudy(earlier))) return;
+    setInput(subject);
+    setStudyMode(mode);
+    setFocus(aim);
+    setShowFeatured(false);
   };
 
   // Each step of a study starts at the top of the page: the box, the wait, the finished study.
@@ -642,6 +657,20 @@ const FIXED_OUTPUT_STYLE: OutputStyle = "deep";
                   </div>
                   <ChevronRight />
                 </button>
+
+                {earlier && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+                    <button type="button" className="mx-tool" style={{ flex: 1, minWidth: 0 }} onClick={() => void handleOpenEarlier()}>
+                      <span className="mx-ic"><History /></span>
+                      <div>
+                        <strong>{earlier.running ? "Your study is still being written" : "Your last study, not saved yet"}</strong>
+                        <small>{earlier.input.slice(0, 60)} · {MODE_LABELS[earlier.studyMode] ?? "Study"}</small>
+                      </div>
+                      <ChevronRight />
+                    </button>
+                    <button type="button" className="mx-icon-btn" onClick={() => finishWithEarlier(earlier.id)} aria-label="Put this study away" title="Put this study away"><X /></button>
+                  </div>
+                )}
               </div>
 
               <div>

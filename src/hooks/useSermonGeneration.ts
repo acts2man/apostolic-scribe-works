@@ -36,6 +36,8 @@ export interface VoiceMatchData {
 }
 
 export interface GeneratedSermon {
+  /** The ai_jobs row this message was built by, when it was built here. */
+  jobId?: string;
   scriptureText: string;
   supportingScripture?: string | null;
   title: string;
@@ -116,11 +118,21 @@ function deriveSermonTitle(text: string, scripture?: string | null): string {
   return "Generated Message";
 }
 
+const DISMISSED_JOB_KEY = "mos-sermon-job-dismissed";
+/** The member deleted this build before it was ever saved: do not bring it back on reload. */
+export function dismissSermonJob(jobId?: string) {
+  if (!jobId) return;
+  try { localStorage.setItem(DISMISSED_JOB_KEY, jobId); } catch { /* private mode */ }
+}
+function dismissedJob(): string | null {
+  try { return localStorage.getItem(DISMISSED_JOB_KEY); } catch { return null; }
+}
+
 // Build a GeneratedSermon from a finished manuscript string. This is the single
 // hydrate path — used by both a live completion and mount-time recovery — so a
 // recovered job renders exactly like one that finished in the current tab (same
 // shape, same section splitting, no separate code path).
-function buildGeneratedSermonFromManuscript(manuscriptText: string, scriptureText: string): GeneratedSermon {
+function buildGeneratedSermonFromManuscript(manuscriptText: string, scriptureText: string, jobId?: string): GeneratedSermon {
   const cleanTitle = deriveSermonTitle(manuscriptText, scriptureText);
   const parsedMs = parseSermonIntoSections(manuscriptText);
   const getMs = (id: string) => parsedMs.sections.find((s) => s.id === id)?.content || "";
@@ -148,6 +160,8 @@ function buildGeneratedSermonFromManuscript(manuscriptText: string, scriptureTex
     propheticBuild: getMs("propheticBuild"),
     altarCall: getMs("altarCall"),
     fullText: manuscriptText,
+    // Which build this came from, so a saved message is never recovered a second time.
+    jobId,
     manuscript: {
       title: cleanTitle,
       anchorStatement: "",
@@ -301,6 +315,7 @@ export function useSermonGeneration() {
       const parsed = buildGeneratedSermonFromManuscript(
         result.full_manuscript || "",
         result.scripture || params.scripture || "",
+        jobId,
       );
       setSermon(parsed);
       return parsed;
@@ -342,13 +357,22 @@ export function useSermonGeneration() {
     if (activeJobIdRef.current === job.id) return;
 
     if (job.status === "completed") {
+      // Already in My Sermons, or deleted from the builder: nothing to recover.
+      if (dismissedJob() === job.id) return;
+      const { data: kept } = await supabase
+        .from("sermons")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("content->>jobId", job.id)
+        .limit(1);
+      if (kept?.length) return;
       const { data: row } = await supabase
         .from("sermon_results")
         .select("full_manuscript, scripture")
         .eq("job_id", job.id)
         .maybeSingle();
       if (row?.full_manuscript) {
-        setSermon(buildGeneratedSermonFromManuscript(row.full_manuscript, row.scripture || ""));
+        setSermon(buildGeneratedSermonFromManuscript(row.full_manuscript, row.scripture || "", job.id));
       }
       return;
     }
@@ -379,7 +403,7 @@ export function useSermonGeneration() {
     setGenerationPhase("Reconnecting to your message...");
     try {
       const result = await pollSermonResult(job.id);
-      setSermon(buildGeneratedSermonFromManuscript(result.full_manuscript || "", result.scripture || ""));
+      setSermon(buildGeneratedSermonFromManuscript(result.full_manuscript || "", result.scripture || "", job.id));
     } catch (e: any) {
       toast.info(displayError(e, "Your last message didn't finish generating. Please try again."));
     } finally {

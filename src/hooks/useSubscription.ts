@@ -48,6 +48,10 @@ export function useSubscription() {
           .eq("user_id", user.id).maybeSingle(),
       ]);
 
+      // supabase-js returns an error rather than throwing it; without this a failed read became "free".
+      if (roleRes.error) throw roleRes.error;
+      if (subRes.error) throw subRes.error;
+
       const owner = !!roleRes.data;
       setIsOwner(owner);
 

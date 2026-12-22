@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Ban, Check, Loader2, Plus, X } from "lucide-react";
 import { useVoiceRules, MAX_RULES, MAX_RULE_LENGTH } from "@/hooks/useVoiceRules";
@@ -17,7 +18,7 @@ const EXAMPLES = [
  * deliberate, so it is the only thing generation treats as standing.
  */
 export default function StandingRules() {
-  const { rules, isLoading, addRule, removeRule } = useVoiceRules();
+  const { rules, isLoading, error, refetch, addRule, removeRule } = useVoiceRules();
   const [draft, setDraft] = useState("");
   const [isPreferred, setIsPreferred] = useState(true);
 
@@ -52,6 +53,8 @@ export default function StandingRules() {
       <div className="mx-kcard">
         {isLoading ? (
           <p className="mx-vnote" style={{ margin: "0 0 4px" }}>Reading your rules…</p>
+        ) : error && rules.length === 0 ? (
+          <LoadFailed what="your standing rules" error={error} variant="inline" onRetry={() => void refetch()} />
         ) : rules.length === 0 ? (
           <>
             <p className="mx-vnote" style={{ margin: "0 0 4px" }}>

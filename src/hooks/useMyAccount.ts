@@ -58,6 +58,10 @@ export function useMyAccount() {
           .limit(2000),
       ]);
 
+      // A failed read must reach the page as a failure, not as "0 sermons" and "Free".
+      const failed = [sub, voice, sermons, kb, studies, jobs, usage].find((r) => r.error);
+      if (failed?.error) throw failed.error;
+
       return {
         subscription: (sub.data as any) ?? null,
         voice: (voice.data as any) ?? null,

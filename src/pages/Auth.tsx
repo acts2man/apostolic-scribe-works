@@ -173,8 +173,10 @@ export default function Auth() {
               </div>
               <form onSubmit={handleSendReset} className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-1.5 block">Email address</label>
+                  <label htmlFor="reset-email" className="text-sm font-medium text-foreground mb-1.5 block">Email address</label>
                   <Input
+                    id="reset-email"
+                    autoComplete="email"
                     type="email"
                     value={resetEmail}
                     onChange={(e) => setResetEmail(e.target.value)}
@@ -233,8 +235,10 @@ export default function Auth() {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {isSignUp && (
                   <div>
-                    <label className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
+                    <label htmlFor="auth-name" className="text-sm font-medium text-foreground mb-1.5 block">Full Name</label>
                     <Input
+                      id="auth-name"
+                      autoComplete="name"
                       placeholder="Your full name"
                       value={displayName}
                       onChange={(e) => setDisplayName(e.target.value)}
@@ -243,8 +247,10 @@ export default function Auth() {
                   </div>
                 )}
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-1.5 block">Email address</label>
+                  <label htmlFor="auth-email" className="text-sm font-medium text-foreground mb-1.5 block">Email address</label>
                   <Input
+                    id="auth-email"
+                    autoComplete="email"
                     type="email"
                     placeholder="your@email.com"
                     value={email}
@@ -254,8 +260,10 @@ export default function Auth() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-1.5 block">Password</label>
+                  <label htmlFor="auth-password" className="text-sm font-medium text-foreground mb-1.5 block">Password</label>
                   <Input
+                    id="auth-password"
+                    autoComplete={isSignUp ? "new-password" : "current-password"}
                     type="password"
                     placeholder="••••••••"
                     value={password}

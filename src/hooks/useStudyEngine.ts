@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useJobRunner, JobSection } from "@/hooks/useJobRunner";
 import { toast } from "sonner";
 import { displayError } from "@/lib/edgeFunctionError";
+import type { EarlierStudy } from "@/hooks/useEarlierStudy";
 
 export type StudyMode = "verse" | "word" | "passage" | "context" | "chain" | "theme" | "character"
   // 2026-12-14: grounded in the database's concordance / cross-references; "guided" is
@@ -78,7 +79,7 @@ export function useStudyEngine() {
   const [deepenResult, setDeepenResult] = useState<DeepenResult | null>(null);
   const [deepeningSection, setDeepeningSection] = useState<string | null>(null);
 
-  const { jobState, submitJob, resetJob, refreshSections } = useJobRunner();
+  const { jobState, submitJob, attachJob, submitErrorRef, resetJob, refreshSections } = useJobRunner();
   // useJobRunner rebuilds refreshSections on every render. Depending on it made the
   // sync effect below run on every render, and since that effect always sets state,
   // the page re-rendered without end while a study ran ("Maximum update depth").
@@ -214,7 +215,8 @@ export function useStudyEngine() {
         });
 
         if (!jobId) {
-          throw new Error("Failed to start study job");
+          // The dispatcher's own reason (out of credits, plan, nothing entered) when it gave one.
+          throw new Error(submitErrorRef.current || "This study could not be started. Please try again.");
         }
 
         return null;
@@ -236,6 +238,18 @@ export function useStudyEngine() {
     },
     [submitJob],
   );
+
+  /** Open a study that was started earlier and left before it was read or saved. */
+  const openEarlierStudy = useCallback(async (job: EarlierStudy) => {
+    if (!user) return false;
+    lastInputRef.current = { input: job.input, studyMode: job.studyMode, outputStyle: job.outputStyle, focus: job.focus };
+    lastToastErrorRef.current = null;
+    setResultTitle(`Study: ${job.input.slice(0, 50)}`);
+    const ok = await attachJob(job.id, user.id).catch(() => false);
+    if (!ok) toast.error("That study could not be opened. Check your connection and try again.", { id: "study-reopen" });
+    return ok;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const retryTab = useCallback(
     async (tab: TabName, input: string, studyMode: StudyMode, outputStyle: OutputStyle) => {
@@ -355,6 +369,8 @@ export function useStudyEngine() {
     deepenResult,
     deepeningSection,
     runStudy,
+    openEarlierStudy,
+    currentJobId: jobState.job_id,
     retryTab,
     deepenSection,
     saveStudy,

@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ImagePlus, LifeBuoy, Loader2, Paperclip, Plus, Send, X } from "lucide-react";
@@ -117,9 +118,9 @@ function StatusChip({ status }: { status: keyof typeof STATUS_LABEL }) {
 function HelpHome() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { data: tickets, isLoading } = useMyTickets();
+  const { data: tickets, isLoading, error, refetch } = useMyTickets();
   const { data: seen } = useMySeen();
-  const composing = params.get("new") === "1" || (!isLoading && (tickets?.length ?? 0) === 0 && params.get("new") !== "0");
+  const composing = params.get("new") === "1" || (!isLoading && !error && (tickets?.length ?? 0) === 0 && params.get("new") !== "0");
 
   const unread = (t: { id: string; last_staff_message_at: string | null }) =>
     !!t.last_staff_message_at && (!seen?.[t.id] || new Date(t.last_staff_message_at) > new Date(seen[t.id]));
@@ -140,6 +141,8 @@ function HelpHome() {
         <h3>Your requests</h3>
         {isLoading ? (
           <p className="mx-hint"><Loader2 className="mos-pages-spin" /> Loading…</p>
+        ) : error && !tickets ? (
+          <LoadFailed what="your requests" error={error} variant="inline" onRetry={() => void refetch()} />
         ) : !tickets?.length ? (
           <p className="mx-hint">Nothing yet. Anything you send will be listed here with every reply.</p>
         ) : (
@@ -175,7 +178,7 @@ function Attachment({ a }: { a: TicketAttachment }) {
 
 function TicketView({ id }: { id: string }) {
   const qc = useQueryClient();
-  const { data, isLoading } = useTicket(id);
+  const { data, isLoading, error, refetch } = useTicket(id);
   const reply = useReply(id);
   const [body, setBody] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -199,6 +202,7 @@ function TicketView({ id }: { id: string }) {
 
   if (isLoading) return <p className="mx-hint"><Loader2 className="mos-pages-spin" /> Loading…</p>;
   const t = data?.ticket;
+  if (error && !t) return <LoadFailed what="this request" error={error} onRetry={() => void refetch()} />;
   if (!t) return (
     <>
       <Link to="/help" className="mx-btn mos-pages-back"><ArrowLeft />Help</Link>

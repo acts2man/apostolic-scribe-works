@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, CreditCard, Loader2, Sparkles } from "lucide-react";
@@ -54,7 +55,7 @@ function BillingSwitch({ billing, onChange, disabled }: { billing: Billing; onCh
 export function PlanSection() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
-  const { data: status, isLoading, refetch } = usePlanStatus();
+  const { data: status, isLoading, error: planError, refetch } = usePlanStatus();
   const { data: credits } = useCredits();
   const act = usePlanActions();
 
@@ -173,6 +174,7 @@ export function PlanSection() {
     if (!r.ok) { fail(r, "The billing page could not be opened."); setBusy(null); }
   }
 
+  if (planError && !status) return <LoadFailed what="your plan" error={planError} onRetry={() => void refetch()} />;
   if (isLoading || !status) {
     return <div className="mx-stcard"><p className="mos-pages-acct-text mos-pages-busy" role="status"><Loader2 className="mos-pages-spin" /> Loading your plan…</p></div>;
   }

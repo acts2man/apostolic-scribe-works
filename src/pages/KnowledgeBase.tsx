@@ -1,3 +1,4 @@
+import LoadFailed from "@/components/LoadFailed";
 import { useState, useRef, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import * as Tabs from "@radix-ui/react-tabs";
@@ -36,7 +37,7 @@ function ToneOptions({ value }: { value: string }) {
 }
 
 export default function KnowledgeBase() {
-  const { entries, isLoading, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
+  const { entries, isLoading, error: libraryError, refetch: refetchLibrary, addEntry, deleteEntry, updateEntry } = useKnowledgeBase();
   const [searchParams] = useSearchParams();
   const initialTab = searchParams.get("tab") || "library";
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -346,6 +347,8 @@ export default function KnowledgeBase() {
             <div className="mx-sgrid mos-kb-wait" aria-busy="true" aria-label="Loading your library">
               <div className="mx-skel" /><div className="mx-skel" /><div className="mx-skel" />
             </div>
+          ) : libraryError && entries.length === 0 ? (
+            <LoadFailed what="your library" error={libraryError} onRetry={() => void refetchLibrary()} />
           ) : filtered.length === 0 ? (
             <div className="mx-nempty">
               <div className="mx-em">{entries.length === 0 ? <Brain /> : <Search />}</div>

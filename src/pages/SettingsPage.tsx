@@ -21,7 +21,7 @@ const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).map((w) =
 
 export default function SettingsPage() {
   const { user } = useAuth();
-  const { profile, uploadAvatar, updateProfile } = useProfile();
+  const { profile, uploadAvatar, updateProfile, error: profileError } = useProfile();
   const tours = useTours();
   const { plan, subscription, isLoading } = useSubscription();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -60,6 +60,8 @@ export default function SettingsPage() {
   const handleSaveProfile = async () => {
     const fullName = (name ?? profile?.display_name ?? "").trim();
     if (!fullName) { toast.error("Please enter your full name."); return; }
+    // Saving over a profile that was never read would clear the title it holds.
+    if (profileError && !profile) { toast.error("Your profile could not be loaded. Please refresh and try again."); return; }
     try {
       await updateProfile.mutateAsync({
         display_name: fullName,

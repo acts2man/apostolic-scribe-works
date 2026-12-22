@@ -49,6 +49,15 @@ function usable(msg: unknown): msg is string {
   return !INTERNAL.some((re) => re.test(m));
 }
 
+/** What each browser calls a request that never got an answer. */
+const NETWORK = /failed to fetch|networkerror|load failed|network request failed|failed to send a request|fetch failed/i;
+
+/** The page's own sentence, plus the one thing the member can do about it. */
+function offlineMessage(fallback: string): string {
+  const said = fallback.trim().replace(/[.!\s]+$/, "");
+  return /try again/i.test(said) ? `${said}. Check your connection.` : `${said}. Check your connection and try again.`;
+}
+
 /**
  * @param error    the error from supabase.functions.invoke, or a thrown one
  * @param fallback shown when the server gave nothing worth showing
@@ -73,6 +82,7 @@ export async function messageFromFunctionError(
   }
 
   const direct = (error as any)?.message;
+  if (typeof direct === "string" && NETWORK.test(direct)) return offlineMessage(fallback);
   if (usable(direct)) return direct;
 
   return fallback;
@@ -90,5 +100,6 @@ export async function messageFromFunctionError(
 export function displayError(error: unknown, fallback: string): string {
   if (!error) return fallback;
   const direct = (error as any)?.message ?? (typeof error === "string" ? error : null);
+  if (typeof direct === "string" && NETWORK.test(direct)) return offlineMessage(fallback);
   return usable(direct) ? (direct as string) : fallback;
 }

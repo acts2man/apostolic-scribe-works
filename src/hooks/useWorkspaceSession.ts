@@ -46,6 +46,8 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
   // Guards the create path against concurrent inserts (see saveSession).
   const creatingRef = useRef(false);
 
+  const loadFailedRef = useRef(false);
+
   // Load active session on mount
   const loadedKeyRef = useRef<string | null>(null);
   useEffect(() => {
@@ -75,28 +77,25 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
 
     (async () => {
       try {
-        const { data, error } = await (supabase.from("workspace_sessions" as any)
+        // A read that fails once must not look like "no saved work": the page would open blank
+        // over work that is still there. Three tries, then remember that the load failed.
+        const read = () => supabase.from("workspace_sessions" as any)
           .select("*")
           .eq("user_id", user.id)
           .eq("workspace_key", workspaceKey)
           .eq("status", "active")
           .order("last_active_at", { ascending: false })
           .limit(1)
-          .maybeSingle() as any);
+          .maybeSingle() as any;
+        loadFailedRef.current = false;
+        let { data, error } = await read();
+        for (let wait = 700; error && wait <= 1400 && !cancelled; wait *= 2) {
+          await new Promise((r) => setTimeout(r, wait));
+          if (!cancelled) ({ data, error } = await read());
+        }
 
         if (cancelled) return;
-        if (error) { console.error("Session load error:", error); }
-        // [DIAG] temporary — cold-load tracing; remove once the empty-conversation
-        // bug is found. Logs the load outcome and the flags it is about to set.
-        console.log("[DIAG] useWorkspaceSession load DONE", {
-          key: workspaceKey,
-          found: !!data,
-          foundKey: (data as any)?.workspace_key ?? null,
-          historyLen: Array.isArray((data as any)?.conversation_history) ? (data as any).conversation_history.length : 0,
-          willSetIsRestored: !!data,
-          willSetIsSettled: true,
-          willSetIsLoading: false,
-        });
+        if (error) { loadFailedRef.current = true; console.error("Session load error:", error); }
         if (data) {
           setSession(data as WorkspaceSessionData);
           setIsRestored(true);
@@ -211,7 +210,29 @@ export function useWorkspaceSession({ sessionType, workspaceKey, debounceMs = 20
           .select()
           .single();
 
-        if (error) {
+        if (error?.code === "23505") {
+          // An active row already exists: another tab made it first, or it could not be read when
+          // this page opened. Every later insert would be refused too, so nothing more would be
+          // saved. After a failed read its work was never shown here, so it is set aside
+          // (archived), not written over; otherwise carry on saving to that row.
+          const mine = () => (supabase.from("workspace_sessions" as any) as any);
+          if (loadFailedRef.current) {
+            const { error: aside } = await mine()
+              .update({ status: "archived", archived_at: new Date().toISOString() })
+              .eq("user_id", user.id).eq("workspace_key", workspaceKey).eq("status", "active");
+            if (!aside) {
+              loadFailedRef.current = false;
+              const again = await mine().insert(newSession).select().single();
+              if (again.data) { setSession(again.data as WorkspaceSessionData); setLastSaved(new Date()); }
+            }
+          } else {
+            const { data: row } = await mine()
+              .update({ ...payload, status: "active" })
+              .eq("user_id", user.id).eq("workspace_key", workspaceKey).eq("status", "active")
+              .select().maybeSingle();
+            if (row) { setSession(row as WorkspaceSessionData); setLastSaved(new Date()); }
+          }
+        } else if (error) {
           // Do NOT clear pendingPayload — leaving it set lets a later save retry
           // rather than losing the thread. session stays null, so the next save
           // re-enters create (guarded again by creatingRef).

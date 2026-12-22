@@ -68,7 +68,7 @@ export function useStudyNotesV2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["study_notes_v2"] });
     },
-    onError: (e: any) => toast.error(displayError(e, "Failed to save note")),
+    onError: (e: any) => toast.error(displayError(e, "Failed to save note"), { id: "note-save" }),
   });
 
   const updateNote = useMutation({
@@ -82,7 +82,7 @@ export function useStudyNotesV2() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["study_notes_v2"] });
     },
-    onError: (e: any) => toast.error(displayError(e, "Failed to update note")),
+    onError: (e: any) => toast.error(displayError(e, "Failed to update note"), { id: "note-save" }),
   });
 
   const deleteNote = useMutation({

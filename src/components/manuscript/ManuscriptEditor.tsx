@@ -291,12 +291,12 @@ export default function ManuscriptEditor({
 
   // The single shared save path. Extracts the editor content, mirrors it back to the
   // host (onPersistLocal), and persists to the sermons table when a DB id exists.
-  const syncBack = useCallback(async (opts?: { showToast?: boolean }) => {
+  const syncBack = useCallback(async (opts?: { showToast?: boolean }): Promise<boolean> => {
     const extracted = extractSectionsFromEditor();
     if (!extracted) {
       // Change 3 guard tripped (destroyed/empty editor) — skip the write entirely so
       // we never clobber a good save with an empty, all-suppressed payload.
-      return;
+      return true;
     }
     const { newTitle, newAnchor, newSections } = extracted;
     setTitle(newTitle);
@@ -308,12 +308,19 @@ export default function ManuscriptEditor({
     if (sermonId && user) {
       setIsPersisting(true);
       try {
-        const { data: row } = await supabase
+        const { data: row, error: readError } = await supabase
           .from("sermons")
           .select("content")
           .eq("id", sermonId)
           .eq("user_id", user.id)
           .maybeSingle();
+        // The rest of the message is merged from this read. Writing without it would
+        // replace the whole message with the manuscript alone.
+        if (readError) {
+          console.error("[Manuscript] could not read the message before saving:", readError);
+          if (opts?.showToast) toast.error("Could not save changes. Please try again.");
+          return false;
+        }
         const existing = (row?.content as Record<string, any>) || {};
         const merged = {
           ...existing,
@@ -338,12 +345,12 @@ export default function ManuscriptEditor({
         if (error) {
           console.error("[Manuscript] save failed:", error);
           if (opts?.showToast) toast.error("Could not save changes. Please try again.");
-          return;
+          return false;
         }
         if (!updatedRows || updatedRows.length === 0) {
           console.error("[Manuscript] save matched 0 rows — nothing persisted (stale id or RLS).");
           if (opts?.showToast) toast.error("Could not save changes. Please try again.");
-          return;
+          return false;
         }
         if (opts?.showToast) toast.success("Manuscript saved");
         setSaveState("saved");
@@ -357,14 +364,24 @@ export default function ManuscriptEditor({
       }
       setSaveState("local");
     }
+    return true;
   }, [extractSectionsFromEditor, sermonId, user, onPersistLocal]);
 
   const handleBack = async () => {
     // Persist before exiting. Now that neither the Builder nor this editor is torn
     // down by navigation, this is a clean awaited save with no unmount race (Bug A).
+    let saved = false;
     try {
-      await syncBack();
-    } catch {}
+      saved = await syncBack();
+    } catch (e) {
+      console.error("[Manuscript] save on close failed:", e);
+    }
+    // The Builder holds its own copy (onPersistLocal) and keeps saving it. Opened on its
+    // own, this page is the only place the edits are: stay here until they are stored.
+    if (!saved && !onPersistLocal) {
+      toast.error("Your changes have not been saved yet. They are still here: check your connection, then try again.");
+      return;
+    }
     onClose();
   };
 

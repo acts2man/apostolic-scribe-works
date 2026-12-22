@@ -73,7 +73,7 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
   const [sourceType, setSourceType] = useState<StudyNoteSource>("manual");
   const [sourceReference, setSourceReference] = useState<string | null>(null);
   const [sourceStudyId, setSourceStudyId] = useState<string | null>(null);
-  const [savingState, setSavingState] = useState<"idle" | "saving" | "saved">("idle");
+  const [savingState, setSavingState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   const autoSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastSavedHtml = useRef<string>("");
   const lastSavedTitle = useRef<string>("");
@@ -81,6 +81,7 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
   // Initialize when opened.
   useEffect(() => {
     if (!open) return;
+    activeIdRef.current = note?.id ?? null;
     if (note) {
       setActiveId(note.id);
       setTitle(note.title || "");
@@ -105,6 +106,35 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
     setSavingState("idle");
   }, [open, note, initial]);
 
+  // One save at a time, in order. Two at once on a slow connection would each find no id yet and
+  // make the same note twice.
+  const activeIdRef = useRef<string | null>(null);
+  const saves = useRef<Promise<void>>(Promise.resolve());
+  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [retry, setRetry] = useState(0);
+  const persist = (nextTitle: string, nextHtml: string) => {
+    const run = saves.current.catch(() => {}).then(async () => {
+      const stored = nextTitle.trim() || "Untitled Note";
+      if (activeIdRef.current) {
+        await updateNote.mutateAsync({ id: activeIdRef.current, title: stored, content: nextHtml });
+      } else {
+        const created = await createNote.mutateAsync({
+          title: stored,
+          content: nextHtml,
+          source_type: sourceType,
+          source_reference: sourceReference || undefined,
+          source_study_id: sourceStudyId || undefined,
+        });
+        activeIdRef.current = created.id;
+        setActiveId(created.id);
+      }
+      lastSavedHtml.current = nextHtml;
+      lastSavedTitle.current = nextTitle;
+    });
+    saves.current = run;
+    return run;
+  };
+
   // Debounced autosave on content/title edits (skips the initial seed via the refs).
   useEffect(() => {
     if (!open) return;
@@ -117,54 +147,47 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
     setSavingState("saving");
     autoSaveRef.current = setTimeout(async () => {
-      const trimmedTitle = title.trim() || "Untitled Note";
-      if (!activeId && !plain(html) && !title.trim()) {
+      if (!activeIdRef.current && !plain(html) && !title.trim()) {
         setSavingState("idle");
         return;
       }
       try {
-        if (activeId) {
-          await updateNote.mutateAsync({ id: activeId, title: trimmedTitle, content: html });
-        } else {
-          const created = await createNote.mutateAsync({
-            title: trimmedTitle,
-            content: html,
-            source_type: sourceType,
-            source_reference: sourceReference || undefined,
-            source_study_id: sourceStudyId || undefined,
-          });
-          setActiveId(created.id);
-        }
-        lastSavedHtml.current = html;
-        lastSavedTitle.current = title;
+        await persist(title, html);
         setSavingState("saved");
       } catch {
-        setSavingState("idle");
+        // Say so, and keep trying: nothing here is written anywhere else yet.
+        setSavingState("failed");
+        retryRef.current = setTimeout(() => setRetry((n) => n + 1), 5000);
       }
     }, 900);
     return () => {
       if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
+      if (retryRef.current) clearTimeout(retryRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [html, title, open, activeId]);
+  }, [html, title, open, retry]);
+
+  // Leaving the site with writing that has not reached the server: let the browser ask first.
+  useEffect(() => {
+    if (!open || savingState !== "failed") return;
+    const ask = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [open, savingState]);
 
   const handleClose = async () => {
     if (autoSaveRef.current) clearTimeout(autoSaveRef.current);
     const changed = html !== lastSavedHtml.current || title !== lastSavedTitle.current;
-    if (changed) {
+    if (changed && (activeIdRef.current || title.trim() || plain(html))) {
       try {
-        if (activeId) {
-          await updateNote.mutateAsync({ id: activeId, title: title.trim() || "Untitled Note", content: html });
-        } else if (title.trim() || plain(html)) {
-          await createNote.mutateAsync({
-            title: title.trim() || "Untitled Note",
-            content: html,
-            source_type: sourceType,
-            source_reference: sourceReference || undefined,
-            source_study_id: sourceStudyId || undefined,
-          });
-        }
-      } catch {}
+        await persist(title, html);
+      } catch {
+        // Closing now would throw the writing away. Stay on the page and keep trying.
+        setSavingState("failed");
+        setRetry((n) => n + 1);
+        toast.error("Your note has not been saved yet. It is still here: check your connection, then press Done again.", { id: "note-save" });
+        return;
+      }
     }
     onClose();
   };
@@ -212,6 +235,7 @@ export default function RichNoteEditor({ open, onClose, note, initial }: RichNot
             <span className="mx-sv" role="status">
               {savingState === "saving" && "Saving…"}
               {savingState === "saved" && "Saved"}
+              {savingState === "failed" && "Not saved yet. Trying again…"}
             </span>
             {/* A note is often where a message starts. This hands it to the
                 builder as a draft instead of making you copy it across. */}
