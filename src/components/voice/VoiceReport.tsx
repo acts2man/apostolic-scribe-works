@@ -27,7 +27,7 @@ export default function VoiceReport() {
 
   if (authLoading || isLoading || entriesLoading) {
     return (
-      <div className="mos-kb-rwait" aria-busy="true" aria-label="Loading your voice report">
+      <div className="mos-kb-rwait" role="status" aria-busy="true" aria-label="Loading your voice report">
         <div className="mx-skel" /><div className="mx-skel" /><div className="mx-skel" />
       </div>
     );

@@ -124,3 +124,4 @@
 .site .s-co-card .s-co-billing { margin: 0 0 14px; width: 100%; border-color: var(--line); background: rgba(23, 19, 11, .03); }
 .site .s-co-card .s-co-billing button { flex: 1; justify-content: center; padding: 9px 10px; }
 .site .s-co-card .s-co-billing button:not([data-on]) { color: var(--text-2); }
+.site .s-co-card .s-billing button:not([data-on]) .s-billing-save { color: var(--gold-text); }
