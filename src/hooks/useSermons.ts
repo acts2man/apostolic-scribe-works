@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import type { GeneratedSermon } from "./useSermonGeneration";
+import { dismissSermonJob, type GeneratedSermon } from "./useSermonGeneration";
 import { displayError } from "@/lib/edgeFunctionError";
 
 export interface SermonRow {
@@ -14,18 +14,23 @@ export interface SermonRow {
   audience: string | null;
   tone: string | null;
   goal: string | null;
-  content: GeneratedSermon;
+  /** Only on a message opened with loadSermon: the list leaves it out (about 65 KB each). */
+  content?: GeneratedSermon;
   status: string;
   prep_stage: string | null;
   use_voice: boolean;
-  // Dedicated column (exists in DB) — currently NOT written. The active per-sermon
-  // style is stored in content.preaching_style while PostgREST's schema cache is
-  // stale (PGRST204). Reads fall back to this column for sermons backfilled after
-  // the cache reload. See SermonBuilder.buildPersistedSermonContent.
-  preaching_style: string | null;
+  // Not a column in the database (checked live 2026-12-22): the style is in content.preaching_style.
+  preaching_style?: string | null;
   created_at: string;
   updated_at: string;
 }
+
+/**
+ * The list is read on the Overview, Notes, the Message Builder and My Sermons, and again after
+ * every save. With `*` that was every message in full each time: 2 MB for 35 messages, and
+ * nearly half of the database's work under load. The text is read when a message is opened.
+ */
+const LIST_COLUMNS = "id, user_id, title, topic, scripture, audience, tone, goal, status, prep_stage, use_voice, created_at, updated_at";
 
 export function useSermons() {
   const { user } = useAuth();
@@ -36,7 +41,7 @@ export function useSermons() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("sermons")
-        .select("*")
+        .select(LIST_COLUMNS)
         // Explicit owner filter. RLS alone is no longer sufficient here: the admin
         // dashboard added an "Admins can view all sermons" SELECT policy, so for an
         // admin RLS returns every user's rows and this personal list would show them.
@@ -47,6 +52,13 @@ export function useSermons() {
     },
     enabled: !!user,
   });
+
+  /** One message in full. */
+  const loadSermon = async (id: string): Promise<SermonRow> => {
+    const { data, error } = await supabase.from("sermons").select("*").eq("id", id).eq("user_id", user!.id).single();
+    if (error) throw error;
+    return data as unknown as SermonRow;
+  };
 
   const saveSermon = useMutation({
     mutationFn: async (params: {
@@ -121,8 +133,10 @@ export function useSermons() {
 
   const deleteSermon = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("sermons").delete().eq("id", id);
+      const { data, error } = await supabase.from("sermons").delete().eq("id", id).eq("user_id", user!.id).select("jobId:content->>jobId" as "id");
       if (error) throw error;
+      // A deleted message must not come back as "a build you have not seen yet".
+      dismissSermonJob((data?.[0] as unknown as { jobId?: string } | undefined)?.jobId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sermons"] });
@@ -133,5 +147,5 @@ export function useSermons() {
 
   return { sermons: query.data ?? [], isLoading: query.isLoading,
     error: query.error,
-    refetch: query.refetch, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
+    refetch: query.refetch, loadSermon, saveSermon, updateSermon, silentUpdateSermon, deleteSermon };
 }

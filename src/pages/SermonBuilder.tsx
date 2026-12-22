@@ -98,7 +98,7 @@ export default function SermonBuilder() {
     sermon, setSermon,
     generateSermon, simpleGenerate, recoverRecentJob,
   } = useSermonGeneration();
-  const { sermons, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
+  const { sermons, loadSermon, saveSermon, updateSermon, silentUpdateSermon, deleteSermon } = useSermons();
   const { canGenerate } = useSubscription();
   const { user, loading: authLoading, isViewingAs } = useAuth();
   const { submitRevisionComparison } = useCorrectionMemory();
@@ -1243,10 +1243,17 @@ export default function SermonBuilder() {
     return () => document.removeEventListener("keydown", onKey);
   }, [layer, isMobile]);
 
-  const handleLoadSermon = async (row: SermonRow) => {
+  const handleLoadSermon = async (listed: SermonRow) => {
     // Already open here, perhaps with edits newer than the list's copy: just return to it.
-    if (sermon && row.id === activeSermonId) { setLayer(null); setSearchParams({}); return; }
+    if (sermon && listed.id === activeSermonId) { setLayer(null); setSearchParams({}); return; }
     if (!(await storeBeforeLeaving())) return;
+    let row: SermonRow;
+    try {
+      row = await loadSermon(listed.id);
+    } catch (e) {
+      toast.error(displayError(e, "That message could not be opened. Please try again."), { id: "message-open" });
+      return;
+    }
     const content = row.content as SermonContentWithManuscript;
     const savedManuscript = content?.manuscript;
     setSermon(content as GeneratedSermon);

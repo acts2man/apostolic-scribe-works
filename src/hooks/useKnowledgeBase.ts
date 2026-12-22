@@ -27,7 +27,8 @@ export function useKnowledgeBase() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("knowledge_base_entries")
-        .select("*")
+        // Not "*": that also downloads the 768-number embedding of every message.
+        .select("id, user_id, title, content, tags, scripture_refs, tone, date_preached, created_at, updated_at, voice_rank")
         // Explicit owner filter — see the note in useSermons. An admin SELECT policy
         // exists on this table, so RLS alone would mix other users' entries into
         // this user's own corpus (and into the Voice Profile training view).
